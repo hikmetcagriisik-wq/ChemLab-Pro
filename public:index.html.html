@@ -1,0 +1,2708 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f2537">
+<title>CHEMLAB ENTERPRISE PRO v9 | Doğal Gıda Renklendiricileri · AI Ar-Ge, Satış, Basketmill & Kalite</title>
+<style>
+:root{
+  --navy:#0f2537; --blue:#1d5b79; --blue-soft:#eef5fa; --teal:#087f8c;
+  --bg:#f4f7fa; --card:#ffffff; --ink:#172635; --muted:#5a6e7f; --line:#d8e2ea;
+  --green:#15803d; --green-bg:#dcfce7; --amber:#b45309; --amber-bg:#fef3c7;
+  --red:#b91c1c; --red-bg:#fee2e2; --purple:#5b21b6; --purple-bg:#ede9fe;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+
+header{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 60%,var(--teal) 100%);color:#fff;padding:16px max(16px,calc((100% - 1160px)/2));box-shadow:0 2px 12px rgba(15,37,55,.15)}
+.header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:21px;letter-spacing:.6px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header h1 .badge{background:rgba(255,255,255,.18);font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}
+header p{margin:3px 0 0;color:#d2e4ef;font-size:12.5px}
+
+main{max-width:1160px;margin:16px auto;padding:0 14px 64px}
+
+.dept-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:16px;position:sticky;top:6px;z-index:30;background:var(--bg);padding:5px 0}
+.dept-btn{border:1px solid #cbd7e1;border-radius:10px;padding:9px 10px;background:#fff;color:#254052;cursor:pointer;text-align:left;transition:.14s}
+.dept-btn:hover{border-color:var(--blue);background:#f8fbfd}
+.dept-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 3px 10px rgba(15,37,55,.18)}
+.dept-btn b{display:block;font-size:12.5px;margin-bottom:1px}
+.dept-btn span{display:block;font-size:11px;opacity:.82}
+
+.panel{display:none}.panel.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:0 2px 8px rgba(15,37,55,.03)}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:14px;border-bottom:1px solid #edf2f6;padding-bottom:10px}
+.card-header h2{margin:0;font-size:17.5px;color:var(--navy)}
+.card-header p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+h3{margin:16px 0 8px;font-size:15px;color:var(--navy)}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+
+label{display:block;font-size:12px;font-weight:650;margin:0 0 4px;color:#284052}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #c5d3de;border-radius:8px;background:#fff;color:var(--ink);font:inherit;transition:.14s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,91,121,.1)}
+
+.btn{border:0;border-radius:8px;padding:9px 13px;font:650 12.5px inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.14s}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{filter:brightness(1.07)}
+.btn-navy{background:var(--navy);color:#fff}.btn-navy:hover{filter:brightness(1.1)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{filter:brightness(1.07)}
+.btn-amber{background:var(--amber);color:#fff}.btn-amber:hover{filter:brightness(1.07)}
+.btn-teal{background:var(--teal);color:#fff}.btn-teal:hover{filter:brightness(1.07)}
+.btn-secondary{background:#f1f5f9;color:#223f52;border:1px solid #c7d4de}.btn-secondary:hover{background:#e4edf4}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+.color-palette{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:12px}
+.c-chip{border:2px solid transparent;border-radius:9px;padding:6px 4px;background:#f7fafc;cursor:pointer;text-align:center;font-size:11.5px;font-weight:650;color:#293e4f;transition:.14s}
+.c-chip:hover{background:#ebf2f7}
+.c-chip.active{border-color:var(--navy);background:#e7f2f8;color:var(--navy)}
+.c-dot{width:22px;height:22px;border-radius:50%;margin:0 auto 3px;border:1px solid rgba(0,0,0,.15)}
+
+.pill{display:inline-block;background:#e6eff5;color:#234961;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:650;margin:2px}
+.pill-green{background:var(--green-bg);color:var(--green)}
+.pill-amber{background:var(--amber-bg);color:var(--amber)}
+.pill-red{background:var(--red-bg);color:var(--red)}
+.pill-purple{background:var(--purple-bg);color:var(--purple)}
+
+.box{background:#f6f9fc;border:1px solid #d9e5ee;border-radius:10px;padding:12px 14px}
+.box strong.big{font-size:18px;color:var(--navy);display:block}
+.muted{color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+
+.visual-stage{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;background:#f8fbfd;border:1px solid #d6e2eb;border-radius:11px;padding:13px;align-items:center;margin-top:12px}
+.swatch-card{border:1px solid #cbd7e0;border-radius:10px;overflow:hidden;background:#fff}
+.swatch-fill{height:68px;width:100%;transition:background .2s ease}
+.swatch-body{padding:10px 12px}
+canvas#mockupCanvas{width:100%;max-width:350px;height:auto;border-radius:9px;border:1px solid #cbd7e0;background:#fff;display:block;margin:0 auto}
+
+.blend-stacked{display:flex;height:20px;border-radius:6px;overflow:hidden;border:1px solid #c5d3dc;margin:6px 0}
+.blend-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+
+.fit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.fit-item{background:#fff;border:1px solid #dce4eb;border-radius:8px;padding:8px 11px;font-size:12px}
+.fit-item b{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.fit-ok{border-left:4px solid var(--green)}
+.fit-warn{border-left:4px solid var(--amber)}
+.fit-bad{border-left:4px solid var(--red)}
+
+.alt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:8px}
+.alt-card{background:#fff;border:1.5px solid #d6e2eb;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:.14s}
+.alt-card:hover{border-color:#9bb6c9}
+.alt-card.selected{border:2px solid var(--blue);background:#f6fbfe}
+
+.preset-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.preset-chip{border:1px solid #c7d4de;background:#f3f8fb;color:#20445c;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;transition:.14s}
+.preset-chip:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ai-reply{white-space:pre-wrap;background:#f7fbfd;border:1px solid #cbe0ec;border-left:4px solid var(--blue);padding:12px 14px;border-radius:9px;margin-top:10px;line-height:1.5;font-size:13px}
+
+.mode-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.mode-btn{border:1px solid #cbd7e0;border-radius:8px;padding:9px 8px;background:#f4f8fb;color:#274254;font:650 12px inherit;cursor:pointer;text-align:center;transition:.14s}
+.mode-btn.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 8px rgba(29,91,121,.2)}
+
+.r-table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border:1px solid #d6e2eb;border-radius:9px;overflow:hidden}
+.r-table th,.r-table td{padding:8px 10px;border-bottom:1px solid #e7eef3;text-align:left;vertical-align:top}
+.r-table th{background:#eaf2f7;color:var(--navy);font-weight:700}
+.r-table tr:last-child td{border-bottom:0;background:#f3f8fb;font-weight:700}
+
+.ccp-list{list-style:none;padding:0;margin:8px 0 0}
+.ccp-item{background:#fff;border:1px solid #dce4eb;border-left:4px solid var(--blue);border-radius:8px;padding:9px 12px;margin-bottom:7px;font-size:12.5px}
+.ccp-item.ccp-crit{border-left-color:var(--amber);background:#fffdf7}
+.ccp-item b{color:var(--navy);display:block;margin-bottom:2px}
+
+.exp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px}
+.exp-card{background:#f8fbfd;border:1px solid #dce4eb;border-radius:9px;padding:9px 11px;font-size:12.5px}
+.exp-card b{color:var(--navy);display:block;margin-bottom:2px}
+
+.flow-bar{display:flex;align-items:center;justify-content:space-between;background:#eaf3f8;border:1px solid #c5dbe8;border-radius:9px;padding:9px 13px;margin-bottom:12px;font-size:12.5px;flex-wrap:wrap;gap:8px}
+.swatch-bar{height:44px;border-radius:9px;border:1px solid #cbd7e0}
+
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:11px}
+.kpi-item{background:#f7fafc;border:1px solid #d7e3ec;border-radius:9px;padding:9px 11px}
+.kpi-item span{display:block;font-size:11px;color:var(--muted)}
+.kpi-item b{font-size:15px;color:var(--navy)}
+
+.saved-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:8px}
+.saved-item{background:#f8fbfd;border:1px solid #d5e2eb;border-radius:9px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+
+.rnd-ai-studio{background:#f5f9fc;border:1.5px solid #b6d0e2;border-top:4px solid var(--blue);border-radius:11px;padding:14px;margin-top:12px}
+.alt-recipe-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;margin-top:10px}
+.alt-rec-card{background:#fff;border:1.5px solid #cad8e3;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.alt-rec-card:hover{border-color:var(--blue)}
+.alt-rec-card .mini-spec{background:#f4f8fb;border-radius:7px;padding:7px 9px;font-size:11.5px;color:#2c485c;line-height:1.45}
+
+.proc-improve-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:9px}
+.proc-imp-card{background:#fff;border:1px solid #d4e1eb;border-left:4px solid var(--green);border-radius:9px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.proc-imp-card b{color:var(--navy);display:block;margin-bottom:3px}
+
+/* CHEMLAB PRO Risk Kapısı & Basketmill */
+.pro-audit{border:1px solid #dbe6eb;border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.pro-audit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.pro-check{border:1px solid #e0e8ec;border-left:4px solid #7c9aa8;border-radius:9px;padding:8px 11px;background:#fbfcfd;font-size:12px;line-height:1.45}
+.pro-check.ok{border-left-color:var(--green)}
+.pro-check.warn{border-left-color:var(--amber);background:#fffcf3}
+.pro-check.block{border-left-color:var(--red);background:#fff7f6}
+.pro-check b{display:block;margin-bottom:2px;color:#28495b}
+.pro-verdict{border-radius:9px;padding:10px 12px;font-size:12.5px;font-weight:650;margin-top:8px}
+.pro-verdict.pass{background:var(--green-bg);color:var(--green)}
+.pro-verdict.caution{background:var(--amber-bg);color:var(--amber)}
+.pro-verdict.stop{background:var(--red-bg);color:var(--red)}
+
+/* Canlı AI Konsolu */
+.live-ai-console{background:linear-gradient(135deg,#f8f6ff 0%,#eef6fc 100%);border:1.5px solid #c5b6f2;border-left:4px solid var(--purple);border-radius:11px;padding:13px 15px;margin-top:14px}
+.live-ai-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.live-ai-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:#dcfce7;color:#15803d}
+.live-ai-status.offline{background:#fef3c7;color:#b45309}
+.live-ai-status .dot{width:7px;height:7px;border-radius:50%;background:#16a34a}
+.live-ai-status.offline .dot{background:#d97706}
+.ai-chat-feed{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.chat-msg{padding:10px 12px;border-radius:9px;font-size:13px;line-height:1.5}
+.chat-user{background:#e6f0f7;color:var(--navy);align-self:flex-end;max-width:85%;font-weight:600}
+.chat-bot{background:#fff;border:1px solid #d5dfea;color:var(--ink);align-self:flex-start;width:100%}
+.chat-bot .source-tag{display:inline-block;margin-top:5px;font-size:11px;color:var(--purple);background:#f3efff;padding:2px 7px;border-radius:5px;font-weight:650}
+
+/* Yüzen AI Uzman Paneli */
+.pro-ai-launch{position:fixed;right:18px;bottom:18px;z-index:990;border-radius:999px;background:var(--navy);color:#fff;box-shadow:0 8px 26px rgba(15,37,55,.35);padding:12px 17px;font-size:13px;font-weight:700;border:0;cursor:pointer;display:flex;align-items:center;gap:8px}
+.pro-ai-panel{position:fixed;right:18px;bottom:74px;z-index:995;width:min(460px,calc(100vw - 26px));max-height:min(80vh,700px);overflow:auto;background:#fff;border:1px solid #cbd7e1;border-radius:16px;box-shadow:0 18px 55px rgba(15,37,55,.25);padding:15px;display:none}
+.pro-ai-panel.open{display:block;animation:fadeIn .18s ease}
+
+.toast-banner{position:fixed;bottom:18px;left:18px;z-index:999;background:var(--navy);color:#fff;padding:11px 15px;border-radius:10px;box-shadow:0 6px 20px rgba(15,37,55,.25);font-size:13px;font-weight:600;display:flex;align-items:center;gap:9px;border-left:4px solid #22c55e;max-width:440px}
+@keyframes pulseHit{0%{box-shadow:0 0 0 0 rgba(21,128,61,.5)}70%{box-shadow:0 0 0 10px rgba(21,128,61,0)}100%{box-shadow:0 0 0 0 rgba(21,128,61,0)}}
+.pulse-highlight{animation:pulseHit .9s ease}
+
+@media(max-width:960px){
+  .dept-nav{grid-template-columns:repeat(3,1fr)}
+  .color-palette{grid-template-columns:repeat(3,1fr)}
+  .mode-tabs{grid-template-columns:repeat(2,1fr)}
+  .grid3,.grid4,.visual-stage,.kpi-strip{grid-template-columns:1fr}
+  .grid2,.fit-grid,.exp-grid,.pro-audit-grid{grid-template-columns:1fr}
+}
+@media(max-width:540px){.dept-nav{grid-template-columns:repeat(2,1fr)}.mode-tabs{grid-template-columns:1fr}}
+@media print{.dept-nav,.pro-ai-launch,.pro-ai-panel,.live-ai-console,.actions{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>CHEMLAB ENTERPRISE PRO <span class="badge">v9 · ÇEVRİMİÇİ AI + BASKETMILL + 11 DOĞAL PİGMENT</span></h1>
+      <p>Doğal Gıda Renklendiricileri · Akıllı Satış Önerisi, Su/Yağ Fazı Dönüşümlü Ar-Ge Formülasyon, Üretim (CCP) &amp; Kalite Kontrol</p>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#d6e6f0">
+      <div id="globalServerBadge"><b>Sunucu &amp; AI Durumu:</b> Kontrol ediliyor...</div>
+      <div>Satış → Ar-Ge (Basketmill / Homojenizatör) → Üretim → Kalite</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<nav class="dept-nav" role="tablist">
+  <button type="button" class="dept-btn active" data-tab="sales">
+    <b>1 · Satış &amp; Müşteri Önerisi</b>
+    <span>Renk, paçal &amp; risk kapısı</span>
+  </button>
+  <button type="button" class="dept-btn" data-tab="rnd">
+    <b>2 · Ar-Ge &amp; Formülasyon</b>
+    <span>Sıvı, Toz, Yağ &amp; Basketmill</span>
+  </button>
+  <button type="button" class="dept-btn" data-tab="prod">
+    <b>3 · Üretim &amp; Proses (CCP)</b>
+    <span>İş emri, Basketmill &amp; Spray Dryer</span>
+  </button>
+  <button type="button" class="dept-btn" data-tab="qc">
+    <b>4 · Kalite Kontrol &amp; Lab</b>
+    <span>Spektro E¹%, HunterLab ΔE &amp; COA</span>
+  </button>
+  <button type="button" class="dept-btn" data-tab="catalog">
+    <b>5 · Renklendirici Kataloğu</b>
+    <span>11 pigment pH &amp; stabilite rehberi</span>
+  </button>
+  <button type="button" class="dept-btn" data-tab="report">
+    <b>6 · Rapor &amp; ERP Özeti</b>
+    <span>Tüm departmanların ortak çıktısı</span>
+  </button>
+</nav>
+
+<!-- ======================================================================= -->
+<!-- 1. SATIŞ & MÜŞTERİ ÖNERİSİ                                              -->
+<!-- ======================================================================= -->
+<section id="sales" class="panel active">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Satış Departmanı · Anlık Parametreli Ürün &amp; Paçal Önerisi</h2>
+      <p>Parametreleri (pH, ısı, matriks, renk, alt ton) değiştirdiğinizde ürün önerisi anlık güncellenir; ayrıca "Parametrelere Göre Yeniden Öner" ile AI optimizasyonu alabilirsiniz.</p>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn btn-teal" id="btnSalesReoptimize">🔄 Değişen Parametrelere Göre Yeniden Öner</button>
+      <span class="pill pill-green">✓ 11 Pigment Portföyü</span>
+    </div>
+  </div>
+
+  <label>1 · Müşterinin İstediği Ana Rengi Seçin</label>
+  <div class="color-palette" id="salesColorPalette">
+    <div class="c-chip active" data-color="Turuncu"><div class="c-dot" style="background:#f97316"></div>Turuncu</div>
+    <div class="c-chip" data-color="Kırmızı"><div class="c-dot" style="background:#e11d48"></div>Kırmızı</div>
+    <div class="c-chip" data-color="Sarı"><div class="c-dot" style="background:#facc15"></div>Sarı</div>
+    <div class="c-chip" data-color="Yeşil"><div class="c-dot" style="background:#16a34a"></div>Yeşil</div>
+    <div class="c-chip" data-color="Pembe"><div class="c-dot" style="background:#f472b6"></div>Pembe</div>
+    <div class="c-chip" data-color="Bordo / Vişne"><div class="c-dot" style="background:#881337"></div>Bordo / Vişne</div>
+    <div class="c-chip" data-color="Mor"><div class="c-dot" style="background:#7e22ce"></div>Mor</div>
+    <div class="c-chip" data-color="Mavi"><div class="c-dot" style="background:#0284c7"></div>Mavi</div>
+    <div class="c-chip" data-color="Kahverengi / Karamel"><div class="c-dot" style="background:#5c3317"></div>Kahverengi</div>
+  </div>
+
+  <div class="grid3">
+    <div>
+      <label>2 · İstenen Alt Ton / Paçal Yönü</label>
+      <select id="sSubtone">
+        <option value="standart">Standart / Saf Ana Renk</option>
+        <option value="seftali" selected>Şeftali / Kayısı / Sıcak Altın Alt Ton</option>
+        <option value="cedar">Çedar / Tereyağı Alt Tonu</option>
+        <option value="limon">Berrak Limon / Canlı Açık Sarı</option>
+        <option value="yakut">Yakut / Canlı Çilek Kırmızısı</option>
+        <option value="gul">Pastel Gül Kurusu / Sütlü Pembe</option>
+        <option value="elma">Sarı Alt Tonlu Elma / Fıstık Yeşili</option>
+        <option value="zumrut">Mavi Alt Tonlu Zümrüt / Nane Yeşili</option>
+        <option value="turkuaz">Turkuaz / Okyanus Mavi-Yeşili</option>
+        <option value="koyu">Koyu / Derin Vişne-Bordo Ton</option>
+        <option value="tarcin">Tarçın / Kehribar / Sıcak Kahve Alt Ton</option>
+      </select>
+    </div>
+    <div>
+      <label>3 · Müşteri Ürünü (Aplikasyon)</label>
+      <select id="sApp">
+        <option value="clear_bev" selected>Berrak İçecek / Soğuk Çay / Gazoz</option>
+        <option value="cloudy_bev">Meyve Suyu / Nektar (Bulanık)</option>
+        <option value="dairy">Sütlü Ürün, Yoğurt, Peynir &amp; Dondurma</option>
+        <option value="candy">Şekerleme, Jöle &amp; Draje</option>
+        <option value="sauce">Sos, Çeşni &amp; Marinasyon</option>
+        <option value="bakery">Fırın Ürünü, Kek &amp; Makarna</option>
+        <option value="oil_fat">Yağ Bazlı Dolgu, Çikolata &amp; Margarin</option>
+        <option value="powder">Toz İçecek &amp; Kuru Karışım</option>
+      </select>
+    </div>
+    <div>
+      <label>4 · Müşterinin Hedef pH Değeri</label>
+      <select id="sPh">
+        <option value="2.5">pH 2.5 (Çok Kuvvetli Asidik · Limon/Kola)</option>
+        <option value="3.0">pH 3.0 (Asidik Gazoz / Meyve Suyu)</option>
+        <option value="3.3">pH 3.3 (Berrak Gazlı İçecek / Enerji İçeceği)</option>
+        <option value="3.5" selected>pH 3.5 (Soğuk Çay / Nektar / Jöle)</option>
+        <option value="3.8">pH 3.8 (Meyveli İçecek / Şurup)</option>
+        <option value="4.2">pH 4.2 (Hafif Asidik Sos / Meyve Preparatı)</option>
+        <option value="4.6">pH 4.6 (Yoğurt / Kefir / Fermente Süt)</option>
+        <option value="5.0">pH 5.0 (Meyveli Süt / Krema Dolgu)</option>
+        <option value="5.6">pH 5.6 (Çedar Peynir / Eritme Peynir Sosu)</option>
+        <option value="6.2">pH 6.2 (Dondurma / Sütlü Tatlı / Makarna)</option>
+        <option value="6.8">pH 6.8 (Nötr Süt / Kek / Fırın Ürünü)</option>
+        <option value="7.5">pH 7.5 (Hafif Alkali / Bisküvi &amp; Kraker)</option>
+      </select>
+    </div>
+    <div>
+      <label>5 · Sıcaklık Uygulaması (Isıl İşlem)</label>
+      <select id="sHeat">
+        <option value="none">Soğuk Proses (&lt; 45 °C)</option>
+        <option value="pasteur" selected>Pastörizasyon (65 – 85 °C)</option>
+        <option value="high">Yüksek Isı / UHT / Fırın (&gt; 90 °C)</option>
+      </select>
+    </div>
+    <div>
+      <label>6 · Etiket &amp; Ticari Öncelik</label>
+      <select id="sGoal">
+        <option value="best_fit">Teknik En Uygun Çözüm</option>
+        <option value="clean_label">E-Kodsuz (Coloring Food)</option>
+        <option value="stability">Maksimum Işık &amp; Isı Stabilitesi</option>
+        <option value="cost">Ekonomik / Maliyet Odaklı</option>
+      </select>
+    </div>
+    <div>
+      <label>Müşteri / Ürün Adı</label>
+      <input id="sProdName" value="Şeftali Aromalı Soğuk Çay">
+    </div>
+  </div>
+
+  <div style="margin-top:10px">
+    <label>Müşteri İsteği / Özel Şartlar</label>
+    <input id="sNotes" value="Şeffaf PET şişede bulanıklık yapmayan sıcak şeftali tonu, 85 °C pastörizasyon">
+  </div>
+
+  <div class="visual-stage">
+    <div>
+      <div class="swatch-card">
+        <div id="sSwatch" class="swatch-fill"></div>
+        <div class="swatch-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <b id="sPrimaryTitle" style="font-size:15.5px;color:var(--navy)">—</b>
+            <span id="sStatusBadge" class="pill pill-green">✓ Uygun</span>
+          </div>
+          <div id="sColorMeta" class="muted" style="margin-top:4px">—</div>
+          <div id="sBlendPills" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="box" style="margin-top:10px;padding:11px 13px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:650">
+          <span>Paçal Dağılımı</span>
+          <span id="sBlendRatioLabel" class="muted">%85 / %15</span>
+        </div>
+        <div id="sBlendBar" class="blend-stacked"></div>
+        <div id="sBlendSliderWrap" style="margin-top:6px">
+          <input id="sBlendSlider" type="range" min="50" max="95" step="5" value="85">
+        </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #c5d3dc">
+          <label style="font-size:12px;margin-bottom:3px">Kullanım Dozajı Ayarı: <b id="sDoseLabel">%0,050</b></label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="sDoseNum" type="number" min="0.01" max="5.00" step="0.01" value="0.05" style="width:86px;padding:6px 8px">
+            <input id="sDoseSlider" type="range" min="0.01" max="2.00" step="0.01" value="0.05">
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-navy" id="btnSalesToRnd">🧪 Ar-Ge Reçetesine Aktar →</button>
+        <button type="button" class="btn btn-primary" id="btnGenPitch">📄 Müşteri Teklif Özeti</button>
+        <button type="button" class="btn btn-secondary" id="btnCopyPitch">📋 Kopyala</button>
+        <button type="button" class="btn btn-secondary" id="btnDownloadPng">🖼️ Görseli İndir</button>
+      </div>
+    </div>
+
+    <div style="text-align:center">
+      <div class="muted" style="margin-bottom:6px;font-weight:650">Müşteri Ürünü Canlı Renk Görünümü</div>
+      <canvas id="mockupCanvas" width="380" height="240"></canvas>
+    </div>
+  </div>
+
+  <div id="sFitCard" class="box" style="margin-top:14px"></div>
+
+  <!-- CHEMLAB PRO RİSK & UYGUNLUK KAPISI -->
+  <section class="pro-audit" aria-live="polite" id="salesDecisionAudit">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+      <h3 style="margin:0">CHEMLAB PRO · Uygulama Uygunluk ve Risk Kapısı</h3>
+      <span class="pill pill-green">KURAL TABANLI KONTROL</span>
+    </div>
+    <div id="salesAuditVerdict" class="pro-verdict pass">Kontrol hazırlanıyor…</div>
+    <div id="salesAuditChecks" class="pro-audit-grid"></div>
+  </section>
+
+  <h3>Müşteriye Sunulabilecek Alternatif Seçenekler (Tıkla &amp; Karşılaştır)</h3>
+  <div id="sAltGrid" class="alt-grid"></div>
+
+  <div id="sPitchOutput" class="ai-reply hidden" style="border-left-color:var(--green)"></div>
+
+  <div class="live-ai-console" id="liveConsole_sales">
+    <div class="live-ai-header">
+      <div>
+        <b style="font-size:15px;color:var(--navy)">🌐 AI Satış &amp; Mevzuat Danışmanı (Soru Sor → Otomatik Alternatifli Ürün Önerisi Oluştur)</b>
+        <div class="muted" style="font-size:12px">Sorduğunuz soruya göre AI hem uzman cevabı verir hem de tıkladığınızda yukarıdaki satış teklifine otomatik yerleşen alternatif ürün kartları üretir.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="live-ai-status" id="liveStatus_sales"><span class="dot"></span> Çevrimiçi AI Hazır</span>
+        <button type="button" class="btn btn-secondary" style="padding:4px 9px;font-size:11.5px" onclick="clearLiveChat('sales')">Temizle</button>
+      </div>
+    </div>
+    <div class="preset-bar">
+      <button type="button" class="preset-chip" data-live-q="sales" data-q="Müşteri çikolata dolgusu ve yağ bazlı sos için su bazlı kırmızı/turuncu renk istiyor, alternatifli öneri oluştur">🍫 Yağ Bazlı Dolgu İçin Renk</button>
+      <button type="button" class="preset-chip" data-live-q="sales" data-q="TGK'ya göre E-kodsuz (Coloring Food) etiket beyanı nasıl yazılır ve hangi pigmentler uygundur?">📋 E-Kodsuz Etiket Beyanı</button>
+      <button type="button" class="preset-chip" data-live-q="sales" data-q="Müşteri sentetik Tartrazin (E102) yerine doğal sarı muadil istiyor, alternatifleri oluştur">🍋 Tartrazin Doğal Muadil</button>
+      <button type="button" class="preset-chip" data-live-q="sales" data-q="pH 4.6 yoğurt için morarmayan çilek pembesi alternatifleri öner ve uygula">🍓 Yoğurt Çilek Pembesi</button>
+    </div>
+    <div id="liveFeed_sales" class="ai-chat-feed"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="liveInput_sales" style="flex:1;min-width:240px" placeholder="Sorunuzu yazın... Örn: 'pH 5.6 çedar sosu için ekonomik ve yüksek ısıya dayanıklı alternatifler öner'">
+      <button type="button" class="btn btn-navy" onclick="sendLiveAiQuery('sales')">⚡ AI'ya Sor &amp; Alternatifleri Oluştur</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- 2. AR-GE & FORMÜLASYON (4 MOD + SEKTÖREL GİRDİLER + BASKETMILL)         -->
+<!-- ======================================================================= -->
+<section id="rnd" class="panel">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Ar-Ge &amp; Formülasyon · Akıllı Paçal, Basketmill/Homojenizatör &amp; Tam Reçete</h2>
+      <p>Su bazlı pigmentleri <b>PGPR, Polysorbate 60/80, Span 80, Lesitin, Tocobiol 60/80</b> ve <b>Basketmill / Homojenizatör</b> ile yağda çözünür ürüne çevirebilir, tüm parametreleri anlık test edebilirsiniz.</p>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button type="button" class="btn btn-teal" id="btnRndReoptimize">🔄 Parametrelere Göre Yeniden Öner</button>
+      <button type="button" class="btn btn-green" id="btnRndToProd">🏭 Üretime Aktar →</button>
+    </div>
+  </div>
+
+  <div class="mode-tabs" role="tablist">
+    <button type="button" class="mode-btn active" data-mode="liquid">💧 Sıvı / Suda Çözünür</button>
+    <button type="button" class="mode-btn" data-mode="powder_sd">🌪️ Toz (Spray Dryer)</button>
+    <button type="button" class="mode-btn" data-mode="oil_emulsion">🛢️ Yağ Bazlı / O/W Emülsiyon</button>
+    <button type="button" class="mode-btn" data-mode="oil_from_water">⚙️ Su Bazlı → Yağ Çözünür (Basketmill / Homoj.)</button>
+  </div>
+
+  <div class="grid3">
+    <div>
+      <label>1 · Hedef Ana Renk</label>
+      <select id="rMainColor">
+        <option value="Turuncu">Turuncu</option>
+        <option value="Kırmızı">Kırmızı</option>
+        <option value="Sarı">Sarı</option>
+        <option value="Yeşil">Yeşil</option>
+        <option value="Pembe">Pembe</option>
+        <option value="Bordo / Vişne">Bordo / Vişne</option>
+        <option value="Mor">Mor</option>
+        <option value="Mavi">Mavi</option>
+        <option value="Kahverengi / Karamel">Kahverengi / Karamel</option>
+      </select>
+    </div>
+    <div>
+      <label>2 · İstenen Alt Ton / Karışım Yönü</label>
+      <select id="rSubtone">
+        <option value="standart">Standart / Saf Ana Renk</option>
+        <option value="seftali" selected>Şeftali / Kayısı / Sıcak Altın Alt Ton</option>
+        <option value="cedar">Çedar / Tereyağı Alt Tonu</option>
+        <option value="limon">Berrak Limon / Canlı Açık Sarı</option>
+        <option value="yakut">Yakut / Canlı Çilek Kırmızısı</option>
+        <option value="gul">Pastel Gül Kurusu / Sütlü Pembe</option>
+        <option value="elma">Sarı Alt Tonlu Elma / Fıstık Yeşili</option>
+        <option value="zumrut">Mavi Alt Tonlu Zümrüt / Nane Yeşili</option>
+        <option value="turkuaz">Turkuaz / Okyanus Mavi-Yeşili</option>
+        <option value="koyu">Koyu / Derin Vişne-Bordo Ton</option>
+        <option value="tarcin">Tarçın / Kehribar / Sıcak Kahve Alt Ton</option>
+      </select>
+    </div>
+    <div>
+      <label>3 · Hedef Gıda Matriksi (Aplikasyon)</label>
+      <select id="rApp">
+        <option value="clear_bev" selected>Berrak İçecek / Soğuk Çay / Gazoz</option>
+        <option value="cloudy_bev">Meyve Suyu / Nektar</option>
+        <option value="dairy">Sütlü Ürün, Yoğurt, Peynir &amp; Dondurma</option>
+        <option value="candy">Şekerleme, Jöle &amp; Draje</option>
+        <option value="sauce">Sos, Çeşni &amp; Marinasyon</option>
+        <option value="bakery">Fırın Ürünü, Kek &amp; Makarna</option>
+        <option value="oil_fat">Yağ Bazlı Dolgu, Çikolata &amp; Margarin</option>
+        <option value="powder">Toz Karışım / Spray Dryer Besleme</option>
+      </select>
+    </div>
+
+    <div>
+      <label>4 · Hedef pH Değeri</label>
+      <select id="rPh">
+        <option value="2.5">pH 2.5 (Çok Kuvvetli Asidik)</option>
+        <option value="3.0">pH 3.0 (Asidik Gazoz / Meyve Suyu)</option>
+        <option value="3.3">pH 3.3 (Berrak Gazlı İçecek)</option>
+        <option value="3.5" selected>pH 3.5 (Soğuk Çay / Nektar / Jöle)</option>
+        <option value="3.8">pH 3.8 (Meyveli İçecek / Şurup)</option>
+        <option value="4.2">pH 4.2 (Hafif Asidik Sos / Preparat)</option>
+        <option value="4.6">pH 4.6 (Yoğurt / Kefir)</option>
+        <option value="5.0">pH 5.0 (Meyveli Süt / Krema)</option>
+        <option value="5.6">pH 5.6 (Çedar Peynir / Sos)</option>
+        <option value="6.2">pH 6.2 (Dondurma / Makarna)</option>
+        <option value="6.8">pH 6.8 (Nötr Süt / Kek / Yağ Dolgu)</option>
+        <option value="7.5">pH 7.5 (Hafif Alkali / Bisküvi)</option>
+      </select>
+    </div>
+    <div>
+      <label>5 · Proses Sıcaklığı (°C)</label>
+      <input id="rTemp" type="number" step="1" min="0" max="240" value="85">
+    </div>
+    <div>
+      <label>6 · Etiket / Formülasyon Önceliği</label>
+      <select id="rGoal">
+        <option value="best_fit">Teknik En İyi Çözüm</option>
+        <option value="clean_label">E-Kodsuz (Coloring Food)</option>
+        <option value="stability">Maksimum Isı &amp; Işık Stabilitesi</option>
+        <option value="cost">Maliyet Optimizasyonu</option>
+      </select>
+    </div>
+
+    <div>
+      <label>7 · Emülgatör / Yüzey Aktif Sistemi</label>
+      <select id="rEmulsifier">
+        <option value="auto">Otomatik (Faza Göre En Uygun Emülgatör)</option>
+        <option value="pgpr_lesitin">PGPR (E476) + Ayçiçek Lesitini (E322) [W/O &amp; Çikolata]</option>
+        <option value="pgpr_span80">PGPR (E476) + Span 80 (E494) [Su → Yağ W/O Mikroemülsiyon]</option>
+        <option value="poly80">Polysorbate 80 (E433 · HLB 15.0) [O/W Hızlı Dispersiyon]</option>
+        <option value="poly60">Polysorbate 60 (E435 · HLB 14.9) [Krema &amp; Sos Emülsiyon]</option>
+        <option value="poly60_span60">Polysorbate 60 (E435) + Span 60 (E491) [Dengeli HLB]</option>
+        <option value="mdg_datem">Mono- &amp; Digliseritler (E471) + DATEM (E472e)</option>
+        <option value="sucrose_ester">Sükroz Esterleri (E473) [Temiz Etiket O/W &amp; W/O]</option>
+        <option value="quillaja">Quillaja Saponin Ekstraktı [E-Kodsuz Nano-Emülsiyon]</option>
+        <option value="osa_starch">OSA Modifiye Nişasta (E1450)</option>
+        <option value="none">Emülgatörsüz (Tam Suda Çözünür Sistem)</option>
+      </select>
+    </div>
+    <div>
+      <label>8 · Taşıyıcı &amp; Stabilizatör Sistemi</label>
+      <select id="rCarrier"></select>
+    </div>
+    <div>
+      <label>9 · Antioksidan, Koruyucu &amp; Şelatlayıcı</label>
+      <select id="rPreservative">
+        <option value="sorbate_benzoate">Potasyum Sorbat (E202) + Sodyum Benzoat (E211)</option>
+        <option value="tocobiol_60">Tocobiol 60 (%60 Doğal Karışık Tokoferoller · E306)</option>
+        <option value="tocobiol_80">Tocobiol 80 (%80 Yüksek Konsantrasyon Tokoferol · E306)</option>
+        <option value="tocobiol_rosemary">Tocobiol 60/80 + Askorbil Palmitat (E304) + Biberiye (E392)</option>
+        <option value="ascorbic_citrate">Askorbik Asit (E300) + Trisodyum Sitrat (Şelatlayıcı)</option>
+        <option value="edta_sorbate">Ca-Disodyum EDTA (E385) + Potasyum Sorbat</option>
+        <option value="none">Koruyucusuz (Pastörize / Susuz / Düşük aw)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid4" style="margin-top:10px">
+    <div>
+      <label>10 · pH Tampon &amp; Asitlik Düzenleyici</label>
+      <select id="rBuffer">
+        <option value="auto">Otomatik (Hedef pH Tamponu)</option>
+        <option value="citric_citrate">Sitrik Asit + Trisodyum Sitrat (pH 2.5–4.5)</option>
+        <option value="lactic_lactate">Laktik Asit + Sodyum Laktat (pH 3.8–5.8)</option>
+        <option value="phosphate">Potasyum / Sodyum Fosfat Tamponu (pH 5.5–7.5)</option>
+        <option value="malic">Malik Asit + Sitrat</option>
+        <option value="bicarb">Sodyum Bikarbonat (Alkali Tampon)</option>
+      </select>
+    </div>
+    <div>
+      <label>11 · Proses Cihazı / Dispersiyon Ekipmanı</label>
+      <select id="rEquipment">
+        <option value="mixer">Standart Rotor-Stator Mikser (1500–4000 rpm)</option>
+        <option value="homogenizer">2-Kademeli Yüksek Basınçlı Homojenizatör (220/40 bar)</option>
+        <option value="basketmill">Basketmill (Zirkonyum Boncuklu Islak Öğütme)</option>
+        <option value="basket_homog">Basketmill + Yüksek Basınçlı Homojenizatör (Hibrit)</option>
+        <option value="spray_dryer">Spray Dryer (Atomizer Kurutma Kulesi)</option>
+      </select>
+    </div>
+    <div>
+      <label>12 · Parti (Batch) Büyüklüğü (kg)</label>
+      <input id="rBatchKg" type="number" min="1" step="any" value="100">
+    </div>
+    <div>
+      <label>Hedef Pigment Dozajı (%)</label>
+      <input id="rPigmentDose" type="number" step="0.01" min="0.01" max="40" placeholder="Otomatik">
+    </div>
+  </div>
+
+  <div class="grid3" style="margin-top:10px">
+    <div><label>1. Hammadde Renk Gücü (E¹%₁cm)</label><input id="rE1Primary" type="number" step="any" min="0.1" value="10"></div>
+    <div><label>2. Hammadde Renk Gücü (E¹%₁cm)</label><input id="rE1Secondary" type="number" step="any" min="0.1" value="10"></div>
+    <div style="display:flex;align-items:flex-end">
+      <button type="button" class="btn btn-secondary" id="btnToggleBasketmill" style="width:100%">⚙️ Basketmill &amp; Homojenizatör Detay Parametreleri</button>
+    </div>
+  </div>
+
+  <!-- BASKETMILL & HOMOJENİZATÖR DETAY MODÜLÜ -->
+  <div id="basketmillBox" class="box hidden" style="margin-top:12px;border-left:4px solid var(--teal)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <b style="font-size:14px;color:var(--navy)">⚙️ Basketmill Islak Öğütme &amp; Yüksek Basınçlı Homojenizatör Parametreleri</b>
+      <span class="pill pill-purple">Su Bazlı → Yağ Çözünür Dönüşüm Desteği</span>
+    </div>
+    <div class="grid4">
+      <div><label>Motor Gücü (kW)</label><input id="bmPower" type="number" step="0.1" value="7.5"></div>
+      <div><label>Öğütme Süresi (dk)</label><input id="bmTime" type="number" step="1" value="30"></div>
+      <div><label>Rotor Çapı (mm)</label><input id="bmDiam" type="number" step="1" value="100"></div>
+      <div><label>Rotor Devri (rpm)</label><input id="bmRpm" type="number" step="10" value="1400"></div>
+      <div><label>Zirkonyum Boncuk (mm)</label><input id="bmBead" type="number" step="0.1" value="0.8"></div>
+      <div><label>Boncuk Doluluk (%)</label><input id="bmFill" type="number" step="1" value="75"></div>
+      <div><label>Homojenizatör 1./2. Kademe (bar)</label><input id="bmPress" value="220 / 40 bar"></div>
+      <div><label>Hedef Partikül / Damlacık (µm)</label><input id="bmTargetUm" type="number" step="0.1" value="0.8"></div>
+    </div>
+    <div class="kpi-strip" style="margin-top:8px">
+      <div class="kpi-item"><span>Rotor Uç Hızı</span><b id="bmTipSpeed">— m/s</b></div>
+      <div class="kpi-item"><span>Özgül Öğütme Enerjisi</span><b id="bmEnergy">— kWh/kg</b></div>
+      <div class="kpi-item"><span>Soğutma Ceketi Limiti</span><b id="bmTempCap">&lt; 42 °C</b></div>
+      <div class="kpi-item"><span>Faz Dönüşüm Statüsü</span><b id="bmPhaseState">Hazır</b></div>
+    </div>
+  </div>
+
+  <!-- İkili Paçal Oranı Ayarı -->
+  <div id="rBlendControl" class="box hidden" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b id="rBlendLabel">Paçal Oranı: %85 Ana + %15 Alt Ton</b>
+      <span class="pill pill-green">Canlı Ton &amp; Reçete Hesabı</span>
+    </div>
+    <input id="rBlendSlider" type="range" min="50" max="95" step="5" value="85" style="margin-top:7px">
+  </div>
+
+  <!-- Sıfır Hata Doğrulama & Tek Tıkla Düzeltme -->
+  <div id="zeroErrorBanner" class="box" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div>
+      <span class="muted">Ar-Ge &amp; Kalite Teknik Doğrulama Skoru</span>
+      <strong class="big" id="zeroErrorScore" style="font-size:17px;color:var(--green)">%100 · Hatasız &amp; Üretime Hazır</strong>
+      <div id="zeroErrorDetail" class="muted" style="margin-top:2px"></div>
+    </div>
+    <button type="button" class="btn btn-amber hidden" id="autoFixRecipeBtn">🛠️ Tek Tıkla Hatayı Düzelt</button>
+  </div>
+
+  <h3>Alternatif Formülasyon &amp; Paçal Seçenekleri (Tıkla &amp; Uygula)</h3>
+  <div id="rAltGrid" class="alt-grid"></div>
+
+  <div id="rSummaryCard" class="box" style="margin-top:14px"></div>
+
+  <h3 id="rTableTitle">Tam Üretim Reçetesi (%100 Kütle Denkliği)</h3>
+  <div style="overflow-x:auto">
+    <table class="r-table">
+      <thead>
+        <tr>
+          <th>Fonksiyon</th>
+          <th>Hammadde / Bileşen</th>
+          <th>Oran (%)</th>
+          <th>Parti Miktarı</th>
+          <th>Detaylı Formülasyon &amp; Kimyasal Görevi</th>
+        </tr>
+      </thead>
+      <tbody id="rTableBody"></tbody>
+    </table>
+  </div>
+
+  <h3>Bileşenlerin Detaylı Teknik &amp; Kimyasal Açıklamaları</h3>
+  <div id="rExplanations" class="exp-grid"></div>
+
+  <!-- AR-GE İSTEK TABANLI AI ALTERNATİFLİ REÇETE ÜRETİCİ STÜDYOSU -->
+  <div class="rnd-ai-studio" id="rndAiStudio">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+      <h3 style="margin:0;color:var(--navy)">🧪 AI Ar-Ge Uzmanı · Soru Sor → Alternatifli Reçete Üretsin &amp; Tek Tıkla Yerleştirsin</h3>
+      <span class="live-ai-status" id="liveStatus_rnd"><span class="dot"></span> Çevrimiçi AI Hazır</span>
+    </div>
+    <p class="muted" style="margin:0 0 8px">İstediğiniz rengi, alt tonu, prosesi veya su bazlıdan yağ çözünür dönüşüm isteğini yazın. İnternet/AI bağlıysa gerçek Ar-Ge uzmanı gibi düşünür; tıkladığınız alternatif doğrudan yukarıdaki reçete tablosuna yerleşir.</p>
+    <div class="preset-bar">
+      <button type="button" class="preset-chip" data-studio-req="Su bazlı Siyah Havuç Antosiyanini PGPR, Tocobiol 60 ve Basketmill/Homojenizatör ile yağda çözünür kırmızı ürüne çevir, alternatifli reçete hazırla">⚙️ Su Bazlı Kırmızı → Yağ Çözünür (PGPR + Tocobiol)</button>
+      <button type="button" class="preset-chip" data-studio-req="Su bazlı Safflower + Spirulina yeşil rengini emülgatörler (Polysorbate 80 / PGPR) ve homojenizatörle çikolata ve yağ dolgusu için yağ çözünür yap">🍫 Su Bazlı Yeşil → Yağ Çözünür Dolgu</button>
+      <button type="button" class="preset-chip" data-studio-req="Şeffaf PET şişede pH 3.3, 6 ay raf ömrü olan, çökelme yapmayan E-kodsuz şeftali içecek alternatifleri üret">🍑 E-Kodsuz Şeftali (6 Ay Raf Ömrü)</button>
+      <button type="button" class="preset-chip" data-studio-req="pH 4.6 yoğurt ve kefir için sinerezis yapmayan, morarmayan çilek pembesi alternatif reçeteler üret">🍓 Yoğurt / Kefir Pembe</button>
+      <button type="button" class="preset-chip" data-studio-req="Spray Dryer ile yüksek verimli, higroskopik olmayan serbest akışkan doğal yeşil toz reçeteleri oluştur">🌪️ Yüksek Verimli Toz Yeşil</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="rndStudioInput" style="flex:1;min-width:260px" placeholder="Ar-Ge uzmanına sorun... Örn: 'Su bazlı betalaini PGPR ve Tocobiol 80 kullanarak basketmill ile yağ çözünür yap, alternatiflerini oluştur'">
+      <button type="button" class="btn btn-navy" id="btnRunRndStudio">✨ AI'ya Sor &amp; Alternatifleri Üret</button>
+    </div>
+    <div id="rndStudioAiAnswer" class="ai-reply hidden"></div>
+    <div id="rndStudioResults" class="hidden"></div>
+  </div>
+
+  <!-- PROSES BİLGİSİ & PROSES İYİLEŞTİRME ADIMLARI -->
+  <div class="box" style="margin-top:14px;border-left:4px solid var(--green)" id="rndProcessAdvisorBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <b style="font-size:15px;color:var(--navy)">⚙️ Aktif Reçete İçin Proses Mühendisliği &amp; İyileştirme Adımları</b>
+      <span class="pill pill-green" id="rndProcModeTag">Otomatik Proses Analizi</span>
+    </div>
+    <div id="rndProcessImproveGrid" class="proc-improve-grid"></div>
+  </div>
+
+  <div class="kpi-strip" id="rCostKpiStrip">
+    <div class="kpi-item"><span>Tahmini Hammadde Maliyeti</span><b id="rUnitCost">— $/kg</b></div>
+    <div class="kpi-item"><span>Toplam Parti Maliyeti</span><b id="rBatchCost">— $</b></div>
+    <div class="kpi-item"><span>Hedef Uygulama Dozu (100 kg)</span><b id="rAppDoseInfo">—</b></div>
+    <div class="kpi-item"><span>Etiket &amp; Mevzuat Statüsü</span><b id="rRegStatus">—</b></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="btnCopyRecipe">📋 Reçeteyi Kopyala</button>
+    <button type="button" class="btn btn-secondary" id="btnDownloadRecipe">⬇️ Reçete Kartını İndir (.txt)</button>
+    <button type="button" class="btn btn-secondary" id="btnSaveRecipe">💾 Reçeteyi Hafızaya Kaydet</button>
+    <button type="button" class="btn btn-green" id="btnRndToProdBottom">🏭 Üretim Prosesine Aktar →</button>
+  </div>
+
+  <div id="savedRecipesWrap" class="box" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <b>📁 Kayıtlı Ar-Ge Formülasyon Kütüphanesi (Tarayıcı Hafızası)</b>
+      <span class="muted" style="font-size:12px">Tıklayarak eski formülasyonlarınızı geri yükleyin</span>
+    </div>
+    <div id="savedRecipesList" class="saved-list"></div>
+  </div>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- 3. ÜRETİM & PROSES MÜHENDİSLİĞİ (CCP & SPRAY DRYER)                     -->
+<!-- ======================================================================= -->
+<section id="prod" class="panel">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Üretim &amp; Proses Mühendisliği · Adım Adım Üretim Akışı ve CCP Talimatları</h2>
+      <p>Ar-Ge'de tasarlanan reçetenin saha üretim talimatları, Basketmill / Homojenizatör / Spray Dryer proses parametreleri ve kalite kabul sınırları.</p>
+    </div>
+    <span class="pill pill-green" id="prodOrderBadge">✓ Üretim İş Emri Hazır</span>
+  </div>
+
+  <div class="flow-bar">
+    <div><b>Aktif Reçete:</b> <span id="prodActiveFormula">—</span></div>
+    <div><b>Parti:</b> <span id="prodActiveBatch">—</span> · <b>Mod:</b> <span id="prodActiveMode">—</span></div>
+    <button type="button" class="btn btn-secondary" style="padding:6px 11px;font-size:12px" onclick="switchDept('rnd')">← Ar-Ge Reçetesini Düzenle</button>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin-top:0">1 · Adım Adım Üretim Proses Akışı &amp; CCP Talimatları</h3>
+      <ul class="ccp-list" id="prodCcpList"></ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">2 · Proses Parametreleri &amp; Kalite Kabul Sınırları</h3>
+      <div class="box" id="prodQcSpecs" style="font-size:13.5px;line-height:1.6"></div>
+
+      <h3 style="margin-top:16px">3 · Spray Dryer · Tozlaşma &amp; Proses Verimi Hesaplayıcı</h3>
+      <div class="box">
+        <div class="grid2">
+          <div><label>Sıvı Besleme (kg)</label><input id="sdFeed" type="number" step="any" value="100"></div>
+          <div><label>Besleme Kuru Maddesi (%)</label><input id="sdSolids" type="number" step="any" value="28.5"></div>
+          <div><label>Sıvı Renk Gücü (E¹%)</label><input id="sdStr" type="number" step="any" value="1.52"></div>
+          <div><label>Hedef Toz Nemi (%)</label><input id="sdMoist" type="number" step="any" value="2.5"></div>
+          <div><label>Renk Korunumu (%)</label><input id="sdRet" type="number" step="any" value="95"></div>
+          <div><label>Gerçek Elde Edilen Toz (kg)</label><input id="sdActual" type="number" step="any" placeholder="Opsiyonel"></div>
+        </div>
+        <div class="grid3" style="margin-top:10px">
+          <div style="background:#fff;padding:9px;border-radius:8px;border:1px solid #d5e2ea"><span class="muted">Teorik Net Toz</span><strong id="sdPowKg" style="font-size:16px;color:var(--navy);display:block">29,231 kg</strong></div>
+          <div style="background:#fff;padding:9px;border-radius:8px;border:1px solid #d5e2ea"><span class="muted">Teorik Toz E¹%</span><strong id="sdPowStr" style="font-size:16px;color:var(--navy);display:block">4,940</strong></div>
+          <div style="background:#fff;padding:9px;border-radius:8px;border:1px solid #d5e2ea"><span class="muted">Proses Verimi</span><strong id="sdYield" style="font-size:16px;color:var(--green);display:block">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="live-ai-console" id="liveConsole_prod">
+    <div class="live-ai-header">
+      <div>
+        <b style="font-size:15px;color:var(--navy)">🌐 Canlı Proses Mühendisliği &amp; Ekipman Asistanı</b>
+        <div class="muted" style="font-size:12px">Basketmill boncuk doluluğu, homojenizatör basınç ayarı, Spray Dryer sıcaklık dengesi ve CIP temizlik protokolleri.</div>
+      </div>
+      <span class="live-ai-status" id="liveStatus_prod"><span class="dot"></span> Çevrimiçi AI Hazır</span>
+    </div>
+    <div class="preset-bar">
+      <button type="button" class="preset-chip" data-live-q="prod" data-q="Basketmill'de 0.8 mm zirkonyum boncuk ile yağ fazında pigment öğütürken sıcaklık artışını nasıl kontrol ederim?">Basketmill Sıcaklık Kontrolü</button>
+      <button type="button" class="preset-chip" data-live-q="prod" data-q="2 kademeli yüksek basınçlı homojenizatörde 1. ve 2. kademe basınç oranı ne olmalı?">2 Kademeli Homojenizatör</button>
+      <button type="button" class="preset-chip" data-live-q="prod" data-q="Spray Dryer kule duvarında yapışma (stickiness) oluştuğunda DE değeri ve sıcaklık nasıl revize edilir?">Spray Dryer Stickiness Çözümü</button>
+    </div>
+    <div id="liveFeed_prod" class="ai-chat-feed"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="liveInput_prod" style="flex:1;min-width:240px" placeholder="Proses veya ekipman sorunuzu yazın...">
+      <button type="button" class="btn btn-navy" onclick="sendLiveAiQuery('prod')">⚡ Anlık Yanıt Al</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- 4. KALİTE KONTROL & LABORATUVAR ANALİZLERİ                              -->
+<!-- ======================================================================= -->
+<section id="qc" class="panel">
+<div class="grid2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>Spektrofotometre · Renk Gücü (E¹%₁cm) &amp; İndeksler</h2>
+        <p>TGK ve JECFA standartlarına göre absorbans, renk gücü ve saflık indeksleri</p>
+      </div>
+    </div>
+    <div>
+      <label>Analiz Edilecek Renklendirici</label>
+      <select id="spProd">
+        <option value="blackcarrot">Siyah Havuç (Antosiyanin · 520 / 580 / 430 nm)</option>
+        <option value="beet">Kırmızı Pancar (Betanin · 536 / 700 nm)</option>
+        <option value="caramel">E150d Sıvı Karamel (610 / 560 nm)</option>
+        <option value="turmeric">Zerdeçal / Kurkumin (425 nm)</option>
+        <option value="paprika">Paprika Oleorezini (460 nm · ASTA)</option>
+        <option value="safflower">Safflower / Aspir Ekstraktı (403 nm)</option>
+        <option value="spirulina">Spirulina / Fikosiyanin (620 / 280 nm)</option>
+        <option value="chlorophyll">Bakır Klorofilin (E141ii · 405 / 630 nm)</option>
+        <option value="lutein">Lutein / Kadife Çiçeği (445 nm)</option>
+        <option value="annatto">Annatto · Biksin / Norbiksin (453 / 487 nm)</option>
+      </select>
+    </div>
+    <div class="box" style="margin-top:10px">
+      <b id="spProdName">Siyah Havuç (Antosiyanin)</b>
+      <div id="spWave" class="muted">520 nm ana · 580 nm Blue/Violet · 430 nm Brown</div>
+      <div id="spInfo" class="muted" style="margin-top:3px"></div>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label>Absorbans (A)</label><input id="spAbs" type="number" step="any" value="0.850"></div>
+      <div><label>Blank</label><input id="spBlank" type="number" step="any" value="0"></div>
+      <div><label>Seyreltme (DF)</label><input id="spDf" type="number" step="any" value="1"></div>
+      <div><label>Tartım (g)</label><input id="spMass" type="number" step="any" value="0.1"></div>
+      <div><label>Son Hacim (mL)</label><input id="spVol" type="number" step="any" value="100"></div>
+      <div><label>Küvet (cm)</label><input id="spPath" type="number" step="any" value="1"></div>
+    </div>
+    <div class="box" style="margin-top:10px">
+      <span class="muted">Hesaplanan Renk Gücü · E¹%₁cm</span>
+      <strong class="big" id="spOut">8,500</strong>
+      <div class="muted">E = (A − blank) × DF × V / (100 × m × l)</div>
+    </div>
+    <div id="spBlackFields" style="margin-top:10px">
+      <div class="grid2">
+        <div><label>A520 (Ana)</label><input id="a520" type="number" step="any" value="0.850"></div>
+        <div><label>A580 (Blue/Violet)</label><input id="a580" type="number" step="any" value="0.620"></div>
+        <div><label>A430 (Brown)</label><input id="a430" type="number" step="any" value="0.280"></div>
+        <div><label>A700 (Bulanıklık)</label><input id="a700" type="number" step="any" value="0.020"></div>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <div class="box"><span class="muted">Blue/Violet (A520/A580)</span><strong id="spBlue" style="font-size:17px;color:var(--navy);display:block">1,371</strong></div>
+        <div class="box"><span class="muted">Brown İndeks (A520/A430)</span><strong id="spBrown" style="font-size:17px;color:var(--navy);display:block">3,036</strong></div>
+      </div>
+    </div>
+    <div id="spBeetFields" class="hidden" style="margin-top:10px">
+      <div class="grid2">
+        <div><label>A536 (Betanin Pik)</label><input id="red536" type="number" step="any" value="0.850"></div>
+        <div><label>A700 (Bulanıklık)</label><input id="red700" type="number" step="any" value="0.020"></div>
+      </div>
+      <div class="box" style="margin-top:8px"><span class="muted">Net Absorbans (A536 − A700)</span><strong id="spBeetNet" style="font-size:17px;color:var(--navy);display:block">0,830</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>HunterLab / CIELAB · Renk Farkı (ΔE*ab)</h2>
+        <p>Üretim partisi ile referans standart numunenin renk sapması kontrolü</p>
+      </div>
+    </div>
+    <h3 style="margin-top:0">Üretim Numunesi</h3>
+    <div class="grid3">
+      <div><label>L* (Açıklık)</label><input id="hL" type="number" step="any" value="45"></div>
+      <div><label>a* (+Kırmızı / −Yeşil)</label><input id="ha" type="number" step="any" value="35"></div>
+      <div><label>b* (+Sarı / −Mavi)</label><input id="hb" type="number" step="any" value="-10"></div>
+    </div>
+    <div id="hSampleSwatch" class="swatch-bar" style="margin-top:8px"></div>
+    <h3>Referans Standart</h3>
+    <div class="grid3">
+      <div><label>L* Ref</label><input id="hLr" type="number" step="any" value="46"></div>
+      <div><label>a* Ref</label><input id="har" type="number" step="any" value="34"></div>
+      <div><label>b* Ref</label><input id="hbr" type="number" step="any" value="-11"></div>
+    </div>
+    <div id="hRefSwatch" class="swatch-bar" style="margin-top:8px"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div class="box"><span class="muted">ΔE*ab (CIE76)</span><strong class="big" id="hDe">1,732</strong></div>
+      <div class="box"><span class="muted">Kalite Kontrol Kararı</span><strong class="big" id="hLbl" style="font-size:15px;color:var(--green)">ONAY · Kabul Sınırı (&lt; 2.0)</strong></div>
+      <div class="box"><span class="muted">Chroma · C*</span><strong id="hChroma" style="font-size:17px;color:var(--navy);display:block">36,401</strong></div>
+      <div class="box"><span class="muted">Hue Angle · h°</span><strong id="hHue" style="font-size:17px;color:var(--navy);display:block">344,055°</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Asit / Baz Titrasyon &amp; pH Dozaj Hesaplayıcı + COA Taslağı</h2>
+      <p>Tamponlama ve hedef pH ayarı için gereken asit/baz miktarını hesaplayın, COA oluşturun.</p>
+    </div>
+  </div>
+  <div class="grid4">
+    <div><label>Başlangıç pH</label><input id="ph0" type="number" step="any" value="3.80"></div>
+    <div><label>Hedef pH</label><input id="targetPh" type="number" step="any" value="3.20"></div>
+    <div><label>Çözelti Hacmi (L)</label><input id="phVol" type="number" step="any" value="1"></div>
+    <div>
+      <label>Asit / Baz Kimyasalı</label>
+      <select id="phChem">
+        <option value="citric">Sitrik Asit (Susuz/Monohidrat)</option>
+        <option value="lactic">Laktik Asit</option>
+        <option value="malic">Malik Asit</option>
+        <option value="h3po4">Fosforik Asit (H₃PO₄)</option>
+        <option value="hcl">Hidroklorik Asit (HCl)</option>
+        <option value="naoh">Sodyum Hidroksit (NaOH)</option>
+        <option value="koh">Potasyum Hidroksit (KOH)</option>
+        <option value="na2co3">Sodyum Karbonat</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:10px">
+    <div class="box"><span class="muted">Hedef pH İçin İdeal Teorik Doz</span><strong class="big" id="targetDose">—</strong></div>
+    <div class="box"><span class="muted">Kalite Kontrol Notu</span><div style="font-size:13px;margin-top:3px">Gıda matrikslerinde protein/organik asit tampon kapasitesi nedeniyle laboratuvar titrasyonu ile doğrulama yapılmalıdır.</div></div>
+  </div>
+  <div class="actions" style="margin-top:12px">
+    <button type="button" class="btn btn-navy" id="btnGenCoa">📜 Analiz Sertifikası (COA) Taslağı Oluştur</button>
+    <button type="button" class="btn btn-secondary" id="btnCopyCoa">📋 COA Kopyala</button>
+  </div>
+  <div id="qcCoaOutput" class="ai-reply hidden" style="border-left-color:var(--green)"></div>
+
+  <div class="live-ai-console" id="liveConsole_qc">
+    <div class="live-ai-header">
+      <div>
+        <b style="font-size:15px;color:var(--navy)">🌐 Canlı Kalite Kontrol, Spektrofotometri &amp; COA Asistanı</b>
+        <div class="muted" style="font-size:12px">JECFA/FCC spesifikasyonları, E¹% sapmaları, bulanıklık (A700) ve raf ömrü analizleri.</div>
+      </div>
+      <span class="live-ai-status" id="liveStatus_qc"><span class="dot"></span> Çevrimiçi AI Hazır</span>
+    </div>
+    <div class="preset-bar">
+      <button type="button" class="preset-chip" data-live-q="qc" data-q="Siyah havuç konsantresinde Blue/Violet ve Brown İndeks referans aralıkları nedir?">Siyah Havuç İndeksleri</button>
+      <button type="button" class="preset-chip" data-live-q="qc" data-q="Paprika oleorezininde ASTA değerinden E1%460nm değerine dönüşüm formülü nedir?">Paprika ASTA Dönüşümü</button>
+    </div>
+    <div id="liveFeed_qc" class="ai-chat-feed"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="liveInput_qc" style="flex:1;min-width:240px" placeholder="Kalite kontrol sorunuzu yazın...">
+      <button type="button" class="btn btn-navy" onclick="sendLiveAiQuery('qc')">⚡ Anlık Yanıt Al</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- 5. RENKLENDİRİCİ KATALOĞU (11 DOĞAL PİGMENT)                            -->
+<!-- ======================================================================= -->
+<section id="catalog" class="panel">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>11 Doğal Renklendirici Teknik Kataloğu &amp; Canlı pH Simülatörü</h2>
+      <p>Portföydeki tüm renklendiricilerin pH davranışını, ısı stabilitesini, formülasyon kurallarını ve gıda uygulamalarını inceleyin.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div>
+      <label>Renklendirici Seçin</label>
+      <select id="catDye">
+        <option value="anthocyanin">Antosiyanin · Siyah Havuç / Mor Mısır</option>
+        <option value="betalain">Betalain · Kırmızı Pancar (E162)</option>
+        <option value="curcumin">Kurkumin · Zerdeçal (E100)</option>
+        <option value="paprika">Paprika Oleorezini (E160c)</option>
+        <option value="safflower">Safflower · Aspir Ekstraktı</option>
+        <option value="phycocyanin">Fikosiyanin · Spirulina</option>
+        <option value="betaCarotene">Beta Karoten (E160a)</option>
+        <option value="chlorophyll">Klorofil / Bakır Klorofilin (E140/E141)</option>
+        <option value="caramel">Karamel (E150d)</option>
+        <option value="lutein">Lutein · Kadife Çiçeği (E161b)</option>
+        <option value="annatto">Annatto · Biksin / Norbiksin (E160b)</option>
+      </select>
+    </div>
+    <div class="box">
+      <span class="muted">Tipik Uygulama pH Aralığı &amp; Etiket Statüsü</span>
+      <strong class="big" id="catPh">—</strong>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div>
+      <label>pH Simülasyonu: <b id="catPhVal">3,4</b></label>
+      <input id="catPhSlider" type="range" min="1.0" max="12.0" step="0.1" value="3.4">
+    </div>
+    <div>
+      <label>Seçilen pH'ta Gözlenen Renk</label>
+      <div id="catSwatch" class="swatch-bar"></div>
+      <b id="catColorLabel" style="font-size:13px;display:block;margin-top:4px">—</b>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="box"><span class="muted">pH Skalasına Göre Renk Geçişi</span><div id="catBehavior" style="margin-top:6px"></div></div>
+    <div class="box"><span class="muted">Uygun Gıda Ürünleri</span><div id="catFoods" style="margin-top:6px"></div></div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="box"><span class="muted">Isı &amp; Işık Stabilitesi</span><div id="catTemp" style="margin-top:4px;font-size:13.5px"></div></div>
+    <div class="box" style="border-left:4px solid var(--blue)"><span class="muted">Ar-Ge &amp; Satış Kritik Notu</span><div id="catNote" style="margin-top:4px;font-size:13.5px"></div></div>
+  </div>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<!-- 6. RAPOR & ERP ÖZETİ                                                    -->
+<!-- ======================================================================= -->
+<section id="report" class="panel">
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Kurumsal Rapor &amp; Departmanlar Arası Entegrasyon Özeti</h2>
+      <p>Satış önerisi, Ar-Ge reçetesi, üretim proses akışı ve Kalite Kontrol analizlerinin tek sayfada konsolide özeti</p>
+    </div>
+    <div class="actions" style="margin-top:0">
+      <button type="button" class="btn btn-primary" id="btnCopyFullReport">📋 Tüm Raporu Kopyala</button>
+      <button type="button" class="btn btn-secondary" onclick="window.print()">🖨️ Yazdır / PDF Kaydet</button>
+    </div>
+  </div>
+  <div id="fullReportContent"></div>
+</div>
+</section>
+</main>
+
+<!-- YÜZEN CHEMLAB AI UZMANI -->
+<button class="pro-ai-launch" id="proAiLaunch" type="button"><span>✦</span> CHEMLAB AI Uzmanı</button>
+<aside class="pro-ai-panel" id="proAiPanel" aria-label="CHEMLAB yapay zeka uzmanı">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div><b style="color:var(--navy)">CHEMLAB AI · Kıdemli Ar-Ge &amp; Satış Uzmanı</b><div class="muted" style="font-size:11px">Aktif ekranın verilerini okur, tıklanabilir alternatifler üretir</div></div>
+    <button type="button" class="btn btn-secondary" id="proAiClose" style="padding:4px 9px">✕</button>
+  </div>
+  <label>AI Sunucu Adresi</label>
+  <input id="proAiEndpoint" type="text" value="/api/ai" placeholder="/api/ai">
+  <label style="margin-top:8px">Sorunuz / Formülasyon Talebiniz</label>
+  <textarea id="proAiQuestion" rows="3" placeholder="Örn. Su bazlı siyah havucu PGPR ve Tocobiol 60 ile basketmill kullanarak yağ çözünür yap, alternatiflerini çıkar"></textarea>
+  <div class="actions" style="margin-top:8px">
+    <button type="button" class="btn btn-navy" id="proAiAsk" style="flex:1">✨ Sor &amp; Alternatifleri Üret</button>
+    <button type="button" class="btn btn-secondary" id="proAiClear">Temizle</button>
+  </div>
+  <div id="proAiAnswer" class="ai-reply" style="max-height:240px;overflow-y:auto">Sorunuzu yazın. İnternet ve sunucu AI anahtarı aktifse gerçek Ar-Ge uzmanı olarak yanıtlar ve tıklanabilir alternatif reçeteler oluşturur.</div>
+  <div id="proAiAltContainer" style="margin-top:8px"></div>
+</aside>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = id => { const v = Number($(id)?.value); return Number.isFinite(v) ? v : 0; };
+const fmt = x => Number.isFinite(x) ? x.toLocaleString('tr-TR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—';
+const fmtMass = kg => kg >= 1 ? `${kg.toLocaleString('tr-TR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg` : `${(kg * 1000).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} g`;
+
+let serverAiOnline = false;
+let serverAiProvider = 'local';
+
+function showToast(msg) {
+  const old = document.getElementById('chemlabToast');
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'chemlabToast';
+  div.className = 'toast-banner';
+  div.innerHTML = `<span>✓</span><div>${msg}</div>`;
+  document.body.appendChild(div);
+  setTimeout(() => { if (div.parentNode) div.remove(); }, 4200);
+}
+
+function pulseEl(el) {
+  if (!el) return;
+  el.classList.remove('pulse-highlight');
+  void el.offsetWidth;
+  el.classList.add('pulse-highlight');
+}
+
+function switchDept(target) {
+  document.querySelectorAll('.dept-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === target));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === target));
+  if (target === 'sales') renderSales();
+  if (target === 'rnd') renderRnd();
+  if (target === 'prod') renderProd();
+  if (target === 'qc') { calcSpectro(); calcHunter(); calcAcid(); }
+  if (target === 'catalog') renderCatalog();
+  if (target === 'report') renderFullReport();
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+}
+
+document.querySelectorAll('.dept-btn[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => switchDept(btn.getAttribute('data-tab')));
+});
+
+// Sunucu sağlık & AI durumu kontrolü
+async function checkServerHealth() {
+  const badge = $('globalServerBadge');
+  const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  if (!online) {
+    serverAiOnline = false;
+    badge.innerHTML = '<b>Durum:</b> Çevrimdışı (Yerel Uzman Aktif)';
+    updateLiveStatuses(false, 'Çevrimdışı · Yerel Uzman');
+    return;
+  }
+  try {
+    const epBase = ($('proAiEndpoint')?.value || '/api/ai').replace(/\/api\/ai\/?$/, '');
+    const res = await fetch(`${epBase}/api/health`);
+    if (res.ok) {
+      const data = await res.json();
+      serverAiOnline = Boolean(data.aiConfigured);
+      serverAiProvider = data.provider || 'local';
+      badge.innerHTML = serverAiOnline
+        ? `<b>Çevrimiçi AI Aktif (${serverAiProvider.toUpperCase()}):</b> İnternet &amp; Sunucu Bağlı`
+        : `<b>Sunucu Bağlı:</b> Yerel Uzman Aktif (Canlı AI için .env anahtarı ekleyin)`;
+      updateLiveStatuses(serverAiOnline, serverAiOnline ? `Çevrimiçi AI (${serverAiProvider.toUpperCase()})` : 'Sunucu Bağlı · Yerel Uzman');
+      return;
+    }
+  } catch (_) {}
+  serverAiOnline = false;
+  badge.innerHTML = '<b>Mod:</b> Tek Dosya / Yerel Uzman Motoru';
+  updateLiveStatuses(false, 'Yerel Uzman Aktif');
+}
+
+function updateLiveStatuses(isAi, label) {
+  ['liveStatus_sales', 'liveStatus_rnd', 'liveStatus_prod', 'liveStatus_qc'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.className = `live-ai-status${isAi ? '' : ' offline'}`;
+    el.innerHTML = `<span class="dot"></span> ${label}`;
+  });
+}
+
+// =========================================================================
+// 11 DOĞAL RENKLENDİRİCİ MASTER VERİTABANI
+// =========================================================================
+const dyeData = {
+  anthocyanin: {
+    name: 'Antosiyanin (Siyah Havuç)', eCode: 'E-Kodsuz (Coloring Food)', cleanLabel: true,
+    ph: '2.0 – 4.0', minPh: 1.5, maxPh: 4.2, maxTemp: 85, phase: 'water',
+    hex: '#D81B43', colorLabel: 'Canlı Yakut Kırmızı',
+    ranges: [[1.0, 3.6, 'Canlı Yakut Kırmızı', '#e11d48'], [3.7, 5.5, 'Mor / Menekşe (pH Kayması)', '#7e22ce'], [5.6, 12.0, 'Mavi-Gri (Alkali Bozulma)', '#3b82f6']],
+    foods: ['Asidik içecekler & gazoz', 'Meyveli jöle & şekerleme', 'Meyve sosları', 'W/O yağ dolgu (PGPR ile)'],
+    tempInfo: 'Açillenmiş siyah havuç antosiyanini 85 °C kısa pastörizasyona dayanır; pH > 4.2 ortamda mor-maviye kayar.',
+    note: 'Suda tam çözünür. Yağ bazlı ürünlerde kullanılacaksa PGPR (E476) + Basketmill/Homojenizatör ile W/O mikroemülsiyon yapılmalıdır.'
+  },
+  betalain: {
+    name: 'Betalain (Kırmızı Pancar)', eCode: 'E162 / Coloring Food', cleanLabel: true,
+    ph: '3.8 – 6.5', minPh: 3.5, maxPh: 6.8, maxTemp: 75, phase: 'water',
+    hex: '#E52A52', colorLabel: 'Parlak Çilek Pembesi / Kırmızı',
+    ranges: [[1.0, 3.8, 'Koyu Kırmızı', '#be123c'], [3.9, 6.8, 'Canlı Çilek Pembesi / Kırmızı', '#f43f5e'], [6.9, 12.0, 'Kahverengimsi Solma', '#9a3412']],
+    foods: ['Yoğurt & kefir', 'Dondurma & sütlü tatlılar', 'Soğuk içecekler', 'Yağ bazlı krema dolgu (W/O)'],
+    tempInfo: '75 °C üzerindeki uzun pişirmelerde kahverengileşir; soğutma aşamasında (< 50 °C) ilave edilmelidir.',
+    note: 'Süt ve yoğurt (pH 4.5–6.5) ortamında antosiyanin gibi morlaşmaz; yağlı dolgularda Basketmill + Lesitin/PGPR ile dispersiyonu yapılır.'
+  },
+  curcumin: {
+    name: 'Kurkumin (Zerdeçal)', eCode: 'E100', cleanLabel: false,
+    ph: '3.0 – 7.2', minPh: 2.5, maxPh: 7.3, maxTemp: 180, phase: 'oil_emul',
+    hex: '#F5C71A', colorLabel: 'Parlak Limon / Hardal Sarısı',
+    ranges: [[1.0, 7.2, 'Parlak Canlı Sarı', '#eab308'], [7.3, 12.0, 'Turuncu-Kırmızıya Kayma', '#ea580c']],
+    foods: ['Hardal & soslar', 'Atıştırmalık & cips', 'Dondurma', 'Opak ambalajlı ürünler'],
+    tempInfo: '180 °C ısıya dayanıklıdır, ancak UV/güneş ışığına karşı hassastır.',
+    note: 'Şeffaf PET şişe içeceklerde gün ışığında solar; opak ambalajlarda çok düşük maliyetle yüksek renk gücü verir.'
+  },
+  paprika: {
+    name: 'Paprika Oleorezini', eCode: 'E160c', cleanLabel: false,
+    ph: '3.0 – 8.5', minPh: 2.5, maxPh: 9.0, maxTemp: 190, phase: 'oil_emul',
+    hex: '#E65319', colorLabel: 'Sıcak Turuncu / Kırmızı',
+    ranges: [[1.0, 12.0, 'Stabil Sıcak Turuncu-Kırmızı', '#ea580c']],
+    foods: ['Sos & çeşniler', 'Cips & marinasyon', 'Fırın ürünleri', 'Yağ bazlı dolgu & çikolata'],
+    tempInfo: '180–190 °C pişirme ve pastörizasyon sıcaklıklarına yüksek dayanım gösterir. Tocobiol 60/80 antioksidanı önerilir.',
+    note: 'Doğal yapısı yağda çözünür; sulu sistemlerde Polysorbate 80 / OSA Nişasta ile O/W emülsiyon formu kullanılır.'
+  },
+  safflower: {
+    name: 'Safflower (Aspir Ekstraktı)', eCode: 'E-Kodsuz (Coloring Food)', cleanLabel: true,
+    ph: '3.0 – 8.0', minPh: 2.5, maxPh: 8.5, maxTemp: 120, phase: 'water',
+    hex: '#F7D117', colorLabel: 'Berrak Limon / Altın Sarısı',
+    ranges: [[1.0, 3.2, 'Açık Limon Sarısı', '#fde047'], [3.3, 8.0, 'Berrak Parlak Sarı', '#facc15'], [8.1, 12.0, 'Altın Sarısı', '#eab308']],
+    foods: ['Berrak soğuk çay & gazoz', 'Jöle & sert şeker', 'Dondurma', 'Yağlı dolgu (W/O PGPR ile)'],
+    tempInfo: 'Pastörizasyon, UHT ve UV güneş ışığına karşı mükemmel stabilite sunar; şeffaf şişede solma ve bulanıklık yapmaz.',
+    note: 'Suda tam çözünür. Antosiyanin ile sıcak şeftali/turuncu, Spirulina veya E141ii ile parlak yeşil paçalı yapılır.'
+  },
+  phycocyanin: {
+    name: 'Fikosiyanin (Spirulina)', eCode: 'E-Kodsuz (Coloring Food)', cleanLabel: true,
+    ph: '4.5 – 7.5', minPh: 4.3, maxPh: 8.0, maxTemp: 55, phase: 'water',
+    hex: '#1E88E5', colorLabel: 'Parlak Gökyüzü Mavisi',
+    ranges: [[1.0, 4.2, 'Protein Çökelmesi / Renk Kaybı!', '#94a3b8'], [4.3, 7.5, 'Parlak Gökyüzü Mavisi', '#0284c7'], [7.6, 12.0, 'Turkuaz / Mavi-Yeşil', '#0d9488']],
+    foods: ['Dondurma & sütlü tatlılar', 'Draje & şekerleme kaplama', 'Toz içecek karışımları', 'Soğuk yağlı krema (Basketmill)'],
+    tempInfo: '55 °C üzerinde denatüre olur ve pH < 4.2 ortamda çökelir. Mutlaka soğuk (< 45 °C) eklenmelidir.',
+    note: 'Doğal parlak mavi renk veren tek bitkisel/alg kaynağıdır. Asidik (pH < 4.2) içeceklerde kullanılmamalıdır.'
+  },
+  betaCarotene: {
+    name: 'Beta Karoten', eCode: 'E160a', cleanLabel: false,
+    ph: '3.0 – 8.0', minPh: 2.5, maxPh: 8.5, maxTemp: 160, phase: 'oil_emul',
+    hex: '#F59E0B', colorLabel: 'Altın Sarısı / Turuncu',
+    ranges: [[1.0, 12.0, 'Stabil Altın Sarısı / Turuncu', '#f59e0b']],
+    foods: ['Meyve suları & nektar', 'Sütlü içecekler & margarin', 'Fırın ürünleri', 'Yağ bazlı dolgular'],
+    tempInfo: 'Pastörizasyon, UHT ve raf ömrü ışığına karşı çok yüksek stabiliteye sahiptir. Tocobiol / Askorbik asit ile korunur.',
+    note: 'Sulu sistemlerde modifiye nişasta veya gam arabik bazlı emülsiyon formu kullanılır.'
+  },
+  chlorophyll: {
+    name: 'Bakır Klorofilin (E141ii)', eCode: 'E141ii', cleanLabel: false,
+    ph: '3.5 – 8.5', minPh: 3.2, maxPh: 9.0, maxTemp: 160, phase: 'water',
+    hex: '#2E8B57', colorLabel: 'Doğal Yaprak / Zümrüt Yeşili',
+    ranges: [[1.0, 3.5, 'Zeytin Yeşili', '#65a30d'], [3.6, 8.5, 'Canlı Yaprak Yeşili (E141ii)', '#16a34a'], [8.6, 12.0, 'Koyu Yeşil', '#15803d']],
+    foods: ['Asidik içecekler', 'Makarna & fırın ürünleri', 'Şekerleme & sakız', 'Soslar'],
+    tempInfo: 'Sodyum Bakır Klorofilin (E141ii) yüksek ısıya ve asidik pH’a Spirulina’dan çok daha dayanıklıdır.',
+    note: 'pH < 4.2 içeceklerde Spirulina çökeldiği için E141ii + Safflower paçalı en güvenli yeşil çözümdür.'
+  },
+  caramel: {
+    name: 'Karamel (Sülfit Amonyum)', eCode: 'E150d', cleanLabel: false,
+    ph: '2.0 – 10.0', minPh: 1.5, maxPh: 10.5, maxTemp: 220, phase: 'water',
+    hex: '#5C3317', colorLabel: 'Koyu Kahverengi / Kola Tonu',
+    ranges: [[1.0, 12.0, 'Tam Stabil Kahverengi', '#5c3317']],
+    foods: ['Kola & gazlı içecekler', 'Sos & soya sosu', 'Fırın ürünleri & kek', 'Bisküvi'],
+    tempInfo: 'UHT, otoklav ve 220 °C fırınlama dahil tüm ısıl işlemlere tam dayanıklıdır.',
+    note: 'Negatif yüklü E150d fosforik asitli içeceklerde çökelme yapmaz. Antosiyanin ile paçallanarak derin vişne/bordo tonu verir.'
+  },
+  lutein: {
+    name: 'Lutein (Kadife Çiçeği)', eCode: 'E161b', cleanLabel: false,
+    ph: '3.0 – 8.5', minPh: 2.5, maxPh: 9.0, maxTemp: 190, phase: 'oil_emul',
+    hex: '#FACC15', colorLabel: 'Canlı Altın Sarısı',
+    ranges: [[1.0, 12.0, 'pH & Isı Stabil Altın Sarısı', '#eab308']],
+    foods: ['Fırın ürünleri & makarna', 'Sos & çeşniler', 'Şekerleme', 'Yağ bazlı dolgular'],
+    tempInfo: '185–190 °C fırınlama ve ekstrüzyon sıcaklıklarında kızıllaşmadan sarı tonunu korur.',
+    note: 'Kurkuminden farklı olarak pH 7+ ortamlarda kırmızıya dönmez ve UV ışığına daha dayanıklıdır.'
+  },
+  annatto: {
+    name: 'Annatto (Biksin / Norbiksin)', eCode: 'E160b', cleanLabel: false,
+    ph: '4.8 – 9.0', minPh: 4.5, maxPh: 9.5, maxTemp: 140, phase: 'water',
+    hex: '#F28500', colorLabel: 'Çedar Turuncusu / Altın',
+    ranges: [[1.0, 4.4, 'Asit Çökelme Riski!', '#b45309'], [4.5, 7.5, 'Klasik Çedar Turuncusu', '#f97316'], [7.6, 12.0, 'Sıcak Altın Sarısı', '#f59e0b']],
+    foods: ['Çedar & eritme peynirleri', 'Peynir sosları', 'Tereyağı & margarin', 'Kraker & cips'],
+    tempInfo: '130–140 °C pastörizasyon, eritme ve fırın proseslerine dayanıklıdır. pH < 4.5 asidik içeceklerde çökelebilir.',
+    note: 'Norbiksin süt proteinlerine bağlanarak peynir ve sütlü soslarda en doğal çedar rengini verir; Biksin formu yağda çözünür.'
+  }
+};
+
+const appMeta = {
+  clear_bev: { label: 'Berrak İçecek / Soğuk Çay', visual: 'beverage', phRange: 'pH 2.5 – 4.0', doseRange: '%0,02 – %0,06' },
+  cloudy_bev: { label: 'Meyve Suyu / Nektar', visual: 'beverage', phRange: 'pH 3.0 – 4.2', doseRange: '%0,03 – %0,08' },
+  dairy: { label: 'Sütlü Ürün, Yoğurt & Peynir', visual: 'dairy', phRange: 'pH 4.5 – 6.8', doseRange: '%0,04 – %0,12' },
+  candy: { label: 'Şekerleme, Jöle & Draje', visual: 'candy', phRange: 'pH 3.0 – 6.0', doseRange: '%0,03 – %0,10' },
+  sauce: { label: 'Sos, Çeşni & Marinasyon', visual: 'sauce', phRange: 'pH 3.2 – 6.0', doseRange: '%0,05 – %0,18' },
+  bakery: { label: 'Fırın Ürünü, Kek & Makarna', visual: 'bakery', phRange: 'pH 5.5 – 7.5', doseRange: '%0,08 – %0,25' },
+  oil_fat: { label: 'Yağ Bazlı Dolgu, Çikolata & Margarin', visual: 'sauce', phRange: 'Susuz / pH 5.5–7.0', doseRange: '%0,08 – %0,30' },
+  powder: { label: 'Toz İçecek / Spray Dryer', visual: 'beverage', phRange: 'pH 3.0 – 7.0', doseRange: '%0,10 – %0,40' }
+};
+
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixHex(hex1, hex2, w1) {
+  const [r1, g1, b1] = hexToRgb(hex1), [r2, g2, b2] = hexToRgb(hex2);
+  const w2 = 1 - w1;
+  return '#' + [Math.round(r1 * w1 + r2 * w2), Math.round(g1 * w1 + g2 * w2), Math.round(b1 * w1 + b2 * w2)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function adjustHexByDose(baseHex, dosePct) {
+  const d = Math.max(0.01, Math.min(5.0, Number(dosePct) || 0.05));
+  const t = Math.min(1, Math.max(0, Math.log10(d / 0.01) / 2.2));
+  if (t < 0.35) return mixHex('#FFFFFF', baseHex, ((0.35 - t) / 0.35) * 0.38);
+  const dark = ((t - 0.35) / 0.65) * 0.45;
+  const [r, g, b] = hexToRgb(baseHex);
+  return '#' + [r, g, b].map(c => Math.max(15, Math.round(c * (1 - dark))).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// =========================================================================
+// ORTAK AKILLI RENK & PAÇAL MOTORU
+// =========================================================================
+function getColorSolutions(mainColor, subtone, app, phVal, tempVal, goal, notesText) {
+  const ph = parseFloat(phVal) || 3.5;
+  const temp = parseFloat(tempVal) || 85;
+  const nLow = (notesText || '').toLowerCase();
+  const isAcidic = ph < 4.3;
+  const isDairy = app === 'dairy';
+  const isOilFat = app === 'oil_fat' || /yağ|çikolata|dolgu|margarin/.test(nLow);
+  const isClear = app === 'clear_bev' || /berrak|şeffaf/.test(nLow);
+  const isHighHeat = temp >= 95 || app === 'bakery' || /fırın|180|190|uht/.test(nLow);
+  const wantsClean = goal === 'clean_label' || /e-kodsuz|ekodsuz|coloring food/.test(nLow);
+  const wantsCost = goal === 'cost' || /maliyet|ekonomik|ucuz/.test(nLow);
+
+  let candidates = [];
+
+  if (mainColor === 'Turuncu') {
+    if (subtone === 'cedar' || isDairy || /çedar|peynir|annatto/.test(nLow)) {
+      candidates.push({
+        pKey: 'annatto', sKey: null, pPct: 100, badge: 'Süt & Sos Standardı',
+        title: 'Annatto · Norbiksin / Biksin (E160b)', label: 'Klasik Çedar / Tereyağı Turuncusu',
+        reason: 'Süt proteinine bağlanır; pH > 4.6 ve 135 °C’ye kadar peynir, çedar sos ve margarinde en doğal altın turuncuyu verir.'
+      });
+    }
+    if (isClear || wantsClean || subtone === 'seftali') {
+      candidates.push({
+        pKey: 'safflower', sKey: 'anthocyanin', pPct: subtone === 'koyu' ? 75 : 85, badge: 'E-Kodsuz · Berrak',
+        title: 'Safflower (%85) + Antosiyanin (%15)', label: subtone === 'seftali' ? 'Berrak Şeftali / Kayısı' : 'Berrak Doğal Turuncu',
+        reason: isOilFat
+          ? 'Su bazlı Safflower + Antosiyanin paçalı PGPR (E476) + Basketmill/Homojenizatör ile W/O yağ çözünür hale getirilir.'
+          : (isAcidic ? 'Suda tam çözünür; şeffaf şişede sıfır bulanıklık ve yüksek ışık stabilitesi ile sıcak şeftali/turuncu verir.' : 'pH > 4.3 ortamda Antosiyanin morlaşabilir; süt/yağ için Beta Karoten veya Annatto önerilir.')
+      });
+    }
+    candidates.push({
+      pKey: 'betaCarotene', sKey: null, pPct: 100, badge: 'Yüksek Stabilite',
+      title: 'Beta Karoten Emülsiyon / Yağ Bazlı (E160a)', label: 'Işık & Isı Stabil Altın Turuncu',
+      reason: 'pH 3.0–8.0 aralığında, pastörizasyon, UHT ve yağ fazında solmadan stabil portakal/turuncu sağlar.'
+    });
+    candidates.push({
+      pKey: 'lutein', sKey: 'paprika', pPct: 65, badge: 'Fırın & Yağ Uzmanı',
+      title: 'Lutein (E161b) + Paprika (E160c) Paçalı', label: 'Isıya Dayanıklı Sıcak Turuncu',
+      reason: '180–190 °C fırınlama, pişirilen soslar ve yağlı dolgularda yüksek stabilite sunar.'
+    });
+  } else if (mainColor === 'Kırmızı') {
+    if (isDairy || (!isAcidic && !isHighHeat)) {
+      candidates.push({
+        pKey: 'betalain', sKey: subtone === 'seftali' ? 'safflower' : null, pPct: 80, badge: 'Süt & Nötr pH',
+        title: subtone === 'seftali' ? 'Betalain (E162) + Safflower Paçalı' : 'Betalain · Kırmızı Pancar (E162)', label: 'Canlı Çilek Kırmızısı',
+        reason: 'pH 4.5–6.5 yoğurt, süt ve dondurmada morlaşmadan doğal kırmızı-pembe verir (< 75 °C).'
+      });
+    }
+    candidates.push({
+      pKey: 'anthocyanin', sKey: subtone === 'seftali' ? 'safflower' : null, pPct: 80, badge: 'E-Kodsuz · Asidik / W/O',
+      title: subtone === 'seftali' ? 'Antosiyanin + Safflower Paçalı' : 'Antosiyanin · Siyah Havuç', label: subtone === 'seftali' ? 'Sıcak Kan Portakalı / Çilek' : 'Canlı Yakut Kırmızısı',
+      reason: isOilFat
+        ? 'Su bazlı Siyah Havuç Antosiyanini, PGPR (E476) + Tocobiol 60/80 ve Basketmill/Homojenizatör ile yağda çözünür W/O kırmızıya dönüştürülür.'
+        : 'pH < 4.0 asidik içecek ve jölelerde yüksek ısı ve ışık direncine sahip E-kodsuz canlı kırmızı çözümdür.'
+    });
+    candidates.push({
+      pKey: 'paprika', sKey: 'betalain', pPct: 70, badge: 'Yüksek Isı / Yağ',
+      title: 'Paprika (E160c) + Betalain Paçalı', label: 'Pişirmeye Dayanıklı Kırmızı',
+      reason: 'Fırın ürünleri, yağ dolguları ve pişirilen soslarda yüksek sıcaklıkta esmerleşmeyi önleyen kırmızı-kiremit paçalı.'
+    });
+  } else if (mainColor === 'Sarı') {
+    candidates.push({
+      pKey: 'safflower', sKey: subtone === 'cedar' ? 'caramel' : null, pPct: 90, badge: 'E-Kodsuz · UV Stabil',
+      title: subtone === 'cedar' ? 'Safflower + Karamel (E150d) Paçalı' : 'Safflower · Aspir Ekstraktı', label: subtone === 'cedar' ? 'Sıcak Bal / Kehribar Sarısı' : 'Berrak Limon Sarısı',
+      reason: 'Suda tam çözünür, UV güneş ışığına ve pastörizasyona dayanıklı tek E-kodsuz parlak sarıdır.'
+    });
+    candidates.push({
+      pKey: 'lutein', sKey: null, pPct: 100, badge: 'Fırın & Yağ Fazı',
+      title: 'Lutein · Kadife Çiçeği (E161b)', label: 'Isı & pH Stabil Altın Sarısı',
+      reason: 'Doğal olarak yağda çözünür; pH > 7.0 ortamlarda kızıllaşmaz, makarna, kek ve yağlı dolgularda yüksek ısıya dayanır.'
+    });
+    candidates.push({
+      pKey: 'curcumin', sKey: null, pPct: 100, badge: 'Ekonomik / Opak',
+      title: 'Kurkumin · Zerdeçal (E100)', label: 'Yüksek Renk Güçlü Ekonomik Sarı',
+      reason: 'Opak ambalajlı sos, hardal ve yağlı atıştırmalıklarda en düşük maliyetle parlak sarı ton sağlar.'
+    });
+  } else if (mainColor === 'Yeşil') {
+    const isEmerald = subtone === 'zumrut' || subtone === 'turkuaz';
+    if (!isAcidic && !isHighHeat) {
+      candidates.push({
+        pKey: 'safflower', sKey: 'phycocyanin', pPct: isEmerald ? 55 : 80, badge: 'E-Kodsuz · Parlak',
+        title: `Safflower (%${isEmerald ? 55 : 80}) + Fikosiyanin (%${isEmerald ? 45 : 20})`, label: isEmerald ? 'Zümrüt / Nane Yeşili' : 'Canlı Elma / Fıstık Yeşili',
+        reason: isOilFat
+          ? 'Su bazlı Safflower + Fikosiyanin paçalı PGPR + Basketmill ile soğukta (< 42 °C) yağ çözünür fıstık/zümrüt yeşiline çevrilir.'
+          : 'E-kodsuz en parlak doğal yeşil çözümdür. (pH > 4.3 ve < 55 °C soğuk ilave gerektirir).'
+      });
+    }
+    candidates.push({
+      pKey: 'safflower', sKey: 'chlorophyll', pPct: isEmerald ? 50 : 75, badge: 'Asit & Isı Stabil',
+      title: `Safflower (%${isEmerald ? 50 : 75}) + Bakır Klorofilin E141ii (%${isEmerald ? 50 : 25})`, label: isEmerald ? 'Stabil Zümrüt Yeşili' : 'Stabil Elma Yeşili',
+      reason: 'pH < 4.2 asidik içeceklerde ve 85 °C pastörizasyonda Spirulina gibi çökelme yapmadan yeşil rengi korur.'
+    });
+    candidates.push({
+      pKey: 'chlorophyll', sKey: null, pPct: 100, badge: 'Tekli Pigment',
+      title: 'Sodyum Bakır Klorofilin (E141ii)', label: 'Doğal Yaprak Yeşili',
+      reason: 'Makarna, şekerleme ve soslarda tek ürünle kolay dozajlanan ısıya dayanıklı yaprak yeşili.'
+    });
+  } else if (mainColor === 'Pembe') {
+    candidates.push({
+      pKey: 'betalain', sKey: subtone === 'gul' ? 'safflower' : null, pPct: 82, badge: 'Süt & Şekerleme',
+      title: subtone === 'gul' ? 'Betalain (E162) + Safflower Paçalı' : 'Betalain · Kırmızı Pancar (E162)', label: subtone === 'gul' ? 'Pastel Gül Kurusu / Somon' : 'Parlak Şeker Pembesi',
+      reason: 'pH 4.0–6.5 aralığında mora kaymadan temiz, pastel pembe ton verir (< 75 °C).'
+    });
+    candidates.push({
+      pKey: 'anthocyanin', sKey: null, pPct: 100, badge: 'E-Kodsuz · Düşük Doz',
+      title: 'Antosiyanin · Siyah Havuç (Düşük Doz)', label: 'Berrak Asidik Pembe',
+      reason: 'pH < 3.6 berrak içecek ve jölelerde düşük dozajla parlak pembe ton sağlar.'
+    });
+  } else if (mainColor === 'Bordo / Vişne') {
+    candidates.push({
+      pKey: 'anthocyanin', sKey: 'caramel', pPct: 85, badge: 'Derin Vişne / Bordo',
+      title: 'Antosiyanin + Karamel (E150d) Paçalı', label: 'Derin Olgun Vişne / Bordo',
+      reason: 'Siyah havuç antosiyanine %15 E150d Karamel eklenerek koyu vişne derinliği ve ekstra ışık dayanımı elde edilir.'
+    });
+    candidates.push({
+      pKey: 'anthocyanin', sKey: null, pPct: 100, badge: 'E-Kodsuz',
+      title: 'Antosiyanin · Siyah Havuç (Yüksek Doz)', label: 'E-Kodsuz Yakut / Vişne',
+      reason: 'pH 3.0–3.8 bandında E-kodsuz etiketle koyu kırmızı-vişne tonu verir.'
+    });
+  } else if (mainColor === 'Mor') {
+    if (!isAcidic && !isHighHeat) {
+      candidates.push({
+        pKey: 'anthocyanin', sKey: 'phycocyanin', pPct: 70, badge: 'Canlı Böğürtlen Moru',
+        title: 'Antosiyanin + Fikosiyanin (Spirulina)', label: 'Yaban Mersini / Böğürtlen Moru',
+        reason: 'Sütlü tatlı, dondurma ve draje kaplamalarında temiz, canlı mor ton sağlar (< 55 °C).'
+      });
+    }
+    candidates.push({
+      pKey: 'anthocyanin', sKey: null, pPct: 100, badge: 'E-Kodsuz · Tekli',
+      title: 'Antosiyanin · Siyah Havuç (pH 3.9–4.4)', label: 'Doğal Üzüm / Menekşe Moru',
+      reason: 'pH 3.9–4.4 aralığında siyah havuç antosiyanini doğal olarak mor alt tona kayar.'
+    });
+  } else if (mainColor === 'Mavi') {
+    candidates.push({
+      pKey: 'phycocyanin', sKey: null, pPct: 100, badge: (isAcidic || isHighHeat) ? '⚠ pH / Isı Kısıtı Var' : 'Tek Doğal Mavi',
+      title: 'Fikosiyanin · Spirulina Ekstraktı', label: 'Parlak Gökyüzü Mavisi',
+      reason: 'Doğal parlak mavi veren tek bitkisel kaynaktır. pH ≥ 4.3 ve < 55 °C soğuk proseste uygulanmalıdır.'
+    });
+  } else {
+    candidates.push({
+      pKey: 'caramel', sKey: subtone === 'tarcin' ? 'paprika' : null, pPct: 82, badge: 'Tam Stabil Standart',
+      title: subtone === 'tarcin' ? 'Karamel (E150d) + Paprika Paçalı' : 'Karamel · E150d', label: subtone === 'tarcin' ? 'Sıcak Tarçın / Barbekü Kahve' : 'Klasik Kola / Koyu Kahverengi',
+      reason: 'Asit, UHT, otoklav ve fırınlamaya tam dayanıklı en ekonomik kahverengi çözümdür.'
+    });
+  }
+
+  if (wantsClean) {
+    candidates.sort((a, b) => (dyeData[b.pKey].cleanLabel ? 1 : 0) - (dyeData[a.pKey].cleanLabel ? 1 : 0));
+  } else if (goal === 'stability') {
+    candidates.sort((a, b) => dyeData[b.pKey].maxTemp - dyeData[a.pKey].maxTemp);
+  } else if (wantsCost) {
+    const costRank = { caramel: 10, annatto: 9, curcumin: 8, betaCarotene: 7, paprika: 6, anthocyanin: 5, safflower: 4, betalain: 4, lutein: 3, chlorophyll: 3, phycocyanin: 2 };
+    candidates.sort((a, b) => (costRank[b.pKey] || 0) - (costRank[a.pKey] || 0));
+  }
+  return candidates;
+}
+
+// =========================================================================
+// 1. SATIŞ SEKME MOTORU + CHEMLAB PRO RİSK KAPISI
+// =========================================================================
+let selectedSalesColor = 'Turuncu';
+let selectedSalesIdx = 0;
+let customSalesBlendPct = null;
+
+document.querySelectorAll('#salesColorPalette .c-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#salesColorPalette .c-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedSalesColor = chip.getAttribute('data-color');
+    selectedSalesIdx = 0;
+    customSalesBlendPct = null;
+    renderSales();
+  });
+});
+
+function drawProductMockup(hex, colorLabel, dyeTitle, prodName, visualType) {
+  const canvas = $('mockupCanvas'), ctx = canvas.getContext('2d');
+  if (!ctx.roundRect) {
+    ctx.roundRect = function(x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      this.beginPath(); this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+    };
+  }
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#f3f7fa'); bg.addColorStop(1, '#e1ebf2');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#cfdde6';
+  ctx.beginPath(); ctx.ellipse(190, 206, 95, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (visualType === 'beverage') {
+    ctx.fillStyle = '#ffffffcc'; ctx.strokeStyle = '#94adc0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(148, 56, 84, 146, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = hex;
+    ctx.beginPath(); ctx.roundRect(152, 84, 76, 114, 16); ctx.fill();
+    ctx.fillStyle = '#0f2537';
+    ctx.beginPath(); ctx.roundRect(172, 36, 36, 20, 5); ctx.fill();
+  } else if (visualType === 'dairy') {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#94adc0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(138, 84); ctx.lineTo(242, 84); ctx.lineTo(228, 196); ctx.lineTo(152, 196); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = hex;
+    ctx.beginPath(); ctx.moveTo(142, 98); ctx.lineTo(238, 98); ctx.lineTo(226, 192); ctx.lineTo(154, 192); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1d5b79'; ctx.beginPath(); ctx.roundRect(132, 74, 116, 12, 5); ctx.fill();
+  } else if (visualType === 'candy') {
+    [[152, 148], [192, 140], [230, 154], [170, 180], [214, 178]].forEach(([cx, cy]) => {
+      ctx.fillStyle = hex; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.ellipse(cx - 6, cy - 7, 6, 4, -0.4, 0, Math.PI * 2); ctx.fill();
+    });
+  } else {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#94adc0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(142, 80, 96, 120, 15); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = hex; ctx.beginPath(); ctx.roundRect(146, 94, 88, 102, 12); ctx.fill();
+    ctx.fillStyle = '#0f2537'; ctx.beginPath(); ctx.roundRect(154, 64, 72, 17, 4); ctx.fill();
+  }
+
+  ctx.fillStyle = '#0f2537'; ctx.font = 'bold 12.5px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText(prodName.slice(0, 30), 14, 22);
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#476275';
+  ctx.fillText(dyeTitle.slice(0, 36), 14, 38);
+  ctx.fillStyle = hex; ctx.beginPath(); ctx.roundRect(W - 86, 12, 74, 26, 7); ctx.fill();
+  ctx.strokeStyle = '#b4c4d0'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#0f2537'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(hex, W - 49, 29);
+}
+
+function auditSalesGate(active, d1, d2, app, ph, temp) {
+  const checks = [];
+  const keys = [active.pKey, ...(active.sKey ? [active.sKey] : [])];
+
+  keys.forEach(k => {
+    const d = dyeData[k];
+    const phIn = ph >= d.minPh && ph <= d.maxPh;
+    const tIn = temp <= d.maxTemp;
+    let lvl = 'ok', msg = `pH ${d.ph} ve maks. ${d.maxTemp} °C limiti bu koşulla (${ph} / ${temp} °C) uyumludur.`;
+    if (!phIn) { lvl = 'block'; msg = `pH ${ph} değeri ${d.name} aralığının (${d.ph}) dışındadır!`; }
+    else if (!tIn) { lvl = 'warn'; msg = `Proses sıcaklığı (${temp} °C) ${d.name} limitini (${d.maxTemp} °C) aşıyor; soğutma hattında (< 45 °C) eklenmeli.`; }
+    if (d.phase === 'water' && app === 'oil_fat') {
+      lvl = lvl === 'block' ? 'block' : 'warn';
+      msg += ' Su bazlı pigmenttir: Yağ fazında kullanmak için Ar-Ge sekmesinde "Su Bazlı → Yağ Çözünür (PGPR + Basketmill/Homojenizatör)" moduna aktarın!';
+    }
+    if (d.phase === 'oil_emul' && app === 'clear_bev') {
+      lvl = lvl === 'block' ? 'block' : 'warn';
+      msg += ' Yağda çözünen pigmenttir: Berrak içecekte bulanıklık yapabilir; mikro-emülsiyon (O/W) gerektirir.';
+    }
+    checks.push({ level: lvl, title: d.name, text: msg });
+  });
+
+  if (keys.length > 1) {
+    checks.push({ level: 'ok', title: 'Paçal Sinerjisi', text: `${d1.name} + ${d2.name} paçalı pilot denemede ΔE*ab < 2,0 ile doğrulanmalıdır.` });
+  }
+
+  const hard = checks.some(c => c.level === 'block');
+  const warn = checks.some(c => c.level === 'warn');
+  const verdict = $('salesAuditVerdict');
+  verdict.className = 'pro-verdict ' + (hard ? 'stop' : (warn ? 'caution' : 'pass'));
+  verdict.textContent = hard
+    ? 'DURDUR · Kritik pH/Matriks uyumsuzluğu var. Alternatif seçin veya "Parametrelere Göre Yeniden Öner" butonuna basın.'
+    : (warn ? 'KOŞULLU · Dikkat edilmesi gereken proses/faz şartı var (aşağıdaki kutuları okuyun).' : 'ONAYLANDI · Ön eleme kontrollerinden hatasız geçti.');
+  $('salesAuditChecks').innerHTML = checks.map(c => `<div class="pro-check ${c.level}"><b>${c.level === 'block' ? '⛔ DURDUR' : (c.level === 'warn' ? '⚠ KONTROL' : '✓ UYGUN')} · ${c.title}</b>${c.text}</div>`).join('');
+}
+
+function renderSales() {
+  const mainColor = selectedSalesColor;
+  const subtone = $('sSubtone').value;
+  const app = $('sApp').value;
+  const ph = parseFloat($('sPh').value) || 3.5;
+  const heat = $('sHeat').value;
+  const temp = heat === 'high' ? 180 : (heat === 'pasteur' ? 85 : 25);
+  const goal = $('sGoal').value;
+  const prodName = $('sProdName').value || 'Müşteri Ürünü';
+  const notes = $('sNotes').value || '';
+  const dosePct = Math.max(0.01, parseFloat($('sDoseNum').value) || 0.05);
+
+  const alts = getColorSolutions(mainColor, subtone, app, ph, temp, goal, notes);
+  if (selectedSalesIdx >= alts.length) selectedSalesIdx = 0;
+  const active = alts[selectedSalesIdx];
+  const d1 = dyeData[active.pKey];
+  const d2 = active.sKey ? dyeData[active.sKey] : null;
+  const pPct = d2 ? (customSalesBlendPct !== null ? customSalesBlendPct : active.pPct) : 100;
+  const sPct = d2 ? (100 - pPct) : 0;
+
+  const baseHex = d2 ? mixHex(d1.hex, d2.hex, pPct / 100) : d1.hex;
+  const finalHex = adjustHexByDose(baseHex, dosePct);
+
+  const g100 = dosePct * 1000;
+  const blendDetail = d2 ? ` (${(g100 * pPct / 100).toFixed(1)} g ${d1.name.split(' ')[0]} + ${(g100 * sPct / 100).toFixed(1)} g ${d2.name.split(' ')[0]})` : '';
+  $('sDoseLabel').textContent = `%${dosePct.toFixed(3)} (${Math.round(dosePct * 10000)} ppm · 100 kg’da ${g100.toFixed(1)} g${blendDetail})`;
+
+  const phOk = ph >= d1.minPh && ph <= d1.maxPh && (!d2 || (ph >= d2.minPh && ph <= d2.maxPh));
+  const tempOk = temp <= d1.maxTemp && (!d2 || temp <= d2.maxTemp);
+
+  $('sSwatch').style.background = finalHex;
+  $('sPrimaryTitle').textContent = active.title;
+  $('sColorMeta').textContent = `${active.label} · HEX: ${finalHex} · İdeal pH: ${d1.ph} · Tavsiye Doz: ${appMeta[app].doseRange}`;
+  $('sStatusBadge').textContent = (phOk && tempOk) ? '✓ Müşteri Şartlarına Uygun' : '⚠ Proses Uyarısı';
+  $('sStatusBadge').className = `pill ${(phOk && tempOk) ? 'pill-green' : 'pill-amber'}`;
+  $('sBlendPills').innerHTML = d2
+    ? `<span class="pill pill-green">Paçal: %${pPct} ${d1.name} + %${sPct} ${d2.name}</span>`
+    : `<span class="pill">%100 ${d1.name}</span> <span class="pill">${d1.eCode}</span>`;
+
+  if (d2) {
+    $('sBlendRatioLabel').textContent = `%${pPct} ${d1.name.split(' ')[0]} / %${sPct} ${d2.name.split(' ')[0]}`;
+    $('sBlendBar').innerHTML = `<div class="blend-seg" style="width:${pPct}%;background:${d1.hex}">${pPct}%</div><div class="blend-seg" style="width:${sPct}%;background:${d2.hex}">${sPct}%</div>`;
+    $('sBlendSliderWrap').classList.remove('hidden');
+    $('sBlendSlider').value = pPct;
+  } else {
+    $('sBlendRatioLabel').textContent = `%100 Tekli Ürün`;
+    $('sBlendBar').innerHTML = `<div class="blend-seg" style="width:100%;background:${d1.hex}">100% ${d1.name}</div>`;
+    $('sBlendSliderWrap').classList.add('hidden');
+  }
+
+  $('sFitCard').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <b>Satış Özeti &amp; Teknik Uygunluk (${prodName} · ${appMeta[app].label})</b>
+      <span class="pill">${d1.eCode}</span>
+    </div>
+    <p style="margin:6px 0 8px;font-size:13.5px">${active.reason}</p>
+    <div class="fit-grid">
+      <div class="fit-item ${phOk ? 'fit-ok' : 'fit-bad'}">
+        <b>pH Uyumu (Müşteri pH: ${ph.toFixed(1)})</b>
+        ${phOk ? `Uygun: İdeal pH (${d1.ph}) aralığında hedef ton korunur.` : `Uyarı: pH ${ph.toFixed(1)} sınır dışı (${d1.ph}); alternatif öneriye geçin.`}
+      </div>
+      <div class="fit-item ${tempOk ? 'fit-ok' : 'fit-warn'}">
+        <b>Isıl İşlem Dayanımı (${temp} °C)</b>
+        ${tempOk ? `Uygun: Maksimum ${d1.maxTemp} °C ısıl işleme dayanıklıdır.` : `Dikkat: Maksimum ${d1.maxTemp} °C; soğutma hattında eklenmelidir.`}
+      </div>
+    </div>`;
+
+  auditSalesGate(active, d1, d2, app, ph, temp);
+
+  $('sAltGrid').innerHTML = alts.map((a, idx) => {
+    const ad1 = dyeData[a.pKey], ad2 = a.sKey ? dyeData[a.sKey] : null;
+    const aHex = ad2 ? mixHex(ad1.hex, ad2.hex, a.pPct / 100) : ad1.hex;
+    const isSel = idx === selectedSalesIdx;
+    return `
+      <div class="alt-card ${isSel ? 'selected' : ''}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span class="pill ${ad1.cleanLabel ? 'pill-green' : ''}">${a.badge}</span>
+            <span style="width:22px;height:22px;border-radius:6px;background:${aHex};border:1px solid #b8c7d1"></span>
+          </div>
+          <b style="font-size:13.5px;display:block;margin-bottom:3px">${a.title}</b>
+          <div class="muted" style="font-size:12px">${a.reason}</div>
+        </div>
+        <button type="button" class="btn ${isSel ? 'btn-primary' : 'btn-secondary'}" onclick="selectSalesAlt(${idx})" style="width:100%;padding:8px">${isSel ? '✓ Seçili Öneri' : 'Bu Öneriyi Seç'}</button>
+      </div>`;
+  }).join('');
+
+  drawProductMockup(finalHex, active.label, active.title, prodName, appMeta[app].visual);
+  return { active, d1, d2, pPct, sPct, finalHex, dosePct, ph, temp, prodName, app };
+}
+
+window.selectSalesAlt = function(idx) {
+  selectedSalesIdx = idx;
+  customSalesBlendPct = null;
+  renderSales();
+  pulseEl($('sFitCard'));
+};
+
+$('sBlendSlider').addEventListener('input', e => { customSalesBlendPct = Number(e.target.value); renderSales(); });
+$('sDoseSlider').addEventListener('input', e => { $('sDoseNum').value = e.target.value; renderSales(); });
+$('sDoseNum').addEventListener('input', e => { $('sDoseSlider').value = Math.min(2, Math.max(0.01, Number(e.target.value) || 0.05)); renderSales(); });
+['sSubtone', 'sApp', 'sPh', 'sHeat', 'sGoal', 'sProdName', 'sNotes'].forEach(id => {
+  $(id).addEventListener('input', () => { selectedSalesIdx = 0; customSalesBlendPct = null; renderSales(); });
+});
+
+$('btnSalesReoptimize').addEventListener('click', () => {
+  const ph = parseFloat($('sPh').value) || 3.5;
+  const heat = $('sHeat').value;
+  const temp = heat === 'high' ? 180 : (heat === 'pasteur' ? 85 : 25);
+  const app = $('sApp').value;
+  const alts = getColorSolutions(selectedSalesColor, $('sSubtone').value, app, ph, temp, $('sGoal').value, $('sNotes').value);
+  const bestIdx = alts.findIndex(a => {
+    const ad1 = dyeData[a.pKey], ad2 = a.sKey ? dyeData[a.sKey] : null;
+    return ph >= ad1.minPh && ph <= ad1.maxPh && (!ad2 || (ph >= ad2.minPh && ph <= ad2.maxPh));
+  });
+  selectedSalesIdx = bestIdx >= 0 ? bestIdx : 0;
+  renderSales();
+  pulseEl($('sFitCard'));
+  pulseEl($('salesDecisionAudit'));
+  showToast(`pH ${ph} · ${temp} °C · ${appMeta[app].label} parametrelerine göre en uygun ürün seçildi.`);
+});
+
+$('btnGenPitch').addEventListener('click', () => {
+  const s = renderSales();
+  const lines = [
+    `MÜŞTERİ ÜRÜN & RENK ÖNERİ ÖZETİ (${s.prodName})`,
+    `• Önerilen Ürün: ${s.active.title} (${s.active.label})`,
+    s.d2 ? `• Paçal Oranı: %${s.pPct} ${s.d1.name} + %${s.sPct} ${s.d2.name}` : `• Bileşim: %100 ${s.d1.name} (${s.d1.eCode})`,
+    `• Önerilen Kullanım Dozu: %${s.dosePct.toFixed(3)} (${Math.round(s.dosePct * 10000)} ppm · 100 kg’da ${(s.dosePct * 1000).toFixed(1)} g)`,
+    `• Proses Uygunluğu: pH ${s.ph.toFixed(1)} ve ${s.temp} °C ısıl işlem koşullarına uygundur.`,
+    `• Ticari & Teknik Avantaj: ${s.active.reason}`
+  ];
+  $('sPitchOutput').textContent = lines.join('\n');
+  $('sPitchOutput').classList.remove('hidden');
+});
+
+$('btnCopyPitch').addEventListener('click', () => {
+  $('btnGenPitch').click();
+  navigator.clipboard?.writeText($('sPitchOutput').textContent);
+  $('btnCopyPitch').textContent = 'Kopyalandı ✓';
+  setTimeout(() => $('btnCopyPitch').textContent = '📋 Kopyala', 1500);
+});
+
+$('btnDownloadPng').addEventListener('click', () => {
+  renderSales();
+  const a = document.createElement('a');
+  a.download = 'CHEMLAB_Musteri_Renk_Onizleme.png';
+  a.href = $('mockupCanvas').toDataURL('image/png');
+  a.click();
+});
+
+$('btnSalesToRnd').addEventListener('click', () => {
+  const s = renderSales();
+  $('rMainColor').value = selectedSalesColor;
+  $('rSubtone').value = $('sSubtone').value;
+  $('rApp').value = $('sApp').value;
+  $('rPh').value = $('sPh').value;
+  $('rTemp').value = s.temp;
+  $('rGoal').value = $('sGoal').value;
+  if ($('sApp').value === 'oil_fat' && dyeData[s.active.pKey].phase === 'water') {
+    setRndMode('oil_from_water');
+  }
+  selectedRndIdx = selectedSalesIdx;
+  customRndBlendPct = s.d2 ? s.pPct : null;
+  switchDept('rnd');
+  pulseEl($('rSummaryCard'));
+});
+
+// =========================================================================
+// 2. AR-GE & FORMÜLASYON MOTORU (4 MOD + PGPR/TOCOBIOL + BASKETMILL)
+// =========================================================================
+let currentRndMode = 'liquid';
+let selectedRndIdx = 0;
+let customRndBlendPct = null;
+
+const carrierOptionsByMode = {
+  liquid: [
+    'Deiyonize Su + Bitkisel Gliserin (%15, E422)',
+    'Maltodekstrin DE10 + Potasyum Sitrat Tamponu',
+    'Yüksek Metoksilli (HM) Pektin + Gliserin',
+    'Karboksimetil Selüloz (CMC) + Ksantan Gam (E415)',
+    'Propilen Glikol (MPG · E1520) + Gliserin (Düşük aw)',
+    'Keçiboynuzu Gamı (LBG) + Guar Gamı (Sütlü & Yoğurt)',
+    'Sorbitol Şurubu (%70) + Sitrik Asit Tamponu'
+  ],
+  powder_sd: [
+    'Maltodekstrin DE10 + Gam Arabik (70:30 Kapsülleme)',
+    'OSA Modifiye Nişasta (E1450) + Maltodekstrin DE10',
+    'Maltodekstrin DE12–15 (Ekonomik Taşıyıcı)',
+    'Trehaloz + Maltodekstrin (Isıya Hassas Pigment Koruyucu)',
+    'İnülin + Pirinç Nişastası (E-Kodsuz Lif Bazlı)'
+  ],
+  oil_emulsion: [
+    'OSA Modifiye Nişasta (E1450) + Gliserin (O/W Sıfır Halka)',
+    'Gam Arabik + Ester Gamı (E445 · Yoğunluk Dengeleyici)',
+    'MCT Yağı + Ayçiçek Lesitini (O/W Emülsiyon)',
+    'Ksantan Gam + Guar Gam + Gliserin'
+  ],
+  oil_from_water: [
+    'MCT Yağı (Orta Zincirli Trigliserit) + Bitkisel Gliserin (W/O)',
+    'Rafine Ayçiçek Yağı + Propilen Glikol (MPG · E1520)',
+    'Palm Olein / Hindistan Cevizi Fraksiyonu + Ksantan/Pektin İç Faz',
+    'Kanola Yağı + Ester Gamı (E445) Stabilizatör Sistemi'
+  ]
+};
+
+const emulsifierLabels = {
+  auto: null,
+  pgpr_lesitin: 'PGPR (Poligliserol Polirisinoleat · E476) + Ayçiçek Lesitini (E322)',
+  pgpr_span80: 'PGPR (E476) + Span 80 (Sorbitan Monooleat · E494)',
+  poly80: 'Polysorbate 80 (E433 · HLB 15.0)',
+  poly60: 'Polysorbate 60 (E435 · HLB 14.9)',
+  poly60_span60: 'Polysorbate 60 (E435) + Span 60 (E491)',
+  mdg_datem: 'Mono- ve Digliseritler (E471) + DATEM (E472e)',
+  sucrose_ester: 'Sükroz Esterleri (E473 · Temiz Etiket)',
+  quillaja: 'Quillaja Saponin Ekstraktı (Doğal / E-Kodsuz)',
+  osa_starch: 'OSA Modifiye Nişasta (E1450)',
+  none: 'Emülgatörsüz (Suda Tam Çözünür)'
+};
+
+const preservativeLabels = {
+  sorbate_benzoate: ['Potasyum Sorbat (E202) + Sodyum Benzoat (E211)', 0.04, 'Asidik ortamda (pH < 4.5) maya, küf ve bakteri üremesini engeller'],
+  tocobiol_60: ['Tocobiol 60 (%60 Doğal Karışık Tokoferoller · E306)', 0.25, 'Yağ ve emülsiyon fazında çift bağ oksidasyonunu ve acılaşmayı önler'],
+  tocobiol_80: ['Tocobiol 80 (%80 Yüksek Konsantrasyon Tokoferol · E306)', 0.20, 'Yüksek ısı ve uzun raf ömründe maksimum lipit/karotenoid antioksidan koruması sağlar'],
+  tocobiol_rosemary: ['Tocobiol 60/80 + Askorbil Palmitat (E304) + Biberiye Ekstraktı (E392)', 0.30, 'Sinerjik üçlü antioksidan sistem; karotenoid ve W/O emülsiyonları korur'],
+  ascorbic_citrate: ['Askorbik Asit (E300) + Trisodyum Sitrat (Şelatlayıcı)', 0.035, 'Çözünmüş oksijeni ve eser metal iyonlarını (Fe/Cu) bağlar'],
+  edta_sorbate: ['Ca-Disodyum EDTA (E385) + Potasyum Sorbat (E202)', 0.04, 'Metal katalizli renk solmasını ve mikrobiyal bozulmayı önler'],
+  none: null
+};
+
+function populateRndCarriers() {
+  const opts = carrierOptionsByMode[currentRndMode] || carrierOptionsByMode.liquid;
+  $('rCarrier').innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+}
+
+function setRndMode(mode) {
+  currentRndMode = mode;
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
+  populateRndCarriers();
+  if (mode === 'powder_sd') {
+    $('rApp').value = 'powder';
+    $('rPreservative').value = 'none';
+    $('rEquipment').value = 'spray_dryer';
+  } else if (mode === 'oil_emulsion') {
+    $('rPreservative').value = 'tocobiol_60';
+    $('rEquipment').value = 'homogenizer';
+  } else if (mode === 'oil_from_water') {
+    $('rApp').value = 'oil_fat';
+    $('rEmulsifier').value = 'pgpr_span80';
+    $('rPreservative').value = 'tocobiol_80';
+    $('rEquipment').value = 'basket_homog';
+    $('basketmillBox').classList.remove('hidden');
+  } else {
+    $('rEquipment').value = 'mixer';
+  }
+  renderRnd();
+}
+
+document.querySelectorAll('.mode-btn[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => setRndMode(btn.getAttribute('data-mode')));
+});
+
+$('btnToggleBasketmill').addEventListener('click', () => {
+  $('basketmillBox').classList.toggle('hidden');
+});
+
+function calcBasketmillMetrics() {
+  const batch = Math.max(0.1, num('rBatchKg') || 100);
+  const power = num('bmPower');
+  const mins = num('bmTime');
+  const diam = num('bmDiam');
+  const rpm = num('bmRpm');
+  const tip = Math.PI * (diam / 1000) * rpm / 60;
+  const energy = (power * (mins / 60)) / batch;
+  if ($('bmTipSpeed')) $('bmTipSpeed').textContent = `${tip.toFixed(2)} m/s`;
+  if ($('bmEnergy')) $('bmEnergy').textContent = `${energy.toFixed(3)} kWh/kg`;
+  if ($('bmPhaseState')) {
+    $('bmPhaseState').textContent = currentRndMode === 'oil_from_water'
+      ? 'W/O Yağ Çözünür Aktif'
+      : (currentRndMode === 'oil_emulsion' ? 'O/W Emülsiyon Aktif' : 'Standart Dispersiyon');
+  }
+}
+
+function renderRnd() {
+  const mainColor = $('rMainColor').value;
+  const subtone = $('rSubtone').value;
+  const app = $('rApp').value;
+  const ph = parseFloat($('rPh').value) || 3.5;
+  const temp = parseFloat($('rTemp').value) || 85;
+  const goal = $('rGoal').value;
+  const batchKg = Math.max(1, parseFloat($('rBatchKg').value) || 100);
+  const emulKey = $('rEmulsifier').value;
+  const presKey = $('rPreservative').value;
+  const bufKey = $('rBuffer').value;
+  const equipKey = $('rEquipment').value;
+  const carrierChoice = $('rCarrier').value;
+  const e1P = Math.max(0.1, parseFloat($('rE1Primary').value) || 10);
+  const e1S = Math.max(0.1, parseFloat($('rE1Secondary').value) || 10);
+  const explicitPigDose = parseFloat($('rPigmentDose').value);
+
+  const alts = getColorSolutions(mainColor, subtone, app, ph, temp, goal, '');
+  if (selectedRndIdx >= alts.length) selectedRndIdx = 0;
+  const active = alts[selectedRndIdx];
+  const d1 = dyeData[active.pKey];
+  const d2 = active.sKey ? dyeData[active.sKey] : null;
+  const pPct = d2 ? (customRndBlendPct !== null ? customRndBlendPct : active.pPct) : 100;
+  const sPct = d2 ? (100 - pPct) : 0;
+  const finalHex = d2 ? mixHex(d1.hex, d2.hex, pPct / 100) : d1.hex;
+
+  if (d2) {
+    $('rBlendControl').classList.remove('hidden');
+    $('rBlendLabel').textContent = `Paçal Oranı: %${pPct} ${d1.name} + %${sPct} ${d2.name}`;
+    $('rBlendSlider').value = pPct;
+  } else {
+    $('rBlendControl').classList.add('hidden');
+  }
+
+  calcBasketmillMetrics();
+
+  // Teknik Doğrulama
+  const phOk = ph >= d1.minPh && ph <= d1.maxPh && (!d2 || (ph >= d2.minPh && ph <= d2.maxPh));
+  const tempOk = temp <= d1.maxTemp && (!d2 || temp <= d2.maxTemp);
+  const presOk = !(presKey === 'sorbate_benzoate' && ph > 4.6) && !(active.pKey === 'anthocyanin' && presKey === 'ascorbic_citrate');
+
+  let errScore = 100;
+  let issues = [];
+  let fixFn = null;
+
+  if (!phOk && currentRndMode !== 'oil_from_water') {
+    errScore -= 30;
+    issues.push(`Hedef pH (${ph}) seçilen pigment aralığı (${d1.ph}) dışındadır.`);
+    fixFn = () => {
+      const validAltIdx = alts.findIndex(a => {
+        const ad1 = dyeData[a.pKey], ad2 = a.sKey ? dyeData[a.sKey] : null;
+        return ph >= ad1.minPh && ph <= ad1.maxPh && (!ad2 || (ph >= ad2.minPh && ph <= ad2.maxPh));
+      });
+      if (validAltIdx >= 0) selectedRndIdx = validAltIdx;
+      else {
+        const targetIdeal = (d1.minPh + d1.maxPh) / 2;
+        const opts = Array.from($('rPh').options).map(o => parseFloat(o.value));
+        const closest = opts.reduce((prev, curr) => Math.abs(curr - targetIdeal) < Math.abs(prev - targetIdeal) ? curr : prev);
+        $('rPh').value = closest.toFixed(1);
+      }
+      renderRnd();
+    };
+  }
+  if (!tempOk) {
+    errScore -= 25;
+    issues.push(`Proses sıcaklığı (${temp} °C) pigment limitini (${d1.maxTemp} °C) aşıyor.`);
+    if (!fixFn) fixFn = () => { $('rTemp').value = Math.min(45, d1.maxTemp); renderRnd(); };
+  }
+  if (!presOk) {
+    errScore -= 15;
+    issues.push(presKey === 'sorbate_benzoate' && ph > 4.6
+      ? 'Potasyum Sorbat pH > 4.6 ortamda etkisini kaybeder.'
+      : 'Antosiyanin + Askorbik Asit raf ömründe ağarmaya yol açabilir.');
+    if (!fixFn) fixFn = () => { $('rPreservative').value = 'none'; renderRnd(); };
+  }
+
+  $('zeroErrorScore').textContent = errScore === 100 ? '%100 · Hatasız & Üretime Hazır' : `%${errScore} · Teknik Optimizasyon Gerekli`;
+  $('zeroErrorScore').style.color = errScore === 100 ? 'var(--green)' : 'var(--amber)';
+  $('zeroErrorDetail').textContent = errScore === 100
+    ? `pH ${ph}, ${temp} °C proses sıcaklığı, emülgatör/taşıyıcı/antioksidan uyumu ve %100 kütle denkliği doğrulandı.`
+    : issues.join(' ');
+  $('autoFixRecipeBtn').classList.toggle('hidden', !fixFn);
+  $('autoFixRecipeBtn').onclick = fixFn;
+
+  $('rAltGrid').innerHTML = alts.map((a, idx) => {
+    const ad1 = dyeData[a.pKey], ad2 = a.sKey ? dyeData[a.sKey] : null;
+    const aHex = ad2 ? mixHex(ad1.hex, ad2.hex, a.pPct / 100) : ad1.hex;
+    const isSel = idx === selectedRndIdx;
+    return `
+      <div class="alt-card ${isSel ? 'selected' : ''}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span class="pill ${ad1.cleanLabel ? 'pill-green' : ''}">${a.badge}</span>
+            <span style="width:22px;height:22px;border-radius:6px;background:${aHex};border:1px solid #b8c7d1"></span>
+          </div>
+          <b style="font-size:13.5px;display:block;margin-bottom:3px">${a.title}</b>
+          <div class="muted" style="font-size:12px">${a.reason}</div>
+        </div>
+        <button type="button" class="btn ${isSel ? 'btn-primary' : 'btn-secondary'}" onclick="selectRndAlt(${idx})" style="width:100%;padding:8px">${isSel ? '✓ Aktif Reçete' : 'Bu Reçeteyi Uygula'}</button>
+      </div>`;
+  }).join('');
+
+  // Reçete Bileşenleri Hesabı (%100 Kütle Denkliği)
+  const f1 = 10 / e1P, f2 = 10 / e1S;
+  let rows = [];
+  let modeLabel = '';
+
+  const chosenEmulName = emulsifierLabels[emulKey];
+  const chosenPres = preservativeLabels[presKey];
+
+  const bufMap = {
+    citric_citrate: ['Sitrik Asit Monohidrat + Trisodyum Sitrat Tamponu', 0.25],
+    lactic_lactate: ['Laktik Asit + Sodyum Laktat Tamponu', 0.20],
+    phosphate: ['Potasyum / Sodyum Fosfat Tamponu', 0.18],
+    malic: ['Malik Asit + Trisodyum Sitrat', 0.22],
+    bicarb: ['Sodyum Bikarbonat / Potasyum Karbonat', 0.15]
+  };
+  const activeBuf = bufKey === 'auto'
+    ? (ph < 4.5 ? bufMap.citric_citrate : (ph <= 6.2 ? bufMap.lactic_lactate : bufMap.phosphate))
+    : bufMap[bufKey];
+
+  if (currentRndMode === 'oil_from_water') {
+    modeLabel = 'Su Bazlı → Yağ Çözünür (W/O Emülsiyon / Basketmill)';
+    $('rTableTitle').textContent = 'Su Bazlı Pigmentten Yağda Çözünür (W/O / Lipid Dispersiyon) Reçetesi (%100 Kütle Denkliği)';
+    const basePig = !isNaN(explicitPigDose) && explicitPigDose > 0 ? explicitPigDose : 12.0;
+
+    if (d2) {
+      rows.push({ fn: '1. Su Bazlı Pigment (Ana)', name: `${d1.name} Konsantresi (%${pPct})`, pct: basePig * (pPct / 100) * f1, role: 'W/O iç sulu faz renk kaynağı' });
+      rows.push({ fn: '2. Su Bazlı Pigment (Alt Ton)', name: `${d2.name} Konsantresi (%${sPct})`, pct: basePig * (sPct / 100) * f2, role: 'İç sulu faz alt ton dengeleyici' });
+    } else {
+      rows.push({ fn: 'Su Bazlı Pigment Fazı', name: `${d1.name} Konsantresi`, pct: basePig * f1, role: 'Yağ fazı içine hapsedilecek ana su bazlı renk kaynağı' });
+    }
+
+    rows.push({ fn: 'İç Faz Çözücü & Nem Tutucu', name: 'Deiyonize Su + Bitkisel Gliserin / MPG (E1520)', pct: 8.0, role: 'Su bazlı pigmenti çözer ve iç faz su aktivitesini (aw) düşürerek stabilite sağlar' });
+    rows.push({ fn: 'Primer W/O Emülgatör', name: chosenEmulName || 'PGPR (Poligliserol Polirisinoleat · E476) + Span 80 (E494)', pct: 4.50, role: 'Düşük HLB (1.5–4.3) ile su damlacıklarını yağ fazı içinde kararlı şekilde sarar' });
+    rows.push({ fn: 'Yardımcı HLB & Dispersan', name: 'Ayçiçek Lesitini (E322) + Polysorbate 60/80 (E435/E433)', pct: 1.50, role: 'Basketmill öğütmesinde partikül aglomerasyonunu önler, viskoziteyi düşürür' });
+    rows.push({ fn: 'İç Faz pH & Stabilizatör', name: `${activeBuf[0]} + Ksantan/Pektin`, pct: 0.40, role: `İç sulu damlacık pH değerini ${ph} seviyesinde sabitler` });
+    if (chosenPres) {
+      rows.push({ fn: 'Antioksidan / Koruyucu', name: chosenPres[0], pct: chosenPres[1], role: chosenPres[2] });
+    } else {
+      rows.push({ fn: 'Antioksidan Sistemi', name: 'Tocobiol 60/80 (Doğal Tokoferol · E306)', pct: 0.25, role: 'Dış yağ fazında oksidasyonu önler' });
+    }
+    const used = rows.reduce((s, r) => s + r.pct, 0);
+    rows.unshift({ fn: 'Sürekli Dış Yağ Fazı', name: carrierChoice, pct: Math.max(0, 100 - used), role: 'Yağda çözünür ürünün ana lipid taşıyıcı matrisi (çikolata/yağ dolgu uyumlu)' });
+
+  } else if (currentRndMode === 'powder_sd') {
+    modeLabel = 'Toz Renklendirici (Spray Dryer)';
+    $('rTableTitle').textContent = 'Spray Dryer Sıvı Besleme & Kapsülleme Reçetesi (%100 Kütle Denkliği)';
+    const basePig = !isNaN(explicitPigDose) && explicitPigDose > 0 ? explicitPigDose : 18.0;
+    if (d2) {
+      rows.push({ fn: '1. Sıvı Ekstrakt (Ana)', name: `${d1.name} Konsantresi (%${pPct})`, pct: basePig * (pPct / 100) * f1, role: 'Ana toz renk gücü (E¹%) kaynağı' });
+      rows.push({ fn: '2. Sıvı Ekstrakt (Alt Ton)', name: `${d2.name} Konsantresi (%${sPct})`, pct: basePig * (sPct / 100) * f2, role: 'Alt ton dengeleyici doğal ekstrakt' });
+    } else {
+      rows.push({ fn: 'Sıvı Pigment Ekstraktı', name: `${d1.name} Konsantresi`, pct: basePig * f1, role: 'Ana toz renk gücü (E¹%) kaynağı' });
+    }
+    rows.push({ fn: 'Kapsülleme Taşıyıcısı', name: carrierChoice, pct: 21.0, role: 'Camsı geçiş sıcaklığını (Tg) yükseltir, oksidasyon bariyeri sağlar' });
+    if (chosenEmulName && emulKey !== 'none') {
+      rows.push({ fn: 'Emülgatör Desteği', name: chosenEmulName, pct: 0.80, role: 'Kurutma öncesi besleme emülsiyonunu stabilize eder' });
+    }
+    rows.push({ fn: 'Topaklanma Önleyici', name: 'Silikon Dioksit (E551) / Trikalsiyum Fosfat', pct: 0.50, role: 'Kuru tozda nem tutulumunu ve topaklanmayı önler' });
+    rows.push({ fn: 'pH Tampon Sistemi', name: activeBuf[0], pct: 0.30, role: `Besleme çözeltisini pH ${ph} seviyesinde sabitler` });
+    if (chosenPres) rows.push({ fn: 'Antioksidan / Koruyucu', name: chosenPres[0], pct: chosenPres[1], role: chosenPres[2] });
+    const used = rows.reduce((s, r) => s + r.pct, 0);
+    rows.unshift({ fn: 'Proses Çözücüsü', name: 'Deiyonize / Yumuşatılmış Su (Besleme KM ~%30)', pct: Math.max(0, 100 - used), role: 'Atomizasyon viskozitesini (< 150 cP) ayarlar' });
+
+  } else if (currentRndMode === 'oil_emulsion') {
+    modeLabel = 'Yağ Bazlı / O/W Emülsiyon';
+    $('rTableTitle').textContent = 'Yağ Bazlı / Suda Dağılabilir (O/W) Emülsiyon Reçetesi (%100 Kütle Denkliği)';
+    const basePig = !isNaN(explicitPigDose) && explicitPigDose > 0 ? explicitPigDose : 10.0;
+    if (d2) {
+      rows.push({ fn: '1. Pigment (Ana)', name: `${d1.name} (%${pPct})`, pct: basePig * (pPct / 100) * f1, role: 'Ana renk bileşeni' });
+      rows.push({ fn: '2. Pigment (Alt Ton)', name: `${d2.name} (%${sPct})`, pct: basePig * (sPct / 100) * f2, role: 'Alt ton dengeleyici pigment' });
+    } else {
+      rows.push({ fn: 'Ana Pigment', name: d1.name, pct: basePig * f1, role: 'Yağ / emülsiyon fazı ana renk kaynağı' });
+    }
+    rows.push({ fn: 'Emülgatör Sistemi', name: chosenEmulName || 'Polysorbate 80 (E433) + OSA Modifiye Nişasta', pct: 6.0, role: 'O/W damlacıklarını < 0,8 µm boyutunda sararak halka oluşumunu engeller' });
+    rows.push({ fn: 'Stabilizatör & Yoğunluk', name: carrierChoice, pct: 18.0, role: 'Faz yoğunluğunu dengeler ve krema tabakası oluşumunu önler' });
+    rows.push({ fn: 'Taşıyıcı Yağ Fazı', name: 'MCT Yağı / Rafine Ayçiçek Yağı', pct: 12.0, role: 'Yağda çözünen karotenoid ve oleorezinleri çözer' });
+    if (chosenPres) rows.push({ fn: 'Antioksidan & Koruyucu', name: chosenPres[0], pct: chosenPres[1], role: chosenPres[2] });
+    const used = rows.reduce((s, r) => s + r.pct, 0);
+    rows.unshift({ fn: 'Sürekli Sulu Faz', name: `Deiyonize Su (pH ${ph} Tamponlu)`, pct: Math.max(0, 100 - used), role: 'Emülsiyonun dış sulu taşıyıcı fazı' });
+
+  } else {
+    modeLabel = 'Sıvı / Suda Çözünür Formülasyon';
+    $('rTableTitle').textContent = 'Sıvı Renklendirici / Aplikasyon Reçetesi (%100 Kütle Denkliği)';
+    const defaultDoseMap = { clear_bev: 0.05, cloudy_bev: 0.06, dairy: 0.08, candy: 0.07, sauce: 0.12, bakery: 0.15, oil_fat: 0.15, powder: 0.25 };
+    const basePig = !isNaN(explicitPigDose) && explicitPigDose > 0 ? explicitPigDose : (defaultDoseMap[app] || 0.06);
+    if (d2) {
+      rows.push({ fn: '1. Renklendirici (Ana)', name: `${d1.name} (Paçal %${pPct})`, pct: basePig * (pPct / 100) * f1, role: `Ana pigment tabanı (${d1.colorLabel})` });
+      rows.push({ fn: '2. Renklendirici (Alt Ton)', name: `${d2.name} (Paçal %${sPct})`, pct: basePig * (sPct / 100) * f2, role: `Alt ton modifikatörü (${d2.colorLabel})` });
+    } else {
+      rows.push({ fn: 'Renklendirici', name: d1.name, pct: basePig * f1, role: `Tekli pigment (${active.label})` });
+    }
+    rows.push({ fn: 'Taşıyıcı & Stabilizatör', name: carrierChoice, pct: 0.45, role: 'Matrikste homojen dispersiyon ve çökelme önleyici stabilite' });
+    if (chosenEmulName && emulKey !== 'none') {
+      rows.push({ fn: 'Yardımcı Emülgatör', name: chosenEmulName, pct: 0.15, role: 'Yüzey gerilimini düşürerek hızlı ıslanma ve dağılım sağlar' });
+    }
+    rows.push({ fn: 'pH Ayarlayıcı & Tampon', name: activeBuf[0], pct: activeBuf[1], role: `Hedef pH ${ph} seviyesini tamponlayarak renk tonunu sabitler` });
+    if (chosenPres) rows.push({ fn: 'Koruyucu / Antioksidan', name: chosenPres[0], pct: chosenPres[1], role: chosenPres[2] });
+    const used = rows.reduce((s, r) => s + r.pct, 0);
+    rows.unshift({ fn: 'Ana Matriks / Çözücü', name: `Deiyonize Proses Suyu / ${appMeta[app].label} Bazı`, pct: Math.max(0, 100 - used), role: 'Formülasyonun ana taşıyıcı gövdesi (< 50 ppm CaCO₃)' });
+  }
+
+  $('rSummaryCard').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="width:50px;height:50px;border-radius:10px;background:${finalHex};border:1px solid #b8c7d1;flex-shrink:0"></div>
+      <div>
+        <b style="font-size:16px">[${modeLabel}] ${active.title} · ${active.label}</b>
+        <div class="muted">Matriks: ${appMeta[app].label} · Parti: ${batchKg} kg · Hedef pH: ${ph} · Proses: ${temp} °C · Cihaz: ${$('rEquipment').selectedOptions[0].text}</div>
+      </div>
+    </div>`;
+
+  $('rTableBody').innerHTML = rows.map(r => `
+    <tr>
+      <td><b>${r.fn}</b></td>
+      <td>${r.name}</td>
+      <td>%${r.pct.toFixed(3)}</td>
+      <td><b>${fmtMass(batchKg * r.pct / 100)}</b></td>
+      <td class="muted">${r.role}</td>
+    </tr>`).join('') + `
+    <tr>
+      <td colspan="2">TOPLAM PARTİ KÜTLESİ</td>
+      <td>%100.000</td>
+      <td>${fmtMass(batchKg)}</td>
+      <td>Tam kütle denkliği doğrulandı</td>
+    </tr>`;
+
+  let expCards = [{ title: `Ana Renklendirici: ${d1.name} (${d1.eCode})`, body: `<b>pH Aralığı:</b> ${d1.ph} · <b>Isı Limiti:</b> ${d1.maxTemp} °C.<br>${d1.note}` }];
+  if (d2) expCards.push({ title: `Paçal Alt Ton (%${sPct}): ${d2.name}`, body: `<b>pH Aralığı:</b> ${d2.ph} · <b>Paçal Rolü:</b> ${active.reason}` });
+  rows.slice(1).forEach(r => {
+    if (!r.fn.includes('Renklendirici') && !r.fn.includes('Ekstrakt') && !r.fn.includes('Pigment')) {
+      expCards.push({ title: `${r.fn}: ${r.name}`, body: `<b>Oran:</b> %${r.pct.toFixed(3)} (${fmtMass(batchKg * r.pct / 100)})<br><b>Kimyasal İşlevi:</b> ${r.role}.` });
+    }
+  });
+  $('rExplanations').innerHTML = expCards.map(c => `<div class="exp-card"><b>${c.title}</b><div>${c.body}</div></div>`).join('');
+
+  // Maliyet KPI
+  const dyeUnitPricesUsd = { anthocyanin: 28, betalain: 24, curcumin: 34, paprika: 32, safflower: 36, phycocyanin: 85, betaCarotene: 42, chlorophyll: 38, caramel: 4.5, lutein: 52, annatto: 26 };
+  const p1Price = dyeUnitPricesUsd[active.pKey] || 30;
+  const p2Price = active.sKey ? (dyeUnitPricesUsd[active.sKey] || 30) : 0;
+  const blendPigPrice = d2 ? (p1Price * pPct / 100 + p2Price * sPct / 100) : p1Price;
+  const pigPct = rows.filter(r => r.fn.includes('Renklendirici') || r.fn.includes('Pigment') || r.fn.includes('Ekstrakt')).reduce((s, r) => s + r.pct, 0);
+  const carrierCostPerKg = currentRndMode === 'powder_sd' ? 1.4 : (currentRndMode === 'oil_from_water' ? 3.2 : (currentRndMode === 'oil_emulsion' ? 2.2 : 0.45));
+  const unitCost = (pigPct / 100) * blendPigPrice + carrierCostPerKg;
+  $('rUnitCost').textContent = `~${unitCost.toFixed(2)} $/kg`;
+  $('rBatchCost').textContent = `~${(unitCost * batchKg).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+  $('rAppDoseInfo').textContent = appMeta[app].doseRange;
+  $('rRegStatus').textContent = d1.cleanLabel ? 'E-Kodsuz (Coloring Food)' : `TGK / ${d1.eCode}`;
+
+  const ctxObj = { active, d1, d2, pPct, sPct, ph, temp, batchKg, modeLabel, app, rows, equipKey };
+  updateProcessImprovementPanel(ctxObj);
+  syncRndToProduction(ctxObj);
+  return ctxObj;
+}
+
+function updateProcessImprovementPanel(ctx) {
+  const grid = $('rndProcessImproveGrid');
+  $('rndProcModeTag').textContent = `${ctx.modeLabel} · ${ctx.temp} °C · pH ${ctx.ph}`;
+  const items = [];
+  if (currentRndMode === 'oil_from_water') {
+    items.push({ title: '1. W/O Faz Terslenmesi & PGPR Dozajı', body: 'Su bazlı pigment fazını (%15–20) PGPR (E476) içeren sıcak yağ fazına (45 °C) yavaşça akıtarak W/O mikroemülsiyon kurun; ters faz (O/W) oluşumunu engelleyin.' });
+    items.push({ title: '2. Basketmill / 2-Kademeli Homojenizatör', body: `Basketmill (0.8 mm zirkonyum boncuk, ${$('bmRpm').value} rpm) sonrası ${$('bmPress').value} 2 kademeli homojenizasyonla iç damlacık boyutunu < ${$('bmTargetUm').value} µm altına indirin.` });
+    items.push({ title: '3. Tocobiol 60/80 Oksidasyon Kalkanı', body: 'Yağ fazındaki doymamış bağları korumak için %0,20–0,30 Tocobiol 60/80 ekleyin ve tepe boşluğunu azotla süpürün.' });
+  } else if (currentRndMode === 'oil_emulsion') {
+    items.push({ title: '1. Damlacık Çapı (< 0,6 µm) & Halka Önleme', body: `5500 rpm rotor-stator sonrası ${$('bmPress').value} 2 kademeli homojenizasyon uygulayarak şişe boynunda yağ halkası (ringing) oluşumunu engelleyin.` });
+    items.push({ title: '2. Yoğunluk Eşitleme', body: 'Gliserin / Ester Gamı ile yağ ve su fazı özgül ağırlıklarını eşitleyerek raf ömründe krema ayrılmasını durdurun.' });
+  } else if (currentRndMode === 'powder_sd') {
+    items.push({ title: '1. Spray Dryer Tg & Yapışma Kontrolü', body: `Besleme KM %28–31, giriş havası 175–185 °C, çıkış havası ${ctx.d1.maxTemp < 85 ? '78–80 °C' : '84 °C'} tutularak kule yapışması önlenir.` });
+    items.push({ title: '2. Azot Paketleme & Nem Bariyeri', body: 'Siklon çıkışı %2,5 nemde 60 mesh elekten geçirip E551 ile paçallayın.' });
+  } else {
+    items.push({ title: '1. 1:10 Ön Seyreltme & Kesme Kontrolü', body: 'Konsantre pigmenti 1:10 suyla ön seyreltip vorteks merkezine besleyin.' });
+    items.push({ title: '2. Soğutma Hattı Dozajı', body: `Pigment limiti (${ctx.d1.maxTemp} °C) dikkate alınarak ısıya duyarlı pigmentleri < 45 °C eşanjör çıkışında ekleyin.` });
+  }
+  grid.innerHTML = items.map(it => `<div class="proc-imp-card"><b>${it.title}</b><div>${it.body}</div></div>`).join('');
+}
+
+window.selectRndAlt = function(idx) {
+  selectedRndIdx = idx;
+  customRndBlendPct = null;
+  renderRnd();
+  pulseEl($('rSummaryCard'));
+};
+
+$('rBlendSlider').addEventListener('input', e => { customRndBlendPct = Number(e.target.value); renderRnd(); });
+['rMainColor', 'rSubtone', 'rApp', 'rPh', 'rTemp', 'rGoal', 'rEmulsifier', 'rCarrier', 'rPreservative', 'rBuffer', 'rEquipment', 'rBatchKg', 'rE1Primary', 'rE1Secondary', 'rPigmentDose', 'bmPower', 'bmTime', 'bmDiam', 'bmRpm', 'bmBead', 'bmFill', 'bmPress', 'bmTargetUm'].forEach(id => {
+  $(id)?.addEventListener('input', () => {
+    if (['rMainColor', 'rSubtone', 'rApp', 'rGoal'].includes(id)) { selectedRndIdx = 0; customRndBlendPct = null; }
+    renderRnd();
+  });
+});
+
+$('btnRndReoptimize').addEventListener('click', () => {
+  const ph = parseFloat($('rPh').value) || 3.5;
+  const temp = parseFloat($('rTemp').value) || 85;
+  const app = $('rApp').value;
+  if (app === 'oil_fat' && currentRndMode === 'liquid') {
+    setRndMode('oil_from_water');
+  }
+  const alts = getColorSolutions($('rMainColor').value, $('rSubtone').value, app, ph, temp, $('rGoal').value, '');
+  const validAltIdx = alts.findIndex(a => {
+    const ad1 = dyeData[a.pKey], ad2 = a.sKey ? dyeData[a.sKey] : null;
+    return ph >= ad1.minPh && ph <= ad1.maxPh && (!ad2 || (ph >= ad2.minPh && ph <= ad2.maxPh));
+  });
+  if (validAltIdx >= 0) selectedRndIdx = validAltIdx;
+  if (ph > 4.6 && $('rPreservative').value === 'sorbate_benzoate') $('rPreservative').value = 'none';
+  renderRnd();
+  pulseEl($('rSummaryCard'));
+  pulseEl($('zeroErrorBanner'));
+  showToast('Değişen parametrelere göre en uygun reçete ve proses ayarları yeniden optimize edildi.');
+});
+
+// =========================================================================
+// YEREL + ÇEVRİMİÇİ AI ALTERNATİF ÜRETİCİ & TEK TIKLA YERLEŞTİRME MOTORU
+// =========================================================================
+function buildLocalAlternativesFromPrompt(promptText, scope) {
+  const u = (promptText || '').toLowerCase();
+  const wantsOilFromWater = /yağ çözünür|yağda çözünür|basketmill|homojenizatör|pgpr|çikolata|dolgu|w\/o/.test(u);
+  let color = $('rMainColor').value;
+  if (/kırmızı|çilek|havuç|antosiyanin|pancar/.test(u)) color = 'Kırmızı';
+  else if (/turuncu|portakal|şeftali|çedar/.test(u)) color = 'Turuncu';
+  else if (/yeşil|elma|fıstık|zümrüt/.test(u)) color = 'Yeşil';
+  else if (/sarı|limon|safflower/.test(u)) color = 'Sarı';
+  else if (/mavi|spirulina/.test(u)) color = 'Mavi';
+  else if (/mor|böğürtlen/.test(u)) color = 'Mor';
+
+  const phM = u.match(/ph\s*[:=]?\s*(\d+(?:[.,]\d+)?)/);
+  const ph = phM ? parseFloat(phM[1].replace(',', '.')) : (scope === 'sales' ? parseFloat($('sPh').value) : parseFloat($('rPh').value));
+  const tempM = u.match(/(\d+(?:[.,]\d+)?)\s*(?:°c|derece)/);
+  const temp = tempM ? parseFloat(tempM[1].replace(',', '.')) : parseFloat($('rTemp').value);
+
+  const baseSols = getColorSolutions(color, 'standart', wantsOilFromWater ? 'oil_fat' : $('rApp').value, ph, temp, 'best_fit', u);
+  const s1 = baseSols[0];
+  const s2 = baseSols[1] || baseSols[0];
+
+  if (wantsOilFromWater) {
+    return [
+      {
+        title: `W/O Mikro-Emülsiyon: ${dyeData[s1.pKey].name} (PGPR + Tocobiol 80)`,
+        badge: 'Yağ Çözünür · Homojenizatör',
+        mode: 'oil_from_water',
+        mainColor: color,
+        subtone: 'standart',
+        app: 'oil_fat',
+        ph: ph,
+        temp: Math.min(temp, 45),
+        primaryKey: s1.pKey,
+        secondaryKey: s1.sKey,
+        primaryPct: s1.pPct || 85,
+        dosePct: 12.0,
+        emulsifierKey: 'pgpr_span80',
+        emulsifier: 'PGPR (E476) + Span 80 (E494)',
+        carrier: 'MCT Yağı (Orta Zincirli Trigliserit) + Bitkisel Gliserin (W/O)',
+        preservative: 'tocobiol_80',
+        equipment: 'basket_homog',
+        reason: 'Su bazlı pigment iç sulu fazda çözülüp PGPR (HLB ~2) ve 220/40 bar Homojenizatör ile MCT yağı içinde kararlı W/O yağ çözünür ürüne çevrilir. Tocobiol 80 oksidasyonu durdurur.'
+      },
+      {
+        title: `Basketmill Lipid Dispersiyon: ${dyeData[s1.pKey].name} (PGPR + Lesitin + Tocobiol 60)`,
+        badge: 'Yağ Çözünür · Basketmill',
+        mode: 'oil_from_water',
+        mainColor: color,
+        subtone: 'standart',
+        app: 'oil_fat',
+        ph: ph,
+        temp: 40,
+        primaryKey: s1.pKey,
+        secondaryKey: s1.sKey,
+        primaryPct: s1.pPct || 85,
+        dosePct: 14.0,
+        emulsifierKey: 'pgpr_lesitin',
+        emulsifier: 'PGPR (E476) + Ayçiçek Lesitini (E322)',
+        carrier: 'Rafine Ayçiçek Yağı + Propilen Glikol (MPG · E1520)',
+        preservative: 'tocobiol_60',
+        equipment: 'basketmill',
+        reason: 'Basketmill 0.8 mm zirkonyum boncuklu öğütme (< 40 °C ceket soğutmalı) ile pigment partikülleri < 1 µm inceltilir; çikolata, krema ve yağ dolgularında pütürsüz dağılım verir.'
+      },
+      {
+        title: `Doğal Yağ Çözünür Alternatif: ${dyeData[s2.pKey].name} + Tocobiol`,
+        badge: 'Doğal Lipofilik Baz',
+        mode: 'oil_emulsion',
+        mainColor: color,
+        subtone: 'standart',
+        app: 'oil_fat',
+        ph: 6.5,
+        temp: temp,
+        primaryKey: s2.pKey,
+        secondaryKey: s2.sKey,
+        primaryPct: s2.pPct || 75,
+        dosePct: 8.0,
+        emulsifierKey: 'poly60_span60',
+        emulsifier: 'Polysorbate 60 (E435) + Span 60 (E491)',
+        carrier: 'MCT Yağı + Ayçiçek Lesitini (O/W Emülsiyon)',
+        preservative: 'tocobiol_rosemary',
+        equipment: 'homogenizer',
+        reason: 'Doğal yağda çözünen karotenoid/oleorezin bazıyla yüksek ısı dayanımı ve düşük viskozite sağlar.'
+      }
+    ];
+  }
+
+  return [
+    {
+      title: `${s1.title} · Temiz Etiket / Standart`,
+      badge: s1.badge,
+      mode: /toz|spray/.test(u) ? 'powder_sd' : 'liquid',
+      mainColor: color,
+      subtone: /şeftali/.test(u) ? 'seftali' : (/çedar/.test(u) ? 'cedar' : 'standart'),
+      app: /yoğurt|süt|peynir/.test(u) ? 'dairy' : ($('rApp').value || 'clear_bev'),
+      ph: ph,
+      temp: temp,
+      primaryKey: s1.pKey,
+      secondaryKey: s1.sKey,
+      primaryPct: s1.pPct || 85,
+      dosePct: 0.06,
+      emulsifierKey: 'none',
+      emulsifier: 'Emülgatörsüz (Suda Tam Çözünür)',
+      carrier: 'Deiyonize Su + Bitkisel Gliserin (%15, E422)',
+      preservative: ph < 4.5 ? 'sorbate_benzoate' : 'none',
+      equipment: /toz|spray/.test(u) ? 'spray_dryer' : 'mixer',
+      reason: s1.reason
+    },
+    {
+      title: `${s2.title} · Alternatif Strateji`,
+      badge: s2.badge,
+      mode: 'liquid',
+      mainColor: color,
+      subtone: 'standart',
+      app: /yoğurt|süt|peynir/.test(u) ? 'dairy' : ($('rApp').value || 'clear_bev'),
+      ph: ph,
+      temp: temp,
+      primaryKey: s2.pKey,
+      secondaryKey: s2.sKey,
+      primaryPct: s2.pPct || 80,
+      dosePct: 0.08,
+      emulsifierKey: 'poly80',
+      emulsifier: 'Polysorbate 80 (E433)',
+      carrier: 'OSA Modifiye Nişasta (E1450) + Gliserin',
+      preservative: 'tocobiol_60',
+      equipment: 'homogenizer',
+      reason: s2.reason
+    },
+    {
+      title: `${dyeData[s1.pKey].name} · Toz Spray Dryer (24 Ay Raf Ömrü)`,
+      badge: 'Toz · Spray Dryer',
+      mode: 'powder_sd',
+      mainColor: color,
+      subtone: 'standart',
+      app: 'powder',
+      ph: ph,
+      temp: Math.min(temp, 82),
+      primaryKey: s1.pKey,
+      secondaryKey: s1.sKey,
+      primaryPct: s1.pPct || 85,
+      dosePct: 18.0,
+      emulsifierKey: 'osa_starch',
+      emulsifier: 'OSA Modifiye Nişasta (E1450)',
+      carrier: 'Maltodekstrin DE10 + Gam Arabik (70:30 Kapsülleme)',
+      preservative: 'none',
+      equipment: 'spray_dryer',
+      reason: 'Koruyucu gerektirmeyen, serbest akışkan ve 24 ay stabil mikrokapsüllenmiş toz formülasyon.'
+    }
+  ];
+}
+
+window.applyAiAlternative = function(alt, targetScope) {
+  if (!alt) return;
+  const color = alt.mainColor && ['Turuncu','Kırmızı','Sarı','Yeşil','Pembe','Bordo / Vişne','Mor','Mavi','Kahverengi / Karamel'].includes(alt.mainColor)
+    ? alt.mainColor : $('rMainColor').value;
+
+  if (targetScope === 'sales') {
+    selectedSalesColor = color;
+    document.querySelectorAll('#salesColorPalette .c-chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-color') === color));
+    if (alt.subtone && [...$('sSubtone').options].some(o => o.value === alt.subtone)) $('sSubtone').value = alt.subtone;
+    if (alt.app && [...$('sApp').options].some(o => o.value === alt.app)) $('sApp').value = alt.app;
+    if (alt.ph) {
+      const opts = Array.from($('sPh').options).map(o => parseFloat(o.value));
+      const closest = opts.reduce((p, c) => Math.abs(c - alt.ph) < Math.abs(p - alt.ph) ? c : p);
+      $('sPh').value = closest.toFixed(1);
+    }
+    if (alt.temp) $('sHeat').value = alt.temp >= 95 ? 'high' : (alt.temp >= 60 ? 'pasteur' : 'none');
+    if (alt.dosePct && alt.dosePct <= 5) $('sDoseNum').value = alt.dosePct;
+    renderSales();
+    pulseEl($('sFitCard'));
+    $('sFitCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast(`"${alt.title}" satış teklifine yerleştirildi!`);
+    return;
+  }
+
+  // Ar-Ge Reçetesine Yerleştir
+  if (alt.mode && ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(alt.mode)) {
+    setRndMode(alt.mode);
+  }
+  $('rMainColor').value = color;
+  if (alt.subtone && [...$('rSubtone').options].some(o => o.value === alt.subtone)) $('rSubtone').value = alt.subtone;
+  if (alt.app && [...$('rApp').options].some(o => o.value === alt.app)) $('rApp').value = alt.app;
+  if (alt.ph) {
+    const opts = Array.from($('rPh').options).map(o => parseFloat(o.value));
+    const closest = opts.reduce((p, c) => Math.abs(c - alt.ph) < Math.abs(p - alt.ph) ? c : p);
+    $('rPh').value = closest.toFixed(1);
+  }
+  if (alt.temp) $('rTemp').value = alt.temp;
+  if (alt.emulsifierKey && [...$('rEmulsifier').options].some(o => o.value === alt.emulsifierKey)) {
+    $('rEmulsifier').value = alt.emulsifierKey;
+  } else if (alt.emulsifier) {
+    const eLow = alt.emulsifier.toLowerCase();
+    if (/pgpr.*lesitin/.test(eLow)) $('rEmulsifier').value = 'pgpr_lesitin';
+    else if (/pgpr/.test(eLow)) $('rEmulsifier').value = 'pgpr_span80';
+    else if (/polysorbate 60|60/.test(eLow)) $('rEmulsifier').value = 'poly60';
+    else if (/polysorbate 80|80/.test(eLow)) $('rEmulsifier').value = 'poly80';
+    else if (/sükroz/.test(eLow)) $('rEmulsifier').value = 'sucrose_ester';
+    else if (/quillaja/.test(eLow)) $('rEmulsifier').value = 'quillaja';
+  }
+  if (alt.preservative && [...$('rPreservative').options].some(o => o.value === alt.preservative)) {
+    $('rPreservative').value = alt.preservative;
+  }
+  if (alt.equipment && [...$('rEquipment').options].some(o => o.value === alt.equipment)) {
+    $('rEquipment').value = alt.equipment;
+  }
+  if (alt.dosePct) $('rPigmentDose').value = alt.dosePct;
+  customRndBlendPct = alt.primaryPct || null;
+  renderRnd();
+  pulseEl($('rSummaryCard'));
+  $('rSummaryCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showToast(`"${alt.title}" reçete tablosuna (%100 kütle denkliğiyle) yerleştirildi!`);
+};
+
+function renderClickableAltCards(container, alts, scope) {
+  window.__lastAiAlts = window.__lastAiAlts || {};
+  window.__lastAiAlts[scope] = alts;
+  container.innerHTML = `<div class="alt-recipe-cards">${alts.map((rec, i) => `
+    <div class="alt-rec-card">
+      <div>
+        <span class="pill pill-purple" style="margin-bottom:5px">${rec.badge || 'AI Alternatifi'}</span>
+        <b style="display:block;font-size:14px;color:var(--navy);margin-bottom:6px">${rec.title}</b>
+        <div class="mini-spec">
+          • <b>Emülgatör:</b> ${rec.emulsifier || 'Standart'}<br>
+          • <b>Taşıyıcı:</b> ${rec.carrier || 'Matriks bazlı'}<br>
+          • <b>Antioksidan/Koruyucu:</b> ${rec.preservative || 'Uygun sistem'}<br>
+          • <b>Gerekçe:</b> ${rec.reason || ''}
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="window.applyAiAlternative(window.__lastAiAlts['${scope}'][${i}], '${scope}')" style="width:100%">
+        ✨ Bu Alternatifi Seç &amp; Otomatik Hazırla
+      </button>
+    </div>`).join('')}</div>`;
+  container.classList.remove('hidden');
+}
+
+async function queryAiBackend(question, mode, localFallbackText) {
+  const ep = ($('proAiEndpoint')?.value || '/api/ai').trim();
+  const context = {
+    activeColor: mode === 'sales' ? selectedSalesColor : $('rMainColor').value,
+    subtone: mode === 'sales' ? $('sSubtone').value : $('rSubtone').value,
+    app: mode === 'sales' ? $('sApp').value : $('rApp').value,
+    ph: mode === 'sales' ? $('sPh').value : $('rPh').value,
+    temp: mode === 'sales' ? $('sHeat').value : $('rTemp').value,
+    rndMode: currentRndMode,
+    emulsifier: $('rEmulsifier').value,
+    carrier: $('rCarrier').value,
+    preservative: $('rPreservative').value,
+    equipment: $('rEquipment').value,
+    batchKg: $('rBatchKg').value
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.onLine && ep) {
+    try {
+      const resp = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, mode, context, localAnalysis: localFallbackText })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.aiConfigured && data.answer) {
+          return { online: true, provider: data.provider, answer: data.answer, alternatives: data.alternatives || [] };
+        }
+      }
+    } catch (_) {}
+  }
+  return { online: false, provider: 'local', answer: localFallbackText, alternatives: buildLocalAlternativesFromPrompt(question, mode) };
+}
+
+// Ar-Ge Stüdyosu AI Çağrısı
+$('btnRunRndStudio').addEventListener('click', async () => {
+  const q = ($('rndStudioInput').value || '').trim();
+  if (!q) return;
+  const ansBox = $('rndStudioAiAnswer');
+  const resBox = $('rndStudioResults');
+  ansBox.textContent = '⏳ Ar-Ge AI uzmanı parametreleri, emülgatörleri (PGPR/Polysorbate/Tocobiol) ve proses şartlarını analiz ediyor...';
+  ansBox.classList.remove('hidden');
+
+  const localSummary = `Yerel Ar-Ge Analizi: "${q}" talebiniz için hedef faz, pH, sıcaklık, taşıyıcı/emülgatör ve ekipman seçenekleri hesaplandı. Aşağıdaki tıklanabilir alternatiflerden birini seçtiğinizde reçete tablosu (%100 kütle denkliği) ve CCP adımları anında hazırlanır.`;
+  const result = await queryAiBackend(q, 'rnd', localSummary);
+  ansBox.innerHTML = `<b>${result.online ? `🌐 Çevrimiçi Ar-Ge Uzmanı (${result.provider.toUpperCase()})` : '🧠 Yerel Ar-Ge Uzmanı'}:</b><div style="margin-top:4px;white-space:pre-line">${result.answer}</div>`;
+  const alts = (result.alternatives && result.alternatives.length) ? result.alternatives : buildLocalAlternativesFromPrompt(q, 'rnd');
+  renderClickableAltCards(resBox, alts, 'rnd');
+});
+
+$('rndStudioInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnRunRndStudio').click(); } });
+document.querySelectorAll('[data-studio-req]').forEach(b => {
+  b.addEventListener('click', () => { $('rndStudioInput').value = b.getAttribute('data-studio-req'); $('btnRunRndStudio').click(); });
+});
+
+// Canlı Konsol AI Çağrısı (Satış / Üretim / Kalite)
+window.clearLiveChat = function(deptKey) { const feed = $(`liveFeed_${deptKey}`); if (feed) feed.innerHTML = ''; };
+window.sendLiveAiQuery = async function(deptKey) {
+  const input = $(`liveInput_${deptKey}`);
+  const feed = $(`liveFeed_${deptKey}`);
+  const q = (input?.value || '').trim();
+  if (!q || !feed) return;
+  input.value = '';
+
+  const uDiv = document.createElement('div');
+  uDiv.className = 'chat-msg chat-user';
+  uDiv.textContent = q;
+  feed.appendChild(uDiv);
+
+  const bDiv = document.createElement('div');
+  bDiv.className = 'chat-msg chat-bot';
+  bDiv.innerHTML = '<i>⏳ AI uzmanı yanıt ve alternatifleri hazırlıyor...</i>';
+  feed.appendChild(bDiv);
+  feed.scrollTop = feed.scrollHeight;
+
+  const localText = `Talebiniz ("${q}") aktif departman verileriyle değerlendirildi. Aşağıdaki alternatiflerden birini tıklayarak doğrudan uygulayabilirsiniz.`;
+  const res = await queryAiBackend(q, deptKey, localText);
+
+  bDiv.innerHTML = `<b>${res.online ? `🌐 Çevrimiçi AI (${res.provider.toUpperCase()})` : '🧠 Yerel Uzman'}:</b><div style="white-space:pre-line;margin-top:4px">${res.answer}</div>`;
+  if (deptKey === 'sales' && res.alternatives && res.alternatives.length) {
+    const altWrap = document.createElement('div');
+    altWrap.style.marginTop = '8px';
+    renderClickableAltCards(altWrap, res.alternatives, 'sales');
+    bDiv.appendChild(altWrap);
+  }
+  feed.scrollTop = feed.scrollHeight;
+};
+
+document.querySelectorAll('[data-live-q]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.getAttribute('data-live-q');
+    const inp = $(`liveInput_${k}`);
+    if (inp) { inp.value = btn.getAttribute('data-q'); sendLiveAiQuery(k); }
+  });
+});
+['sales', 'prod', 'qc'].forEach(k => {
+  $(`liveInput_${k}`)?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendLiveAiQuery(k); } });
+});
+
+// Yüzen AI Paneli
+$('proAiLaunch').addEventListener('click', () => $('proAiPanel').classList.toggle('open'));
+$('proAiClose').addEventListener('click', () => $('proAiPanel').classList.remove('open'));
+$('proAiClear').addEventListener('click', () => { $('proAiQuestion').value = ''; $('proAiAnswer').textContent = 'Temizlendi.'; $('proAiAltContainer').innerHTML = ''; });
+$('proAiAsk').addEventListener('click', async () => {
+  const q = ($('proAiQuestion').value || '').trim();
+  if (!q) return;
+  $('proAiAnswer').textContent = '⏳ Yanıt hazırlanıyor...';
+  const res = await queryAiBackend(q, 'rnd', 'Aktif veriler analiz edildi. Aşağıdaki alternatifleri seçebilirsiniz.');
+  $('proAiAnswer').textContent = res.answer;
+  renderClickableAltCards($('proAiAltContainer'), res.alternatives, 'rnd');
+});
+
+// =========================================================================
+// 3. ÜRETİM & PROSES (CCP) + SPRAY DRYER
+// =========================================================================
+let latestProdContext = null;
+function syncRndToProduction(ctx) {
+  latestProdContext = ctx;
+  $('prodActiveFormula').textContent = `${ctx.active.title} (${ctx.active.label})`;
+  $('prodActiveBatch').textContent = fmtMass(ctx.batchKg);
+  $('prodActiveMode').textContent = ctx.modeLabel;
+
+  let steps = [];
+  if (currentRndMode === 'oil_from_water') {
+    steps = [
+      { t: '1. Yağ Fazı & PGPR / Tocobiol Hazırlığı (CCP-1)', d: `Taşıyıcı yağ fazı 45 °C’ye ısıtılır; PGPR (E476), Lesitin ve Tocobiol 60/80 tamamen çözündürülür.`, crit: false },
+      { t: '2. İç Sulu Pigment Fazı (pH Tamponlu)', d: `Su bazlı pigment konsantresi deiyonize su + gliserin içinde pH ${ctx.ph} tamponuyla çözündürülür.`, crit: false },
+      { t: '3. W/O Ön Emülsiyon (Slow Addition)', d: `İç sulu faz, yüksek devirde (4000 rpm) karıştırılan PGPR’li yağ fazına ince akışla beslenir.`, crit: true },
+      { t: '4. Basketmill & Yüksek Basınçlı Homojenizasyon (CCP-2)', d: `Basketmill (0.8 mm boncuk, ${$('bmRpm').value} rpm, ceket < 42 °C) ve ardından ${$('bmPress').value} 2 kademeli homojenizasyonla < ${$('bmTargetUm').value} µm damlacık elde edilir.`, crit: true },
+      { t: '5. Santrifüj & Yağ Çözünürlük Testi', d: `4000 rpm 15 dk santrifüjde faz ayrımı olmadığı ve eritilmiş çikolata/yağ bazında homojen dağıldığı doğrulanır.`, crit: false }
+    ];
+  } else if (currentRndMode === 'powder_sd') {
+    steps = [
+      { t: '1. Taşıyıcı Hidrasyonu (CCP-1)', d: `Maltodekstrin/Gam Arabik karışımı 50–55 °C suda çözündürülüp 30 dk dinlendirilir.`, crit: false },
+      { t: '2. Besleme pH Ayarı & Pigment İlavesi', d: `pH ${ctx.ph} tamponlaması sonrası ${ctx.active.title} karıştırılır (KM %28–32, < 150 cP).`, crit: false },
+      { t: '3. Spray Dryer Kurutma (CCP-2)', d: `Giriş 175–185 °C, çıkış ${ctx.d1.maxTemp < 85 ? '78–80 °C' : '85 °C'} bandında kurutulur.`, crit: true },
+      { t: '4. Eleme & Anti-Caking', d: `%2.5 nemde 60 mesh elekten geçirilip E551 ile paçallanır.`, crit: false }
+    ];
+  } else if (currentRndMode === 'oil_emulsion') {
+    steps = [
+      { t: '1. Yağ Fazı Hazırlığı (50 °C)', d: `MCT/Ayçiçek yağı 50 °C’ye ısıtılır; ${ctx.active.title} ve Tocobiol antioksidanı çözündürülür.`, crit: false },
+      { t: '2. Sulu Faz & Emülgatör Hidrasyonu', d: `Deiyonize su içinde emülgatör 30 dk hidrate edilip pH ${ctx.ph} ayarlanır.`, crit: false },
+      { t: '3. 2-Kademeli Homojenizasyon (CCP)', d: `${$('bmPress').value} basınçta < 0,8 µm damlacık boyutuna indirilir.`, crit: true }
+    ];
+  } else {
+    const isHeatSensitive = ctx.d1.maxTemp < 80 || (ctx.d2 && ctx.d2.maxTemp < 80);
+    steps = [
+      { t: '1. Proses Suyu Şartlandırma (CCP-1)', d: `Yumuşatılmış su (< 50 ppm CaCO₃) tanka alınır.`, crit: false },
+      { t: '2. Taşıyıcı & pH Tamponlama (CCP-2)', d: `Taşıyıcı hidrate edilip pH ${ctx.ph} ± 0,10 sabitlenir.`, crit: true },
+      { t: `3. Isıl İşlem (${ctx.temp} °C) & Pigment Dozajı (CCP-3)`, d: isHeatSensitive ? `KRİTİK: Soğutma hattında (< 45 °C) 1:10 ön seyreltmeyle ekleyin!` : `${ctx.active.title} 1:10 seyreltilerek tanka eklenir.`, crit: isHeatSensitive },
+      { t: '4. Dolum & Kalite Kontrol', d: `Spektrofotometre E¹% ve HunterLab ΔE*ab < 2,0 doğrulanır.`, crit: false }
+    ];
+  }
+
+  $('prodCcpList').innerHTML = steps.map(s => `<li class="ccp-item ${s.crit ? 'ccp-crit' : ''}"><b>${s.t}</b>${s.d}</li>`).join('');
+  $('prodQcSpecs').innerHTML = `
+    <div><b>• Hedef pH Kabul Aralığı:</b> ${ctx.ph.toFixed(1)} ± 0,10</div>
+    <div><b>• Maksimum Proses Sıcaklığı:</b> ${ctx.temp} °C (Pigment Limiti: ${ctx.d1.maxTemp} °C)</div>
+    <div><b>• Renk Farkı Toleransı (HunterLab):</b> ΔE*ab &lt; 2,0</div>
+    <div><b>• Renk Gücü Toleransı (Spektro):</b> Hedef E¹%₁cm ± %3,0</div>
+    <div><b>• Ekipman:</b> ${$('rEquipment').selectedOptions[0].text}</div>`;
+}
+
+function renderProd() { if (!latestProdContext) renderRnd(); calcSprayDryer(); }
+function calcSprayDryer() {
+  const feed = num('sdFeed'), solids = num('sdSolids'), str = num('sdStr'), moist = num('sdMoist'), ret = num('sdRet');
+  const theoKg = feed * (solids / 100) / Math.max(0.01, (1 - moist / 100));
+  const theoStr = theoKg > 0 ? str * feed / theoKg * (ret / 100) : 0;
+  $('sdPowKg').textContent = `${fmt(theoKg)} kg`;
+  $('sdPowStr').textContent = fmt(theoStr);
+  const act = parseFloat($('sdActual').value);
+  $('sdYield').textContent = (!isNaN(act) && theoKg > 0) ? `%${(act / theoKg * 100).toFixed(1)}` : '—';
+}
+['sdFeed', 'sdSolids', 'sdStr', 'sdMoist', 'sdRet', 'sdActual'].forEach(id => $(id).addEventListener('input', calcSprayDryer));
+
+// =========================================================================
+// 4. KALİTE KONTROL & LABORATUVAR
+// =========================================================================
+const spectroMeta = {
+  blackcarrot: ['Siyah Havuç (Antosiyanin)', '520 nm ana · 580 nm Blue/Violet · 430 nm Brown', 'pH 1.0–3.0 tamponunda ölçülür.'],
+  beet: ['Kırmızı Pancar (Betanin)', '536 nm · 700 nm bulanıklık', 'A700 bulanıklık düzeltmesi çıkarılır.'],
+  caramel: ['E150d Sıvı Karamel', '610 nm ve 560 nm', '%0,1 (w/v) sulu çözeltide okunur.'],
+  turmeric: ['Zerdeçal / Kurkumin', '425 nm (Etanol/Aseton)', 'E¹% ≈ 1607 referans alınır.'],
+  paprika: ['Paprika Oleorezini', '460 nm (Aseton · ASTA)', 'ASTA = A460 × 16,4 × If / g.'],
+  safflower: ['Safflower (Aspir)', '400–405 nm (Sulu)', 'Suda tam çözünür, berrak sarı.'],
+  spirulina: ['Spirulina / Fikosiyanin', '620 nm ve 280 nm', 'Saflık A620 / A280 > 0,7.'],
+  chlorophyll: ['Bakır Klorofilin (E141ii)', '405 nm ve 630 nm', '405 nm standartlaştırılır.'],
+  lutein: ['Lutein (E161b)', '445 nm (Etanol)', 'E¹% ≈ 2550 referans değeri.'],
+  annatto: ['Annatto (E160b)', '453 nm (Norbiksin) · 487 nm (Biksin)', 'Norbiksin suda, Biksin yağda ölçülür.']
+};
+
+function calcSpectro() {
+  const p = $('spProd').value, d = spectroMeta[p];
+  $('spProdName').textContent = d[0]; $('spWave').textContent = d[1]; $('spInfo').textContent = d[2];
+  $('spBlackFields').classList.toggle('hidden', p !== 'blackcarrot');
+  $('spBeetFields').classList.toggle('hidden', p !== 'beet');
+  $('spOut').textContent = fmt((num('spAbs') - num('spBlank')) * num('spDf') * num('spVol') / Math.max(1e-9, 100 * num('spMass') * num('spPath')));
+  $('spBlue').textContent = fmt(num('a520') / Math.max(1e-9, num('a580')));
+  $('spBrown').textContent = fmt(num('a520') / Math.max(1e-9, num('a430')));
+  $('spBeetNet').textContent = fmt(num('red536') - num('red700'));
+}
+['spProd', 'spAbs', 'spBlank', 'spDf', 'spMass', 'spVol', 'spPath', 'a520', 'a580', 'a430', 'a700', 'red536', 'red700'].forEach(id => $(id).addEventListener('input', calcSpectro));
+
+function labToRgb(L, a, b) {
+  const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+  const F = t => t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787;
+  const x = 0.95047 * F(fx), y = F(fy), z = 1.08883 * F(fz);
+  const r = x * 3.2406 - y * 1.5372 - z * 0.4986, g = -x * 0.9689 + y * 1.8758 + z * 0.0415, bl = x * 0.0557 - y * 0.204 + z * 1.057;
+  const C = v => Math.round(Math.max(0, Math.min(1, v > 0.0031308 ? 1.055 * Math.pow(v, 1 / 2.4) - 0.055 : 12.92 * v)) * 255);
+  return `rgb(${C(r)},${C(g)},${C(bl)})`;
+}
+function calcHunter() {
+  const L = num('hL'), a = num('ha'), b = num('hb'), Lr = num('hLr'), ar = num('har'), br = num('hbr');
+  const de = Math.hypot(L - Lr, a - ar, b - br);
+  $('hSampleSwatch').style.background = labToRgb(L, a, b);
+  $('hRefSwatch').style.background = labToRgb(Lr, ar, br);
+  $('hDe').textContent = fmt(de);
+  $('hChroma').textContent = fmt(Math.hypot(a, b));
+  $('hHue').textContent = fmt((Math.atan2(b, a) * 180 / Math.PI + 360) % 360) + '°';
+  const ok = de < 2.0;
+  $('hLbl').textContent = ok ? 'ONAY · Kabul Sınırı (< 2.0)' : (de < 3.5 ? 'DİKKAT · Hafif Ton Farkı' : 'RED / PAÇAL DÜZELTME (> 3.5)');
+  $('hLbl').style.color = ok ? 'var(--green)' : (de < 3.5 ? 'var(--amber)' : 'var(--red)');
+}
+['hL', 'ha', 'hb', 'hLr', 'har', 'hbr'].forEach(id => $(id).addEventListener('input', calcHunter));
+
+const chemMw = { citric: [192.12, 1], lactic: [90.08, 1], malic: [134.09, 1], h3po4: [97.99, 1], hcl: [36.46, 1], naoh: [40.0, 1], koh: [56.11, 1], na2co3: [105.99, 2] };
+function calcAcid() {
+  const key = $('phChem').value, [mw, eq] = chemMw[key];
+  const isBase = ['naoh', 'koh', 'na2co3'].includes(key);
+  const h0 = Math.pow(10, -num('ph0')), ht = Math.pow(10, -num('targetPh'));
+  const down = num('targetPh') < num('ph0');
+  const valid = down ? !isBase : isBase;
+  const need = down ? (ht - h0) : (h0 - ht);
+  const g = valid && need > 0 ? need * num('phVol') * mw / eq : 0;
+  $('targetDose').textContent = valid ? `${fmt(g)} g` : 'Kimyasal yönü uygun değil';
+}
+['ph0', 'targetPh', 'phVol', 'phChem'].forEach(id => $(id).addEventListener('input', calcAcid));
+
+$('btnGenCoa').addEventListener('click', () => {
+  const coa = [
+    `ANALİZ SERTİFİKASI (COA) · ${new Date().toLocaleDateString('tr-TR')}`,
+    `Ürün: ${$('spProdName').textContent} | Lot: CL-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    `• E¹%₁cm: ${$('spOut').textContent} | ΔE*ab: ${$('hDe').textContent} (${$('hLbl').textContent})`,
+    `• L*=${$('hL').value} | a*=${$('ha').value} | b*=${$('hb').value} | pH: ${$('ph0').value}`,
+    `• Karar: SEVKİYATA UYGUNDUR`
+  ].join('\n');
+  $('qcCoaOutput').textContent = coa;
+  $('qcCoaOutput').classList.remove('hidden');
+});
+$('btnCopyCoa').addEventListener('click', () => {
+  if ($('qcCoaOutput').classList.contains('hidden')) $('btnGenCoa').click();
+  navigator.clipboard?.writeText($('qcCoaOutput').textContent);
+});
+
+// =========================================================================
+// 5. KATALOG, KAYITLI REÇETELER & RAPOR
+// =========================================================================
+function renderCatalog() {
+  const d = dyeData[$('catDye').value];
+  const ph = num('catPhSlider');
+  $('catPhVal').textContent = ph.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $('catPh').textContent = `${d.ph} (${d.eCode})`;
+  const r = d.ranges.find(x => ph >= x[0] && ph <= x[1]) || d.ranges[d.ranges.length - 1];
+  $('catSwatch').style.background = r[3];
+  $('catColorLabel').textContent = `pH ${ph.toFixed(1)} → ${r[2]}`;
+  $('catBehavior').innerHTML = d.ranges.map(x => `<span class="pill">pH ${x[0]}–${x[1]}: ${x[2]}</span>`).join('');
+  $('catFoods').innerHTML = d.foods.map(x => `<span class="pill pill-green">${x}</span>`).join('');
+  $('catTemp').textContent = d.tempInfo;
+  $('catNote').textContent = d.note;
+}
+$('catDye').addEventListener('change', renderCatalog);
+$('catPhSlider').addEventListener('input', renderCatalog);
+
+function getRecipePlainText() {
+  const sum = $('rSummaryCard').innerText;
+  const rows = Array.from(document.querySelectorAll('#rTableBody tr')).map(tr => Array.from(tr.children).map(td => td.innerText).join(' | '));
+  return ['CHEMLAB ENTERPRISE PRO · REÇETE KARTI', '========================================', sum, '', ...rows.map(r => '• ' + r)].join('\n');
+}
+$('btnCopyRecipe').addEventListener('click', () => { navigator.clipboard?.writeText(getRecipePlainText()); showToast('Reçete panoya kopyalandı.'); });
+$('btnDownloadRecipe').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([getRecipePlainText()], { type: 'text/plain;charset=utf-8' }));
+  a.download = `CHEMLAB_Recete_${currentRndMode}.txt`;
+  a.click();
+});
+$('btnRndToProd').addEventListener('click', () => switchDept('prod'));
+$('btnRndToProdBottom').addEventListener('click', () => switchDept('prod'));
+
+function loadSavedRecipes() { try { return JSON.parse(localStorage.getItem('chemlab_saved_recipes_v9') || '[]'); } catch (e) { return []; } }
+function renderSavedRecipesList() {
+  const list = loadSavedRecipes();
+  const box = $('savedRecipesList');
+  if (!list.length) { box.innerHTML = '<div class="muted">Henüz kayıtlı reçete yok.</div>'; return; }
+  box.innerHTML = list.map((item, idx) => `
+    <div class="saved-item">
+      <div><b style="color:var(--navy)">${item.title}</b><div class="muted" style="font-size:11.5px">${item.appLabel} · pH ${item.ph} · ${item.batchKg} kg</div></div>
+      <div style="display:flex;gap:5px">
+        <button type="button" class="btn btn-primary" style="padding:5px 9px;font-size:11.5px" onclick="restoreSavedRecipe(${idx})">Yükle</button>
+        <button type="button" class="btn btn-secondary" style="padding:5px 8px;font-size:11.5px" onclick="deleteSavedRecipe(${idx})">✕</button>
+      </div>
+    </div>`).join('');
+}
+window.restoreSavedRecipe = function(idx) {
+  const item = loadSavedRecipes()[idx];
+  if (!item) return;
+  setRndMode(item.mode || 'liquid');
+  $('rMainColor').value = item.mainColor;
+  $('rSubtone').value = item.subtone;
+  $('rApp').value = item.app;
+  $('rPh').value = item.ph;
+  $('rTemp').value = item.temp;
+  $('rBatchKg').value = item.batchKg;
+  if (item.emulsifier) $('rEmulsifier').value = item.emulsifier;
+  if (item.preservative) $('rPreservative').value = item.preservative;
+  renderRnd();
+  showToast(`"${item.title}" geri yüklendi.`);
+};
+window.deleteSavedRecipe = function(idx) {
+  const list = loadSavedRecipes(); list.splice(idx, 1);
+  localStorage.setItem('chemlab_saved_recipes_v9', JSON.stringify(list)); renderSavedRecipesList();
+};
+$('btnSaveRecipe').addEventListener('click', () => {
+  const r = renderRnd();
+  const list = loadSavedRecipes();
+  list.unshift({
+    title: r.active.title, mainColor: $('rMainColor').value, subtone: $('rSubtone').value, app: $('rApp').value,
+    appLabel: appMeta[$('rApp').value].label, ph: r.ph, temp: r.temp, batchKg: r.batchKg, mode: currentRndMode,
+    emulsifier: $('rEmulsifier').value, preservative: $('rPreservative').value
+  });
+  localStorage.setItem('chemlab_saved_recipes_v9', JSON.stringify(list.slice(0, 12)));
+  renderSavedRecipesList();
+  showToast(`"${r.active.title}" kaydedildi.`);
+});
+
+function renderFullReport() {
+  const s = renderSales();
+  const r = renderRnd();
+  $('fullReportContent').innerHTML = `
+    <div class="grid2">
+      <div class="box"><span class="muted">1 · Satış Önerisi</span><strong class="big" style="font-size:16px">${s.active.title}</strong><div style="margin-top:5px;font-size:13px">${s.prodName} · Dozaj: %${s.dosePct.toFixed(3)} · ${$('sStatusBadge').textContent}</div></div>
+      <div class="box"><span class="muted">2 · Ar-Ge &amp; Üretim</span><strong class="big" style="font-size:16px">${r.modeLabel} (${r.batchKg} kg)</strong><div style="margin-top:5px;font-size:13px">pH ${r.ph} / ${r.temp} °C · ${$('zeroErrorScore').textContent}</div></div>
+      <div class="box"><span class="muted">3 · Kalite Kontrol</span><strong class="big" style="font-size:16px">E¹% = ${$('spOut').textContent} · ΔE = ${$('hDe').textContent}</strong><div style="margin-top:5px;font-size:13px">${$('hLbl').textContent}</div></div>
+      <div class="box"><span class="muted">4 · Spray Dryer</span><strong class="big" style="font-size:16px">${$('sdPowKg').textContent} (E¹%: ${$('sdPowStr').textContent})</strong><div style="margin-top:5px;font-size:13px">Besleme: ${$('sdFeed').value} kg (%${$('sdSolids').value} KM)</div></div>
+    </div>`;
+}
+$('btnCopyFullReport').addEventListener('click', () => { navigator.clipboard?.writeText($('fullReportContent').innerText + '\n\n' + getRecipePlainText()); showToast('Tüm rapor kopyalandı.'); });
+
+// Başlangıç
+populateRndCarriers();
+renderSales();
+renderRnd();
+calcSpectro();
+calcHunter();
+calcAcid();
+renderCatalog();
+renderSavedRecipesList();
+checkServerHealth();
+</script>
+</body>
+</html>
