@@ -274,7 +274,7 @@
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Teknik Formülasyon & Proses Raporu (Metin)</h3>
-            <button onclick="copyReportText('recipe-text-output')" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-3 py-1 rounded-lg flex items-center gap-1.5 transition">
+            <button onclick="copyReportText('recipe-text-output')" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold px-3 py-1 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i> Metni Kopyala
             </button>
           </div>
@@ -414,13 +414,13 @@
         </div>
 
         <div class="flex flex-wrap gap-1.5">
-          <button onclick="quickAiPrompt('Yağ bazlı klorofili ayçiçek yağı ve Tocobiol ile doğrudan yağ bazlı standardize et')" class="text-[11px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2 py-1 rounded-lg font-medium">
+          <button onclick="quickAiPrompt('Yağ bazlı klorofili ayçiçek yağı ve Tocobiol ile doğrudan yağ bazlı standardize et')" class="text-[11px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2 py-1 rounded-lg font-medium cursor-pointer">
             Yağ Bazlı Klorofil (Doğrudan OS)
           </button>
-          <button onclick="quickAiPrompt('Norbiksini Polisorbat 80 ile pH 7.5 sulu sistem yap')" class="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-2 py-1 rounded-lg font-medium">
+          <button onclick="quickAiPrompt('Norbiksini Polisorbat 80 ile pH 7.5 sulu sistem yap')" class="text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-2 py-1 rounded-lg font-medium cursor-pointer">
             Norbiksin (WS)
           </button>
-          <button onclick="quickAiPrompt('Siyah havucu PGPR ve Basket Mill ile yağ bazlı (OS) yap, Tocobiol ekle')" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-800 px-2 py-1 rounded-lg font-medium">
+          <button onclick="quickAiPrompt('Siyah havucu PGPR ve Basket Mill ile yağ bazlı (OS) yap, Tocobiol ekle')" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-800 px-2 py-1 rounded-lg font-medium cursor-pointer">
             Siyah Havuç WS→OS
           </button>
         </div>
@@ -689,7 +689,6 @@
       const samePhase = (pig.nativeForm === targetForm);
       const isEmulsionMode = (procMode === 'emulsion-conversion') || (!samePhase && procMode === 'auto');
       const isWsToOs = (pig.nativeForm === 'WS' && targetForm === 'OS');
-      const isOsToWs = (pig.nativeForm === 'OS' && targetForm === 'WS');
 
       const statusPill = document.getElementById('conversion-status-pill');
       if (samePhase && !isEmulsionMode) {
@@ -983,36 +982,44 @@
       const lower = prompt.toLowerCase();
 
       let changed = false;
+      let explicitTargetSet = false;
+
       if (lower.includes('yağ bazlı klorofil') || (lower.includes('klorofil') && lower.includes('yağ'))) {
         document.getElementById('inp-pigment').value = 'chlorophyll-os';
         document.getElementById('inp-target-form').value = 'OS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('su bazlı klorofil') || lower.includes('klorofilin')) {
         document.getElementById('inp-pigment').value = 'chlorophyllin-ws';
         document.getElementById('inp-target-form').value = 'WS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('yağ bazlı beta') || (lower.includes('beta') && lower.includes('yağ'))) {
         document.getElementById('inp-pigment').value = 'beta-carotene-os';
         document.getElementById('inp-target-form').value = 'OS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('su bazlı beta') || lower.includes('beta karoten')) {
         document.getElementById('inp-pigment').value = 'beta-carotene-ws';
         document.getElementById('inp-target-form').value = 'WS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('norbiksin') || lower.includes('norbixin')) {
         document.getElementById('inp-pigment').value = 'norbixin-ws';
         document.getElementById('inp-target-form').value = 'WS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('biksin') || lower.includes('bixin')) {
         document.getElementById('inp-pigment').value = 'bixin-os';
         document.getElementById('inp-target-form').value = 'OS';
         onPigmentOrTargetChange();
         changed = true;
+        explicitTargetSet = true;
       } else if (lower.includes('siyah havuç')) {
         document.getElementById('inp-pigment').value = 'black-carrot-ws';
         changed = true;
@@ -1021,8 +1028,18 @@
         changed = true;
       }
 
-      if (lower.includes('yağ bazlı') || lower.includes('(os)')) { document.getElementById('inp-target-form').value = 'OS'; changed = true; }
-      if (lower.includes('su bazlı') || lower.includes('(ws)')) { document.getElementById('inp-target-form').value = 'WS'; changed = true; }
+      if (!explicitTargetSet) {
+        if (lower.includes('yağ bazlı') || lower.includes('(os)')) {
+          document.getElementById('inp-target-form').value = 'OS';
+          onPigmentOrTargetChange();
+          changed = true;
+        } else if (lower.includes('su bazlı') || lower.includes('(ws)')) {
+          document.getElementById('inp-target-form').value = 'WS';
+          onPigmentOrTargetChange();
+          changed = true;
+        }
+      }
+
       if (lower.includes('pgpr')) { document.getElementById('inp-emulsifier').value = 'pgpr'; document.getElementById('inp-process-mode').value = 'emulsion-conversion'; changed = true; }
       if (lower.includes('polisorbat 80')) { document.getElementById('inp-emulsifier').value = 'poly80'; document.getElementById('inp-process-mode').value = 'emulsion-conversion'; changed = true; }
       if (lower.includes('tocobiol')) { document.getElementById('inp-antioxidant').value = 'tocobiol'; changed = true; }
@@ -1065,17 +1082,25 @@
       addAiMessage(`<strong>AR-GE Motoru:</strong> Reçete ve proses parametreleri talebinize göre güncellendi. Teknik metin raporu alt kutuda hazırlandı.`);
     }
 
-    function copyReportText(elementId) {
+    async function copyReportText(elementId) {
       const el = document.getElementById(elementId);
       el.select();
-      navigator.clipboard.writeText(el.value);
+      try {
+        await navigator.clipboard.writeText(el.value);
+      } catch (e) {
+        document.execCommand('copy');
+      }
       addAiMessage('📋 Teknik formülasyon metni panoya kopyalandı.');
     }
 
-    lucide.createIcons();
-    onPigmentOrTargetChange();
-    updateSalesRecommendation();
-    calcSpectro();
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      onPigmentOrTargetChange();
+      updateSalesRecommendation();
+      calcSpectro();
+    });
   </script>
 </body>
 </html>
