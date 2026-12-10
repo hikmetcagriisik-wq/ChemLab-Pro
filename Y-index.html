@@ -62,7 +62,7 @@
             <span id="conversion-status-pill" class="text-[11px] bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-semibold">Doğrudan Formülasyon</span>
           </div>
 
-          <!-- Pigment Seçimi (Karmin Kaldırıldı, Yağ/Su Bazlı Klorofil, Beta Karoten, Biksin & Norbiksin Eklendi) -->
+          <!-- Pigment Seçimi -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Stok Baz Hammadde / Ekstrakt</label>
             <select id="inp-pigment" onchange="onPigmentOrTargetChange()" class="w-full p-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none">
@@ -146,7 +146,7 @@
           </div>
         </div>
 
-        <!-- 2. YARDIMCI SİSTEMLER (GEREKSİZSE OTOMATİK DEVRE DIŞI BIRAKILABİLİR) -->
+        <!-- 2. YARDIMCI SİSTEMLER -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
@@ -213,7 +213,6 @@
             </select>
           </div>
 
-          <!-- REÇETEYİ REVİZE ET / UYGULA BUTONU -->
           <button onclick="generateSmartFormulation(true)" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
             Parametreleri Doğrula, Reçeteyi Revize Et & Raporla
@@ -241,10 +240,8 @@
             </div>
           </div>
 
-          <!-- Mühendislik Değerlendirmesi -->
           <div id="out-alert-box" class="mt-4 p-3.5 rounded-xl border text-xs leading-relaxed"></div>
 
-          <!-- Reçete Tablosu -->
           <div class="mt-5">
             <div class="flex items-center justify-between mb-2">
               <h3 class="text-sm font-bold text-slate-800">Hesaplanan Pilot / Üretim Reçetesi</h3>
@@ -267,7 +264,6 @@
           </div>
         </div>
 
-        <!-- Proses Adımları -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
             <i data-lucide="cpu" class="w-4 h-4 text-amber-500"></i> Proses Operasyon Adımları & Ekipman Ayarları
@@ -275,7 +271,6 @@
           <ol id="out-process-steps" class="space-y-2.5 text-xs text-slate-700"></ol>
         </div>
 
-        <!-- Kopyalanabilir Teknik Metin -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Teknik Formülasyon & Proses Raporu (Metin)</h3>
@@ -289,7 +284,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- SEKME 2: SATIŞ & MÜŞTERİ UYGULAMA ÖNERİCİ (BİLİMSEL KİMYA KURALLARI)   -->
+    <!-- SEKME 2: SATIŞ & MÜŞTERİ UYGULAMA ÖNERİCİ                             -->
     <!-- ===================================================================== -->
     <section id="section-sales" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-5 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
@@ -441,9 +436,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. STOK BAZLI DOĞAL PİGMENT VERİTABANI (KARMİN YOK; WS/OS AYRI STOKLAR)
-    // =========================================================================
     const PIGMENT_DB = {
       'chlorophyll-os': {
         name: 'Yağ Bazlı Klorofil / Bakır Klorofil (E141i - OS)',
@@ -624,9 +616,6 @@
       }
     };
 
-    // =========================================================================
-    // 2. SEKME & AKILLI PARAMETRE EŞLEŞTİRME
-    // =========================================================================
     function switchTab(tabName) {
       ['formulation', 'sales', 'spectro'].forEach(t => {
         const sec = document.getElementById(`section-${t}`);
@@ -641,13 +630,11 @@
       });
     }
 
-    // Hammadde veya Hedef Faz değiştiğinde gereksiz emülgatör zorunluluğunu otomatik kaldırır / uyarlar
     function onPigmentOrTargetChange() {
       const pig = PIGMENT_DB[document.getElementById('inp-pigment').value];
       const targetForm = document.getElementById('inp-target-form').value;
 
       if (pig.nativeForm === targetForm) {
-        // Aynı fazda doğrudan çözünme (ör. OS -> OS veya WS -> WS)
         document.getElementById('inp-process-mode').value = 'direct-standardization';
         document.getElementById('inp-emulsifier').value = 'none';
         document.getElementById('inp-equipment').value = 'mixer';
@@ -662,7 +649,6 @@
           document.getElementById('inp-stabilizer').value = 'sorbate-benzoate';
         }
       } else {
-        // Faz dönüşümü gerekiyorsa (WS -> OS veya OS -> WS)
         document.getElementById('inp-process-mode').value = 'emulsion-conversion';
         if (pig.nativeForm === 'WS' && targetForm === 'OS') {
           document.getElementById('inp-emulsifier').value = 'pgpr';
@@ -685,9 +671,6 @@
       generateSmartFormulation(false);
     }
 
-    // =========================================================================
-    // 3. REÇETE & PROSES HESAPLAMA MOTORU
-    // =========================================================================
     function generateSmartFormulation(isManualClick = false) {
       const pigKey = document.getElementById('inp-pigment').value;
       const targetForm = document.getElementById('inp-target-form').value;
@@ -708,7 +691,6 @@
       const isWsToOs = (pig.nativeForm === 'WS' && targetForm === 'OS');
       const isOsToWs = (pig.nativeForm === 'OS' && targetForm === 'WS');
 
-      // Üst rozet ve renk tonu
       const statusPill = document.getElementById('conversion-status-pill');
       if (samePhase && !isEmulsionMode) {
         statusPill.textContent = `Aynı Faz (${pig.nativeForm} → ${targetForm}) • Emülgatörsüz`;
@@ -736,7 +718,6 @@
         ? `Doğrudan ${targetForm} Çözünme (Emülgatörsüz)`
         : (isWsToOs ? 'W/O Ters Emülsiyon (WS → OS)' : 'O/W Hidrofilik Emülsiyon (OS → WS)');
 
-      // Mühendislik Kontrolleri
       const alerts = [];
       if (temp > pig.maxTemp) {
         alerts.push(`⚠️ <strong>Termal Limit Uyarısı:</strong> ${temp}°C proses sıcaklığı, ${pig.name} için maksimum güvenli limit olan <strong>${pig.maxTemp}°C</strong> üzerindedir.`);
@@ -755,7 +736,6 @@
         : 'mt-4 p-3.5 rounded-xl border bg-slate-50 border-slate-200 text-slate-800 text-xs leading-relaxed space-y-1';
       alertBox.innerHTML = alerts.map(a => `<div>${a}</div>`).join('');
 
-      // Reçete Kalemleri
       const items = [];
       const pigPct = pig.defaultDose;
       const waterBridgePct = (isWsToOs && isEmulsionMode) ? 10.0 : 0.0;
@@ -806,7 +786,6 @@
         `;
       }).join('');
 
-      // Proses Operasyon Adımları
       const steps = [];
       if (samePhase && !isEmulsionMode) {
         steps.push(`<strong>1. Taşıyıcı Faz Hazırlığı:</strong> ${carrierName} tartılır ve ${Math.min(temp, 55)}°C sıcaklığa getirilir.`);
@@ -830,7 +809,6 @@
         <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 leading-relaxed">${s}</li>
       `).join('');
 
-      // Kopyalanabilir Metin Raporu
       const reportLines = [
         `CHEMLAB PRO — AR-GE FORMÜLASYON & PROSES REÇETESİ (${new Date().toLocaleDateString('tr-TR')})`,
         `====================================================================`,
@@ -844,17 +822,13 @@
         `PROSES ADIMLARI:`,
         ...steps.map(s => s.replace(/<[^>]*>/g, ''))
       ];
-      document.getElementById('recipe-text-output').value = reportLines.join('
-');
+      document.getElementById('recipe-text-output').value = reportLines.join('\n');
 
       if (isManualClick) {
         addAiMessage(`✅ Parametreler doğrulandı ve <strong>${modeTitle}</strong> (${batchKg} kg parti) güncellendi.`);
       }
     }
 
-    // =========================================================================
-    // 4. SATIŞ & MÜŞTERİ UYGULAMA ÖNERİCİ (DOĞRU GIDA KİMYASI EŞLEŞTİRMESİ)
-    // =========================================================================
     let currentSalesMapping = { pigment: 'chlorophyll-os', form: 'OS', emul: 'none', equip: 'mixer', ph: 5.5, temp: 50 };
 
     function updateSalesRecommendation() {
@@ -969,9 +943,6 @@
       addAiMessage(`🔄 Satış sekmesindeki bilimsel öneri (<strong>${PIGMENT_DB[currentSalesMapping.pigment].name}</strong>) Reçete Tasarımı sekmesine aktarıldı.`);
     }
 
-    // =========================================================================
-    // 5. SPEKTROFOTOMETRE HESAPLAMA
-    // =========================================================================
     function calcSpectro() {
       const a = parseFloat(document.getElementById('spec-a').value) || 0;
       const df = parseFloat(document.getElementById('spec-df').value) || 0;
@@ -983,9 +954,6 @@
       document.getElementById('spec-res-pct').textContent = `%${pct.toFixed(3)}`;
     }
 
-    // =========================================================================
-    // 6. AI ASİSTANI (OTOMATİK REVİZE + GEMINI API)
-    // =========================================================================
     function toggleAiDrawer() { document.getElementById('ai-body').classList.toggle('hidden'); }
     function toggleApiSettings() { document.getElementById('ai-api-settings').classList.toggle('hidden'); }
 
@@ -1065,7 +1033,7 @@
       const phMatch = lower.match(/ph\s*([0-9]+(\.[0-9]+)?)/);
       if (phMatch) { document.getElementById('inp-ph').value = phMatch[1]; changed = true; }
 
-      const tempMatch = lower.match(/([0-9]{2,3})\s*(derece|°c|c)/);
+      const tempMatch = lower.match(/([0-9]{2,3})\s*(derece|°c|c\b)/);
       if (tempMatch) { document.getElementById('inp-temp').value = tempMatch[1]; changed = true; }
 
       if (changed) {
@@ -1081,17 +1049,12 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Sen kıdemli bir Gıda Mühendisi ve Doğal Renklendirici AR-GE uzmanısın (Karmin kullanmıyoruz). Mevcut reçete:
-${currentRecipe}
-
-Kullanıcı talebi: ${prompt}
-Kısa ve teknik yanıt ver.` }] }]
+              contents: [{ parts: [{ text: `Sen kıdemli bir Gıda Mühendisi ve Doğal Renklendirici AR-GE uzmanısın (Karmin kullanmıyoruz). Mevcut reçete:\n${currentRecipe}\n\nKullanıcı talebi: ${prompt}\nKısa ve teknik yanıt ver.` }] }]
             })
           });
           const data = await res.json();
           const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'API yanıtı alındı ve reçete güncellendi.';
-          addAiMessage(`<strong>AI Uzman:</strong> ${reply.replace(/
-/g, '<br>')}`);
+          addAiMessage(`<strong>AI Uzman:</strong> ${reply.replace(/\n/g, '<br>')}`);
           return;
         } catch (err) {
           addAiMessage(`⚠️ API bağlantı hatası, yerel AR-GE motoru üzerinden reçete güncellendi.`);
@@ -1109,7 +1072,6 @@ Kısa ve teknik yanıt ver.` }] }]
       addAiMessage('📋 Teknik formülasyon metni panoya kopyalandı.');
     }
 
-    // BAŞLANGIÇ
     lucide.createIcons();
     onPigmentOrTargetChange();
     updateSalesRecommendation();
