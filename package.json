@@ -1,8 +1,0 @@
-{
-  "name": "chemlab-pro-v9",
-  "version": "9.0.0",
-  "private": true,
-  "description": "CHEMLAB PRO v9 web app and protected AI proxy",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
-}
