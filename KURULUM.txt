@@ -1,0 +1,48 @@
+CHEMLAB PRO v9.1 — RENDER / GITHUB KURULUMU
+
+DOSYALAR
+- index.html: CHEMLAB arayüzü ve modüller
+- server.js: ortak AI API sunucusu
+- package.json: Render başlangıç ayarı
+- .env.example: gerekli ortam değişkenlerinin örneği
+
+RENDER AYARLARI
+- Runtime / Language: Node
+- Branch: main
+- Root Directory: boş (dosyalar depo kökünde ise)
+- Build Command: npm install
+- Start Command: npm start
+
+RENDER → Environment Variables
+Gerekli:
+- CHEMLAB_ACCESS_TOKEN = uzun, tahmin edilmesi zor bir erişim anahtarı
+- En az bir AI sağlayıcı anahtarı: GROQ_API_KEY veya GEMINI_API_KEY veya OPENROUTER_API_KEY
+
+İsteğe bağlı model seçimi:
+- GROQ_MODEL = llama-3.3-70b-versatile
+- GEMINI_MODEL = gemini-2.5-flash
+- OPENROUTER_MODEL = meta-llama/llama-3.3-70b-instruct:free
+- CORS_ORIGINS = * (diğer uygulamaların farklı domainlerden çağırabilmesi için; mümkünse daha sonra domainleri virgülle listeleyin)
+- RATE_MAX = 20 (IP başına 10 dakikalık istek limiti)
+
+AI SAĞLAYICI SIRASI
+Sunucu önce Groq'u, hata/limit durumunda Gemini'yi, sonra OpenRouter'ı dener. Bir sağlayıcı anahtarı yoksa atlanır. Ücretsiz planların kota ve model erişimi sağlayıcılar tarafından değiştirilebilir; yedekleme sınırsız kullanım garantisi değildir. Eski AI_API_KEY + AI_MODEL yapılandırması da geriye dönük uyumluluk için desteklenir.
+
+KULLANIM
+1) Bu paketteki dosyaları GitHub deposunun kök dizinine yükleyin; index.html, server.js ve package.json aynı seviyede olmalı.
+2) Commit edin. Render otomatik dağıtım açıksa yeni deploy kendiliğinden başlar.
+3) Deploy bittikten sonra https://SERVIS-ADRESIN/health adresini açın. aiConfigured true görünmeli ve providers altında anahtar eklediğiniz sağlayıcı true olmalı.
+4) CHEMLAB uygulamasında AI sunucu adresi alanına https://SERVIS-ADRESIN/api/ai yazın; erişim anahtarı alanına CHEMLAB_ACCESS_TOKEN değerini girin.
+5) Diğer uygulamalar da aynı /api/ai adresini kullanabilir. Farklı domainlerden çağrı için CORS_ORIGINS ayarını kontrol edin.
+
+AI FORMÜLASYON AKIŞI
+Ar-Ge danışmanı yapılandırılmış JSON alternatifleri alır. Kartlardaki “Bu reçete taslağını forma aktar” düğmesi, portföyde tanımlı renklendiricileri ve geçerli form alanlarını kontrol ederek seçimi formülasyona aktarır. Pigment paçal yüzdeleri kendi iç karışım oranıdır; toplam ürün dozajı değildir. AI dosePct değerini yalnızca yeterli veri varsa doldurur.
+
+GÜVENLİK
+- Gerçek API anahtarlarını GitHub'a, HTML'e veya .env dosyasına commit etmeyin. Sadece Render Environment Variables içinde saklayın.
+- CHEMLAB_ACCESS_TOKEN istemci tarafında girildiği için tarayıcıdan teknik olarak çıkarılabilir; bu basit erişim kapısıdır, güçlü kullanıcı kimlik doğrulaması değildir. Uygulamaları geniş kitleye açacaksanız kullanıcı başına kimlik doğrulama / ayrı token / backend oturumu ekleyin.
+- CORS_ORIGINS=* kolay başlangıç içindir; herkese açık yayında mümkünse yalnızca kendi uygulama domainlerinizi tanımlayın. Token doğrulamasını açık tutun.
+- Sunucu HTTPS üzerinden çalışmalıdır.
+
+TEKNİK SINIRLAR
+AI önerileri üretim onayı değildir. Ürün kategorisi mevzuatı, tedarikçi TDS/COA, ticari ürün standardizasyonu, hedef renk, gerçek proses ve pilot stabilite sonuçları doğrulanmalıdır. Kesin dozaj/raf ömrü uydurulmamalıdır. Spray Dryer teorik kütle dengesi ve gerçek verim ayrı izlenmelidir. Basketmill hesapları ekipman üreticisi limitlerinin yerine geçmez.

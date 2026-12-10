@@ -1,0 +1,12 @@
+{
+  "name": "chemlab-pro-v9",
+  "version": "9.1.0",
+  "private": true,
+  "description": "CHEMLAB PRO v9.1 with multi-provider AI proxy and structured formulation alternatives",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
