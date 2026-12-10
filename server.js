@@ -23,7 +23,10 @@ const INDEX = path.join(__dirname, 'index.html');
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = Number(process.env.RATE_MAX || 20);
 const rateBuckets = new Map();
-const CORS_ORIGINS = (process.env.CORS_ORIGINS || '*').split(',').map(x => x.trim()).filter(Boolean);
+const CORS_ORIGINS = (process.env.CORS_ORIGINS || '*')
+  .split(',')
+  .map(x => x.trim())
+  .filter(Boolean);
 
 function envValue(name, fallback = '') {
   return String(process.env[name] ?? fallback).trim();
@@ -41,25 +44,31 @@ function send(res, status, body, type = 'application/json; charset=utf-8', origi
     'Access-Control-Allow-Origin': origin,
     'Vary': 'Origin'
   });
+
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
 function allowedOrigin(req) {
   const origin = req.headers.origin || '';
+
   if (CORS_ORIGINS.includes('*')) return '*';
+
   return CORS_ORIGINS.includes(origin) ? origin : null;
 }
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
+
     req.on('data', chunk => {
       data += chunk;
+
       if (Buffer.byteLength(data) > 1000000) {
         reject(new Error('İstek boyutu sınırı aşıldı.'));
         req.destroy();
       }
     });
+
     req.on('end', () => {
       try {
         resolve(JSON.parse(data || '{}'));
@@ -67,6 +76,7 @@ function readBody(req) {
         reject(new Error('Geçersiz JSON.'));
       }
     });
+
     req.on('error', reject);
   });
 }
@@ -92,6 +102,7 @@ function extractJson(text) {
       return JSON.parse(s.slice(start, end + 1));
     } catch (_) {}
   }
+
   return null;
 }
 
@@ -131,8 +142,14 @@ Yalnızca geçerli JSON üret. Şema:
 En fazla 3 alternatif üret. Her alternatifte en fazla 2 pigment olsun. Oranlar 0-100 arasında ve toplamı 100 olsun. Veri yetersizse alternatives boş olabilir. JSON dışı metin yazma.`;
 
 async function callOpenAICompatible({
-  url, key, model, question, context,
-  localAnalysis, system, provider
+  url,
+  key,
+  model,
+  question,
+  context,
+  localAnalysis,
+  system,
+  provider
 }) {
   const cleanKey = cleanApiKey(key);
 
@@ -187,8 +204,12 @@ async function callOpenAICompatible({
 }
 
 async function callGemini({
-  key, model, question, context,
-  localAnalysis, system
+  key,
+  model,
+  question,
+  context,
+  localAnalysis,
+  system
 }) {
   const cleanKey = cleanApiKey(key);
 
@@ -228,14 +249,17 @@ async function callGemini({
   }
 
   const data = JSON.parse(raw);
-  const content = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+  const content = data?.candidates?.[0]?.content?.parts
+    ?.map(p => p.text || '')
+    .join('');
 
   if (!content) {
     throw new Error('Gemini: yanıt metni yok.');
   }
 
   return { content, model, provider: 'Gemini' };
-  
+}
+
 async function askProviders(payload) {
   const failures = [];
 
@@ -244,7 +268,10 @@ async function askProviders(payload) {
   if (groqKey) {
     try {
       return await callOpenAICompatible({
-        url: envValue('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions'),
+        url: envValue(
+          'GROQ_API_URL',
+          'https://api.groq.com/openai/v1/chat/completions'
+        ),
         key: groqKey,
         model: envValue('GROQ_MODEL', 'openai/gpt-oss-120b'),
         ...payload,
@@ -290,7 +317,10 @@ async function askProviders(payload) {
   if (legacyKey && envValue('AI_MODEL')) {
     try {
       return await callOpenAICompatible({
-        url: envValue('AI_API_URL', 'https://api.openai.com/v1/chat/completions'),
+        url: envValue(
+          'AI_API_URL',
+          'https://api.openai.com/v1/chat/completions'
+        ),
         key: legacyKey,
         model: envValue('AI_MODEL'),
         ...payload,
@@ -307,7 +337,7 @@ async function askProviders(payload) {
       : 'Hiçbir AI sağlayıcısı yapılandırılmamış.'
   );
 }
-  
+
 const server = http.createServer(async (req, res) => {
   const origin = allowedOrigin(req);
 
@@ -333,11 +363,26 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, 'http://localhost');
 
-  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+  if (
+    req.method === 'GET' &&
+    (url.pathname === '/' || url.pathname === '/index.html')
+  ) {
     try {
-      return send(res, 200, fs.readFileSync(INDEX, 'utf8'), 'text/html; charset=utf-8', origin);
+      return send(
+        res,
+        200,
+        fs.readFileSync(INDEX, 'utf8'),
+        'text/html; charset=utf-8',
+        origin
+      );
     } catch {
-      return send(res, 500, { error: 'index.html okunamadı.' }, undefined, origin);
+      return send(
+        res,
+        500,
+        { error: 'index.html okunamadı.' },
+        undefined,
+        origin
+      );
     }
   }
 
@@ -354,7 +399,9 @@ const server = http.createServer(async (req, res) => {
         groq: Boolean(cleanApiKey(process.env.GROQ_API_KEY)),
         gemini: Boolean(cleanApiKey(process.env.GEMINI_API_KEY)),
         openrouter: Boolean(cleanApiKey(process.env.OPENROUTER_API_KEY)),
-        legacy: Boolean(cleanApiKey(process.env.AI_API_KEY) && envValue('AI_MODEL'))
+        legacy: Boolean(
+          cleanApiKey(process.env.AI_API_KEY) && envValue('AI_MODEL')
+        )
       },
       defaults: {
         groqModel: envValue('GROQ_MODEL', 'openai/gpt-oss-120b'),
@@ -366,18 +413,37 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && url.pathname === '/api/ai') {
     if (!ACCESS_TOKEN) {
-      return send(res, 503, { error: 'Sunucu erişim anahtarı yapılandırılmamış.' }, undefined, origin);
+      return send(
+        res,
+        503,
+        { error: 'Sunucu erişim anahtarı yapılandırılmamış.' },
+        undefined,
+        origin
+      );
     }
 
     const supplied = String(req.headers['x-chemlab-token'] || '');
 
-    if (supplied.length !== ACCESS_TOKEN.length || supplied !== ACCESS_TOKEN) {
-      return send(res, 401, { error: 'Yetkisiz erişim. Erişim anahtarını kontrol edin.' }, undefined, origin);
+    if (
+      supplied.length !== ACCESS_TOKEN.length ||
+      supplied !== ACCESS_TOKEN
+    ) {
+      return send(
+        res,
+        401,
+        { error: 'Yetkisiz erişim. Erişim anahtarını kontrol edin.' },
+        undefined,
+        origin
+      );
     }
 
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
-    const now = Date.now();
+    const ip = String(
+      req.headers['x-forwarded-for'] ||
+      req.socket.remoteAddress ||
+      'unknown'
+    ).split(',')[0].trim();
 
+    const now = Date.now();
     let bucket = rateBuckets.get(ip);
 
     if (!bucket || now - bucket.start > RATE_WINDOW_MS) {
@@ -388,12 +454,20 @@ const server = http.createServer(async (req, res) => {
     rateBuckets.set(ip, bucket);
 
     if (bucket.count > RATE_MAX) {
-      return send(res, 429, { error: 'İstek sınırına ulaşıldı. Daha sonra tekrar deneyin.' }, undefined, origin);
+      return send(
+        res,
+        429,
+        { error: 'İstek sınırına ulaşıldı. Daha sonra tekrar deneyin.' },
+        undefined,
+        origin
+      );
     }
 
     if (rateBuckets.size > 5000) {
       for (const [k, v] of rateBuckets) {
-        if (now - v.start > RATE_WINDOW_MS) rateBuckets.delete(k);
+        if (now - v.start > RATE_WINDOW_MS) {
+          rateBuckets.delete(k);
+        }
       }
     }
 
@@ -402,14 +476,23 @@ const server = http.createServer(async (req, res) => {
       const question = trimText(input.question, 12000).trim();
 
       if (!question) {
-        return send(res, 400, { error: 'Soru boş olamaz.' }, undefined, origin);
+        return send(
+          res,
+          400,
+          { error: 'Soru boş olamaz.' },
+          undefined,
+          origin
+        );
       }
 
       const payload = {
         question,
         context: trimText(JSON.stringify(input.context || {}), 18000),
         localAnalysis: trimText(input.localAnalysis, 12000),
-        system: trimText(input.system || 'Türkçe, teknik ve temkinli yanıt ver.', 5000)
+        system: trimText(
+          input.system || 'Türkçe, teknik ve temkinli yanıt ver.',
+          5000
+        )
       };
 
       const result = await askProviders(payload);
@@ -427,7 +510,9 @@ const server = http.createServer(async (req, res) => {
 
       return send(res, 200, {
         answer: trimText(parsed.answer || result.content, 16000),
-        alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives.slice(0, 3) : [],
+        alternatives: Array.isArray(parsed.alternatives)
+          ? parsed.alternatives.slice(0, 3)
+          : [],
         provider: result.provider,
         model: result.model,
         structured: true
@@ -447,7 +532,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`CHEMLAB PRO AI sunucusu ${HOST}:${PORT} üzerinde çalışıyor.`);
+  console.log(
+    `CHEMLAB PRO AI sunucusu ${HOST}:${PORT} üzerinde çalışıyor.`
+  );
 });
-
-
