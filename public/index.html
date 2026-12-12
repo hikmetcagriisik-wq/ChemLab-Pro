@@ -1752,7 +1752,7 @@
       aiFormulaOverride: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
-    design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
+    design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
@@ -3597,7 +3597,7 @@
     document.getElementById('btnSyncRndToProd').onclick = () => {
       state.sharedProject = {
         ...state.sharedProject, source: state.sharedProject?.source || 'rnd',
-        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        brief: state.sharedProject?.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
       switchTab('prod');
