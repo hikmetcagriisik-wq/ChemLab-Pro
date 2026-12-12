@@ -6,9 +6,50 @@ const cors = require('cors');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+
+function createFixedWindowRateLimiter({ windowMs, max, now = Date.now }) {
+  const buckets = new Map();
+  return function rateLimit(req, res, next) {
+    const key = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const timestamp = now();
+    let bucket = buckets.get(key);
+    if (!bucket || timestamp - bucket.startedAt >= windowMs) {
+      bucket = { startedAt: timestamp, count: 0 };
+      buckets.set(key, bucket);
+    }
+
+    if (bucket.count >= max) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((windowMs - (timestamp - bucket.startedAt)) / 1000));
+      res.set('Retry-After', String(retryAfterSeconds));
+      return res.status(429).json({
+        ok: false,
+        error: 'AI istek limiti aşıldı. Lütfen kısa süre sonra tekrar deneyin.',
+        retryAfterSeconds
+      });
+    }
+
+    bucket.count += 1;
+
+    // Keep the in-memory limiter bounded on publicly reachable instances.
+    if (buckets.size > 5000) {
+      for (const [ip, entry] of buckets) {
+        if (timestamp - entry.startedAt >= windowMs) buckets.delete(ip);
+        if (buckets.size <= 4000) break;
+      }
+    }
+    return next();
+  };
+}
+
+const aiRateLimit = createFixedWindowRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30
+});
 
 function getProviderStatus() {
   return {
@@ -430,7 +471,7 @@ function auditNarrativeAnswer(answer, question) {
   };
 }
 
-app.post('/api/ai', async (req, res) => {
+app.post('/api/ai', aiRateLimit, async (req, res) => {
   const { question, context, mode, strategy } = req.body || {};
   if (!question || typeof question !== 'string') {
     return res.status(400).json({ ok: false, error: 'Soru metni (question) zorunludur.' });
@@ -559,4 +600,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter };

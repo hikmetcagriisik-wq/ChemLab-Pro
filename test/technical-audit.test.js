@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -187,4 +187,38 @@ test('blocks unknown primary pigment keys instead of silently discarding the alt
   const result = reviewAlternative(normalized, {}, 'Sulu renklendirici');
   assert.equal(result.status, 'blocked');
   assert.ok(result.blockers.some(x => x.includes('mystery-blue-extract')));
+});
+
+
+test('rate-limits public AI requests per client and resets after the window', () => {
+  let timestamp = 1000;
+  const limiter = createFixedWindowRateLimiter({
+    windowMs: 60000,
+    max: 2,
+    now: () => timestamp
+  });
+  const makeResponse = () => ({
+    headers: {},
+    statusCode: 200,
+    body: null,
+    set(name, value) { this.headers[name] = value; return this; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; }
+  });
+  let nextCalls = 0;
+  const req = { ip: '198.51.100.10' };
+
+  limiter(req, makeResponse(), () => { nextCalls += 1; });
+  limiter(req, makeResponse(), () => { nextCalls += 1; });
+  const limited = makeResponse();
+  limiter(req, limited, () => { nextCalls += 1; });
+
+  assert.equal(nextCalls, 2);
+  assert.equal(limited.statusCode, 429);
+  assert.equal(limited.headers['Retry-After'], '60');
+  assert.equal(limited.body.retryAfterSeconds, 60);
+
+  timestamp += 60000;
+  limiter(req, makeResponse(), () => { nextCalls += 1; });
+  assert.equal(nextCalls, 3);
 });
