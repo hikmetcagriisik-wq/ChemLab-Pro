@@ -1142,3 +1142,67 @@ test('Product Design recipe remains attached when its brief is handed to Product
   assert.match(html, /productRecipe: result\.productRecipe/);
   assert.match(html, /preserveSalesDesign = \['sales-ai','product-design'\]\.includes\(existingProject\.source\)/);
 });
+
+test('AI endpoint returns the structured validated food recipe to the browser', async () => {
+  const http = require('node:http');
+  const { app } = require('../server');
+  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.GROQ_API_KEY = 'test-only-key';
+  const recipePayload = {
+    productFamily: 'sauce',
+    productName: 'Domates bazlı sos',
+    batchKg: 25,
+    ingredients: [
+      { name: 'Domates püresi', percent: 60, function: 'Ana bileşen' },
+      { name: 'Su', percent: 30, function: 'Sulu faz' },
+      { name: 'Tuz', percent: 10, function: 'Tat dengesi' }
+    ],
+    processSteps: ['Bileşenleri kontrollü sırayla karıştır.'],
+    criticalParameters: ['pH ve viskoziteyi gerçek numunede ölç.'],
+    formulaStatus: 'draft'
+  };
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: JSON.stringify({
+      answer: 'Sos reçetesi taslağı.',
+      productDesign: { productFamily: 'sauce' },
+      productRecipe: recipePayload
+    }) } }] })
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    const address = server.address();
+    const body = JSON.stringify({
+      question: 'Domates sosu reçetesi oluştur.',
+      mode: 'sales',
+      strategy: 'groq',
+      context: {}
+    });
+    const response = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port: address.port,
+        path: '/api/ai',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      }, res => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { data += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
+      });
+      request.on('error', reject);
+      request.end(body);
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.productRecipe.productFamily, 'sauce');
+    assert.equal(response.body.productRecipe.validation.status, 'balanced_draft');
+    assert.equal(response.body.productRecipe.batchKg, 25);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.fetch = oldFetch;
+    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = oldGroqKey;
+  }
+});
