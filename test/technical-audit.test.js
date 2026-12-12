@@ -625,3 +625,14 @@ test('R&D target condition range warnings are visible before AI revision', () =>
   assert.match(html, /Hedef pH 2–9 uygulama aralığı dışında/);
   assert.match(html, /Proses sıcaklığı 20–145 °C uygulama aralığı dışında/);
 });
+
+
+test('pigment condition screening only runs inside supported R&D input ranges', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('const screenPigmentConditions =');
+  const end = html.indexOf("screenPigmentConditions(p1", start);
+  const screen = html.slice(start, end);
+  assert.match(screen, /ph >= 2 && ph <= 9/);
+  assert.match(screen, /temp >= 20 && temp <= 145/);
+});
