@@ -541,7 +541,21 @@ test('Design state does not invent pH, temperature or batch before user input', 
   assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
 });
 
-test('switching workspace tabs hydrates the active shared project into Design, Food and R&D fields', () => {\n  const fs = require('node:fs');\n  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');\n  assert.match(html, /function hydrateSharedProjectToTab\\(tabId\\)/);\n  const start = html.indexOf('function switchTab(tabId)');\n  const end = html.indexOf('// ---------- SALES ENGINE', start);\n  const nav = html.slice(start, end);\n  assert.match(nav, /hydrateSharedProjectToTab\\(tabId\\)/);\n  const hydrateStart = html.indexOf('function hydrateSharedProjectToTab(tabId)');\n  const hydrateEnd = html.indexOf('function switchTab(tabId)', hydrateStart);\n  const hydrate = html.slice(hydrateStart, hydrateEnd);\n  for (const id of ['designBrief','foodProductBrief','rndPrimaryDye','rndAiQuery']) assert.ok(hydrate.includes(id), id);\n});\n\ntest('R&D-to-Production sync safely handles an empty shared project', () => {
+test('switching workspace tabs hydrates the active shared project into Design, Food and R&D fields', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /function hydrateSharedProjectToTab\(tabId\)/);
+  const start = html.indexOf('function switchTab(tabId)');
+  const end = html.indexOf('// ---------- SALES ENGINE', start);
+  const nav = html.slice(start, end);
+  assert.match(nav, /hydrateSharedProjectToTab\(tabId\)/);
+  const hydrateStart = html.indexOf('function hydrateSharedProjectToTab(tabId)');
+  const hydrateEnd = html.indexOf('function switchTab(tabId)', hydrateStart);
+  const hydrate = html.slice(hydrateStart, hydrateEnd);
+  for (const id of ['designBrief','foodProductBrief','rndPrimaryDye','rndAiQuery']) assert.ok(hydrate.includes(id), id);
+});
+
+test('R&D-to-Production sync safely handles an empty shared project', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
