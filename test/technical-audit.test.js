@@ -480,3 +480,18 @@ test('blocks Sales alternative click-through when the product design is not reco
   assert.match(html, /mode === 'sales' && String\(state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
 });
+
+
+test('new Design workspaces keep targets blank and require an explicit colorant form', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  for (const id of ['designPh', 'designTemp', 'designBatch']) {
+    assert.ok(html.match(new RegExp('id="' + id + '"[^>]*value=""')), id + ' should start blank');
+  }
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS ----------', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
+  assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+});
