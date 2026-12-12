@@ -390,3 +390,21 @@ test('product design keeps colorant family unclassified when target form is auto
   assert.match(html, /value="colorant">Renklendirici — form belirlenecek/);
   assert.match(html, /\? 'colorant_liquid' : 'colorant'/);
 });
+
+
+test('Design AI and pH scenarios do not invent missing pH, temperature, color, or batch inputs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const designStart = html.indexOf("document.getElementById('btnRunDesignAi')");
+  const designEnd = html.indexOf("document.getElementById('btnApplyDesignBrief')", designStart);
+  const designHandler = html.slice(designStart, designEnd);
+  const scenarioStart = html.indexOf("document.getElementById('btnRunPhScenario')");
+  const scenarioEnd = html.indexOf("// R&D inputs", scenarioStart);
+  const scenarioHandler = html.slice(scenarioStart, scenarioEnd);
+  assert.match(designHandler, /d\.ph = .* : null/);
+  assert.match(designHandler, /d\.temp = .* : null/);
+  assert.match(designHandler, /d\.batchKg = .* : null/);
+  assert.match(designHandler, /belirtilmedi/);
+  assert.match(scenarioHandler, /Sıcaklık belirtilmediyse varsayım yapma/);
+  assert.doesNotMatch(designHandler, /\|\| 3\.5|\|\| 85|\|\| 100/);
+});
