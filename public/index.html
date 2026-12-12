@@ -4003,8 +4003,8 @@ function loadUniversalWorkspace(){
  const map={family:'universalFamily',product:'universalProduct',matrix:'universalMatrix',base:'universalBase',baseNotes:'universalBaseNotes',solubility:'universalSolubility',solubilityNotes:'universalSolubilityNotes',form:'universalForm',color:'universalColor',undertone:'universalUndertone',ph:'universalPh',phMin:'universalPhMin',phMax:'universalPhMax',temp:'universalTemp',batchKg:'universalBatch',dosePct:'universalDose',equipment:'universalEquipment',customer:'universalCustomer',dietary:'universalDietary',allergens:'universalAllergens',costTarget:'universalCost',labelConstraints:'universalLabel',market:'universalMarket',brief:'universalBrief'};
  Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el&&saved[key]!==undefined&&saved[key]!==null)el.value=String(saved[key]);});
  if(typeof saved.research==='boolean')document.getElementById('universalResearch').checked=saved.research;
- Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());}});
- document.getElementById('universalResearch').addEventListener('change',readUniversalWorkspace);
+ Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el&&!el.dataset.universalBound){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());el.dataset.universalBound='1';}});
+ const research=document.getElementById('universalResearch');if(research&&!research.dataset.universalBound){research.addEventListener('change',readUniversalWorkspace);research.dataset.universalBound='1';}
 }
 function commitUniversalWorkspaceRevision(source='Kullanıcı'){
  const next=readUniversalWorkspace();let previous={};let history=[];
