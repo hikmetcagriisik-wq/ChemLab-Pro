@@ -138,6 +138,29 @@ const providerResults = {};
     console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
   }
 
+  const foodTabQuestion = 'Gıda Ürünleri sekmesi: 100 kg baharatlı patates çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm bileşenleri nihai ürün kütlesine göre yüzdeyle ver; toplam %100 olsun. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat notları ekle. Eksik hedefleri uydurma.';
+  const foodTab = await aiCall(
+    'groq',
+    foodTabQuestion,
+    'food',
+    { sales: {}, rnd: {}, design: { family: 'seasoning', batchKg: 100 }, sharedProject: {} }
+  );
+  if (foodTab && (
+    foodTab.productRecipe?.productFamily !== 'seasoning' ||
+    foodTab.productRecipe?.validation?.status !== 'balanced_draft' ||
+    Math.abs(Number(foodTab.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+    Number(foodTab.productRecipe?.batchKg) !== 100 ||
+    !foodTab.productRecipe?.ingredients?.length
+  )) {
+    failures.push('Dedicated Food Products tab recipe validation failed: ' + JSON.stringify({
+      family: foodTab.productRecipe?.productFamily,
+      batchKg: foodTab.productRecipe?.batchKg,
+      validation: foodTab.productRecipe?.validation
+    }).slice(0, 1200));
+  } else if (foodTab) {
+    console.log('Dedicated Food Products tab live recipe OK: 100% mass balance, 100 kg scaling.');
+  }
+
   const sauceQuestion = 'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.';
 const sauceContext = { sales: {}, rnd: {}, design: {}, sharedProject: {} };
 let sauce = providerResults.gemini
