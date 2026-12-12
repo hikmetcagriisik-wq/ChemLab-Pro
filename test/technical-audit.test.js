@@ -752,3 +752,19 @@ test('Local AI fallback preserves unknown Sales pH and temperature instead of sh
   assert.ok(fn.includes('pH ${phText}'));
   assert.ok(fn.includes('${tempText}'));
 });
+
+
+test('client-side AI recipe audit rejects missing, nonnumeric, negative and unnamed rows', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function auditRecipeRows\(rows\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, 'Client recipe audit must exist');
+  const audit = new Function('return (' + match[0] + ');')();
+  assert.equal(audit([{ name: 'Pigment', pct: 10 }, { name: 'Su', pct: 90 }]).valid, true);
+  assert.equal(audit([{ name: 'Pigment', pct: 10 }, { name: 'Su', pct: NaN }]).valid, false);
+  assert.equal(audit([{ name: 'Pigment', pct: 10 }, { name: 'Su', pct: -10 }]).valid, false);
+  assert.equal(audit([{ name: '', pct: 100 }]).valid, false);
+  assert.equal(audit([{ name: 'Pigment', pct: 99 }]).valid, true);
+  assert.equal(audit([{ name: 'Pigment', pct: 99 }]).total, 99);
+});
