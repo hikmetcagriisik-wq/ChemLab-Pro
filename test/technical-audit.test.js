@@ -1957,3 +1957,16 @@ test('BYOK Gemini or Groq credentials can pass the server access-token gate', ()
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
   assert.ok(html.includes('Kendi Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir'));
 });
+
+
+test('Sales AI builds a transferable product design from a structured colorant alternative when design JSON is absent', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  const start=html.indexOf("if (mode === 'sales' && !result.productDesign)");
+  const end=html.indexOf("if (result.productDesign || result.productRecipe",start);
+  const fallback=html.slice(start,end);
+  assert.match(fallback,/find\\(item => item && item\\.primaryKey\\)/);
+  assert.match(fallback,/productFamily: \\/seasoning\\|sauce\\|beverage_powder\\/\.test\\(family\\) \\? family : 'colorant'/);
+  assert.match(fallback,/targetSolubility: String\\(candidate\\.solubilityForm \\|\\| 'needs_validation'\\)/);
+  assert.match(fallback,/feasibility: candidate\\.technicalReview\\?\\.status === 'blocked' \\? 'not_recommended' : 'conditional'/);
+});
