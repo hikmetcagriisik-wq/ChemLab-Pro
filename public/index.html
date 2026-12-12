@@ -1800,27 +1800,37 @@
   function getSalesSolutions() {
     const s = state.sales;
     const c = s.mainColor;
-    const isAcid = s.ph <= 4.0;
-    const isHighHeat = s.temp >= 95;
+    const phKnown = s.phKnown === true && Number.isFinite(Number(s.ph));
+    const tempKnown = s.tempKnown === true && Number.isFinite(Number(s.temp));
+    const isAcid = phKnown ? Number(s.ph) <= 4.0 : null;
+    const isHighHeat = tempKnown ? Number(s.temp) >= 95 : null;
     const isClean = s.priority === 'clean_label';
     const isOilMatrix = s.app === 'sauce' || s.app === 'bakery';
 
     const list = [];
     if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
-      if (isAcid) {
+      if (!phKnown) {
+        list.push({
+          title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
+          badge: 'pH belirtilmedi — uygunluk kararı verilemez',
+          primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
+          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+          reason: 'Müşteri pH bilgisi verilmedi. Asidik/nötr matriks uygunluğu varsayılmaz; hedef pH ölçülmeden ve gerçek preparatla pilot renk/stabilite denemesi yapılmadan öneri onaylanamaz.'
+        });
+      } else if (isAcid) {
         list.push({
           title: 'Siyah Havuç Antosiyanini (Tek Pigment)',
           badge: isClean ? 'Coloring Food statüsünü doğrula' : 'Asidik matriks adayı',
           primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
           mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
-          score: 96, reason: 'Asidik matrikste kırmızı/vişne tonu için adaydır. Kesin ton ve ısı/ışık dayanımı ekstrakt profili, dozaj ve gerçek matrikste doğrulanmalıdır.'
+reason: 'Asidik matrikste kırmızı/vişne tonu için adaydır. Kesin ton ve ısı/ışık dayanımı ekstrakt profili, dozaj ve gerçek matrikste doğrulanmalıdır.'
         });
         list.push({
           title: 'Siyah Havuç + Kırmızı Pancar Paçalı',
           badge: 'Maliyet & Ton Dengesi',
           primaryKey: 'anthocyanin', secondaryKey: 'betalain', blendPct: s.blendRatio < 100 ? s.blendRatio : 75,
           mode: isOilMatrix ? 'oil_from_water' : 'liquid',
-          score: 89, reason: 'Ton ve maliyet optimizasyonu için paçal adayıdır; pH geçişi ve gerçek karışım oranı laboratuvar renk ölçümüyle belirlenmelidir.'
+reason: 'Ton ve maliyet optimizasyonu için paçal adayıdır; pH geçişi ve gerçek karışım oranı laboratuvar renk ölçümüyle belirlenmelidir.'
         });
       } else {
         list.push({
@@ -1828,14 +1838,14 @@
           badge: 'Yüksek pH / Süt & Tatlı',
           primaryKey: 'betalain', secondaryKey: 'anthocyanin', blendPct: 75,
           mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
-          score: 91, reason: 'Daha yüksek pH’lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH’ında ayrı ayrı doğrulanmalıdır.'
+reason: 'Daha yüksek pH’lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH’ında ayrı ayrı doğrulanmalıdır.'
         });
         list.push({
           title: 'Paprika + Siyah Havuç Emülsiyon Paçalı',
           badge: 'Yağ fazı / emülsiyon adayı',
           primaryKey: 'paprika', secondaryKey: 'anthocyanin', blendPct: 60,
           mode: 'oil_emulsion',
-          score: 86, reason: 'Paprika yağda çözünür; su bazlı matrikste uygun O/W emülsiyon veya dispersiyon gerekir. Gerçek ısıl yük ve renk retansiyonu pilotta ölçülmelidir.'
+reason: 'Paprika yağda çözünür; su bazlı matrikste uygun O/W emülsiyon veya dispersiyon gerekir. Gerçek ısıl yük ve renk retansiyonu pilotta ölçülmelidir.'
         });
       }
     } else if (c === 'Pembe') {
@@ -1844,14 +1854,14 @@
         badge: 'Pembe ton adayı — stabiliteyi doğrula',
         primaryKey: 'betalain', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 94, reason: 'Pembe ton için adaydır; E120 ikamesi, etiket statüsü ve renk dayanımı hedef ürün kategorisi ve gerçek matrikste doğrulanmalıdır.'
+reason: 'Pembe ton için adaydır; E120 ikamesi, etiket statüsü ve renk dayanımı hedef ürün kategorisi ve gerçek matrikste doğrulanmalıdır.'
       });
       list.push({
         title: 'Siyah Havuç Düşük Dozaj + Pancar',
         badge: 'Paçal denemesi gerekli',
         primaryKey: 'anthocyanin', secondaryKey: 'betalain', blendPct: 65,
         mode: 'liquid',
-        score: 88, reason: 'Paçal tonu ayarlamak için adaydır; ısıl işlem sonrası renk retansiyonu ölçülmeden ısı dayanımı iddiası yapılmamalıdır.'
+reason: 'Paçal tonu ayarlamak için adaydır; ısıl işlem sonrası renk retansiyonu ölçülmeden ısı dayanımı iddiası yapılmamalıdır.'
       });
     } else if (c === 'Turuncu') {
       list.push({
@@ -1859,14 +1869,14 @@
         badge: 'Lipofilik pigment emülsiyonu',
         primaryKey: 'paprika', secondaryKey: 'betaCarotene', blendPct: 70,
         mode: isOilMatrix ? 'oil_emulsion' : (s.app === 'powder' ? 'powder_sd' : 'oil_emulsion'),
-        score: 95, reason: 'Her iki pigment lipofiliktir; su bazlı matrikste emülsiyon/dispersiyon gerekir. Damlacık boyutu, oksidasyon ve ambalaj etkisi pilotta doğrulanmalıdır.'
+reason: 'Her iki pigment lipofiliktir; su bazlı matrikste emülsiyon/dispersiyon gerekir. Damlacık boyutu, oksidasyon ve ambalaj etkisi pilotta doğrulanmalıdır.'
       });
       list.push({
         title: 'Aspir Sarısı + Siyah Havuç (Sulu preparat paçalı)',
         badge: 'Berraklık testi gerekli',
         primaryKey: 'safflower', secondaryKey: 'anthocyanin', blendPct: 85,
         mode: 'liquid',
-        score: 90, reason: 'Yalnızca tedarikçi tarafından suda çözünen preparatlar kullanılırsa değerlendirilebilir; berraklık, bulanıklık ve etiket statüsü pilot ve mevzuat dosyasıyla doğrulanmalıdır.'
+reason: 'Yalnızca tedarikçi tarafından suda çözünen preparatlar kullanılırsa değerlendirilebilir; berraklık, bulanıklık ve etiket statüsü pilot ve mevzuat dosyasıyla doğrulanmalıdır.'
       });
     } else if (c === 'Sarı') {
       list.push({
@@ -1874,29 +1884,46 @@
         badge: 'Aspir sarısı — preparat statüsünü doğrula',
         primaryKey: 'safflower', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 95, reason: 'Aspirin uygun sulu sarı fraksiyonu için adaydır; çözünürlük, ışık stabilitesi ve renklendirici gıda statüsü ticari preparata göre doğrulanmalıdır.'
+reason: 'Aspirin uygun sulu sarı fraksiyonu için adaydır; çözünürlük, ışık stabilitesi ve renklendirici gıda statüsü ticari preparata göre doğrulanmalıdır.'
       });
-      list.push({
-        title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
-        badge: 'Lipofilik sarı emülsiyon adayı',
-        primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
-        mode: 'oil_emulsion',
-        score: 87, reason: 'Kurkumin/lutein seçimi pigment formu ve hedef matrikse bağlıdır; O/W emülsiyon uyumu, ışık/oksidasyon stabilitesi ve dozaj pilotta belirlenmelidir.'
-      });
+      if (!tempKnown) {
+        list.push({
+          title: 'Kurkumin (E100) — ısı profili bekleniyor',
+          badge: 'Sıcaklık belirtilmedi — ön tarama',
+          primaryKey: 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Kurkuminin uygunluğu varsayılmaz; gerçek ısıl yük ve matrikste pilot doğrulama gerekir.'
+        });
+        list.push({
+          title: 'Lutein (E161b) — alternatif ısı taraması',
+          badge: 'Sıcaklık belirtilmedi — karşılaştırmalı aday',
+          primaryKey: 'lutein', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Lutein yalnızca karşılaştırmalı adaydır; preparat formu, oksidasyon ve renk retansiyonu pilotta ölçülmelidir.'
+        });
+      } else {
+        list.push({
+          title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
+          badge: 'Lipofilik sarı emülsiyon adayı',
+          primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Kurkumin/lutein seçimi pigment formu ve hedef matrikse bağlıdır; O/W emülsiyon uyumu, ışık/oksidasyon stabilitesi ve dozaj pilotta belirlenmelidir.'
+        });
+      }
     } else if (c === 'Yeşil') {
       list.push({
         title: 'Aspir Sarısı + Spirulina (Fikosiyanin) Paçalı',
         badge: 'Yeşil paçal — pH/ısı testi gerekli',
         primaryKey: 'safflower', secondaryKey: 'phycocyanin', blendPct: 70,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 92, reason: 'Sarı ve mavi fraksiyonların paçalı yeşil tonu oluşturabilir; fikosiyanin pH/ısı hassasiyeti ve etiket statüsü preparat bazında doğrulanmalıdır.'
+reason: 'Sarı ve mavi fraksiyonların paçalı yeşil tonu oluşturabilir; fikosiyanin pH/ısı hassasiyeti ve etiket statüsü preparat bazında doğrulanmalıdır.'
       });
       list.push({
         title: 'Bakır Klorofilin (E141ii)',
         badge: 'Klorofilin — matriks testi gerekli',
         primaryKey: 'chlorophyll', secondaryKey: 'none', blendPct: 100,
         mode: 'liquid',
-        score: 88, reason: 'Klorofilin yeşil tonu için adaydır; pH, metal iyonları, ısı süresi ve ürün kategorisi koşullarında renk/stabilite doğrulanmalıdır.'
+reason: 'Klorofilin yeşil tonu için adaydır; pH, metal iyonları, ısı süresi ve ürün kategorisi koşullarında renk/stabilite doğrulanmalıdır.'
       });
     } else if (c === 'Mavi') {
       list.push({
@@ -1904,14 +1931,14 @@
         badge: 'Fikosiyanin — düşük ısıl yük adayı',
         primaryKey: 'phycocyanin', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 93, reason: 'Fikosiyanin mavi için adaydır; pH ve ısıl dayanım preparat, zaman-sıcaklık profili ve matrikse bağlıdır. Hedef koşullarda pilot doğrulama gerekir.'
+reason: 'Fikosiyanin mavi için adaydır; pH ve ısıl dayanım preparat, zaman-sıcaklık profili ve matrikse bağlıdır. Hedef koşullarda pilot doğrulama gerekir.'
       });
       list.push({
         title: 'Siyah Havuç + Fikosiyanin (deneysel mavi paçal)',
         badge: 'Deneysel — yüksek pH riski',
         primaryKey: 'anthocyanin', secondaryKey: 'phycocyanin', blendPct: 70,
         mode: 'liquid',
-        score: 80, reason: 'Antosiyanin nötr/alkali pH’ta kararsızlaşabilir; bu kombinasyon yalnızca deneysel tarama içindir ve yüksek pH’ta mavi renk garantisi vermez.'
+reason: 'Antosiyanin nötr/alkali pH’ta kararsızlaşabilir; bu kombinasyon yalnızca deneysel tarama içindir ve yüksek pH’ta mavi renk garantisi vermez.'
       });
     } else {
       list.push({
@@ -1919,14 +1946,14 @@
         badge: 'Kahverengi — preparat doğrulaması',
         primaryKey: 'caramel', secondaryKey: 'none', blendPct: 100,
         mode: 'liquid',
-        score: 97, reason: 'Karamel kahverengi tonu için adaydır; sınıf, renk gücü, pH/iyonik dayanım ve hedef kategoride kullanım izni tedarikçi CoA’sı ve mevzuatla doğrulanmalıdır.'
+reason: 'Karamel kahverengi tonu için adaydır; sınıf, renk gücü, pH/iyonik dayanım ve hedef kategoride kullanım izni tedarikçi CoA’sı ve mevzuatla doğrulanmalıdır.'
       });
       list.push({
         title: 'Karamel + Paprika (Tarçın / Çikolata Tonu)',
         badge: 'Sıcak Kahve Paçalı',
         primaryKey: 'caramel', secondaryKey: 'paprika', blendPct: 80,
         mode: 'oil_emulsion',
-        score: 89, reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun emülsiyon yapısı ve proses stabilitesi pilotta doğrulanmalıdır.'
+reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun emülsiyon yapısı ve proses stabilitesi pilotta doğrulanmalıdır.'
       });
     }
     return list;
