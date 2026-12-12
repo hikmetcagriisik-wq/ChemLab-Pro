@@ -756,6 +756,43 @@
     .brand-sub { color:#9bacc1!important; }
     .topbar { background:linear-gradient(110deg,#0e1b2c,#14253a)!important; border-color:#2a4059!important; }
     @media(max-width:700px) { html { scroll-padding-top:8px; } body { min-height:100dvh!important; } .container { padding-bottom:calc(28px + env(safe-area-inset-bottom))!important; } .topbar-inner { gap:8px; } .header-actions { width:100%; } .ai-pill-group { max-width:100%; } }
+
+    /* MOBILE VIEWPORT GUARD: keep the workspace from drifting sideways on touch screens. */
+    html, body {
+      width:100% !important;
+      max-width:100% !important;
+      overflow-x:clip !important;
+      overscroll-behavior-x:none !important;
+    }
+    body {
+      min-width:0 !important;
+      touch-action:pan-y pinch-zoom;
+    }
+    body > header, body > main, main.container, .container, .tab-panel {
+      width:100%;
+      max-width:100% !important;
+      min-width:0 !important;
+      box-sizing:border-box;
+    }
+    .topbar-inner, .nav-tabs, .grid-2, .grid-3, .grid-4,
+    .grid-sales, .grid-rnd, .form-grid, .card, .card-header,
+    .ai-console, .ai-output, .btn-group, .field {
+      min-width:0;
+      max-width:100%;
+    }
+    .grid-2 > *, .grid-3 > *, .grid-4 > *,
+    .grid-sales > *, .grid-rnd > * { min-width:0; }
+    .table-wrap { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+    .nav-tabs { max-width:100%; overscroll-behavior-x:contain; }
+    img, canvas, video, svg { max-width:100%; }
+    @media(max-width:700px) {
+      .topbar-inner, .container { width:100%; }
+      .container { padding-left:12px; padding-right:12px; }
+      .card, .ai-console { overflow-wrap:anywhere; }
+      .btn-group { flex-wrap:wrap; }
+      input, select, textarea { max-width:100%; }
+    }
+
 </style>
 </head>
 <body>
