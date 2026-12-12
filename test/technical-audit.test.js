@@ -224,14 +224,17 @@ test('rate-limits public AI requests per client and resets after the window', ()
 });
 
 
-test('aborts stalled AI provider requests after the configured timeout', async () => {
-  const stalledFetch = (_url, options) => new Promise((_resolve, reject) => {
-    options.signal.addEventListener('abort', () => {
-      const error = new Error('The operation was aborted');
-      error.name = 'AbortError';
-      reject(error);
-    }, { once: true });
+test('keeps provider timeout active while the response body is being read', async () => {
+  const fetchStub = async (_url, options) => ({
+    text: () => new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        const error = new Error('The operation was aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }, { once: true });
+    })
   });
-  const fetchWithShortTimeout = createFetchWithTimeout(stalledFetch, 5);
-  await assert.rejects(fetchWithShortTimeout('https://provider.invalid'), { name: 'AbortError' });
+  const fetchWithShortTimeout = createFetchWithTimeout(fetchStub, 5);
+  const response = await fetchWithShortTimeout('https://provider.invalid');
+  await assert.rejects(response.text(), { name: 'AbortError' });
 });
