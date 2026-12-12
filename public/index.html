@@ -677,10 +677,11 @@
               <div class="kpi-val" id="salesKpiLabel" style="font-size:13px;">Coloring Food / E163</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">Tahmini Dozaj Maliyeti</div>
-              <div class="kpi-val tabular" id="salesKpiCost" style="font-size:14px;">$0.042 / kg ürün</div>
+              <div class="kpi-label">Referans Fiyatlarla Tahmini Dozaj Maliyeti</div>
+              <div class="kpi-val tabular" id="salesKpiCost" style="font-size:14px;">Hesaplanıyor</div>
             </div>
           </div>
+          <div class="card-sub">Maliyet hesabındaki pigment fiyatları modelin referans varsayımlarıdır; tedarikçi teklifi değildir. Ticari teklif öncesi gerçek satın alma fiyatı, aktif madde gücü ve kullanım dozajıyla güncelleyin.</div>
         </div>
 
         <div class="card">
@@ -970,11 +971,12 @@
           </div>
 
           <div class="kpi-grid" style="margin-bottom:12px;">
-            <div class="kpi-box"><div class="kpi-label">Birim Maliyet</div><div class="kpi-val tabular" id="rndKpiKgCost">$0.00/kg</div></div>
-            <div class="kpi-box"><div class="kpi-label">Batch Maliyeti</div><div class="kpi-val tabular" id="rndKpiBatchCost">$0.00</div></div>
+            <div class="kpi-box"><div class="kpi-label">Referans Fiyatlarla Birim Maliyet</div><div class="kpi-val tabular" id="rndKpiKgCost">$0.00/kg</div></div>
+            <div class="kpi-box"><div class="kpi-label">Referans Fiyatlarla Batch Maliyeti</div><div class="kpi-val tabular" id="rndKpiBatchCost">$0.00</div></div>
             <div class="kpi-box"><div class="kpi-label">Toplam Kütle</div><div class="kpi-val tabular" id="rndKpiTotalPct">100.00%</div></div>
-            <div class="kpi-box"><div class="kpi-label">Tahmini E1%</div><div class="kpi-val tabular" id="rndKpiE1">8.0</div></div>
+            <div class="kpi-box"><div class="kpi-label">Referans E1% (CoA ile doğrula)</div><div class="kpi-val tabular" id="rndKpiE1">CoA gerekli</div></div>
           </div>
+          <div class="card-sub">Pigment ve yardımcı madde birim fiyatları ön tahmin/referans değerleridir; tedarikçi teklifi veya güncel satın alma verisi değildir. Fiyatı bulunmayan bileşenler için sıfır maliyet varsaymayın; gerçek fiyat ve CoA gücünü satın alma verisiyle güncelleyin.</div>
 
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
 
@@ -2844,9 +2846,10 @@
         <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : (d.solubility === 'conditional' ? 'Ticari forma bağlı (WS/OS/lake)' : 'Amfifilik (Su/Yağ)'))}</div></div>
         <div class="kpi-box"><div class="kpi-label">Ön Tarama pH / Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
         <div class="kpi-box"><div class="kpi-label">Işık Stabilitesi</div><div class="kpi-val" style="font-size:14px;">${d.light}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '$' + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Referans Fiyat / CoA Potensi</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '$' + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
       </div>
       <div class="callout callout-info" style="margin-top:0;"><strong>Mevzuat Özeti:</strong> ${d.regulation}</div>
+      <div class="card-sub">Fiyat ve E1% potensi değerleri yalnızca referans amaçlıdır; tedarikçi teklifi ve lot bazlı CoA ile doğrulanmadan satın alma veya müşteri teklifi için kesin veri sayılmaz.</div>
     `;
 
     document.getElementById('catRulesBox').innerHTML = `
