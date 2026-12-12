@@ -489,3 +489,18 @@ test('non-colorant Sales cards are labeled as project handoffs rather than faile
   assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
   assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
 });
+
+
+test('new Design workspace starts blank and colorant handoff requires explicit form', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  for (const id of ['designPh', 'designTemp', 'designBatch']) {
+    assert.ok(html.match(new RegExp('id="' + id + '"[^>]*value=""')), id + ' should start blank');
+  }
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
+  assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+});
