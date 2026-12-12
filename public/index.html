@@ -3589,7 +3589,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     });
   }
 
-  function commitProjectContextRevision() {
+  function commitProjectContextRevision(source = 'Kullanıcı') {
     const next = readProjectContextInputs();
     let previous = {};
     try { previous = JSON.parse(safeStorage.get('chemlab_project_context_committed_v1', '{}') || '{}'); } catch (_) {}
@@ -3599,7 +3599,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     let history = [];
     try { history = JSON.parse(safeStorage.get('chemlab_project_context_revisions_v1', '[]') || '[]'); } catch (_) {}
     const version = (history[0]?.version || 0) + 1;
-    history.unshift({ version, source:state.activeTab || 'user', savedAt:new Date().toISOString(), before:previous, after:next, changes });
+    history.unshift({ version, source:String(source || state.activeTab || 'user'), savedAt:new Date().toISOString(), before:previous, after:next, changes });
     safeStorage.set('chemlab_project_context_revisions_v1', JSON.stringify(history.slice(0,20)));
     safeStorage.set('chemlab_project_context_committed_v1', JSON.stringify(next));
     const status = document.getElementById('projectContextRevisionStatus');
@@ -3656,6 +3656,39 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const status = document.getElementById('projectContextRevisionStatus');
     if (status) status.textContent = 'Proje aktarımı geri alındı · revizyon v' + version;
     showToast('Önceki proje aktarımı geri yüklendi.');
+  }
+
+  function applyAiSuggestedProjectContext(result, mode) {
+    const current = { ...(state.projectContext || {}) };
+    const changes = [];
+    const fill = (key, value, replaceAuto = false) => {
+      if (value === null || value === undefined || value === '') return;
+      if (current[key] === null || current[key] === undefined || current[key] === '' || (replaceAuto && current[key] === 'auto')) {
+        current[key] = value;
+        changes.push(key);
+      }
+    };
+    const design = result?.productDesign || {};
+    const recipe = result?.productRecipe || result?.productRecipes?.[0] || {};
+    const extraction = result?.extractionPlan || {};
+    fill('productName', design.productType || recipe.productName || extraction.targetExtract || extraction.rawMaterial);
+    fill('productFamily', design.productFamily || recipe.productFamily || (mode === 'extraction' ? 'extraction' : ''), true);
+    fill('matrix', design.targetApplication || '');
+    fill('targetColor', design.targetColor || '');
+    fill('ph', design.targetPh);
+    fill('temperatureC', design.targetTemp);
+    fill('batchKg', design.targetBatchKg || recipe.batchKg);
+    const form = String(design.targetForm || '').toLowerCase();
+    const formMap = { powder_sd:'powder', powder_ws:'powder', oil_emulsion:'o_w', oil_from_water:'w_o', ws_liquid:'liquid_ws', os_liquid:'liquid_os', wd_emulsion:'water_dispersible', micellar:'micellar' };
+    if (formMap[form]) fill('colorantForm', formMap[form], true);
+    fill('solubility', design.solubilityForm || design.solubility || '', true);
+    fill('equipment', design.recommendedEquipment || '');
+    if (!changes.length) return false;
+    state.projectContext = current;
+    loadProjectContextInputs();
+    readProjectContextInputs();
+    commitProjectContextRevision('AI önerisi · ' + mode);
+    return true;
   }
 
   function renderLiteratureSources(sources, outEl) {
@@ -4228,6 +4261,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ? '\n\n[YAPILANDIRILMIŞ ALTERNATİF YOK] Çevrim içi AI yanıt verdi ancak uygulanabilir alternatif/reçete verisi üretmedi. Yerel öneriler AI yanıtıymış gibi eklenmedi.'
       : '';
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
+    applyAiSuggestedProjectContext(result, mode);
     const narrativeAudit = result.narrativeReview;
     const structuredAudit = result.technicalAudit;
     const structuredAuditNotice = structuredAudit ? `\n\n[OTOMATİK YAPISAL KONTROL — ${structuredAudit.providerCount || 1} AI sağlayıcı]\n${structuredAudit.recipe ? 'Reçete: ' + structuredAudit.recipe.status + (structuredAudit.recipe.totalPercent !== null ? ' · toplam %' + structuredAudit.recipe.totalPercent : '') : ''}${structuredAudit.extraction ? '\nEkstraksiyon: ' + structuredAudit.extraction.status + (structuredAudit.extraction.issues?.length ? '\n' + structuredAudit.extraction.issues.join('\n') : '') : ''}${structuredAudit.aiReviewer ? '\nAI hakem: ' + structuredAudit.aiReviewer.status + (structuredAudit.aiReviewer.findings?.length ? '\n' + structuredAudit.aiReviewer.findings.join('\n') : '') : ''}` : '';
@@ -4835,7 +4869,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const savedProviderKeys = getLocalProviderKeys();
     Object.entries(providerKeyFields).forEach(([key,id]) => { document.getElementById(id).value = savedProviderKeys[key] || ''; });
     loadProjectContextInputs();
-    document.getElementById('btnSaveProjectContext').onclick = commitProjectContextRevision;
+    document.getElementById('btnSaveProjectContext').onclick = () => commitProjectContextRevision('Kullanıcı');
     document.getElementById('btnRollbackProjectContext').onclick = rollbackProjectContextRevision;
     document.getElementById('btnRollbackWorkspaceRevision').onclick = rollbackWorkspaceRevision;
     ['projectProductName','projectProductFamily','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectTargetColor','projectUndertone','projectPh','projectPhMin','projectPhMax','projectTemperature','projectBatch','projectDose','projectEquipment','projectMarket','projectCustomer','projectDietary','projectAllergens','projectCostTarget','projectLabelConstraints','projectContextNotes'].forEach(id => {
