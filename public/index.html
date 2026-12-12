@@ -2542,7 +2542,7 @@
     const r = state.rnd;
     const formula = (state.lastRndRecipeRows || []).map(row =>
       `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
-    ).join('\\n');
+    ).join('\n');
     const question = [
       'AKTİF RENKLENDİRİCİ REÇETESİNİ HEDEF KOŞULLARA GÖRE YENİDEN DEĞERLENDİR.',
       `Ürün/matris briefi: ${state.sharedProject?.brief || state.design?.brief || 'Belirtilmedi'}`,
