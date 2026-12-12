@@ -4701,7 +4701,8 @@ function transferUniversalProjectToRnd(){
     state.rnd.aiFormulaOverride=null;
     if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
     if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);
-    setRndMode(targetForm==='powder_sd'?'powder_sd':targetForm);
+    const rndMode=targetForm==='powder_sd'?'powder_sd':(['oil_emulsion','oil_from_water'].includes(targetForm)?targetForm:'liquid');
+    setRndMode(rndMode);
     document.getElementById('rndAiQuery').value=[
       'Bu botanik ekstraktı gıda renklendirici preparatına dönüştürmek için Ar-Ge reçetesi ve proses tasarla.',
       buildExtractionSummary(),
