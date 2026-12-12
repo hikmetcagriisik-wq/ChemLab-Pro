@@ -144,6 +144,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
+    gitCommit: process.env.RENDER_GIT_COMMIT || null,
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
