@@ -450,7 +450,7 @@ test('non-colorant project handoff can preserve unspecified pH, temperature and 
   const end = html.indexOf('// ---------- EVENT BINDINGS', start);
   const transfer = html.slice(start, end);
   assert.match(transfer, /const isNonColorant = \['seasoning','sauce','other'\]\.includes\(d\.family\)/);
-  assert.match(transfer, /if \(!isNonColorant && \(!phValid \|\| !tempValid \|\| !batchValid\)\)/);
+  assert.match(transfer, /if \(!isNonColorant && \(d\.form === 'auto' \|\| !phValid \|\| !tempValid \|\| !batchValid\)\)/);
   assert.match(transfer, /d\.ph = phValid \? phValue : null/);
   assert.match(transfer, /d\.batchKg = batchValid \? batchValue : null/);
 });
@@ -488,4 +488,19 @@ test('non-colorant Sales cards are labeled as project handoffs rather than faile
   assert.match(html, /const nonColorantSalesAlternative = mode === 'sales'/);
   assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
   assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
+});
+
+
+test('new Design workspaces keep targets blank and require an explicit colorant form', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  for (const id of ['designPh', 'designTemp', 'designBatch']) {
+    assert.ok(html.match(new RegExp('id="' + id + '"[^>]*value=""')), id + ' should start blank');
+  }
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS ----------', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
+  assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
 });
