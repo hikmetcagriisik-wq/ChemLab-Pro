@@ -1276,11 +1276,14 @@ test('live AI smoke script is a checked module and validates both food recipe fa
   assert.match(script, /Math\.abs\(total - 100\) <= 0\.2/);
 });
 
-test('live smoke workflow waits for the exact commit served by Render', () => {
+test('live smoke module waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
-  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
-  assert.match(workflow, /const expectedCommit = process\.env\.GITHUB_SHA/);
-  assert.match(workflow, /result\.data\.gitCommit === expectedCommit/);
+  const root = require('node:path').join(__dirname, '..');
+  const script = fs.readFileSync(require('node:path').join(root, 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  const workflow = fs.readFileSync(require('node:path').join(root, '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(script, /const expectedCommit = process\.env\.GITHUB_SHA/);
+  assert.match(script, /result\.data\.gitCommit === expectedCommit/);
+  assert.match(workflow, /node scripts\/live-ai-smoke\.mjs/);
 });
 
 test('Gemini uses the currently configured flash-lite model by default', () => {
