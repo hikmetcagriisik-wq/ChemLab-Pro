@@ -3314,10 +3314,22 @@
     d.brief = document.getElementById('designBrief').value.trim();
     d.family = document.getElementById('designFamily').value;
     d.form = document.getElementById('designForm').value;
-    d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-    d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+    const phRaw = document.getElementById('designPh').value;
+    const tempRaw = document.getElementById('designTemp').value;
+    const batchRaw = document.getElementById('designBatch').value;
+    const phValue = phRaw === '' ? NaN : Number(phRaw);
+    const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+    const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
+    if (!Number.isFinite(phValue) || phValue < 2 || phValue > 9 ||
+        !Number.isFinite(tempValue) || tempValue < 5 || tempValue > 180 ||
+        !Number.isFinite(batchValue) || batchValue <= 0) {
+      showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+      return;
+    }
+    d.ph = phValue;
+    d.temp = tempValue;
     d.color = document.getElementById('designColor').value.trim();
-    d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+    d.batchKg = batchValue;
     const existingProject = state.sharedProject || {};
     const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
