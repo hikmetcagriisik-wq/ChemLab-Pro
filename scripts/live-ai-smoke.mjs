@@ -35,6 +35,10 @@ async function main() {
   }
   if (!health) throw new Error('Render did not serve the exact GitHub commit ' + expectedCommit + ' within 180 seconds.');
 
+  const configuredProviders = Object.entries(health.providers || {})
+    .filter(([, configured]) => configured)
+    .map(([name]) => name);
+  console.log('Configured AI providers: ' + (configuredProviders.join(', ') || 'none'));
   if (health.providerDiagnostics?.openrouter === 'key_format_unrecognized') {
     console.warn('OpenRouter skipped: replace OPENROUTER_API_KEY in Render with a valid sk-or-v1 key.');
   }
