@@ -752,3 +752,31 @@ test('Local AI fallback preserves unknown Sales pH and temperature instead of sh
   assert.ok(fn.includes('pH ${phText}'));
   assert.ok(fn.includes('${tempText}'));
 });
+
+
+test('R&D batch, pigment phase and target E1 start unknown and are never silently replaced with example values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['rndBatchKg','rndActivePct','rndTargetE1']) {
+    const match = html.match(new RegExp('<input id="' + id + '"[^>]*value="([^"]*)"'));
+    assert.ok(match, 'missing R&D input ' + id);
+    assert.equal(match[1], '', id + ' must start blank');
+  }
+  assert.match(html, /batchKg: null,/);
+  assert.match(html, /activePct: null,/);
+  assert.match(html, /targetE1: null,/);
+});
+
+test('R&D recipe table does not calculate kg, costs or percentages from missing batch/phase data', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /const batchKnown =/);
+  assert.match(fn, /const activeKnown =/);
+  assert.match(fn, /Batch girilmedi/);
+  assert.match(fn, /Pigment fazı belirtilmedi/);
+  assert.match(fn, /targetE1Known \? Number\(r\.targetE1\)\.toFixed\(1\) : 'Belirtilmedi'/);
+  assert.match(fn, /Ön çözücü miktarı tedarikçi çözünürlük\/proses talimatıyla belirlenmelidir/);
+});
