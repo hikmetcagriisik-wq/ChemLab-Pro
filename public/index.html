@@ -1038,6 +1038,7 @@
 
   <!-- ==================== TAB 3: PRODUCTION / CCP ==================== -->
   <section id="tab-prod" class="tab-panel hidden">
+    <div id="prodProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -1117,6 +1118,7 @@
 
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
+    <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <!-- Spectro E1% -->
       <div class="card">
@@ -1787,6 +1789,7 @@
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
     if (tabId === 'prod') renderProd();
+    if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
   }
 
@@ -2578,6 +2581,41 @@
   }
 
   // ---------- PRODUCTION & SPRAY DRYER ----------
+  function updateProjectContextPanels() {
+    const project = state.sharedProject || null;
+    const design = project?.productDesign || {};
+    const alt = project?.selectedAlternative || {};
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const lines = [];
+    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+      const family = design.productFamily || project.family;
+      lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
+      lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
+      lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
+      lines.push('Müşteri brief’i: ' + (project.brief || '—'));
+      lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
+      lines.push('Hedef form: ' + (design.targetForm || '—'));
+      lines.push('Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
+      lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
+      lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
+      if (project.batchKg != null) lines.push('Batch: ' + project.batchKg + ' kg');
+      if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
+      (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
+      (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
+      (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+      (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+      if (['seasoning','sauce','other'].includes(family)) {
+        lines.push('Not: Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi otomatik değiştirilmedi.');
+      }
+    }
+    ['prodProjectContext','qcProjectContext'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = lines.join('\n');
+      el.classList.toggle('hidden', lines.length === 0);
+    });
+  }
+
   function renderProd() {
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
@@ -3290,6 +3328,31 @@
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
             return;
           }
+          if (mode === 'sales') {
+            const rawFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
+            const family = /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant'
+              : /seasoning|çeşni/.test(rawFamily) ? 'seasoning'
+              : /sauce|sos/.test(rawFamily) ? 'sauce' : 'other';
+            state.sharedProject = {
+              ...(state.sharedProject || {}),
+              source: 'sales-ai-alternative',
+              brief: (document.getElementById('salesSmartNote')?.value || '').trim(),
+              family,
+              targetPh: state.lastSalesProductDesign?.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
+              processTemp: state.lastSalesProductDesign?.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
+              batchKg: state.lastSalesProductDesign?.targetBatchKg ?? null,
+              productDesign: state.lastSalesProductDesign || null,
+              selectedAlternative: { ...alt },
+              qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+              warnings: state.lastSalesProductDesignMeta?.warnings || [],
+              phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+            };
+            if (family !== 'colorant') {
+              switchTab('prod');
+              showToast('Ürün projesi Proses/Kalite bağlamına aktarıldı. Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi değiştirilmedi.');
+              return;
+            }
+          }
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
           if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
@@ -3331,7 +3394,6 @@
       showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
-    state.rnd.aiFormulaOverride = null;
     d.ph = phValue;
     d.temp = tempValue;
     d.color = document.getElementById('designColor').value.trim();
@@ -3347,6 +3409,13 @@
       processTemp: d.temp,
       batchKg: d.batchKg
     };
+    if (['seasoning','sauce','other'].includes(d.family)) {
+      updateProjectContextPanels();
+      switchTab('prod');
+      showToast('Bu ürün ailesi pigment Ar-Ge reçetesine zorlanmadı. Proses ve Kalite sekmelerine proje bağlamı aktarıldı.');
+      return;
+    }
+    state.rnd.aiFormulaOverride = null;
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
     state.rnd.processTemp = d.temp;
