@@ -544,3 +544,34 @@ test('basketmill calculator requires explicit measurements and avoids universal 
   assert.match(calculator, /evrensel geçer\/kalır eşiği yok/i);
   assert.doesNotMatch(calculator, /tipSpeed < 8|tipSpeed > 18|fill < 70|fill > 85/);
 });
+
+
+test('R&D conditions are screened by pigment and can be revised through AI without clearing the active formula', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const renderStart = html.indexOf('function renderRnd()');
+  const reviseStart = html.indexOf('function reviseRndForConditions()', renderStart);
+  const render = html.slice(renderStart, reviseStart);
+  assert.match(render, /screenPigmentConditions\(p1, 'Ana pigment'\)/);
+  assert.match(render, /screenPigmentConditions\(p2, 'İkincil pigment'\)/);
+  assert.match(render, /uygulama ön tarama aralığı/);
+  assert.match(html, /id="btnReviseRndConditions"/);
+  assert.match(html, /function reviseRndForConditions\(\)/);
+  assert.match(html, /document\.getElementById\('btnReviseRndConditions'\)\.onclick = reviseRndForConditions/);
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  assert.match(html.slice(start, end), /pH \(2–9\)/);
+  assert.match(html.slice(start, end), /20–145 °C/);
+  assert.doesNotMatch(html.slice(start, end), /state\.rnd\.aiFormulaOverride\s*=\s*null/);
+});
+
+test('blank R&D pH and temperature stay unknown and basketmill-to-AI transfer handles missing measurements', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
