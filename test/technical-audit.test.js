@@ -544,3 +544,15 @@ test('basketmill calculator requires explicit measurements and avoids universal 
   assert.match(calculator, /evrensel geçer\/kalır eşiği yok/i);
   assert.doesNotMatch(calculator, /tipSpeed < 8|tipSpeed > 18|fill < 70|fill > 85/);
 });
+
+
+test('Production-to-Quality sync handles a null project and preserves existing Sales source', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnSyncProdToQc').onclick");
+  const end = html.indexOf("document.getElementById('btnCopyRecipe')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.match(handler, /source: currentProject\.source \|\| 'production'/);
+  assert.match(handler, /currentProject\.brief \|\| 'Aktif ürün'/);
+});
