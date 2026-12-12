@@ -1179,7 +1179,7 @@
           <div class="field"><label for="acidInitPh">Başlangıç pH</label><input id="acidInitPh" class="input tabular" type="number" step="0.1" min="1" max="13" value="6.8" /></div>
           <div class="field"><label for="acidTargetPh">Hedef pH</label><input id="acidTargetPh" class="input tabular" type="number" step="0.1" min="1" max="13" value="3.4" /></div>
           <div class="field"><label for="acidVolume">Çözelti Hacmi / Batch (L)</label><input id="acidVolume" class="input tabular" type="number" step="10" min="1" value="1000" /></div>
-          <div class="field"><label for="acidBufferCap">Tampon Kapasitesi (1=Düşük, 3=Yüksek)</label><input id="acidBufferCap" class="input tabular" type="number" step="0.5" min="0.5" max="5" value="1.5" /></div>
+          <div class="field"><label for="acidBufferCap">Laboratuvar titrasyon katsayısı (g aktif madde/L/pH)</label><input id="acidBufferCap" class="input tabular" type="number" step="0.01" min="0" placeholder="Aynı matrikste ölçülen değer" value="" /></div>
         </div>
         <div id="acidSimResult" class="callout callout-info"></div>
       </div>
@@ -2640,26 +2640,27 @@
     const p0 = parseFloat(document.getElementById('acidInitPh').value) || 6.8;
     const pt = parseFloat(document.getElementById('acidTargetPh').value) || 3.4;
     const vol = Math.max(1, parseFloat(document.getElementById('acidVolume').value) || 1000);
-    const bufCap = parseFloat(document.getElementById('acidBufferCap').value) || 1.5;
-
+    const titrationFactor = parseFloat(document.getElementById('acidBufferCap').value);
     const directionOk = (chem.type === 'acid' && pt < p0) || (chem.type === 'base' && pt > p0);
     const deltaPh = Math.abs(p0 - pt);
-    // Practical buffer-adjusted titration estimate (g/L)
-    const molFactor = deltaPh * 0.0085 * bufCap;
-    const gramsPerLiter = (molFactor * (chem.mw / chem.eq)) / purity;
-    const totalKg = (gramsPerLiter * vol) / 1000;
-
     const box = document.getElementById('acidSimResult');
     if (!directionOk) {
       box.className = 'callout callout-stop';
-      box.innerHTML = `<strong>Yön Hatası:</strong> ${chem.name} (${chem.type === 'acid' ? 'Asit' : 'Baz'}) ile pH ${p0} → ${pt} hedeflenemez!`;
+      box.textContent = 'Yön hatası: seçilen asit/baz, başlangıç pH değerinden hedef pH değerine doğru çalışmaz.';
       return;
     }
+    if (!Number.isFinite(titrationFactor) || titrationFactor <= 0) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'Güvenilir gramaj hesaplamak için aynı ürün matriksinde, aynı başlangıç/hedef pH aralığında yapılan laboratuvar titrasyonundan aktif madde bazlı katsayıyı (g/L/pH) girin. Yalnızca pH farkından güvenilir asit/baz tüketimi hesaplanamaz.';
+      return;
+    }
+    const gramsPerLiter = (deltaPh * titrationFactor) / purity;
+    const totalKg = (gramsPerLiter * vol) / 1000;
     box.className = 'callout callout-info';
     box.innerHTML = `
-      <strong>Gereken Dozaj:</strong> <b class="tabular">${gramsPerLiter.toFixed(2)} g/L</b> (${(gramsPerLiter/10).toFixed(3)}%) |
-      <strong>${vol} L Batch Toplamı:</strong> <b class="tabular">${totalKg.toFixed(2)} kg</b> (${(purity*100).toFixed(0)}% saflık bazlı)<br>
-      <span style="font-size:11.5px;color:var(--muted);">Bu değer tampon kapasitesine dayalı yaklaşık başlangıç tahminidir; gerçek dozajı belirlemez. Sıcaklık, matriks ve tampon sistemi sonucu değiştirir. Kademeli ilave ve laboratuvar titrasyonu ile doğrulayınız. pKa referansı: ${chem.pka}.</span>
+      <strong>Laboratuvar titrasyonuna dayalı tahmini dozaj:</strong> <b class="tabular">${gramsPerLiter.toFixed(3)} g/L</b> (${(gramsPerLiter/10).toFixed(4)}%) |
+      <strong>${vol} L Batch toplamı:</strong> <b class="tabular">${totalKg.toFixed(3)} kg</b> (${(purity*100).toFixed(1)}% saflık)<br>
+      <span style="font-size:11.5px;color:var(--muted);">Katsayı aktif madde bazında ve aynı matrikste ölçülmüş olmalıdır. Hesap, girilen pH aralığında ortalama doğrusal yaklaşım kullanır; büyük pH değişimlerinde doğrusal varsayım güvenilir olmayabilir. Üretimde kademeli dozaj, karıştırma/denge süresi ve kalibre edilmiş pH ölçümüyle doğrulayın. pKa tek başına gramajı belirlemez.</span>
     `;
   }
 
