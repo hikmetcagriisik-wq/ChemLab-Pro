@@ -31,3 +31,7 @@ Yalnızca API anahtarı tanımlanmış sağlayıcılar sağlık uç noktasında 
 ## Uygulama akışı
 
 Satış brief'i veya Yeni Ürün Tasarımı brief'i ortak proje bağlamına aktarılır; Ar-Ge reçetesi ve hedef proses koşulları Üretim/CCP'ye, üretim koşulları da Kalite Kontrol planına aktarılabilir. AI önerileri pilot üretim, analitik doğrulama ve mevzuat kontrolünün yerine geçmez.
+
+
+## OpenRouter configuration
+OpenRouter credentials must use the `sk-or-v1-...` format. If the stored value is not recognized, ChemLab Pro disables that provider, shows a configuration warning, and continues using other valid providers such as Groq and Gemini. Replace `OPENROUTER_API_KEY` in Render with a valid key to enable it.
