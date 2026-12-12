@@ -269,13 +269,14 @@ const PIGMENT_TECH = {
 };
 
 function reviewAlternative(alt, context, question) {
-  const q = String(question || '').toLowerCase();
+  const q = String(question || '').toLocaleLowerCase('tr-TR');
   const sales = context && context.sales || {};
-  const clearMatrix = sales.app === 'clear_bev' || /berrak|şeffaf|clear beverage|clear drink/.test(q);
+  const clearMatrix = sales.app === 'clear_bev' || /berrak|şeffaf|seffaf|clear beverage|clear drink/.test(q);
   const blockers = [];
   const warnings = [];
   const checks = [];
   const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
+
   if (keys.length > 2) blockers.push('Bir alternatifte ikiden fazla pigment var.');
   checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
 
@@ -286,53 +287,98 @@ function reviewAlternative(alt, context, question) {
       continue;
     }
     if (clearMatrix) {
-      const form = String(alt.solubilityForm || '').replace(/[ _-]/g, '');
-      if (pigment.class === 'lipophilic' && form !== 'watersoluble' && form !== 'sudaçözünür' && form !== 'ws') {
+      const form = String(alt.solubilityForm || '').toLowerCase().replace(/[ _-]/g, '');
+      const isWaterSoluble = ['watersoluble', 'sudaçözünür', 'ws'].includes(form);
+      if (pigment.class === 'lipophilic' && !isWaterSoluble) {
         blockers.push(pigment.name + ': standart lipofilik form berrak sulu içeceğe doğrudan uygulanamaz. Belgeli gerçek WS preparat belirtilmeli; emülsiyon/dispersiyon berraklık sağlamaz.');
-      } else if (pigment.class === 'conditional' && form !== 'watersoluble' && form !== 'sudaçözünür' && form !== 'ws') {
-        blockers.push(pigment.name + ': kullanılan ekstraktın spesifik formu belirtilmemiş. Örn. annatto biksin/norbiksin veya aspir sarı/kırmızı fraksiyonu ayrıştırılmalı.');
-      } else if (form === 'waterdispersible' || form === 'sudadagilabilir') {
-        blockers.push(pigment.name + ': suda dağılabilir form gerçek çözünürlük değildir; berrak matriste bulanıklık riski nedeniyle otomatik uygulanamaz.');
+      } else if (pigment.class === 'conditional' && !isWaterSoluble) {
+        blockers.push(pigment.name + ': kullanılan ekstraktın spesifik kimyasal/ticari formu belirtilmemiş. Biksin/norbiksin veya aspir fraksiyonu ayrıştırılmalı.');
+      } else if (['waterdispersible', 'sudadagilabilir'].includes(form)) {
+        blockers.push(pigment.name + ': suda dağılabilir form gerçek çözünürlük değildir; berrak matriste otomatik uygulanamaz.');
+      } else if (isWaterSoluble) {
+        warnings.push(pigment.name + ': WS beyanı tedarikçi spesifikasyonu/CoA ve gerçek içecekte berraklık-türbidite testiyle doğrulanmalı.');
       }
     }
   }
   checks.push({ name: 'Matris / çözünürlük', status: blockers.length ? 'block' : 'review' });
 
-  if (clearMatrix && Number(sales.ph || context.rnd && context.rnd.targetPh) <= 3.5) {
+  const formula = Array.isArray(alt.formula) ? alt.formula : [];
+  if (!formula.length) {
+    warnings.push('Tam reçete bileşimi yapılandırılmış olarak verilmemiş; alternatif yalnızca konsepttir.');
+    checks.push({ name: 'Reçete bileşimi', status: 'review' });
+  } else {
+    const rowsValid = formula.every(row =>
+      row && typeof row === 'object' &&
+      String(row.ingredient || '').trim() &&
+      Number.isFinite(Number(row.percent)) &&
+      Number(row.percent) >= 0
+    );
+    const total = rowsValid ? formula.reduce((sum, row) => sum + Number(row.percent), 0) : NaN;
+    if (!rowsValid) {
+      blockers.push('Reçete satırlarında bileşen adı veya geçerli yüzde eksik.');
+      checks.push({ name: 'Reçete bileşimi', status: 'block' });
+    } else if (Math.abs(total - 100) > 0.2) {
+      blockers.push('Reçete kütle dengesi %' + total.toFixed(2) + '; toplam %100 olmalı (±0,2 tolerans).');
+      checks.push({ name: 'Kütle dengesi', status: 'block', totalPercent: Number(total.toFixed(3)) });
+    } else {
+      checks.push({ name: 'Kütle dengesi', status: 'pass', totalPercent: Number(total.toFixed(3)) });
+    }
+  }
+
+  const dose = Number(alt.dosePct);
+  if (!Number.isFinite(dose) || dose <= 0 || dose > 100) {
+    warnings.push('Geçerli toplam kullanım dozu (%0–100 aralığında) verilmemiş; dozaj varsayılmamalı.');
+    checks.push({ name: 'Dozaj', status: 'review' });
+  } else {
+    checks.push({ name: 'Dozaj', status: 'pass' });
+  }
+
+  const formValue = String(alt.solubilityForm || '').toLowerCase();
+  if (!formValue || formValue === 'unknown') warnings.push('Pigment preparatının gerçek ticari formu (WS/OS/dispersiyon/emülsiyon) doğrulanmalı.');
+  const phase = String(alt.phaseSystem || '').toLowerCase();
+  if (!['aqueous', 'oil', 'o_w', 'w_o', 'powder'].includes(phase)) warnings.push('Faz sistemi ve taşıyıcı tanımlanmamış veya tanınmıyor.');
+
+  const ph = Number(sales.ph ?? (context.rnd && context.rnd.targetPh));
+  if (clearMatrix && Number.isFinite(ph) && ph <= 3.5) {
     warnings.push('Asidik berrak içecekte pH kaynaklı renk kayması, ışık/oksijen etkisi ve raf ömrü stabilitesi gerçek matriste doğrulanmalı.');
   }
-  if (!alt.formula || !alt.formula.length) warnings.push('Tam reçete bileşimi ve %100 kütle dengesi AI alternatifinde yapılandırılmış olarak verilmemiş; kart yalnızca konsepttir.');
-  if (!alt.dosePct) warnings.push('Dozaj yüzdesi ve renk gücü/renk şiddeti temeli belirtilmemiş; sabit doz kabul edilmemeli.');
-  if (!alt.solubilityForm) warnings.push('Pigment preparatının ticari formu (WS/OS/dispersiyon/emülsiyon) açıkça belirtilmeli.');
-  if (!alt.phaseSystem) warnings.push('Faz sistemi ve taşıyıcı tanımlanmamış.');
-  const status = blockers.length ? 'blocked' : (warnings.length ? 'review' : 'pass');
-  return { status, label: status === 'blocked' ? 'TEKNİK ENGEL' : status === 'review' ? 'DOĞRULAMA GEREKLİ' : 'ÖN KONTROLÜ GEÇTİ', blockers, warnings, checks };
-}
 
+  const status = blockers.length ? 'blocked' : (warnings.length ? 'review' : 'pass');
+  return {
+    status,
+    label: status === 'blocked' ? 'TEKNİK ENGEL' : status === 'review' ? 'DOĞRULAMA GEREKLİ' : 'YAPISAL ÖN KONTROL TAMAM',
+    blockers, warnings, checks,
+    note: 'Yapısal ön kontrolün geçilmesi mevzuat onayı, tedarikçi spesifikasyonu veya pilot/laboratuvar doğrulaması anlamına gelmez.'
+  };
+}
 
 function auditNarrativeAnswer(answer, question) {
   const text = String(answer || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i');
-  const q = String(question || '').toLocaleLowerCase('tr-TR');
+  const q = String(question || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i');
   const findings = [];
   const add = (code, severity, message) => {
     if (!findings.some(x => x.code === code)) findings.push({ code, severity, message });
   };
 
   if (/(norbiksin|norbixin|biksin|bixin|annatto|anato)/i.test(text) &&
-      /(100\\s*%|%\\s*100|tamamen|mutlak|kesinlikle)/i.test(text) &&
-      /(suda\\s*(%100|100\\s*%|tamamen)?\\s*(cozun|çözün)|water[- ]soluble|fully soluble)/i.test(text)) {
+      /(100\s*%|%\s*100|tamamen|mutlak|kesinlikle)/i.test(text) &&
+      /(suda.{0,60}(cozun|çözün)|water[- ]soluble|fully soluble)/i.test(text)) {
     add('absolute-solubility-claim', 'block', 'Norbiksin/biksin/annatto için mutlak veya %100 suda çözünürlük iddiası doğrulanamaz. Tuz/kimyasal form, pH, preparat ve tedarikçi spesifikasyonu belirtilmeden bu iddia kullanılmamalı.');
   }
-  if ((/(tgk|efsa|jecfa|fda)/i.test(text) &&
-      /(hepsi|tamami|tamamı|her biri|both|all).{0,100}(onayli|onaylı|approved|coloring food)/i.test(text)) ||
-      (/(tgk|efsa|jecfa|fda)/i.test(text) &&
-      /(her kategoride|tum kategorilerde|tüm kategorilerde|kosulsuz|koşulsuz|universally approved)/i.test(text))) {
-    add('blanket-regulatory-claim', 'block', 'Mevzuat onayı ülke, renklendirici kimliği, kullanım amacı ve gıda kategorisine bağlıdır. Tüm otoritelerce/tüm kategorilerde onay iddiası kaynak ve kategori doğrulaması olmadan kabul edilemez.');
+
+  const authorities = ['tgk', 'efsa', 'jecfa', 'fda'].filter(name => new RegExp('\\b' + name + '\\b', 'i').test(text));
+  const approvalClaim = /(onay|approved|permitted|izin veril|kullanimi serbest|kullanımı serbest)/i.test(text);
+  const blanketClaim = /(hepsi|tamami|tamamı|her biri|both|all|her kategoride|tum kategorilerde|tüm kategorilerde|kosulsuz|koşulsuz|universally)/i.test(text);
+  if (authorities.length >= 2 && approvalClaim) {
+    add('multi-authority-regulatory-claim', 'block', 'Birden fazla otoriteye ilişkin genel onay iddiası tespit edildi. TGK, EFSA, JECFA ve FDA koşulları ülke, renklendirici kimliği, kullanım amacı ve gıda kategorisine göre ayrı ayrı doğrulanmalı.');
+  } else if (authorities.length >= 1 && approvalClaim && blanketClaim) {
+    add('blanket-regulatory-claim', 'block', 'Mevzuat onayı ülke, renklendirici kimliği, kullanım amacı ve gıda kategorisine bağlıdır. Genel onay iddiası kaynak ve kategori doğrulaması olmadan kabul edilemez.');
   }
+
   if (/(riboflavin|e101)/i.test(text) && /(clean[- ]label|coloring food|renklendirici gida|renklendirici gıda)/i.test(text)) {
-    add('riboflavin-category-claim', 'review', 'Riboflavin E101 bir renklendiricidir; otomatik olarak Coloring Food veya katkısız/clean-label sınıfına sokulamaz. Ürün statüsü ve mevzuat dayanağı ayrıca doğrulanmalı.');
+    add('riboflavin-category-claim', 'review', 'Riboflavin E101 otomatik olarak Coloring Food veya katkısız/clean-label sınıfına sokulamaz. Ürün statüsü ve mevzuat dayanağı ayrıca doğrulanmalı.');
   }
-  if (/(85\\s*°?c|85 derece)/i.test(text) && /(tamamen\\s*coz|tamamen\\s*çöz|kesin\\s*coz|kesin\\s*çöz|tam\\s*cozun|tam\\s*çözün)/i.test(text)) {
+  if (/(85\s*°?c|85 derece)/i.test(text) && /(tamamen\s*coz|tamamen\s*çöz|kesin\s*coz|kesin\s*çöz|tam\s*cozun|tam\s*çözün)/i.test(text)) {
     add('temperature-dissolution-claim', 'review', 'Belirli bir sıcaklık ve rotor-stator işlemi tek başına çözünürlüğü kanıtlamaz. Çözünürlük, bulanıklık ve filtrasyon gerçek preparat ve matriste ölçülmeli.');
   }
   if (/(antioksidan|oksidatif)/i.test(text) && /(gerekmez|yeterli stabilite|bozulmaya karsi yeterli|bozulmaya karşı yeterli)/i.test(text)) {
@@ -343,8 +389,8 @@ function auditNarrativeAnswer(answer, question) {
     add('clear-matrix-appearance-risk', 'review', 'Berrak içecek talebinde emülsiyon/dispersiyon kullanımı optik berraklığı bozabilir; geçirgenlik/türbidite ölçümü olmadan berraklık garantisi verilmemeli.');
   }
   return {
-    status: findings.some(x => x.severity === 'block') ? 'blocked' : 'review',
-    label: findings.some(x => x.severity === 'block') ? 'KRİTİK İDDİA TESPİT EDİLDİ' : 'METİN DOĞRULAMASI GEREKLİ',
+    status: findings.some(x => x.severity === 'block') ? 'blocked' : findings.length ? 'review' : 'clear',
+    label: findings.some(x => x.severity === 'block') ? 'KRİTİK İDDİA TESPİT EDİLDİ' : findings.length ? 'METİN DOĞRULAMASI GEREKLİ' : 'KURAL TARAMASINDA TETİKLEYİCİ BULUNMADI',
     findings,
     note: 'Bu otomatik tarama mevzuat veri tabanı veya laboratuvar doğrulaması değildir. Tetiklenmeyen iddialar da otomatik olarak doğru kabul edilmez.'
   };
@@ -461,7 +507,7 @@ ${schemaInstruction}`;
       answer: consensusHeader + successes[0].answer,
       providerInsights,
       alternatives: combinedAlts,
-      technicalReviewVersion: 2,
+      technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
@@ -473,6 +519,10 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`CHEMLAB ENTERPRISE ULTIMATE v10 sunucusu ${PORT} portunda çalışıyor.`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`CHEMLAB ENTERPRISE ULTIMATE v10 sunucusu ${PORT} portunda çalışıyor.`);
+  });
+}
+
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative };

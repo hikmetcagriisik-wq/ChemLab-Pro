@@ -2936,15 +2936,17 @@
         reviewBox.textContent = reviewLines.length ? reviewLines.join('\\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
-        applyLabel.textContent = review.status === 'blocked' ? 'Teknik engel nedeniyle otomatik uygulama kapalı' : 'Tıkla → Ar-Ge Reçetesine Uygula (pilot doğrulama gerekli)';
+        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
         card.append(head, reason, reviewBox, applyLabel);
-        if (review.status === 'blocked') {
+        if (review.status !== 'pass') {
           card.style.opacity = '.78';
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
-          if (review.status === 'blocked') {
-            showToast('Bu alternatif teknik ön kontrolde engellendi. Önce pigment formu/matris uyumluluğunu düzeltin.');
+          if (review.status !== 'pass') {
+            showToast(review.status === 'blocked'
+              ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
+              : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
             return;
           }
           if (alt.mode) setRndMode(alt.mode);
@@ -2963,7 +2965,7 @@
           document.getElementById('rndEquipment').value = state.rnd.equipment;
           renderRnd();
           switchTab('rnd');
-          showToast('AI alternatifi Ar-Ge formülasyonuna uygulandı.');
+          showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Pilot doğrulama zorunludur.');
         };
         altsEl.appendChild(card);
       });
