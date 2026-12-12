@@ -489,3 +489,12 @@ test('non-colorant Sales cards are labeled as project handoffs rather than faile
   assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
   assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
 });
+
+
+test('Design pH, temperature and batch inputs start blank rather than implying customer targets', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['designPh','designTemp','designBatch']) {
+    assert.match(html, new RegExp('id="' + id + '"[^>]*value=""'));
+  }
+});
