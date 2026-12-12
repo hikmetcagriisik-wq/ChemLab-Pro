@@ -757,11 +757,11 @@
           </div>
           <div class="field">
             <label for="designPh">Hedef pH</label>
-            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="3.5" />
+            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="" />
           </div>
           <div class="field">
             <label for="designTemp">Proses sıcaklığı (°C)</label>
-            <input id="designTemp" class="input" type="number" min="5" max="180" value="85" />
+            <input id="designTemp" class="input" type="number" min="5" max="180" value="" />
           </div>
           <div class="field">
             <label for="designColor">Hedef renk / alt ton</label>
@@ -769,7 +769,7 @@
           </div>
           <div class="field">
             <label for="designBatch">Deneme batch (kg)</label>
-            <input id="designBatch" class="input" type="number" min="1" value="100" />
+            <input id="designBatch" class="input" type="number" min="1" value="" />
           </div>
         </div>
         <div class="btn-group" style="margin-top:12px;">
@@ -1753,7 +1753,7 @@
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
-    sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
+    sharedProject: null,
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
@@ -3602,7 +3602,7 @@
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
       state.sharedProject = {
-        ...state.sharedProject, source: state.sharedProject.source || 'rnd',
+        ...state.sharedProject, source: state.sharedProject?.source || 'rnd',
         brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
