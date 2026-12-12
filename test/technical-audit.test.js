@@ -1464,3 +1464,63 @@ test('live smoke retries transient provider errors and falls back to Groq for sa
   assert.match(script, /Gemini sauce generation unavailable; waiting for Groq rate window before fallback/);
   assert.match(script, /await aiCall\('groq', sauceQuestion, 'sales', sauceContext\)/);
 });
+
+test('constant-time access token comparison rejects missing and incorrect tokens', () => {
+  const { safeCompareAccessToken } = require('../server');
+  assert.equal(safeCompareAccessToken('same-secret', 'same-secret'), true);
+  assert.equal(safeCompareAccessToken('wrong-secret', 'same-secret'), false);
+  assert.equal(safeCompareAccessToken('', 'same-secret'), false);
+  assert.equal(safeCompareAccessToken('longer-secret', 'same-secret'), false);
+});
+
+test('configured access token protects AI API and accepts a valid Bearer token', async () => {
+  const http = require('node:http');
+  const { app } = require('../server');
+  const oldAccessToken = process.env.CHEMLAB_ACCESS_TOKEN;
+  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.CHEMLAB_ACCESS_TOKEN = 'test-access-token';
+  process.env.GROQ_API_KEY = 'test-groq-key';
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: JSON.stringify({ answer: 'Yetkili test yanıtı.' }) } }] })
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const address = server.address();
+    const body = JSON.stringify({ question: 'Kısa test', mode: 'general', strategy: 'groq', context: {} });
+    const send = authorization => new Promise((resolve, reject) => {
+      const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) };
+      if (authorization) headers.Authorization = authorization;
+      const request = http.request({ hostname: '127.0.0.1', port: address.port, path: '/api/ai', method: 'POST', headers }, response => {
+        let data = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { data += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode, body: JSON.parse(data) }));
+      });
+      request.on('error', reject);
+      request.end(body);
+    });
+    const denied = await send(null);
+    assert.equal(denied.status, 401);
+    const allowed = await send('Bearer test-access-token');
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.body.ok, true);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.fetch = oldFetch;
+    if (oldAccessToken === undefined) delete process.env.CHEMLAB_ACCESS_TOKEN;
+    else process.env.CHEMLAB_ACCESS_TOKEN = oldAccessToken;
+    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = oldGroqKey;
+  }
+});
+
+test('browser sends the stored AI access token and exposes a password field in settings', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="apiAccessToken" class="input" type="password"/);
+  assert.match(html, /requestHeaders\.Authorization = 'Bearer ' \+ accessToken/);
+  assert.match(html, /safeStorage\.set\('chemlab_access_token'/);
+});
