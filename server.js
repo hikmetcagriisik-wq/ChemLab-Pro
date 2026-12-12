@@ -741,6 +741,29 @@ function auditNarrativeAnswer(answer, question) {
 }
 
 
+function validateExtractionPlan(plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    return { status:'missing', issues:['Yapılandırılmış ekstraksiyon planı üretilmedi.'] };
+  }
+  const required = [
+    ['rawMaterial','Hammadde / bitki kısmı'], ['targetExtract','Hedef ekstrakt / marker'],
+    ['solventSystem','Solvent sistemi'], ['processAlternatives','Proses alternatifleri'],
+    ['massBalance','Kütle dengesi'], ['equipmentBasis','Ekipman seçim temeli'],
+    ['pilotPlan','Pilot deneme planı'], ['extractionStages','Ekstraksiyon kademeleri'],
+    ['unitOperations','Ünite operasyonları'], ['criticalControls','Kritik proses kontrolleri'],
+    ['qualityTests','Kalite kontrol planı'], ['safetyEnvironment','İSG / çevre'],
+    ['regulatoryNotes','Mevzuat değerlendirmesi'], ['assumptions','Varsayımlar / eksik veriler']
+  ];
+  const issues = required.filter(([key]) => {
+    const value = plan[key];
+    return Array.isArray(value) ? value.length === 0 : !String(value || '').trim();
+  }).map(([,label]) => label + ' alanı eksik.');
+  if (!['not_estimated','pilot_data_required'].includes(String(plan.yieldStatus || ''))) {
+    issues.push('Verim durumu pilot_data_required olarak işaretlenmeli; pilot/assay olmadan verim garanti edilemez.');
+  }
+  return { status:issues.length ? 'review' : 'structured_review', issues };
+}
+
 function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = null) {
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return null;
   const family = String(recipe.productFamily || '').toLowerCase();
@@ -1052,17 +1075,22 @@ ${schemaInstruction}`;
         ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const recipeCandidates = successes
-      .map(source => ({
-        source,
-        recipe: validateProductRecipe(
-          source.productRecipe,
-          expectedRecipeFamily,
-          mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg
-        )
-      }))
+      .flatMap(source => {
+        const rawRecipes = Array.isArray(source.productRecipes) && source.productRecipes.length
+          ? source.productRecipes.slice(0,5) : source.productRecipe ? [source.productRecipe] : [];
+        return rawRecipes.map(rawRecipe => ({
+          source,
+          recipe: validateProductRecipe(
+            rawRecipe,
+            expectedRecipeFamily || context?.universal?.family || '',
+            context?.universal?.batchKg ?? (mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg)
+          )
+        }));
+      })
       .filter(item => item.recipe)
       .sort((a, b) => a.recipe.validation.issues.length - b.recipe.validation.issues.length);
-    let productRecipe = recipeCandidates[0]?.recipe || null;
+    let productRecipes = recipeCandidates.slice(0,3).map(item => item.recipe);
+    let productRecipe = productRecipes[0] || null;
     const originalRecipeTotal = productRecipe?.validation?.totalPercent ?? null;
     let recipeCorrectionProvider = null;
     let recipeCorrectionWarning = null;
@@ -1091,7 +1119,7 @@ ${schemaInstruction}`;
             ? await callGemini(repairSystemPrompt, correctionPrompt, providerKeys)
             : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt, providerKeys);
           const checkedRepair = validateProductRecipe(
-            repaired.productRecipe,
+            repaired.productRecipe || repaired.productRecipes?.[0],
             expectedRecipeFamily,
             productRecipe.batchKg
           );
@@ -1108,6 +1136,53 @@ ${schemaInstruction}`;
         recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için farklı bir AI sağlayıcısı yapılandırılmamış.';
       }
     }
+    if (productRecipe && productRecipes.length) productRecipes[0] = productRecipe;
+    const extractionPlan = mode === 'extraction'
+      ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null;
+    const extractionReview = mode === 'extraction' ? validateExtractionPlan(extractionPlan) : null;
+    const structuredWarnings = [...(productRecipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
+
+    let aiReviewer = null;
+    const reviewerProvider = successes.length > 1 ? successes[1].provider : successes[0].provider;
+    const reviewEvidence = JSON.stringify(successes.map(item => ({
+      provider:item.provider, answer:String(item.answer || '').slice(0,7000),
+      productDesign:item.productDesign, productRecipe:item.productRecipe,
+      productRecipes:Array.isArray(item.productRecipes) ? item.productRecipes.slice(0,3) : [],
+      extractionPlan:item.extractionPlan,
+      alternatives:Array.isArray(item.alternatives) ? item.alternatives.slice(0,4) : []
+    }))).slice(0,26000);
+    const reviewPrompt = [
+      'BAĞIMSIZ TEKNİK HAKEM: AI yanıtlarını kullanıcı briefi, matris, çözünürlük, kütle dengesi, proses güvenliği, mevzuat ve literatür açısından denetle.',
+      'Yeni ürün tasarlama; çelişkileri, eksik verileri ve düzeltmeleri belirle.',
+      'Yalnız JSON: {"answer":"kısa özet","verification":{"status":"pass|review|block","findings":["tespit"],"corrections":["düzeltme"],"confidence":0.0}}.',
+      'block yalnız ciddi teknik/güvenlik/mevzuat çelişkisinde; veri eksikliği review olsun.',
+      'Kullanıcı isteği: ' + question.slice(0,9000),
+      'Ürün bağlamı: ' + JSON.stringify({universal:context.universal,workspace:context.workspace,food:context.food,extraction:context.extraction}).slice(0,12000),
+      'AI yanıtları: ' + reviewEvidence,
+      'Literatür kaynakları: ' + JSON.stringify((context.researchSources || []).slice(0,5).map(x => ({title:x.title,year:x.year,doi:x.doi,url:x.url,abstract:String(x.abstract || '').slice(0,400)}))).slice(0,6000),
+      'Kural kontrolleri: ' + JSON.stringify({productRecipe,extractionReview,alternatives:combinedAlts.map(x=>({title:x.title,review:x.technicalReview}))}).slice(0,6000)
+    ].join('\\n');
+    try {
+      const reviewed = await callProviderByName(reviewerProvider,
+        'Sen ChemLab PRO bağımsız teknik denetçisisin. Gıda mühendisliği mantığı ve kanıta göre eleştirel inceleme yap; Türkçe, kısa ve JSON yanıt ver.',
+        reviewPrompt, providerKeys);
+      const verification = reviewed.verification || {};
+      aiReviewer = {
+        status:['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
+        findings:Array.isArray(verification.findings) ? verification.findings.map(x=>String(x).slice(0,500)).slice(0,12) : verification.findings ? [String(verification.findings).slice(0,500)] : [String(reviewed.answer || 'Yapılandırılmış hakem sonucu yok.').slice(0,500)],
+        corrections:Array.isArray(verification.corrections) ? verification.corrections.map(x=>String(x).slice(0,500)).slice(0,12) : verification.corrections ? [String(verification.corrections).slice(0,500)] : [],
+        confidence:Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
+      };
+    } catch (error) {
+      aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+String(error?.message || 'hata').slice(0,180)],corrections:[],confidence:null};
+    }
+    const technicalAudit = {
+      checkedAt:new Date().toISOString(), providerCount:successes.length,
+      recipe:productRecipe ? {status:productRecipe.validation.status,totalPercent:productRecipe.validation.totalPercent,issues:productRecipe.validation.issues} : null,
+      extraction:extractionReview,
+      aiReviewer:{provider:reviewerProvider,mode:successes.length>1?'cross_provider':'self_review',...aiReviewer},
+      alternatives:combinedAlts.map(item=>({title:item.title,status:item.technicalReview?.status || 'review'}))
+    };
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -1115,19 +1190,22 @@ ${schemaInstruction}`;
     return res.json({
       ok: true,
       strategy: reqStrategy,
-      activeProviders: [...new Set([...successes.map(s => s.provider), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
+      activeProviders: [...new Set([...successes.map(s => s.provider), reviewerProvider + '-hakem', ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
       answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
       providerInsights,
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
       productRecipe,
-      extractionPlan: mode === 'extraction' ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null,
+      productRecipes,
+      extractionPlan,
+      extractionReview,
+      technicalAudit,
       recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
       researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : [],
-      technicalReviewVersion: 3,
+      technicalReviewVersion: 4,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
