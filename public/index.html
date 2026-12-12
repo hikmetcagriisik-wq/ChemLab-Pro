@@ -3853,7 +3853,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
     document.getElementById('btnCopyRecipe').onclick = () => {
       const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
-      if (!rows.length || rows.some(row => !row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)))) {
+      if (!rows.length || rows.some(row => row.pct === null || row.pct === undefined || !Number.isFinite(Number(row.pct)))) {
         showToast('Reçete yüzdeleri belirlenmeden kopyalanamaz; pigment fazını veya AI reçetesini tamamlayın.');
         return;
       }
@@ -3863,7 +3863,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
     document.getElementById('btnSaveRecipeLib').onclick = () => {
       const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
-      if (!rows.length || rows.some(row => !row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)))) {
+      if (!rows.length || rows.some(row => row.pct === null || row.pct === undefined || !Number.isFinite(Number(row.pct)))) {
         showToast('Eksik yüzdeli reçete kütüphaneye kaydedilmedi. Önce formül yüzdelerini tamamlayın.');
         return;
       }
