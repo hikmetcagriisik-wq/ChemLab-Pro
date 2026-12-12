@@ -1089,3 +1089,12 @@ test('product design UI renders seasoning and sauce recipes separately from pigm
   assert.match(html, /Math\.abs\(total - 100\) <= 0\.2/);
   assert.match(html, /recipe\.batchKg \* item\.percent \/ 100/);
 });
+
+
+test('Sales AI also exposes the structured seasoning or sauce food recipe', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="salesAiProductRecipe"/);
+  assert.match(html, /mode === 'sales' \? document\.getElementById\('salesAiProductRecipe'\)/);
+  assert.match(html, /source: 'sales-ai',[\s\S]*?productRecipe: result\.productRecipe/);
+});
