@@ -1955,5 +1955,5 @@ test('BYOK Gemini or Groq credentials can pass the server access-token gate', ()
   assert.ok(auth.includes('providerKeys.gemini || providerKeys.groq'));
   assert.ok(auth.includes('safeCompareAccessToken(supplied, expected)'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
-  assert.ok(html.includes('Kişisel Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir'));
+  assert.ok(html.includes('Kendi Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir'));
 });
