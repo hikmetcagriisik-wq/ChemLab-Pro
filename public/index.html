@@ -2761,6 +2761,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (st.id === s.subtone) opt.selected = true;
       subSel.appendChild(opt);
     });
+    let preview = document.getElementById('salesAiColorPreview');
+    if (!preview && palEl) {
+      preview = document.createElement('div');
+      preview.id = 'salesAiColorPreview';
+      preview.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 12px;margin:8px 0 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);';
+      palEl.insertAdjacentElement('afterend', preview);
+    }
+    if (preview) {
+      const tone = colorObj.subtones.find(item => item.id === s.subtone) || colorObj.subtones[0];
+      preview.innerHTML = '<span aria-hidden="true" style="display:block;width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:' + colorObj.hex + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);"></span><span style="min-width:0"><strong style="display:block">Hedef renk ön izlemesi</strong><small style="color:var(--muted)">' + colorObj.name + ' · ' + tone.lbl + (s.colorSource === 'ai' ? ' · AI seçimi' : '') + '</small></span>';
+    }
 
     const ppm = Math.round(s.dosePct * 10000);
     const gPer100 = (s.dosePct * 1000).toFixed(0);
@@ -4260,10 +4271,36 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
     setSelect('salesApp', s.app);
     const colorText = String(design.targetColor || '').toLocaleLowerCase('tr-TR');
-    if (colorText) {
-      const color = mainColors.find(item => item.name.toLocaleLowerCase('tr-TR') === colorText) ||
-        mainColors.find(item => colorText.includes(item.name.toLocaleLowerCase('tr-TR')) || item.name.toLocaleLowerCase('tr-TR').includes(colorText));
-      if (color) { s.mainColor = color.name; s.colorKnown = true; s.colorSource = 'ai'; }
+    const colorBrief = [colorText, briefText].join(' ');
+    const colorAliases = [
+      { re: /kırmızı|kirmizi|red|ruby|yakut|çilek|cilek|vişne|visne|nar kırmızısı|parlak kırmızı/, name: 'Kırmızı' },
+      { re: /bordo|burgundy|vişne|visne|böğürtlen|bogurtlen/, name: 'Bordo / Vişne' },
+      { re: /turuncu|orange|şeftali|seftali|kayısı|kayisi|amber/, name: 'Turuncu' },
+      { re: /sarı|sari|yellow|limon|lemon/, name: 'Sarı' },
+      { re: /yeşil|yesil|green|ıspanak|ispanak|nane|mint|zümrüt|zumrut/, name: 'Yeşil' },
+      { re: /pembe|pink|rose/, name: 'Pembe' },
+      { re: /mor|purple|üzüm|uzum|violet/, name: 'Mor' },
+      { re: /mavi|blue|turkuaz|cyan/, name: 'Mavi' },
+      { re: /kahverengi|brown|karamel|caramel|kola/, name: 'Kahverengi / Karamel' }
+    ];
+    let color = mainColors.find(item => item.name.toLocaleLowerCase('tr-TR') === colorText) ||
+      mainColors.find(item => colorText && (colorText.includes(item.name.toLocaleLowerCase('tr-TR')) || item.name.toLocaleLowerCase('tr-TR').includes(colorText)));
+    if (!color) {
+      const alias = colorAliases.find(item => item.re.test(colorBrief));
+      if (alias) color = mainColors.find(item => item.name === alias.name);
+    }
+    if (color) {
+      s.mainColor = color.name; s.colorKnown = true; s.colorSource = 'ai';
+      const undertoneText = String(design.targetUndertone || '').toLocaleLowerCase('tr-TR');
+      if (color.name === 'Kırmızı' && /parlak|bright|yakut|ruby/.test(colorBrief + ' ' + undertoneText)) s.subtone = 'yakut';
+      else if (color.name === 'Kırmızı') s.subtone = 'standart';
+      else {
+        const matchedSubtone = color.subtones.find(item =>
+          (item.lbl + ' ' + item.id).toLocaleLowerCase('tr-TR').split(/[ /]+/).some(word => word.length > 3 && (undertoneText.includes(word) || colorBrief.includes(word)))
+        );
+        if (matchedSubtone) s.subtone = matchedSubtone.id;
+        else if (undertoneText && /standard|standart/.test(undertoneText)) s.subtone = color.subtones.find(item => item.id === 'standart')?.id || color.subtones[0].id;
+      }
     }
     if (/vegan|helal|e120|karmin|carmine/.test(briefText)) s.priority = 'halal_vegan';
     else if (/clean.?label|e-kodsuz|coloring food|temiz etiket/.test(briefText)) s.priority = 'clean_label';
