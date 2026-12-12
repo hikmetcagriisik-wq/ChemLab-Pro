@@ -1585,3 +1585,31 @@ test('Food Products projects remain visible in Production and Quality context pa
   assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production'\]/);
   assert.match(html, /\['sales-ai','product-design','food-product'\]/);
 });
+
+
+test('botanical extraction workspace is wired to AI, mass balance, process and QC handoff', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(html, /data-tab="extract"/);
+  assert.match(html, /id="tab-extract"/);
+  assert.match(html, /id="exRawMaterial"/);
+  assert.match(html, /id="exSolvent"/);
+  assert.match(html, /id="exRawKg"/);
+  assert.match(html, /function calcExtractionMassBalance\(\)/);
+  assert.match(html, /function runExtractionAi\(\)/);
+  assert.match(html, /query3AiSystem\(question, 'extraction'/);
+  assert.match(html, /applyExtractionToProcess/);
+  assert.match(html, /applyExtractionToQc/);
+  assert.match(html, /renderExtractionPlan\(result\.extractionPlan \|\| null\)/);
+  assert.match(server, /"extractionPlan": \{/);
+  assert.match(server, /mode === 'extraction' \?/);
+  assert.match(server, /Aktif Mod extraction ise extractionPlan alanını mutlaka doldur/);
+});
+
+test('structured AI extraction plan is preserved by provider response normalization', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /extractionPlan: nested\.extractionPlan && typeof nested\.extractionPlan === 'object'/);
+  assert.match(server, /extractionPlan: mode === 'extraction' \?/);
+});
