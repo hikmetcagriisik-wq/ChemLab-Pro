@@ -861,7 +861,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
-        <div class="card-sub">Render üzerinde çalışırken <code>/api/ai</code> otomatik bağlanır. Farklı bir HTTPS sunucu URL'si kullanmak isterseniz aşağıya girebilirsiniz.</div>
+        <div class="card-sub">AI bağlantısı için Render'daki <code>CHEMLAB_ACCESS_TOKEN</code> değerini aşağıya girin. Gemini ve Groq anahtarları sunucuda tanımlı olmalıdır; bu alana sağlayıcı anahtarlarını değil erişim anahtarını yazın.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
     </div>
@@ -873,7 +873,7 @@
       <div class="field">
         <label for="apiAccessToken">AI erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
-        <small class="muted">Anahtar bu tarayıcıda saklanır; GitHub deposuna yazılmaz.</small>
+        <small class="muted">Render Dashboard → ChemLab-Pro → Environment → CHEMLAB_ACCESS_TOKEN. Değer yalnızca bu tarayıcıda saklanır; GitHub deposuna yazılmaz. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
       </div>
       <div class="field full">
         <label>İsteğe bağlı kişisel AI sağlayıcı anahtarları</label>
@@ -4729,15 +4729,23 @@ function transferUniversalProjectToRnd(){
           const tokenField = document.getElementById('apiAccessToken');
           if (tokenField) tokenField.focus();
         }
-        responseSource = 'local-fallback';
-        result = buildLocalExpertResponse(question, mode);
+        responseSource = 'connection-error';
+        result = null;
       }
     } else if (strategy !== 'local' && !base) {
       connectionError = 'AI sunucu adresi bulunamadı.';
-      responseSource = 'local-fallback';
-      result = buildLocalExpertResponse(question, mode);
+      responseSource = 'connection-error';
+      result = null;
     }
 
+    if (!result && connectionError) {
+      outEl.classList.remove('hidden');
+      outEl.textContent = '[GEMINI / GROQ BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. API Ayarı bölümünde Render CHEMLAB_ACCESS_TOKEN değerini kontrol edin; sunucuda Gemini veya Groq anahtarlarından en az biri etkin olmalıdır.';
+      if (altsEl) altsEl.innerHTML = '';
+      if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
+      showToast('Çevrim içi AI bağlantısı kurulamadı; yanlış yerel öneri gösterilmedi.');
+      return;
+    }
     if (!result) result = buildLocalExpertResponse(question, mode);
     if (mode === 'sales' && !result.productDesign) {
       const candidateRecipe = result.productRecipe || (Array.isArray(result.productRecipes) ? result.productRecipes[0] : null);
