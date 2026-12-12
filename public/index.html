@@ -836,7 +836,7 @@
 <div class="field full"><label for="universalBrief">Serbest teknik brief / ekstra aksiyon</label><textarea id="universalBrief" rows="4" placeholder="Ürünü, hedefini, ham maddeleri, bazını, çözünürlük beklentini ve istediğin analizi serbestçe yaz. Eksik bilgileri AI işaretlesin."></textarea></div>
 <div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" checked style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
 </div>
-<div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Projeyi Proses / Kalite'ye Aktar</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Projeyi Ar-Ge'ye Aktar</button></div>
+<div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Proses sekmesine git</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Formülasyon sekmesine git</button><button id="btnUniversalToQc" class="btn btn-sm" type="button">Kalite Kontrol sekmesine git</button></div>
 <div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></section>
   <!-- API Config Bar (Collapsible) -->
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
@@ -2329,10 +2329,11 @@
   function switchTab(tabId) {
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
-    window.scrollTo({ top: 0, behavior: 'auto' });
     state.activeTab = tabId;
     document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tabId);
+      const active = btn.dataset.tab === tabId;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
     });
     document.querySelectorAll('.tab-panel').forEach(sec => {
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
@@ -2341,6 +2342,8 @@
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
+    const activePanel = document.getElementById('tab-' + tabId);
+    if (activePanel) activePanel.scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
   // ---------- SALES ENGINE & RISK GATE ----------
@@ -3925,44 +3928,36 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const base = getApiBase();
     const label = document.getElementById('aiStatusLabel');
     const dG = document.getElementById('dotGemini');
-    const dO = document.getElementById('dotOpenai');
-    const dC = document.getElementById('dotClaude');
     const dGr = document.getElementById('dotGroq');
-    const dOr = document.getElementById('dotOpenrouter');
+    const setDots = (gemini, groq) => {
+      dG.className = 'dot ' + (gemini ? 'on' : 'local');
+      dGr.className = 'dot ' + (groq ? 'on' : 'local');
+    };
     if (!base) {
-      label.textContent = 'Yerel Uzman (Offline)';
-      dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
-      dGr.className = 'dot local'; dOr.className = 'dot local';
+      label.textContent = 'Sunucu bağlantısı yok';
+      setDots(false, false);
       return;
     }
     try {
-      const resp = await fetch(`${base}/api/health`, { method: 'GET' });
+      const resp = await fetch(base + '/api/health', { method: 'GET' });
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
       const providers = data.providers || {};
-      const localKeys=getLocalProviderKeys();
+      const localKeys = getLocalProviderKeys();
       state.aiHealth = {
-        gemini:Boolean(providers.gemini||localKeys.gemini),openai:Boolean(providers.openai||localKeys.openai),claude:Boolean(providers.claude||localKeys.claude),
-        groq:Boolean(providers.groq||localKeys.groq),openrouter:Boolean(providers.openrouter||(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter))),
-        aiConfigured:Boolean(data.aiConfigured||Object.keys(localKeys).length)
+        gemini: Boolean(providers.gemini || localKeys.gemini),
+        groq: Boolean(providers.groq || localKeys.groq),
+        aiConfigured: Boolean(data.aiConfigured || localKeys.gemini || localKeys.groq)
       };
-      dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
-      dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
-      dC.className = 'dot ' + (state.aiHealth.claude ? 'on' : 'local');
-      dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
-      dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
-      const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      const localOpenRouterValid=Boolean(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter));
-      const openRouterWarning=localKeys.openrouter&&!localOpenRouterValid?' · Uygulama içindeki OpenRouter anahtarı geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='key_format_unrecognized'?' · Render OpenRouter anahtar biçimi geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='missing_key'?' · OpenRouter anahtarı eksik':'';
+      setDots(state.aiHealth.gemini, state.aiHealth.groq);
+      const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq);
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
-      const accessWarning = accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '';
-      label.textContent = activeCount > 0
-        ? `${activeCount} AI API Tanımlı${openRouterWarning}${accessWarning}`
-        : 'Yerel Uzman' + openRouterWarning + accessWarning;
-    } catch (_) {
-      label.textContent = 'Yerel Uzman (Offline)';
-      dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
-      dGr.className = 'dot local'; dOr.className = 'dot local';
+      label.textContent = activeCount
+        ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
+        : 'Gemini/Groq API anahtarı tanımlı değil';
+    } catch (error) {
+      label.textContent = 'AI sunucusuna ulaşılamıyor';
+      setDots(false, false);
     }
   }
 
@@ -4303,6 +4298,59 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     showToast('Satış AI ürün taslağı Yeni Ürün Tasarımı sekmesine aktarıldı.');
   }
 
+
+  function ensureSalesProjectForHandoff() {
+    if (!state.lastSalesProductDesign && state.sharedProject?.source !== 'sales-ai') {
+      showToast('Önce Ürün Önerisi sekmesinde AI değerlendirmesini tamamlayın.');
+      return false;
+    }
+    if (state.lastSalesProductDesign && state.sharedProject?.source !== 'sales-ai') applySalesProductDesign();
+    return Boolean(state.sharedProject);
+  }
+
+  function applySalesToProductDesk() {
+    if (!ensureSalesProjectForHandoff()) return;
+    const project = state.sharedProject || {};
+    const d = project.productDesign || state.lastSalesProductDesign || {};
+    const recipe = project.productRecipe || {};
+    const values = {
+      universalProduct: d.productType || recipe.productName || project.brief,
+      universalFamily: d.productFamily || recipe.productFamily || project.family,
+      universalMatrix: d.targetApplication || '',
+      universalBase: d.targetBase || (['seasoning','sauce','beverage_powder'].includes(project.family) ? 'dry_blend' : ''),
+      universalSolubility: d.targetSolubility || '',
+      universalForm: d.targetForm || '',
+      universalColor: d.targetColor || '',
+      universalUndertone: d.targetUndertone || '',
+      universalPh: d.targetPh ?? project.targetPh ?? '',
+      universalTemp: d.targetTemp ?? project.processTemp ?? '',
+      universalBatch: d.targetBatchKg ?? project.batchKg ?? ''
+    };
+    Object.entries(values).forEach(([id,value]) => {
+      const el = document.getElementById(id);
+      if (!el || value === null || value === undefined || value === '') return;
+      if (el.tagName === 'SELECT' && !Array.from(el.options).some(o => o.value === String(value))) return;
+      el.value = String(value);
+    });
+    readUniversalWorkspace();
+    commitUniversalWorkspaceRevision('Satış AI → Ürün Masası');
+    document.getElementById('universalWorkspace')?.scrollIntoView({behavior:'auto',block:'start'});
+    showToast('AI ürün taslağı ortak Ürün Masasına aktarıldı.');
+  }
+
+  function goSalesProjectTo(tabId) {
+    if (!ensureSalesProjectForHandoff()) return;
+    const family = String(state.sharedProject?.family || state.sharedProject?.productDesign?.productFamily || '').toLowerCase();
+    if (tabId === 'rnd' && ['seasoning','sauce','beverage_powder'].includes(family)) tabId = 'food';
+    if (tabId === 'rnd') hydrateSharedProjectToTab('rnd');
+    if (tabId === 'food') hydrateSharedProjectToTab('food');
+    if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
+    switchTab(tabId);
+    showToast(tabId === 'food' ? 'Ürün reçete/formülasyon atölyesine aktarıldı.' :
+      tabId === 'rnd' ? 'Proje Formülasyon / Ar-Ge sekmesine aktarıldı.' :
+      tabId === 'prod' ? 'Proje Proses sekmesine aktarıldı.' : 'Proje Kalite Kontrol sekmesine aktarıldı.');
+  }
+
   function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
     if (Array.isArray(recipe)) {
@@ -4595,10 +4643,17 @@ function transferUniversalProjectToProcess(){
  const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
  recordWorkspaceRevision('Ortak bağlam → Proses');updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
 }
+function transferUniversalProjectToQc(){
+ const u=readUniversalWorkspace();
+ state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+ recordWorkspaceRevision('Ortak bağlam → Kalite Kontrol');updateProjectContextPanels();switchTab('qc');showToast('Proje Kalite Kontrol sekmesine aktarıldı.');
+}
 function transferUniversalProjectToRnd(){
  const u=readUniversalWorkspace();if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
  state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family==='auto'?'colorant':u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
- recordWorkspaceRevision('Ortak bağlam → Ar-Ge');updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
+ recordWorkspaceRevision('Ortak bağlam → Formülasyon');updateProjectContextPanels();
+ const target=['seasoning','sauce','beverage_powder'].includes(String(state.sharedProject.family||'').toLowerCase())?'food':'rnd';
+ if(target==='food')hydrateSharedProjectToTab('food');else renderRnd();switchTab(target);showToast(target==='food'?'Ürün reçete atölyesine aktarıldı.':'Proje Formülasyon / Ar-Ge sekmesine aktarıldı; pilot doğrulama zorunludur.');
 }
 
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
@@ -4623,14 +4678,14 @@ function transferUniversalProjectToRnd(){
     const foodContext={family:universal.family!=='auto'&&['seasoning','sauce','beverage_powder'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
     const context={
       activeTab:mode,
-      sales:mode==='sales'?state.sales:null,
+      sales:mode==='sales'?{...state.sales,brief:String(document.getElementById('salesSmartNote')?.value||''),question:String(document.getElementById('salesAiQuery')?.value||'')}:null,
       rnd:mode==='rnd'?state.rnd:null,
       design:mode==='design'?state.design:null,
       food:mode==='food'?foodContext:null,
       extraction:mode==='extraction'&&typeof readExtractionInputs==='function'?readExtractionInputs():null,
-      workspace:mode==='sales'?null:activeFields,
-      universal:mode==='sales'?null:universal,
-      sharedProject:mode==='sales'?null:state.sharedProject,
+      workspace:activeFields,
+      universal,
+      sharedProject:state.sharedProject,
       basketmill:mode==='rnd'?calcBasketmillMetrics():null
     };
 
@@ -4682,7 +4737,23 @@ function transferUniversalProjectToRnd(){
     }
 
     if (!result) result = buildLocalExpertResponse(question, mode);
-    if(responseSource==='online')applyAiSuggestionsToUniversal(result);
+    if (mode === 'sales' && !result.productDesign) {
+      const candidateRecipe = result.productRecipe || (Array.isArray(result.productRecipes) ? result.productRecipes[0] : null);
+      const recipeFamily = String(candidateRecipe?.productFamily || '').toLowerCase();
+      if (['seasoning','sauce','beverage_powder'].includes(recipeFamily)) {
+        result.productDesign = {
+          productFamily: recipeFamily,
+          productType: String(candidateRecipe.productName || (recipeFamily === 'beverage_powder' ? 'Nihai toz içecek karışımı' : recipeFamily === 'seasoning' ? 'Toz çeşni' : 'Sos')),
+          targetApplication: '', targetBase: 'dry_blend', targetForm: 'dry_blend',
+          feasibility: 'conditional',
+          feasibilityReason: 'Yapılandırılmış ürün reçetesi mevcut; teknik spesifikasyon ve pilot doğrulaması gerekir.',
+          notes: ['Ürün ailesi reçete verisinden eşlendi; hedef uygulama ve proses koşulları eksikse tamamlanmalıdır.']
+        };
+      }
+    }
+    if (result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length)) {
+      applyAiSuggestionsToUniversal(result);
+    }
     const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
     if (!hasStructuredAlternatives && responseSource !== 'online') {
       const local = buildLocalExpertResponse(question, mode);
@@ -5815,6 +5886,11 @@ function transferUniversalProjectToRnd(){
   document.getElementById('btnUniversalSync').addEventListener('click',syncUniversalBriefToActiveTab);
   document.getElementById('btnUniversalToProcess').addEventListener('click',transferUniversalProjectToProcess);
   document.getElementById('btnUniversalToRnd').addEventListener('click',transferUniversalProjectToRnd);
+  document.getElementById('btnUniversalToQc').addEventListener('click',transferUniversalProjectToQc);
+  document.getElementById('btnSalesToProductDesk').addEventListener('click',applySalesToProductDesk);
+  document.getElementById('btnSalesToFormulation').addEventListener('click',()=>goSalesProjectTo('rnd'));
+  document.getElementById('btnSalesToProcess').addEventListener('click',()=>goSalesProjectTo('prod'));
+  document.getElementById('btnSalesToQc').addEventListener('click',()=>goSalesProjectTo('qc'));
   renderSales();
   renderRnd();
   renderSavedRecipes();
