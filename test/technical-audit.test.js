@@ -299,7 +299,7 @@ test('anthocyanin QC uses separate A420, A580, A700 channels and avoids unverifi
   assert.match(html, /id="qcAbs420"/);
   assert.match(html, /id="qcAbs580"/);
   assert.match(html, /id="qcAbs700"/);
-  assert.match(html, /A580\/A520 mavi-kahverengi profil oranı/);
+  assert.match(html, /A580\\/A520 mavi-kahverengi izleme oranı/);
   assert.match(html, /evrensel limit değildir/);
   assert.match(html, /A700, A536 değerinden yüksek/);
 });
