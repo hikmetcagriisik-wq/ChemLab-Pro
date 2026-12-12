@@ -4686,6 +4686,9 @@ function transferUniversalProjectToRnd(){
       showToast('Önce ekstraksiyon projesini tanımlayın.');
       return;
     }
+    const storedExtractionInputs=state.sharedProject?.extractionInputs;
+    const extractionPlanMatches=Boolean(state.sharedProject?.extractionPlan&&storedExtractionInputs&&JSON.stringify(storedExtractionInputs)===JSON.stringify(x));
+    const matchingExtractionPlan=extractionPlanMatches?state.sharedProject.extractionPlan:null;
     state.sharedProject = {
       ...(state.sharedProject || {}),
       source: 'extraction',
@@ -4697,7 +4700,7 @@ function transferUniversalProjectToRnd(){
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, feasibility: 'conditional' },
       extractionInputs: x
     };
-    const plan = state.sharedProject.extractionPlan || null;
+    const plan = matchingExtractionPlan;
     document.getElementById('prodAiQuery').value = [
       'Botanik ekstraksiyon hattı proses mühendisliği ve ekipman boyutlandırma ön değerlendirmesi oluştur.',
       buildExtractionSummary(),
