@@ -2586,19 +2586,32 @@
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
-    const w = Math.max(0.0001, parseFloat(document.getElementById('qcWeight').value) || 0.1);
-    const df = Math.max(1, parseFloat(document.getElementById('qcDilution').value) || 10);
-    const abs = parseFloat(document.getElementById('qcAbs').value) || 0.68;
-    const a430 = parseFloat(document.getElementById('qcAbs430').value) || 0.21;
-    const a700 = parseFloat(document.getElementById('qcAbs700').value) || 0.015;
+    const weightRaw = parseFloat(document.getElementById('qcWeight').value);
+    const dilutionRaw = parseFloat(document.getElementById('qcDilution').value);
+    const absorbanceRaw = parseFloat(document.getElementById('qcAbs').value);
+    const a430Raw = parseFloat(document.getElementById('qcAbs430').value);
+    const a700Raw = parseFloat(document.getElementById('qcAbs700').value);
+    const w = Number.isFinite(weightRaw) ? weightRaw : NaN;
+    const df = Number.isFinite(dilutionRaw) ? dilutionRaw : NaN;
+    const abs = Number.isFinite(absorbanceRaw) ? absorbanceRaw : NaN;
+    const a430 = Number.isFinite(a430Raw) ? a430Raw : 0;
+    const a700 = Number.isFinite(a700Raw) ? a700Raw : 0;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
+
+    const resultEl = document.getElementById('qcSpectroResult');
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(df) || df < 1 ||
+        !Number.isFinite(abs) || abs < 0 || a430 < 0 || a700 < 0) {
+      resultEl.className = 'callout callout-stop';
+      resultEl.textContent = 'Geçerli analiz için tartım > 0 g/100 mL, ek seyreltme faktörü ≥ 1 ve absorbans değerleri ≥ 0 olmalıdır. Sıfır absorbans geçerli bir ölçümdür; varsayılan değerle değiştirilmez.';
+      return { e1: NaN, meta };
+    }
 
     const effectiveAbs = pig === 'betalain' ? Math.max(0, abs - a700) : abs;
     const e1 = (effectiveAbs * df) / w;
     const ratioBrown = a430 > 0 ? (abs / a430) : 0;
     const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
 
-    document.getElementById('qcSpectroResult').innerHTML = `
+    resultEl.innerHTML = `
       <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> (Standart Ref: ${meta.stdE1})<br>
       ${pig === 'betalain' ? `<strong>Pancar Net Absorbans (A536 - A700):</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
       ${pig === 'anthocyanin' ? `<strong>Tazelik / Kahverengileşme Oranı (A520/A430):</strong> <b class="tabular">${ratioBrown.toFixed(2)}</b> (${ratioBrown >= 2.2 ? 'Taze' : 'Oksidasyon Riski'})<br>` : ''}
