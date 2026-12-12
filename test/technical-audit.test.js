@@ -1455,3 +1455,12 @@ test('live smoke test reports an OpenRouter provider skipped for malformed crede
   assert.match(script, /providerDiagnostics\?\.openrouter === 'key_format_unrecognized'/);
   assert.match(script, /valid sk-or-v1 key/);
 });
+
+test('live smoke retries transient provider errors and falls back to Groq for sauce', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /attempt <= 3/);
+  assert.match(script, /HTTP \(\?:429\|500\|502\|503\|504\)/);
+  assert.match(script, /Gemini sauce generation unavailable; waiting for Groq rate window before fallback/);
+  assert.match(script, /await aiCall\('groq', sauceQuestion, 'sales', sauceContext\)/);
+});
