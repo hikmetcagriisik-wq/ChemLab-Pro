@@ -594,3 +594,16 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });
+
+
+test('Sales local recommendations avoid universal pigment claims and fabricated zero/discounted costs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.doesNotMatch(fn, /en parlak E-kodsuz|suda tam çözünen|bozulmayan stabil|< 68°C|0\.45/);
+  assert.match(html, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
+  assert.match(html, /referans fiyat varsayımı; tedarikçi teklifi değil/);
+  assert.match(html, /Ön deneme dozajı/);
+});
