@@ -2874,6 +2874,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
+  function validateSpectroReadings({ weight, dilution, absorbance, extraAbsorbances = [] }) {
+    return Number.isFinite(weight) && weight > 0 &&
+      Number.isFinite(dilution) && dilution >= 1 &&
+      Number.isFinite(absorbance) && absorbance >= 0 &&
+      Array.isArray(extraAbsorbances) &&
+      extraAbsorbances.every(value => Number.isFinite(value) && value >= 0);
+  }
+
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
     const read = id => {
@@ -2898,9 +2906,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
     const box = document.getElementById('qcSpectroResult');
 
-    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(abs) ||
-        !Number.isFinite(df) || df < 1 ||
-        [a420, a580, a700].some(value => value < 0)) {
+    if (!validateSpectroReadings({
+      weight: w, dilution: df, absorbance: abs,
+      extraAbsorbances: [a420, a580, a700]
+    })) {
       box.className = 'callout callout-stop';
       box.textContent = 'Ana ölçüm için tartım > 0 g/100 mL ve ana absorbans ≥ 0 girin. Ek seyreltme faktörü ≥ 1 olmalıdır. A420/A580/A700 isteğe bağlıdır; sıfır absorbans geçerli ölçümdür.';
       return null;
