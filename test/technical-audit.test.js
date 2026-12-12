@@ -1283,6 +1283,16 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live AI smoke script exercises every AI-enabled workspace mode', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  for (const mode of ['design', 'rnd', 'prod', 'qc', 'catalog', 'report', 'design-ph-scenarios']) {
+    assert.ok(script.includes("'" + mode + "'"), 'Missing live AI smoke mode: ' + mode);
+  }
+  assert.match(script, /spektrofotometre/i);
+  assert.match(script, /spray dryer/i);
+});
+
 test('live smoke script waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');

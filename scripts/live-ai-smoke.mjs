@@ -99,6 +99,19 @@ const providerResults = {};
     failures.push('Groq is not configured; structured food-recipe integration cannot be tested.');
   }
 
+  const moduleSmokeCases = [
+    ['design', 'Yeni Ürün Tasarımı: verilen brief için ürün tipini, hedef uygulamayı ve geliştirme aşamasını kısa teknik yanıtla değerlendir.'],
+    ['rnd', 'Ar-Ge ve Formülasyon: pH 3,2 berrak içecekte suda çözünür pigment preparatı için faz, çözünürlük ve pilot doğrulama gerekliliklerini açıkla.'],
+    ['prod', 'Üretim ve Proses: spray dryer beslemesinde kuru madde, viskozite, taşıyıcı ve renk retansiyonu için proses kontrol planını özetle.'],
+    ['qc', 'Kalite Kontrol: 0,1 g numune ve 0,450 absorbans örneği üzerinden spektrofotometre, renk ölçümü ve doğrulama kontrollerini açıkla.'],
+    ['catalog', 'Pigment Kataloğu: antosiyanin, betalain ve fikosiyaninin kimyasal form ve pH duyarlılığı farklarını kısaca karşılaştır.'],
+    ['report', 'Kurumsal Rapor: doğrulanmamış hedefleri ve eksik verileri açıkça ayıran teknik rapor özeti oluştur.'],
+    ['design-ph-scenarios', 'pH senaryoları: 2,5 / 3,5 / 4,5 / 5,5 / 6,5 koşullarında antosiyanin için beklenen riskleri karşılaştır.']
+  ];
+  for (const [mode, question] of moduleSmokeCases) {
+    await aiCall('groq', question, mode);
+  }
+
   const seasoning = providerResults.groq ? await aiCall(
     'groq',
     'Satış AI: 500 kg sarımsaklı kekik toz çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 500 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Eksik teknik hedefleri uydurma.',
