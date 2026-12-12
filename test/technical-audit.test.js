@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -327,4 +327,36 @@ test('sales brief resets stale customer selections and keeps unreported ascorbic
   assert.match(html, /value="unknown">Belirtilmedi \/ Analiz edilmedi/);
   assert.match(html, /s\.ascorbic === 'unknown'/);
   assert.match(html, /Her yeni brief'i bağımsız ele al/);
+});
+
+
+test('preserves structured product design, quality plan, pH scenarios and warnings from AI JSON', () => {
+  const parsed = extractStructuredResponse(JSON.stringify({
+    answer: 'Ürün ailesi sos.',
+    productDesign: { productFamily: 'sauce', productType: 'Acı sos', targetForm: 'auto', feasibility: 'conditional' },
+    qualityPlan: ['pH ve viskozite ölçümü'],
+    phScenarios: [{ ph: 3.2, expectedImpact: 'Renk etkisi ölçülmeli', risk: 'Asitlik' }],
+    warnings: ['Pilot deneme gerekli']
+  }));
+  assert.equal(parsed.productDesign.productFamily, 'sauce');
+  assert.equal(parsed.qualityPlan[0], 'pH ve viskozite ölçümü');
+  assert.equal(parsed.phScenarios[0].ph, 3.2);
+  assert.equal(parsed.warnings[0], 'Pilot deneme gerekli');
+});
+
+test('sales UI exposes a structured product-design transfer into the design workspace', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="salesAiDesign"/);
+  assert.match(html, /id="btnApplySalesDesign"/);
+  assert.match(html, /function applySalesProductDesign\(\)/);
+  assert.match(html, /source: 'sales-ai'/);
+  assert.match(html, /if \(brief\) parseSalesSmartNote\(\)/);
+});
+
+test('design-to-R&D transfer preserves the originating Sales AI project context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /preserveSalesDesign = existingProject\.source === 'sales-ai'/);
+  assert.match(html, /\.\.\.\(preserveSalesDesign \? existingProject : \{\}\)/);
 });
