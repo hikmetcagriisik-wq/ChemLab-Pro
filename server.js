@@ -556,7 +556,7 @@ function reviewAlternative(alt, context, question) {
       phaseBlocked = true;
       continue;
     }
-    if (powderBeverage && pigment.class === 'lipophilic' && !isWaterSoluble) {
+    if (powderBeverage && pigment.class === 'lipophilic' && !isWaterSoluble && !isWaterDispersible) {
       blockers.push(pigment.name + ': suyla hazırlanacak toz içecekte standart lipofilik preparat uygun değildir. Suda dağılabilir form gerçek çözünürlük değildir; bulanıklık/tortu ve ürün görünümü ayrıca doğrulanmalıdır.');
       phaseBlocked = true;
     }
