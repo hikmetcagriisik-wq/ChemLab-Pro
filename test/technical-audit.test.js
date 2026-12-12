@@ -868,3 +868,15 @@ test('spectrophotometer validation accepts zero but rejects negative main absorb
   assert.equal(validate({ ...base, dilution: 0.5 }), false);
   assert.equal(validate({ ...base, weight: 0 }), false);
 });
+
+
+test('Sales recommendations do not infer W/O from sauce or bakery application categories', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.doesNotMatch(fn, /isOilMatrix/);
+  assert.match(fn, /Sauce and bakery categories do not identify the continuous phase/);
+  assert.match(html, /id="salesTemp"[^>]*min="20" max="145"/);
+});
