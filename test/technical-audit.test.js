@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -302,4 +302,28 @@ test('anthocyanin QC uses separate A420, A580, A700 channels and avoids unverifi
   assert.ok(html.includes('A580/A520 mavi-kahverengi izleme oranı'));
   assert.match(html, /evrensel limit değildir/);
   assert.match(html, /A700, A536 değerinden yüksek/);
+});
+
+
+test('preserves structured product design, quality plan, pH scenarios and warnings from AI JSON', () => {
+  const parsed = extractStructuredResponse(JSON.stringify({
+    answer: 'Ürün ailesi sos.',
+    productDesign: { productFamily: 'sauce', productType: 'Acı sos', targetForm: 'auto', feasibility: 'conditional' },
+    qualityPlan: ['pH ve viskozite ölçümü'],
+    phScenarios: [{ ph: 3.2, expectedImpact: 'Renk etkisi ölçülmeli', risk: 'Asitlik' }],
+    warnings: ['Pilot deneme gerekli']
+  }));
+  assert.equal(parsed.productDesign.productFamily, 'sauce');
+  assert.equal(parsed.qualityPlan[0], 'pH ve viskozite ölçümü');
+  assert.equal(parsed.phScenarios[0].ph, 3.2);
+  assert.equal(parsed.warnings[0], 'Pilot deneme gerekli');
+});
+
+test('sales UI exposes a structured product-design transfer into the design workspace', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="salesAiDesign"/);
+  assert.match(html, /id="btnApplySalesDesign"/);
+  assert.match(html, /function applySalesProductDesign\(\)/);
+  assert.match(html, /source: 'sales-ai'/);
 });
