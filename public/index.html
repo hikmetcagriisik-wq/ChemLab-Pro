@@ -2250,6 +2250,13 @@
     }
   ];
 
+  function readSavedIngredientKnowledge() {
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_ingredient_knowledge_v1', '[]'));
+      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object' && item.ingredient).slice(0,40) : [];
+    } catch (_) { return []; }
+  }
+
   // ---------- APPLICATION STATE ----------
   const state = {
     activeTab: 'sales',
@@ -2289,7 +2296,7 @@
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
     lastSalesProductDesignMeta: null,
-    ingredientKnowledge: JSON.parse(safeStorage.get('chemlab_ingredient_knowledge_v1', '[]'))
+    ingredientKnowledge: readSavedIngredientKnowledge()
   };
 
   // ---------- COLOR MATH ----------
