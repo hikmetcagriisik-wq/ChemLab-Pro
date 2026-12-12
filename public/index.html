@@ -2385,7 +2385,7 @@
     const hasFormulaPreservative = rows.some(row => /koruyucu|antioksidan|şelatör|preservative|antioxidant|chelator/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
     const hasFormulaBuffer = rows.some(row => /tampon|asitlik düzenleyici|buffer|acidifier/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
     if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') &&
-        (r.emulsifier === 'none' || (emulPct <= 0 && !hasFormulaEmulsifier))) {
+        !hasFormulaEmulsifier && (r.emulsifier === 'none' || emulPct <= 0)) {
       issues.push('Emülsiyon modunda emülgatör veya doğrulanmış AI reçete bileşeni/dozajı bulunmuyor. Uygun emülgatör ve oranı pilotla belirlenmelidir.');
       score -= 35;
     }
@@ -3212,6 +3212,15 @@
         const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndEmulsifierPct:'emulsifierPct', rndPreservative:'preservative', rndPreservativePct:'preservativePct', rndBuffer:'buffer', rndBufferPct:'bufferPct', rndEquipment:'equipment' };
         state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = e.target.value;
+        const resetPct = {
+          rndEmulsifier: ['emulsifierPct', 'rndEmulsifierPct'],
+          rndPreservative: ['preservativePct', 'rndPreservativePct'],
+          rndBuffer: ['bufferPct', 'rndBufferPct']
+        }[id];
+        if (resetPct && e.target.value === 'none') {
+          state.rnd[resetPct[0]] = 0;
+          document.getElementById(resetPct[1]).value = 0;
+        }
         renderRnd();
       };
       document.getElementById(id)[id.endsWith('Pct') ? 'oninput' : 'onchange'] = update;
