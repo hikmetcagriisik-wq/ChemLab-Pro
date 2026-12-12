@@ -662,3 +662,18 @@ test('Sales local recommendations avoid universal pigment claims and fabricated 
   assert.match(html, /p2\.priceUsd > 0/);
   assert.match(html, /Ön deneme dozajı/);
 });
+
+
+test('Sales local recommendations do not infer acidic or high-heat conditions when not supplied', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /s\.phKnown === true/);
+  assert.match(fn, /s\.tempKnown === true/);
+  assert.match(fn, /if \(!phKnown\)/);
+  assert.match(fn, /if \(!tempKnown\)/);
+  assert.match(fn, /uygunluk kararı verilemez/);
+  assert.doesNotMatch(fn, /score: \d+/);
+});
