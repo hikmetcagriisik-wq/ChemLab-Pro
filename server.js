@@ -2,6 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const crypto = require('node:crypto');
 
 const app = express();
 function resolvePort(value) {
@@ -20,7 +21,7 @@ function createCorsOptions(allowedOrigins) {
       return callback(null, false);
     },
     methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600
   };
 }
@@ -39,6 +40,26 @@ app.use(cors(createCorsOptions(allowedOrigins)));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+
+function safeCompareAccessToken(supplied, expected) {
+  const suppliedBuffer = Buffer.from(String(supplied || ''), 'utf8');
+  const expectedBuffer = Buffer.from(String(expected || ''), 'utf8');
+  return suppliedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(suppliedBuffer, expectedBuffer);
+}
+
+function requireAiAccessToken(req, res, next) {
+  const expected = String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim();
+  if (!expected) return next(); // Local development remains usable when no access token is configured.
+  const authorization = String(req.get('authorization') || '');
+  const supplied = authorization.replace(/^Bearer\\s+/i, '').trim();
+  if (!supplied || !safeCompareAccessToken(supplied, expected)) {
+    return res.status(401).json({
+      ok: false,
+      error: 'AI erişim anahtarı gerekli veya geçersiz. API Ayarı bölümüne Render CHEMLAB_ACCESS_TOKEN değerini girin.'
+    });
+  }
+  return next();
+}
 
 function createFixedWindowRateLimiter({ windowMs, max, now = Date.now }) {
   const buckets = new Map();
@@ -740,7 +761,7 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
   };
 }
 
-app.post('/api/ai', aiRateLimit, async (req, res) => {
+app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);
   if (validated.error) {
     return res.status(validated.status).json({ ok: false, error: validated.error });
