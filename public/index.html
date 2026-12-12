@@ -4260,7 +4260,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
       if (Array.isArray(parsed)) items = parsed;
     } catch (_) {}
-    items.unshift({ id: Date.now(), savedAt: new Date().toISOString(), inputs: x, summary: buildExtractionSummary() });
+    items.unshift({
+      id: Date.now(), savedAt: new Date().toISOString(), inputs: x, summary: buildExtractionSummary(),
+      extractionPlan: state.sharedProject?.source === 'extraction' ? (state.sharedProject.extractionPlan || null) : null
+    });
     safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items.slice(0,20)));
     renderSavedExtractionProjects();
     showToast('Ekstraksiyon projesi bu tarayıcıya kaydedildi.');
@@ -4274,10 +4277,72 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
       if (Array.isArray(parsed)) items = parsed;
     } catch (_) {}
-    el.textContent = items.length ? 'Kaydedilmiş projeler: ' + items.slice(0,5).map(item => {
+    el.innerHTML = '';
+    const heading = document.createElement('strong');
+    heading.textContent = items.length ? 'Kaydedilmiş ekstraksiyon projeleri' : 'Henüz kaydedilmiş ekstraksiyon projesi yok.';
+    el.appendChild(heading);
+    items.slice(0,10).forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'kpi-box';
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;';
+      const label = document.createElement('span');
       const d = item.inputs || {};
-      return (d.rawMaterial || 'Hammadde') + ' → ' + (d.targetExtract || 'Ekstrakt') + ' (' + new Date(item.savedAt).toLocaleDateString('tr-TR') + ')';
-    }).join(' | ') : 'Henüz kaydedilmiş ekstraksiyon projesi yok.';
+      label.textContent = (d.rawMaterial || 'Hammadde') + ' → ' + (d.targetExtract || 'Ekstrakt') + ' · ' + new Date(item.savedAt).toLocaleDateString('tr-TR');
+      const actions = document.createElement('div');
+      actions.className = 'btn-group';
+      const load = document.createElement('button');
+      load.type = 'button'; load.className = 'btn btn-sm'; load.textContent = 'Yükle';
+      load.addEventListener('click', () => loadExtractionProject(item.id));
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'btn btn-sm'; remove.textContent = 'Sil';
+      remove.addEventListener('click', () => deleteExtractionProject(item.id));
+      actions.append(load, remove);
+      row.append(label, actions);
+      el.appendChild(row);
+    });
+  }
+
+  function loadExtractionProject(id) {
+    let items = [];
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
+      if (Array.isArray(parsed)) items = parsed;
+    } catch (_) {}
+    const item = items.find(x => String(x.id) === String(id));
+    if (!item || !item.inputs) return;
+    const map = {
+      exRawMaterial:'rawMaterial', exTarget:'targetExtract', exSolvent:'solvent',
+      exProductForm:'productForm', exRawKg:'rawKg', exRatio:'ratio', exCycles:'cycles',
+      exParticle:'particlePrep', exPh:'ph', exTemp:'temperatureC', exTime:'contactMinutes',
+      exSolventRecovery:'recoveryTargetPct', exMarket:'market', exSpecification:'specification'
+    };
+    Object.entries(map).forEach(([id,key]) => {
+      const el = document.getElementById(id);
+      const value = item.inputs[key];
+      el.value = value === null || value === undefined ? '' : String(value);
+    });
+    state.sharedProject = {
+      source: 'extraction', brief: item.summary || '', family: 'other',
+      batchKg: item.inputs.rawKg ?? null, targetPh: item.inputs.ph ?? null,
+      processTemp: item.inputs.temperatureC ?? null,
+      productDesign: { productFamily:'other', productType:(item.inputs.targetExtract || 'Ekstrakt') + ' ekstrakt hattı', feasibility:'conditional' },
+      extractionInputs: item.inputs, extractionPlan: item.extractionPlan || null
+    };
+    if (item.extractionPlan) renderExtractionPlan(item.extractionPlan);
+    calcExtractionMassBalance();
+    updateProjectContextPanels();
+    showToast('Kaydedilmiş ekstraksiyon projesi yüklendi.');
+  }
+
+  function deleteExtractionProject(id) {
+    let items = [];
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
+      if (Array.isArray(parsed)) items = parsed;
+    } catch (_) {}
+    safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items.filter(x => String(x.id) !== String(id))));
+    renderSavedExtractionProjects();
+    showToast('Ekstraksiyon projesi bu tarayıcıdan silindi.');
   }
 
   function applyExtractionToProcess() {
