@@ -119,3 +119,36 @@ test('normalizes E120 and enforces supplier-form checks for clear beverages', ()
   assert.equal(wsReview.status, 'review');
   assert.ok(wsReview.warnings.some(x => x.includes('WS beyanı')));
 });
+
+
+test('flags pigment-specific pH screening outside the configured window', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, { sales: { app: 'cloudy_bev', ph: 5.2, temp: 25 } }, 'Asidik içecek');
+  assert.equal(result.status, 'review');
+  assert.ok(result.warnings.some(x => x.includes('Antosiyanin') && x.includes('pH')));
+  assert.ok(result.checks.some(x => x.name.includes('pH ön taraması') && x.status === 'review'));
+});
+
+test('flags pigment-specific process temperature above screening threshold', () => {
+  const result = reviewAlternative({
+    primaryKey: 'phycocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Fikosiyanin preparatı', percent: 100 }]
+  }, { rnd: { targetPh: 6.0, processTemp: 75 } }, 'Mavi sıvı renklendirici');
+  assert.equal(result.status, 'review');
+  assert.ok(result.warnings.some(x => x.includes('Fikosiyanin') && x.includes('68°C')));
+  assert.ok(result.checks.some(x => x.name.includes('sıcaklık ön taraması') && x.status === 'review'));
+});
+
+test('does not invent pH or temperature warnings when process context is absent', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {}, 'Renklendirici');
+  assert.equal(result.status, 'pass');
+  assert.equal(result.warnings.some(x => /hedef pH|proses sıcaklığı/.test(x)), false);
+});
