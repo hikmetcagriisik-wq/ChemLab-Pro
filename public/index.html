@@ -3425,10 +3425,11 @@
       return;
     }
 
-    if (!Number.isFinite(phNumber) || phNumber < 2 || phNumber > 9 ||
+    if (d.form === 'auto' ||
+        !Number.isFinite(phNumber) || phNumber < 2 || phNumber > 9 ||
         !Number.isFinite(tempNumber) || tempNumber < 5 || tempNumber > 180 ||
         !Number.isFinite(batchNumber) || batchNumber <= 0) {
-      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik değerler otomatik varsayılanla doldurulmaz; mevcut reçete korunur.');
+      showToast('Renklendirici Ar-Ge aktarımı için hedef formu, pH (2–9), proses sıcaklığını (5–180 °C) ve batch miktarını girin. Eksik değerler otomatik varsayılanla doldurulmaz; mevcut reçete korunur.');
       return;
     }
 
