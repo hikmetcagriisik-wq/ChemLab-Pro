@@ -830,3 +830,25 @@ test('does not send an invalid or unbalanced current recipe into AI condition re
   assert.ok(match[0].indexOf('if (!currentAudit.valid)') < match[0].indexOf('const formula = rows.map'));
   assert.ok(match[0].indexOf('if (!currentAudit.balanced)') < match[0].indexOf('const formula = rows.map'));
 });
+
+
+test('server technical review does not generate acid-pH warnings from unknown Sales UI defaults', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {
+    sales: { app: 'clear_bev', ph: 3.4, phKnown: false, temp: 85, tempKnown: false },
+    rnd: {}
+  }, 'Berrak içecek');
+  assert.equal(result.warnings.some(x => /Asidik berrak içecekte/.test(x)), false);
+});
+
+test('enterprise report and Sales-to-R&D transfer preserve unknown process conditions', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /pH \$\{s\.phKnown \? s\.ph : 'Belirtilmedi'\}/);
+  assert.match(html, /\$\{s\.tempKnown \? s\.temp \+ '°C' : 'Belirtilmedi'\}/);
+  assert.match(html, /state\.rnd\.targetPh = state\.sales\.phKnown \? state\.sales\.ph : null/);
+  assert.match(html, /state\.rnd\.processTemp = state\.sales\.tempKnown \? state\.sales\.temp : null/);
+});

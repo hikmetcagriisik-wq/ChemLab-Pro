@@ -511,7 +511,7 @@ function reviewAlternative(alt, context, question) {
   if (!formValue || formValue === 'unknown') warnings.push('Pigment preparatının gerçek ticari formu (WS/OS/dispersiyon/emülsiyon) doğrulanmalı.');
   if (!['aqueous', 'oil', 'o_w', 'w_o', 'powder'].includes(phase)) warnings.push('Faz sistemi ve taşıyıcı tanımlanmamış veya tanınmıyor.');
 
-  const ph = Number(sales.ph ?? (context.rnd && context.rnd.targetPh));
+  const ph = targetPh;
   if (clearMatrix && Number.isFinite(ph) && ph <= 3.5) {
     warnings.push('Asidik berrak içecekte pH kaynaklı renk kayması, ışık/oksijen etkisi ve raf ömrü stabilitesi gerçek matriste doğrulanmalı.');
   }

@@ -3133,7 +3133,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
-        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
+        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
         <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
@@ -3684,10 +3684,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
-      state.rnd.targetPh = state.sales.ph;
-      state.rnd.processTemp = state.sales.temp;
-      document.getElementById('rndTargetPh').value = state.rnd.targetPh;
-      document.getElementById('rndProcessTemp').value = state.rnd.processTemp;
+      state.rnd.targetPh = state.sales.phKnown ? state.sales.ph : null;
+      state.rnd.processTemp = state.sales.tempKnown ? state.sales.temp : null;
+      document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
+      document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
       setRndMode(sol.mode || 'liquid');
       document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
