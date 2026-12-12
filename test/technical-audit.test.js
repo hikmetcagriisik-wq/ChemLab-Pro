@@ -361,3 +361,15 @@ test('design-to-R&D transfer preserves the originating Sales AI project context'
   assert.match(html, /preserveSalesDesign = existingProject\.source === 'sales-ai'/);
   assert.match(html, /\.\.\.\(preserveSalesDesign \? existingProject : \{\}\)/);
 });
+
+
+test('does not treat default Sales pH and temperature as customer-provided values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(html, /phKnown: false/);
+  assert.match(html, /tempKnown: false/);
+  assert.match(html, /s\.phKnown = true/);
+  assert.match(html, /s\.tempKnown = true/);
+  assert.match(server, /context\.sales\.phKnown veya tempKnown true değilse/);
+});
