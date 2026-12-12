@@ -582,3 +582,27 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
 });
+
+
+test('R&D AI revision requires explicit pH and temperature and keeps blank conditions unknown', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const revise = html.slice(start, end);
+  assert.match(revise, /pH \(2–9\)/);
+  assert.match(revise, /5–180 °C/);
+  assert.match(revise, /Number\.isFinite\(ph\)/);
+  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  assert.doesNotMatch(revise, /aiFormulaOverride\s*=\s*null/);
+});
+
+test('Basketmill-to-AI action blocks transfer when required measurements are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
