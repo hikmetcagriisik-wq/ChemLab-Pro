@@ -852,3 +852,19 @@ test('enterprise report and Sales-to-R&D transfer preserve unknown process condi
   assert.match(html, /state\.rnd\.targetPh = state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /state\.rnd\.processTemp = state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });
+
+
+test('spectrophotometer validation accepts zero but rejects negative main absorbance', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function validateSpectroReadings\(\{[\s\S]*?\n  \}/);
+  assert.ok(match, 'Spectrophotometer input validation must exist');
+  const validate = new Function('return (' + match[0] + ');')();
+  const base = { weight: 0.1, dilution: 1, absorbance: 0, extraAbsorbances: [0, 0, 0] };
+  assert.equal(validate(base), true);
+  assert.equal(validate({ ...base, absorbance: -0.001 }), false);
+  assert.equal(validate({ ...base, extraAbsorbances: [0, -0.001, 0] }), false);
+  assert.equal(validate({ ...base, dilution: 0.5 }), false);
+  assert.equal(validate({ ...base, weight: 0 }), false);
+});
