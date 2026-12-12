@@ -14,7 +14,7 @@ Sunucu, yapılandırılmış JSON yanıtı üreten sağlayıcıları paralel ça
 Yalnızca API anahtarı tanımlanmış sağlayıcılar sağlık uç noktasında listelenir. AI yanıtında gösterilen sağlayıcı içgörüleri ise o istekte gerçekten başarılı olan sağlayıcılara dayanır. Çoklu sağlayıcı modu, tanımlı anahtarların hepsini dener; başarısız olanlar konsensüs sayısına dahil edilmez.
 
 İsteğe bağlı model değişkenleri:
-- `GEMINI_MODEL` (varsayılan: `gemini-2.5-flash`)
+- `GEMINI_MODEL` (varsayılan: `gemini-3.5-flash-lite`)
 - `GROQ_MODEL` (varsayılan: `openai/gpt-oss-120b`)
 - `OPENROUTER_MODEL` (varsayılan: `openrouter/free`)
 - `OPENAI_MODEL` (varsayılan: `gpt-4o-mini`)
