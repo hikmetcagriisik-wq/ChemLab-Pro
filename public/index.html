@@ -3548,13 +3548,13 @@
     document.getElementById('salesPh').onchange = e => {
       const value = e.target.value;
       state.sales.phKnown = value !== '' && Number.isFinite(Number(value));
-      if (state.sales.phKnown) state.sales.ph = Number(value);
+      state.sales.ph = state.sales.phKnown ? Number(value) : 3.4;
       renderSales();
     };
     document.getElementById('salesTemp').oninput = e => {
       const value = e.target.value;
       state.sales.tempKnown = value !== '' && Number.isFinite(Number(value));
-      if (state.sales.tempKnown) state.sales.temp = Number(value);
+      state.sales.temp = state.sales.tempKnown ? Number(value) : 85;
       renderSales();
     };
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
