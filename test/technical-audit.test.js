@@ -1265,11 +1265,11 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
-test('live smoke workflow waits for the exact commit served by Render', () => {
+test('live smoke script waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
-  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
-  assert.match(workflow, /const expectedCommit = process\.env\.GITHUB_SHA/);
-  assert.match(workflow, /result\.data\.gitCommit === expectedCommit/);
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /const expectedCommit = process\.env\.GITHUB_SHA/);
+  assert.match(script, /result\.data\.gitCommit === expectedCommit/);
 });
 
 test('Gemini uses the currently configured flash-lite model by default', () => {
@@ -1294,8 +1294,20 @@ test('food recipe prompt distinguishes incomplete formula from missing process v
   assert.match(server, /sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme/);
 });
 
-test('live AI workflow runs top-level await in explicit Node module mode', () => {
+test('live AI smoke script wraps asynchronous work in a guarded main function', () => {
   const fs = require('node:fs');
-  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
-  assert.match(workflow, /node --input-type=module <<'NODE'/);
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /async function main\(\)/);
+  assert.match(script, /main\(\)\.catch/);
+});
+
+test('live AI smoke script is standalone syntax-checkable and workflow invokes it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const scriptPath = path.join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs');
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.ok(fs.existsSync(scriptPath));
+  assert.match(workflow, /run: node scripts\/live-ai-smoke\.mjs/);
+  assert.match(ci, /node --check scripts\/live-ai-smoke\.mjs/);
 });

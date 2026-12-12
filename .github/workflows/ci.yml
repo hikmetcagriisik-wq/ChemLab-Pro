@@ -29,6 +29,8 @@ jobs:
 
       - name: Check server syntax
         run: node --check server.js
+      - name: Check live smoke script syntax
+        run: node --check scripts/live-ai-smoke.mjs
       - name: Check browser JavaScript syntax
         run: |
           python - <<'PY'
