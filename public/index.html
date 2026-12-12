@@ -3440,30 +3440,30 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           const textValue = Array.isArray(value) ? value.join(' • ') : (value || 'Belirtilmedi');
           return '<div class="kpi-box"><strong>' + escapeHtml(label) + '</strong><div style="margin-top:5px;font-size:12px;">' + escapeHtml(textValue) + '</div></div>';
         }).join('') : '';
-    const projectReport = project ? \`
+    const projectReport = project ? `
       <div class="card" style="margin-top:14px;">
         <h3 class="card-title">4. Aktif Proje / Departmanlar Arası Aktarım</h3>
-        <div class="card-sub">Kaynak: \${escapeHtml(project.source || 'Belirtilmedi')} | Ürün ailesi: \${escapeHtml(project.family || 'Belirtilmedi')}</div>
-        <div style="font-size:12px;margin:8px 0;"><strong>Brief:</strong> \${escapeHtml(project.brief || '—')}</div>
+        <div class="card-sub">Kaynak: ${escapeHtml(project.source || 'Belirtilmedi')} | Ürün ailesi: ${escapeHtml(project.family || 'Belirtilmedi')}</div>
+        <div style="font-size:12px;margin:8px 0;"><strong>Brief:</strong> ${escapeHtml(project.brief || '—')}</div>
         <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
-          <div class="kpi-box"><div class="kpi-label">Hedef pH</div><div class="kpi-val">\${project.targetPh ?? 'Belirtilmedi'}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Proses sıcaklığı</div><div class="kpi-val">\${project.processTemp == null ? 'Belirtilmedi' : escapeHtml(project.processTemp + ' °C')}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Batch</div><div class="kpi-val">\${project.batchKg == null ? 'Belirtilmedi' : escapeHtml(project.batchKg + ' kg')}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Hedef pH</div><div class="kpi-val">${project.targetPh ?? 'Belirtilmedi'}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Proses sıcaklığı</div><div class="kpi-val">${project.processTemp == null ? 'Belirtilmedi' : escapeHtml(project.processTemp + ' °C')}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Batch</div><div class="kpi-val">${project.batchKg == null ? 'Belirtilmedi' : escapeHtml(project.batchKg + ' kg')}</div></div>
         </div>
-        \${projectRecipe ? \`
+        ${projectRecipe ? `
           <h4 style="margin:12px 0 6px;">Nihai çeşni / sos ürün reçetesi</h4>
-          <div class="card-sub">Kütle dengesi: \${projectRecipe.validation?.totalPercent ?? 'Belirtilmedi'}% | Durum: \${escapeHtml(projectRecipe.validation?.status || 'needs_data')} — pilot doğrulama gerekli.</div>
-          <div class="table-wrap"><table><thead><tr><th>Bileşen</th><th>Fonksiyon</th><th>Oran</th><th>Miktar</th></tr></thead><tbody>\${projectRows}</tbody></table></div>
-        \` : ''}
-        \${extractionPlan ? \`
+          <div class="card-sub">Kütle dengesi: ${projectRecipe.validation?.totalPercent ?? 'Belirtilmedi'}% | Durum: ${escapeHtml(projectRecipe.validation?.status || 'needs_data')} — pilot doğrulama gerekli.</div>
+          <div class="table-wrap"><table><thead><tr><th>Bileşen</th><th>Fonksiyon</th><th>Oran</th><th>Miktar</th></tr></thead><tbody>${projectRows}</tbody></table></div>
+        ` : ''}
+        ${extractionPlan ? `
           <h4 style="margin:12px 0 6px;">Bitkisel ekstraksiyon hattı tasarımı</h4>
-          <div class="grid-2">\${extractionRows}</div>
-        \` : ''}
+          <div class="grid-2">${extractionRows}</div>
+        ` : ''}
         <div class="card-sub" style="margin-top:10px;">Bu rapor taslak proje verilerini gösterir. Reçete, proses, solvent dengesi, kalite ve mevzuat onayı yerine geçmez.</div>
       </div>
-    \` : '';
+    ` : '';
 
-    document.getElementById('erpReportContent').innerHTML = \`
+    document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
@@ -3477,8 +3477,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           </tbody>
         </table>
       </div>
-      \${projectReport}
-    \`;
+      ${projectReport}
+    `;
   }
 
   // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
