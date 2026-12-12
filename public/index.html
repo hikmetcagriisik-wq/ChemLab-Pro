@@ -839,7 +839,8 @@
 <button class="nav-tab" data-tab="food" type="button">6. Çeşni &amp; Sos Reçeteleri</button>
 <button class="nav-tab" data-tab="extract" type="button">7. Bitkisel Ekstraksiyon</button>
 <button class="nav-tab" data-tab="catalog" type="button">8. Pigment &amp; Mevzuat</button>
-<button class="nav-tab" data-tab="report" type="button">9. Kurumsal Rapor</button>
+<button class="nav-tab" data-tab="knowledge" type="button">9. Hammadde &amp; Teknoloji</button>
+<button class="nav-tab" data-tab="report" type="button">10. Kurumsal Rapor</button>
 </nav>
 </header>
 
@@ -1819,6 +1820,14 @@
   </section>
 
   <!-- ==================== TAB 6: ENTERPRISE REPORT & ERP ==================== -->
+  <section id="tab-knowledge" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">Hammadde &amp; Teknoloji Kütüphanesi</h2><div class="card-sub">AI tarafından önerilen hammaddelerin teknik kimliği, kullanım amacı, proses içindeki yeri, alternatifleri ve riskleri.</div></div><span class="badge badge-violet" id="ingredientKnowledgeCount">0 hammadde</span></div>
+      <div id="ingredientKnowledgeIntro" class="callout callout-info">Ürün Önerisi, Formülasyon, Çeşni &amp; Sos veya Ekstraksiyon sekmesinde AI analizi yaptığında kayıtlar burada otomatik listelenir.</div>
+      <div id="ingredientKnowledgeOutput" class="grid-2"></div>
+    </div>
+  </section>
+
   <section id="tab-report" class="tab-panel hidden">
     <div class="card">
       <div class="card-header">
@@ -2279,7 +2288,8 @@
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
-    lastSalesProductDesignMeta: null
+    lastSalesProductDesignMeta: null,
+    ingredientKnowledge: JSON.parse(safeStorage.get('chemlab_ingredient_knowledge_v1', '[]'))
   };
 
   // ---------- COLOR MATH ----------
@@ -5003,6 +5013,7 @@ function transferUniversalProjectToRnd(){
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     const technicalAudit=result.technicalAudit;
     const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nAI hakem ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
+    if (Array.isArray(result.ingredientKnowledge) && result.ingredientKnowledge.length) renderIngredientKnowledge(result.ingredientKnowledge);
     const warningNotice=Array.isArray(result.warnings)&&result.warnings.length?'\n\n[TEKNİK UYARILAR]\n'+result.warnings.join('\n'):'';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${alternativesNotice}${errorNotice}`;
     if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionInputs:readExtractionInputs(),extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};recordWorkspaceRevision('AI ekstraksiyon planı');renderExtractionPlan(result.extractionPlan || null);}
@@ -5429,6 +5440,62 @@ function transferUniversalProjectToRnd(){
     if(Array.isArray(value))return value.map(formatStructuredValue).join('; ');
     if(value&&typeof value==='object')return Object.entries(value).map(([key,item])=>key+': '+formatStructuredValue(item)).join(' · ');
     return String(value);
+  }
+
+  function renderIngredientKnowledge(items, persist = true) {
+    const output = document.getElementById('ingredientKnowledgeOutput');
+    const count = document.getElementById('ingredientKnowledgeCount');
+    const intro = document.getElementById('ingredientKnowledgeIntro');
+    if (!output) return;
+    const incoming = Array.isArray(items) ? items.filter(item => item && typeof item === 'object' && item.ingredient) : [];
+    if (incoming.length) state.ingredientKnowledge = incoming.slice(0,40);
+    const data = incoming.length ? incoming : (Array.isArray(state.ingredientKnowledge) ? state.ingredientKnowledge : []);
+    if (persist && incoming.length) safeStorage.set('chemlab_ingredient_knowledge_v1', JSON.stringify(data));
+    if (count) count.textContent = data.length + ' hammadde';
+    output.innerHTML = '';
+    if (!data.length) {
+      if (intro) intro.textContent = 'Henüz yapılandırılmış hammadde kaydı yok. AI ile renklendirici, çeşni/sos veya ekstraksiyon analizi yaptığında kayıtlar burada otomatik oluşur.';
+      return;
+    }
+    if (intro) intro.textContent = 'Son AI analizinden gelen teknik hammadde kayıtları. Mevzuat uygunluğu hedef kategori ve pazarda ayrıca doğrulanmalıdır.';
+    data.forEach(item => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const heading = document.createElement('h3');
+      heading.className = 'card-title';
+      heading.textContent = String(item.ingredient || 'Hammadde');
+      const category = document.createElement('span');
+      category.className = 'badge badge-info';
+      category.textContent = String(item.category || 'Hammadde');
+      card.append(heading, category);
+      if (item.technicalIdentity) {
+        const identity = document.createElement('p');
+        identity.textContent = String(item.technicalIdentity);
+        card.appendChild(identity);
+      }
+      const sections = [
+        ['Fonksiyonu', item.function],
+        ['Neden seçildi?', item.whySelected],
+        ['Kullanıldığı uygulamalar', item.applications],
+        ['Proses içindeki yeri / ilave şekli', item.processRole],
+        ['Alternatif hammaddeler', item.alternatives],
+        ['Alternatiflerin farkları', item.tradeoffs],
+        ['Kullanım ve kontrol', item.handlingAndControls],
+        ['Sınırlamalar / riskler', item.limitationsAndRisks],
+        ['Mevzuat kontrolü', item.regulatoryCheck]
+      ];
+      sections.forEach(([label, value]) => {
+        if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return;
+        const strong = document.createElement('strong');
+        strong.style.cssText = 'display:block;margin-top:9px;';
+        strong.textContent = label;
+        const body = document.createElement('div');
+        body.style.cssText = 'font-size:12.5px;color:var(--muted);white-space:pre-wrap;';
+        body.textContent = Array.isArray(value) ? value.map(v => String(v)).join('\n• ') : String(value);
+        card.append(strong, body);
+      });
+      output.appendChild(card);
+    });
   }
 
   function renderExtractionPlan(plan) {
@@ -6139,6 +6206,7 @@ function transferUniversalProjectToRnd(){
   document.getElementById('btnSalesToFormulation').addEventListener('click',()=>goSalesProjectTo('rnd'));
   document.getElementById('btnSalesToProcess').addEventListener('click',()=>goSalesProjectTo('prod'));
   document.getElementById('btnSalesToQc').addEventListener('click',()=>goSalesProjectTo('qc'));
+  renderIngredientKnowledge(state.ingredientKnowledge, false);
   renderSales();
   renderRnd();
   renderSavedRecipes();
