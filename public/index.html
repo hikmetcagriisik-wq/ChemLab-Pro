@@ -1598,6 +1598,7 @@
     lastRndRecipeRows: [],
     activeSalesAiDesign: null,
     activeSalesAiAlternative: null,
+    activeSalesAiResult: null,
     productProject: null
   };
 
@@ -2753,6 +2754,7 @@
     if (mode === 'sales') {
       state.activeSalesAiDesign = result.productDesign || null;
       state.activeSalesAiAlternative = null;
+      state.activeSalesAiResult = result;
       renderSalesAiDesign(result);
     }
 
@@ -2779,7 +2781,13 @@
           <div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;">Tıkla → Ar-Ge Reçetesine Uygula</div>
         `;
         card.onclick = () => {
-          if (mode === 'sales') state.activeSalesAiAlternative = alt;
+          if (mode === 'sales') {
+            state.activeSalesAiAlternative = alt;
+            altsEl.querySelectorAll('.alt-card').forEach(node => node.classList.remove('selected'));
+            card.classList.add('selected');
+            renderSalesAiDesign({ productDesign: state.activeSalesAiDesign, alternatives: [alt], phScenarios: state.activeSalesAiResult?.phScenarios || [], qualityPlan: state.activeSalesAiResult?.qualityPlan || [], warnings: state.activeSalesAiResult?.warnings || [] });
+            return;
+          }
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
           if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
@@ -2848,11 +2856,12 @@
       brief: document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '',
       design: design ? JSON.parse(JSON.stringify(design)) : null,
       alternative: alt ? JSON.parse(JSON.stringify(alt)) : null,
-      qualityPlan: [],
-      phScenarios: [],
+      qualityPlan: state.activeSalesAiResult?.qualityPlan || [],
+      phScenarios: state.activeSalesAiResult?.phScenarios || [],
+      warnings: state.activeSalesAiResult?.warnings || [],
       createdAt: new Date().toISOString()
     };
-    if (alt) {
+    if (alt && (!alt.productFamily || alt.productFamily === 'colorant')) {
       if (alt.mode && ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(alt.mode)) state.rnd.mode = alt.mode;
       if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
       if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
@@ -2866,6 +2875,11 @@
         if (el) el.value = ({rndPrimaryDye:state.rnd.primaryKey,rndSecondaryDye:state.rnd.secondaryKey,rndBlendPct:state.rnd.blendPct,rndEmulsifier:state.rnd.emulsifier,rndPreservative:state.rnd.preservative,rndEquipment:state.rnd.equipment})[id];
       });
       renderRnd();
+    }
+    if (alt?.productFamily && alt.productFamily !== 'colorant') {
+      showToast('Ürün projesi kaydedildi. Bu ürün ailesinin ayrı reçete motoru henüz tamamlanmadı; pigment reçetesi değiştirilmedi.');
+      switchTab('prod');
+      return;
     }
     showToast('Ürün taslağı Ar-Ge/Formülasyon alanına uygulandı. Proses ve Kalite modüllerinde ürün projesi bağlamı hazır.');
     switchTab('rnd');
@@ -3004,7 +3018,11 @@
     document.getElementById('btnPrintReport').onclick = () => window.print();
 
     // AI Consoles
-    document.getElementById('btnRunSalesAi').onclick = () => query3AiSystem(document.getElementById('salesAiQuery').value, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    document.getElementById('btnRunSalesAi').onclick = () => {
+      const brief = (document.getElementById('salesSmartNote')?.value || '').trim();
+      const question = [brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '', (document.getElementById('salesAiQuery').value || '').trim(), 'Satış seçimleri: ' + JSON.stringify(state.sales)].filter(Boolean).join('\\n');
+      query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    };
     document.getElementById('btnApplySalesDesign').onclick = applySalesAiDesign;
     document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
