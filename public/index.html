@@ -579,7 +579,7 @@
             <h2 class="card-title">Müşteri Talebi &amp; Akıllı Renk Seçici</h2>
             <div class="card-sub">Müşteri matrisini, pH'ı, ısıl işlemi ve ticari önceliği seçin; sistem tek pigment ve paçal alternatifleri çıkarsın.</div>
           </div>
-          <span id="salesGateBadge" class="badge badge-ok">ONAY</span>
+          <span id="salesGateBadge" class="badge badge-ok">ÖN KONTROL</span>
         </div>
 
         <div class="field" style="margin-bottom:10px;">
@@ -1866,34 +1866,44 @@
 
   function auditSalesGate(sol) {
     const s = state.sales;
-    const p1 = dyeData[sol.primaryKey];
-    const p2 = sol.secondaryKey && sol.secondaryKey !== 'none' ? dyeData[sol.secondaryKey] : null;
+    const pigmentKeys = [sol.primaryKey, sol.secondaryKey].filter(key => key && key !== 'none');
+    const pigments = pigmentKeys.map(key => dyeData[key]).filter(Boolean);
     const issues = [];
-    let level = 'ONAY';
+    let level = 'ÖN KONTROL';
+    const escalate = next => {
+      if (next === 'DURDUR' || (next === 'KOŞULLU' && level !== 'DURDUR')) level = next;
+    };
 
-    if (s.mainColor === 'Mavi' && s.ph < 4.1 && sol.primaryKey === 'phycocyanin') {
-      level = 'DURDUR';
-      issues.push('Kritik: Spirulina/Fikosiyanin pH < 4.1 ortamında çöker ve rengini kaybeder! pH 4.3+ yapılmalı veya alkali tamponlu sistem seçilmelidir.');
+    if (!pigments.length || pigments.length > 2 || pigments.length !== pigmentKeys.length) {
+      escalate('DURDUR');
+      issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
-    if (sol.primaryKey === 'phycocyanin' && s.temp > 72) {
-      level = level === 'DURDUR' ? 'DURDUR' : 'KOŞULLU';
-      issues.push('Uyarı: Fikosiyanin >72°C sıcaklıkta protein denatürasyonu yaşar; aseptik soğuk dozaj önerilir.');
+
+    if (s.mainColor === 'Mavi' && s.ph < 4.1 && pigments.some(p => p.key === 'phycocyanin')) {
+      escalate('DURDUR');
+      issues.push('Kritik: Spirulina/Fikosiyanin pH < 4.1 ortamında çökelme ve renk kaybı riski taşır.');
     }
-    if ((sol.primaryKey === 'betalain' || (p2 && p2.key === 'betalain')) && s.temp > 82) {
-      level = level === 'DURDUR' ? 'DURDUR' : 'KOŞULLU';
-      issues.push('Isı Riski: Kırmızı pancar 82°C üzeri uzun ısıl işlemde sararır; soğuma hattında eklenmelidir.');
+    if (pigments.some(p => p.key === 'phycocyanin') && s.temp > 72) {
+      escalate('KOŞULLU');
+      issues.push('Fikosiyanin >72°C proses sıcaklığında denatürasyon riski taşır; soğuk/aseptik dozaj ve gerçek proses testi gerekir.');
     }
-    if (s.ascorbic === 'yes' && sol.primaryKey === 'anthocyanin') {
-      level = level === 'DURDUR' ? 'DURDUR' : 'KOŞULLU';
-      issues.push('C Vitamini Riski: >100 ppm askorbik asit antosiyanini ağartabilir. Açillenmiş siyah havuç + EDTA veya alternatif (Paprika/Karamel) değerlendirin.');
+    if (pigments.some(p => p.key === 'betalain') && s.temp > 82) {
+      escalate('KOŞULLU');
+      issues.push('Betalain için >82°C ısıl işlemde renk kaybı riski vardır; gerçek bekletme süresi ve soğuma hattı doğrulanmalı.');
     }
-    if (s.app === 'clear_bev' && p1.solubility === 'oil' && sol.mode !== 'oil_emulsion') {
-      level = 'KOŞULLU';
-      issues.push('Berrak İçecek Uyarısı: Yağ bazlı pigment için O/W nanoemülsiyon (OSA Nişasta/Polysorbate, <150 nm) gereklidir.');
+    if (s.ascorbic === 'yes' && pigments.some(p => p.key === 'anthocyanin')) {
+      escalate('KOŞULLU');
+      issues.push('Askorbik asit antosiyanin rengini ağartabilir; doz, oksijen, metal iyonları ve raf ömrü matriste doğrulanmalı.');
     }
-    if (s.priority === 'clean_label' && (p1.eCode.startsWith('E141') || p1.eCode.startsWith('E150') || p1.eCode.startsWith('E100'))) {
-      level = level === 'DURDUR' ? 'DURDUR' : 'KOŞULLU';
-      issues.push(`Etiket Notu: ${p1.name} (${p1.eCode}) TGK/AB’ye göre E-kodlu katkı maddesidir; Coloring Food için Aspir/Siyah Havuç/Pancar/Spirulina seçin.`);
+    if (s.app === 'clear_bev' && pigments.some(p => p.solubility === 'oil')) {
+      escalate('DURDUR');
+      issues.push('Berrak sulu içecekte yağda çözünen pigment otomatik aktarılamaz. Emülsiyon/dispersiyon berraklık garantisi değildir; belgeli WS preparat ve türbidite/geçirgenlik testi gerekir.');
+    }
+    if (s.priority === 'clean_label' && pigments.some(p =>
+      ['E141', 'E150', 'E100'].some(code => String(p.eCode || '').startsWith(code))
+    )) {
+      escalate('KOŞULLU');
+      issues.push('Etiket hedefi kontrol edilmeli: seçilen pigment E-kodlu katkı olabilir; Coloring Food statüsü ürün ve proses bazında ayrıca belgelenmeli.');
     }
 
     return { level, issues };
@@ -2034,11 +2044,11 @@
     const badge = document.getElementById('salesGateBadge');
     const gateBox = document.getElementById('salesGateBox');
     badge.textContent = gate.level;
-    badge.className = 'badge ' + (gate.level === 'ONAY' ? 'badge-ok' : (gate.level === 'KOŞULLU' ? 'badge-warn' : 'badge-stop'));
-    gateBox.className = 'callout ' + (gate.level === 'ONAY' ? 'callout-ok' : (gate.level === 'KOŞULLU' ? 'callout-warn' : 'callout-stop'));
+    badge.className = 'badge ' + (gate.level === 'ÖN KONTROL' ? 'badge-ok' : (gate.level === 'KOŞULLU' ? 'badge-warn' : 'badge-stop'));
+    gateBox.className = 'callout ' + (gate.level === 'ÖN KONTROL' ? 'callout-ok' : (gate.level === 'KOŞULLU' ? 'callout-warn' : 'callout-stop'));
     gateBox.innerHTML = gate.issues.length
-      ? `<strong>Mevzuat &amp; Teknik Kapı (${gate.level}):</strong><br>• ` + gate.issues.join('<br>• ')
-      : `<strong>Mevzuat &amp; Teknik Kapı (ONAY):</strong> Seçilen matris (pH ${s.ph}, ${s.temp}°C) için tüm TGK/EFSA ve stabilite kontrolleri uygundur.`;
+      ? `<strong>Teknik Ön Kontrol (${gate.level}):</strong><br>• ` + gate.issues.join('<br>• ')
+      : `<strong>Teknik Ön Kontrol (TETİKLEYİCİ BULUNMADI):</strong> Bu sonuç mevzuat onayı veya raf ömrü garantisi değildir; tedarikçi spesifikasyonu ve gerçek matriste pilot doğrulama gerekir.`;
 
     // Render Alt Cards
     const altGrid = document.getElementById('salesAltGrid');
@@ -2079,7 +2089,7 @@
       `SAYIN MÜŞTERİMİZ — CHEMLAB TEKNİK RENK ÖNERİSİ`,
       `• Hedef Ton & Matris: ${s.mainColor} (${s.app}) | pH ${s.ph} | Isıl İşlem ${s.temp}°C`,
       `• Önerilen Çözüm: ${activeSol.title} (${activeSol.badge})`,
-      `• Mevzuat / Etiket Statüsü: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Kapı Durumu: ${gate.level}`,
+      `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
       `• Önerilen Kullanım Dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm) — Tahmini birim maliyet: $${doseCostPerKgProduct.toFixed(4)}/kg nihai ürün`,
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
@@ -3069,6 +3079,11 @@
     document.getElementById('btnTransferToRnd').onclick = () => {
       const sol = state.lastSalesSolutions[state.sales.selectedAltIdx] || state.lastSalesSolutions[0];
       if (!sol) return;
+      const gate = auditSalesGate(sol);
+      if (gate.level !== 'ÖN KONTROL') {
+        showToast('Satış önerisi Ar-Ge’ye aktarılamadı: ' + (gate.issues.join(' ') || 'Teknik doğrulama gerekli.'));
+        return;
+      }
       state.sharedProject = {
         source: 'sales',
         brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
