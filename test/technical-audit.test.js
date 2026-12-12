@@ -436,3 +436,15 @@ test('Sales AI alternative handoff sends non-colorant families to Production wit
   assert.match(click, /switchTab\('prod'\)/);
   assert.match(click, /updateProjectContextPanels\(\)/);
 });
+
+
+test('new Design and project-context workspaces do not start with fabricated targets', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  for (const id of ['designPh', 'designTemp', 'designBatch']) {
+    const match = html.match(new RegExp('id="' + id + '"[^>]*value=""'));
+    assert.ok(match, id + ' should start blank');
+  }
+  assert.match(html, /state\.sharedProject\?\.source/);
+});
