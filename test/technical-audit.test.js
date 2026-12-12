@@ -450,7 +450,7 @@ test('non-colorant project handoff can preserve unspecified pH, temperature and 
   const end = html.indexOf('// ---------- EVENT BINDINGS', start);
   const transfer = html.slice(start, end);
   assert.match(transfer, /const isNonColorant = \['seasoning','sauce','other'\]\.includes\(d\.family\)/);
-  assert.match(transfer, /if \(!isNonColorant && \(!phValid \|\| !tempValid \|\| !batchValid\)\)/);
+  assert.match(transfer, /if \(!isNonColorant && \(d\.form === 'auto' \|\| !phValid \|\| !tempValid \|\| !batchValid\)\)/);
   assert.match(transfer, /d\.ph = phValid \? phValue : null/);
   assert.match(transfer, /d\.batchKg = batchValid \? batchValue : null/);
 });
