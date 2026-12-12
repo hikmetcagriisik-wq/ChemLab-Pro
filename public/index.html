@@ -1372,6 +1372,21 @@
 
   // ---------- CORE DATA: 11 PIGMENTS ----------
   const dyeData = {
+    carmine: {
+      key: 'carmine', name: 'Karmin / Koşnil', eCode: 'E120',
+      solubility: 'conditional', baseHex: '#b91c1c', heatMax: 130, light: 'Forma ve matrikse bağlı',
+      priceUsd: null, e1Max: null, phResponseKnown: false,
+      formulationRules: [
+        'E120 preparatının kimyasal/ticari formunu doğrula: karminik asit bazlı WS preparat ile lake/dispersiyon formu aynı çözünürlük davranışına sahip değildir.',
+        'Berrak sulu içecekte yalnızca tedarikçi spesifikasyonu ve CoA ile gerçek WS olduğu doğrulanan preparatı değerlendir; lake veya dispersiyon berraklık garantisi vermez.',
+        'pH etkisi, renk tonu ve dozaj ticari preparatın bileşimi ve son ürün matriksinde ölçülmelidir.'
+      ],
+      processRules: [
+        'Uygulamadaki 130°C değeri yalnızca ön tarama üst sınırıdır; bekletme süresi, pH, oksijen ve proses sırası pilot çalışmayla doğrulanmalıdır.',
+        'E120 kaynağı, alerjen/etiket beyanı ve helal sertifikası müşteri/pazar gereksinimine göre ayrıca doğrulanmalıdır.'
+      ],
+      regulation: 'E120 Karmin / Koşnil. Kullanım izni, kategori limiti, kaynak beyanı ve etiket gereklilikleri hedef pazarın güncel mevzuatından doğrulanmalıdır.'
+    },
     anthocyanin: {
       key: 'anthocyanin', name: 'Siyah Havuç / Antosiyanin', eCode: 'E163 / Coloring Food',
       solubility: 'water', baseHex: '#b91c1c', heatMax: 95, phMin: 2.0, phMax: 4.5, light: 'Orta-İyi',
@@ -2673,32 +2688,34 @@
     document.getElementById('catPhVal').textContent = ph.toFixed(1);
     const d = dyeData[key];
 
-    // Interpolate pH color
-    const phKeys = Object.keys(d.phColors).map(Number).sort((a, b) => a - b);
+    // Interpolate pH color only when a verified pH response curve exists.
+    const phKeys = d.phColors ? Object.keys(d.phColors).map(Number).sort((a, b) => a - b) : [];
     let hex = d.baseHex;
-    if (ph <= phKeys[0]) hex = d.phColors[phKeys[0]];
-    else if (ph >= phKeys[phKeys.length - 1]) hex = d.phColors[phKeys[phKeys.length - 1]];
-    else {
-      for (let i = 0; i < phKeys.length - 1; i++) {
-        if (ph >= phKeys[i] && ph <= phKeys[i + 1]) {
-          const t = (ph - phKeys[i]) / (phKeys[i + 1] - phKeys[i]);
-          hex = mixHex(d.phColors[phKeys[i]], d.phColors[phKeys[i + 1]], 1 - t);
-          break;
+    if (phKeys.length >= 2) {
+      if (ph <= phKeys[0]) hex = d.phColors[phKeys[0]];
+      else if (ph >= phKeys[phKeys.length - 1]) hex = d.phColors[phKeys[phKeys.length - 1]];
+      else {
+        for (let i = 0; i < phKeys.length - 1; i++) {
+          if (ph >= phKeys[i] && ph <= phKeys[i + 1]) {
+            const t = (ph - phKeys[i]) / (phKeys[i + 1] - phKeys[i]);
+            hex = mixHex(d.phColors[phKeys[i]], d.phColors[phKeys[i + 1]], 1 - t);
+            break;
+          }
         }
       }
     }
 
     const bar = document.getElementById('catColorBar');
     bar.style.background = hex;
-    bar.textContent = `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
+    bar.textContent = d.phResponseKnown === false ? `${d.name} — pH renk davranışı tedarikçi formuna bağlı; ölçüm gerekli (${hex})` : `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
 
     document.getElementById('catEcodeBadge').textContent = d.eCode;
     document.getElementById('catDetailBox').innerHTML = `
       <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px;">
-        <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : 'Amfifilik (Su/Yağ)')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin}–${d.phMax} | ${d.heatMax}°C</div></div>
+        <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : (d.solubility === 'conditional' ? 'Ticari forma bağlı (WS/OS/lake)' : 'Amfifilik (Su/Yağ)'))}</div></div>
+        <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
         <div class="kpi-box"><div class="kpi-label">Işık Stabilitesi</div><div class="kpi-val" style="font-size:14px;">${d.light}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">$${d.priceUsd}/kg | E1%: ${d.e1Max}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '$' + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
       </div>
       <div class="callout callout-info" style="margin-top:0;"><strong>Mevzuat Özeti:</strong> ${d.regulation}</div>
     `;

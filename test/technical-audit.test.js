@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -92,4 +92,30 @@ test('does not present local fallback alternatives as online AI recommendations'
   assert.match(html, /if \(!hasStructuredAlternatives && responseSource !== 'online'\)/);
   assert.match(html, /\[YAPILANDIRILMIŞ ALTERNATİF YOK\]/);
   assert.match(html, /\$\{alternativesNotice\}/);
+});
+
+
+test('normalizes E120 and enforces supplier-form checks for clear beverages', () => {
+  const carmine = normalizeAlternative({
+    title: 'Karmin E120 WS',
+    primaryKey: 'E120',
+    secondaryKey: 'none',
+    solubilityForm: 'water_soluble',
+    phaseSystem: 'aqueous',
+    dosePct: 0.1
+  });
+  assert.equal(carmine.primaryKey, 'carmine');
+
+  const blocked = reviewAlternative({
+    ...carmine,
+    solubilityForm: 'oil_soluble'
+  }, { sales: { app: 'clear_bev', ph: 3.2 } }, 'Berrak limonlu içecek');
+  assert.equal(blocked.status, 'blocked');
+  assert.ok(blocked.blockers.some(x => x.includes('Karmin / E120')));
+
+  const wsReview = reviewAlternative(carmine, {
+    sales: { app: 'clear_bev', ph: 3.2 }
+  }, 'Berrak limonlu içecek');
+  assert.equal(wsReview.status, 'review');
+  assert.ok(wsReview.warnings.some(x => x.includes('WS beyanı')));
 });

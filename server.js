@@ -183,7 +183,7 @@ async function callClaude(systemPrompt, userPrompt) {
 }
 
 const ALLOWED_PIGMENTS = new Set([
-  'anthocyanin', 'betalain', 'curcumin', 'paprika', 'safflower',
+  'carmine', 'anthocyanin', 'betalain', 'curcumin', 'paprika', 'safflower',
   'phycocyanin', 'betaCarotene', 'chlorophyll', 'caramel', 'lutein', 'annatto'
 ]);
 
@@ -194,6 +194,7 @@ function normalizeAlternative(alt) {
   if (!title) return null;
   const rawKey = String(read('primaryKey','primary','mainPigment','pigment','colorant','colourant','dye') || '').trim();
   const aliases = {
+    carmine:['carmine','carmine lake','cochineal','karmin','karminik asit','koşnil','kosnil','e120'],
     anthocyanin:['anthocyanin','black_carrot','black carrot','siyah havuç','siyah_havuc','e163'],
     betalain:['betalain','beet','beetroot','red_beet','red beet','pancar','e162'],
     curcumin:['curcumin','turmeric','zerdeçal','zerdecal','e100'],
@@ -255,6 +256,7 @@ function deduplicateAlternatives(lists) {
 
 
 const PIGMENT_TECH = {
+  carmine: { name: 'Karmin / E120', class: 'conditional' },
   anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic' },
   betalain: { name: 'Betalain / pancar', class: 'hydrophilic' },
   phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic' },
@@ -426,8 +428,8 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       "title": "Alternatif başlığı",
       "badge": "Kısa rozet (örn. Su → Yağ W/O, E-Kodsuz, Ekonomik)",
       "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
-      "primaryKey": "anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
-      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri; toplam pigment sayısı hiçbir koşulda 2'yi aşmasın",
+      "primaryKey": "carmine | anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
+      "secondaryKey": "none veya yukarıdaki 12 anahtardan biri; toplam pigment sayısı hiçbir koşulda 2'yi aşmasın",
       "blendPct": 80,
       "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
       "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
