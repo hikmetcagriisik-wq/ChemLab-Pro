@@ -892,3 +892,15 @@ test('AI Sales alternative transfer synchronizes known conditions and clears sta
   assert.match(html, /syncSalesConditionsToRnd\(state\.sharedProject\.targetPh, state\.sharedProject\.processTemp\)/);
   assert.match(html, /syncSalesConditionsToRnd\(\s*state\.sales\.phKnown \? state\.sales\.ph : null,\s*state\.sales\.tempKnown \? state\.sales\.temp : null\s*\)/);
 });
+
+
+test('Sales recommendations do not infer W/O from sauce or bakery application categories', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.doesNotMatch(fn, /isOilMatrix/);
+  assert.match(fn, /Sauce and bakery categories do not identify the continuous phase/);
+  assert.match(html, /id="salesTemp"[^>]*min="20" max="145"/);
+});
