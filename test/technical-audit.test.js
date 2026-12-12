@@ -472,3 +472,12 @@ test('Production-to-Quality sync keeps the Sales project context visible', () =>
   assert.match(html, /project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'/);
   assert.match(html, /project\.productDesign\) \|\| Boolean\(project\.selectedAlternative\)/);
 });
+
+
+test('non-colorant Sales cards are labeled as project handoffs rather than failed pigment audits', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSalesAlternative = mode === 'sales'/);
+  assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
+  assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
+});
