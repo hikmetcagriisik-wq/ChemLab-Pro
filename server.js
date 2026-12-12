@@ -756,8 +756,12 @@ function validateExtractionPlan(plan) {
   ];
   const issues = required.filter(([key]) => {
     const value = plan[key];
-    return Array.isArray(value) ? value.length === 0 : !String(value || '').trim();
+    if (Array.isArray(value)) return value.length === 0;
+    if (value && typeof value === 'object') return Object.keys(value).length === 0;
+    return !String(value || '').trim();
   }).map(([,label]) => label + ' alanı eksik.');
+  const mass=plan.massBalance||{};
+  if (![mass.knownInputs,mass.calculableOutputs,mass.notCalculableWithoutData].some(value=>Array.isArray(value)&&value.length)) issues.push('Kütle dengesi; bilinen girdiler ve veri bekleyen çıktılar ayrılmalı.');
   if (!['not_estimated','pilot_data_required'].includes(String(plan.yieldStatus || ''))) {
     issues.push('Verim durumu pilot_data_required olarak işaretlenmeli; pilot/assay olmadan verim garanti edilemez.');
   }
@@ -1082,7 +1086,7 @@ ${schemaInstruction}`;
           source,
           recipe: validateProductRecipe(
             rawRecipe,
-            expectedRecipeFamily || context?.universal?.family || '',
+            (context?.universal?.family && context.universal.family !== 'auto') ? context.universal.family : (expectedRecipeFamily || ''),
             context?.universal?.batchKg ?? (mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg)
           )
         }));
