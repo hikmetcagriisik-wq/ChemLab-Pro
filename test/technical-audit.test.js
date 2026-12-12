@@ -1589,6 +1589,17 @@ test('Food Products projects remain visible in Production and Quality context pa
 });
 
 
+test('enterprise report includes active food product recipes and botanical extraction plans', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const report = html.match(/function renderFullReport\(\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.match(report, /projectRecipe\.ingredients/);
+  assert.match(report, /Nihai çeşni \/ sos ürün reçetesi/);
+  assert.match(report, /Bitkisel ekstraksiyon hattı tasarımı/);
+  assert.match(report, /extractionPlan\.unitOperations/);
+  assert.match(html, /7\. 12 Pigment &amp; Mevzuat/);
+});
+
 test('botanical extraction workspace is wired to AI, mass balance, process and QC handoff', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
