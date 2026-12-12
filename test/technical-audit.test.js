@@ -594,3 +594,14 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });
+
+
+test('Sales gate preserves legacy numeric contexts while respecting explicit unknown flags', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function auditSalesGate');
+  const end = html.indexOf('\n  function ', start + 10);
+  const gate = html.slice(start, end);
+  assert.match(gate, /s\.phKnown === undefined && Number\.isFinite\(Number\(s\.ph\)\)/);
+  assert.match(gate, /s\.tempKnown === undefined && Number\.isFinite\(Number\(s\.temp\)\)/);
+});
