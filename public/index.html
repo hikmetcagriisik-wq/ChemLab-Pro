@@ -2586,7 +2586,7 @@
     const alt = project?.selectedAlternative || {};
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const lines = [];
-    if (project && (project.productDesign || project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+    if (project && (project.productDesign || ['sales-ai','sales-ai-alternative','product-design','production'].includes(project.source))) {
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[design.productFamily || project.family] || design.productFamily || project.family || 'Belirtilmedi'));
       lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
@@ -3390,17 +3390,18 @@
     const phValue = phRaw === '' ? NaN : Number(phRaw);
     const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
     const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
-    if (!Number.isFinite(phValue) || phValue < 2 || phValue > 9 ||
-        !Number.isFinite(tempValue) || tempValue < 5 || tempValue > 180 ||
-        !Number.isFinite(batchValue) || batchValue <= 0) {
-      showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+    const isNonColorant = ['seasoning','sauce','other'].includes(d.family);
+    const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
+    const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
+    const batchValid = Number.isFinite(batchValue) && batchValue > 0;
+    if (!isNonColorant && (!phValid || !tempValid || !batchValid)) {
+      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
-    state.rnd.aiFormulaOverride = null;
-    d.ph = phValue;
-    d.temp = tempValue;
+    d.ph = phValid ? phValue : null;
+    d.temp = tempValid ? tempValue : null;
     d.color = document.getElementById('designColor').value.trim();
-    d.batchKg = batchValue;
+    d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
     const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
@@ -3412,6 +3413,13 @@
       processTemp: d.temp,
       batchKg: d.batchKg
     };
+    if (['seasoning','sauce','other'].includes(d.family)) {
+      updateProjectContextPanels();
+      switchTab('prod');
+      showToast('Bu ürün ailesi pigment Ar-Ge reçetesine zorlanmadı. Proses ve Kalite sekmelerine proje bağlamı aktarıldı.');
+      return;
+    }
+    state.rnd.aiFormulaOverride = null;
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
     state.rnd.processTemp = d.temp;
