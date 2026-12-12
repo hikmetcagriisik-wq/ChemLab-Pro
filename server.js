@@ -1293,6 +1293,14 @@ ${schemaInstruction}`;
       aiReviewer:{provider:reviewerProvider,mode:reviewerProvider?(successes.length>1?'cross_provider':'self_review'):'rule_only',...aiReviewer},
       alternatives:combinedAlts.map(item=>({title:item.title,status:item.technicalReview?.status || 'review'}))
     };
+    const allowedSourceIds = new Set([
+      ...regulatorySources.map(source => String(source.id || '')),
+      ...(Array.isArray(context?.researchSources) ? context.researchSources.flatMap(source => [source.doi, source.url]).filter(Boolean).map(String) : [])
+    ]);
+    const rawSourceCitations = successes.find(item => Array.isArray(item.sourceCitations) && item.sourceCitations.length)?.sourceCitations.slice(0,20) || [];
+    const sourceCitations = rawSourceCitations.filter(item => item && allowedSourceIds.has(String(item.sourceId || '')));
+    const sourceCitationAudit = { provided: rawSourceCitations.length, validated: sourceCitations.length, rejected: rawSourceCitations.length - sourceCitations.length };
+
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -1317,10 +1325,11 @@ ${schemaInstruction}`;
       recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : []), ...(sourceCitationAudit.rejected ? [sourceCitationAudit.rejected + ' kaynak atfı sağlanan kaynak kimlikleriyle eşleşmediği için gösterimden çıkarıldı.'] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
       researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 8) : [],
       regulatorySources,
-      sourceCitations: successes.find(s => Array.isArray(s.sourceCitations) && s.sourceCitations.length)?.sourceCitations.slice(0,20) || [],
+      sourceCitations,
+      sourceCitationAudit,
       technicalReviewVersion: 5,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
