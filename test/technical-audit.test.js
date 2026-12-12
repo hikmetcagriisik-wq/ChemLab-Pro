@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
