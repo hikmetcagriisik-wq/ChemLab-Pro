@@ -33,14 +33,18 @@ app.get('/api/health', (req, res) => {
 });
 
 function extractStructuredResponse(rawText) {
-  if (!rawText) return { answer: '', alternatives: [] };
+  if (!rawText) return { answer: '', alternatives: [], productDesign: null, qualityPlan: [], phScenarios: [], warnings: [] };
   const cleaned = String(rawText).trim();
   try {
     const parsed = JSON.parse(cleaned);
     if (parsed && typeof parsed === 'object') {
       return {
         answer: parsed.answer || parsed.summary || cleaned,
-        alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : []
+        alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : [],
+        productDesign: parsed.productDesign && typeof parsed.productDesign === 'object' ? parsed.productDesign : null,
+        qualityPlan: Array.isArray(parsed.qualityPlan) ? parsed.qualityPlan : [],
+        phScenarios: Array.isArray(parsed.phScenarios) ? parsed.phScenarios : [],
+        warnings: Array.isArray(parsed.warnings) ? parsed.warnings : []
       };
     }
   } catch (_) {}
@@ -52,12 +56,16 @@ function extractStructuredResponse(rawText) {
       if (parsed && typeof parsed === 'object') {
         return {
           answer: parsed.answer || cleaned.replace(jsonBlock[0], '').trim(),
-          alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : []
+          alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : [],
+          productDesign: parsed.productDesign && typeof parsed.productDesign === 'object' ? parsed.productDesign : null,
+          qualityPlan: Array.isArray(parsed.qualityPlan) ? parsed.qualityPlan : [],
+          phScenarios: Array.isArray(parsed.phScenarios) ? parsed.phScenarios : [],
+          warnings: Array.isArray(parsed.warnings) ? parsed.warnings : []
         };
       }
     } catch (_) {}
   }
-  return { answer: cleaned, alternatives: [] };
+  return { answer: cleaned, alternatives: [], productDesign: null, qualityPlan: [], phScenarios: [], warnings: [] };
 }
 
 async function callGemini(systemPrompt, userPrompt) {
@@ -133,7 +141,7 @@ function deduplicateAlternatives(lists) {
   const merged = [];
   for (const alt of lists) {
     if (!alt || !alt.title) continue;
-    const key = `${(alt.primaryKey || '').toLowerCase()}_${(alt.secondaryKey || 'none').toLowerCase()}_${(alt.mode || '').toLowerCase()}`;
+    const key = `${(alt.title || '').toLowerCase().trim()}_${(alt.primaryKey || '').toLowerCase()}_${(alt.secondaryKey || 'none').toLowerCase()}_${(alt.mode || '').toLowerCase()}`;
     if (!seen.has(key)) {
       seen.add(key);
       merged.push(alt);
@@ -166,25 +174,55 @@ app.post('/api/ai', async (req, res) => {
   const schemaInstruction = `
 YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
-  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla.",
+  "answer": "Türkçe, teknik gerekçeli uzman değerlendirmesi. Müşteri ihtiyacını, uygunluk nedenlerini ve sınırlamaları açıkla.",
+  "productDesign": {
+    "productFamily": "colorant | seasoning | sauce | other",
+    "productType": "önerilen ürün tipi",
+    "targetApplication": "hedef uygulama/matris",
+    "feasibility": "feasible | conditional | not_recommended",
+    "feasibilityReason": "üretilebilirlik değerlendirmesi; elde olmayan ekipman veya hammaddeyi var sayma",
+    "developmentStage": "concept | lab_trial | pilot",
+    "targetPh": "hedef pH veya bilinmiyor",
+    "notes": ["varsayım ve eksik bilgi"]
+  },
   "alternatives": [
     {
       "title": "Alternatif başlığı",
-      "badge": "Kısa rozet (örn. Su → Yağ W/O, E-Kodsuz, Ekonomik)",
+      "badge": "Kısa teknik/ticari ayrım",
       "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
+      "productFamily": "colorant | seasoning | sauce",
       "primaryKey": "anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
-      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri",
+      "secondaryKey": "none veya pigment anahtarı",
       "blendPct": 80,
       "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
       "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
       "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
+      "formulaSummary": ["bileşen adı — önerilen yüzde veya aralık — fonksiyonu"],
+      "processSteps": ["sıralı proses adımı ve kontrol parametresi"],
+      "rawMaterialRationales": ["hammadde, seçilme nedeni, uyumluluk ve dikkat noktası"],
+      "qualityTargets": ["ölçülebilir kalite kontrol kriteri"],
+      "risks": ["teknik, mevzuat veya proses riski"],
       "reason": "Teknik avantaj ve beklenen sonuç."
     }
-  ]
-}`;
+  ],
+  "phScenarios": [
+    { "ph": 3.0, "expectedImpact": "renk/stabilite/çözünürlük etkisi", "risk": "risk veya doğrulama ihtiyacı" }
+  ],
+  "qualityPlan": ["analiz ve doğrulama önerisi"],
+  "warnings": ["mevzuat, etiket, stabilite veya pilot deneme uyarısı"]
+}
+KURALLAR:
+- Yalnızca verilen bağlamda bulunduğu doğrulanan hammaddeleri ve ekipmanları mevcut kabul et. Bilinmeyenleri varsayım olarak işaretle.
+- Alternatif başına en fazla iki renklendirici/pigment kullan. Baharat ve sos reçetelerinde bu sınır geçerli değildir.
+- Formül yüzde aralıkları veriyorsan toplamın 100'e tamamlanacağını belirt; eksik bilgiyle kesin reçete uydurma.
+- Asit/baz ilave miktarını titrasyon eğrisi olmadan kesin gramaj olarak verme.
+- Mevzuat ve E-kodu uygunluğunu ülke, kategori ve kullanım limitleri doğrulanmadan kesin onaylama.
+- Spray dryer teorik toz hesabı ile gerçek ürün verimini birbirine karıştırma.
+- Uygun alternatif yoksa bunu açıkça söyle; sırf seçenek üretmek için uygun olmayan ürün önerme.
+`;
 
   const systemPrompt = `Sen CHEMLAB ENTERPRISE ULTIMATE kıdemli gıda renklendiricileri Ar-Ge, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.\n${schemaInstruction}`;
-  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${JSON.stringify(context || {}, null, 2)}`;
+  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam (yalnızca burada verilen portföy ve ekipmanları mevcut kabul et):\n${JSON.stringify(context || {}, null, 2)}\n\nGörev: Müşteri brief'ine göre önce ürün ailesini ve üretilebilirliği değerlendir. Renklendirici, toz çeşni veya sos seçeneklerinden uygun olanları öner. Uygun olmayan seçenekleri ele. Satış, Ar-Ge, Formülasyon, Proses ve Kalite modüllerine aktarılabilecek yapılandırılmış taslak oluştur.`;
 
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
@@ -213,7 +251,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || []));
     const consensusHeader = successes.length > 1
-      ? `3-AI ORTAK KONSENSÜS (${successes.map(s => s.provider.toUpperCase()).join(' + ')} doğrulandı):\n\n`
+      ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}; ortak konsensüs ayrıca doğrulanmadı):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
 
     return res.json({
@@ -222,7 +260,11 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       activeProviders: successes.map(s => s.provider),
       answer: consensusHeader + successes[0].answer,
       providerInsights,
-      alternatives: combinedAlts
+      alternatives: combinedAlts,
+      productDesign: successes.find(s => s.productDesign)?.productDesign || null,
+      qualityPlan: successes.find(s => s.qualityPlan?.length)?.qualityPlan || [],
+      phScenarios: successes.find(s => s.phScenarios?.length)?.phScenarios || [],
+      warnings: successes.flatMap(s => s.warnings || []).filter((v, i, a) => a.indexOf(v) === i).slice(0, 12)
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message, answer: null, alternatives: [] });
