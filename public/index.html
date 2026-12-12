@@ -4106,7 +4106,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       button.classList.add('hidden');
       return;
     }
-    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', beverage_powder: 'Toz içecek karışımı', other: 'Diğer' };
     const lines = [
       'YAPILANDIRILMIŞ ÜRÜN TASLAĞI',
       'Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'),
@@ -5376,14 +5376,19 @@ function transferUniversalProjectToRnd(){
       if (state.sales.app === 'powder' && state.sales.reconstitutionMatrix === 'beverage') {
         if (gate.level === 'DURDUR') { showToast('Ürün taslağı aktarılmadı: ' + gate.issues.join(' ')); return; }
         const brief = String(document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Toz içecek karışımı').trim();
-        const local = buildLocalExpertResponse(brief, 'sales');
-        state.sharedProject = { ...(state.sharedProject || {}), source: 'sales-ai', brief, family: 'beverage_powder', productDesign: local.productDesign, productRecipe: local.productRecipe, productRecipes: local.productRecipes, selectedAlternative: { ...sol }, targetPh: state.sales.phKnown ? state.sales.ph : null, processTemp: state.sales.tempKnown ? state.sales.temp : null, batchKg: null };
+        const existingProject = state.sharedProject?.family === 'beverage_powder' ? state.sharedProject : null;
+        const local = existingProject?.productRecipe ? null : buildLocalExpertResponse(brief, 'sales');
+        const productDesign = existingProject?.productDesign || local?.productDesign || null;
+        const productRecipe = existingProject?.productRecipe || local?.productRecipe || null;
+        state.sharedProject = { ...(existingProject || {}), source: 'sales-ai', brief, family: 'beverage_powder', productDesign, productRecipe, productRecipes: existingProject?.productRecipes || local?.productRecipes || (productRecipe ? [productRecipe] : []), selectedAlternative: { ...sol }, targetPh: state.sales.phKnown ? state.sales.ph : null, processTemp: state.sales.tempKnown ? state.sales.temp : null, batchKg: existingProject?.batchKg ?? null };
         document.getElementById('foodProductFamily').value = 'beverage_powder';
         document.getElementById('foodProductBrief').value = brief;
-        document.getElementById('foodProductBatch').value = '';
-        document.getElementById('foodProductAiOutput').classList.remove('hidden');
-        document.getElementById('foodProductAiOutput').textContent = local.answer;
-        renderProductRecipe(local.productRecipe, document.getElementById('foodProductRecipe'), 'food');
+        document.getElementById('foodProductBatch').value = state.sharedProject.batchKg ?? '';
+        if (local?.answer) {
+          document.getElementById('foodProductAiOutput').classList.remove('hidden');
+          document.getElementById('foodProductAiOutput').textContent = local.answer;
+        }
+        renderProductRecipe(productRecipe, document.getElementById('foodProductRecipe'), 'food');
         updateProjectContextPanels();
         switchTab('food');
         showToast('Toz içecek projesi reçete atölyesine aktarıldı; ürün alanları otomatik dolduruldu.');
