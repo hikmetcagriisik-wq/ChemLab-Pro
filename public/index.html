@@ -2917,7 +2917,8 @@
     }
 
     if (!result) result = buildLocalExpertResponse(question, mode);
-    if (!Array.isArray(result.alternatives) || result.alternatives.length === 0) {
+    const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
+    if (!hasStructuredAlternatives && responseSource !== 'online') {
       const local = buildLocalExpertResponse(question, mode);
       result.alternatives = local.alternatives;
       result.answer = result.answer || local.answer;
@@ -2925,10 +2926,13 @@
 
     const sourceLabel = responseSource === 'online' ? 'ÇEVRİM İÇİ AI' :
       responseSource === 'local' ? 'YEREL UZMAN (OFFLINE)' : 'YEREL YEDEK YANIT — ÇEVRİM İÇİ AI BAŞARISIZ';
+    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives
+      ? '\n\n[YAPILANDIRILMIŞ ALTERNATİF YOK] Çevrim içi AI yanıt verdi ancak uygulanabilir alternatif/reçete verisi üretmedi. Yerel öneriler AI yanıtıymış gibi eklenmedi.'
+      : '';
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
-    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${errorNotice}`;
+    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
       providerGridEl.classList.remove('hidden');
@@ -2970,7 +2974,7 @@
         const reviewBox = document.createElement('div');
         reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
         const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
-        reviewBox.textContent = reviewLines.length ? reviewLines.join('\\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
+        reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
         applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';

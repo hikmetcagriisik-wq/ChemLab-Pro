@@ -82,3 +82,14 @@ test('Sales gate requires review outside pigment-specific pH and heat screening 
   assert.ok(gate.issues.some(issue => issue.includes('Siyah havuç') && issue.includes('pH')));
   assert.ok(gate.issues.some(issue => issue.includes('Betalain') && issue.includes('sıcaklığı')));
 });
+
+
+test('does not present local fallback alternatives as online AI recommendations', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.match(html, /const hasStructuredAlternatives = Array\.isArray\(result\.alternatives\) && result\.alternatives\.length > 0/);
+  assert.match(html, /if \(!hasStructuredAlternatives && responseSource !== 'online'\)/);
+  assert.match(html, /\[YAPILANDIRILMIŞ ALTERNATİF YOK\]/);
+  assert.match(html, /\$\{alternativesNotice\}/);
+});
