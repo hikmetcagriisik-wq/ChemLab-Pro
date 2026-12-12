@@ -2827,11 +2827,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
       if (['seasoning','sauce'].includes(family)) {
         const foodRecipe = project.productRecipe || null;
-        if (foodRecipe && Array.isArray(foodRecipe.ingredients) && foodRecipe.ingredients.length) {
+        if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
           const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
           lines.push('NİHAİ GIDA ÜRÜNÜ REÇETESİ — ' + String(foodRecipe.productName || 'Ürün taslağı'));
           lines.push('Reçete durumu: ' + (foodRecipe.formulaStatus === 'needs_data' ? 'Eksik veri / revizyon gerekli' : 'Taslak — pilot doğrulama gerekli'));
           lines.push('Kütle dengesi: %' + recipeTotal.toFixed(3) + ' (hedef %100 ±0,2)');
+          if (!foodRecipe.ingredients.length) lines.push('Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır.');
           foodRecipe.ingredients.forEach(row => {
             const pct = Number.isFinite(Number(row.percent)) ? '%' + Number(row.percent).toFixed(3) : 'Yüzde eksik';
             const kg = Number.isFinite(Number(foodRecipe.batchKg)) && Number(foodRecipe.batchKg) > 0 && Number.isFinite(Number(row.percent))
@@ -3460,7 +3461,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function renderProductRecipe(recipe, container) {
     if (!container) return;
     container.innerHTML = '';
-    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients) || !recipe.ingredients.length) {
+    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
       return;
     }
@@ -3490,6 +3491,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const thead = document.createElement('thead');
     thead.innerHTML = '<tr><th>Bileşen</th><th>%</th><th>Fonksiyon</th><th>kg</th></tr>';
     const tbody = document.createElement('tbody');
+    if (!ingredients.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.textContent = 'AI henüz bileşen listesi üretmedi. Reçete tamamlanmadan üretime aktarmayın.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
     ingredients.forEach(item => {
       const tr = document.createElement('tr');
       [item.name, Number.isFinite(item.percent) ? item.percent.toFixed(3) : '—', item.fn,

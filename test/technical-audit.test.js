@@ -1235,3 +1235,11 @@ test('Production and Quality project context include the complete food recipe an
   assert.match(html, /renderProductRecipe\(state\.sharedProject\.productRecipe, document\.getElementById\('designProductRecipe'\)\)/);
   assert.match(html, /productRecipe: priorSalesProject\?\.productRecipe \|\| null/);
 });
+
+test('incomplete seasoning and sauce recipe payloads remain visible instead of disappearing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /!Array\.isArray\(recipe\.ingredients\)/);
+  assert.match(html, /AI henüz bileşen listesi üretmedi/);
+  assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
+});
