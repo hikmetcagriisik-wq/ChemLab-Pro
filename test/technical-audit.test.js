@@ -576,3 +576,28 @@ test('Production-to-Quality sync preserves existing source and supports null sha
   assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
   assert.match(html, /source: currentProject\.source \|\| 'production'/);
 });
+
+
+test('R&D AI revision requires explicit pH and temperature and preserves blank values as unknown', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const revise = html.slice(start, end);
+  assert.match(revise, /pH \(2–9\)/);
+  assert.match(revise, /5–180 °C/);
+  assert.match(revise, /Number\.isFinite\(ph\)/);
+  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  assert.match(html, /state\.rnd\.aiFormulaOverride = null/);
+  assert.doesNotMatch(revise, /state\.rnd\.aiFormulaOverride\s*=\s*null/);
+});
+
+test('Basketmill transfer to AI is blocked when measurements are incomplete', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
