@@ -381,6 +381,7 @@ test('blocked Design-to-R&D handoff does not clear an existing AI formula overri
   const start = html.indexOf('function applyDesignBriefToRnd()');
   const end = html.indexOf('// ---------- EVENT BINDINGS', start);
   const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
   assert.ok(transfer.indexOf('showToast(\'Ar-Ge aktarımı için') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
 });
 
