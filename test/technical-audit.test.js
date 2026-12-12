@@ -448,3 +448,26 @@ test('new Design and project-context workspaces do not start with fabricated tar
   }
   assert.match(html, /state\.sharedProject\?\.source/);
 });
+
+
+test('shared project context includes product form, target color and batch through Production/QC', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function updateProjectContextPanels()');
+  const end = html.indexOf('function switchTab', start);
+  const panel = html.slice(start, end);
+  assert.match(panel, /Hedef form:/);
+  assert.match(panel, /Hedef renk:/);
+  assert.match(panel, /project\.batchKg \?\? design\.targetBatchKg/);
+  assert.match(panel, /project\.phScenarios/);
+});
+
+test('not-recommended Sales product concepts cannot be transferred to Design', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applySalesProductDesign()');
+  const end = html.indexOf('async function query3AiSystem', start);
+  const apply = html.slice(start, end);
+  assert.match(apply, /feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(apply, /ürün tasarımına aktarım kapalı/);
+});
