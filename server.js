@@ -254,18 +254,20 @@ function deduplicateAlternatives(lists) {
 }
 
 
+// Application screening windows aligned with the UI pigment catalogue.
+ // These are conservative triage thresholds, not universal stability guarantees.
 const PIGMENT_TECH = {
-  anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic' },
-  betalain: { name: 'Betalain / pancar', class: 'hydrophilic' },
-  phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic' },
-  caramel: { name: 'Karamel', class: 'hydrophilic' },
-  curcumin: { name: 'Kurkumin', class: 'lipophilic' },
-  paprika: { name: 'Paprika ekstraktı', class: 'lipophilic' },
-  betaCarotene: { name: 'Beta-karoten', class: 'lipophilic' },
-  lutein: { name: 'Lutein', class: 'lipophilic' },
-  annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional' },
-  safflower: { name: 'Aspir ekstraktı', class: 'conditional' },
-  chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional' }
+  anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic', phMin: 2.0, phMax: 4.5, heatMax: 95 },
+  betalain: { name: 'Betalain / pancar', class: 'hydrophilic', phMin: 3.5, phMax: 7.0, heatMax: 75 },
+  phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic', phMin: 4.2, phMax: 8.0, heatMax: 68 },
+  caramel: { name: 'Karamel', class: 'hydrophilic', phMin: 2.0, phMax: 9.0, heatMax: 160 },
+  curcumin: { name: 'Kurkumin', class: 'lipophilic', phMin: 2.5, phMax: 7.5, heatMax: 130 },
+  paprika: { name: 'Paprika ekstraktı', class: 'lipophilic', phMin: 2.5, phMax: 8.5, heatMax: 140 },
+  betaCarotene: { name: 'Beta-karoten', class: 'lipophilic', phMin: 2.5, phMax: 8.5, heatMax: 135 },
+  lutein: { name: 'Lutein', class: 'lipophilic', phMin: 3.0, phMax: 8.0, heatMax: 125 },
+  annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional', phMin: 4.5, phMax: 9.5, heatMax: 125 },
+  safflower: { name: 'Aspir ekstraktı', class: 'conditional', phMin: 2.5, phMax: 8.0, heatMax: 110 },
+  chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional', phMin: 4.5, phMax: 9.0, heatMax: 115 }
 };
 
 function reviewAlternative(alt, context, question) {
@@ -301,6 +303,31 @@ function reviewAlternative(alt, context, question) {
     }
   }
   checks.push({ name: 'Matris / çözünürlük', status: blockers.length ? 'block' : 'review' });
+
+  const rnd = context && context.rnd || {};
+  const targetPh = Number(sales.ph ?? rnd.targetPh);
+  const targetTemp = Number(sales.temp ?? rnd.processTemp);
+  const conditionFindings = [];
+  for (const key of keys) {
+    const pigment = PIGMENT_TECH[key];
+    if (!pigment) continue;
+    if (Number.isFinite(targetPh) && (targetPh < pigment.phMin || targetPh > pigment.phMax)) {
+      conditionFindings.push(pigment.name + ': hedef pH ' + targetPh +
+        ', uygulamadaki ön tarama aralığı ' + pigment.phMin + '–' + pigment.phMax +
+        ' dışında; gerçek preparat ve matriste doğrulama gerekli.');
+    }
+    if (Number.isFinite(targetTemp) && targetTemp > pigment.heatMax) {
+      conditionFindings.push(pigment.name + ': hedef proses sıcaklığı ' + targetTemp +
+        '°C, uygulamadaki ön tarama eşiği ' + pigment.heatMax +
+        '°C üzerinde; bekletme süresi ve proses sırası doğrulanmalı.');
+    }
+  }
+  if (conditionFindings.length) {
+    warnings.push(...conditionFindings);
+    checks.push({ name: 'Pigmente özgü pH / sıcaklık ön taraması', status: 'review', findings: conditionFindings });
+  } else {
+    checks.push({ name: 'Pigmente özgü pH / sıcaklık ön taraması', status: 'review' });
+  }
 
   const formula = Array.isArray(alt.formula) ? alt.formula : [];
   if (!formula.length) {
