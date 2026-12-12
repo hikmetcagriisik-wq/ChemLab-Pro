@@ -619,7 +619,7 @@
           </div>
           <div class="field">
             <label for="salesTemp">Isıl İşlem Sıcaklığı (°C; brief'te yoksa belirtilmedi bırakın)</label>
-            <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="" />
+            <input id="salesTemp" class="input tabular" type="number" step="1" min="20" max="145" value="" />
           </div>
           <div class="field">
             <label for="salesPriority">Ticari &amp; Etiket Önceliği</label>
@@ -1805,7 +1805,7 @@
     const isAcid = phKnown ? Number(s.ph) <= 4.0 : null;
     const isHighHeat = tempKnown ? Number(s.temp) >= 95 : null;
     const isClean = s.priority === 'clean_label';
-    const isOilMatrix = s.app === 'sauce' || s.app === 'bakery';
+    // Sauce and bakery categories do not identify the continuous phase; never infer W/O from the product family.
 
     const list = [];
     if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
@@ -1814,7 +1814,7 @@
           title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
           badge: 'pH belirtilmedi — uygunluk kararı verilemez',
           primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
-          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+          mode: (s.app === 'powder' ? 'powder_sd' : 'liquid'),
           reason: 'Müşteri pH bilgisi verilmedi. Asidik/nötr matriks uygunluğu varsayılmaz; hedef pH ölçülmeden ve gerçek preparatla pilot renk/stabilite denemesi yapılmadan öneri onaylanamaz.'
         });
       } else if (isAcid) {
@@ -1822,14 +1822,14 @@
           title: 'Siyah Havuç Antosiyanini (Tek Pigment)',
           badge: isClean ? 'Coloring Food statüsünü doğrula' : 'Asidik matriks adayı',
           primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
-          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+          mode: (s.app === 'powder' ? 'powder_sd' : 'liquid'),
 reason: 'Asidik matrikste kırmızı/vişne tonu için adaydır. Kesin ton ve ısı/ışık dayanımı ekstrakt profili, dozaj ve gerçek matrikste doğrulanmalıdır.'
         });
         list.push({
           title: 'Siyah Havuç + Kırmızı Pancar Paçalı',
           badge: 'Maliyet & Ton Dengesi',
           primaryKey: 'anthocyanin', secondaryKey: 'betalain', blendPct: s.blendRatio < 100 ? s.blendRatio : 75,
-          mode: isOilMatrix ? 'oil_from_water' : 'liquid',
+          mode: 'liquid',
 reason: 'Ton ve maliyet optimizasyonu için paçal adayıdır; pH geçişi ve gerçek karışım oranı laboratuvar renk ölçümüyle belirlenmelidir.'
         });
       } else {
@@ -1837,7 +1837,7 @@ reason: 'Ton ve maliyet optimizasyonu için paçal adayıdır; pH geçişi ve ge
           title: 'Kırmızı Pancar + Siyah Havuç (Stabilize Paçal)',
           badge: 'Yüksek pH / Süt & Tatlı',
           primaryKey: 'betalain', secondaryKey: 'anthocyanin', blendPct: 75,
-          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+          mode: (s.app === 'powder' ? 'powder_sd' : 'liquid'),
 reason: 'Daha yüksek pH’lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH’ında ayrı ayrı doğrulanmalıdır.'
         });
         list.push({
@@ -1868,7 +1868,7 @@ reason: 'Paçal tonu ayarlamak için adaydır; ısıl işlem sonrası renk retan
         title: 'Paprika + Beta Karoten Paçalı',
         badge: 'Lipofilik pigment emülsiyonu',
         primaryKey: 'paprika', secondaryKey: 'betaCarotene', blendPct: 70,
-        mode: isOilMatrix ? 'oil_emulsion' : (s.app === 'powder' ? 'powder_sd' : 'oil_emulsion'),
+        mode: (s.app === 'powder' ? 'powder_sd' : 'oil_emulsion'),
 reason: 'Her iki pigment lipofiliktir; su bazlı matrikste emülsiyon/dispersiyon gerekir. Damlacık boyutu, oksidasyon ve ambalaj etkisi pilotta doğrulanmalıdır.'
       });
       list.push({
