@@ -3314,7 +3314,9 @@
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
-          if (review.status !== 'pass') {
+          const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || '').toLowerCase();
+          const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
+          if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
