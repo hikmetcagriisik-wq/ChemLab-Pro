@@ -2587,7 +2587,7 @@
     const alt = project?.selectedAlternative || {};
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const lines = [];
-    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+    if (project && (project.productDesign || ['sales-ai','sales-ai-alternative','product-design'].includes(project.source) || (project.source === 'production' && project.family))) {
       const family = design.productFamily || project.family;
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
