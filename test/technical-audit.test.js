@@ -291,3 +291,13 @@ test('allows hydrophilic pigment in the internal water phase of a W/O system wit
   assert.notEqual(result.status, 'blocked');
   assert.ok(result.warnings.some(x => x.includes('W/O sistemde pigment yağda çözünmez')));
 });
+
+
+test('spectrophotometer UI supports A580 and zero-safe absorbance input parsing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="qcAbs580"/);
+  assert.match(html, /const df = read\('qcDilution', 1\)/);
+  assert.match(html, /Sıfır absorbans geçerli bir ölçümdür/);
+  assert.match(html, /valide edilmiş Blue\/Brown indeksi değildir/);
+});
