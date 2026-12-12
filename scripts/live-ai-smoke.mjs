@@ -44,24 +44,34 @@ async function main() {
 
   const failures = [];
   async function aiCall(strategy, question, mode = 'general', context = {}) {
-    try {
-      const { response, data } = await request('/api/ai', {
-        method: 'POST',
-        body: JSON.stringify({ question, mode, strategy, context })
-      });
-      if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
-        throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const { response, data } = await request('/api/ai', {
+          method: 'POST',
+          body: JSON.stringify({ question, mode, strategy, context })
+        });
+        if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
+          throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
+        }
+        if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
+          throw new Error('response did not confirm the requested active provider');
+        }
+        console.log(strategy + ' live completion OK.');
+        return data;
+      } catch (error) {
+        const transient = /HTTP (429|500|502|503|504)/.test(error.message || '');
+        if (transient && attempt < 3) {
+          const delayMs = 3000 * attempt;
+          console.warn(strategy + ' transient provider error; retry ' + (attempt + 1) + '/3 in ' + delayMs + ' ms.');
+          await sleep(delayMs);
+          continue;
+        }
+        failures.push(strategy + ': ' + error.message);
+        console.error(strategy + ' live completion FAILED: ' + error.message);
+        return null;
       }
-      if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
-        throw new Error('response did not confirm the requested active provider');
-      }
-      console.log(strategy + ' live completion OK.');
-      return data;
-    } catch (error) {
-      failures.push(strategy + ': ' + error.message);
-      console.error(strategy + ' live completion FAILED: ' + error.message);
-      return null;
     }
+    return null;
   }
 
   const providerResults = {};
