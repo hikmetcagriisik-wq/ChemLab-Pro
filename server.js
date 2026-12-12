@@ -128,13 +128,17 @@ function validateAiRequestBody(body) {
   };
 }
 
+function isOpenRouterApiKey(value) {
+  return /^sk-or-v1-[A-Za-z0-9_-]+$/.test(normalizeProviderApiKey(value));
+}
+
 function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
     claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
     groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
+    openrouter: isOpenRouterApiKey(process.env.OPENROUTER_API_KEY)
   };
 }
 
@@ -257,6 +261,9 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
   const isGroq = provider === 'groq';
   const apiKey = normalizeProviderApiKey(isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY);
   if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
+  if (!isGroq && !isOpenRouterApiKey(apiKey)) {
+    throw new Error('OpenRouter API anahtarı tanınan sk-or-v1- biçiminde değil. Render ortam değişkenindeki OPENROUTER_API_KEY değerini OpenRouter hesabından alınan geçerli anahtarla değiştirin.');
+  }
   const model = isGroq
     ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
     : (process.env.OPENROUTER_MODEL || 'openrouter/free');
@@ -908,4 +915,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
