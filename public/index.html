@@ -3015,7 +3015,7 @@
       colorant: targetForm === 'powder_sd' ? 'colorant_powder' : 'colorant_liquid'
     };
     const selectedFamily = familyMap[family] || state.design.family || 'beverage';
-    const phCandidate = Number(design.targetPh);
+    const phCandidate = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(design.targetPh);
     const targetPh = Number.isFinite(phCandidate) ? phCandidate : Number(state.sales.ph) || 3.5;
     const temp = Number(state.sales.temp) || Number(state.rnd.processTemp) || 85;
     const batchKg = Number(state.rnd.batchKg) > 0 ? Number(state.rnd.batchKg) : 100;
