@@ -314,6 +314,9 @@ app.get('/api/health', (req, res) => {
     providers,
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'ensemble').toLowerCase()) ? String(process.env.AI_STRATEGY || 'ensemble').toLowerCase() : 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
+    models: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b' },
+    officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
+    officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
   });
 });
@@ -382,7 +385,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.3, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'HIGH' } }
+      generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 16384, thinkingConfig: { thinkingLevel: 'HIGH' } }
     })
   });
   if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
