@@ -2844,7 +2844,7 @@
     (result.phScenarios || []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' Risk: ' + (x.risk || '')));
     (result.qualityPlan || []).forEach(x => lines.push('Analiz planı: ' + x));
     (result.warnings || []).forEach(x => lines.push('Uyarı: ' + x));
-    panel.textContent = lines.join('\\n');
+    panel.textContent = lines.join('\n');
   }
 
   function applySalesAiDesign() {
@@ -2861,7 +2861,8 @@
       warnings: state.activeSalesAiResult?.warnings || [],
       createdAt: new Date().toISOString()
     };
-    if (alt && (!alt.productFamily || alt.productFamily === 'colorant')) {
+    const productFamily = alt?.productFamily || design?.productFamily || 'colorant';
+    if (alt && productFamily === 'colorant') {
       if (alt.mode && ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(alt.mode)) state.rnd.mode = alt.mode;
       if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
       if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
@@ -2876,7 +2877,7 @@
       });
       renderRnd();
     }
-    if (alt?.productFamily && alt.productFamily !== 'colorant') {
+    if (productFamily !== 'colorant') {
       showToast('Ürün projesi kaydedildi. Bu ürün ailesinin ayrı reçete motoru henüz tamamlanmadı; pigment reçetesi değiştirilmedi.');
       switchTab('prod');
       return;
