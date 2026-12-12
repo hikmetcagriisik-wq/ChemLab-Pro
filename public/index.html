@@ -1038,6 +1038,7 @@
 
   <!-- ==================== TAB 3: PRODUCTION / CCP ==================== -->
   <section id="tab-prod" class="tab-panel hidden">
+        <div id="prodProjectContext" class="callout callout-info hidden" style="margin-bottom:12px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -1117,6 +1118,7 @@
 
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
+        <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:12px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <!-- Spectro E1% -->
       <div class="card">
@@ -1778,6 +1780,36 @@
   }
 
   // ---------- NAVIGATION ----------
+  function updateProjectContextPanels() {
+    const project = state.sharedProject;
+    const familyNames = { colorant: 'Renklendirici', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const targets = ['prodProjectContext', 'qcProjectContext'];
+    if (!project || typeof project !== 'object') {
+      targets.forEach(id => {
+        const panel = document.getElementById(id);
+        if (panel) panel.classList.add('hidden');
+      });
+      return;
+    }
+    const lines = [
+      'AKTİF ÜRÜN PROJESİ',
+      'Ürün ailesi: ' + (familyNames[project.family] || project.family || 'Belirtilmedi'),
+      'Brief: ' + (project.brief || 'Belirtilmedi'),
+      'Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'),
+      'Proses sıcaklığı: ' + (project.processTemp === null || project.processTemp === undefined ? 'Belirtilmedi' : project.processTemp + ' °C'),
+      'Batch: ' + (project.batchKg === null || project.batchKg === undefined ? 'Belirtilmedi' : project.batchKg + ' kg'),
+      'Seçili alternatif: ' + (project.selectedAlternative || 'Henüz seçilmedi')
+    ];
+    (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(item => lines.push('Kalite planı: ' + item));
+    (Array.isArray(project.warnings) ? project.warnings : []).forEach(item => lines.push('Uyarı: ' + item));
+    targets.forEach(id => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      panel.textContent = lines.join('\n');
+      panel.classList.remove('hidden');
+    });
+  }
+
   function switchTab(tabId) {
     state.activeTab = tabId;
     document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -1786,6 +1818,7 @@
     document.querySelectorAll('.tab-panel').forEach(sec => {
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
+    updateProjectContextPanels();
     if (tabId === 'prod') renderProd();
     if (tabId === 'report') renderFullReport();
   }
