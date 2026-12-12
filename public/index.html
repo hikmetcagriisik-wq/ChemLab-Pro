@@ -757,11 +757,11 @@
           </div>
           <div class="field">
             <label for="designPh">Hedef pH</label>
-            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="3.5" />
+            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="" />
           </div>
           <div class="field">
             <label for="designTemp">Proses sıcaklığı (°C)</label>
-            <input id="designTemp" class="input" type="number" min="5" max="180" value="85" />
+            <input id="designTemp" class="input" type="number" min="5" max="180" value="" />
           </div>
           <div class="field">
             <label for="designColor">Hedef renk / alt ton</label>
@@ -769,7 +769,7 @@
           </div>
           <div class="field">
             <label for="designBatch">Deneme batch (kg)</label>
-            <input id="designBatch" class="input" type="number" min="1" value="100" />
+            <input id="designBatch" class="input" type="number" min="1" value="" />
           </div>
         </div>
         <div class="btn-group" style="margin-top:12px;">
@@ -1752,8 +1752,8 @@
       aiFormulaOverride: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
-    design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
-    sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
+    design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
+    sharedProject: null,
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
@@ -3144,6 +3144,10 @@
       showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; ürün tasarımına aktarım kapalı.');
       return;
     }
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; ürün tasarımına aktarım kapalı.');
+      return;
+    }
     const brief = [
       (document.getElementById('salesSmartNote')?.value || '').trim(),
       (document.getElementById('salesAiQuery')?.value || '').trim()
@@ -3332,6 +3336,10 @@
         card.onclick = () => {
           const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; alternatif aktarımı kapalı.');
+            return;
+          }
           if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
@@ -3402,8 +3410,8 @@
     const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
     const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
     const batchValid = Number.isFinite(batchValue) && batchValue > 0;
-    if (!isNonColorant && (!phValid || !tempValid || !batchValid)) {
-      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+    if (!isNonColorant && (d.form === 'auto' || !phValid || !tempValid || !batchValid)) {
+      showToast('Renklendirici Ar-Ge aktarımı için hedef formu, pH (2–9), proses sıcaklığını (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
     d.ph = phValid ? phValue : null;
