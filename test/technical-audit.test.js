@@ -472,3 +472,11 @@ test('Production-to-Quality sync keeps the Sales project context visible', () =>
   assert.match(html, /project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'/);
   assert.match(html, /project\.productDesign\) \|\| Boolean\(project\.selectedAlternative\)/);
 });
+
+
+test('blocks Sales alternative click-through when the product design is not recommended', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /mode === 'sales' && String\(state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
+});
