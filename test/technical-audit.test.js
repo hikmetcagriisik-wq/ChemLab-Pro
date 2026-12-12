@@ -337,6 +337,17 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
 });
 
 
+test('Sales AI parses the active request before building context so stale customer color cannot leak', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function query3AiSystem(');
+  const end = html.indexOf('function ', start + 30);
+  const dispatcher = html.slice(start, end);
+  assert.match(dispatcher, /if \(mode === 'sales'\) parseSalesSmartNote\(question\)/);
+  assert.ok(dispatcher.indexOf('parseSalesSmartNote(question)') < dispatcher.indexOf('const context='));
+  assert.match(html, /function parseSalesSmartNote\(sourceText\)/);
+});
+
 test('sales brief resets stale customer selections and keeps unreported ascorbic status unknown', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
