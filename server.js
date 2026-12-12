@@ -14,13 +14,15 @@ function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim())
+    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
+    groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
+    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
   };
 }
 
 app.get('/api/health', (req, res) => {
   const providers = getProviderStatus();
-  const activeCount = [providers.gemini, providers.openai, providers.claude].filter(Boolean).length;
+  const activeCount = Object.values(providers).filter(Boolean).length;
   res.json({
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
@@ -28,6 +30,7 @@ app.get('/api/health', (req, res) => {
     activeCount,
     providers,
     defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
+    availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
   });
 });
@@ -104,6 +107,42 @@ async function callOpenAI(systemPrompt, userPrompt) {
   return { provider: 'openai', ...extractStructuredResponse(text) };
 }
 
+async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+  const isGroq = provider === 'groq';
+  const apiKey = (isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY).trim();
+  const model = isGroq
+    ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
+    : (process.env.OPENROUTER_MODEL || 'openrouter/free');
+  const endpoint = isGroq
+    ? 'https://api.groq.com/openai/v1/chat/completions'
+    : 'https://openrouter.ai/api/v1/chat/completions';
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`
+  };
+  if (!isGroq) {
+    headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro.onrender.com';
+    headers['X-Title'] = 'ChemLab Pro';
+  }
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      temperature: 0.25,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ]
+    })
+  });
+  if (!resp.ok) throw new Error(`${provider} ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
+  const data = await resp.json();
+  const text = data?.choices?.[0]?.message?.content || '';
+  return { provider, ...extractStructuredResponse(text) };
+}
+
 async function callClaude(systemPrompt, userPrompt) {
   const apiKey = process.env.ANTHROPIC_API_KEY.trim();
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
@@ -152,7 +191,7 @@ app.post('/api/ai', async (req, res) => {
   const status = getProviderStatus();
   const reqStrategy = (strategy || process.env.AI_STRATEGY || 'ensemble').toLowerCase();
 
-  if (!status.gemini && !status.openai && !status.claude) {
+  if (!Object.values(status).some(Boolean)) {
     return res.json({
       ok: true,
       strategy: 'local',
@@ -190,11 +229,15 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
 
   if (tasks.length === 0) {
     if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
     else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
     else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
+    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
+    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
   }
 
   try {
@@ -213,7 +256,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || []));
     const consensusHeader = successes.length > 1
-      ? `3-AI ORTAK KONSENSÜS (${successes.map(s => s.provider.toUpperCase()).join(' + ')} doğrulandı):\n\n`
+      ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
 
     return res.json({
