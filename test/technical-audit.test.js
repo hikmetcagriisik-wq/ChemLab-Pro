@@ -1527,6 +1527,15 @@ test('configured access token protects AI API and accepts a valid Bearer token',
   }
 });
 
+test('health status warns when an AI access token is required but not stored in the browser', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(server, /authRequired: Boolean\(String\(process\.env\.CHEMLAB_ACCESS_TOKEN/);
+  assert.match(html, /const accessTokenMissing = Boolean\(data\.authRequired\)/);
+  assert.match(html, /AI erişim anahtarı gerekli \(API Ayarı\)/);
+});
+
 test('browser sends the stored AI access token and exposes a password field in settings', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
