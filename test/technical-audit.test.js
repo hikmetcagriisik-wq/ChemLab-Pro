@@ -1287,7 +1287,7 @@ test('live AI smoke script exercises every AI-enabled workspace mode', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
   for (const mode of ['design', 'rnd', 'prod', 'qc', 'catalog', 'report', 'design-ph-scenarios']) {
-    assert.match(script, new RegExp("['\u005c"]" + mode + "['\u005c"]"));
+    assert.ok(script.includes("'" + mode + "'"), 'Missing live AI smoke mode: ' + mode);
   }
   assert.match(script, /Spektrofotometre/);
   assert.match(script, /Spray Dryer/);
