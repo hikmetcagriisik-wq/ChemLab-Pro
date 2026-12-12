@@ -1613,3 +1613,12 @@ test('structured AI extraction plan is preserved by provider response normalizat
   assert.match(server, /extractionPlan: nested\.extractionPlan && typeof nested\.extractionPlan === 'object'/);
   assert.match(server, /extractionPlan: mode === 'extraction' \?/);
 });
+
+
+test('live AI smoke script exercises the structured botanical extraction mode', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /\['extraction', 'Bitkisel ekstraksiyon hattı/);
+  assert.match(script, /extraction\.extractionPlan/);
+  assert.match(script, /Botanical extraction structured plan OK/);
+});
