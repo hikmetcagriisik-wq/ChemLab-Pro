@@ -1383,7 +1383,9 @@ test('live smoke script waits for the exact commit served by Render', () => {
 test('Gemini uses the current high-reasoning Flash model by default', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.5-flash-lite'/);
+  assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.8-flash'/);
+  assert.match(server, /thinkingLevel: 'HIGH'/);
+  assert.match(server, /maxOutputTokens: 24576/);
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
 
