@@ -1409,3 +1409,22 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
     else process.env.GEMINI_API_KEY = oldGeminiKey;
   }
 });
+
+test('OpenRouter is not reported as configured when its key format is unrecognized', () => {
+  const { isOpenRouterKeyFormatValid } = require('../server');
+  assert.equal(isOpenRouterKeyFormatValid('sk-or-v1-valid_example-123'), true);
+  assert.equal(isOpenRouterKeyFormatValid('Bearer sk-or-v1-valid_example-123'), true);
+  assert.equal(isOpenRouterKeyFormatValid('not-an-openrouter-key'), false);
+  assert.equal(isOpenRouterKeyFormatValid(''), false);
+});
+test('health response includes a safe OpenRouter key-format diagnostic', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /providerDiagnostics:/);
+  assert.match(server, /key_format_unrecognized/);
+});
+test('AI status UI explains when OpenRouter key format is invalid', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /OpenRouter anahtar biçimi geçersiz/);
+});
