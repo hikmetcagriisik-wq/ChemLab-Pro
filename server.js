@@ -1184,11 +1184,15 @@ ${schemaInstruction}`;
         const reviewed = await callProviderByName(reviewerProvider,
           'Sen ChemLab Pro bağımsız teknik denetçisisin. Kanıta, gıda mühendisliği mantığına ve kullanıcı şartlarına göre eleştirel inceleme yap. Türkçe ve kısa yanıt ver.',
           reviewPrompt, providerKeys);
-        aiReviewer = reviewed.verification || {
-          status: 'review',
-          findings: [String(reviewed.answer || 'Hakem modeli yapılandırılmış denetim üretmedi.')],
-          corrections: [],
-          confidence: null
+        const verification = reviewed.verification || {};
+        aiReviewer = {
+          status: ['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
+          findings: Array.isArray(verification.findings) ? verification.findings.map(value => String(value).slice(0,500)).slice(0,12)
+            : verification.findings ? [String(verification.findings).slice(0,500)]
+            : [String(reviewed.answer || 'Hakem modeli yapılandırılmış denetim üretmedi.').slice(0,500)],
+          corrections: Array.isArray(verification.corrections) ? verification.corrections.map(value => String(value).slice(0,500)).slice(0,12)
+            : verification.corrections ? [String(verification.corrections).slice(0,500)] : [],
+          confidence: Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
         };
       } catch (error) {
         aiReviewer = { status:'review', findings:['Bağımsız AI hakem çağrısı tamamlanamadı: ' + String(error?.message || 'hata').slice(0,180)], corrections:[], confidence:null };
@@ -1221,7 +1225,7 @@ ${schemaInstruction}`;
       recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(aiReviewer?.findings || []), ...(aiReviewer?.corrections || []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
