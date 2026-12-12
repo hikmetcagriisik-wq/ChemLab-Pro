@@ -779,6 +779,10 @@
         </div>
         <div id="designAiOutput" class="ai-output hidden"></div>
         <div id="designAiAlts" class="alt-grid"></div>
+          <div class="btn-group" style="margin-top:10px;">
+          <button id="btnRunPhScenario" class="btn btn-violet btn-sm" type="button">pH Senaryolarını Karşılaştır (2.5–6.5)</button>
+        </div>
+        <div id="designPhScenarioOutput" class="ai-output hidden"></div>
         <div class="callout callout-info">AI alternatif kartına tıklayarak seçilen konsepti Ar-Ge reçetesine aktarabilirsin. Reçete pilot deneme ve analitik doğrulama gerektirir.</div>
       </div>
     </div>
@@ -1021,7 +1025,10 @@
             <h2 class="card-title">Adım Adım Üretim Akışı &amp; Kritik Kontrol Noktaları (CCP)</h2>
             <div class="card-sub" id="prodSyncSummary">Ar-Ge sekmesinden gelen aktif reçete proses planı</div>
           </div>
-          <span class="badge badge-info" id="prodModeBadge">Sıvı Proses</span>
+          <div class="btn-group">
+            <span class="badge badge-info" id="prodModeBadge">Sıvı Proses</span>
+            <button id="btnSyncProdToQc" class="btn btn-emerald btn-sm" type="button">Kalite Kontrole Aktar →</button>
+          </div>
         </div>
         <div id="prodStepsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -1285,6 +1292,14 @@
         </div>
       </div>
       <div id="erpReportContent"></div>
+    </div>
+    <div class="card ai-console" style="margin-top:14px;">
+      <div class="card-header"><h2 class="card-title">Kurumsal Rapor AI Analisti</h2></div>
+      <div style="display:flex;gap:8px;">
+        <input id="reportAiQuery" class="input" type="text" placeholder="Örn: Aktif reçetedeki kritik riskleri ve pilot üretim öncesi aksiyonları özetle." />
+        <button id="btnRunReportAi" class="btn btn-primary btn-sm" type="button">AI Analiz</button>
+      </div>
+      <div id="reportAiOutput" class="ai-output hidden"></div>
     </div>
   </section>
 </main>
@@ -2739,7 +2754,7 @@
       dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
       dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
       const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      label.textContent = activeCount > 0 ? `${activeCount} AI Aktif` : 'Yerel Uzman';
+      label.textContent = activeCount > 0 ? `${activeCount} AI API Tanımlı` : 'Yerel Uzman';
     } catch (_) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
@@ -3006,6 +3021,15 @@
       query3AiSystem(question, 'design', document.getElementById('designAiOutput'), document.getElementById('designAiAlts'));
     };
     document.getElementById('btnApplyDesignBrief').onclick = applyDesignBriefToRnd;
+    document.getElementById('btnRunPhScenario').onclick = () => {
+      const d = state.design;
+      d.brief = document.getElementById('designBrief').value.trim();
+      d.family = document.getElementById('designFamily').value;
+      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Sıcaklık: ${d.temp}°C. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
+      query3AiSystem(q, 'design-ph-scenarios', document.getElementById('designPhScenarioOutput'));
+    };
 
     // R&D inputs
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
@@ -3034,7 +3058,24 @@
       pulseEl(document.getElementById('rndAiQuery'));
     };
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
-    document.getElementById('btnSyncRndToProd').onclick = () => { switchTab('prod'); showToast('Reçete CCP adımlarına aktarıldı.'); };
+    document.getElementById('btnSyncRndToProd').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: state.sharedProject.source || 'rnd',
+        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      switchTab('prod');
+      showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
+    };
+    document.getElementById('btnSyncProdToQc').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: 'production',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
+      switchTab('qc');
+      showToast('Üretim koşulları kalite kontrol analiz planına aktarıldı.');
+    };
     document.getElementById('btnCopyRecipe').onclick = () => {
       const txt = state.lastRndRecipeRows.map(x => `${x.name} (${x.fn}): %${x.pct.toFixed(2)} | ${((state.rnd.batchKg*x.pct)/100).toFixed(2)} kg`).join('\n');
       copyTextSafe(txt);
@@ -3090,6 +3131,7 @@
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
     document.getElementById('btnRunCatAi').onclick = () => query3AiSystem(document.getElementById('catAiQuery').value, 'catalog', document.getElementById('catAiOutput'));
+    document.getElementById('btnRunReportAi').onclick = () => query3AiSystem(document.getElementById('reportAiQuery').value, 'report', document.getElementById('reportAiOutput'));
 
     // Floating AI Drawer
     document.getElementById('floatingAiToggle').onclick = () => document.getElementById('floatingAiPanel').classList.toggle('hidden');
