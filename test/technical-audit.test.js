@@ -224,6 +224,24 @@ test('rate-limits public AI requests per client and resets after the window', ()
 });
 
 
+test('retries transient provider 503 responses with bounded backoff', async () => {
+  let calls = 0;
+  const fetchWithRetry = createFetchWithTimeout(async () => {
+    calls++;
+    if (calls === 1) {
+      return {
+        status: 503,
+        headers: { get: () => null },
+        body: { cancel: async () => {} }
+      };
+    }
+    return { status: 200 };
+  }, 50, { maxRetries: 1, retryDelayMs: 0 });
+  const response = await fetchWithRetry('https://provider.invalid');
+  assert.equal(response.status, 200);
+  assert.equal(calls, 2);
+});
+
 test('keeps provider timeout active while the response body is being read', async () => {
   const fetchStub = async (_url, options) => ({
     text: () => new Promise((_resolve, reject) => {

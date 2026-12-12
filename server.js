@@ -79,9 +79,21 @@ const aiRateLimit = createFixedWindowRateLimiter({
   max: 30
 });
 
-function createFetchWithTimeout(fetchImpl, timeoutMs = 45000) {
-  return function fetchWithTimeout(url, options = {}) {
-    return fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {}) {
+  const maxRetries = Math.max(0, Number(retryOptions.maxRetries ?? 2));
+  const baseDelayMs = Math.max(0, Number(retryOptions.retryDelayMs ?? 1000));
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  return async function fetchWithTimeout(url, options = {}) {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+      if (!retryableStatuses.has(response.status) || attempt >= maxRetries) return response;
+      const retryAfter = Number(response.headers?.get?.('retry-after'));
+      const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(10000, retryAfter * 1000)
+        : baseDelayMs * (2 ** attempt);
+      try { await response.body?.cancel(); } catch (_) {}
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
   };
 }
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
