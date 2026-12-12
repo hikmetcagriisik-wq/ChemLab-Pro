@@ -2170,7 +2170,6 @@
     document.getElementById('salesTemp').value = s.temp;
     document.getElementById('salesPriority').value = s.priority;
     document.getElementById('salesAscorbic').value = s.ascorbic;
-    notes.push('Yeni brief için belirtilmeyen pH, sıcaklık, matris, renk ve etiket hedefleri geçici başlangıç seçimleridir; müşteri spesifikasyonu olarak kabul edilmez.');
 
     const phM = txt.match(/(?:\bp\s*h\b|asitlik|p\s*h\s*degeri)\s*[:= yaklaşık~]*\s*(\d+(?:[.,]\d+)?)/i);
     if (phM) {
