@@ -2378,8 +2378,8 @@
     const issues = [];
     let score = 100;
     if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
-      issues.push(`${escapeHtml(p1.name)} zaten yağda çözünürdür; "Yağ Emülsiyonu" modu daha uygundur.`);
-      score -= 15;
+      issues.push(`${escapeHtml(p1.name)} yağ fazında çözünebilir. W/O emülsiyon ancak iç su fazı ürün için gerçekten gerekiyorsa seçilmeli; tek fazlı yağ çözeltisi/dispersiyonu da değerlendirilmelidir.`);
+      score -= 10;
     }
     const hasFormulaEmulsifier = rows.some(row => /emülgatör|emulsifier|dispersan/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
     const hasFormulaPreservative = rows.some(row => /koruyucu|antioksidan|şelatör|preservative|antioxidant|chelator/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
@@ -2414,10 +2414,6 @@
     if (!usingAiFormula && carrierRemainder < 0) {
       issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
       score -= 30;
-    }
-    if (!usingAiFormula && carrierPct < 10 && carrierRemainder >= 0) {
-      issues.push('Taşıyıcı oranı %10’un altında. Viskozite, çözünürlük ve stabilite etkisi pilotta kontrol edilmelidir.');
-      score -= 10;
     }
     if (usingAiFormula && Math.abs(totalPct - 100) > 0.2) {
       issues.push('AI reçetesinin kütle dengesi %100 değil; tüm satırlar birlikte doğrulanmadan uygulanamaz.');
@@ -2464,10 +2460,6 @@
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       r.equipment = 'spray_dryer';
       document.getElementById('rndEquipment').value = r.equipment;
-    }
-    if (r.activePct > 65) {
-      r.activePct = 25;
-      document.getElementById('rndActivePct').value = 25;
     }
     renderRnd();
     showToast('Güvenli yapısal düzeltmeler yapıldı; yardımcı maddeler otomatik eklenmedi.');
