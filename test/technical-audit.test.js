@@ -480,3 +480,12 @@ test('blocks Sales alternative click-through when the product design is not reco
   assert.match(html, /mode === 'sales' && String\(state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
 });
+
+
+test('non-colorant Sales alternatives are labeled as project handoffs rather than pigment approvals', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
+  assert.match(html, /pigment teknik denetimi uygulanmaz/);
+  assert.match(html, /Pigment reçetesine aktarılmaz → Proses\/Kalite proje bağlamına aktar/);
+});
