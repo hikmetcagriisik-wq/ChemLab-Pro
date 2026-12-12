@@ -861,7 +861,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
-        <div class="card-sub">AI bağlantısı için Render'daki <code>CHEMLAB_ACCESS_TOKEN</code> değerini aşağıya girin. Gemini ve Groq anahtarları sunucuda tanımlı olmalıdır; bu alana sağlayıcı anahtarlarını değil erişim anahtarını yazın.</div>
+        <div class="card-sub">Render ortamındaki ortak AI anahtarlarını kullanacaksanız <code>CHEMLAB_ACCESS_TOKEN</code> girin. Kendi Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
     </div>
@@ -871,9 +871,9 @@
         <input id="customApiBase" class="input" type="url" placeholder="https://chemlab-enterprise.onrender.com" />
       </div>
       <div class="field">
-        <label for="apiAccessToken">AI erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
+        <label for="apiAccessToken">Opsiyonel sunucu erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
-        <small class="muted">Render Dashboard → ChemLab-Pro → Environment → CHEMLAB_ACCESS_TOKEN. Değer yalnızca bu tarayıcıda saklanır; GitHub deposuna yazılmaz. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
+        <small class="muted">Yalnızca Render'da tanımlı ortak Gemini/Groq anahtarlarını kullanıyorsanız gereklidir. Kişisel sağlayıcı anahtarı girildiğinde bu alan boş kalabilir. Değer yalnızca bu tarayıcıda saklanır. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
       </div>
       <div class="field full">
         <label>İsteğe bağlı kişisel AI sağlayıcı anahtarları</label>
@@ -3965,7 +3965,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       };
       setDots(state.aiHealth.gemini, state.aiHealth.groq);
       const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq);
-      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
+      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim() && !Object.keys(getLocalProviderKeys()).length;
       label.textContent = activeCount
         ? activeCount + '/3 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : 'Gemini veya Groq API anahtarı tanımlı değil';
