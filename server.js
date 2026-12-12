@@ -126,7 +126,7 @@ app.get('/api/health', (req, res) => {
 });
 
 function extractStructuredResponse(rawText) {
-  if (!rawText) return { answer: '', alternatives: [] };
+  if (!rawText) return { answer: '', alternatives: [], productDesign: null, qualityPlan: [], phScenarios: [], warnings: [] };
   const cleaned = String(rawText).trim();
   const candidates = [cleaned];
   const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -161,11 +161,15 @@ function extractStructuredResponse(rawText) {
       const alternatives = nested.alternatives ?? nested.options ?? nested.recipes ?? nested.formulations ?? nested.recommendations ?? [];
       return {
         answer: typeof answer === 'string' ? answer : JSON.stringify(answer),
-        alternatives: Array.isArray(alternatives) ? alternatives : []
+        alternatives: Array.isArray(alternatives) ? alternatives : [],
+        productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
+        qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
+        phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
+        warnings: Array.isArray(nested.warnings) ? nested.warnings : []
       };
     } catch (_) {}
   }
-  return { answer: cleaned, alternatives: [] };
+  return { answer: cleaned, alternatives: [], productDesign: null, qualityPlan: [], phScenarios: [], warnings: [] };
 }
 
 async function callGemini(systemPrompt, userPrompt) {
@@ -566,26 +570,52 @@ app.post('/api/ai', aiRateLimit, async (req, res) => {
   const schemaInstruction = `
 YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
-  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla. Matris uyumsuzluklarını ve deneyle doğrulanması gereken noktaları açıkça yaz.",
-  "alternatives": [
-    {
-      "title": "Alternatif başlığı",
-      "badge": "Kısa rozet (örn. Su → Yağ W/O, E-Kodsuz, Ekonomik)",
-      "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
-      "primaryKey": "carmine | anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
-      "secondaryKey": "none veya yukarıdaki 12 anahtardan biri; toplam pigment sayısı hiçbir koşulda 2'yi aşmasın",
-      "blendPct": 80,
-      "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
-      "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
-      "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
-      "reason": "Teknik avantaj ve beklenen sonuç.",
-      "solubilityForm": "water_soluble | water_dispersible | oil_soluble | unknown",
-      "phaseSystem": "aqueous | oil | o_w | w_o | powder",
-      "dosePct": null,
-      "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
-    }
-  ]
-}`;
+  "answer": "Türkçe teknik değerlendirme; müşteri ihtiyacına uygunluk, sınırlamalar ve doğrulama gereksinimleri.",
+  "productDesign": {
+    "productFamily": "colorant | seasoning | sauce | other",
+    "productType": "önerilen ürün tipi",
+    "targetApplication": "hedef uygulama/matris",
+    "feasibility": "feasible | conditional | not_recommended",
+    "feasibilityReason": "üretilebilirlik değerlendirmesi",
+    "developmentStage": "concept | lab_trial | pilot",
+    "targetPh": "hedef pH veya bilinmiyor",
+    "notes": ["varsayım ve eksik bilgi"]
+  },
+  "alternatives": [{
+    "title": "Alternatif başlığı",
+    "badge": "Teknik/ticari ayrım",
+    "productFamily": "colorant | seasoning | sauce",
+    "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
+    "primaryKey": "carmine | anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
+    "secondaryKey": "none veya pigment anahtarı; en fazla iki pigment",
+    "blendPct": 80,
+    "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
+    "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
+    "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
+    "formulaSummary": ["bileşen — yüzde/aralık — fonksiyon"],
+    "processSteps": ["sıralı proses adımı ve kontrol noktası"],
+    "rawMaterialRationales": ["hammadde seçimi ve uyumluluk gerekçesi"],
+    "qualityTargets": ["ölçülebilir kalite kontrol hedefi"],
+    "risks": ["teknik, proses veya mevzuat riski"],
+    "reason": "Teknik avantaj ve beklenen sonuç.",
+    "solubilityForm": "water_soluble | water_dispersible | oil_soluble | unknown",
+    "phaseSystem": "aqueous | oil | o_w | w_o | powder",
+    "dosePct": null,
+    "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
+  }],
+  "phScenarios": [{"ph": 3.0, "expectedImpact": "renk/stabilite/çözünürlük etkisi", "risk": "risk veya doğrulama ihtiyacı"}],
+  "qualityPlan": ["analiz ve doğrulama önerisi"],
+  "warnings": ["mevzuat, etiket, stabilite veya pilot deneme uyarısı"]
+}
+KURALLAR:
+- Yalnızca bağlamda doğrulanan hammaddeleri ve ekipmanları mevcut kabul et; bilinmeyenleri varsayım olarak işaretle.
+- Renklendirici alternatiflerinde en fazla iki pigment kullan.
+- Formül yüzdeleri veriyorsan toplamın %100'e tamamlanacağını belirt; eksik bilgiyle kesin reçete uydurma.
+- Asit/baz gramajını titrasyon verisi olmadan kesin verme.
+- Mevzuat ve E-kod uygunluğunu ülke, kategori ve limit doğrulanmadan onaylama.
+- Spray dryer teorik toz hesabı ile gerçek ürün verimini karıştırma.
+- Uygun alternatif yoksa bunu açıkça söyle.
+`;
 
   const systemPrompt = `Sen CHEMLAB PRO kıdemli gıda renklendiricileri Ar-Ge, toz çeşni/sos, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.
 ZORUNLU TEKNİK KURALLAR:
@@ -654,6 +684,10 @@ ${schemaInstruction}`;
       answer: consensusHeader + successes[0].answer,
       providerInsights,
       alternatives: combinedAlts,
+      productDesign: successes.find(s => s.productDesign)?.productDesign || null,
+      qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
+      phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
+      warnings: successes.flatMap(s => s.warnings || []).filter((v, i, a) => a.indexOf(v) === i).slice(0, 12),
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
