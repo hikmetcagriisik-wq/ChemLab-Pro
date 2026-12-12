@@ -904,3 +904,58 @@ test('Sales recommendations do not infer W/O from sauce or bakery application ca
   assert.match(fn, /Sauce and bakery categories do not identify the continuous phase/);
   assert.match(html, /id="salesTemp"[^>]*min="20" max="145"/);
 });
+
+
+test('annatto identity distinguishes bixin and norbixin and blocks ambiguous clear-beverage use', () => {
+  const bixin = normalizeAlternative({
+    title: 'Biksin WS iddiası', primaryKey: 'bixin', specificForm: 'bixin',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Annatto preparatı', percent: 100 }]
+  });
+  assert.equal(bixin.primaryKey, 'annatto');
+  assert.equal(bixin.specificForm, 'bixin');
+  const blockedBixin = reviewAlternative(bixin, { sales: { app: 'clear_bev', phKnown: false } }, 'Berrak içecek');
+  assert.equal(blockedBixin.status, 'blocked');
+  assert.ok(blockedBixin.blockers.some(x => /Biksin lipofilik/.test(x)));
+
+  const norbixin = normalizeAlternative({
+    title: 'Norbiksin WS', primaryKey: 'norbixin',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Norbiksin preparatı', percent: 100 }]
+  });
+  assert.equal(norbixin.primaryKey, 'annatto');
+  assert.equal(norbixin.specificForm, 'norbixin');
+  assert.equal(reviewAlternative(norbixin, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'review');
+
+  const ambiguous = normalizeAlternative({
+    title: 'Annatto', primaryKey: 'E160b',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Annatto preparatı', percent: 100 }]
+  });
+  assert.equal(reviewAlternative(ambiguous, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'blocked');
+});
+
+test('safflower yellow and red fractions must be identified before clear-matrix use', () => {
+  const yellow = normalizeAlternative({
+    title: 'Aspir sarı', primaryKey: 'safflower_yellow',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Aspir sarı preparatı', percent: 100 }]
+  });
+  assert.equal(yellow.specificForm, 'safflower_yellow');
+  assert.equal(reviewAlternative(yellow, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'review');
+
+  const red = normalizeAlternative({
+    title: 'Aspir kırmızı', primaryKey: 'safflower_red',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Aspir kırmızı preparatı', percent: 100 }]
+  });
+  assert.equal(red.specificForm, 'safflower_red');
+  assert.equal(reviewAlternative(red, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'blocked');
+
+  const unspecified = normalizeAlternative({
+    title: 'Aspir ekstraktı', primaryKey: 'safflower',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous', dosePct: 0.1,
+    formula: [{ ingredient: 'Aspir preparatı', percent: 100 }]
+  });
+  assert.equal(reviewAlternative(unspecified, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'blocked');
+});
