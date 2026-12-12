@@ -1229,6 +1229,69 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
   }
 });
 
+test('AI endpoint retries a food recipe once when only its mass balance is incomplete', async () => {
+  const http = require('node:http');
+  const { app } = require('../server');
+  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.GROQ_API_KEY = 'test-only-key';
+  let calls = 0;
+  const makeRecipe = percentages => ({
+    productFamily: 'sauce',
+    productName: 'Domates bazlı sos',
+    batchKg: 25,
+    ingredients: [
+      { name: 'Domates püresi', percent: percentages[0], function: 'Ana bileşen' },
+      { name: 'Su', percent: percentages[1], function: 'Sulu faz' },
+      { name: 'Tuz', percent: percentages[2], function: 'Tat dengesi' }
+    ],
+    processSteps: ['Kontrollü karıştır.'],
+    qualityChecks: ['pH ve viskoziteyi ölç.'],
+    formulaStatus: 'draft'
+  });
+  global.fetch = async () => {
+    calls += 1;
+    const recipe = calls === 1 ? makeRecipe([60, 25, 5]) : makeRecipe([60, 30, 10]);
+    return {
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify({
+        answer: 'Sos reçetesi taslağı.',
+        productDesign: { productFamily: 'sauce', targetBatchKg: 25 },
+        productRecipe: recipe
+      }) } }] })
+    };
+  };
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const address = server.address();
+    const body = JSON.stringify({ question: '25 kg domates sosu reçetesi oluştur.', mode: 'sales', strategy: 'groq', context: {} });
+    const response = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1', port: address.port, path: '/api/ai', method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      }, res => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { data += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
+      });
+      request.on('error', reject);
+      request.end(body);
+    });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 2);
+    assert.equal(response.body.productRecipe.validation.status, 'balanced_draft');
+    assert.equal(response.body.productRecipe.validation.totalPercent, 100);
+    assert.equal(response.body.productRecipe.batchKg, 25);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.fetch = oldFetch;
+    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = oldGroqKey;
+  }
+});
+
 test('uses only an explicitly supplied product-design batch when recipe payload omits batch size', () => {
   const { validateProductRecipe } = require('../server');
   const recipe = {
@@ -1282,6 +1345,7 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
 test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
   const { normalizeProviderApiKey } = require('../server');
   assert.equal(normalizeProviderApiKey('Bearer sk-or-v1-example'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('  \"Bearer sk-or-v1-example\"  '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('  "sk-or-v1-example"  '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey(' sk-or-v1-example '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('  '), '');
