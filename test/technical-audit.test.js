@@ -1987,4 +1987,6 @@ test('ingredient and technology library accumulates records across AI requests',
   assert.match(html, /chemlab_ingredient_knowledge_v1/);
   assert.match(html, /slice\(0,100\)/);
   assert.match(html, /Önceki AI analizlerinden biriken teknik hammadde kayıtları/);
+  assert.match(html, /function renderInlineIngredientKnowledge\(anchor, items\)/);
+  assert.match(html, /renderInlineIngredientKnowledge\(outEl, result\.ingredientKnowledge\)/);
 });
