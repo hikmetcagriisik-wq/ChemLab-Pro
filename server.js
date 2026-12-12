@@ -125,7 +125,7 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {})
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
 
-const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai', 'claude', 'groq', 'openrouter']);
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq']);
 
 function validateAiRequestBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -166,17 +166,13 @@ function validateAiRequestBody(body) {
   };
 }
 
-function isOpenRouterApiKey(value) {
-  return /^sk-or-v1-[A-Za-z0-9_-]+$/.test(normalizeProviderApiKey(value));
-}
-
 function getProviderKeysFromRequest(req) {
   const raw = String(req.get('x-chemlab-provider-keys') || '');
   if (!raw || raw.length > 8000) return {};
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(['gemini','groq','openrouter','openai','claude']
+    return Object.fromEntries(['gemini','groq']
       .filter(name => typeof parsed[name] === 'string')
       .map(name => [name, normalizeProviderApiKey(parsed[name])])
       .filter(([, value]) => value));
@@ -187,10 +183,7 @@ function getProviderStatus(apiKeys = {}) {
   const key = (name, envName) => normalizeProviderApiKey(apiKeys[name] || process.env[envName]);
   return {
     gemini: Boolean(key('gemini', 'GEMINI_API_KEY')),
-    openai: Boolean(key('openai', 'OPENAI_API_KEY')),
-    claude: Boolean(key('claude', 'ANTHROPIC_API_KEY')),
-    groq: Boolean(key('groq', 'GROQ_API_KEY')),
-    openrouter: isOpenRouterApiKey(key('openrouter', 'OPENROUTER_API_KEY'))
+    groq: Boolean(key('groq', 'GROQ_API_KEY'))
   };
 }
 
@@ -205,12 +198,7 @@ app.get('/api/health', (req, res) => {
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
-    providerDiagnostics: {
-      openrouter: !normalizeProviderApiKey(process.env.OPENROUTER_API_KEY)
-        ? 'missing_key'
-        : isOpenRouterApiKey(process.env.OPENROUTER_API_KEY) ? 'ready' : 'key_format_unrecognized'
-    },
-    defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
+    defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'ensemble').toLowerCase()) ? String(process.env.AI_STRATEGY || 'ensemble').toLowerCase() : 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
   });
@@ -287,32 +275,6 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
 
-async function callOpenAI(systemPrompt, userPrompt, apiKeys = {}) {
-  const apiKey = normalizeProviderApiKey(apiKeys.openai || process.env.OPENAI_API_KEY);
-  if (!apiKey) throw new Error('OpenAI API anahtarı yapılandırılmamış.');
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-  const resp = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ]
-    })
-  });
-  if (!resp.ok) throw new Error(`OpenAI ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
-  const data = await resp.json();
-  const text = data?.choices?.[0]?.message?.content || '';
-  return { provider: 'openai', ...extractStructuredResponse(text) };
-}
-
 function normalizeProviderApiKey(value) {
   let key = String(value || '').trim();
   key = key.replace(/^["']|["']$/g, '').trim();
@@ -324,91 +286,31 @@ function normalizeProviderApiKey(value) {
 }
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys = {}) {
-  const isGroq = provider === 'groq';
-  const apiKey = normalizeProviderApiKey(isGroq ? (apiKeys.groq || process.env.GROQ_API_KEY) : (apiKeys.openrouter || process.env.OPENROUTER_API_KEY));
-  if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
-  if (!isGroq && !isOpenRouterApiKey(apiKey)) {
-    throw new Error('OpenRouter API anahtarı tanınan sk-or-v1- biçiminde değil. Render ortam değişkenindeki OPENROUTER_API_KEY değerini OpenRouter hesabından alınan geçerli anahtarla değiştirin.');
-  }
-  const model = isGroq
-    ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
-    : (process.env.OPENROUTER_MODEL || 'openrouter/free');
-  const endpoint = isGroq
-    ? 'https://api.groq.com/openai/v1/chat/completions'
-    : 'https://openrouter.ai/api/v1/chat/completions';
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`
-  };
-  if (!isGroq) {
-    headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro.onrender.com';
-    headers['X-Title'] = 'ChemLab Pro';
-  }
-  const requestOptions = {
+  if (provider !== 'groq') throw new Error('Desteklenmeyen AI sağlayıcısı; yalnız Gemini ve Groq kullanılabilir.');
+  const apiKey = normalizeProviderApiKey(apiKeys.groq || process.env.GROQ_API_KEY);
+  if (!apiKey) throw new Error('Groq API anahtarı yapılandırılmamış.');
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const resp = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey },
     body: JSON.stringify({
-      model,
-      temperature: 0.25,
-      response_format: { type: 'json_object' },
+      model, temperature: 0.25, response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
       ]
     })
-  };
-  // Prevent cross-origin redirects from silently stripping the OpenRouter Authorization header.
-  let resp = await fetchWithTimeout(endpoint, { ...requestOptions, redirect: isGroq ? 'follow' : 'manual' });
-  if (!isGroq && resp.status >= 300 && resp.status < 400) {
-    const location = resp.headers.get('location');
-    if (!location) throw new Error('OpenRouter redirected without a Location header.');
-    const redirectedUrl = new URL(location, endpoint);
-    if (redirectedUrl.origin !== new URL(endpoint).origin) {
-      throw new Error('OpenRouter redirected to a different origin; request blocked to protect the API key.');
-    }
-    resp = await fetchWithTimeout(redirectedUrl.toString(), requestOptions);
-  }
-  if (!resp.ok) {
-    const details = (await resp.text()).slice(0, 180);
-    const authDiagnostic = isGroq ? '' : ' (Authorization header configured: ' + Boolean(headers.Authorization) + '; OpenRouter key format: ' + (/^sk-or-v1-[A-Za-z0-9_-]+$/.test(apiKey) ? 'recognized' : 'unrecognized') + ')';
-    throw new Error(provider + ' ' + resp.status + authDiagnostic + ': ' + details);
-  }
+  });
+  if (!resp.ok) throw new Error('Groq ' + resp.status + ': ' + (await resp.text()).slice(0, 180));
   const data = await resp.json();
-  const text = data?.choices?.[0]?.message?.content || '';
-  return { provider, ...extractStructuredResponse(text) };
+  const responseText = data?.choices?.[0]?.message?.content || '';
+  return { provider: 'groq', ...extractStructuredResponse(responseText) };
 }
 
 async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
   if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
-  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
-  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt, apiKeys);
-  if (provider === 'claude') return callClaude(systemPrompt, userPrompt, apiKeys);
-  throw new Error('Bilinmeyen AI sağlayıcısı.');
-}
-
-async function callClaude(systemPrompt, userPrompt, apiKeys = {}) {
-  const apiKey = normalizeProviderApiKey(apiKeys.claude || process.env.ANTHROPIC_API_KEY);
-  if (!apiKey) throw new Error('Anthropic API anahtarı yapılandırılmamış.');
-  const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
-  const resp = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01'
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1800,
-      temperature: 0.3,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }]
-    })
-  });
-  if (!resp.ok) throw new Error(`Claude ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
-  const data = await resp.json();
-  const text = data?.content?.[0]?.text || '';
-  return { provider: 'claude', ...extractStructuredResponse(text) };
+  if (provider === 'groq') return callCompatibleProvider('groq', systemPrompt, userPrompt, apiKeys);
+  throw new Error('Desteklenmeyen AI sağlayıcısı; yalnız Gemini ve Groq kullanılabilir.');
 }
 
 const ALLOWED_PIGMENTS = new Set([
@@ -885,7 +787,8 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const mode = modeAliases[validated.mode] || validated.mode;
   const providerKeys = getProviderKeysFromRequest(req);
   const status = getProviderStatus(providerKeys);
-  const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
+  const requestedStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
+  const reqStrategy = ALLOWED_AI_STRATEGIES.has(requestedStrategy) ? requestedStrategy : 'ensemble';
   if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
     return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
   }
@@ -1057,10 +960,7 @@ ${schemaInstruction}`;
 
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
 
   if (tasks.length === 0 && reqStrategy !== 'ensemble') {
     return res.status(400).json({
@@ -1072,10 +972,7 @@ ${schemaInstruction}`;
   }
   if (tasks.length === 0) {
     if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
-    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
-    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
-    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
-    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
+    if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
   }
 
   try {
@@ -1124,7 +1021,7 @@ ${schemaInstruction}`;
     if (productRecipe && recipeRowsCanBeBalanced && productRecipe.validation.status === 'needs_data' &&
         Number.isFinite(originalRecipeTotal) && Math.abs(originalRecipeTotal - 100) > 0.2) {
       const sourceProvider = recipeCandidates[0].source.provider;
-      const repairProvider = ['gemini', 'groq', 'openrouter'].find(name =>
+      const repairProvider = ['gemini', 'groq'].find(name =>
         status[name] && name !== sourceProvider
       );
       if (repairProvider) {
@@ -1251,4 +1148,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, isOpenRouterApiKey, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
