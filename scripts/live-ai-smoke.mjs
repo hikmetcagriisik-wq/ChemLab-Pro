@@ -112,6 +112,7 @@ const providerResults = {};
     ['qc', 'Kalite Kontrol: 0,1 g numune ve 0,450 absorbans örneği üzerinden spektrofotometre, renk ölçümü ve doğrulama kontrollerini açıkla.'],
     ['catalog', 'Pigment Kataloğu: antosiyanin, betalain ve fikosiyaninin kimyasal form ve pH duyarlılığı farklarını kısaca karşılaştır.'],
     ['report', 'Kurumsal Rapor: doğrulanmamış hedefleri ve eksik verileri açıkça ayıran teknik rapor özeti oluştur.'],
+    ['extraction', 'Bitkisel ekstraksiyon hattı: siyah havuç kökü antosiyanin ekstraktı için gıda sınıfı su/etanol sisteminde ünite operasyonları, solvent geri kazanımı, QC ve güvenlik planını oluştur. Verim uydurma.'],
     ['design-ph-scenarios', 'pH senaryoları: 2,5 / 3,5 / 4,5 / 5,5 / 6,5 koşullarında antosiyanin için beklenen riskleri karşılaştır.']
   ];
   for (const [mode, question] of moduleSmokeCases) {
@@ -165,6 +166,24 @@ const providerResults = {};
     }).slice(0, 1200));
   } else if (foodTab) {
     console.log('Dedicated Food Products tab live recipe OK: 100% mass balance, 100 kg scaling.');
+  }
+
+  const extraction = await aiCall(
+    'groq',
+    'Bitkisel ekstraksiyon hattı tasarla: 100 kg kuru siyah havuç kökü, gıda sınıfı etanol-su sistemi, 1:8 kg/kg oran, 2 çevrim. Hedef marker antosiyanin. Ünite operasyonları, solvent geri kazanımı, QC, güvenlik ve eksik verileri belirt. Ekstraksiyon verimi veya marker geri kazanımı uydurma.',
+    'extraction',
+    { sales: {}, rnd: {}, design: {}, sharedProject: {} }
+  );
+  if (extraction && (
+    !extraction.extractionPlan ||
+    !Array.isArray(extraction.extractionPlan.unitOperations) ||
+    !extraction.extractionPlan.unitOperations.length ||
+    !Array.isArray(extraction.extractionPlan.criticalControls) ||
+    !Array.isArray(extraction.extractionPlan.qualityTests)
+  )) {
+    failures.push('Extraction line structured plan validation failed: ' + JSON.stringify(extraction.extractionPlan || {}).slice(0, 1200));
+  } else if (extraction) {
+    console.log('Botanical extraction structured plan OK.');
   }
 
   const sauceQuestion = 'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.';
