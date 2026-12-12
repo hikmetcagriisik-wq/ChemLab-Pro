@@ -3799,6 +3799,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
+    if (Array.isArray(recipe)) {
+      container.innerHTML='';
+      recipe.slice(0,3).forEach((option,index)=>{const holder=document.createElement('div');holder.dataset.recipeOption=String(index);container.appendChild(holder);renderProductRecipe(option,holder,mode);});
+      if(state.sharedProject&&recipe.length){state.sharedProject.productRecipe=JSON.parse(JSON.stringify(recipe[0]));state.sharedProject.productRecipes=JSON.parse(JSON.stringify(recipe.slice(0,3)));updateProjectContextPanels();}
+      container.classList.toggle('hidden',recipe.length===0);return;
+    }
     container.innerHTML = '';
     if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
@@ -3816,7 +3822,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     card.style.marginTop = '10px';
     const title = document.createElement('h3');
     title.className = 'card-title';
-    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı');
+    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı') + (recipe.variant ? ' · ' + recipe.variant : '');
     const status = document.createElement('div');
     const serverValidated = recipe.validation && recipe.validation.status === 'balanced_draft';
     const draftReady = valid && recipe.formulaStatus !== 'needs_data' && (!recipe.validation || serverValidated);
@@ -3941,6 +3947,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const sections = [
       ['Proses adımları', recipe.processSteps],
       ['Kritik proses / ürün parametreleri', recipe.criticalParameters],
+      ['Duyusal hedefler', recipe.sensoryTargets],
+      ['Yeniden hazırlama / kullanım', recipe.reconstitution],
+      ['Toz performansı / depolama', recipe.powderPerformance],
+      ['Proses parametreleri', recipe.processParameters],
+      ['Olası arıza modları ve önlemler', recipe.failureModes],
+      ['Stabilite / raf ömrü planı', recipe.stabilityPlan],
+      ['Ambalaj önerileri', recipe.packagingRecommendations],
+      ['Teknik metrikler', recipe.technicalMetrics],
+      ['Hammadde alternatifleri', (recipe.ingredientAlternatives||[]).map(x=>x.ingredient+': '+(x.alternatives||[]).join(' / ')+' — '+x.tradeoffs)],
       ['Kalite kontrolleri', recipe.qualityChecks],
       ['Alerjen notları', recipe.allergenNotes],
       ['Mevzuat / etiket notları', recipe.regulatoryNotes],
@@ -3961,6 +3976,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       });
       card.append(heading, list);
     });
+    const applyButton=document.createElement('button');applyButton.type='button';applyButton.className='btn btn-emerald btn-sm';applyButton.style.marginTop='12px';applyButton.textContent='Bu reçeteyi seç → Proses / Kalite';
+    applyButton.onclick=()=>{state.sharedProject={...(state.sharedProject||{}),source:'food-product',family:recipe.productFamily,productRecipe:JSON.parse(JSON.stringify(recipe)),batchKg:recipe.batchKg??state.sharedProject?.batchKg??null};recordWorkspaceRevision('Çeşni/Sos → Proses');updateProjectContextPanels();switchTab('prod');showToast('Seçilen reçete Proses/Kalite sekmesine aktarıldı.');};
+    card.appendChild(applyButton);
     container.appendChild(card);
     container.classList.remove('hidden');
     if (state.sharedProject) {
@@ -4147,7 +4165,8 @@ function transferUniversalProjectToRnd(){
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];researchBox.textContent=sources.length?'LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):(universal.research?'Açık erişimli kaynak bulunamadı veya literatür servisi yanıt vermedi. '+String(context.researchWarning||''):'');}
     if (productRecipeEl) {
-      if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
+      const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
+      if (recipeOptions.some(recipe=>['seasoning','sauce'].includes(String(recipe.productFamily||'').toLowerCase()))) {
         const isSales = mode === 'sales';
         const isFood = mode === 'food';
         const brief = isSales
@@ -4167,14 +4186,15 @@ function transferUniversalProjectToRnd(){
           processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : universal.temp) : isFood ? universal.temp : mode === 'design' ? state.design.temp : universal.temp,
           batchKg: result.productRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
-          productRecipe: result.productRecipe,
+          productRecipe: result.productRecipe || recipeOptions[0],
+          productRecipes: recipeOptions,
           extractionPlan: result.extractionPlan || state.sharedProject?.extractionPlan || null,
           researchSources: Array.isArray(result.researchSources) ? result.researchSources : []
         };
         if (!isSales && !isFood && mode !== 'design') state.sharedProject.source = 'universal-ai';
         updateProjectContextPanels();
       }
-      renderProductRecipe(result.productRecipe, productRecipeEl, mode);
+      renderProductRecipe(recipeOptions, productRecipeEl, mode);
     }
     if (mode === 'sales') {
       state.lastSalesProductDesign = result.productDesign || null;
