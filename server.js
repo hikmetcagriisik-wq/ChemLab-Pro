@@ -891,7 +891,7 @@ function rebuildOpenAlexAbstract(index) {
 }
 async function searchOpenLiterature(query) {
   const clean=String(query||'').trim().slice(0,500);if(!clean)return[];
-  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','8');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
+  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','8');url.searchParams.set('filter','from_publication_date:2018-01-01');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
   const response=await fetch(url,{headers:{'Accept':'application/json','User-Agent':'ChemLab-Pro/10.1 (open literature discovery)'},signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('OpenAlex literature search HTTP '+response.status);
   const data=await response.json();
