@@ -292,10 +292,12 @@ async function callOpenAI(systemPrompt, userPrompt) {
 
 function normalizeProviderApiKey(value) {
   let key = String(value || '').trim();
-  key = key.replace(/^["']|["']$/g, '').trim();
-  key = key.replace(/^Bearer\s+/i, '').trim();
-  key = key.replace(/^["']|["']$/g, '').trim();
-  return key;
+  key = key.replace(/^[\"']|[\"']$/g, '').trim();
+  key = key.replace(/^Bearer\\s+/i, '').trim();
+  key = key.replace(/^[\"']|[\"']$/g, '').trim();
+  // Mobile copy/paste can insert spaces or line breaks into long provider keys.
+  // Remove whitespace only; never transform key characters or reveal the value.
+  return key.replace(/\\s+/g, '');
 }
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
