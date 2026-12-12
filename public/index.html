@@ -4336,6 +4336,7 @@ function transferUniversalProjectToRnd(){
           document.getElementById('rndPreservative').value = state.rnd.preservative;
           document.getElementById('rndEquipment').value = state.rnd.equipment;
           renderRnd();
+          recordWorkspaceRevision('AI alternatifi → Ar-Ge');
           switchTab('rnd');
           showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Pilot doğrulama zorunludur.');
         };
@@ -4398,6 +4399,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('rndTargetPh').value = d.ph;
     document.getElementById('rndProcessTemp').value = d.temp;
     renderRnd();
+    recordWorkspaceRevision('Ürün Tasarımı → Ar-Ge');
     switchTab('rnd');
     showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
   }
@@ -4843,6 +4845,7 @@ function transferUniversalProjectToRnd(){
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
       document.getElementById('rndBlendPct').value = state.rnd.blendPct;
       renderRnd();
+      recordWorkspaceRevision('Satış çözümü → Ar-Ge');
       switchTab('rnd');
       showToast('Satış çözümü Ar-Ge formülasyonuna aktarıldı.');
     };
@@ -4942,6 +4945,7 @@ function transferUniversalProjectToRnd(){
         processTemp: state.rnd.processTemp,
         batchKg: state.rnd.batchKg
       };
+      recordWorkspaceRevision('Ar-Ge → Proses');
       switchTab('prod');
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
     };
@@ -4951,6 +4955,7 @@ function transferUniversalProjectToRnd(){
         ...currentProject, source: currentProject.source || 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
+      recordWorkspaceRevision('Proses → Kalite');
       const qcPh = state.rnd.targetPh === null || state.rnd.targetPh === undefined ? 'Belirtilmedi' : state.rnd.targetPh;
       const qcTemp = state.rnd.processTemp === null || state.rnd.processTemp === undefined ? 'Belirtilmedi' : state.rnd.processTemp + ' °C';
       const qcBatch = state.rnd.batchKg === null || state.rnd.batchKg === undefined ? 'Belirtilmedi' : state.rnd.batchKg + ' kg';
@@ -5081,6 +5086,7 @@ function transferUniversalProjectToRnd(){
         showToast('Önce bu sekmede AI ile çeşni veya sos reçetesi oluşturun.');
         return;
       }
+      recordWorkspaceRevision('Çeşni/Sos → Proses');
       switchTab('prod');
       updateProjectContextPanels();
       showToast('Gıda ürünü reçetesi Proses ve Kalite proje bağlamına aktarıldı.');
