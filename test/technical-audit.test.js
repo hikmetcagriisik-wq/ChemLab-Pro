@@ -373,3 +373,14 @@ test('does not treat default Sales pH and temperature as customer-provided value
   assert.match(html, /s\.tempKnown = true/);
   assert.match(server, /context\.sales\.phKnown veya tempKnown true değilse/);
 });
+
+
+test('Sales-selected product context is shown in Production and Quality tabs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  assert.match(html, /source: 'sales-ai-alternative'/);
+  assert.match(html, /selectedAlternative: \{ \.\.\.alt \}/);
+});
