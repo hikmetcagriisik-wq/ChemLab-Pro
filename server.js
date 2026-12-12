@@ -911,7 +911,7 @@ ${schemaInstruction}`;
     }));
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
-    const expectedRecipeFamily = mode === 'design'
+    const expectedRecipeFamily = ['design','food'].includes(mode)
       ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const recipeCandidates = successes
@@ -920,7 +920,7 @@ ${schemaInstruction}`;
         recipe: validateProductRecipe(
           source.productRecipe,
           expectedRecipeFamily,
-          mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg
+          ['design','food'].includes(mode) ? context?.design?.batchKg : source.productDesign?.targetBatchKg
         )
       }))
       .filter(item => item.recipe)
