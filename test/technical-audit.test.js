@@ -1380,7 +1380,7 @@ test('live smoke script waits for the exact commit served by Render', () => {
   assert.match(script, /result\.data\.gitCommit === expectedCommit/);
 });
 
-test('Gemini uses the currently configured flash-lite model by default', () => {
+test('Gemini uses the current high-reasoning Flash model by default', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.5-flash-lite'/);
