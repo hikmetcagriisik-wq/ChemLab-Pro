@@ -145,7 +145,7 @@ const REGULATORY_HTML_SOURCES = [
   REGULATORY_REFERENCE_PACK[5],
   REGULATORY_REFERENCE_PACK[6]
 ];
-let regulatorySourceCache = { expiresAt: 0, sources: [] };
+let regulatorySourceCache = { expiresAt: 0, rawSources: [] };
 
 function decodeHtmlEntities(value) {
   return String(value || '').replace(/&nbsp;|&#160;/gi,' ')
@@ -214,24 +214,29 @@ function extractRegulatoryExcerpts(text, query, sourceId) {
 
 async function fetchOfficialRegulatorySources(query) {
   const now=Date.now();
-  if(regulatorySourceCache.expiresAt>now && regulatorySourceCache.sources.length)return regulatorySourceCache.sources;
-  const live=await Promise.all(REGULATORY_HTML_SOURCES.map(async source=>{
-    try{
-      const response=await fetch(source.url,{headers:{'Accept':'text/html,application/xhtml+xml','User-Agent':'ChemLab-Pro/10.2 (food R&D regulatory reference retrieval)'},signal:AbortSignal.timeout(7500)});
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const html=await response.text();
-      const text=regulatoryHtmlToText(html);
-      const excerpts=extractRegulatoryExcerpts(text,query,source.id);
-      return {...source,liveStatus:'fetched',checkedAt:new Date().toISOString(),excerpts,contentLength:text.length};
-    }catch(error){
-      return {...source,liveStatus:'link_only',checkedAt:new Date().toISOString(),excerpts:[],retrievalNote:'Resmî kaynak bağlantısı korunuyor; bu istekte metin otomatik alınamadı. Tam kullanım koşulu doğrulanmış sayılmaz.'};
-    }
-  }));
-  const liveIds=new Set(live.map(x=>x.id));
-  const staticRefs=REGULATORY_REFERENCE_PACK.filter(x=>!liveIds.has(x.id)).map(x=>({...x,liveStatus:'link_only',checkedAt:new Date().toISOString(),excerpts:[]}));
-  const all=[...live,...staticRefs];
-  regulatorySourceCache={expiresAt:now+2*60*60*1000,sources:all};
-  return all;
+  let rawSources=regulatorySourceCache.expiresAt>now && regulatorySourceCache.rawSources.length
+    ? regulatorySourceCache.rawSources : null;
+  if(!rawSources){
+    const live=await Promise.all(REGULATORY_HTML_SOURCES.map(async source=>{
+      try{
+        const response=await fetch(source.url,{headers:{'Accept':'text/html,application/xhtml+xml','User-Agent':'ChemLab-Pro/10.2 (food R&D regulatory reference retrieval)'},signal:AbortSignal.timeout(7500)});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const html=await response.text();
+        const text=regulatoryHtmlToText(html);
+        return {...source,liveStatus:'fetched',checkedAt:new Date().toISOString(),fullText:text,contentLength:text.length};
+      }catch(error){
+        return {...source,liveStatus:'link_only',checkedAt:new Date().toISOString(),fullText:'',retrievalNote:'Resmî kaynak bağlantısı korunuyor; bu istekte metin otomatik alınamadı. Tam kullanım koşulu doğrulanmış sayılmaz.'};
+      }
+    }));
+    const liveIds=new Set(live.map(x=>x.id));
+    const staticRefs=REGULATORY_REFERENCE_PACK.filter(x=>!liveIds.has(x.id)).map(x=>({...x,liveStatus:'link_only',checkedAt:new Date().toISOString(),fullText:''}));
+    rawSources=[...live,...staticRefs];
+    regulatorySourceCache={expiresAt:now+2*60*60*1000,rawSources};
+  }
+  return rawSources.map(source=>{
+    const {fullText,...metadata}=source;
+    return {...metadata,excerpts:fullText?extractRegulatoryExcerpts(fullText,query,source.id):[]};
+  });
 }
 
 const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq']);
