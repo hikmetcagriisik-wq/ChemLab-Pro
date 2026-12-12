@@ -30,11 +30,13 @@ test('official reference pack separates Türkiye, EU and extraction-solvent law'
   assert.ok(ids.has('TR-TGK-EXTRACTION-2013-45-2018-11'));
   assert.ok(ids.has('EU-1333-2008-2026-08'));
   assert.ok(ids.has('EU-2009-32-EC'));
+  assert.ok(ids.has('EU-231-2012-SPECS-2026-08'));
+  assert.ok(ids.has('EU-1334-2008-FLAVOURS-2026-02'));
   assert.ok(ids.has('TR-TGK-MICROBIOLOGICAL-2025'));
   assert.ok(ids.has('TR-TGK-CONTAMINANTS-2023'));
   assert.ok(ids.has('TR-TGK-LABEL-2017'));
   assert.ok(ids.has('TR-TGK-PESTICIDES-2025-11'));
-  assert.equal(REGULATORY_HTML_SOURCES.length, 11);
+  assert.equal(REGULATORY_HTML_SOURCES.length, 13);
   assert.ok(REGULATORY_HTML_SOURCES.some(item => item.id === 'TR-TGK-MICROBIOLOGICAL-2025'));
   const flavour = REGULATORY_REFERENCE_PACK.find(item => item.id === 'TR-TGK-FLAVOURS-2026');
   assert.match(flavour.scope, /2026-12-31/);
