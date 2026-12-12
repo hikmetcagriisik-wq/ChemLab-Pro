@@ -4777,6 +4777,34 @@ function transferUniversalProjectToRnd(){
         };
       }
     }
+    if (mode === 'sales' && !result.productDesign) {
+      const candidate = (Array.isArray(result.alternatives) ? result.alternatives : []).find(item => item && item.primaryKey);
+      if (candidate) {
+        const validForms = ['liquid','powder_sd','oil_emulsion','oil_from_water','dry_blend'];
+        const family = String(candidate.productFamily || 'colorant').toLowerCase();
+        const targetForm = validForms.includes(String(candidate.mode || '').toLowerCase()) ? String(candidate.mode).toLowerCase() : 'auto';
+        const targetPh = state.sales.phKnown ? Number(state.sales.ph) : null;
+        const targetTemp = state.sales.tempKnown ? Number(state.sales.temp) : null;
+        result.productDesign = {
+          productFamily: /seasoning|sauce|beverage_powder/.test(family) ? family : 'colorant',
+          productType: String(candidate.title || 'AI renklendirici preparat adayı'),
+          targetApplication: String(document.getElementById('salesSmartNote')?.value || question || ''),
+          targetBase: String(universal.base || ''),
+          targetSolubility: String(candidate.solubilityForm || 'needs_validation'),
+          targetForm,
+          targetColor: String(state.sales.colorKnown ? state.sales.mainColor : ''),
+          targetUndertone: String(state.sales.subtone || ''),
+          targetPh, targetTemp,
+          targetBatchKg: universal.batchKg || null,
+          targetDosePct: candidate.dosePct || null,
+          recommendedEquipment: String(candidate.equipment || ''),
+          feasibility: candidate.technicalReview?.status === 'blocked' ? 'not_recommended' : 'conditional',
+          feasibilityReason: String(candidate.reason || 'Alternatif AI çıktısından ürün taslağı oluşturuldu; preparat formu ve gerçek matriks pilotta doğrulanmalıdır.'),
+          developmentStage: 'concept',
+          notes: ['AI yanıtı yapılandırılmış ürün taslağı içermediği için ilk pigment alternatifi ürün taslağına eşlendi.', 'Eksik pH, sıcaklık, batch ve çözünürlük değerleri varsayılmadı.']
+        };
+      }
+    }
     if (result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length)) {
       applyAiSuggestionsToUniversal(result);
     }
