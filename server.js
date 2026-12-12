@@ -253,7 +253,8 @@ function extractStructuredResponse(rawText) {
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
-        warnings: Array.isArray(nested.warnings) ? nested.warnings : []
+        warnings: Array.isArray(nested.warnings) ? nested.warnings : [],
+        verification: nested.verification && typeof nested.verification === 'object' && !Array.isArray(nested.verification) ? nested.verification : null
       };
     } catch (_) {}
   }
@@ -369,6 +370,14 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   const data = await resp.json();
   const text = data?.choices?.[0]?.message?.content || '';
   return { provider, ...extractStructuredResponse(text) };
+}
+
+async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
+  if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
+  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'claude') return callClaude(systemPrompt, userPrompt, apiKeys);
+  throw new Error('Bilinmeyen AI sağlayıcısı.');
 }
 
 async function callClaude(systemPrompt, userPrompt, apiKeys = {}) {
@@ -926,6 +935,10 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "criticalControls": ["kritik proses, güvenlik ve kalite kontrolü"],
     "qualityTests": ["analiz, metot ihtiyacı ve spesifikasyon kaynağı"],
     "solventRecovery": {"approach":"geri kazanım yaklaşımı", "measurements":["ölçülmesi gereken kayıplar"]},
+    "processAlternatives": [{"name":"alternatif adı","principle":"proses prensibi","advantages":["avantaj"],"risks":["risk"],"requiredData":["gerekli pilot verisi"]}],
+    "massBalance": {"knownInputs":["kullanıcıdan gelen girdiler"],"calculableOutputs":["yalnızca hesaplanabilir büyüklükler"],"notCalculableWithoutData":["assay/pilot olmadan hesaplanamayacak büyüklükler"]},
+    "equipmentBasis": [{"unit":"ünite operasyonu","selectionCriteria":["seçim kriterleri"],"designInputs":["boyutlandırma için gerekli veriler"]}],
+    "pilotPlan": ["laboratuvar tarama ve pilot doğrulama adımları"],
     "safetyEnvironment": ["ATEX/yangın/solvent maruziyeti/atık ve çevre kontrolleri"],
     "regulatoryNotes": ["hedef pazar ve ekstrakt statüsü değerlendirmesi"],
     "assumptions": ["eksik veri ve doğrulama gereksinimleri"],
@@ -978,7 +991,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Formülasyon yüzdeleri veriyorsan tüm bileşenleri dahil ederek kütle dengesini %100 yap; pigment blend oranını toplam ürün dozajıyla karıştırma. Dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
 - Her pigment için ticari preparatın gerçek formunu açıkça belirt: WS (gerçek suda çözünür), OS, suda dağılabilir veya emülsiyon. Suda dağılabilir/emülsifiye formu berrak içecekte gerçek çözünürlük gibi sunma.
 - Aktif Mod extraction ise extractionPlan alanını mutlaka doldur; pigment reçetesi veya çeşni/sos productRecipe üretme. Hedef botanik hammadde, bitki kısmı, marker, solvent, ürün formu ve kullanıcı tarafından verilen batch/ratio verilerine göre ekstraksiyon hattı tasarla.
-- Ekstraksiyon hattı; hammadde kabulü, ayıklama/yıkama, kesme/öğütme, kurutma gerekiyorsa, solvent hazırlama, ekstraksiyon tankı, karıştırma/ısıtma, katı-sıvı ayırma, pres/dekanter/filtrasyon, berraklaştırma, vakum konsantrasyon, solvent geri kazanımı, solvent kalıntısı kontrolü, standardizasyon, taşıyıcı, kurutma veya sıvı ürün bitirme, paketleme ve CIP adımlarını ürünün ihtiyacına göre değerlendir.
+- Ekstraksiyon hattı; hammadde kabulü, ayıklama/yıkama, kesme/öğütme, kurutma gerekiyorsa, solvent hazırlama, ekstraksiyon tankı, karıştırma/ısıtma, katı-sıvı ayırma, pres/dekanter/filtrasyon, berraklaştırma, vakum konsantrasyon, solvent geri kazanımı, solvent kalıntısı kontrolü, standardizasyon, taşıyıcı, kurutma veya sıvı ürün bitirme, paketleme ve CIP adımlarını ürünün ihtiyacına göre değerlendir. En az iki proses alternatifi, kütle dengesi (bilinen/veri bekleyen kalemler ayrılmış), ekipman seçim temeli ve laboratuvar→pilot deneme planını extractionPlan alanına yaz.
 - Solvent sisteminde gıda sınıfı, hedef pazar mevzuatı, ürün kategorisi, solvent kalıntısı, yangın/ATEX, havalandırma, topraklama, kapalı transfer ve geri kazanım güvenliğini birlikte ele al. Etanol-su gibi sistemlerde yanıcılık ve solvent geri kazanım yükünü açıkça belirt. Su bazlı ekstraksiyon ile organik solvent ekstraksiyonunu gelişigüzel eşdeğer sayma.
 - Solvent şarjı yalnızca kullanıcı tarafından verilen kuru hammadde kg × solvent:kuru hammadde oranı × çevrim sayısı ile hesaplanabilir. Hammadde nemi, solventin kekte kalması, yıkama, buharlaşma ve geri kazanım ölçülmeden net solvent tüketimi hesaplama. Marker verimi, ekstrakt verimi, konsantre miktarı, kapasite, tank hacmi, ısı transfer alanı veya kesin ekipman boyutunu pilot/analiz verisi olmadan uydurma.
 - Ekstraksiyon pH, sıcaklık ve süresini kullanıcı vermediyse sayısal hedef olarak uydurma. Gerekirse laboratuvar tarama matrisi ve kontrollü deneme aralıkları öner; pigment/marker bozunması, oksidasyon, hidroliz, mikrobiyal risk ve solvent güvenliği gerekçelerini açıkla.
