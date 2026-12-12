@@ -256,7 +256,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
   const systemPrompt = `Sen CHEMLAB PRO kıdemli gıda renklendiricileri Ar-Ge, toz çeşni/sos, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.
 ZORUNLU TEKNİK KURALLAR:
 - Her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
-- Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermе; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
+- Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
 - Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
@@ -273,12 +273,20 @@ ${schemaInstruction}`;
   if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
 
+  if (tasks.length === 0 && reqStrategy !== 'ensemble') {
+    return res.status(400).json({
+      ok: false,
+      error: `${reqStrategy} sağlayıcısı yapılandırılmamış. API anahtarını sunucu ortam değişkenlerine ekleyin veya ortak AI modunu seçin.`,
+      answer: null,
+      alternatives: []
+    });
+  }
   if (tasks.length === 0) {
     if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
-    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
-    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
     else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
     else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
+    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
+    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
   }
 
   try {
