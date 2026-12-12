@@ -603,6 +603,17 @@
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
         <small class="muted">Anahtar bu tarayıcıda saklanır; GitHub deposuna yazılmaz.</small>
       </div>
+      <div class="field full">
+        <label>İsteğe bağlı kişisel AI sağlayıcı anahtarları</label>
+        <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
+          <div class="field"><label for="apiKeyGemini">Gemini API Key</label><input id="apiKeyGemini" class="input" type="password" autocomplete="off" placeholder="AIza..." /></div>
+          <div class="field"><label for="apiKeyGroq">Groq API Key</label><input id="apiKeyGroq" class="input" type="password" autocomplete="off" placeholder="gsk_..." /></div>
+          <div class="field"><label for="apiKeyOpenrouter">OpenRouter API Key</label><input id="apiKeyOpenrouter" class="input" type="password" autocomplete="off" placeholder="sk-or-v1-..." /></div>
+          <div class="field"><label for="apiKeyOpenai">OpenAI API Key</label><input id="apiKeyOpenai" class="input" type="password" autocomplete="off" placeholder="sk-..." /></div>
+          <div class="field"><label for="apiKeyClaude">Anthropic API Key</label><input id="apiKeyClaude" class="input" type="password" autocomplete="off" placeholder="sk-ant-..." /></div>
+        </div>
+        <small class="muted">Anahtarlar yalnızca bu tarayıcının localStorage alanında saklanır ve AI isteğinde HTTPS üzerinden iletilir; GitHub/Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın.</small>
+      </div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
         <div class="btn-group">
@@ -3513,6 +3524,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  function getLocalProviderKeys() {
+    try {
+      const parsed=JSON.parse(safeStorage.get('chemlab_provider_keys_v1','{}')||'{}');
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return{};
+      return Object.fromEntries(['gemini','groq','openrouter','openai','claude'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\\s+/g,'').trim()]));
+    } catch (_) { return {}; }
+  }
+
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
     if (custom) return custom;
@@ -3539,6 +3558,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
+      const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)headers['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
       const response = await fetch(base + '/api/ai', {
         method: 'POST',
         headers,
@@ -3584,13 +3604,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
       const providers = data.providers || {};
+      const localKeys=getLocalProviderKeys();
       state.aiHealth = {
-        gemini: Boolean(providers.gemini),
-        openai: Boolean(providers.openai),
-        claude: Boolean(providers.claude),
-        groq: Boolean(providers.groq),
-        openrouter: Boolean(providers.openrouter),
-        aiConfigured: Boolean(data.aiConfigured)
+        gemini:Boolean(providers.gemini||localKeys.gemini),openai:Boolean(providers.openai||localKeys.openai),claude:Boolean(providers.claude||localKeys.claude),
+        groq:Boolean(providers.groq||localKeys.groq),openrouter:Boolean(providers.openrouter||(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter))),
+        aiConfigured:Boolean(data.aiConfigured||Object.keys(localKeys).length)
       };
       dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
       dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
@@ -3598,9 +3616,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
       dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
       const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      const openRouterWarning = data.providerDiagnostics?.openrouter === 'key_format_unrecognized'
-        ? ' · OpenRouter anahtar biçimi geçersiz'
-        : data.providerDiagnostics?.openrouter === 'missing_key' ? ' · OpenRouter anahtarı eksik' : '';
+      const localOpenRouterValid=Boolean(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter));
+      const openRouterWarning=localKeys.openrouter&&!localOpenRouterValid?' · Uygulama içindeki OpenRouter anahtarı geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='key_format_unrecognized'?' · Render OpenRouter anahtar biçimi geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='missing_key'?' · OpenRouter anahtarı eksik':'';
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       const accessWarning = accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '';
       label.textContent = activeCount > 0
@@ -4653,6 +4670,9 @@ function transferUniversalProjectToRnd(){
     });
 
     // API Config Bar
+    const providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq',openrouter:'apiKeyOpenrouter',openai:'apiKeyOpenai',claude:'apiKeyClaude'};
+    const savedProviderKeys=getLocalProviderKeys();
+    Object.entries(providerKeyFields).forEach(([key,id])=>{document.getElementById(id).value=savedProviderKeys[key]||'';});
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
@@ -4660,6 +4680,8 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
       safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
+      const keys=Object.fromEntries(Object.entries(providerKeyFields).map(([key,id])=>[key,document.getElementById(id).value.trim()]).filter(([,value])=>value));
+      safeStorage.set('chemlab_provider_keys_v1',JSON.stringify(keys));
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
@@ -4667,6 +4689,8 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnResetApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
+      safeStorage.set('chemlab_provider_keys_v1','{}');
+      Object.values(providerKeyFields).forEach(id=>{document.getElementById(id).value='';});
       document.getElementById('customApiBase').value = '';
       document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
