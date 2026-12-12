@@ -767,6 +767,8 @@ test('client-side AI recipe audit rejects missing, nonnumeric, negative and unna
   assert.equal(audit([{ name: '', pct: 100 }]).valid, false);
   assert.equal(audit([{ name: 'Pigment', pct: 99 }]).valid, true);
   assert.equal(audit([{ name: 'Pigment', pct: 99 }]).total, 99);
+  assert.equal(audit([{ name: 'Pigment', pct: 100 }]).balanced, true);
+  assert.equal(audit([{ name: 'Pigment', pct: 99 }]).balanced, false);
 });
 
 
@@ -816,4 +818,15 @@ test('CORS allows only GET and POST with JSON content type', () => {
   assert.deepEqual(options.methods, ['GET', 'POST']);
   assert.deepEqual(options.allowedHeaders, ['Content-Type']);
   assert.equal(options.maxAge, 600);
+});
+
+
+test('does not send an invalid or unbalanced current recipe into AI condition revision', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function reviseRndForConditions\(\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, 'AI condition revision handler must exist');
+  assert.ok(match[0].indexOf('if (!currentAudit.valid)') < match[0].indexOf('const formula = rows.map'));
+  assert.ok(match[0].indexOf('if (!currentAudit.balanced)') < match[0].indexOf('const formula = rows.map'));
 });
