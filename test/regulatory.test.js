@@ -16,7 +16,7 @@ test('official HTML is converted to readable text without scripts', () => {
 });
 
 test('black carrot query retrieves the E163 section excerpt', () => {
-  const source = 'Ek II renklendiriciler. E 163 Antosiyaninler için ilgili gıda kategorisi ve kullanım koşulları.';
+  const source = 'Ek II renklendiriciler. E 163 Antosiyaninler için ilgili gıda kategorisi ve kullanım koşulları. Bu katkının kullanım şartları ilgili gıda kategorisinde maksimum seviye ve ürün bileşimi dikkate alınarak değerlendirilmelidir. Tedarikçi preparatı ve spesifikasyonları ayrıca incelenmelidir.';
   const excerpts = extractRegulatoryExcerpts(source, 'berrak içecek siyah havuç black carrot', 'TR-TGK-ADDITIVES-2023');
   assert.ok(excerpts.length > 0);
   assert.match(excerpts.join(' '), /E 163/);
