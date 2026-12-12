@@ -727,3 +727,28 @@ test('unknown Sales pH and temperature return only explicitly conditional local 
   assert.match(fn, /Sıcaklık belirtilmedi — ön tarama/);
   assert.match(fn, /Sıcaklık belirtilmedi — karşılaştırmalı aday/);
 });
+
+
+test('Local AI fallback avoids unsupported labeling, stability and cost claims', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function buildLocalExpertResponse(question, mode)');
+  const end = html.indexOf('function ', start + 10);
+  const fn = html.slice(start, end);
+  assert.doesNotMatch(fn, /E-Kodsuz \/ Helal|%18–25|maksimum renk kararlılığı|nötr pH ürünlerde betalain kararlılığını kullanır/);
+  assert.match(fn, /renklendirici gıda mı yoksa E163 katkısı mı/);
+  assert.match(fn, /koruyucu yerine geçmez/);
+  assert.match(fn, /maliyet tasarrufu yüzdesi hesaplanamaz/);
+});
+
+test('Local AI fallback preserves unknown Sales pH and temperature instead of showing defaults', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function buildLocalExpertResponse(question, mode)');
+  const end = html.indexOf('function ', start + 10);
+  const fn = html.slice(start, end);
+  assert.match(fn, /s\.phKnown === true/);
+  assert.match(fn, /s\.tempKnown === true/);
+  assert.ok(fn.includes('pH ${phText}'));
+  assert.ok(fn.includes('${tempText}'));
+});
