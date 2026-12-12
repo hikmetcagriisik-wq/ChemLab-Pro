@@ -640,6 +640,7 @@ function validateProductRecipe(recipe, expectedFamily = '') {
   const family = String(recipe.productFamily || '').toLowerCase();
   if (!['seasoning', 'sauce'].includes(family)) return null;
   const issues = [];
+  if (String(recipe.formulaStatus || '').toLowerCase() === 'needs_data') issues.push('AI reçeteyi eksik veri gerektiren taslak olarak işaretledi; bu durum korunmuştur.');
   if (expectedFamily && ['seasoning', 'sauce'].includes(expectedFamily) && family !== expectedFamily) {
     issues.push('Reçete ürün ailesi seçilen ürün ailesiyle uyuşmuyor.');
   }
@@ -837,7 +838,9 @@ ${schemaInstruction}`;
     }));
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
-    const expectedRecipeFamily = mode === 'design' ? String(context?.design?.family || '') : '';
+    const expectedRecipeFamily = mode === 'design'
+      ? String(context?.design?.family || '')
+      : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const productRecipe = successes
       .map(s => validateProductRecipe(s.productRecipe, expectedRecipeFamily))
       .filter(Boolean)
