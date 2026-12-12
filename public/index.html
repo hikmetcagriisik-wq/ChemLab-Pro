@@ -4101,6 +4101,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ['Duyusal hedefler', recipe.sensoryTargets],
       ['Yeniden hazırlama / kullanım', recipe.reconstitution],
       ['Toz performansı / depolama', recipe.powderPerformance],
+      ['Proses parametreleri', recipe.processParameters],
+      ['Olası arıza modları ve önlemler', recipe.failureModes],
+      ['Stabilite / raf ömrü doğrulama planı', recipe.stabilityPlan],
+      ['Ambalaj önerileri', recipe.packagingRecommendations],
+      ['Teknik metrikler ve dayanakları', recipe.technicalMetrics],
       ['Hammadde alternatifleri ve seçim koşulları', (recipe.ingredientAlternatives || []).map(item => item.ingredient + ': ' + (item.alternatives || []).join(' / ') + ' — ' + item.tradeoffs)],
       ['Varsayımlar ve eksikler', recipe.assumptions]
     ];
