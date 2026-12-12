@@ -311,8 +311,8 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
   const start = html.indexOf('function parseSalesSmartNote()');
   const end = html.indexOf('// ---------- R&D ENGINE', start);
   const parser = html.slice(start, end);
-  assert.match(parser, /value >= 1\.5 && value <= 11/);
-  assert.match(parser, /value >= 4 && value <= 220/);
+  assert.match(parser, /value >= 2 && value <= 9/);
+  assert.match(parser, /value >= 20 && value <= 145/);
   assert.match(parser, /50–100 ppm aralığında/);
   assert.match(parser, />100 ppm varsayılmadı/);
   assert.match(parser, /ascorbicAbsent/);
@@ -641,9 +641,20 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /<select id="salesPh" class="input tabular">/);
-  assert.match(html, /for \(let tick = 15; tick <= 110; tick \+= 1\)/);
+  assert.match(html, /for \(let tick = 20; tick <= 90; tick \+= 1\)/);
   assert.match(html, /if \(!s\.phKnown\)[\s\S]*?Hedef pH belirtilmedi/);
   assert.match(html, /if \(!s\.tempKnown\)[\s\S]*?Isıl işlem sıcaklığı belirtilmedi/);
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
+});
+
+
+test('Sales pH and temperature ranges align with R&D supported inputs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /for \(let tick = 20; tick <= 90; tick \+= 1\)/);
+  assert.match(html, /value >= 2 && value <= 9/);
+  assert.match(html, /value >= 20 && value <= 145/);
+  assert.match(html, /Ar-Ge modülünün desteklediği 2–9 aralığının dışında/);
+  assert.match(html, /Ar-Ge modülünün desteklediği 20–145 °C aralığının dışında/);
 });

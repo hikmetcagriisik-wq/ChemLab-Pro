@@ -1954,6 +1954,14 @@
       escalate('KOŞULLU');
       issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
     }
+    if (s.phKnown && (!Number.isFinite(Number(s.ph)) || Number(s.ph) < 2 || Number(s.ph) > 9)) {
+      escalate('KOŞULLU');
+      issues.push('Hedef pH, Ar-Ge modülünün desteklediği 2–9 aralığının dışında. Ar-Ge aktarımından önce koşulu düzeltin.');
+    }
+    if (s.tempKnown && (!Number.isFinite(Number(s.temp)) || Number(s.temp) < 20 || Number(s.temp) > 145)) {
+      escalate('KOŞULLU');
+      issues.push('Isıl işlem sıcaklığı, Ar-Ge modülünün desteklediği 20–145 °C aralığının dışında. Ar-Ge aktarımından önce koşulu düzeltin.');
+    }
 
     pigments.forEach(p => {
       const hasPHWindow = p.phMin !== undefined && p.phMin !== null && p.phMax !== undefined && p.phMax !== null && String(p.phMin).trim() !== '' && String(p.phMax).trim() !== '' && Number.isFinite(Number(p.phMin)) && Number.isFinite(Number(p.phMax));
@@ -2081,7 +2089,7 @@
     const s = state.sales;
     const phSelect = document.getElementById('salesPh');
     if (phSelect && phSelect.options.length <= 1) {
-      for (let tick = 15; tick <= 110; tick += 1) {
+      for (let tick = 20; tick <= 90; tick += 1) {
         const value = (tick / 10).toFixed(1);
         phSelect.add(new Option(value, value));
       }
@@ -2211,21 +2219,21 @@
     const phM = txt.match(/(?:\bp\s*h\b|asitlik|p\s*h\s*degeri)\s*[:= yaklaşık~]*\s*(\d+(?:[.,]\d+)?)/i);
     if (phM) {
       const value = Number(phM[1].replace(',', '.'));
-      if (Number.isFinite(value) && value >= 1.5 && value <= 11) {
+      if (Number.isFinite(value) && value >= 2 && value <= 9) {
         s.ph = value;
         s.phKnown = true;
         document.getElementById('salesPh').value = value;
-      } else notes.push('pH 1,5–11 aralığı dışında olduğu için uygulanmadı.');
+      } else notes.push('pH 2–9 uygulama aralığı dışında olduğu için uygulanmadı.');
     }
 
     const tM = txt.match(/(\d{1,3})\s*(?:°\s*c|°c|derece|\bc\b)/i);
     if (tM) {
       const value = Number(tM[1]);
-      if (Number.isInteger(value) && value >= 4 && value <= 220) {
+      if (Number.isInteger(value) && value >= 20 && value <= 145) {
         s.temp = value;
         s.tempKnown = true;
         document.getElementById('salesTemp').value = value;
-      } else notes.push('Sıcaklık 4–220 °C aralığı dışında olduğu için uygulanmadı.');
+      } else notes.push('Sıcaklık 20–145 °C uygulama aralığı dışında olduğu için uygulanmadı.');
     }
 
     if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
