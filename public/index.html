@@ -709,6 +709,7 @@
           </div>
           <div id="salesAiOutput" class="ai-output hidden"></div>
           <div id="salesAiDesign" class="ai-output hidden" style="margin-top:10px;"></div>
+          <div id="salesAiProductRecipe" class="hidden" style="margin-top:10px;"></div>
           <div class="btn-group" style="margin-top:8px;"><button id="btnApplySalesDesign" class="btn btn-emerald btn-sm hidden" type="button">Ürün taslağını Yeni Ürün Tasarımı sekmesine aktar</button></div>
           <div id="salesAiAlts" class="alt-grid"></div>
         </div>
@@ -3504,7 +3505,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
     if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
-    const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe') : null;
+    const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe')
+      : mode === 'sales' ? document.getElementById('salesAiProductRecipe') : null;
     if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
@@ -3568,7 +3570,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
-    if (mode === 'design' && productRecipeEl) renderProductRecipe(result.productRecipe, productRecipeEl);
+    if (['design','sales'].includes(mode) && productRecipeEl) {
+      if (mode === 'sales' && result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
+        state.sharedProject = {
+          source: 'sales-ai',
+          brief: (document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '').trim(),
+          family: result.productRecipe.productFamily,
+          productDesign: result.productDesign || null,
+          productRecipe: result.productRecipe
+        };
+      }
+      renderProductRecipe(result.productRecipe, productRecipeEl);
+    }
     if (mode === 'sales') {
       state.lastSalesProductDesign = result.productDesign || null;
       state.lastSalesProductDesignMeta = {
