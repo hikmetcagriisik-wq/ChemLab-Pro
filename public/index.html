@@ -3447,10 +3447,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     title.className = 'card-title';
     title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı');
     const status = document.createElement('div');
-    status.className = 'callout ' + (valid ? 'callout-info' : 'callout-warning');
-    status.textContent = valid
-      ? 'Ön reçete kütle dengesi %' + total.toFixed(2) + ' — pilot deneme ve mevzuat kontrolü gerekir.'
-      : 'Reçete kütle dengesi geçersiz (%' + total.toFixed(2) + '). Bileşenler tamamlanmadan üretim reçetesi olarak kullanmayın.';
+    const serverValidated = recipe.validation && recipe.validation.status === 'balanced_draft';
+    const draftReady = valid && recipe.formulaStatus !== 'needs_data' && (!recipe.validation || serverValidated);
+    status.className = 'callout ' + (draftReady ? 'callout-info' : 'callout-warning');
+    const validationIssues = Array.isArray(recipe.validation?.issues) ? recipe.validation.issues : [];
+    status.textContent = draftReady
+      ? 'Ön reçete kütle dengesi %' + total.toFixed(2) + ' — taslak niteliğindedir; pilot deneme, alerjen ve mevzuat kontrolü gerekir.'
+      : 'Reçete doğrulaması tamamlanmadı (toplam %' + total.toFixed(2) + '). ' + validationIssues.join(' ') + ' Bileşenler tamamlanmadan üretim reçetesi olarak kullanmayın.';
     const table = document.createElement('table');
     table.className = 'data-table';
     const thead = document.createElement('thead');
@@ -3571,14 +3574,24 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
     if (['design','sales'].includes(mode) && productRecipeEl) {
-      if (mode === 'sales' && result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
+      if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
+        const isSales = mode === 'sales';
+        const brief = isSales
+          ? (document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '').trim()
+          : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
+        const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
-          source: 'sales-ai',
-          brief: (document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '').trim(),
-          family: result.productRecipe.productFamily,
-          productDesign: result.productDesign || null,
+          ...(state.sharedProject?.brief === brief && state.sharedProject?.family === family ? state.sharedProject : {}),
+          source: isSales ? 'sales-ai' : 'product-design',
+          brief,
+          family,
+          targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : null) : state.design.ph,
+          processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : null) : state.design.temp,
+          batchKg: result.productRecipe.batchKg ?? (isSales ? null : state.design.batchKg),
+          productDesign: result.productDesign || state.sharedProject?.productDesign || null,
           productRecipe: result.productRecipe
         };
+        updateProjectContextPanels();
       }
       renderProductRecipe(result.productRecipe, productRecipeEl);
     }
@@ -3739,7 +3752,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     d.color = document.getElementById('designColor').value.trim();
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
-    const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
+    const preserveSalesDesign = ['sales-ai','product-design'].includes(existingProject.source) && existingProject.brief === d.brief && existingProject.family === d.family;
     if (preserveSalesDesign && String(existingProject.productDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
       showToast('AI bu ürün konseptini önermiyor; Üretim veya Ar-Ge aktarımı kapalı.');
       return;
