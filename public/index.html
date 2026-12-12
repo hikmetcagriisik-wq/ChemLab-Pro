@@ -4418,13 +4418,7 @@ function transferUniversalProjectToRnd(){
     d.color = document.getElementById('designColor').value.trim();
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
-    const canonicalFamily = value => {
-      const raw = String(value || '').toLowerCase();
-      if (/colorant|renklendirici|pigment/.test(raw)) return 'colorant';
-      if (/seasoning|çeşni/.test(raw)) return 'seasoning';
-      if (/sauce|sos/.test(raw)) return 'sauce';
-      return raw;
-    };
+    const canonicalFamily = canonicalSalesFamily;
     const preserveSalesDesign = ['sales-ai','sales-ai-alternative','product-design','food-product'].includes(existingProject.source) &&
       canonicalFamily(existingProject.family) === canonicalFamily(d.family) &&
       (existingProject.brief === d.brief || existingProject.source === 'sales-ai-alternative');
