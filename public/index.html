@@ -3084,13 +3084,18 @@
     (Array.isArray(result.warnings) ? result.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
     panel.textContent = lines.join('\n');
     panel.classList.remove('hidden');
-    button.classList.remove('hidden');
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') button.classList.add('hidden');
+    else button.classList.remove('hidden');
   }
 
   function applySalesProductDesign() {
     const design = state.lastSalesProductDesign;
     if (!design || typeof design !== 'object') {
       showToast('Önce Satış AI ile yapılandırılmış ürün taslağı oluşturun.');
+      return;
+    }
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; ürün tasarımına aktarım kapalı.');
       return;
     }
     const brief = [
