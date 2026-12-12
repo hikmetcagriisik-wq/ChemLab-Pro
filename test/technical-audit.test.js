@@ -342,3 +342,11 @@ test('sales UI exposes a structured product-design transfer into the design work
   assert.match(html, /function applySalesProductDesign\(\)/);
   assert.match(html, /source: 'sales-ai'/);
 });
+
+
+test('design-to-R&D transfer preserves the originating Sales AI project context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /preserveSalesDesign = existingProject\.source === 'sales-ai'/);
+  assert.match(html, /\.\.\.\(preserveSalesDesign \? existingProject : \{\}\)/);
+});
