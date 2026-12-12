@@ -768,6 +768,7 @@ async function searchOpenLiterature(question, mode, context = {}) {
   endpoint.searchParams.set('format', 'json');
   endpoint.searchParams.set('pageSize', '5');
   endpoint.searchParams.set('resultType', 'core');
+  endpoint.searchParams.set('synonym', 'true');
   endpoint.searchParams.set('sort', 'P_PDATE_D desc');
   try {
     const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8500) });
