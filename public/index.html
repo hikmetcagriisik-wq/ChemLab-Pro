@@ -612,11 +612,11 @@
             </select>
           </div>
           <div class="field">
-            <label for="salesPh">Hedef Ürün pH</label>
+            <label for="salesPh">Hedef Ürün pH (varsayılan 3,4; brief ile doğrula)</label>
             <input id="salesPh" class="input tabular" type="number" step="0.1" min="1.5" max="11" value="3.4" />
           </div>
           <div class="field">
-            <label for="salesTemp">Isıl İşlem Sıcaklığı (°C)</label>
+            <label for="salesTemp">Isıl İşlem Sıcaklığı (varsayılan 85°C; brief ile doğrula)</label>
             <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="85" />
           </div>
           <div class="field">
@@ -706,6 +706,8 @@
             <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="salesAiOutput" class="ai-output hidden"></div>
+          <div id="salesAiDesign" class="ai-output hidden" style="margin-top:10px;"></div>
+          <div class="btn-group" style="margin-top:8px;"><button id="btnApplySalesDesign" class="btn btn-emerald btn-sm hidden" type="button">Ürün taslağını Yeni Ürün Tasarımı sekmesine aktar</button></div>
           <div id="salesAiAlts" class="alt-grid"></div>
         </div>
       </div>
@@ -739,6 +741,7 @@
               <option value="colorant_liquid">Sıvı renklendirici</option>
               <option value="colorant_powder">Toz renklendirici / Spray Dryer</option>
               <option value="bakery">Fırıncılık / yağlı matriks</option>
+              <option value="other">Diğer gıda ürünü</option>
             </select>
           </div>
           <div class="field">
@@ -1716,7 +1719,9 @@
       subtone: 'standart',
       app: 'clear_bev',
       ph: 3.4,
+      phKnown: false,
       temp: 85,
+      tempKnown: false,
       priority: 'clean_label',
       ascorbic: 'unknown',
       blendRatio: 75,
@@ -1747,7 +1752,9 @@
     design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
     sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
     lastSalesSolutions: [],
-    lastRndRecipeRows: []
+    lastRndRecipeRows: [],
+    lastSalesProductDesign: null,
+    lastSalesProductDesignMeta: null
   };
 
   // ---------- COLOR MATH ----------
@@ -2162,7 +2169,7 @@
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
     Object.assign(s, {
       mainColor: 'Bordo / Vişne', subtone: 'standart', app: 'clear_bev',
-      ph: 3.4, temp: 85, priority: 'clean_label', ascorbic: 'unknown',
+      ph: 3.4, phKnown: false, temp: 85, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown',
       blendRatio: 75, selectedAltIdx: 0
     });
     document.getElementById('salesApp').value = s.app;
@@ -2176,6 +2183,7 @@
       const value = Number(phM[1].replace(',', '.'));
       if (Number.isFinite(value) && value >= 1.5 && value <= 11) {
         s.ph = value;
+        s.phKnown = true;
         document.getElementById('salesPh').value = value;
       } else notes.push('pH 1,5–11 aralığı dışında olduğu için uygulanmadı.');
     }
@@ -2185,6 +2193,7 @@
       const value = Number(tM[1]);
       if (Number.isInteger(value) && value >= 4 && value <= 220) {
         s.temp = value;
+        s.tempKnown = true;
         document.getElementById('salesTemp').value = value;
       } else notes.push('Sıcaklık 4–220 °C aralığı dışında olduğu için uygulanmadı.');
     }
@@ -3044,10 +3053,108 @@
     return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: alts };
   }
 
+  function renderSalesProductDesign(result) {
+    const panel = document.getElementById('salesAiDesign');
+    const button = document.getElementById('btnApplySalesDesign');
+    if (!panel || !button) return;
+    const design = result && result.productDesign;
+    if (!design || typeof design !== 'object') {
+      panel.classList.add('hidden');
+      button.classList.add('hidden');
+      return;
+    }
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const lines = [
+      'YAPILANDIRILMIŞ ÜRÜN TASLAĞI',
+      'Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'),
+      'Ürün tipi: ' + (design.productType || 'Belirtilmedi'),
+      'Hedef uygulama: ' + (design.targetApplication || 'Belirtilmedi'),
+      'Hedef form: ' + (design.targetForm || 'AI değerlendirecek'),
+      'Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'),
+      'Gerekçe: ' + (design.feasibilityReason || 'Belirtilmedi'),
+      'Geliştirme aşaması: ' + (design.developmentStage || 'Konsept')
+    ];
+    if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
+    if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
+    if (design.targetBatchKg !== undefined && design.targetBatchKg !== null) lines.push('Deneme batch: ' + design.targetBatchKg + ' kg');
+    (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
+    (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+    (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
+    (Array.isArray(result.warnings) ? result.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+    panel.textContent = lines.join('\n');
+    panel.classList.remove('hidden');
+    button.classList.remove('hidden');
+  }
+
+  function applySalesProductDesign() {
+    const design = state.lastSalesProductDesign;
+    if (!design || typeof design !== 'object') {
+      showToast('Önce Satış AI ile yapılandırılmış ürün taslağı oluşturun.');
+      return;
+    }
+    const brief = [
+      (document.getElementById('salesSmartNote')?.value || '').trim(),
+      (document.getElementById('salesAiQuery')?.value || '').trim()
+    ].filter(Boolean).join('\n');
+    const rawFamily = String(design.productFamily || 'other').toLowerCase().trim();
+    const family = /çeşni|season/.test(rawFamily) ? 'seasoning'
+      : /sos|sauce/.test(rawFamily) ? 'sauce'
+      : /renklendirici|colorant|pigment/.test(rawFamily) ? 'colorant' : rawFamily;
+    const targetForm = String(design.targetForm || 'auto').toLowerCase();
+    const familyMap = {
+      seasoning: 'seasoning',
+      sauce: 'sauce',
+      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : 'colorant_liquid',
+      other: 'other'
+    };
+    const selectedFamily = familyMap[family] || state.design.family || 'beverage';
+    const phCandidate = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(String(design.targetPh).replace(',', '.'));
+    const targetPh = Number.isFinite(phCandidate) && phCandidate >= 2 && phCandidate <= 9 ? phCandidate : null;
+    const tempCandidate = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? NaN : Number(String(design.targetTemp).replace(',', '.'));
+    const temp = Number.isFinite(tempCandidate) && tempCandidate >= 5 && tempCandidate <= 180 ? tempCandidate : null;
+    const batchCandidate = design.targetBatchKg === null || design.targetBatchKg === undefined || design.targetBatchKg === '' ? NaN : Number(String(design.targetBatchKg).replace(',', '.'));
+    const batchKg = Number.isFinite(batchCandidate) && batchCandidate > 0 ? batchCandidate : null;
+    state.design.brief = brief || String(design.productType || 'Satış AI ürün taslağı');
+    state.design.family = selectedFamily;
+    state.design.form = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+    state.design.ph = targetPh;
+    state.design.temp = temp;
+    state.design.color = String(design.targetColor || '');
+    state.design.batchKg = batchKg;
+    state.sharedProject = {
+      source: 'sales-ai',
+      brief: state.design.brief,
+      family,
+      targetPh,
+      processTemp: temp,
+      batchKg,
+      productDesign: JSON.parse(JSON.stringify(design)),
+      qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+      warnings: state.lastSalesProductDesignMeta?.warnings || [],
+      phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+    };
+    const fields = {
+      designBrief: state.design.brief,
+      designFamily: selectedFamily,
+      designForm: state.design.form,
+      designPh: targetPh === null ? '' : targetPh,
+      designTemp: temp === null ? '' : temp,
+      designColor: state.design.color,
+      designBatch: batchKg === null ? '' : batchKg
+    };
+    Object.entries(fields).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = value;
+    });
+    switchTab('design');
+    showToast('Satış AI ürün taslağı Yeni Ürün Tasarımı sekmesine aktarıldı. Reçete ve proses ayrıntılarını orada geliştirebilirsiniz.');
+  }
+
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     outEl.classList.remove('hidden');
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
+    if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
@@ -3104,13 +3211,22 @@
 
     const sourceLabel = responseSource === 'online' ? 'ÇEVRİM İÇİ AI' :
       responseSource === 'local' ? 'YEREL UZMAN (OFFLINE)' : 'YEREL YEDEK YANIT — ÇEVRİM İÇİ AI BAŞARISIZ';
-    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives
+    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives && !result.productDesign
       ? '\n\n[YAPILANDIRILMIŞ ALTERNATİF YOK] Çevrim içi AI yanıt verdi ancak uygulanabilir alternatif/reçete verisi üretmedi. Yerel öneriler AI yanıtıymış gibi eklenmedi.'
       : '';
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
+    if (mode === 'sales') {
+      state.lastSalesProductDesign = result.productDesign || null;
+      state.lastSalesProductDesignMeta = {
+        qualityPlan: Array.isArray(result.qualityPlan) ? result.qualityPlan : [],
+        warnings: Array.isArray(result.warnings) ? result.warnings : [],
+        phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : []
+      };
+      renderSalesProductDesign(result);
+    }
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
       providerGridEl.classList.remove('hidden');
@@ -3198,13 +3314,32 @@
     d.brief = document.getElementById('designBrief').value.trim();
     d.family = document.getElementById('designFamily').value;
     d.form = document.getElementById('designForm').value;
-    d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-    d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+    const phRaw = document.getElementById('designPh').value;
+    const tempRaw = document.getElementById('designTemp').value;
+    const batchRaw = document.getElementById('designBatch').value;
+    const phValue = phRaw === '' ? NaN : Number(phRaw);
+    const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+    const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
+    if (!Number.isFinite(phValue) || phValue < 2 || phValue > 9 ||
+        !Number.isFinite(tempValue) || tempValue < 5 || tempValue > 180 ||
+        !Number.isFinite(batchValue) || batchValue <= 0) {
+      showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+      return;
+    }
+    d.ph = phValue;
+    d.temp = tempValue;
     d.color = document.getElementById('designColor').value.trim();
-    d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+    d.batchKg = batchValue;
+    const existingProject = state.sharedProject || {};
+    const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
-      source: 'product-design', brief: d.brief, family: d.family,
-      targetPh: d.ph, processTemp: d.temp, batchKg: d.batchKg
+      ...(preserveSalesDesign ? existingProject : {}),
+      source: preserveSalesDesign ? 'sales-ai' : 'product-design',
+      brief: d.brief,
+      family: d.family,
+      targetPh: d.ph,
+      processTemp: d.temp,
+      batchKg: d.batchKg
     };
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
@@ -3243,8 +3378,8 @@
     // Sales inputs
     document.getElementById('salesSubtone').onchange = e => { state.sales.subtone = e.target.value; renderSales(); };
     document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; renderSales(); };
-    document.getElementById('salesPh').oninput = e => { state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
-    document.getElementById('salesTemp').oninput = e => { state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
+    document.getElementById('salesPh').oninput = e => { state.sales.phKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
+    document.getElementById('salesTemp').oninput = e => { state.sales.tempKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
     document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
     document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
@@ -3422,7 +3557,19 @@
     document.getElementById('btnPrintReport').onclick = () => window.print();
 
     // AI Consoles
-    document.getElementById('btnRunSalesAi').onclick = () => query3AiSystem(document.getElementById('salesAiQuery').value, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    document.getElementById('btnRunSalesAi').onclick = () => {
+      const brief = (document.getElementById('salesSmartNote')?.value || '').trim();
+      const query = (document.getElementById('salesAiQuery').value || '').trim();
+      if (!brief && !query) { showToast('Müşteri brief’i veya satış sorusu girin.'); return; }
+      if (brief) parseSalesSmartNote();
+      const question = [
+        brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
+        query ? 'EK SATIŞ SORUSU: ' + query : '',
+        'Önce ürün ailesini renklendirici, toz çeşni, sos veya diğer olarak sınıflandır. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını yapılandırılmış productDesign alanında ver; renklendirici ise en fazla iki pigmentli ve teknik kontrolden geçebilir alternatifler üret.'
+      ].filter(Boolean).join(String.fromCharCode(10));
+      query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    };
+    document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
     document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
