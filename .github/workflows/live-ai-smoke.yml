@@ -30,4 +30,5 @@ jobs:
       - name: Wait for latest Render deployment and test live AI
         env:
           CHEMLAB_BASE_URL: https://chemlab-pro-zhxr.onrender.com
+          CHEMLAB_ACCESS_TOKEN: ${{ secrets.CHEMLAB_ACCESS_TOKEN }}
         run: node scripts/live-ai-smoke.mjs
