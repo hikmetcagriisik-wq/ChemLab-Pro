@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHEMLAB ENTERPRISE ULTIMATE v10 — Doğal Gıda Renklendiricileri Ar-Ge, Satış, Proses &amp; 3-AI Platformu</title>
+  <title>CHEMLAB ENTERPRISE ULTIMATE v10 — Doğal Gıda Renklendiricileri Ar-Ge, Satış, Proses &amp; AI Platformu</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -439,7 +439,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* Floating 3-AI Assistant Drawer */
+    /* Floating AI Assistant Drawer */
     .floating-ai-btn {
       position: fixed;
       right: 18px;
@@ -510,11 +510,11 @@
       <div class="brand-logo">CL</div>
       <div>
         <div class="brand-title">CHEMLAB ENTERPRISE ULTIMATE v10</div>
-        <div class="brand-sub">Doğal Gıda Renklendiricileri — Satış, Ar-Ge, Proses (CCP), KK, Mevzuat &amp; 3-AI Ortak Uzman</div>
+        <div class="brand-sub">Doğal Gıda Renklendiricileri — Satış, Ar-Ge, Proses (CCP), KK, Mevzuat &amp; AI Ortak Uzman</div>
       </div>
     </div>
     <div class="header-actions">
-      <div class="ai-pill-group" title="3-AI API Durumu">
+      <div class="ai-pill-group" title="AI API Durumu">
         <span class="dot" id="dotGemini"></span><span>Gemini</span>
         <span class="dot" id="dotGroq"></span><span>Groq</span>
         <span class="dot" id="dotOpenrouter"></span><span>OpenRouter</span>
@@ -550,7 +550,7 @@
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
     <div class="card-header">
       <div>
-        <h2 class="card-title">3-AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
+        <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
         <div class="card-sub">Render üzerinde çalışırken <code>/api/ai</code> otomatik bağlanır. Farklı bir HTTPS sunucu URL'si kullanmak isterseniz aşağıya girebilirsiniz.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
@@ -694,13 +694,13 @@
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
-              <h2 class="card-title">Satış 3-AI Ortak Danışmanı</h2>
+              <h2 class="card-title">Satış AI Ortak Danışmanı</h2>
               <div class="card-sub">Müşterinin zorlu koşullarını sorun; 3 yapay zeka mevzuat ve ikame alternatifi üretsin.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="salesAiQuery" class="input" type="text" placeholder="Örn: Müşteri pH 4.2 ve 120°C UHT sütlü içecekte E120 yerine vegan kırmızı istiyor" />
-            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="salesAiOutput" class="ai-output hidden"></div>
           <div id="salesAiAlts" class="alt-grid"></div>
@@ -850,6 +850,14 @@
               <input id="rndTargetE1" class="input tabular" type="number" min="0.5" max="100" step="0.5" value="8.0" />
             </div>
             <div class="field">
+              <label for="rndTargetPh">Hedef Ürün pH</label>
+              <input id="rndTargetPh" class="input tabular" type="number" min="2" max="9" step="0.1" value="3.5" />
+            </div>
+            <div class="field">
+              <label for="rndProcessTemp">Hedef Proses Sıcaklığı (°C)</label>
+              <input id="rndProcessTemp" class="input tabular" type="number" min="5" max="180" step="1" value="85" />
+            </div>
+            <div class="field">
               <label for="rndCarrier">Ana Taşıyıcı / Çözücü (24+ Seçenek)</label>
               <select id="rndCarrier" class="input"></select>
             </div>
@@ -985,11 +993,11 @@
           <div id="savedRecipeList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
-        <!-- R&D 3-AI Alternative Studio -->
+        <!-- R&D AI Alternative Studio -->
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
-              <h2 class="card-title">Ar-Ge 3-AI Alternatif Formülasyon Stüdyosu</h2>
+              <h2 class="card-title">Ar-Ge AI Alternatif Formülasyon Stüdyosu</h2>
               <div class="card-sub">Örn: "Siyah havucu PGPR ve Tocobiol 60 ile yağda çözünür yap" veya "Maliyet %20 düşür"</div>
             </div>
           </div>
@@ -1076,11 +1084,11 @@
 
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title">Üretim &amp; CIP 3-AI Uzmanı</h2>
+            <h2 class="card-title">Üretim &amp; CIP AI Uzmanı</h2>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="prodAiQuery" class="input" type="text" placeholder="Örn: Basketmill sonrası temizlik CIP protokolü veya Spray Dryer yapışma çözümü" />
-            <button id="btnRunProdAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunProdAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="prodAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1159,13 +1167,13 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Asit / Baz pH Simülatörü (13 Kimyasal + Saflık %)</h2>
+            <h2 class="card-title">Asit / Baz pH Simülatörü (17 Kimyasal + Saflık %)</h2>
             <div class="card-sub">İleri pH tahmini ve hedef pH için gereken dozaj hesabı</div>
           </div>
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="acidChem">Kimyasal Seçimi (13 Asit/Baz)</label>
+            <label for="acidChem">Kimyasal Seçimi (17 Asit/Baz)</label>
             <select id="acidChem" class="input"></select>
           </div>
           <div class="field"><label for="acidPurity">Saflık / Konsantrasyon (%)</label><input id="acidPurity" class="input tabular" type="number" step="0.5" min="1" max="100" value="100" /></div>
@@ -1197,7 +1205,7 @@
         <div class="ai-console">
           <div style="display:flex;gap:8px;">
             <input id="qcAiQuery" class="input" type="text" placeholder="KK sorusu: Örn. Siyah havuçta kahverengileşme indeksi neden yükselir?" />
-            <button id="btnRunQcAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunQcAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="qcAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1250,11 +1258,11 @@
 
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title">Katalog &amp; Mevzuat 3-AI Uzmanı</h2>
+            <h2 class="card-title">Katalog &amp; Mevzuat AI Uzmanı</h2>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="catAiQuery" class="input" type="text" placeholder="Örn: TGK'ya göre Coloring Food etiketi için ekstraksiyon şartı nedir?" />
-            <button id="btnRunCatAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunCatAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="catAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1281,19 +1289,19 @@
   </section>
 </main>
 
-<!-- Floating 3-AI Expert Panel -->
-<button id="floatingAiToggle" class="floating-ai-btn no-print" type="button">3-AI Ortak Uzman</button>
+<!-- Floating AI Expert Panel -->
+<button id="floatingAiToggle" class="floating-ai-btn no-print" type="button">AI Ortak Uzman</button>
 <div id="floatingAiPanel" class="floating-ai-panel hidden no-print">
   <div class="card-header" style="margin-bottom:8px;">
     <div>
-      <h3 class="card-title">3-AI Ortak Sektör Uzmanı (Gemini + OpenAI + Claude)</h3>
+      <h3 class="card-title">AI Ortak Sektör Uzmanı (Gemini + OpenAI + Claude)</h3>
       <div class="card-sub">Aktif sekme verilerini okuyarak ortak konsensüs üretir</div>
     </div>
     <button id="floatingAiClose" class="btn btn-sm" type="button">✕</button>
   </div>
   <textarea id="floatingAiInput" class="input" placeholder="Herhangi bir satış, formülasyon, proses, HLB veya TGK/EFSA mevzuat sorusu yazın..."></textarea>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-    <span style="font-size:11px;color:var(--subtle);" id="floatingModeInfo">Mod: 3-AI Konsensüs</span>
+    <span style="font-size:11px;color:var(--subtle);" id="floatingModeInfo">Mod: AI Konsensüs</span>
     <button id="floatingAiSend" class="btn btn-primary btn-sm" type="button">Analiz Et</button>
   </div>
   <div id="floatingAiResult" class="ai-output hidden"></div>
@@ -1588,10 +1596,14 @@
     { id: 'lactic', name: 'Laktik Asit (%80)', type: 'acid', mw: 90.08, eq: 1, pka: 3.86 },
     { id: 'acetic', name: 'Asetik Asit (Glasiyal)', type: 'acid', mw: 60.05, eq: 1, pka: 4.76 },
     { id: 'ascorbic', name: 'Askorbik Asit (E300)', type: 'acid', mw: 176.12, eq: 1, pka: 4.10 },
+    { id: 'succinic', name: 'Süksinik Asit', type: 'acid', mw: 118.09, eq: 2, pka: 4.21 },
+    { id: 'gluconic', name: 'Glukonik Asit (%50 çözelti)', type: 'acid', mw: 196.16, eq: 1, pka: 3.86 },
     { id: 'naoh', name: 'Sodyum Hidroksit (NaOH)', type: 'base', mw: 40.00, eq: 1, pka: 13.8 },
     { id: 'koh', name: 'Potasyum Hidroksit (KOH)', type: 'base', mw: 56.11, eq: 1, pka: 13.8 },
     { id: 'nahco3', name: 'Sodyum Bikarbonat (E500ii)', type: 'base', mw: 84.01, eq: 1, pka: 10.3 },
+    { id: 'khco3', name: 'Potasyum Bikarbonat (E501ii)', type: 'base', mw: 100.12, eq: 1, pka: 10.3 },
     { id: 'na2co3', name: 'Sodyum Karbonat (E500i)', type: 'base', mw: 105.99, eq: 2, pka: 10.3 },
+    { id: 'k2co3', name: 'Potasyum Karbonat (E501i)', type: 'base', mw: 138.21, eq: 2, pka: 10.3 },
     { id: 'trisodium_cit', name: 'Trisodyum Sitrat (E331)', type: 'base', mw: 258.07, eq: 1, pka: 6.4 },
     { id: 'caco3', name: 'Kalsiyum Karbonat (E170)', type: 'base', mw: 100.09, eq: 2, pka: 10.3 }
   ];
@@ -1662,6 +1674,8 @@
       batchKg: 500,
       activePct: 18,
       targetE1: 8.0,
+      targetPh: 3.5,
+      processTemp: 85,
       carrier: 'water_glycerin',
       emulsifier: 'none',
       preservative: 'sorbate_benzoate',
@@ -2563,7 +2577,7 @@
     box.innerHTML = `
       <strong>Gereken Dozaj:</strong> <b class="tabular">${gramsPerLiter.toFixed(2)} g/L</b> (${(gramsPerLiter/10).toFixed(3)}%) |
       <strong>${vol} L Batch Toplamı:</strong> <b class="tabular">${totalKg.toFixed(2)} kg</b> (${(purity*100).toFixed(0)}% saflık bazlı)<br>
-      <span style="font-size:11.5px;color:var(--muted);">pKa referansı: ${chem.pka}. Laboratuvar ön titrasyonu ile doğrulayınız.</span>
+      <span style="font-size:11.5px;color:var(--muted);">Bu değer tampon kapasitesine dayalı yaklaşık başlangıç tahminidir; gerçek dozajı belirlemez. Sıcaklık, matriks ve tampon sistemi sonucu değiştirir. Kademeli ilave ve laboratuvar titrasyonu ile doğrulayınız. pKa referansı: ${chem.pka}.</span>
     `;
   }
 
@@ -2682,7 +2696,7 @@
     `;
   }
 
-  // ---------- 3-AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
     if (custom) return custom;
@@ -2703,7 +2717,6 @@
     if (!base) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
-      dGr.className = 'dot local'; dOr.className = 'dot local';
       dGr.className = 'dot local'; dOr.className = 'dot local';
       return;
     }
@@ -2730,6 +2743,7 @@
     } catch (_) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
+      dGr.className = 'dot local'; dOr.className = 'dot local';
     }
   }
 
@@ -2831,7 +2845,13 @@
       result.providerInsights.forEach(pi => {
         const pCard = document.createElement('div');
         pCard.className = 'provider-card';
-        pCard.innerHTML = `<strong>${pi.provider.toUpperCase()}</strong><div style="margin-top:4px;color:var(--muted);">${pi.summary}</div>`;
+        const providerName = document.createElement('strong');
+        providerName.textContent = String(pi.provider || 'AI').toUpperCase();
+        const providerSummary = document.createElement('div');
+        providerSummary.style.marginTop = '4px';
+        providerSummary.style.color = 'var(--muted)';
+        providerSummary.textContent = String(pi.summary || '');
+        pCard.append(providerName, providerSummary);
         providerGridEl.appendChild(pCard);
       });
     }
@@ -2840,14 +2860,22 @@
       result.alternatives.forEach(alt => {
         const card = document.createElement('div');
         card.className = 'alt-card';
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:12.5px;">${alt.title}</strong>
-            <span class="badge badge-violet">${alt.badge || 'AI Önerisi'}</span>
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${alt.reason || ''}</div>
-          <div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;">Tıkla → Ar-Ge Reçetesine Uygula</div>
-        `;
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+        const title = document.createElement('strong');
+        title.style.fontSize = '12.5px';
+        title.textContent = String(alt.title || 'AI Alternatifi');
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-violet';
+        badge.textContent = String(alt.badge || 'AI Önerisi');
+        head.append(title, badge);
+        const reason = document.createElement('div');
+        reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
+        reason.textContent = String(alt.reason || '');
+        const applyLabel = document.createElement('div');
+        applyLabel.style.cssText = 'font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;';
+        applyLabel.textContent = 'Tıkla → Ar-Ge Reçetesine Uygula';
+        card.append(head, reason, applyLabel);
         card.onclick = () => {
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
@@ -2886,8 +2914,12 @@
       targetPh: d.ph, processTemp: d.temp, batchKg: d.batchKg
     };
     state.rnd.batchKg = d.batchKg;
+    state.rnd.targetPh = d.ph;
+    state.rnd.processTemp = d.temp;
     if (d.form !== 'auto') setRndMode(d.form);
     document.getElementById('rndBatchKg').value = d.batchKg;
+    document.getElementById('rndTargetPh').value = d.ph;
+    document.getElementById('rndProcessTemp').value = d.temp;
     renderRnd();
     switchTab('rnd');
     showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
@@ -2947,6 +2979,10 @@
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
+      state.rnd.targetPh = state.sales.ph;
+      state.rnd.processTemp = state.sales.temp;
+      document.getElementById('rndTargetPh').value = state.rnd.targetPh;
+      document.getElementById('rndProcessTemp').value = state.rnd.processTemp;
       setRndMode(sol.mode || 'liquid');
       document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
@@ -2982,9 +3018,9 @@
         renderRnd();
       };
     });
-    ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1'].forEach(id => {
+    ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
-        const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1' };
+        const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
         state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         renderRnd();
       };
@@ -3055,7 +3091,7 @@
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
     document.getElementById('btnRunCatAi').onclick = () => query3AiSystem(document.getElementById('catAiQuery').value, 'catalog', document.getElementById('catAiOutput'));
 
-    // Floating 3-AI Drawer
+    // Floating AI Drawer
     document.getElementById('floatingAiToggle').onclick = () => document.getElementById('floatingAiPanel').classList.toggle('hidden');
     document.getElementById('floatingAiClose').onclick = () => document.getElementById('floatingAiPanel').classList.add('hidden');
     document.getElementById('floatingAiSend').onclick = () => query3AiSystem(
