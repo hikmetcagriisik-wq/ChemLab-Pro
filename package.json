@@ -1,7 +1,7 @@
 {
   "name": "chemlab-enterprise-ultimate",
   "version": "10.0.0",
-  "description": "CHEMLAB Enterprise Ultimate v10 - 3-AI Ortak Çalışan Doğal Gıda Renklendiricileri Ar-Ge, Satış, Proses (CCP) ve Kalite Kontrol Platformu",
+  "description": "ChemLab Pro - AI destekli gıda renklendiricileri Ar-Ge, satış, proses ve kalite platformu",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
