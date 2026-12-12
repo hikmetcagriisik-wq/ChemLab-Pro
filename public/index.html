@@ -2204,6 +2204,7 @@
       ascorbic: 'unknown',
       blendRatio: 75,
       dosePct: 0.12,
+      doseKnown: false,
       selectedAltIdx: 0
     },
     rnd: {
@@ -2706,7 +2707,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const ppm = Math.round(s.dosePct * 10000);
     const gPer100 = (s.dosePct * 1000).toFixed(0);
     document.getElementById('salesBlendRatioLbl').textContent = s.blendRatio + '%';
-    document.getElementById('salesDoseLbl').textContent = `${s.dosePct.toFixed(2)}% (${ppm} ppm | ${gPer100} g/100 kg)`;
+    document.getElementById('salesDoseLbl').textContent = s.doseKnown ? `${s.dosePct.toFixed(2)}% (${ppm} ppm | ${gPer100} g/100 kg)` : 'CoA + hedef renk gücüyle belirlenecek';
 
     const solutions = getSalesSolutions();
     state.lastSalesSolutions = solutions;
@@ -2769,7 +2770,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `• Hedef Ton & Matris: ${escapeHtml(s.mainColor)} (${escapeHtml(s.app)}) | pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | Isıl İşlem ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'}`,
       `• Ön Değerlendirme Adayı: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
-      `• Ön deneme dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm); nihai dozaj pilot ve ürün spesifikasyonuyla belirlenmelidir.`,
+      `• Ön deneme dozajı: ${s.doseKnown ? '%' + s.dosePct.toFixed(2) + ' (' + ppm + ' ppm)' : 'Belirtilmedi — preparat renk gücü/CoA ve hedef renk ölçümü olmadan doz önerilmez.'}; nihai dozaj pilot ve ürün spesifikasyonuyla belirlenmelidir.`,
       `• Pigment maliyeti: ${priceKnown ? pigmentCostPerKgProduct.toFixed(4) + ' USD/kg ürün (referans fiyat varsayımı; tedarikçi teklifi değil)' : 'hesaplanamaz; tedarikçi fiyatı eksik'}`,
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
@@ -2783,7 +2784,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const s = state.sales;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
-    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown', blendRatio: 75, selectedAltIdx: 0 });
+    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
     document.getElementById('salesApp').value = s.app;
     document.getElementById('salesPh').value = '';
     document.getElementById('salesTemp').value = '';
@@ -5346,7 +5347,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
     document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
     document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
-    document.getElementById('salesDosePct').oninput = e => { state.sales.dosePct = parseFloat(e.target.value); renderSales(); };
+    document.getElementById('salesDosePct').oninput = e => { state.sales.dosePct = parseFloat(e.target.value); state.sales.doseKnown = true; renderSales(); };
     document.getElementById('btnParseSalesNote').onclick = parseSalesSmartNote;
     document.getElementById('btnCopySalesPitch').onclick = () => copyTextSafe(document.getElementById('salesPitchText').textContent);
     document.getElementById('btnDownloadMockup').onclick = () => {
