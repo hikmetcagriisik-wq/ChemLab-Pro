@@ -1975,17 +1975,17 @@
     riboflavin: { key: 'riboflavin', name: 'Riboflavin (Vitamin B2)', eCode: 'E101', solubility: 'water', baseHex: '#facc15', heatMax: null, phMin: null, phMax: null, light: 'Işık hassasiyeti yüksek', priceUsd: null, e1Max: null, phColors: {}, formulationRules: ['Suda çözünen sarı renk verici/renklendirici katkı adayıdır; gıda kategorisi ve kullanım koşulları TGK üzerinden doğrulanmalıdır.', 'E101 otomatik olarak Coloring Food veya katkısız etiket anlamına gelmez.'], processRules: ['Işık maruziyeti, ambalaj geçirgenliği ve gerçek içecek matriksindeki renk kaybı stabilite çalışmasıyla ölçülmelidir.'], regulation: 'E101 riboflavin. İzin verilen gıda kategorisi, kullanım koşulu ve etiket beyanı Türkiye TGK güncel mevzuatından doğrulanmalıdır.' },
     safflower: {
       key: 'safflower', name: 'Aspir Sarısı (Safflower)', eCode: 'Aspir ekstraktı — statüyü doğrula',
-      solubility: 'water', baseHex: '#f59e0b', heatMax: 110, phMin: 2.5, phMax: 8.0, light: 'Çok İyi',
-      priceUsd: 34, e1Max: 22,
-      phColors: { 2.5:'#fde047', 4.5:'#facc15', 7.0:'#eab308', 9.0:'#d97706' },
+      solubility: 'conditional', baseHex: '#f59e0b', heatMax: null, phMin: null, phMax: null, light: 'Preparata bağlı',
+      priceUsd: null, e1Max: null,
+      phColors: {},
       formulationRules: [
-        'Kurkumine göre ışık stabilitesi çok daha yüksektir; şeffaf PET şişe limonatalarda idealdir.',
-        'Tamamen suda çözünür ve E-kodsuz "Aspir Konsantresi (Coloring Food)" olarak etiketlenir.',
-        'Spirulina (Fikosiyanin) ile paçallanarak parlak doğal yeşil (Elma/Zümrüt) elde edilir.'
+        'Aspir sarısında fraksiyon ve ticari preparat önemlidir; suda çözünen form, taşıyıcı ve çözünme davranışı tedarikçi CoA ve pilot testle doğrulanmalıdır.',
+        'Aspir adı tek başına gerçek suda çözünürlük veya E-kodsuz Coloring Food etiket statüsü sağlamaz.',
+        'Sarı fraksiyonun tonu ve stabilitesi hedef matriks, pH, ışık, oksijen ve proses koşullarında ölçülmelidir.'
       ],
       processRules: [
-        'Düşük viskoziteli berrak içeceklerde 20 µm filtrasyon yeterlidir.',
-        '100°C üzeri kısa süreli pastörizasyona dayanır.'
+        'Filtrasyon açıklığı ve filtrasyon kaybı, ticari preparatın partikül dağılımı ve hedef berraklığa göre pilotta belirlenmelidir.',
+        'Isıl dayanım için sabit sıcaklık eşiği varsayılmamalı; zaman-sıcaklık profili ve gerçek matrikste renk retansiyonu ölçülmelidir.'
       ],
       regulation: 'Aspir sarısı ekstraktının katkı maddesi/renklendirici gıda statüsü ekstraksiyon, seçici pigment zenginleştirme, bileşim ve hedef pazar mevzuatına göre değerlendirilmelidir. Genel olarak E-kodsuz veya clean-label kabul edilmemelidir.'
     },
