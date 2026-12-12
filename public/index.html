@@ -866,7 +866,7 @@
               <select id="rndCarrier" class="input"></select>
             </div>
             <div class="field">
-              <label for="rndEmulsifier">Emülgatör / Dispersan</label>
+              <label for="rndEmulsifier">Emülgatör / Dispersan (gerekiyorsa; otomatik eklenmez)</label>
               <select id="rndEmulsifier" class="input">
                 <option value="none">Gerekmiyor (Tek Faz Su Bazlı)</option>
                 <option value="pgpr_e476">PGPR — Poligliserol Polirisinoleat (E476, W/O)</option>
@@ -883,8 +883,9 @@
               </select>
             </div>
             <div class="field">
-              <label for="rndPreservative">Koruyucu / Antioksidan / Şelatör</label>
+              <label for="rndPreservative">Koruyucu / Antioksidan / Şelatör (gerekiyorsa; otomatik eklenmez)</label>
               <select id="rndPreservative" class="input">
+                <option value="none">Yok — gerekçelendirilirse seç</option>
                 <option value="sorbate_benzoate">Potasyum Sorbat (E202) + Sodyum Benzoat (E211)</option>
                 <option value="ascorbic">Askorbik Asit (E300) / Sodyum Askorbat</option>
                 <option value="tocobiol_60">Tocobiol 60 (Doğal Tokoferol Antioksidan)</option>
@@ -892,17 +893,16 @@
                 <option value="rosemary_e392">Biberiye Ekstraktı (E392 — Doğal Yağ Koruması)</option>
                 <option value="ascorbyl_palmitate">Askorbil Palmitat (E304 — Yağ Fazı)</option>
                 <option value="edta_e385">Ca-Na2 EDTA (E385 — Metal Şelatörü)</option>
-                <option value="none">Koruyucusuz (Pastörize / Düşük Aw Toz)</option>
               </select>
             </div>
             <div class="field">
-              <label for="rndBuffer">pH Tamponu &amp; Asitlik Düzenleyici</label>
+              <label for="rndBuffer">pH Tamponu &amp; Asitlik Düzenleyici (gerekiyorsa; otomatik eklenmez)</label>
               <select id="rndBuffer" class="input">
+                <option value="none">Yok — hedef pH ve tampon ihtiyacına göre seç</option>
                 <option value="citric_buffer">Sitrik Asit (E330) + Trisodyum Sitrat Tamponu</option>
                 <option value="phosphoric">Fosforik Asit (E338) — Düşük pH Kola/Berrak</option>
                 <option value="lactic">Laktik Asit (E270) — Süt/Fermente Uyumlu</option>
                 <option value="potassium_carb">Potasyum Karbonat / KOH (Alkali Tampon)</option>
-                <option value="none">Tamponsuz (Nötr Sistem)</option>
               </select>
             </div>
             <div class="field full">
@@ -1717,8 +1717,8 @@
       processTemp: 85,
       carrier: 'water_glycerin',
       emulsifier: 'none',
-      preservative: 'sorbate_benzoate',
-      buffer: 'citric_buffer',
+      preservative: 'none',
+      buffer: 'none',
       equipment: 'rotor_stator',
       aiFormulaOverride: null
     },
@@ -2204,21 +2204,17 @@
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
       p.classList.toggle('active', p.dataset.mode === mode);
     });
+    // Process mode changes must not silently add formulation aids.
+    state.rnd.emulsifier = 'none';
+    state.rnd.preservative = 'none';
+    state.rnd.buffer = 'none';
     if (mode === 'oil_from_water') {
-      state.rnd.emulsifier = 'pgpr_e476';
-      state.rnd.preservative = 'tocobiol_60';
       state.rnd.equipment = 'basketmill_homog';
     } else if (mode === 'oil_emulsion') {
-      state.rnd.emulsifier = 'osa_e1450';
-      state.rnd.preservative = 'tocobiol_60';
       state.rnd.equipment = 'high_pressure_homog';
     } else if (mode === 'powder_sd') {
-      state.rnd.emulsifier = 'osa_e1450';
-      state.rnd.preservative = 'none';
       state.rnd.equipment = 'spray_dryer';
     } else {
-      state.rnd.emulsifier = 'none';
-      state.rnd.preservative = 'sorbate_benzoate';
       state.rnd.equipment = 'rotor_stator';
     }
     document.getElementById('rndEmulsifier').value = state.rnd.emulsifier;
@@ -2367,8 +2363,8 @@
       issues.push(`${p1.name} zaten yağda çözünürdür; "Yağ Emülsiyonu" modu daha uygundur.`);
       score -= 15;
     }
-    if (r.mode === 'oil_from_water' && r.emulsifier === 'none') {
-      issues.push('Su bazlı pigmentten yağ çözünür ürün için PGPR (E476) veya Span 80 zorunludur!');
+    if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') && r.emulsifier === 'none') {
+      issues.push('Emülsiyon modunda uygun emülgatör seçilmemiş. Faz oranı, pigment formu ve mevzuata göre emülgatör belirlenmeden reçete proses onayına hazır değildir.');
       score -= 35;
     }
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
@@ -2376,7 +2372,7 @@
       score -= 20;
     }
     if (p1.key === 'anthocyanin' && r.preservative === 'ascorbic') {
-      issues.push('Antosiyanin reçetesinde Askorbik Asit renk ağarmasına yol açar!');
+      issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
       score -= 25;
     }
     if (carrierPct < 10) {
@@ -2392,7 +2388,7 @@
     valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
     valBox.innerHTML = issues.length
       ? `<strong>Sıfır-Hata Denetimi (${issues.length} Uyarı):</strong><br>• ` + issues.join('<br>• ')
-      : `<strong>Sıfır-Hata Denetimi (GEÇTİ):</strong> Faz uyumu, HLB dengesi, koruyucu ve ekipman seçimi %100 uyumludur.`;
+      : `<strong>Otomatik Ön Kontrol:</strong> Tanımlı uyarı tetiklenmedi. Bu sonuç HLB/faz validasyonu, mevzuat uygunluğu veya üretim onayı değildir; pilot ve laboratuvar doğrulaması gerekir.`;
 
     // Dual Recipe Grid for Blends
     const twoBox = document.getElementById('rndTwoRecipesBox');
@@ -2421,18 +2417,9 @@
   function autoFixRnd() {
     const r = state.rnd;
     r.aiFormulaOverride = null;
-    const p1 = dyeData[r.primaryKey];
-    if (r.mode === 'oil_from_water' && r.emulsifier === 'none') {
-      r.emulsifier = 'pgpr_e476';
-      document.getElementById('rndEmulsifier').value = r.emulsifier;
-    }
-    if (r.mode === 'powder_sd') {
+    if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       r.equipment = 'spray_dryer';
       document.getElementById('rndEquipment').value = r.equipment;
-    }
-    if (p1.key === 'anthocyanin' && r.preservative === 'ascorbic') {
-      r.preservative = r.mode === 'oil_from_water' ? 'tocobiol_60' : 'sorbate_benzoate';
-      document.getElementById('rndPreservative').value = r.preservative;
     }
     if (r.activePct > 65) {
       r.activePct = 25;
