@@ -863,11 +863,11 @@
             </div>
             <div class="field">
               <label for="rndTargetPh">Hedef Ürün pH</label>
-              <input id="rndTargetPh" class="input tabular" type="number" min="2" max="9" step="0.1" value="3.5" />
+              <input id="rndTargetPh" class="input tabular" type="number" min="2" max="9" step="0.1" value="" />
             </div>
             <div class="field">
               <label for="rndProcessTemp">Hedef Proses Sıcaklığı (°C)</label>
-              <input id="rndProcessTemp" class="input tabular" type="number" min="5" max="180" step="1" value="85" />
+              <input id="rndProcessTemp" class="input tabular" type="number" min="20" max="145" step="1" value="" />
             </div>
             <div class="field">
               <label for="rndCarrier">Ana Taşıyıcı / Çözücü (24+ Seçenek)</label>
@@ -1740,8 +1740,8 @@
       batchKg: 500,
       activePct: 18,
       targetE1: 8.0,
-      targetPh: 3.5,
-      processTemp: 85,
+      targetPh: null,
+      processTemp: null,
       carrier: 'water_glycerin',
       emulsifier: 'none',
       emulsifierPct: 0,
