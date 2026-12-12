@@ -303,3 +303,17 @@ test('anthocyanin QC uses separate A420, A580, A700 channels and avoids unverifi
   assert.match(html, /evrensel limit değildir/);
   assert.match(html, /A700, A536 değerinden yüksek/);
 });
+
+
+test('sales customer-note parser validates pH, temperature and ascorbic-acid concentration', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function parseSalesSmartNote()');
+  const end = html.indexOf('// ---------- R&D ENGINE', start);
+  const parser = html.slice(start, end);
+  assert.match(parser, /value >= 1\.5 && value <= 11/);
+  assert.match(parser, /value >= 4 && value <= 220/);
+  assert.match(parser, /50–100 ppm aralığında/);
+  assert.match(parser, />100 ppm varsayılmadı/);
+  assert.match(parser, /ascorbicAbsent/);
+});
