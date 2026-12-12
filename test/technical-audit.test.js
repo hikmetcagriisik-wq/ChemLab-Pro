@@ -1282,6 +1282,7 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
 test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
   const { normalizeProviderApiKey } = require('../server');
   assert.equal(normalizeProviderApiKey('Bearer sk-or-v1-example'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('  \"Bearer sk-or-v1-example\"  '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('  "sk-or-v1-example"  '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey(' sk-or-v1-example '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('  '), '');
