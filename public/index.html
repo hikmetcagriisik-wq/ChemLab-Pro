@@ -3805,6 +3805,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           state.rnd[map[id]] = value !== null && Number.isFinite(value) ? value : null;
           if (id === 'rndActivePct' || id === 'rndTargetE1') state.rnd.aiFormulaOverride = null;
         } else {
+          if (id === 'rndBlendPct') state.rnd.aiFormulaOverride = null;
           state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         }
         renderRnd();
