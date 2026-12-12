@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -240,4 +240,23 @@ test('keeps provider timeout active while the response body is being read', asyn
   // AbortSignal.timeout uses an unref'd timer; keep the test process alive until it fires.
   await new Promise(resolve => setTimeout(resolve, 20));
   await bodyRejection;
+});
+
+
+test('validates AI request payload types, strategies, and size limits', () => {
+  assert.equal(validateAiRequestBody({ question: '   ' }).status, 400);
+  assert.equal(validateAiRequestBody({ question: 'Test', strategy: {} }).status, 400);
+  assert.equal(validateAiRequestBody({ question: 'Test', strategy: 'not-a-provider' }).status, 400);
+  assert.equal(validateAiRequestBody({ question: 'Test', context: [] }).status, 400);
+  assert.equal(validateAiRequestBody({ question: 'x'.repeat(12001) }).status, 413);
+  assert.equal(validateAiRequestBody({ question: 'Test', context: { data: 'x'.repeat(101 * 1024) } }).status, 413);
+
+  const valid = validateAiRequestBody({
+    question: '  Berrak içecek için pigment öner  ',
+    context: { sales: { ph: 3.2 } },
+    strategy: 'GROQ'
+  });
+  assert.equal(valid.question, 'Berrak içecek için pigment öner');
+  assert.equal(valid.strategy, 'groq');
+  assert.equal(valid.contextJson, '{"sales":{"ph":3.2}}');
 });
