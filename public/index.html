@@ -3675,6 +3675,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     fill('productFamily', design.productFamily || recipe.productFamily || (mode === 'extraction' ? 'extraction' : ''), true);
     fill('matrix', design.targetApplication || '');
     fill('targetColor', design.targetColor || '');
+    fill('undertone', design.targetUndertone || '');
+    fill('basis', design.targetBase || '');
+    fill('dosePct', design.targetDosePct);
     fill('ph', design.targetPh);
     fill('temperatureC', design.targetTemp);
     fill('batchKg', design.targetBatchKg || recipe.batchKg);
@@ -3683,6 +3686,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (formMap[form]) fill('colorantForm', formMap[form], true);
     fill('solubility', design.solubilityForm || design.solubility || '', true);
     fill('equipment', design.recommendedEquipment || '');
+    const solubility = String(design.targetSolubility || '').toLowerCase();
+    const solubilityMap = { water_soluble:'water_soluble', oil_soluble:'oil_soluble', water_dispersible:'water_dispersible', clear_solution:'clear_solution', emulsion:'emulsion', micellar:'micellar', suspension:'suspension', no_preference:'no_preference' };
+    if (solubilityMap[solubility]) fill('solubility', solubilityMap[solubility], true);
     if (!changes.length) return false;
     state.projectContext = current;
     loadProjectContextInputs();
