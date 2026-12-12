@@ -580,8 +580,8 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
   const end = html.indexOf("['bmBatch','bmPower'", start);
   const handler = html.slice(start, end);
-  assert.match(handler, /id === 'rndTargetPh' \\|\\| id === 'rndProcessTemp'/);
-  assert.match(handler, /raw === '' \\? null : Number\\(raw\\)/);
+  assert.match(handler, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  assert.match(handler, /raw === '' \? null : Number\(raw\)/);
   const conditions = handler.slice(handler.indexOf("if (id === 'rndTargetPh'"), handler.indexOf('} else {'));
   assert.doesNotMatch(conditions, /aiFormulaOverride = null/);
   const fixStart = html.indexOf('function autoFixRnd()');
