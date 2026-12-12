@@ -161,7 +161,11 @@ function extractStructuredResponse(rawText) {
       const alternatives = nested.alternatives ?? nested.options ?? nested.recipes ?? nested.formulations ?? nested.recommendations ?? [];
       return {
         answer: typeof answer === 'string' ? answer : JSON.stringify(answer),
-        alternatives: Array.isArray(alternatives) ? alternatives : []
+        alternatives: Array.isArray(alternatives) ? alternatives : [],
+        productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
+        qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
+        phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
+        warnings: Array.isArray(nested.warnings) ? nested.warnings : []
       };
     } catch (_) {}
   }
@@ -566,7 +570,23 @@ app.post('/api/ai', aiRateLimit, async (req, res) => {
   const schemaInstruction = `
 YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
-  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla. Matris uyumsuzluklarını ve deneyle doğrulanması gereken noktaları açıkça yaz.",
+  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. Müşteri ihtiyacını, uygulanabilirliği ve doğrulama gerekliliklerini açıkla.",
+  "productDesign": {
+    "productFamily": "colorant | seasoning | sauce | other",
+    "productType": "önerilen ürün tipi",
+    "targetApplication": "hedef ürün/matris",
+    "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
+    "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
+    "targetPh": 3.5,
+    "targetTemp": 85,
+    "feasibility": "feasible | conditional | not_recommended",
+    "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
+    "developmentStage": "concept | lab_trial | pilot",
+    "notes": ["varsayımlar ve eksik müşteri bilgileri"]
+  },
+  "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
+  "phScenarios": [{"ph": 3.0, "expectedImpact": "beklenen etki", "risk": "risk veya doğrulama ihtiyacı"}],
+  "warnings": ["mevzuat, etiket, proses veya stabilite uyarısı"],
   "alternatives": [
     {
       "title": "Alternatif başlığı",
@@ -589,7 +609,9 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 
   const systemPrompt = `Sen CHEMLAB PRO kıdemli gıda renklendiricileri Ar-Ge, toz çeşni/sos, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.
 ZORUNLU TEKNİK KURALLAR:
-- Her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
+- Satış modunda ürün ailesini müşteri brief'inden sınıflandır: renklendirici, toz çeşni, sos veya diğer; brief ile çelişirse brief önceliklidir.
+- Her yanıtta productDesign alanını doldur. Toz çeşni veya sos talebinde pigment anahtarı uydurma.
+- Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
@@ -654,6 +676,10 @@ ${schemaInstruction}`;
       answer: consensusHeader + successes[0].answer,
       providerInsights,
       alternatives: combinedAlts,
+      productDesign: successes.find(s => s.productDesign)?.productDesign || null,
+      qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
+      phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
+      warnings: successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []).filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
