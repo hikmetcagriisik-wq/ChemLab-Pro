@@ -246,14 +246,14 @@ async function callOpenAI(systemPrompt, userPrompt) {
   return { provider: 'openai', ...extractStructuredResponse(text) };
 }
 
-async function normalizeProviderApiKey(value) {
+function normalizeProviderApiKey(value) {
   return String(value || '').trim()
-    .replace(/^Bearer\\s+/i, '')
+    .replace(/^Bearer\s+/i, '')
     .replace(/^["']|["']$/g, '')
     .trim();
 }
 
-function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
   const isGroq = provider === 'groq';
   const apiKey = normalizeProviderApiKey(isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY);
   if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
