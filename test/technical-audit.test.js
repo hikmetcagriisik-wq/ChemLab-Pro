@@ -582,3 +582,37 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
 });
+
+
+test('R&D condition revision requires explicit in-range pH and temperature', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /!Number\.isFinite\(ph\) \|\| ph < 2 \|\| ph > 9/);
+  assert.match(fn, /!Number\.isFinite\(temp\) \|\| temp < 20 \|\| temp > 145/);
+  assert.match(fn, /Eksik değerler varsayılmaz/);
+});
+
+test('R&D pH and temperature edits preserve the current AI formula and blank values stay unknown', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
+  const end = html.indexOf("['bmBatch','bmPower'", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /raw === '' \? null : Number\(raw\)/);
+  assert.match(handler, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  assert.doesNotMatch(handler, /aiFormulaOverride = null/);
+});
+
+test('Basketmill-to-AI handoff stops when actual measurements are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+  assert.match(handler, /m\.dT >= 0 \? '\+' : ''/);
+});
