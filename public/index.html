@@ -628,7 +628,7 @@
       <div class="field"><label for="projectCostTarget">Maliyet hedefi</label><input id="projectCostTarget" class="input" placeholder="Örn. TL/kg veya düşük-orta maliyet" /></div>
       <div class="field"><label for="projectLabelConstraints">Etiket / temiz içerik kısıtları</label><input id="projectLabelConstraints" class="input" placeholder="Örn. E-kodu istemiyor, taşıyıcı sınırı..." /></div>
       <div class="field full"><label for="projectContextNotes">Teknik kısıtlar / ek bilgiler</label><textarea id="projectContextNotes" class="input" rows="2" placeholder="Örn. stabilite, raf ömrü, paketleme, proses ekipmanı, müşteri şartnamesi..."></textarea></div>
-      <div class="field full" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><small id="projectContextRevisionStatus" class="muted">Henüz kayıtlı revizyon yok.</small><button id="btnRollbackProjectContext" class="btn btn-sm" type="button">Son revizyonu geri al</button></div>
+      <div class="field full" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><small id="projectContextRevisionStatus" class="muted">Henüz kayıtlı revizyon yok.</small><button id="btnRollbackProjectContext" class="btn btn-sm" type="button">Bağlamı geri al</button><button id="btnRollbackWorkspaceRevision" class="btn btn-sm" type="button">Son aktarımı geri al</button></div>
     </div>
   </section>
 
@@ -3622,7 +3622,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   function recordWorkspaceRevision(source) {
-    const snapshot = JSON.parse(JSON.stringify(state.sharedProject || {}));
+    const snapshot = JSON.parse(JSON.stringify({ sharedProject:state.sharedProject || {}, rnd:state.rnd || {}, design:state.design || {}, sales:state.sales || {}, lastSalesProductDesign:state.lastSalesProductDesign || null }));
     let history = [];
     try { history = JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1', '[]') || '[]'); } catch (_) {}
     const previous = history[0]?.snapshot || {};
@@ -3633,6 +3633,29 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     safeStorage.set('chemlab_workspace_revisions_v1', JSON.stringify(history.slice(0,30)));
     const status = document.getElementById('projectContextRevisionStatus');
     if (status) status.textContent = 'Proje revizyon v' + version + ' · ' + source + ' · ' + changes.length + ' alan değişti';
+  }
+
+  function rollbackWorkspaceRevision() {
+    let history = [];
+    try { history = JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1', '[]') || '[]'); } catch (_) {}
+    if (history.length < 2 || !history[1]?.snapshot) {
+      showToast('Geri alınabilecek önceki proje aktarımı bulunamadı.');
+      return;
+    }
+    const restored = history[1].snapshot;
+    state.sharedProject = JSON.parse(JSON.stringify(restored.sharedProject || {}));
+    state.rnd = JSON.parse(JSON.stringify(restored.rnd || state.rnd || {}));
+    state.design = JSON.parse(JSON.stringify(restored.design || state.design || {}));
+    state.sales = JSON.parse(JSON.stringify(restored.sales || state.sales || {}));
+    state.lastSalesProductDesign = restored.lastSalesProductDesign || null;
+    const version = (history[0]?.version || 0) + 1;
+    history.unshift({ version, source:'rollback', savedAt:new Date().toISOString(), snapshot:restored, changes:['Önceki proje aktarımı geri yüklendi'] });
+    safeStorage.set('chemlab_workspace_revisions_v1', JSON.stringify(history.slice(0,30)));
+    renderRnd();
+    updateProjectContextPanels();
+    const status = document.getElementById('projectContextRevisionStatus');
+    if (status) status.textContent = 'Proje aktarımı geri alındı · revizyon v' + version;
+    showToast('Önceki proje aktarımı geri yüklendi.');
   }
 
   function renderLiteratureSources(sources, outEl) {
@@ -4805,6 +4828,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     loadProjectContextInputs();
     document.getElementById('btnSaveProjectContext').onclick = commitProjectContextRevision;
     document.getElementById('btnRollbackProjectContext').onclick = rollbackProjectContextRevision;
+    document.getElementById('btnRollbackWorkspaceRevision').onclick = rollbackWorkspaceRevision;
     ['projectProductName','projectProductFamily','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectTargetColor','projectUndertone','projectPh','projectPhMin','projectPhMax','projectTemperature','projectBatch','projectDose','projectEquipment','projectMarket','projectCustomer','projectDietary','projectAllergens','projectCostTarget','projectLabelConstraints','projectContextNotes'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener('input', readProjectContextInputs);
