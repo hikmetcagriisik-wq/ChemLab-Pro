@@ -50,7 +50,7 @@ function extractStructuredResponse(rawText) {
       const ch = cleaned[i];
       if (quoted) {
         if (escaped) escaped = false;
-        else if (ch === '\\\\') escaped = true;
+        else if (ch === '\\') escaped = true;
         else if (ch === '"') quoted = false;
       } else {
         if (ch === '"') quoted = true;
