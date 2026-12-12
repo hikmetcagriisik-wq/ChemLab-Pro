@@ -634,6 +634,61 @@ function auditNarrativeAnswer(answer, question) {
   };
 }
 
+
+function validateProductRecipe(recipe, expectedFamily = '') {
+  if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return null;
+  const family = String(recipe.productFamily || '').toLowerCase();
+  if (!['seasoning', 'sauce'].includes(family)) return null;
+  const issues = [];
+  if (expectedFamily && ['seasoning', 'sauce'].includes(expectedFamily) && family !== expectedFamily) {
+    issues.push('Reçete ürün ailesi seçilen ürün ailesiyle uyuşmuyor.');
+  }
+  const sourceRows = Array.isArray(recipe.ingredients) ? recipe.ingredients.slice(0, 100) : [];
+  if (!sourceRows.length) issues.push('Bileşen listesi boş; tam reçete oluşturulmadı.');
+  const ingredients = sourceRows.map((row, index) => {
+    const name = String(row?.name || '').trim().slice(0, 160);
+    const rawPercent = row?.percent;
+    const percent = rawPercent === null || rawPercent === undefined || String(rawPercent).trim() === '' ? NaN : Number(rawPercent);
+    const fn = String(row?.function || '').trim().slice(0, 300);
+    if (!name) issues.push((index + 1) + '. satırda bileşen adı eksik.');
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) issues.push((index + 1) + '. satırda yüzde 0–100 arasında geçerli bir sayı olmalıdır.');
+    return { name, percent: Number.isFinite(percent) ? percent : null, function: fn };
+  });
+  const allPercentagesValid = ingredients.length > 0 && ingredients.every(row => row.name && Number.isFinite(row.percent));
+  const totalPercent = allPercentagesValid ? ingredients.reduce((sum, row) => sum + row.percent, 0) : null;
+  if (allPercentagesValid && Math.abs(totalPercent - 100) > 0.2) {
+    issues.push('Reçete toplamı %' + totalPercent.toFixed(3) + '; nihai ürün kütle dengesi %100 ±0,2 olmalıdır.');
+  }
+  const rawBatch = recipe.batchKg;
+  const batchKg = rawBatch === null || rawBatch === undefined || rawBatch === '' ? null : Number(rawBatch);
+  const safeBatchKg = Number.isFinite(batchKg) && batchKg > 0 && batchKg <= 50000 ? batchKg : null;
+  if (rawBatch !== null && rawBatch !== undefined && rawBatch !== '' && safeBatchKg === null) {
+    issues.push('Batch miktarı geçersiz; kg hesaplaması yapılmayacak.');
+  }
+  const list = key => Array.isArray(recipe[key])
+    ? recipe[key].slice(0, 40).map(value => String(value).trim().slice(0, 500)).filter(Boolean)
+    : [];
+  const formulaBalanced = allPercentagesValid && totalPercent !== null && Math.abs(totalPercent - 100) <= 0.2;
+  return {
+    productFamily: family,
+    productName: String(recipe.productName || 'Ürün taslağı').trim().slice(0, 160),
+    batchKg: safeBatchKg,
+    ingredients,
+    processSteps: list('processSteps'),
+    criticalParameters: list('criticalParameters'),
+    qualityChecks: list('qualityChecks'),
+    allergenNotes: list('allergenNotes'),
+    regulatoryNotes: list('regulatoryNotes'),
+    assumptions: list('assumptions'),
+    formulaStatus: formulaBalanced && !issues.length ? 'draft' : 'needs_data',
+    validation: {
+      status: formulaBalanced && !issues.length ? 'balanced_draft' : 'needs_data',
+      totalPercent: totalPercent === null ? null : Number(totalPercent.toFixed(3)),
+      issues
+    }
+  };
+}
+
 app.post('/api/ai', aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);
   if (validated.error) {
@@ -782,6 +837,11 @@ ${schemaInstruction}`;
     }));
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
+    const expectedRecipeFamily = mode === 'design' ? String(context?.design?.family || '') : '';
+    const productRecipe = successes
+      .map(s => validateProductRecipe(s.productRecipe, expectedRecipeFamily))
+      .filter(Boolean)
+      .sort((a, b) => (a.validation.issues.length - b.validation.issues.length))[0] || null;
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -794,6 +854,7 @@ ${schemaInstruction}`;
       providerInsights,
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
+      productRecipe,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
       warnings: successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []).filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
@@ -815,4 +876,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
