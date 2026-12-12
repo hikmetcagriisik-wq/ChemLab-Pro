@@ -579,8 +579,10 @@
         <div class="btn-group">
           <button class="btn btn-primary btn-sm" id="btnSaveApiBase" type="button">Kaydet &amp; Sağlık Kontrolü</button>
           <button class="btn btn-sm" id="btnResetApiBase" type="button">Sıfırla</button>
+          <button class="btn btn-sm" id="btnTestAiConnection" type="button">AI Bağlantısını Test Et</button>
         </div>
       </div>
+      <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">AI bağlantı testi henüz çalıştırılmadı.</div>
     </div>
   </section>
 
@@ -3491,6 +3493,49 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return '';
   }
 
+  async function testAiConnection() {
+    const button = document.getElementById('btnTestAiConnection');
+    const output = document.getElementById('apiConnectionTestResult');
+    const base = getApiBase();
+    const strategyValue = document.getElementById('globalAiStrategy').value;
+    const strategy = strategyValue === 'local' ? 'ensemble' : strategyValue;
+    const token = String(document.getElementById('apiAccessToken').value || safeStorage.get('chemlab_access_token', '') || '').trim();
+    if (!base) {
+      output.textContent = 'Backend adresi bulunamadı. HTTPS Render adresini kontrol edin.';
+      return;
+    }
+    button.disabled = true;
+    button.textContent = 'Bağlantı deneniyor…';
+    output.textContent = 'Sunucu ve seçili AI sağlayıcısı test ediliyor…';
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const response = await fetch(base + '/api/ai', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          question: 'ChemLab PRO bağlantı testi. Türkçe tek cümleyle bağlantının çalıştığını doğrula.',
+          mode: 'general',
+          strategy,
+          context: {}
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
+        throw new Error(data.error || ('AI testi HTTP ' + response.status));
+      }
+      const providers = Array.isArray(data.activeProviders) ? data.activeProviders.map(x => String(x).toUpperCase()) : [];
+      output.textContent = 'Bağlantı başarılı. Aktif sağlayıcı: ' + (providers.join(' + ') || 'Sunucu yanıt verdi') + '. API anahtarı ekranda gösterilmez.';
+      showToast('AI bağlantı testi başarılı.');
+    } catch (error) {
+      output.textContent = 'AI bağlantı testi başarısız: ' + String(error?.message || 'Bilinmeyen hata') +
+        '. Erişim anahtarı, sağlayıcı anahtarı ve model ayarlarını kontrol edin.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'AI Bağlantısını Test Et';
+    }
+  }
+
   async function checkServerHealth() {
     const base = getApiBase();
     const label = document.getElementById('aiStatusLabel');
@@ -4473,6 +4518,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
+    document.getElementById('btnTestAiConnection').onclick = testAiConnection;
     document.getElementById('btnResetApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
