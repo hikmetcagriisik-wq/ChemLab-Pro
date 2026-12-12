@@ -834,7 +834,7 @@ test('CORS allows only GET and POST with JSON content type', () => {
   const { createCorsOptions } = require('../server');
   const options = createCorsOptions(new Set());
   assert.deepEqual(options.methods, ['GET', 'POST']);
-  assert.deepEqual(options.allowedHeaders, ['Content-Type']);
+  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization']);
   assert.equal(options.maxAge, 600);
 });
 
@@ -1523,4 +1523,13 @@ test('browser sends the stored AI access token and exposes a password field in s
   assert.match(html, /id="apiAccessToken" class="input" type="password"/);
   assert.match(html, /requestHeaders\.Authorization = 'Bearer ' \+ accessToken/);
   assert.match(html, /safeStorage\.set\('chemlab_access_token'/);
+});
+
+test('live smoke workflow uses optional repository secret and verifies API auth when absent', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(workflow, /CHEMLAB_ACCESS_TOKEN: \$\{\{ secrets\.CHEMLAB_ACCESS_TOKEN \}\}/);
+  assert.match(script, /authProbe\.response\.status !== 401/);
+  assert.match(script, /Authorization: 'Bearer ' \+ process\.env\.CHEMLAB_ACCESS_TOKEN/);
 });
