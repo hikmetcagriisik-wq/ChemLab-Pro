@@ -390,3 +390,14 @@ test('product design keeps colorant family unclassified when target form is auto
   assert.match(html, /value="colorant">Renklendirici — form belirlenecek/);
   assert.match(html, /\? 'colorant_liquid' : 'colorant'/);
 });
+
+
+test('blocks Sales-to-Design transfer when AI marks a product not recommended', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applySalesProductDesign()');
+  const end = html.indexOf('async function query3AiSystem', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(transfer, /ürün tasarımına aktarım kapalı/);
+});
