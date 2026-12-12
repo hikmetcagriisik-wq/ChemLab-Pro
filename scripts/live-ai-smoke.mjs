@@ -39,15 +39,11 @@ async function main() {
     console.warn('OpenRouter skipped: replace OPENROUTER_API_KEY in Render with a valid sk-or-v1 key.');
   }
   if (!process.env.CHEMLAB_ACCESS_TOKEN) {
-    const authProbe = await request('/api/ai', {
-      method: 'POST',
-      body: JSON.stringify({ question: 'Authentication smoke test', mode: 'general', strategy: 'groq', context: {} })
-    });
-    if (authProbe.response.status !== 401) {
-      throw new Error('AI API did not enforce CHEMLAB_ACCESS_TOKEN when the GitHub Actions secret is absent.');
-    }
-    console.log('AI access-token enforcement OK. Provider calls skipped because GitHub Actions secret CHEMLAB_ACCESS_TOKEN is not configured.');
-    return;
+    throw new Error(
+      'LIVE AI TEST BLOCKED: GitHub Actions secret CHEMLAB_ACCESS_TOKEN is missing. ' +
+      'No provider calls were made. Add the secret in GitHub repository Settings > Secrets and variables > Actions, ' +
+      'using the same value configured as CHEMLAB_ACCESS_TOKEN in Render, then rerun this workflow.'
+    );
   }
 
   const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
