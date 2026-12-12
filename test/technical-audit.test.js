@@ -504,3 +504,19 @@ test('new Design workspaces keep targets blank and require an explicit colorant 
   assert.match(transfer, /d\.form === 'auto'/);
   assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
 });
+
+
+test('R&D pH and temperature changes trigger pigment-specific screening and offer AI revision', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const render = html.slice(start, end);
+  assert.match(render, /screenPigmentConditions\(p1, 'Ana pigment'\)/);
+  assert.match(render, /screenPigmentConditions\(p2, 'İkincil pigment'\)/);
+  assert.match(render, /uygulama ön tarama aralığı/);
+  assert.match(render, /uygulama ön tarama eşiği/);
+  assert.match(html, /id="btnReviseRndConditions"/);
+  assert.match(html, /document\.getElementById\('btnReviseRndConditions'\)\.onclick = reviseRndForConditions/);
+  assert.match(html, /function reviseRndForConditions\(\)/);
+});
