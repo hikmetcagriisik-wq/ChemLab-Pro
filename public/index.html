@@ -4221,6 +4221,110 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return raw;
   }
 
+  function applySalesAiSelections(result, question) {
+    const design = result && result.productDesign || {};
+    const s = state.sales;
+    const briefText = [
+      question || '',
+      design.targetApplication || '',
+      design.productType || '',
+      design.targetColor || '',
+      design.targetUndertone || ''
+    ].join(' ').toLocaleLowerCase('tr-TR');
+    const setSelect = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value !== undefined && value !== null && value !== '' &&
+          Array.from(el.options).some(option => option.value === String(value))) el.value = String(value);
+    };
+    const ph = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(String(design.targetPh).replace(',', '.'));
+    if (Number.isFinite(ph) && ph >= 2 && ph <= 9) {
+      s.ph = ph; s.phKnown = true; setSelect('salesPh', ph);
+    }
+    const temp = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? NaN : Number(String(design.targetTemp).replace(',', '.'));
+    if (Number.isFinite(temp) && temp >= 20 && temp <= 145) {
+      s.temp = temp; s.tempKnown = true;
+      const input = document.getElementById('salesTemp'); if (input) input.value = String(temp);
+    }
+    const family = String(design.productFamily || '').toLowerCase();
+    if (family === 'beverage_powder' || family === 'seasoning') {
+      s.app = 'powder';
+      if (family === 'beverage_powder') s.reconstitutionMatrix = 'beverage';
+    } else if (family === 'sauce') {
+      s.app = 'sauce';
+    } else if (/berrak|şeffaf|seffaf|gazlı|gazli|soğuk çay|soguk cay|limonata/.test(briefText)) {
+      s.app = 'clear_bev';
+    } else if (/süt|sut|yoğurt|yogurt|dondurma|kefir/.test(briefText)) {
+      s.app = 'dairy';
+    } else if (/nektar|meyve suyu|bulanık|bulanik|püre|pure/.test(briefText)) {
+      s.app = 'cloudy_bev';
+    }
+    setSelect('salesApp', s.app);
+    const colorText = String(design.targetColor || '').toLocaleLowerCase('tr-TR');
+    if (colorText) {
+      const color = mainColors.find(item => item.name.toLocaleLowerCase('tr-TR') === colorText) ||
+        mainColors.find(item => colorText.includes(item.name.toLocaleLowerCase('tr-TR')) || item.name.toLocaleLowerCase('tr-TR').includes(colorText));
+      if (color) { s.mainColor = color.name; s.colorKnown = true; s.colorSource = 'ai'; }
+    }
+    if (/vegan|helal|e120|karmin|carmine/.test(briefText)) s.priority = 'halal_vegan';
+    else if (/clean.?label|e-kodsuz|coloring food|temiz etiket/.test(briefText)) s.priority = 'clean_label';
+    else if (/ekonomik|düşük maliyet|dusuk maliyet|ucuz/.test(briefText)) s.priority = 'cost';
+    setSelect('salesPriority', s.priority);
+    if (/askorbik.*yok|c vitamini.*yok|vitamin c.*yok/.test(briefText)) {
+      s.ascorbic = 'no'; setSelect('salesAscorbic', 'no');
+    } else if (/askorbik|c vitamini|vitamin c/.test(briefText)) {
+      const ppm = briefText.match(/(\d+(?:[.,]\d+)?)\s*ppm/);
+      if (ppm && Number(ppm[1].replace(',', '.')) > 100) { s.ascorbic = 'yes'; setSelect('salesAscorbic', 'yes'); }
+    }
+    s.selectedAltIdx = 0;
+    renderSales();
+  }
+
+  function prepareSalesAiProject() {
+    const design = state.lastSalesProductDesign;
+    if (!design || typeof design !== 'object') {
+      showToast('Önce AI Ürün Önerisi ile yapılandırılmış bir öneri oluşturun.');
+      return false;
+    }
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu konsepti önermiyor; aktarım engellendi.');
+      return false;
+    }
+    applySalesProductDesign(false);
+    const meta = state.lastSalesProductDesignMeta || {};
+    const firstAlternative = Array.isArray(meta.alternatives) ? meta.alternatives.find(item => item && item.primaryKey) : null;
+    if (state.sharedProject && firstAlternative) {
+      state.sharedProject.selectedAlternative = JSON.parse(JSON.stringify(firstAlternative));
+      state.sharedProject.alternatives = meta.alternatives;
+      if (String(design.productFamily || '').toLowerCase() === 'colorant') {
+        state.rnd.primaryKey = firstAlternative.primaryKey;
+        state.rnd.secondaryKey = firstAlternative.secondaryKey || 'none';
+        state.rnd.blendPct = Number(firstAlternative.blendPct) || 100;
+        state.rnd.mode = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(firstAlternative.mode) ? firstAlternative.mode : state.rnd.mode;
+        state.rnd.emulsifier = firstAlternative.emulsifier || 'none';
+        state.rnd.preservative = firstAlternative.preservative || 'none';
+        state.rnd.equipment = firstAlternative.equipment || state.rnd.equipment;
+        state.rnd.aiFormulaOverride = Array.isArray(firstAlternative.formula) && firstAlternative.formula.length
+          ? firstAlternative.formula.map(item => ({...item})) : null;
+      }
+      updateProjectContextPanels();
+    }
+    return true;
+  }
+
+  function transferSalesAiToTab(targetTab) {
+    if (!prepareSalesAiProject()) return;
+    const family = String(state.sharedProject?.family || state.lastSalesProductDesign?.productFamily || '').toLowerCase();
+    if (targetTab === 'rnd') {
+      const destination = ['seasoning','sauce','beverage_powder'].includes(family) ? 'food' : 'rnd';
+      if (destination === 'rnd') hydrateSharedProjectToTab('rnd');
+      switchTab(destination);
+      showToast(destination === 'food' ? 'AI müşteri talebi ve ürün reçetesi Çeşni & Sos atölyesine aktarıldı.' : 'AI seçimi, pigmentler ve proses parametreleri Formülasyon sekmesine aktarıldı.');
+      return;
+    }
+    switchTab(targetTab);
+    showToast(targetTab === 'prod' ? 'AI ürün taslağı Proses sekmesine aktarıldı.' : 'AI ürün taslağı Kalite Kontrol sekmesine aktarıldı.');
+  }
+
   function renderSalesProductDesign(result) {
     const panel = document.getElementById('salesAiDesign');
     const button = document.getElementById('btnApplySalesDesign');
@@ -4905,9 +5009,20 @@ function transferUniversalProjectToRnd(){
       state.lastSalesProductDesignMeta = {
         qualityPlan: Array.isArray(result.qualityPlan) ? result.qualityPlan : [],
         warnings: Array.isArray(result.warnings) ? result.warnings : [],
-        phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : []
+        phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : [],
+        alternatives: Array.isArray(result.alternatives) ? result.alternatives : []
       };
       renderSalesProductDesign(result);
+      applySalesAiSelections(result, question);
+      if (result.productDesign && String(result.productDesign.feasibility || '').toLowerCase() !== 'not_recommended') {
+        applySalesProductDesign(false);
+        const firstAlternative = state.lastSalesProductDesignMeta.alternatives.find(item => item && item.primaryKey);
+        if (state.sharedProject && firstAlternative) {
+          state.sharedProject.selectedAlternative = JSON.parse(JSON.stringify(firstAlternative));
+          state.sharedProject.alternatives = state.lastSalesProductDesignMeta.alternatives;
+          updateProjectContextPanels();
+        }
+      }
       if (result.productDesign) {
         const design = result.productDesign;
         const family = String(design.productFamily || 'other').toLowerCase();
@@ -5872,12 +5987,15 @@ function transferUniversalProjectToRnd(){
       if (brief) parseSalesSmartNote();
       const question = [
         brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
-        query ? 'EK SATIŞ SORUSU: ' + query : '',
-        'Önce ürün ailesini müşteri metninden sınıflandır: nihai toz içecek karışımı (beverage_powder), renklendirici, toz çeşni, sos veya diğer. Nihai toz içecek karışımını spray-dryer pigment tozuyla karıştırma. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını productDesign ve gerekiyorsa productRecipe alanlarında yapılandır; renklendirici ise en fazla iki pigmentli teknik alternatif üret.'
+        query ? 'EK SATIŞ SORUSU: ' + query : ''
       ].filter(Boolean).join(String.fromCharCode(10));
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
     document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
+    document.getElementById('btnSalesToProductDesk').onclick = () => applySalesProductDesign(true);
+    document.getElementById('btnSalesToFormulation').onclick = () => transferSalesAiToTab('rnd');
+    document.getElementById('btnSalesToProcess').onclick = () => transferSalesAiToTab('prod');
+    document.getElementById('btnSalesToQc').onclick = () => transferSalesAiToTab('qc');
     document.getElementById('btnRunFoodProductAi').onclick = () => {
       const brief = String(document.getElementById('foodProductBrief').value || '').trim();
       const family = document.getElementById('foodProductFamily').value;
