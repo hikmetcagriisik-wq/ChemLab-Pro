@@ -752,3 +752,26 @@ test('Local AI fallback preserves unknown Sales pH and temperature instead of sh
   assert.ok(fn.includes('pH ${phText}'));
   assert.ok(fn.includes('${tempText}'));
 });
+
+
+test('CORS only permits configured browser origins and non-browser requests', () => {
+  const { createCorsOptions } = require('../server');
+  const options = createCorsOptions(new Set(['https://chemlab.example', 'https://preview.example']));
+  const call = origin => new Promise((resolve, reject) => {
+    options.origin(origin, (error, allowed) => error ? reject(error) : resolve(allowed));
+  });
+  return Promise.all([
+    call('https://chemlab.example').then(value => assert.equal(value, true)),
+    call('https://preview.example').then(value => assert.equal(value, true)),
+    call('https://attacker.example').then(value => assert.equal(value, false)),
+    call(undefined).then(value => assert.equal(value, true))
+  ]);
+});
+
+test('CORS allows only GET and POST with JSON content type', () => {
+  const { createCorsOptions } = require('../server');
+  const options = createCorsOptions(new Set());
+  assert.deepEqual(options.methods, ['GET', 'POST']);
+  assert.deepEqual(options.allowedHeaders, ['Content-Type']);
+  assert.equal(options.maxAge, 600);
+});
