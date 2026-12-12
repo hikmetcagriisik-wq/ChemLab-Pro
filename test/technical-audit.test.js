@@ -1071,6 +1071,14 @@ test('Render web server binds a validated PORT on all network interfaces', () =>
 });
 
 
+test('Gemini uses the currently available Flash Lite model when no explicit model is configured', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  const readme = fs.readFileSync(require('node:path').join(__dirname, '..', 'README.md'), 'utf8');
+  assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.5-flash-lite'/);
+  assert.match(readme, /GEMINI_MODEL.*gemini-3\.5-flash-lite/);
+});
+
 test('AI structured response preserves a separate food product recipe payload', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
