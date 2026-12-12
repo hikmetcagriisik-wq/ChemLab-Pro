@@ -53,7 +53,7 @@ async function main() {
     return;
   }
 
-  const providers = ['groq', 'gemini'].filter(name => health.providers?.[name]);
+  const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
