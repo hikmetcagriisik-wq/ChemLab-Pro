@@ -1295,6 +1295,14 @@ test('live AI smoke script exercises every AI-enabled workspace mode', () => {
   assert.match(script, /spray dryer/i);
 });
 
+test('live smoke reports configured provider names before the access-token gate', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /Configured AI providers:/);
+  assert.match(script, /Object\.entries\(health\.providers \|\| \{\}\)/);
+  assert.match(script, /AI access-token gate OK/);
+});
+
 test('live smoke script waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
