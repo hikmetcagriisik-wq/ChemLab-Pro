@@ -353,3 +353,11 @@ test('sales UI exposes structured product-design transfer into the design worksp
   assert.match(html, /function applySalesProductDesign\\(\\)/);
   assert.match(html, /source: 'sales-ai'/);
 });
+
+
+test('does not label a structured product-design-only AI response as missing alternatives', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /!hasStructuredAlternatives && !result\.productDesign/);
+  assert.match(html, /feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+});
