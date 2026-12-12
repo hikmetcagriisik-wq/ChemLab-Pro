@@ -968,8 +968,8 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const regulatorySources = await fetchOfficialRegulatorySources(question);
   const aiContext = { ...(context || {}), regulatorySources };
   const aiContextJson = JSON.stringify(aiContext);
-  if (Buffer.byteLength(aiContextJson, 'utf8') > 100 * 1024) {
-    return res.status(413).json({ ok:false, error:'Kaynaklarla zenginleştirilmiş bağlam 100 KB sınırını aşıyor.' });
+  if (Buffer.byteLength(aiContextJson, 'utf8') > 200 * 1024) {
+    return res.status(413).json({ ok:false, error:'Kaynaklarla zenginleştirilmiş bağlam 200 KB sınırını aşıyor.' });
   }
 
   const schemaInstruction = `
