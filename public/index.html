@@ -4302,12 +4302,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
 
   function ensureSalesProjectForHandoff() {
-    if (!state.lastSalesProductDesign && state.sharedProject?.source !== 'sales-ai') {
-      showToast('Önce Ürün Önerisi sekmesinde AI değerlendirmesini tamamlayın.');
+    const design = state.lastSalesProductDesign;
+    if (!design) {
+      showToast('Önce Ürün Önerisi alanında AI değerlendirmesini tamamlayın.');
       return false;
     }
-    if (state.lastSalesProductDesign && state.sharedProject?.source !== 'sales-ai') applySalesProductDesign();
-    return Boolean(state.sharedProject);
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI tarafından önerilmeyen ürün başka sekmeye aktarılamaz.');
+      return false;
+    }
+    if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign();
+    return Boolean(state.sharedProject && state.sharedProject.source === 'sales-ai');
   }
 
   function applySalesToProductDesk() {
@@ -4666,7 +4671,7 @@ function transferUniversalProjectToRnd(){
     if (mode === 'sales') parseSalesSmartNote(question);
     outEl.classList.remove('hidden');
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
-    if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
+    if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; if (state.sharedProject?.source === 'sales-ai') state.sharedProject = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
     const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe')
       : mode === 'sales' ? document.getElementById('salesAiProductRecipe')
