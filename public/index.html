@@ -2376,10 +2376,8 @@
 
     // Zero-Error Validation & Integrity Audit
     const issues = [];
-    let score = 100;
     if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
       issues.push(`${escapeHtml(p1.name)} yağ fazında çözünebilir. W/O emülsiyon ancak iç su fazı ürün için gerçekten gerekiyorsa seçilmeli; tek fazlı yağ çözeltisi/dispersiyonu da değerlendirilmelidir.`);
-      score -= 10;
     }
     const hasFormulaEmulsifier = rows.some(row => /emülgatör|emulsifier|dispersan/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
     const hasFormulaPreservative = rows.some(row => /koruyucu|antioksidan|şelatör|preservative|antioxidant|chelator/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
@@ -2387,47 +2385,39 @@
     if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') &&
         !hasFormulaEmulsifier && (r.emulsifier === 'none' || emulPct <= 0)) {
       issues.push('Emülsiyon modunda emülgatör veya doğrulanmış AI reçete bileşeni/dozajı bulunmuyor. Uygun emülgatör ve oranı pilotla belirlenmelidir.');
-      score -= 35;
     }
     if (r.emulsifier !== 'none' && emulPct <= 0 && !hasFormulaEmulsifier) {
       issues.push('Emülgatör seçildi ancak dozajı sıfır. Tedarikçi önerisi ve pilot denemeye göre yüzde girin.');
-      score -= 15;
     }
     if (r.preservative !== 'none' && presPct <= 0 && !hasFormulaPreservative) {
       issues.push('Koruyucu/antioksidan/şelatör seçildi ancak dozajı sıfır. Ürün kategorisi, mevzuat ve teknik gerekliliğe göre dozaj girin.');
-      score -= 15;
     }
     if (r.buffer !== 'none' && bufPct <= 0 && !hasFormulaBuffer) {
       issues.push('Tampon/asitlik düzenleyici seçildi ancak dozajı sıfır. pH ve tampon kapasitesi deneyiyle dozaj belirleyin.');
-      score -= 15;
     }
 
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       issues.push('Toz formülasyon için ekipman "Spray Dryer" seçilmelidir.');
-      score -= 20;
     }
     if (p1.key === 'anthocyanin' && r.preservative === 'ascorbic') {
       issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
-      score -= 25;
     }
     const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
     if (!usingAiFormula && carrierRemainder < 0) {
       issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
-      score -= 30;
     }
     if (usingAiFormula && Math.abs(totalPct - 100) > 0.2) {
       issues.push('AI reçetesinin kütle dengesi %100 değil; tüm satırlar birlikte doğrulanmadan uygulanamaz.');
-      score -= 30;
     }
 
     const intBadge = document.getElementById('rndIntegrityBadge');
-    intBadge.textContent = `Bütünlük: ${Math.max(0, score)}/100`;
-    intBadge.className = 'badge ' + (score >= 90 ? 'badge-ok' : (score >= 70 ? 'badge-warn' : 'badge-stop'));
+    intBadge.textContent = `Kontrol uyarısı: ${issues.length}`;
+    intBadge.className = 'badge ' + (issues.length ? 'badge-warn' : 'badge-info');
 
     const valBox = document.getElementById('rndValidationBox');
     valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
     valBox.innerHTML = issues.length
-      ? `<strong>Sıfır-Hata Denetimi (${issues.length} Uyarı):</strong><br>• ` + issues.join('<br>• ')
+      ? `<strong>Ön Teknik Kontrol (${issues.length} Uyarı):</strong><br>• ` + issues.join('<br>• ')
       : `<strong>Otomatik Ön Kontrol:</strong> Tanımlı uyarı tetiklenmedi. Bu sonuç HLB/faz validasyonu, mevzuat uygunluğu veya üretim onayı değildir; pilot ve laboratuvar doğrulaması gerekir.`;
 
     // Dual Recipe Grid for Blends
