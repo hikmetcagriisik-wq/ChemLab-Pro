@@ -537,11 +537,12 @@
   <nav class="nav-tabs" aria-label="Bölümler">
     <button class="nav-tab active" data-tab="sales" type="button">1. Satış &amp; Müşteri Önerisi</button>
     <button class="nav-tab" data-tab="design" type="button">2. Yeni Ürün Tasarımı</button>
-    <button class="nav-tab" data-tab="rnd" type="button">3. Ar-Ge &amp; Formülasyon</button>
-    <button class="nav-tab" data-tab="prod" type="button">4. Üretim &amp; Proses (CCP)</button>
-    <button class="nav-tab" data-tab="qc" type="button">5. Kalite Kontrol (KK)</button>
-    <button class="nav-tab" data-tab="catalog" type="button">6. 11 Pigment &amp; Mevzuat</button>
-    <button class="nav-tab" data-tab="report" type="button">7. Kurumsal Rapor &amp; ERP</button>
+    <button class="nav-tab" data-tab="food" type="button">3. Gıda Ürünleri — Çeşni &amp; Sos</button>
+    <button class="nav-tab" data-tab="rnd" type="button">4. Ar-Ge &amp; Formülasyon</button>
+    <button class="nav-tab" data-tab="prod" type="button">5. Üretim &amp; Proses (CCP)</button>
+    <button class="nav-tab" data-tab="qc" type="button">6. Kalite Kontrol (KK)</button>
+    <button class="nav-tab" data-tab="catalog" type="button">7. 11 Pigment &amp; Mevzuat</button>
+    <button class="nav-tab" data-tab="report" type="button">8. Kurumsal Rapor &amp; ERP</button>
   </nav>
 </header>
 
@@ -804,7 +805,60 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 3: R&D ==================== -->
+
+  <!-- ==================== TAB 3: FOOD PRODUCTS ==================== -->
+  <section id="tab-food" class="tab-panel hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Gıda Ürünleri — Toz Çeşni &amp; Sos Reçete Atölyesi</h2>
+            <div class="card-sub">Renklendirici preparatından bağımsız olarak nihai gıda ürününün reçetesini, prosesini ve kalite kontrollerini oluşturun.</div>
+          </div>
+          <span class="badge badge-violet">Ürün reçetesi</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="foodProductFamily">Ürün ailesi</label>
+            <select id="foodProductFamily" class="input">
+              <option value="seasoning">Toz çeşni / baharat karışımı</option>
+              <option value="sauce">Sos / emülsiyon sos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="foodProductBatch">Hedef batch (kg) — isteğe bağlı</label>
+            <input id="foodProductBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Örn. 100" />
+          </div>
+          <div class="field full">
+            <label for="foodProductBrief">Ürün tanımı ve teknik hedefler</label>
+            <textarea id="foodProductBrief" rows="5" placeholder="Örn. 100 kg tavuk çeşnisi; tuz kontrollü, sarımsak-soğan aromalı, akışkan toz, topaklanma düşük. / Örn. acı sos; domates bazlı, dökülebilir, pH hedefi ve ısıl işlem müşteri şartnamesine göre."></textarea>
+          </div>
+          <div class="field full">
+            <div class="btn-group">
+              <button id="btnRunFoodProductAi" class="btn btn-primary" type="button">AI ile reçete oluştur</button>
+              <button id="btnFoodProductToProcess" class="btn btn-emerald" type="button">Proses &amp; Kalite sekmesine aktar →</button>
+            </div>
+            <div class="card-sub">AI, tüm bileşenleri nihai ürünün kütle yüzdesiyle vermeli; yüzde toplamı %100 ±0,2 kontrol edilir. Batch kg girilirse bileşen kg miktarları hesaplanır.</div>
+          </div>
+        </div>
+        <div id="foodProductAiOutput" class="ai-output hidden"></div>
+        <div id="foodProductRecipe" class="hidden" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Reçete geliştirme kontrol listesi</h2>
+        <div class="callout callout-info">Toz çeşni ve sos reçeteleri pigment reçetesi değildir. Tuz, baharat, aroma, taşıyıcı, yağ/su fazı, kıvam sistemi ve yardımcı maddeler ürünün gerçek hedeflerine göre değerlendirilir.</div>
+        <ul>
+          <li><strong>Toz çeşni:</strong> tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı, akış ve topaklanma kontrolü.</li>
+          <li><strong>Sos:</strong> sürekli faz, su/yağ oranı, kıvam ve stabilite, asitlik-tuz-şeker dengesi.</li>
+          <li><strong>Proses:</strong> karıştırma sırası, ekipman, sıcaklık ve süre; veri yoksa sayısal parametre uydurulmaz.</li>
+          <li><strong>Kalite:</strong> pH, aw, viskozite, duyusal, mikrobiyoloji, alerjen ve raf ömrü doğrulaması.</li>
+        </ul>
+        <div class="callout callout-warn">Reçete kartı ön çalışmadır. Mevzuat, alerjen, mikrobiyoloji, pilot üretim ve raf ömrü doğrulaması olmadan ticari üretim onayı sayılmaz.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: R&D ==================== -->
   <section id="tab-rnd" class="tab-panel hidden">
     <div class="card" style="margin-bottom:14px;">
       <div class="card-header">
@@ -3614,7 +3668,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
     const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe')
-      : mode === 'sales' ? document.getElementById('salesAiProductRecipe') : null;
+      : mode === 'sales' ? document.getElementById('salesAiProductRecipe')
+      : mode === 'food' ? document.getElementById('foodProductRecipe') : null;
     if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
@@ -3681,24 +3736,27 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
-    if (['design','sales'].includes(mode) && productRecipeEl) {
+    if (['design','sales','food'].includes(mode) && productRecipeEl) {
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
+        const isFood = mode === 'food';
         const brief = isSales
           ? [
               (document.getElementById('salesSmartNote')?.value || '').trim(),
               (document.getElementById('salesAiQuery')?.value || '').trim()
             ].filter(Boolean).join('\n')
-          : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
+          : isFood
+            ? String(document.getElementById('foodProductBrief')?.value || '').trim()
+            : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
         const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
           ...(state.sharedProject?.brief === brief && state.sharedProject?.family === family ? state.sharedProject : {}),
-          source: isSales ? 'sales-ai' : 'product-design',
+          source: isSales ? 'sales-ai' : isFood ? 'food-product' : 'product-design',
           brief,
           family,
-          targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : null) : state.design.ph,
-          processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : null) : state.design.temp,
-          batchKg: result.productRecipe.batchKg ?? (isSales ? null : state.design.batchKg),
+          targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : null) : isFood ? null : state.design.ph,
+          processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : null) : isFood ? null : state.design.temp,
+          batchKg: result.productRecipe.batchKg ?? (isSales ? null : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || null) : state.design.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
           productRecipe: result.productRecipe
         };
@@ -4170,6 +4228,44 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
     document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
+    document.getElementById('btnRunFoodProductAi').onclick = () => {
+      const brief = String(document.getElementById('foodProductBrief').value || '').trim();
+      const family = document.getElementById('foodProductFamily').value;
+      const batchRaw = document.getElementById('foodProductBatch').value.trim();
+      const batch = batchRaw === '' ? null : Number(batchRaw);
+      if (!brief) { showToast('Önce çeşni veya sos ürün tanımını yazın.'); return; }
+      if (batch !== null && (!Number.isFinite(batch) || batch <= 0 || batch > 50000)) {
+        showToast('Batch miktarı 0–50.000 kg arasında olmalıdır.'); return;
+      }
+      state.design.family = family;
+      state.design.brief = brief;
+      state.design.batchKg = batch;
+      state.sharedProject = {
+        ...(state.sharedProject || {}),
+        source: 'food-product',
+        brief,
+        family,
+        batchKg: batch,
+        productDesign: { productFamily: family, productType: family === 'seasoning' ? 'Toz çeşni' : 'Sos' }
+      };
+      const question = [
+        'GIDA ÜRÜNLERİ REÇETE ATÖLYESİ.',
+        'Ürün ailesi kesin olarak: ' + (family === 'seasoning' ? 'seasoning (toz çeşni)' : 'sauce (sos)') + '.',
+        'Kullanıcı briefi: ' + brief,
+        batch === null ? 'Batch miktarı belirtilmedi; null bırak.' : 'Hedef batch: ' + batch + ' kg.',
+        'productRecipe alanında bu ürün ailesine ait tam nihai ürün reçetesini oluştur. Bütün bileşenleri yüzdeyle yaz ve toplamı %100 ±0,2 doğrula. Toz çeşni ile spray-dryer renklendirici tozunu karıştırma. Sosun sürekli fazını ürün tarifinden belirle; belirsizse varsayma. Proses, kalite kontrolleri, alerjenler, mevzuat notları ve eksik verileri ekle. Sayısal proses değerleri uydurma.'
+      ].join(String.fromCharCode(10));
+      query3AiSystem(question, 'food', document.getElementById('foodProductAiOutput'), null);
+    };
+    document.getElementById('btnFoodProductToProcess').onclick = () => {
+      if (!state.sharedProject || !['seasoning','sauce'].includes(state.sharedProject.family) || !state.sharedProject.productRecipe) {
+        showToast('Önce bu sekmede AI ile çeşni veya sos reçetesi oluşturun.');
+        return;
+      }
+      switchTab('prod');
+      updateProjectContextPanels();
+      showToast('Gıda ürünü reçetesi Proses ve Kalite proje bağlamına aktarıldı.');
+    };
     document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
