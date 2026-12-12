@@ -612,11 +612,11 @@
             </select>
           </div>
           <div class="field">
-            <label for="salesPh">Hedef Ürün pH</label>
+            <label for="salesPh">Hedef Ürün pH (varsayılan 3,4; brief ile doğrula)</label>
             <input id="salesPh" class="input tabular" type="number" step="0.1" min="1.5" max="11" value="3.4" />
           </div>
           <div class="field">
-            <label for="salesTemp">Isıl İşlem Sıcaklığı (°C)</label>
+            <label for="salesTemp">Isıl İşlem Sıcaklığı (varsayılan 85°C; brief ile doğrula)</label>
             <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="85" />
           </div>
           <div class="field">
@@ -1719,7 +1719,9 @@
       subtone: 'standart',
       app: 'clear_bev',
       ph: 3.4,
+      phKnown: false,
       temp: 85,
+      tempKnown: false,
       priority: 'clean_label',
       ascorbic: 'unknown',
       blendRatio: 75,
@@ -2167,7 +2169,7 @@
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
     Object.assign(s, {
       mainColor: 'Bordo / Vişne', subtone: 'standart', app: 'clear_bev',
-      ph: 3.4, temp: 85, priority: 'clean_label', ascorbic: 'unknown',
+      ph: 3.4, phKnown: false, temp: 85, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown',
       blendRatio: 75, selectedAltIdx: 0
     });
     document.getElementById('salesApp').value = s.app;
@@ -2181,6 +2183,7 @@
       const value = Number(phM[1].replace(',', '.'));
       if (Number.isFinite(value) && value >= 1.5 && value <= 11) {
         s.ph = value;
+        s.phKnown = true;
         document.getElementById('salesPh').value = value;
       } else notes.push('pH 1,5–11 aralığı dışında olduğu için uygulanmadı.');
     }
@@ -2190,6 +2193,7 @@
       const value = Number(tM[1]);
       if (Number.isInteger(value) && value >= 4 && value <= 220) {
         s.temp = value;
+        s.tempKnown = true;
         document.getElementById('salesTemp').value = value;
       } else notes.push('Sıcaklık 4–220 °C aralığı dışında olduğu için uygulanmadı.');
     }
@@ -3362,8 +3366,8 @@
     // Sales inputs
     document.getElementById('salesSubtone').onchange = e => { state.sales.subtone = e.target.value; renderSales(); };
     document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; renderSales(); };
-    document.getElementById('salesPh').oninput = e => { state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
-    document.getElementById('salesTemp').oninput = e => { state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
+    document.getElementById('salesPh').oninput = e => { state.sales.phKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
+    document.getElementById('salesTemp').oninput = e => { state.sales.tempKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
     document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
     document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
