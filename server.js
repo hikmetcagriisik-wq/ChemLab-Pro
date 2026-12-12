@@ -1354,4 +1354,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
