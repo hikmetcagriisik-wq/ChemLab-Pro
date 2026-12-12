@@ -133,8 +133,8 @@ function getProviderStatus() {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
     claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
-    groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
+    groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
+    openrouter: Boolean(normalizeProviderApiKey(process.env.OPENROUTER_API_KEY))
   };
 }
 
@@ -247,10 +247,11 @@ async function callOpenAI(systemPrompt, userPrompt) {
 }
 
 function normalizeProviderApiKey(value) {
-  return String(value || '').trim()
-    .replace(/^Bearer\s+/i, '')
-    .replace(/^["']|["']$/g, '')
-    .trim();
+  let key = String(value || '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  key = key.replace(/^Bearer\s+/i, '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  return key;
 }
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
@@ -866,14 +867,63 @@ ${schemaInstruction}`;
     const expectedRecipeFamily = mode === 'design'
       ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
-    const productRecipe = successes
-      .map(s => validateProductRecipe(
-        s.productRecipe,
-        expectedRecipeFamily,
-        mode === 'design' ? context?.design?.batchKg : s.productDesign?.targetBatchKg
-      ))
-      .filter(Boolean)
-      .sort((a, b) => (a.validation.issues.length - b.validation.issues.length))[0] || null;
+    const recipeCandidates = successes
+      .map(source => ({
+        source,
+        recipe: validateProductRecipe(
+          source.productRecipe,
+          expectedRecipeFamily,
+          mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg
+        )
+      }))
+      .filter(item => item.recipe)
+      .sort((a, b) => a.recipe.validation.issues.length - b.recipe.validation.issues.length);
+    let productRecipe = recipeCandidates[0]?.recipe || null;
+    const originalRecipeTotal = productRecipe?.validation?.totalPercent ?? null;
+    let recipeCorrectionProvider = null;
+    let recipeCorrectionWarning = null;
+    const recipeRowsCanBeBalanced = productRecipe &&
+      Array.isArray(productRecipe.ingredients) && productRecipe.ingredients.length > 0 &&
+      productRecipe.ingredients.every(row => row.name && Number.isFinite(row.percent));
+    if (productRecipe && recipeRowsCanBeBalanced && productRecipe.validation.status === 'needs_data' &&
+        Number.isFinite(originalRecipeTotal) && Math.abs(originalRecipeTotal - 100) > 0.2) {
+      const sourceProvider = recipeCandidates[0].source.provider;
+      const repairProvider = ['gemini', 'groq', 'openrouter'].find(name =>
+        status[name] && name !== sourceProvider
+      );
+      if (repairProvider) {
+        const correctionPrompt = [
+          'ÖNEMLİ: Bu bir reçete kütle dengesi düzeltme görevidir.',
+          'Ürün ailesini ve batch miktarını aynen koru. Mevcut bileşenleri ve fonksiyonlarını koru.',
+          'Mevcut yüzde toplamı %' + originalRecipeTotal.toFixed(3) + '; hedef %100, eksik/fazla miktar ' + (100 - originalRecipeTotal).toFixed(3) + ' yüzde puandır.',
+          'Önce mevcut bir taşıyıcı/dolgu bileşeninin bu farkı teknik olarak karşılayıp karşılamadığını değerlendir. Uygunsa yalnızca bu bileşenin yüzdesini düzelt. Uygun değilse ürün tipine gerçekten uygun, adı ve fonksiyonu açık bir bileşen ekle; isimsiz dengeleme satırı kullanma.',
+          'Tüm bileşen yüzdelerini tekrar topla ve %100 ±0,2 kütle dengesini doğrula. Diğer proses, pH, raf ömrü ve mevzuat verilerini uydurma.',
+          'Yalnızca şu yapıda geçerli JSON döndür: {"productRecipe":{...tam reçete alanları...}}',
+          'Düzeltilecek mevcut reçete: ' + JSON.stringify(productRecipe)
+        ].join('\n');
+        try {
+          const repairSystemPrompt = systemPrompt + '\n\nReçete düzeltmesinde yalnızca kütle dengesi sorununu çöz; doğrulanmamış proses ve raf ömrü iddiası ekleme.';
+          const repaired = repairProvider === 'gemini'
+            ? await callGemini(repairSystemPrompt, correctionPrompt)
+            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt);
+          const checkedRepair = validateProductRecipe(
+            repaired.productRecipe,
+            expectedRecipeFamily,
+            productRecipe.batchKg
+          );
+          if (checkedRepair?.validation?.status === 'balanced_draft') {
+            productRecipe = checkedRepair;
+            recipeCorrectionProvider = repairProvider;
+          } else {
+            recipeCorrectionWarning = repairProvider.toUpperCase() + ' kütle dengesi düzeltmesi yaptı ancak reçete %100 ±0,2 doğrulamasını geçemedi; ilk reçete needs_data olarak korundu.';
+          }
+        } catch (error) {
+          recipeCorrectionWarning = repairProvider.toUpperCase() + ' kütle dengesi düzeltmesi başarısız: ' + String(error?.message || 'Bilinmeyen hata').slice(0, 220);
+        }
+      } else {
+        recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için farklı bir AI sağlayıcısı yapılandırılmamış.';
+      }
+    }
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -881,15 +931,16 @@ ${schemaInstruction}`;
     return res.json({
       ok: true,
       strategy: reqStrategy,
-      activeProviders: successes.map(s => s.provider),
-      answer: consensusHeader + successes[0].answer,
+      activeProviders: [...new Set([...successes.map(s => s.provider), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
+      answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
       providerInsights,
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
       productRecipe,
+      recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []).filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
