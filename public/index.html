@@ -1504,6 +1504,7 @@
         <div class="btn-group">
           <button id="btnExtractionToProcess" class="btn btn-sm" type="button">Üretim / Proses'e Aktar</button>
           <button id="btnExtractionToQc" class="btn btn-sm" type="button">Kalite Kontrol Planına Aktar</button>
+          <button id="btnExtractionToRnd" class="btn btn-emerald btn-sm" type="button">Renklendirici Ar-Ge'ye Aktar</button>
         </div>
       </div>
       <div id="exAiOutput" class="ai-output hidden" style="white-space:pre-wrap;"></div>
@@ -3689,13 +3690,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
       const providers = data.providers || {};
+      const localKeys = getLocalProviderKeys();
       state.aiHealth = {
-        gemini: Boolean(providers.gemini),
-        openai: Boolean(providers.openai),
-        claude: Boolean(providers.claude),
-        groq: Boolean(providers.groq),
-        openrouter: Boolean(providers.openrouter),
-        aiConfigured: Boolean(data.aiConfigured)
+        gemini: Boolean(providers.gemini || localKeys.gemini),
+        openai: Boolean(providers.openai || localKeys.openai),
+        claude: Boolean(providers.claude || localKeys.claude),
+        groq: Boolean(providers.groq || localKeys.groq),
+        openrouter: Boolean(providers.openrouter || (localKeys.openrouter && /^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter))),
+        aiConfigured: Boolean(data.aiConfigured || Object.keys(localKeys).length)
       };
       dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
       dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
@@ -4411,6 +4413,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return;
     }
     const sections = [
+      ['Hammadde ve hedef ekstrakt', [plan.rawMaterial, plan.targetExtract, plan.solventSystem].filter(Boolean)],
+      ['Proses alternatifleri', plan.processAlternatives],
+      ['Kütle dengesi / hesaplanabilir veriler', plan.massBalance],
+      ['Ekipman seçim temeli', plan.equipmentBasis],
       ['Ünite operasyonları', plan.unitOperations],
       ['Ekstraksiyon kademeleri', plan.extractionStages],
       ['Kritik proses kontrolleri', plan.criticalControls],
@@ -4418,6 +4424,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ['Solvent geri kazanımı', plan.solventRecovery],
       ['İSG ve çevre', plan.safetyEnvironment],
       ['Mevzuat ve etiket', plan.regulatoryNotes],
+      ['Pilot deneme planı', plan.pilotPlan],
       ['Varsayımlar / eksik veriler', plan.assumptions]
     ];
     structured.innerHTML = '';
@@ -4616,6 +4623,41 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     updateProjectContextPanels();
     switchTab('prod');
     showToast('Ekstraksiyon proje bağlamı Üretim / Proses sekmesine aktarıldı.');
+  }
+
+  function applyExtractionToRnd() {
+    const x = readExtractionInputs();
+    if (!x.rawMaterial || !x.targetExtract) {
+      showToast('Önce ekstraksiyon hammadde ve hedef ekstraktını tanımlayın.');
+      return;
+    }
+    state.sharedProject = {
+      ...(state.sharedProject || {}),
+      source: 'extraction',
+      brief: buildExtractionSummary(),
+      family: 'colorant',
+      targetPh: x.ph,
+      processTemp: x.temperatureC,
+      batchKg: x.rawKg,
+      extractionInputs: x,
+      extractionPlan: state.sharedProject?.extractionPlan || null,
+      productDesign: { productFamily:'colorant', productType:x.targetExtract + ' ekstrakt bazlı renklendirici', targetApplication:state.projectContext.matrix || 'belirtilmedi', targetForm:x.productForm === 'powder' ? 'powder_sd' : 'liquid', feasibility:'conditional' }
+    };
+    state.rnd.mode = x.productForm === 'powder' ? 'powder_sd' : 'liquid';
+    state.rnd.batchKg = x.rawKg;
+    state.rnd.targetPh = x.ph;
+    state.rnd.processTemp = x.temperatureC;
+    state.rnd.aiFormulaOverride = null;
+    document.getElementById('rndAiQuery').value = [
+      'Bu botanik ekstraktı gıda renklendirici preparatına dönüştürmek için Ar-Ge reçetesi ve proses tasarla.',
+      buildExtractionSummary(),
+      state.sharedProject.extractionPlan ? 'Ekstraksiyon planı: ' + JSON.stringify(state.sharedProject.extractionPlan) : 'Ekstraksiyon planı henüz üretilmedi; gerekli analizleri ve eksik verileri belirt.',
+      'Ticari ekstraktın aktif madde/renk gücü, taşıyıcı, çözünürlük, pH ve saflık spesifikasyonu doğrulanmadan kesin dozaj verme.'
+    ].join('\n');
+    renderRnd();
+    updateProjectContextPanels();
+    switchTab('rnd');
+    showToast('Ekstraksiyon projesi Ar-Ge formülasyonuna aktarıldı; ekstrakt spesifikasyonu doğrulanmadan reçete onaylanmaz.');
   }
 
   function applyExtractionToQc() {
@@ -4931,6 +4973,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('btnCopyExtraction').onclick = () => copyTextSafe(buildExtractionSummary());
     document.getElementById('btnExtractionToProcess').onclick = applyExtractionToProcess;
     document.getElementById('btnExtractionToQc').onclick = applyExtractionToQc;
+    document.getElementById('btnExtractionToRnd').onclick = applyExtractionToRnd;
 
     // AI Consoles
     document.getElementById('btnRunSalesAi').onclick = () => {
