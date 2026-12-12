@@ -47,3 +47,16 @@ test('detects blanket approval claims spanning multiple authorities', () => {
   assert.equal(result.status, 'blocked');
   assert.ok(result.findings.some(x => x.code === 'multi-authority-regulatory-claim'));
 });
+
+
+test('blocks formula rows with a missing percentage instead of treating null as zero', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [
+      { ingredient: 'Siyah havuç preparatı', percent: 100 },
+      { ingredient: 'Su', percent: null }
+    ]
+  }, {}, 'Sulu renklendirici');
+  assert.equal(result.status, 'blocked');
+});
