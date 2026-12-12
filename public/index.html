@@ -4481,6 +4481,13 @@ function transferUniversalProjectToRnd(){
     return lines.join('\n');
   }
 
+  function formatStructuredValue(value) {
+    if(value===null||value===undefined)return '—';
+    if(Array.isArray(value))return value.map(formatStructuredValue).join('; ');
+    if(value&&typeof value==='object')return Object.entries(value).map(([key,item])=>key+': '+formatStructuredValue(item)).join(' · ');
+    return String(value);
+  }
+
   function renderExtractionPlan(plan) {
     const structured = document.getElementById('exStructuredOutput');
     if (!plan || typeof plan !== 'object') {
@@ -4518,7 +4525,7 @@ function transferUniversalProjectToRnd(){
         : value ? [String(value)] : ['AI bu bölüm için yapılandırılmış veri üretmedi.'];
       rows.forEach(item => {
         const li = document.createElement('li');
-        li.textContent = String(item);
+        li.textContent = formatStructuredValue(item);
         list.appendChild(li);
       });
       card.append(heading,list);
