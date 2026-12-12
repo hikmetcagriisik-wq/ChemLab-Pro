@@ -39,10 +39,6 @@ async function main() {
     .filter(([, configured]) => configured)
     .map(([name]) => name);
   console.log('Configured AI providers: ' + (configuredProviders.join(', ') || 'none'));
-  if (health.providerDiagnostics?.openrouter === 'key_format_unrecognized') {
-    console.warn('OpenRouter skipped: replace OPENROUTER_API_KEY in Render with a valid sk-or-v1 key.');
-  }
-
   // When the Actions secret is absent, verify the production access-token gate
   // without attempting any paid/provider calls. The secret is optional for CI.
   if (!process.env.CHEMLAB_ACCESS_TOKEN) {
@@ -57,10 +53,7 @@ async function main() {
     return;
   }
 
-  const providers = ['groq', 'gemini', 'openrouter'].filter(name =>
-    health.providers?.[name] &&
-    !(name === 'openrouter' && health.providerDiagnostics?.openrouter === 'key_format_unrecognized')
-  );
+  const providers = ['groq', 'gemini'].filter(name => health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
