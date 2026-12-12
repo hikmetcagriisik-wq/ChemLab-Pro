@@ -1752,7 +1752,7 @@
       aiFormulaOverride: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
-    design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
+    design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
@@ -3340,6 +3340,10 @@
           }
           const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önermiyor; alternatif aktarımı kapalı.');
+            return;
+          }
           if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
@@ -3420,6 +3424,10 @@
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
     const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
+    if (preserveSalesDesign && String(existingProject.productDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu ürün konseptini önermiyor; Üretim veya Ar-Ge aktarımı kapalı.');
+      return;
+    }
     state.sharedProject = {
       ...(preserveSalesDesign ? existingProject : {}),
       source: preserveSalesDesign ? 'sales-ai' : 'product-design',
@@ -3595,10 +3603,14 @@
     };
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
+      const currentProject = state.sharedProject || {};
       state.sharedProject = {
-        ...state.sharedProject, source: state.sharedProject?.source || 'rnd',
-        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
-        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+        ...currentProject,
+        source: currentProject.source || 'rnd',
+        brief: currentProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        targetPh: state.rnd.targetPh,
+        processTemp: state.rnd.processTemp,
+        batchKg: state.rnd.batchKg
       };
       switchTab('prod');
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');

@@ -504,3 +504,25 @@ test('new Design workspaces keep targets blank and require an explicit colorant 
   assert.match(transfer, /d\.form === 'auto'/);
   assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
 });
+
+
+test('Design state does not invent pH, temperature or batch before user input', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
+});
+
+test('R&D-to-Production sync safely handles an empty shared project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.match(html, /brief: currentProject\.brief \|\| document\.getElementById\('rndAiQuery'\)/);
+});
+
+test('not-recommended Sales designs cannot bypass review through alternative or Design handoff', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(html, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(html, /Üretim veya Ar-Ge aktarımı kapalı/);
+});
