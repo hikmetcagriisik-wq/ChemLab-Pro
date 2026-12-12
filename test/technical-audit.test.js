@@ -1554,3 +1554,19 @@ test('live smoke workflow uses optional repository secret and verifies API auth 
   assert.match(script, /authProbe\.response\.status !== 401/);
   assert.match(script, /Authorization: 'Bearer ' \+ process\.env\.CHEMLAB_ACCESS_TOKEN/);
 });
+
+
+test('dedicated Food Products tab creates seasoning and sauce recipes and transfers them to Production', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /data-tab="food"/);
+  assert.match(html, /id="tab-food"/);
+  assert.match(html, /id="foodProductFamily"/);
+  assert.match(html, /id="foodProductBrief"/);
+  assert.match(html, /id="btnRunFoodProductAi"/);
+  assert.match(html, /id="btnFoodProductToProcess"/);
+  assert.match(html, /query3AiSystem\(question, 'food'/);
+  assert.match(html, /source: 'food-product'/);
+  assert.match(html, /mode === 'food' \? document\.getElementById\('foodProductRecipe'\)/);
+});
+
