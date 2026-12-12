@@ -3223,7 +3223,7 @@
       copyTextSafe(txt);
     };
     document.getElementById('btnSaveRecipeLib').onclick = () => {
-      const list = JSON.parse(safeStorage.get('chemlab_saved_recipes_v10', '[]'));
+      const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
       list.unshift({
         title: `${p1.name} (${state.rnd.mode})`,
