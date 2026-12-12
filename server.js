@@ -58,6 +58,48 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000) {
 }
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
+
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai', 'claude', 'groq', 'openrouter']);
+
+function validateAiRequestBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Geçerli bir istek gövdesi gönderilmelidir.', status: 400 };
+  }
+  const { question, context, mode, strategy } = body;
+  if (typeof question !== 'string' || !question.trim()) {
+    return { error: 'Soru metni (question) zorunludur.', status: 400 };
+  }
+  if (question.length > 12000) {
+    return { error: 'Soru metni en fazla 12.000 karakter olabilir.', status: 413 };
+  }
+  if (context !== undefined && context !== null &&
+      (typeof context !== 'object' || Array.isArray(context))) {
+    return { error: 'Bağlam (context) JSON nesnesi olmalıdır.', status: 400 };
+  }
+  if (mode !== undefined && mode !== null &&
+      (typeof mode !== 'string' || mode.length > 80)) {
+    return { error: 'Mod alanı geçersiz veya çok uzun.', status: 400 };
+  }
+  if (strategy !== undefined && strategy !== null && strategy !== '' &&
+      (typeof strategy !== 'string' || !ALLOWED_AI_STRATEGIES.has(strategy.toLowerCase()))) {
+    return { error: 'Geçersiz AI sağlayıcı stratejisi.', status: 400 };
+  }
+
+  const normalizedContext = context || {};
+  const contextJson = JSON.stringify(normalizedContext);
+  if (Buffer.byteLength(contextJson, 'utf8') > 100 * 1024) {
+    return { error: 'Bağlam verisi en fazla 100 KB olabilir.', status: 413 };
+  }
+
+  return {
+    question: question.trim(),
+    context: normalizedContext,
+    contextJson,
+    mode: mode || 'general',
+    strategy: strategy ? strategy.toLowerCase() : ''
+  };
+}
+
 function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
@@ -479,13 +521,17 @@ function auditNarrativeAnswer(answer, question) {
 }
 
 app.post('/api/ai', aiRateLimit, async (req, res) => {
-  const { question, context, mode, strategy } = req.body || {};
-  if (!question || typeof question !== 'string') {
-    return res.status(400).json({ ok: false, error: 'Soru metni (question) zorunludur.' });
+  const validated = validateAiRequestBody(req.body);
+  if (validated.error) {
+    return res.status(validated.status).json({ ok: false, error: validated.error });
   }
+  const { question, context, mode, strategy, contextJson } = validated;
 
   const status = getProviderStatus();
-  const reqStrategy = (strategy || process.env.AI_STRATEGY || 'ensemble').toLowerCase();
+  const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
+  if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
+    return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
+  }
 
   if (!Object.values(status).some(Boolean)) {
     return res.json({
@@ -538,7 +584,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Yardımcı maddeleri (EDTA, koruyucu, tampon, antioksidan) otomatik ekleme; ürün kategorisi, hedef pH, mevzuat ve teknik gerekliliğe göre gerekçelendir.
 - Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
 ${schemaInstruction}`;
-  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${JSON.stringify(context || {}, null, 2)}`;
+  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${contextJson}`;
 
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
@@ -607,4 +653,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody };
