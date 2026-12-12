@@ -1411,15 +1411,15 @@
       priceUsd: 26, e1Max: 25,
       phColors: { 2.0:'#dc2626', 3.0:'#b91c1c', 4.0:'#9d174d', 5.0:'#7e22ce', 6.0:'#4c1d95', 7.5:'#1e3a8a', 9.0:'#0f766e' },
       formulationRules: [
-        'pH < 3.8 aralığında flavilyum katyonu formunda parlak kırmızı-vişne verir; pH > 4.5 üzerinde mor/maviye kayar.',
-        'Askorbik asit (>100 ppm) flavilyum halkasını açarak rengi ağartır; siyah havuç açillenmiş antosiyanin olduğu için üzüm/mürvere göre çok daha dayanıklıdır.',
-        'Yağda çözünür form istenirse PGPR (E476) + Span 80 + Basketmill ile W/O mikroemülsiyon kurulmalıdır.'
+        'Antosiyanin tonu pH ile değişir; kesin renk ve geçiş noktası siyah havuç preparatının antosiyanin profili, kopigmentleri ve matrikste ölçülmelidir.',
+        'Askorbik asit etkisi oksijen, iz metaller, pH, sıcaklık ve depolama süresine bağlıdır; sabit ppm eşiği veya diğer antosiyanin kaynaklarına göre genel dayanıklılık üstünlüğü varsayılmamalıdır.',
+        'Yağlı matrikste kullanılacaksa hidrofilik pigmentin W/O su damlacıkları içinde disperse edilmesi değerlendirilebilir; bu moleküler yağ çözünürlüğü veya otomatik mikroemülsiyon oluşumu değildir. Emülgatör ve proses pilotla seçilmelidir.'
       ],
       processRules: [
         'Su sertliği, Ca/Mg ve Fe/Cu etkisi pigment preparatı ve matrikste ölçülmelidir; tek bir evrensel ppm sınırı yoktur.',
         'Isıl işlem sonrası soğutma profili ürünün gerçek zaman-sıcaklık maruziyeti ve pilot renk ölçümleriyle doğrulanmalıdır; sabit renk kaybı azaltımı varsayılmaz.'
       ],
-      regulation: 'TGK ve EFSA kapsamında fiziksel su ekstraksiyonu ile elde edilirse "Coloring Food (Siyah Havuç Konsantresi)" olarak E-kodsuz etiketlenebilir; seçici saflaştırmada E163.'
+      regulation: 'E163 katkı maddesi statüsü ile renklendirici gıda sınıflandırması, ekstraksiyon/arıtma yöntemi ve hedef pazar mevzuatına göre ayrı değerlendirilmelidir. Siyah havuç adı tek başına E-kodsuz etiket hakkı vermez.'
     },
     betalain: {
       key: 'betalain', name: 'Kırmızı Pancar / Betalain', eCode: 'E162 / Coloring Food — ürün statüsünü doğrula',
@@ -1427,15 +1427,15 @@
       priceUsd: 16, e1Max: 15,
       phColors: { 2.5:'#be185d', 4.0:'#db2777', 5.5:'#be185d', 7.0:'#9d174d', 9.0:'#92400e' },
       formulationRules: [
-        'pH 4.0–7.0 arasında geniş stabilite sunar; sütlü tatlı, yoğurt ve dondurmada antosiyaninden daha stabildir.',
-        '80°C üzeri uzun ısıl işlemde betanin hidrolize olup sararır; mümkünse ısıl işlem sonrası dozajlanmalıdır.',
-        'Düşük su aktivitesinde (Aw < 0.5) ısı dayanımı belirgin şekilde artar.'
+        'Betalain performansı pH, sıcaklık, oksijen, ışık, su aktivitesi, şeker/metal iyonları ve ürün matriksine bağlıdır; sütlü ürünlerde antosiyaninden daha stabil olduğu genellenemez.',
+        'Isıl bozunma zaman-sıcaklık profiline ve ticari preparata bağlıdır; ısıl işlem öncesi/sonrası dozaj kararı proses ve mikrobiyolojik gerekliliklerle birlikte pilotta verilmelidir.',
+        'Su aktivitesi pigment stabilitesini etkileyebilir; belirli bir aw eşiği veya ısı dayanımı artışı preparat ve matriks verisi olmadan varsayılmamalıdır.'
       ],
       processRules: [
-        'Serbest klor (Cl₂) kesinlikle 0.0 ppm olmalıdır; klor betalaini saniyeler içinde soldurur.',
-        'Askorbik asit (500–1000 ppm) oksidatif parçalanmayı engelleyerek betalaini korur (antosiyaninin aksine!).'
+        'Klor ve diğer oksidan kalıntıları ölçülmeli; izin verilen proses suyu spesifikasyonu ve pigment duyarlılığına göre kontrol edilmelidir. Evrensel sıfır limiti veya saniyeler içinde ağarma iddiası doğrulanmadan kullanılmamalıdır.',
+        'Askorbik asidin betalain üzerindeki etkisi formülasyon ve depolama koşullarına bağlıdır; sabit koruyucu doz veya antosiyaninle kesin karşıt davranış varsayılmamalıdır.'
       ],
-      regulation: 'TGK & EFSA: E162 (Pancar Kırmızısı) veya konsantre halinde E-kodsuz Coloring Food. FDA: 21 CFR 73.40 (Dehydrated beets).'
+      regulation: 'E162 katkı maddesi statüsü, pancar konsantresi/renklendirici gıda ayrımı ve ABD dahil hedef pazar sınıflandırması; üretim yöntemi, ticari preparat ve ürün kategorisine göre güncel mevzuattan doğrulanmalıdır.'
     },
     curcumin: {
       key: 'curcumin', name: 'Kurkumin / Zerdeçal', eCode: 'E100',
@@ -1448,13 +1448,13 @@
         'pH > 7.5 üzerinde kırmızımsı kahverengiye (alkali kayma) döner.'
       ],
       processRules: [
-        'Emülsiyonlarda D90 < 2 µm için 2-kademeli yüksek basınçlı homojenizatör (250/50 bar) şarttır.',
+        'Emülsiyon damlacık boyutu hedefi ve homojenizatör basıncı; yağ oranı, emülgatör, viskozite, ekipman ve pilot stabilite sonuçlarına göre belirlenir. Sabit basınç veya D90 hedefi evrensel değildir.',
         'Hat temizliğinde sıcak alkali + yüzey aktif CIP gerektirir.'
       ],
-      regulation: 'TGK & EFSA: E100 (ADI 3 mg/kg vücut ağırlığı/gün). Temiz etiket için "Zerdeçal Ekstraktı / Coloring Food" yalnızca su/fiziksel konsantrelerde geçerlidir.'
+      regulation: 'E100 için kullanım izni ve kategori limiti hedef pazarın güncel mevzuatından doğrulanmalıdır. ADI, ürün reçetesindeki kullanım limiti değildir; zerdeçal ekstraktının renklendirici gıda statüsü de üretim yöntemi ve ürün dosyasına göre değerlendirilmelidir.'
     },
     paprika: {
-      key: 'paprika', name: 'Paprika Oleoresin', eCode: 'E160c / Coloring Food',
+      key: 'paprika', name: 'Paprika Oleoresin', eCode: 'E160c — ürün statüsünü doğrula',
       solubility: 'oil', baseHex: '#ea580c', heatMax: 140, phMin: 2.5, phMax: 8.5, light: 'Orta-İyi',
       priceUsd: 38, e1Max: 100,
       phColors: { 2.5:'#ea580c', 5.0:'#ea580c', 7.0:'#dc2626', 9.0:'#c2410c' },
@@ -2731,7 +2731,7 @@
     document.getElementById('catDetailBox').innerHTML = `
       <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px;">
         <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : (d.solubility === 'conditional' ? 'Ticari forma bağlı (WS/OS/lake)' : 'Amfifilik (Su/Yağ)'))}</div></div>
-        <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Ön Tarama pH / Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
         <div class="kpi-box"><div class="kpi-label">Işık Stabilitesi</div><div class="kpi-val" style="font-size:14px;">${d.light}</div></div>
         <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '$' + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
       </div>
