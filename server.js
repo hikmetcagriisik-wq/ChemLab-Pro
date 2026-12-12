@@ -1051,7 +1051,7 @@ ${schemaInstruction}`;
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
       warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
-      researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : []
+      researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : [],
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
