@@ -1406,7 +1406,7 @@
       regulation: 'E120 Karmin / Koşnil. Kullanım izni, kategori limiti, kaynak beyanı ve etiket gereklilikleri hedef pazarın güncel mevzuatından doğrulanmalıdır.'
     },
     anthocyanin: {
-      key: 'anthocyanin', name: 'Siyah Havuç / Antosiyanin', eCode: 'E163 / Coloring Food',
+      key: 'anthocyanin', name: 'Siyah Havuç / Antosiyanin', eCode: 'E163 / Coloring Food — ürün statüsünü doğrula',
       solubility: 'water', baseHex: '#b91c1c', heatMax: 95, phMin: 2.0, phMax: 4.5, light: 'Orta-İyi',
       priceUsd: 26, e1Max: 25,
       phColors: { 2.0:'#dc2626', 3.0:'#b91c1c', 4.0:'#9d174d', 5.0:'#7e22ce', 6.0:'#4c1d95', 7.5:'#1e3a8a', 9.0:'#0f766e' },
@@ -1422,7 +1422,7 @@
       regulation: 'TGK ve EFSA kapsamında fiziksel su ekstraksiyonu ile elde edilirse "Coloring Food (Siyah Havuç Konsantresi)" olarak E-kodsuz etiketlenebilir; seçici saflaştırmada E163.'
     },
     betalain: {
-      key: 'betalain', name: 'Kırmızı Pancar / Betalain', eCode: 'E162 / Coloring Food',
+      key: 'betalain', name: 'Kırmızı Pancar / Betalain', eCode: 'E162 / Coloring Food — ürün statüsünü doğrula',
       solubility: 'water', baseHex: '#be185d', heatMax: 75, phMin: 3.5, phMax: 7.0, light: 'Orta',
       priceUsd: 16, e1Max: 15,
       phColors: { 2.5:'#be185d', 4.0:'#db2777', 5.5:'#be185d', 7.0:'#9d174d', 9.0:'#92400e' },
@@ -2707,7 +2707,7 @@
     const d = dyeData[key];
 
     // Interpolate pH color only when a verified pH response curve exists.
-    const phKeys = d.phColors ? Object.keys(d.phColors).map(Number).sort((a, b) => a - b) : [];
+    const phKeys = d.phResponseKnown === true && d.phColors ? Object.keys(d.phColors).map(Number).sort((a, b) => a - b) : [];
     let hex = d.baseHex;
     if (phKeys.length >= 2) {
       if (ph <= phKeys[0]) hex = d.phColors[phKeys[0]];
