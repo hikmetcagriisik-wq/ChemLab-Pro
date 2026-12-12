@@ -2029,8 +2029,24 @@
     document.getElementById('salesPriority').value = s.priority;
 
     if (/askorbik|c vitamini/.test(txt)) { s.ascorbic = 'yes'; document.getElementById('salesAscorbic').value = 'yes'; }
+    // Yeni brief başladığında eski AI taslağını ve önceki ürün önerilerini temizle;
+    // aksi halde kullanıcı yeni not yazsa bile eski ürün ekranda kalabiliyor.
+    state.activeSalesAiDesign = null;
+    state.activeSalesAiAlternative = null;
+    state.activeSalesAiResult = null;
+    document.getElementById('salesAiOutput').classList.add('hidden');
+    document.getElementById('salesAiOutput').textContent = '';
+    document.getElementById('salesAiAlts').innerHTML = '';
+    document.getElementById('salesAiDesign').classList.add('hidden');
+    document.getElementById('salesAiDesignActions').classList.add('hidden');
     renderSales();
-    showToast('Müşteri notu otomatik ayrıştırıldı ve uygulandı.');
+    showToast('Brief alanlara işlendi. Şimdi müşteri ihtiyacına göre yeni ürün önerileri hazırlanıyor…');
+    const aiQuestion = [
+      'YENİ MÜŞTERİ BRIEFİ — ÖNCEKİ ÜRÜNÜ KULLANMA:',
+      txt,
+      'Bu notu yapılandırılmış olarak ayrıştır. Ürün ailesini (renklendirici / toz çeşni / sos) kendin belirle. Mevcut satış varsayımlarına bağlı kalma. Müşteri ihtiyacına uyan en az 2 gerçekçi alternatif üret; uygun değilse nedenini açıkla. Alternatifleri ürün ailesi, ürün tipi, reçete özeti, hammaddeler, proses, ekipman, kalite hedefleri ve risklerle doldur. Eski öneriyi kopyalama.'
+    ].join('\\n');
+    query3AiSystem(aiQuestion, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
   }
 
   // ---------- R&D ENGINE & BASKETMILL ----------
@@ -3055,7 +3071,21 @@
     // AI Consoles
     document.getElementById('btnRunSalesAi').onclick = () => {
       const brief = (document.getElementById('salesSmartNote')?.value || '').trim();
-      const question = [brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '', (document.getElementById('salesAiQuery').value || '').trim(), 'Satış seçimleri: ' + JSON.stringify(state.sales)].filter(Boolean).join('\\n');
+      const query = (document.getElementById('salesAiQuery').value || '').trim();
+      if (!brief && !query) { showToast('Müşteri notunu veya satış sorusunu yazın.'); return; }
+      state.activeSalesAiDesign = null;
+      state.activeSalesAiAlternative = null;
+      state.activeSalesAiResult = null;
+      document.getElementById('salesAiAlts').innerHTML = '';
+      document.getElementById('salesAiDesign').classList.add('hidden');
+      document.getElementById('salesAiDesignActions').classList.add('hidden');
+      const question = [
+        'YENİ MÜŞTERİ İHTİYACI — ESKİ ÜRÜNÜ TEKRARLAMA:',
+        brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
+        query ? 'EK SORU: ' + query : '',
+        'Satış seçimleri yalnızca ek bağlamdır; brief ile çelişirse brief önceliklidir: ' + JSON.stringify(state.sales),
+        'Ürün ailesini brief üzerinden belirle. En az iki uygun alternatif sun; her alternatifte ürün ailesi, ürün tipi, teknik gerekçe, reçete özeti, proses ve riskler yer alsın. Uygun olmayan eski çözümü önerme.'
+      ].filter(Boolean).join('\\n');
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
     document.getElementById('btnApplySalesDesign').onclick = applySalesAiDesign;
