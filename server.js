@@ -133,8 +133,8 @@ function getProviderStatus() {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
     claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
-    groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
+    groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
+    openrouter: Boolean(normalizeProviderApiKey(process.env.OPENROUTER_API_KEY))
   };
 }
 
@@ -247,10 +247,11 @@ async function callOpenAI(systemPrompt, userPrompt) {
 }
 
 function normalizeProviderApiKey(value) {
-  return String(value || '').trim()
-    .replace(/^Bearer\s+/i, '')
-    .replace(/^["']|["']$/g, '')
-    .trim();
+  let key = String(value || '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  key = key.replace(/^Bearer\s+/i, '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  return key;
 }
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
@@ -312,6 +313,14 @@ async function callClaude(systemPrompt, userPrompt) {
   const data = await resp.json();
   const text = data?.content?.[0]?.text || '';
   return { provider: 'claude', ...extractStructuredResponse(text) };
+}
+
+async function callNamedProvider(provider, systemPrompt, userPrompt) {
+  if (provider === 'gemini') return callGemini(systemPrompt, userPrompt);
+  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt);
+  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt);
+  if (provider === 'claude') return callClaude(systemPrompt, userPrompt);
+  throw new Error('Bilinmeyen AI sağlayıcısı: ' + provider);
 }
 
 const ALLOWED_PIGMENTS = new Set([
@@ -851,14 +860,63 @@ ${schemaInstruction}`;
     const expectedRecipeFamily = mode === 'design'
       ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
-    const productRecipe = successes
-      .map(s => validateProductRecipe(
-        s.productRecipe,
-        expectedRecipeFamily,
-        mode === 'design' ? context?.design?.batchKg : s.productDesign?.targetBatchKg
-      ))
-      .filter(Boolean)
-      .sort((a, b) => (a.validation.issues.length - b.validation.issues.length))[0] || null;
+    const recipeCandidates = successes
+      .filter(s => s.productRecipe)
+      .map(s => ({
+        provider: s.provider,
+        raw: s.productRecipe,
+        expectedBatchKg: mode === 'design' ? context?.design?.batchKg : s.productDesign?.targetBatchKg,
+        validated: validateProductRecipe(
+          s.productRecipe,
+          expectedRecipeFamily,
+          mode === 'design' ? context?.design?.batchKg : s.productDesign?.targetBatchKg
+        )
+      }))
+      .filter(candidate => candidate.validated)
+      .sort((a, b) => a.validated.validation.issues.length - b.validated.validation.issues.length);
+    let selectedRecipe = recipeCandidates[0] || null;
+    let productRecipe = selectedRecipe?.validated || null;
+    let recipeRepairWarning = '';
+    if (selectedRecipe && productRecipe?.validation?.status === 'needs_data') {
+      const issues = productRecipe.validation.issues || [];
+      const hasMassBalanceIssue = issues.some(issue => String(issue).startsWith('Reçete toplamı %'));
+      const nonRepairableIssues = issues.filter(issue =>
+        !String(issue).startsWith('Reçete toplamı %') &&
+        !String(issue).startsWith('AI reçeteyi eksik veri gerektiren taslak olarak işaretledi')
+      );
+      const rows = Array.isArray(selectedRecipe.raw.ingredients) ? selectedRecipe.raw.ingredients : [];
+      const rowsComplete = rows.length > 0 && rows.every(row =>
+        String(row?.name || '').trim() &&
+        row?.percent !== null && row?.percent !== undefined &&
+        Number.isFinite(Number(row.percent)) &&
+        Number(row.percent) >= 0 && Number(row.percent) <= 100
+      );
+      if (hasMassBalanceIssue && rowsComplete && nonRepairableIssues.length === 0) {
+        const currentTotal = Number(productRecipe.validation.totalPercent);
+        const repairPrompt = `${userPrompt}
+
+OTOMATİK REÇETE DÜZELTME TURU:
+Önceki reçetenin bileşen yüzdeleri toplamı %${currentTotal.toFixed(3)}; hedef %100, fark ${(100 - currentTotal).toFixed(3)} yüzde puandır.
+Önceki reçete: ${JSON.stringify(selectedRecipe.raw)}
+Sunucu doğrulama uyarısı: ${issues.join(' ')}
+Aynı ürün ailesini ve batch miktarını koruyarak TAM REÇETEYİ yeniden üret. Bileşenleri teknik olarak uygun biçimde yeniden dengele veya gerekli bileşeni ekle; yüzde toplamını kendin hesapla ve %100 ±0,2 olmadan dönme. Eksik yüzdeyi gerekçesiz biçimde tek bir bileşene ekleme. Bileşen listesi, proses, kalite, alerjen ve mevzuat notlarını eksiksiz koru. Düzeltme başarılı ve kütle dengesi tam ise formulaStatus='draft' kullan. Yalnızca düzeltilmiş productRecipe nesnesini aynı JSON şemasında döndür.`;
+        try {
+          const repaired = await callNamedProvider(selectedRecipe.provider, systemPrompt, repairPrompt);
+          const repairedValidated = validateProductRecipe(
+            repaired.productRecipe,
+            expectedRecipeFamily,
+            selectedRecipe.expectedBatchKg
+          );
+          if (repairedValidated?.validation?.status === 'balanced_draft') {
+            productRecipe = repairedValidated;
+          } else {
+            recipeRepairWarning = 'AI reçete yüzdeleri için otomatik düzeltme denedi ancak %100 kütle dengesi doğrulanamadı; reçete needs_data olarak korundu.';
+          }
+        } catch (repairError) {
+          recipeRepairWarning = 'AI reçete düzeltme turu tamamlanamadı; ilk taslak needs_data olarak korundu: ' + String(repairError?.message || 'bilinmeyen hata').slice(0, 180);
+        }
+      }
+    }
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -874,7 +932,7 @@ ${schemaInstruction}`;
       productRecipe,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []).filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeRepairWarning ? [recipeRepairWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
