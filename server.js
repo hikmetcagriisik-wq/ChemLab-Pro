@@ -354,6 +354,7 @@ function extractStructuredResponse(rawText) {
         productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
         productRecipes: Array.isArray(nested.productRecipes) ? nested.productRecipes.slice(0,5) : [],
         ingredientKnowledge: Array.isArray(nested.ingredientKnowledge) ? nested.ingredientKnowledge.slice(0,40) : [],
+        sourceCitations: Array.isArray(nested.sourceCitations) ? nested.sourceCitations.slice(0,20) : [],
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
@@ -996,6 +997,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
   },
   "productRecipes": [{"productFamily":"seasoning | sauce | beverage_powder","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"fonksiyon"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["kritik parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"processParameters":["proses parametreleri"],"failureModes":["arıza modları"],"stabilityPlan":["stabilite"],"packagingRecommendations":["ambalaj"],"technicalMetrics":["teknik metrik"],"formulaStatus":"draft | needs_data"}],
   "ingredientKnowledge": [{"category":"colorant | seasoning | sauce | extraction | carrier | emulsifier | stabilizer | preservative | solvent | antioxidant | acidulant | flavour | process_aid","ingredient":"hammadde veya ticari bileşen adı","technicalIdentity":"kimlik, fraksiyon, form veya spesifikasyon ayrımı","function":"teknolojik/duyusal işlevi","whySelected":"bu üründe seçilme gerekçesi","applications":["uygun gerçek gıda/renklendirici uygulamaları"],"processRole":"hangi proses aşamasında, hangi faza ve nasıl ilave edilir","alternatives":["teknik ikame hammaddeler"],"tradeoffs":"alternatiflerin maliyet, performans, duyusal, stabilite ve mevzuat farkları","handlingAndControls":["hidrasyon, dispersiyon, çözündürme, depolama ve proses kontrolleri"],"limitationsAndRisks":["uyumsuzluklar, kalite/güvenlik riskleri ve doğrulama ihtiyacı"],"regulatoryCheck":"kategori ve hedef pazara göre kontrol edilmesi gereken mevzuat/etiket noktası"}],
+  "sourceCitations": [{"sourceId":"resmî kaynak id veya DOI/URL","claim":"hangi teknik veya mevzuat iddiasını destekliyor"}],
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "extractionPlan": {
     "rawMaterial": "botanik hammadde ve kullanılan bitki kısmı",
