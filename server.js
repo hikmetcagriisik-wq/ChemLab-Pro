@@ -892,7 +892,8 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
   const { question, context, mode: rawMode, strategy, contextJson } = validated;
-  const mode = rawMode === 'extract' ? 'extraction' : rawMode;
+  const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
+  const mode = modeAliases[rawMode] || rawMode;
   const providerKeys = getProviderKeysFromRequest(req);
   const status = getProviderStatus(providerKeys);
   const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
