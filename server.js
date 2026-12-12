@@ -1185,6 +1185,7 @@ ${schemaInstruction}`;
         'ORİJİNAL İSTEK: ' + question.slice(0,10000),
         'KULLANICI PROJE BAĞLAMI: ' + JSON.stringify({projectContext:context.projectContext,workspaceInputs:context.workspaceInputs,sharedProject:context.sharedProject ? {source:context.sharedProject.source,brief:context.sharedProject.brief,productRecipe:context.sharedProject.productRecipe,extractionPlan:context.sharedProject.extractionPlan} : null}).slice(0,12000),
         'AI YANITLARI: ' + reviewEvidence,
+        'LİTERATÜR KAYNAKLARI: ' + JSON.stringify(literatureSources.map(({title,year,doi,url,abstract}) => ({title,year,doi,url,abstract:String(abstract || '').slice(0,500)}))).slice(0,7000),
         'SUNUCU KURAL KONTROLÜ: ' + JSON.stringify({ productRecipe, extractionReview, alternatives:combinedAlts.map(item => ({title:item.title,review:item.technicalReview})) }).slice(0,7000)
       ].join('\\n');
       try {
