@@ -808,7 +808,7 @@
 <section id="universalWorkspace" class="card" style="margin-bottom:14px;border:1px solid var(--primary);">
 <div class="card-header"><div><h2 class="card-title">✦ AI Ürün Tasarım Masası</h2><div class="card-sub">Ortak proje brief'i tüm sekmelerde kullanılır. Ürün, matris, baz, çözünürlük ve proses bilgileri AI bağlamına eklenir; önerileri değiştirebilirsin.</div></div><span class="badge badge-violet">ORTAK PROJE BAĞLAMI</span></div>
 <div class="form-grid">
-<div class="field"><label for="universalFamily">Ürün ailesi</label><select id="universalFamily" class="input"><option value="auto">AI belirlesin</option><option value="colorant">Renklendirici</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer</option></select></div>
+<div class="field"><label for="universalFamily">Ürün ailesi</label><select id="universalFamily" class="input"><option value="auto">AI belirlesin</option><option value="colorant">Renklendirici</option><option value="beverage_powder">Toz içecek karışımı</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer</option></select></div>
 <div class="field"><label for="universalProduct">Ürün / proje adı</label><input id="universalProduct" class="input" placeholder="Örn. berrak limonlu soğuk çay renklendiricisi"/></div>
 <div class="field"><label for="universalMatrix">Hedef ürün matrisi</label><input id="universalMatrix" class="input" placeholder="Örn. berrak asidik içecek, tavuk çeşnisi, mayonez, sütlü baz"/></div>
 <div class="field"><label for="universalBase">Çalışılacak baz / faz</label><select id="universalBase" class="input"><option value="">AI belirlesin</option><option value="water">Su bazlı / sulu faz</option><option value="oil">Yağ bazlı / yağ fazı</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="powder">Toz / kuru karışım</option><option value="dairy">Süt baz</option><option value="protein">Protein baz</option><option value="dry_blend">Kuru karışım</option><option value="other">Diğer</option></select></div>
@@ -4854,7 +4854,7 @@ function transferUniversalProjectToRnd(){
     const phValue = phRaw === '' ? NaN : Number(phRaw);
     const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
     const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
-    const isNonColorant = ['seasoning','sauce','other'].includes(d.family);
+    const isNonColorant = ['seasoning','sauce','beverage_powder','other'].includes(d.family);
     const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
     const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
     const batchValid = Number.isFinite(batchValue) && batchValue > 0;
@@ -4886,7 +4886,18 @@ function transferUniversalProjectToRnd(){
       productDesign: preserveSalesDesign ? (existingProject.productDesign || null) : null,
       selectedAlternative: preserveSalesDesign ? (existingProject.selectedAlternative || null) : null
     };
-    if (['seasoning','sauce','other'].includes(d.family)) {
+    if (['seasoning','sauce','beverage_powder'].includes(d.family)) {
+      document.getElementById('foodProductFamily').value = d.family;
+      document.getElementById('foodProductBrief').value = d.brief;
+      document.getElementById('foodProductBatch').value = d.batchKg ?? '';
+      renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('foodProductRecipe'), 'food');
+      recordWorkspaceRevision('Ürün Tasarımı → Gıda Ürünleri');
+      updateProjectContextPanels();
+      switchTab('food');
+      showToast('Nihai gıda ürünü Gıda Ürünleri reçete atölyesine aktarıldı.');
+      return;
+    }
+    if (d.family === 'other') {
       recordWorkspaceRevision('Ürün Tasarımı → Ar-Ge');
     updateProjectContextPanels();
       switchTab('prod');
@@ -5605,7 +5616,7 @@ function transferUniversalProjectToRnd(){
       const question = [
         brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
         query ? 'EK SATIŞ SORUSU: ' + query : '',
-        'Önce ürün ailesini renklendirici, toz çeşni, sos veya diğer olarak sınıflandır. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını yapılandırılmış productDesign alanında ver; renklendirici ise en fazla iki pigmentli ve teknik kontrolden geçebilir alternatifler üret.'
+        'Önce ürün ailesini brief'ten sınıflandır: nihai toz içecek karışımı (beverage_powder), renklendirici, toz çeşni, sos veya diğer. Nihai toz içecek karışımını spray-dryer pigment tozuyla karıştırma. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını productDesign ve gerekiyorsa productRecipe alanlarında yapılandır; renklendirici ise en fazla iki pigmentli teknik alternatif üret.'
       ].filter(Boolean).join(String.fromCharCode(10));
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
@@ -5615,7 +5626,7 @@ function transferUniversalProjectToRnd(){
       const family = document.getElementById('foodProductFamily').value;
       const batchRaw = document.getElementById('foodProductBatch').value.trim();
       const batch = batchRaw === '' ? null : Number(batchRaw);
-      if (!brief) { showToast('Önce çeşni veya sos ürün tanımını yazın.'); return; }
+      if (!brief) { showToast('Önce ürün tanımını yazın.'); return; }
       if (batch !== null && (!Number.isFinite(batch) || batch <= 0 || batch > 50000)) {
         showToast('Batch miktarı 0–50.000 kg arasında olmalıdır.'); return;
       }
@@ -5628,7 +5639,7 @@ function transferUniversalProjectToRnd(){
         brief,
         family,
         batchKg: batch,
-        productDesign: { productFamily: family, productType: family === 'seasoning' ? 'Toz çeşni' : 'Sos' }
+        productDesign: { productFamily: family, productType: family === 'seasoning' ? 'Toz çeşni' : family === 'beverage_powder' ? 'Nihai toz içecek karışımı' : 'Sos' }
       };
       const question = [
         'GIDA ÜRÜNLERİ REÇETE ATÖLYESİ.',
@@ -5641,7 +5652,7 @@ function transferUniversalProjectToRnd(){
     };
     document.getElementById('btnFoodProductToProcess').onclick = () => {
       if (!state.sharedProject || !['seasoning','sauce','beverage_powder'].includes(state.sharedProject.family) || !state.sharedProject.productRecipe) {
-        showToast('Önce bu sekmede AI ile çeşni veya sos reçetesi oluşturun.');
+        showToast('Önce bu sekmede AI ile ürün reçetesi oluşturun.');
         return;
       }
       recordWorkspaceRevision('Çeşni/Sos → Proses');
