@@ -1132,7 +1132,7 @@ ${schemaInstruction}`;
             ? await callGemini(repairSystemPrompt, correctionPrompt, providerKeys)
             : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt, providerKeys);
           const checkedRepair = validateProductRecipe(
-            repaired.productRecipe,
+            repaired.productRecipe || repaired.productRecipes?.[0],
             expectedRecipeFamily,
             productRecipe.batchKg
           );
@@ -1152,9 +1152,9 @@ ${schemaInstruction}`;
     if (productRecipe && productRecipes.length) productRecipes[0] = productRecipe;
     const extractionPlan = mode === 'extraction' ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null;
     const extractionReview = mode === 'extraction' ? validateExtractionPlan(extractionPlan) : null;
-    const structuredWarnings = [...(recipeCandidates[0]?.recipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
+    const structuredWarnings = [...(productRecipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
     let aiReviewer = null;
-    const reviewerProvider = successes.length > 1 ? successes[1].provider : null;
+    const reviewerProvider = successes.length > 1 ? successes[1].provider : successes[0].provider;
     if (reviewerProvider) {
       const reviewPrompt = [
         'BAĞIMSIZ TEKNİK HAKEM GÖREVİ: Aşağıdaki AI yanıtlarını kullanıcı briefi, matris, çözünürlük, kütle dengesi, proses güvenliği, gıda mevzuatı ve bilimsel kanıt açısından denetle.',
@@ -1184,7 +1184,7 @@ ${schemaInstruction}`;
       checkedAt: new Date().toISOString(), providerCount: successes.length,
       recipe: productRecipe ? { status: productRecipe.validation.status, totalPercent: productRecipe.validation.totalPercent, issues: productRecipe.validation.issues } : null,
       extraction: extractionReview,
-      aiReviewer: aiReviewer ? { provider:reviewerProvider, ...aiReviewer } : { status:'single_provider', findings:['Bağımsız ikinci sağlayıcı bulunmadı; kural tabanlı ve reçete kontrolleri yine uygulandı.'] },
+      aiReviewer: aiReviewer ? { provider:reviewerProvider, mode:successes.length > 1 ? 'cross_provider' : 'self_review', ...aiReviewer } : { status:'review', findings:['AI hakem denetimi tamamlanamadı; kural tabanlı kontrolleri dikkate alın.'] },
       alternatives: combinedAlts.map(item => ({ title: item.title, status: item.technicalReview?.status || 'review' }))
     };
     const consensusHeader = successes.length > 1
