@@ -332,3 +332,14 @@ test('preserves structured product design, quality plan, pH scenarios and warnin
   assert.equal(parsed.phScenarios[0].ph, 3.2);
   assert.equal(parsed.warnings[0], 'Pilot deneme gerekli');
 });
+
+
+test('sales UI exposes structured product-design transfer into the design workspace', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="salesAiDesign"/);
+  assert.match(html, /<textarea id="salesSmartNote"/);
+  assert.match(html, /id="btnApplySalesDesign"/);
+  assert.match(html, /function applySalesProductDesign\(\)/);
+  assert.match(html, /source: 'sales-ai'/);
+});
