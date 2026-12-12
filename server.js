@@ -212,12 +212,14 @@ function normalizeAlternative(alt) {
     return Object.entries(aliases).find(([,names])=>names.some(n=>n.toLowerCase().replace(/[ıİ]/g,'i')===v))?.[0] || null;
   };
   const primaryKey = findKey(rawKey);
-  if (!primaryKey) return null;
+  const invalidPigmentKeys = rawKey && !primaryKey
+    ? ['birincil: ' + rawKey.slice(0, 80)] : [];
   const rawSecondary = read('secondaryKey','secondary','secondPigment','pigment2','colorant2','colourant2');
   const secondaryIsNone = !rawSecondary || String(rawSecondary).trim().toLowerCase() === 'none';
   const normalizedSecondary = secondaryIsNone ? 'none' : findKey(rawSecondary);
-  const invalidPigmentKeys = !secondaryIsNone && !normalizedSecondary
-    ? [String(rawSecondary).trim().slice(0, 80)] : [];
+  if (!secondaryIsNone && !normalizedSecondary) {
+    invalidPigmentKeys.push('ikincil: ' + String(rawSecondary).trim().slice(0, 80));
+  }
   let secondaryKey = secondaryIsNone ? 'none' : (normalizedSecondary || 'none');
   if (secondaryKey === primaryKey) secondaryKey = 'none';
   const pct = Number(read('blendPct','primaryPercent','ratio','mainPercent'));
@@ -284,7 +286,7 @@ function reviewAlternative(alt, context, question) {
   const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
 
   if (Array.isArray(alt.invalidPigmentKeys) && alt.invalidPigmentKeys.length) {
-    blockers.push('Tanınmayan ikincil pigment anahtarı: ' + alt.invalidPigmentKeys.join(', ') + '. Pigment kataloğunda doğrulanmadan reçete uygulanamaz.');
+    blockers.push('Tanınmayan pigment anahtarı: ' + alt.invalidPigmentKeys.join(', ') + '. Pigment kataloğunda doğrulanmadan reçete uygulanamaz.');
   }
   if (keys.length > 2) blockers.push('Bir alternatifte ikiden fazla pigment var.');
   checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
