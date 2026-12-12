@@ -255,10 +255,12 @@ function extractStructuredResponse(rawText) {
         alternatives: Array.isArray(alternatives) ? alternatives : [],
         productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
         productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
+        productRecipes: Array.isArray(nested.productRecipes) ? nested.productRecipes.slice(0,5) : [],
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
-        warnings: Array.isArray(nested.warnings) ? nested.warnings : []
+        warnings: Array.isArray(nested.warnings) ? nested.warnings : [],
+        verification: nested.verification && typeof nested.verification === 'object' && !Array.isArray(nested.verification) ? nested.verification : null
       };
     } catch (_) {}
   }
@@ -374,6 +376,14 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   const data = await resp.json();
   const text = data?.choices?.[0]?.message?.content || '';
   return { provider, ...extractStructuredResponse(text) };
+}
+
+async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
+  if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
+  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'claude') return callClaude(systemPrompt, userPrompt, apiKeys);
+  throw new Error('Bilinmeyen AI sağlayıcısı.');
 }
 
 async function callClaude(systemPrompt, userPrompt, apiKeys = {}) {
@@ -766,10 +776,16 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
   const list = key => Array.isArray(recipe[key])
     ? recipe[key].slice(0, 40).map(value => String(value).trim().slice(0, 500)).filter(Boolean)
     : [];
+  const ingredientAlternatives = Array.isArray(recipe.ingredientAlternatives) ? recipe.ingredientAlternatives.slice(0,40).map(item => ({
+    ingredient:String(item?.ingredient || '').slice(0,160),
+    alternatives:Array.isArray(item?.alternatives) ? item.alternatives.slice(0,8).map(value => String(value).slice(0,160)) : [],
+    tradeoffs:String(item?.tradeoffs || '').slice(0,600)
+  })) : [];
   const formulaBalanced = allPercentagesValid && totalPercent !== null && Math.abs(totalPercent - 100) <= 0.2;
   return {
     productFamily: family,
     productName: String(recipe.productName || 'Ürün taslağı').trim().slice(0, 160),
+    variant: String(recipe.variant || '').slice(0,80),
     batchKg: safeBatchKg,
     ingredients,
     processSteps: list('processSteps'),
@@ -778,6 +794,15 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
     allergenNotes: list('allergenNotes'),
     regulatoryNotes: list('regulatoryNotes'),
     assumptions: list('assumptions'),
+    ingredientAlternatives,
+    sensoryTargets: list('sensoryTargets'),
+    reconstitution: list('reconstitution'),
+    powderPerformance: list('powderPerformance'),
+    processParameters: list('processParameters'),
+    failureModes: list('failureModes'),
+    stabilityPlan: list('stabilityPlan'),
+    packagingRecommendations: list('packagingRecommendations'),
+    technicalMetrics: list('technicalMetrics'),
     formulaStatus: formulaBalanced && !issues.length ? 'draft' : 'needs_data',
     validation: {
       status: formulaBalanced && !issues.length ? 'balanced_draft' : 'needs_data',
