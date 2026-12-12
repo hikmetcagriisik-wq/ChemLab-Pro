@@ -3969,6 +3969,73 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const tempText = s.tempKnown === true && Number.isFinite(Number(s.temp)) ? String(s.temp) + '°C' : 'Belirtilmedi';
     const alts = [];
 
+    const activeSalesBrief = ((document.getElementById('salesSmartNote')?.value || '') + ' ' + (document.getElementById('salesAiQuery')?.value || '')).toLocaleLowerCase('tr-TR');
+    const isSeasoningBrief = /çeşni|baharat|seasoning|spice|kaplama|toz çorba|cips/.test(activeSalesBrief);
+    const isSauceBrief = /sos|ketçap|mayonez|sauce|dressing/.test(activeSalesBrief);
+    if (mode === 'sales' && (isSeasoningBrief || isSauceBrief)) {
+      const family = isSeasoningBrief ? 'seasoning' : 'sauce';
+      const productType = family === 'seasoning' ? 'Nihai toz çeşni / baharat karışımı' : 'Nihai sos ürünü';
+      const productDesign = {
+        productFamily: family, productType,
+        targetApplication: String(document.getElementById('salesSmartNote')?.value || question || 'Müşteri uygulaması netleştirilmeli'),
+        targetForm: family === 'seasoning' ? 'dry_blend' : 'auto',
+        targetColor: s.colorKnown ? s.mainColor : '', targetSolubility: 'no_preference',
+        targetBase: family === 'seasoning' ? 'dry_blend' : 'other',
+        targetPh: null, targetTemp: null, targetBatchKg: null, targetDosePct: null,
+        recommendedEquipment: family === 'seasoning' ? 'Elek + hassas dozajlama + kuru karıştırıcı' : 'Ürün fazına göre karıştırıcı / homojenizatör',
+        feasibility: 'conditional',
+        feasibilityReason: 'Nihai gıda ürünü pigment konsantresi değildir. Ürün karakteri, hedef kullanım, porsiyon/batch, duyusal hedef ve hammadde spesifikasyonları netleşmeden yüzde reçete uydurulmaz.',
+        developmentStage: 'concept',
+        notes: ['Hedef ürün/batch ve duyusal profil eksik.', 'Hammadde spesifikasyonları, alerjen ve mevzuat uygunluğu doğrulanmalı.']
+      };
+      const ingredients = family === 'seasoning' ? [
+        { name: 'Tuz / sodyum sistemi (müşteri hedefiyle)', percent: null, function: 'Tat ve çözünür katı madde; sodyum hedefi bilinmiyor.' },
+        { name: 'Ana baharat/ot ve karakter bileşenleri', percent: null, function: 'Ürünün ana lezzet profili; müşteri ürün tanımına göre seçilir.' },
+        { name: 'Toz aroma / ekstrakt preparatı', percent: null, function: 'Lezzet yoğunluğu ve standardizasyon; taşıyıcı/alergen beyanı kontrol edilir.' },
+        { name: 'Asitlik düzenleyici (gerekiyorsa)', percent: null, function: 'Tat dengesi ve ürün pH hedefi; yalnızca ürün gerektiriyorsa.' },
+        { name: 'Taşıyıcı / dolgu bileşeni', percent: null, function: 'Hacim, akış ve düşük dozlu bileşenlerin dağılımı.' },
+        { name: 'Topaklanma önleyici (gerekiyorsa)', percent: null, function: 'Akış ve nem kaynaklı topaklanma; kategori izni doğrulanmalı.' }
+      ] : [
+        { name: 'Su / sürekli faz', percent: null, function: 'Sos tipine göre sürekli faz; ürün tanımı olmadan O/W veya W/O varsayılmaz.' },
+        { name: 'Ana karakter bileşeni (domates/biber/süt vb.)', percent: null, function: 'Ürün karakteri ve gövde; müşteri ürününe göre seçilir.' },
+        { name: 'Yağ fazı (gerekiyorsa)', percent: null, function: 'Ağız hissi ve emülsiyon yapısı; ürün tipine göre değerlendirilir.' },
+        { name: 'Asitlik düzenleyici / asit kaynağı', percent: null, function: 'Hedef pH ve titrasyon asitliği; proses ve güvenlik doğrulaması gerekir.' },
+        { name: 'Tuz / şeker / baharat / aroma sistemi', percent: null, function: 'Duyusal profil; müşteri şartnamesine göre.' },
+        { name: 'Kıvam ve stabilite sistemi', percent: null, function: 'Viskozite, serum ayrılması ve faz stabilitesi; ürün fazına göre seçilir.' }
+      ];
+      const productRecipe = {
+        productFamily: family, productName: productType, batchKg: null, variant: 'Teknik ön reçete şablonu',
+        ingredients, processSteps: family === 'seasoning'
+          ? ['Hammaddeleri kabul, kimlik, nem, partikül ve alerjen açısından kontrol et.', 'Baharatları ve ana bileşenleri ele; iri parçaları ürün spesifikasyonuna göre ayır.', 'Düşük dozlu aroma/asit/yardımcı bileşenleri taşıyıcıyla ön karışım yap.', 'Ana bileşenleri uygun karıştırıcıda kademeli harmanla; farklı noktalardan numune al.', 'Akış, segregasyon ve homojenlik kontrolü sonrası nem bariyerli ambalajla paketle.']
+          : ['Hammaddeleri kabul, kimlik, CoA, alerjen ve mikrobiyolojik risk açısından kontrol et.', 'Sulu faz bileşenlerini kontrollü sırayla çözündür/hidrate et.', 'Yağ fazı varsa emülgatör ve faz oranını ürün tanımına göre kur; O/W veya W/O varsayma.', 'Fazları uygun kesme/karıştırma ile birleştir; viskozite ve faz stabilitesini ölç.', 'Isıl işlem, dolum ve soğutma adımlarını doğrulanmış proses/ürün kategorisine göre belirle.', 'Ambalaj ve raf ömrü doğrulamasını gerçek ürünle yap.'],
+        criticalParameters: family === 'seasoning'
+          ? ['Nem ve su aktivitesi', 'Partikül boyutu ve karışım homojenliği', 'Akış, yığın yoğunluğu ve segregasyon', 'Aroma retansiyonu ve oksidasyon']
+          : ['Sürekli faz ve emülsiyon tipi', 'pH ve titrasyon asitliği', 'Viskozite ve faz ayrılması', 'Isıl işlem ve dolum proses validasyonu'],
+        qualityChecks: family === 'seasoning'
+          ? ['Nem/aw', 'Elek analizi ve partikül dağılımı', 'Karışım homojenliği', 'Duyusal ve mikrobiyolojik analiz', 'Alerjen/etiket kontrolü']
+          : ['pH ve titrasyon asitliği', 'Viskozite', 'Emülsiyon/faz stabilitesi', 'Duyusal ve mikrobiyolojik analiz', 'Isıl işlem/dolum validasyonu'],
+        allergenNotes: ['Tüm hammaddelerin tedarikçi alerjen beyanı ve çapraz bulaşma riski kontrol edilmeli.'],
+        regulatoryNotes: ['Katkı, aroma, koruyucu ve yardımcı madde izinleri ürün kategorisi ve hedef pazar mevzuatından doğrulanmalı.'],
+        assumptions: ['Ürün karakteri, hedef pH/aw, batch, maliyet, porsiyon ve raf ömrü verilmedi.', 'Yüzde reçete için hammadde spesifikasyonları ve duyusal hedefler gerekli.'],
+        ingredientAlternatives: [],
+        reconstitution: family === 'seasoning' ? ['Kullanım dozu ve ürün uygulaması müşteri briefinden belirlenmeli.'] : [],
+        powderPerformance: family === 'seasoning' ? ['Nem, aw, akış, topaklanma, segregasyon ve çözünme/dispersiyon kontrolü.'] : [],
+        processParameters: ['Karıştırma süresi, devir, sıcaklık, basınç ve pH hedefleri pilot/ürün verisi olmadan sayısallaştırılmaz.'],
+        failureModes: ['Homojen olmayan karışım/faz ayrılması', 'Nem alma veya topaklanma', 'Duyusal dengesizlik', 'Mikrobiyolojik veya mevzuat uygunsuzluğu'],
+        stabilityPlan: ['Gerçek ambalajda hızlandırılmış ve gerçek zamanlı stabilite', 'Duyusal, fiziksel ve mikrobiyolojik takip'],
+        packagingRecommendations: ['Ürün formu ve aw değerine göre bariyer özellikleri belirlenmeli.'],
+        technicalMetrics: ['Kütle dengesi ve QC limitleri hammadde/ürün spesifikasyonları ile doğrulanmalı.'],
+        formulaStatus: 'needs_data'
+      };
+      const answer = [
+        '[CHEMLAB YEREL ÜRÜN GELİŞTİRME — ' + (family === 'seasoning' ? 'TOZ ÇEŞNİ' : 'SOS') + ']',
+        'Bu istek nihai gıda ürünüdür; pigment konsantresi reçetesi değildir.',
+        'Ürün ailesine özgü hammadde fonksiyonları, proses sırası, kritik parametreler ve QC listesi yapılandırıldı.',
+        'Yüzde reçete bilerek tamamlanmadı: ürün karakteri, hedef batch, duyusal hedef, hammadde CoA ve ürün şartnamesi verilmedi. Yüzdeleri uydurmak yerine eksik alanlar reçete tablosunda açık bırakıldı.'
+      ].join('\\n');
+      return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: [], productDesign, productRecipe, productRecipes: [productRecipe], warnings: productDesign.notes };
+    }
+
     if (mode === 'sales' && s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && s.mainColor === 'Sarı') {
       const productDesign = {
         productFamily: 'beverage_powder', productType: 'Limon aromalı sarı toz içecek karışımı',
