@@ -1879,18 +1879,18 @@
       issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
 
-    if (s.mainColor === 'Mavi' && s.ph < 4.1 && pigments.some(p => p.key === 'phycocyanin')) {
-      escalate('DURDUR');
-      issues.push('Kritik: Spirulina/Fikosiyanin pH < 4.1 ortamında çökelme ve renk kaybı riski taşır.');
-    }
-    if (pigments.some(p => p.key === 'phycocyanin') && s.temp > 72) {
-      escalate('KOŞULLU');
-      issues.push('Fikosiyanin >72°C proses sıcaklığında denatürasyon riski taşır; soğuk/aseptik dozaj ve gerçek proses testi gerekir.');
-    }
-    if (pigments.some(p => p.key === 'betalain') && s.temp > 82) {
-      escalate('KOŞULLU');
-      issues.push('Betalain için >82°C ısıl işlemde renk kaybı riski vardır; gerçek bekletme süresi ve soğuma hattı doğrulanmalı.');
-    }
+    pigments.forEach(p => {
+      const hasPHWindow = p.phMin !== undefined && p.phMin !== null && p.phMax !== undefined && p.phMax !== null && String(p.phMin).trim() !== '' && String(p.phMax).trim() !== '' && Number.isFinite(Number(p.phMin)) && Number.isFinite(Number(p.phMax));
+      if (hasPHWindow && (s.ph < Number(p.phMin) || s.ph > Number(p.phMax))) {
+        escalate('KOŞULLU');
+        issues.push(`${p.name}: hedef pH ${s.ph}, uygulamadaki ön tarama aralığı ${p.phMin}–${p.phMax} dışında. Tedarikçi spesifikasyonu ve gerçek matriste stabilite doğrulanmadan aktarım yapılmaz.`);
+      }
+      const hasHeatWindow = p.heatMax !== undefined && p.heatMax !== null && String(p.heatMax).trim() !== '' && Number.isFinite(Number(p.heatMax));
+      if (hasHeatWindow && s.temp > Number(p.heatMax)) {
+        escalate('KOŞULLU');
+        issues.push(`${p.name}: hedef proses sıcaklığı ${s.temp}°C, uygulamadaki ön tarama eşiği ${p.heatMax}°C üzerinde. Bekletme süresi, proses sırası ve gerçek renk retansiyonu doğrulanmalı.`);
+      }
+    });
     if (s.ascorbic === 'yes' && pigments.some(p => p.key === 'anthocyanin')) {
       escalate('KOŞULLU');
       issues.push('Askorbik asit antosiyanin rengini ağartabilir; doz, oksijen, metal iyonları ve raf ömrü matriste doğrulanmalı.');

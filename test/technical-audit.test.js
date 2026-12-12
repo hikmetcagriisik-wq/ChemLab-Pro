@@ -60,3 +60,25 @@ test('blocks formula rows with a missing percentage instead of treating null as 
   }, {}, 'Sulu renklendirici');
   assert.equal(result.status, 'blocked');
 });
+
+
+test('Sales gate requires review outside pigment-specific pH and heat screening windows', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function auditSalesGate\(sol\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, 'Sales technical gate must exist');
+  const buildGate = new Function('state', 'dyeData', 'return (' + match[0] + ');');
+  const state = { sales: {
+    mainColor: 'Kırmızı', ph: 5.2, temp: 80,
+    ascorbic: 'no', app: 'cloudy_bev', priority: 'performance'
+  }};
+  const dyeData = {
+    anthocyanin: { key: 'anthocyanin', name: 'Siyah havuç', phMin: 2, phMax: 4.5, heatMax: 95, solubility: 'water' },
+    betalain: { key: 'betalain', name: 'Betalain', phMin: 3.5, phMax: 7, heatMax: 75, solubility: 'water' }
+  };
+  const gate = buildGate(state, dyeData)({ primaryKey: 'anthocyanin', secondaryKey: 'betalain' });
+  assert.equal(gate.level, 'KOŞULLU');
+  assert.ok(gate.issues.some(issue => issue.includes('Siyah havuç') && issue.includes('pH')));
+  assert.ok(gate.issues.some(issue => issue.includes('Betalain') && issue.includes('sıcaklığı')));
+});
