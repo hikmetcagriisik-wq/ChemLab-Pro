@@ -641,7 +641,7 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /<select id="salesPh" class="input tabular">/);
-  assert.match(html, /for \(let tick = 15; tick <= 110; tick \+= 1\)/);
+  assert.match(html, /for \(let tick = 20; tick <= 90; tick \+= 1\)/);
   assert.match(html, /if \(!s\.phKnown\)[\s\S]*?Hedef pH belirtilmedi/);
   assert.match(html, /if \(!s\.tempKnown\)[\s\S]*?Isıl işlem sıcaklığı belirtilmedi/);
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
