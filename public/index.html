@@ -561,18 +561,30 @@
 <div class="field"><label for="universalFamily">Ürün ailesi</label><select id="universalFamily" class="input"><option value="auto">AI belirlesin</option><option value="colorant">Renklendirici</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer</option></select></div>
 <div class="field"><label for="universalProduct">Ürün / proje adı</label><input id="universalProduct" class="input" placeholder="Örn. berrak limonlu soğuk çay renklendiricisi"/></div>
 <div class="field"><label for="universalMatrix">Hedef ürün matrisi</label><input id="universalMatrix" class="input" placeholder="Örn. berrak asidik içecek, tavuk çeşnisi, mayonez, sütlü baz"/></div>
-<div class="field"><label for="universalBase">Çalışılacak baz / faz</label><select id="universalBase" class="input"><option value="">AI belirlesin</option><option value="water">Su bazlı / sulu faz</option><option value="oil">Yağ bazlı / yağ fazı</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="powder">Toz / kuru karışım</option><option value="other">Diğer</option></select></div>
-<div class="field"><label for="universalSolubility">İstenen renklendirici çözünürlük formu</label><select id="universalSolubility" class="input"><option value="">AI seçsin / renklendirici değil</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="emulsion">Emülsiyon / enkapsüle</option><option value="powder">Toz preparat</option></select></div>
-<div class="field"><label for="universalForm">Hedef ürün formu</label><select id="universalForm" class="input"><option value="auto">AI belirlesin</option><option value="liquid">Sıvı</option><option value="powder_sd">Toz / Spray Dryer</option><option value="oil_emulsion">Emülsiyon</option><option value="oil_from_water">Su bazlıdan yağ fazına dispersiyon</option></select></div>
+<div class="field"><label for="universalBase">Çalışılacak baz / faz</label><select id="universalBase" class="input"><option value="">AI belirlesin</option><option value="water">Su bazlı / sulu faz</option><option value="oil">Yağ bazlı / yağ fazı</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="powder">Toz / kuru karışım</option><option value="dairy">Süt baz</option><option value="protein">Protein baz</option><option value="dry_blend">Kuru karışım</option><option value="other">Diğer</option></select></div>
+<div class="field"><label for="universalBaseNotes">Baz / faz ayrıntısı (serbest metin)</label><input id="universalBaseNotes" class="input" placeholder="Örn. % yağ, protein seviyesi, su aktivitesi, tuz/asit..." /></div>
+<div class="field"><label for="universalSolubility">İstenen renklendirici çözünürlük formu</label><select id="universalSolubility" class="input"><option value="">AI seçsin / renklendirici değil</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="clear_solution">Berrak gerçek çözelti</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="emulsion">Emülsiyon</option><option value="micellar">Misel / solubilize</option><option value="suspension">Süspansiyon</option><option value="powder">Toz preparat</option><option value="no_preference">Kısıt yok — AI seçsin</option></select></div>
+<div class="field"><label for="universalSolubilityNotes">Çözünürlük / dispersiyon ayrıntısı</label><input id="universalSolubilityNotes" class="input" placeholder="Örn. berrak kalmalı, tortu kabul edilmez, seyreltme sonrası stabil..." /></div>
+<div class="field"><label for="universalForm">Hedef ürün formu</label><select id="universalForm" class="input"><option value="auto">AI belirlesin</option><option value="liquid">Sıvı</option><option value="liquid_ws">Sıvı WS preparat</option><option value="liquid_os">Sıvı OS preparat</option><option value="water_dispersible">Suda dağılabilir sıvı</option><option value="powder_sd">Toz / Spray Dryer</option><option value="oil_emulsion">O/W emülsiyon</option><option value="oil_from_water">W/O / yağ fazına dispersiyon</option><option value="micellar">Misel / solubilize</option><option value="encapsulated">Enkapsüle</option></select></div>
 <div class="field"><label for="universalColor">Hedef renk / duyusal profil</label><input id="universalColor" class="input" placeholder="Örn. canlı sarı-turuncu, dumanlı BBQ, narenciye aroması"/></div>
+<div class="field"><label for="universalUndertone">Hedef alt ton</label><input id="universalUndertone" class="input" placeholder="Örn. kırmızı alt ton, sıcak / soğuk"/></div>
 <div class="field"><label for="universalPh">Hedef pH</label><input id="universalPh" class="input" type="number" min="0" max="14" step="0.1" placeholder="Boş bırakılabilir"/></div>
+<div class="field"><label for="universalPhMin">pH alt sınırı</label><input id="universalPhMin" class="input" type="number" min="0" max="14" step="0.1" placeholder="Opsiyonel"/></div>
+<div class="field"><label for="universalPhMax">pH üst sınırı</label><input id="universalPhMax" class="input" type="number" min="0" max="14" step="0.1" placeholder="Opsiyonel"/></div>
 <div class="field"><label for="universalTemp">Proses sıcaklığı (°C)</label><input id="universalTemp" class="input" type="number" min="0" max="250" step="any" placeholder="Boş bırakılabilir"/></div>
 <div class="field"><label for="universalBatch">Hedef batch (kg)</label><input id="universalBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Opsiyonel"/></div>
+<div class="field"><label for="universalDose">Hedef kullanım dozu (%)</label><input id="universalDose" class="input" type="number" min="0" max="100" step="any" placeholder="Müşteri hedefi varsa"/></div>
+<div class="field"><label for="universalEquipment">Mevcut ekipman</label><input id="universalEquipment" class="input" placeholder="Basket mill, rotor-stator, HPH, Fryma, spray dryer..."/></div>
+<div class="field"><label for="universalCustomer">Müşteri / uygulama şartnamesi</label><input id="universalCustomer" class="input" placeholder="Müşteri, marka veya teknik şartname"/></div>
+<div class="field"><label for="universalDietary">Etiket / diyet şartı</label><select id="universalDietary" class="input"><option value="">Belirtilmedi</option><option value="halal">Helal</option><option value="vegan">Vegan</option><option value="halal_vegan">Helal + vegan</option><option value="clean_label">Temiz etiket</option><option value="organic">Organik</option></select></div>
+<div class="field"><label for="universalAllergens">Alerjen / çapraz bulaşma kısıtları</label><input id="universalAllergens" class="input" placeholder="Süt, soya, gluten, hardal yok..."/></div>
+<div class="field"><label for="universalCost">Maliyet hedefi</label><input id="universalCost" class="input" placeholder="TL/kg veya düşük/orta maliyet"/></div>
+<div class="field"><label for="universalLabel">Etiket / temiz içerik kısıtları</label><input id="universalLabel" class="input" placeholder="E-kodu istemiyor, taşıyıcı kısıtı..."/></div>
 <div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
 <div class="field full"><label for="universalBrief">Serbest teknik brief / ekstra aksiyon</label><textarea id="universalBrief" rows="4" placeholder="Ürünü, hedefini, ham maddeleri, bazını, çözünürlük beklentini ve istediğin analizi serbestçe yaz. Eksik bilgileri AI işaretlesin."></textarea></div>
 <div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" checked style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
 </div>
-<div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Projeyi Proses / Kalite'ye Aktar</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Projeyi Ar-Ge'ye Aktar</button></div>
+<div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Projeyi Proses / Kalite'ye Aktar</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Projeyi Ar-Ge'ye Aktar</button></div>
 <div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></section>
   <!-- API Config Bar (Collapsible) -->
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
@@ -592,6 +604,17 @@
         <label for="apiAccessToken">AI erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
         <small class="muted">Anahtar bu tarayıcıda saklanır; GitHub deposuna yazılmaz.</small>
+      </div>
+      <div class="field full">
+        <label>İsteğe bağlı kişisel AI sağlayıcı anahtarları</label>
+        <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
+          <div class="field"><label for="apiKeyGemini">Gemini API Key</label><input id="apiKeyGemini" class="input" type="password" autocomplete="off" placeholder="AIza..." /></div>
+          <div class="field"><label for="apiKeyGroq">Groq API Key</label><input id="apiKeyGroq" class="input" type="password" autocomplete="off" placeholder="gsk_..." /></div>
+          <div class="field"><label for="apiKeyOpenrouter">OpenRouter API Key</label><input id="apiKeyOpenrouter" class="input" type="password" autocomplete="off" placeholder="sk-or-v1-..." /></div>
+          <div class="field"><label for="apiKeyOpenai">OpenAI API Key</label><input id="apiKeyOpenai" class="input" type="password" autocomplete="off" placeholder="sk-..." /></div>
+          <div class="field"><label for="apiKeyClaude">Anthropic API Key</label><input id="apiKeyClaude" class="input" type="password" autocomplete="off" placeholder="sk-ant-..." /></div>
+        </div>
+        <small class="muted">Anahtarlar yalnızca bu tarayıcının localStorage alanında saklanır ve AI isteğinde HTTPS üzerinden iletilir; GitHub/Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın.</small>
       </div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
@@ -1487,7 +1510,7 @@
         </div>
         <div class="btn-group">
           <button id="btnExtractionToProcess" class="btn btn-sm" type="button">Üretim / Proses'e Aktar</button>
-          <button id="btnExtractionToQc" class="btn btn-sm" type="button">Kalite Kontrol Planına Aktar</button>
+          <button id="btnExtractionToQc" class="btn btn-sm" type="button">Kalite Kontrol Planına Aktar</button><button id="btnExtractionToRnd" class="btn btn-emerald btn-sm" type="button">Renklendirici Ar-Ge’ye Aktar</button>
         </div>
       </div>
       <div id="exAiOutput" class="ai-output hidden" style="white-space:pre-wrap;"></div>
@@ -3503,6 +3526,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  function getLocalProviderKeys() {
+    try {
+      const parsed=JSON.parse(safeStorage.get('chemlab_provider_keys_v1','{}')||'{}');
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return{};
+      return Object.fromEntries(['gemini','groq','openrouter','openai','claude'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
+    } catch (_) { return {}; }
+  }
+
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
     if (custom) return custom;
@@ -3529,6 +3560,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
+      const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)headers['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
       const response = await fetch(base + '/api/ai', {
         method: 'POST',
         headers,
@@ -3574,13 +3606,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
       const providers = data.providers || {};
+      const localKeys=getLocalProviderKeys();
       state.aiHealth = {
-        gemini: Boolean(providers.gemini),
-        openai: Boolean(providers.openai),
-        claude: Boolean(providers.claude),
-        groq: Boolean(providers.groq),
-        openrouter: Boolean(providers.openrouter),
-        aiConfigured: Boolean(data.aiConfigured)
+        gemini:Boolean(providers.gemini||localKeys.gemini),openai:Boolean(providers.openai||localKeys.openai),claude:Boolean(providers.claude||localKeys.claude),
+        groq:Boolean(providers.groq||localKeys.groq),openrouter:Boolean(providers.openrouter||(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter))),
+        aiConfigured:Boolean(data.aiConfigured||Object.keys(localKeys).length)
       };
       dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
       dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
@@ -3588,9 +3618,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
       dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
       const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      const openRouterWarning = data.providerDiagnostics?.openrouter === 'key_format_unrecognized'
-        ? ' · OpenRouter anahtar biçimi geçersiz'
-        : data.providerDiagnostics?.openrouter === 'missing_key' ? ' · OpenRouter anahtarı eksik' : '';
+      const localOpenRouterValid=Boolean(localKeys.openrouter&&/^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter));
+      const openRouterWarning=localKeys.openrouter&&!localOpenRouterValid?' · Uygulama içindeki OpenRouter anahtarı geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='key_format_unrecognized'?' · Render OpenRouter anahtar biçimi geçersiz':!localKeys.openrouter&&data.providerDiagnostics?.openrouter==='missing_key'?' · OpenRouter anahtarı eksik':'';
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       const accessWarning = accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '';
       label.textContent = activeCount > 0
@@ -3678,7 +3707,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       'Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'),
       'Ürün tipi: ' + (design.productType || 'Belirtilmedi'),
       'Hedef uygulama: ' + (design.targetApplication || 'Belirtilmedi'),
+      'Hedef baz/faz: ' + (design.targetBase || 'Belirtilmedi'),
+      'Çözünürlük: ' + (design.targetSolubility || 'Belirtilmedi'),
       'Hedef form: ' + (design.targetForm || 'AI değerlendirecek'),
+      'Hedef alt ton: ' + (design.targetUndertone || 'Belirtilmedi'),
+      'Önerilen ekipman: ' + (design.recommendedEquipment || 'Belirtilmedi'),
       'Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'),
       'Gerekçe: ' + (design.feasibilityReason || 'Belirtilmedi'),
       'Geliştirme aşaması: ' + (design.developmentStage || 'Konsept')
@@ -3686,6 +3719,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
     if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
     if (design.targetBatchKg !== undefined && design.targetBatchKg !== null) lines.push('Deneme batch: ' + design.targetBatchKg + ' kg');
+    if (design.targetDosePct !== undefined && design.targetDosePct !== null) lines.push('Hedef doz: ' + design.targetDosePct + ' %');
     (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
     (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
     (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
@@ -3752,6 +3786,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
     };
     renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('designProductRecipe'));
+    recordWorkspaceRevision('Satış → Ürün Tasarımı');
     updateProjectContextPanels();
     const fields = {
       designBrief: state.design.brief,
@@ -3772,6 +3807,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
+    if (Array.isArray(recipe)) {
+      container.innerHTML='';
+      recipe.slice(0,3).forEach((option,index)=>{const holder=document.createElement('div');holder.dataset.recipeOption=String(index);container.appendChild(holder);renderProductRecipe(option,holder,mode);});
+      if(state.sharedProject&&recipe.length){state.sharedProject.productRecipe=JSON.parse(JSON.stringify(recipe[0]));state.sharedProject.productRecipes=JSON.parse(JSON.stringify(recipe.slice(0,3)));updateProjectContextPanels();}
+      container.classList.toggle('hidden',recipe.length===0);return;
+    }
     container.innerHTML = '';
     if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
@@ -3789,7 +3830,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     card.style.marginTop = '10px';
     const title = document.createElement('h3');
     title.className = 'card-title';
-    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı');
+    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı') + (recipe.variant ? ' · ' + recipe.variant : '');
     const status = document.createElement('div');
     const serverValidated = recipe.validation && recipe.validation.status === 'balanced_draft';
     const draftReady = valid && recipe.formulaStatus !== 'needs_data' && (!recipe.validation || serverValidated);
@@ -3914,6 +3955,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const sections = [
       ['Proses adımları', recipe.processSteps],
       ['Kritik proses / ürün parametreleri', recipe.criticalParameters],
+      ['Duyusal hedefler', recipe.sensoryTargets],
+      ['Yeniden hazırlama / kullanım', recipe.reconstitution],
+      ['Toz performansı / depolama', recipe.powderPerformance],
+      ['Proses parametreleri', recipe.processParameters],
+      ['Olası arıza modları ve önlemler', recipe.failureModes],
+      ['Stabilite / raf ömrü planı', recipe.stabilityPlan],
+      ['Ambalaj önerileri', recipe.packagingRecommendations],
+      ['Teknik metrikler', recipe.technicalMetrics],
+      ['Hammadde alternatifleri', (recipe.ingredientAlternatives||[]).map(x=>x.ingredient+': '+(x.alternatives||[]).join(' / ')+' — '+x.tradeoffs)],
       ['Kalite kontrolleri', recipe.qualityChecks],
       ['Alerjen notları', recipe.allergenNotes],
       ['Mevzuat / etiket notları', recipe.regulatoryNotes],
@@ -3934,6 +3984,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       });
       card.append(heading, list);
     });
+    const applyButton=document.createElement('button');applyButton.type='button';applyButton.className='btn btn-emerald btn-sm';applyButton.style.marginTop='12px';applyButton.textContent='Bu reçeteyi seç → Proses / Kalite';
+    applyButton.onclick=()=>{state.sharedProject={...(state.sharedProject||{}),source:'food-product',family:recipe.productFamily,productRecipe:JSON.parse(JSON.stringify(recipe)),batchKg:recipe.batchKg??state.sharedProject?.batchKg??null};recordWorkspaceRevision('Çeşni/Sos → Proses');updateProjectContextPanels();switchTab('prod');showToast('Seçilen reçete Proses/Kalite sekmesine aktarıldı.');};
+    card.appendChild(applyButton);
     container.appendChild(card);
     container.classList.remove('hidden');
     if (state.sharedProject) {
@@ -3946,37 +3999,107 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
- return{family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),form:v('universalForm')||'auto',color:v('universalColor'),ph:n('universalPh'),temp:n('universalTemp'),batchKg:n('universalBatch'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
+ return data;
+}
+function loadUniversalWorkspace(){
+ let saved={};try{saved=JSON.parse(safeStorage.get('chemlab_universal_workspace_v1','{}')||'{}');}catch(_){}
+ const map={family:'universalFamily',product:'universalProduct',matrix:'universalMatrix',base:'universalBase',baseNotes:'universalBaseNotes',solubility:'universalSolubility',solubilityNotes:'universalSolubilityNotes',form:'universalForm',color:'universalColor',undertone:'universalUndertone',ph:'universalPh',phMin:'universalPhMin',phMax:'universalPhMax',temp:'universalTemp',batchKg:'universalBatch',dosePct:'universalDose',equipment:'universalEquipment',customer:'universalCustomer',dietary:'universalDietary',allergens:'universalAllergens',costTarget:'universalCost',labelConstraints:'universalLabel',market:'universalMarket',brief:'universalBrief'};
+ Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el&&saved[key]!==undefined&&saved[key]!==null)el.value=String(saved[key]);});
+ if(typeof saved.research==='boolean')document.getElementById('universalResearch').checked=saved.research;
+ Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el&&!el.dataset.universalBound){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());el.dataset.universalBound='1';}});
+ const research=document.getElementById('universalResearch');if(research&&!research.dataset.universalBound){research.addEventListener('change',readUniversalWorkspace);research.dataset.universalBound='1';}
+}
+function commitUniversalWorkspaceRevision(source='Kullanıcı'){
+ const next=readUniversalWorkspace();let previous={};let history=[];
+ try{previous=JSON.parse(safeStorage.get('chemlab_universal_workspace_committed_v1','{}')||'{}');}catch(_){}
+ try{history=JSON.parse(safeStorage.get('chemlab_universal_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ const keys=[...new Set([...Object.keys(previous),...Object.keys(next)])];
+ const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(next[key]));
+ const version=(history[0]?.version||0)+1;
+ history.unshift({version,source:String(source),savedAt:new Date().toISOString(),before:previous,after:next,changes});
+ safeStorage.set('chemlab_universal_workspace_revisions_v1',JSON.stringify(history.slice(0,20)));
+ safeStorage.set('chemlab_universal_workspace_committed_v1',JSON.stringify(next));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Bağlam v'+version+' · '+changes.length+' alan değişti'+(changes.length?' · '+changes.slice(0,3).join(', '):'');
+ showToast('Ortak ürün bağlamı v'+version+' kaydedildi.');
+}
+function rollbackUniversalWorkspaceRevision(){
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_universal_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ if(!history.length||!history[0].before){showToast('Geri alınabilecek bağlam revizyonu yok.');return;}
+ const restored=history[0].before;safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(restored));loadUniversalWorkspace();
+ safeStorage.set('chemlab_universal_workspace_committed_v1',JSON.stringify(restored));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Önceki ortak bağlam geri yüklendi.';
+ showToast('Önceki ortak ürün bağlamı geri yüklendi.');
+}
+function recordWorkspaceRevision(source){
+ const snapshot=JSON.parse(JSON.stringify({sharedProject:state.sharedProject||{},rnd:state.rnd||{},design:state.design||{},sales:state.sales||{},lastSalesProductDesign:state.lastSalesProductDesign||null,lastSalesProductDesignMeta:state.lastSalesProductDesignMeta||null}));
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ const previous=history[0]?.snapshot||{};const keys=[...new Set([...Object.keys(previous),...Object.keys(snapshot)])];
+ const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(snapshot[key]));
+ const version=(history[0]?.version||0)+1;history.unshift({version,source:String(source||state.activeTab||'apply'),savedAt:new Date().toISOString(),snapshot,changes});
+ safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Proje aktarımı v'+version+' · '+source+' · '+changes.length+' alan';
+}
+function rollbackWorkspaceRevision(){
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ if(history.length<2||!history[1]?.snapshot){showToast('Geri alınabilecek önceki proje aktarımı yok.');return;}
+ const prev=history[1].snapshot;state.sharedProject=JSON.parse(JSON.stringify(prev.sharedProject||{}));state.rnd=JSON.parse(JSON.stringify(prev.rnd||state.rnd));state.design=JSON.parse(JSON.stringify(prev.design||state.design));state.sales=JSON.parse(JSON.stringify(prev.sales||state.sales));state.lastSalesProductDesign=prev.lastSalesProductDesign||null;state.lastSalesProductDesignMeta=prev.lastSalesProductDesignMeta||null;
+ history.unshift({version:(history[0]?.version||0)+1,source:'rollback',savedAt:new Date().toISOString(),snapshot:prev,changes:['Önceki aktarım geri yüklendi']});safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
+ renderRnd();renderSales();renderSalesProductDesign(state.lastSalesProductDesign?{productDesign:state.lastSalesProductDesign}:null);updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p)return{};const o={};
  Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file')return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
+function applyAiSuggestionsToUniversal(result){
+ const u=readUniversalWorkspace(),d=result?.productDesign||{},r=result?.productRecipe||result?.productRecipes?.[0]||{},x=result?.extractionPlan||{},changed=[];
+ const set=(key,id,value,replaceAuto=false)=>{const el=document.getElementById(id);if(!el||value===null||value===undefined||value==='')return;const current=String(el.value||'').trim();if(current===''||(replaceAuto&&['auto',''].includes(current))){if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===String(value)))return;el.value=String(value);changed.push(key);}};
+ set('product','universalProduct',d.productType||r.productName||x.targetExtract||x.rawMaterial);
+ set('family','universalFamily',d.productFamily||r.productFamily||(x.rawMaterial?'extraction':''),true);
+ set('matrix','universalMatrix',d.targetApplication);
+ set('base','universalBase',d.targetBase,true);
+ set('solubility','universalSolubility',d.targetSolubility,true);
+ set('form','universalForm',d.targetForm,true);
+ set('color','universalColor',d.targetColor);
+ set('undertone','universalUndertone',d.targetUndertone);
+ set('ph','universalPh',d.targetPh);
+ set('temp','universalTemp',d.targetTemp);
+ set('batchKg','universalBatch',d.targetBatchKg??r.batchKg);
+ set('dosePct','universalDose',d.targetDosePct);
+ set('equipment','universalEquipment',d.recommendedEquipment);
+ if(changed.length){readUniversalWorkspace();commitUniversalWorkspaceRevision('AI önerisi');}
+ return changed;
+}
 function syncUniversalBriefToActiveTab(){
  const u=readUniversalWorkspace(),set=(id,val)=>{const e=document.getElementById(id);if(e&&val!==null&&val!==undefined&&val!==''){if(e.tagName==='SELECT'&&!Array.from(e.options).some(o=>o.value===String(val)))return;e.value=String(val);e.dispatchEvent(new Event('change',{bubbles:true}));}};
- const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
+ const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet hedefi: '+u.costTarget,u.labelConstraints&&'Etiket kısıtları: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
  if(m==='sales'){set('salesProduct',u.product);set('salesQuestion',b);set('salesSmartNote',b);}else if(m==='design'){set('designBrief',b);if(u.family!=='auto')set('designFamily',u.family==='extraction'?'other':u.family);set('designForm',u.form);set('designPh',u.ph);set('designTemp',u.temp);set('designColor',u.color);set('designBatch',u.batchKg);}else if(m==='food'){if(['seasoning','sauce'].includes(u.family))set('foodProductFamily',u.family);set('foodProductBrief',b);set('foodProductBatch',u.batchKg);}else if(m==='extraction'){set('exRawMaterial',u.product);set('exTarget',u.brief||u.matrix);set('exSpecification',u.color);set('exPh',u.ph);set('exTemp',u.temp);set('exRawKg',u.batchKg);}else if(m==='rnd')set('rndAiQuery',b);else if(m==='prod')set('prodAiQuery',b);else if(m==='qc')set('qcAiQuery',b);else if(m==='catalog')set('catAiQuery',b);else if(m==='report')set('reportAiQuery',b);
  showToast('Ortak brief aktif sekmeye aktarıldı.');
 }
 function runUniversalAi(){
- const u=readUniversalWorkspace(),m=normalizeWorkspaceMode(state.activeTab),d=[u.product&&'Ürün/proje: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form&&'Hedef form: '+u.form,u.color&&'Renk/duyusal hedef: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief&&'Teknik brief/aksiyon: '+u.brief].filter(Boolean);
+ const u=readUniversalWorkspace(),m=normalizeWorkspaceMode(state.activeTab),d=[u.product&&'Ürün/proje: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form&&'Hedef form: '+u.form,u.color&&'Renk/duyusal hedef: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet: '+u.dietary,u.allergens&&'Alerjenler: '+u.allergens,u.costTarget&&'Maliyet: '+u.costTarget,u.labelConstraints&&'Etiket: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief&&'Teknik brief/aksiyon: '+u.brief].filter(Boolean);
  if(!d.length){showToast('Önce ürün veya teknik talebini yaz.');return;}
- const q=['CHEMLAB PRO ORTAK ÜRÜN TASARIM TALEBİ.','Aktif sekme: '+m,...d,'Teknik gerekçeli alternatifler, ham madde fonksiyonları/ikamesi, reçete, ilave sırası, proses, ekipman, kritik kontroller, QC, stabilite/mevzuat riskleri ve eksik verileri üret. Gerekliyse açık erişimli literatür kullan. Sayısal parametre uydurma; kullanıcı verisini koru.'].join('\n');
+ const q=['CHEMLAB PRO ORTAK ÜRÜN TASARIM TALEBİ.','Aktif sekme: '+m,...d,'Teknik gerekçeli alternatifler, her ham maddenin fonksiyonu ve ikamesi, tam reçete, ilave sırası, proses parametreleri, ekipman, kritik kontroller, QC, stabilite/mevzuat riskleri ve eksik verileri üret. Çeşni/sos için ekonomik, performans ve temiz etiket reçete seçenekleri ver. Gerçek çözünürlük ile emülsiyon/dispersiyonu ayır. Gerekliyse açık erişimli literatür kullan. Sayısal parametre uydurma; kullanıcı verisini koru.'].join('\n');
  query3AiSystem(q,m,document.getElementById('universalAiOutput'),document.getElementById('universalAiAlternatives'),document.getElementById('universalProviderGrid'));
 }
+function buildUniversalBrief(u){
+ return [u.product&&'Ürün: '+u.product,u.family&&u.family!=='auto'&&'Ürün ailesi: '+u.family,u.matrix&&'Matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'Çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form&&'Form: '+u.form,u.color&&'Hedef renk: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'Hedef pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Proses sıcaklığı: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet: '+u.costTarget,u.labelConstraints&&'Etiket: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n');
+}
 function transferUniversalProjectToProcess(){
- const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetForm:u.form,targetColor:u.color,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,feasibility:'conditional'}};
- updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
+ const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+ recordWorkspaceRevision('Ortak bağlam → Proses');updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
 }
 function transferUniversalProjectToRnd(){
  const u=readUniversalWorkspace();if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
- state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null};
- updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
+ state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family==='auto'?'colorant':u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+ recordWorkspaceRevision('Ortak bağlam → Ar-Ge');updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
 }
 
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
+    const modeAliases={extract:'extraction','design-ph-scenarios':'design',seasoning:'food',sauce:'food',formulation:'rnd',process:'prod',quality:'qc'};mode=modeAliases[mode]||mode;
     outEl.classList.remove('hidden');
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
     if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
@@ -4002,7 +4125,9 @@ function transferUniversalProjectToRnd(){
         const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
-        if(universal.research){try{const researchQuery=[universal.product,universal.matrix,universal.brief,question].filter(Boolean).join(' ').slice(0,280);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.researchWarning='Literatür araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
+        const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)requestHeaders['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
+        const shouldResearch=universal.research||/literatür|araştır|makale|kaynak|paper|study|bilimsel/i.test(question);
+        if(shouldResearch){try{const researchQuery=[universal.product,universal.matrix,universal.base,universal.solubility,universal.form,universal.color,universal.undertone,universal.brief,question].filter(Boolean).join(' ').slice(0,280);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.researchWarning='Literatür araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
@@ -4031,6 +4156,7 @@ function transferUniversalProjectToRnd(){
     }
 
     if (!result) result = buildLocalExpertResponse(question, mode);
+    if(responseSource==='online')applyAiSuggestionsToUniversal(result);
     const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
     if (!hasStructuredAlternatives && responseSource !== 'online') {
       const local = buildLocalExpertResponse(question, mode);
@@ -4046,12 +4172,17 @@ function transferUniversalProjectToRnd(){
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
-    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
-    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};renderExtractionPlan(result.extractionPlan || null);}
+    const technicalAudit=result.technicalAudit;
+    const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nAI hakem ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
+    const warningNotice=Array.isArray(result.warnings)&&result.warnings.length?'\n\n[TEKNİK UYARILAR]\n'+result.warnings.join('\n'):'';
+    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${alternativesNotice}${errorNotice}`;
+    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionInputs:readExtractionInputs(),extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};recordWorkspaceRevision('AI ekstraksiyon planı');renderExtractionPlan(result.extractionPlan || null);}
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];researchBox.textContent=sources.length?'LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):(universal.research?'Açık erişimli kaynak bulunamadı veya literatür servisi yanıt vermedi. '+String(context.researchWarning||''):'');}
     if (productRecipeEl) {
-      if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
+      const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
+      const recommendedRecipe=result.productRecipe||recipeOptions[0]||null;
+      if (recipeOptions.some(recipe=>['seasoning','sauce'].includes(String(recipe.productFamily||'').toLowerCase()))) {
         const isSales = mode === 'sales';
         const isFood = mode === 'food';
         const brief = isSales
@@ -4062,23 +4193,24 @@ function transferUniversalProjectToRnd(){
           : isFood
             ? String(document.getElementById('foodProductBrief')?.value || '').trim()
             : mode === 'design' ? String(state.design.brief || document.getElementById('designBrief')?.value || '').trim() : String(universal.brief || universal.product || state.sharedProject?.brief || '').trim();
-        const family = String(result.productRecipe.productFamily).toLowerCase();
+        const family = String(recommendedRecipe.productFamily).toLowerCase();
         state.sharedProject = {
           ...(state.sharedProject || {}),
           source: isSales ? 'sales-ai' : isFood ? 'food-product' : 'product-design',
           brief, family,
           targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : universal.ph) : isFood ? universal.ph : mode === 'design' ? state.design.ph : universal.ph,
           processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : universal.temp) : isFood ? universal.temp : mode === 'design' ? state.design.temp : universal.temp,
-          batchKg: result.productRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
+          batchKg: recommendedRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
-          productRecipe: result.productRecipe,
+          productRecipe: result.productRecipe || recipeOptions[0],
+          productRecipes: recipeOptions,
           extractionPlan: result.extractionPlan || state.sharedProject?.extractionPlan || null,
           researchSources: Array.isArray(result.researchSources) ? result.researchSources : []
         };
         if (!isSales && !isFood && mode !== 'design') state.sharedProject.source = 'universal-ai';
         updateProjectContextPanels();
       }
-      renderProductRecipe(result.productRecipe, productRecipeEl, mode);
+      renderProductRecipe(recipeOptions, productRecipeEl, mode);
     }
     if (mode === 'sales') {
       state.lastSalesProductDesign = result.productDesign || null;
@@ -4205,6 +4337,7 @@ function transferUniversalProjectToRnd(){
           document.getElementById('rndPreservative').value = state.rnd.preservative;
           document.getElementById('rndEquipment').value = state.rnd.equipment;
           renderRnd();
+          recordWorkspaceRevision('AI alternatifi → Ar-Ge');
           switchTab('rnd');
           showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Pilot doğrulama zorunludur.');
         };
@@ -4252,7 +4385,8 @@ function transferUniversalProjectToRnd(){
       batchKg: d.batchKg
     };
     if (['seasoning','sauce','other'].includes(d.family)) {
-      updateProjectContextPanels();
+      recordWorkspaceRevision('Ürün Tasarımı → Ar-Ge');
+    updateProjectContextPanels();
       switchTab('prod');
       showToast('Bu ürün ailesi pigment Ar-Ge reçetesine zorlanmadı. Proses ve Kalite sekmelerine proje bağlamı aktarıldı.');
       return;
@@ -4266,6 +4400,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('rndTargetPh').value = d.ph;
     document.getElementById('rndProcessTemp').value = d.temp;
     renderRnd();
+    recordWorkspaceRevision('Ürün Tasarımı → Ar-Ge');
     switchTab('rnd');
     showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
   }
@@ -4347,6 +4482,13 @@ function transferUniversalProjectToRnd(){
     return lines.join('\n');
   }
 
+  function formatStructuredValue(value) {
+    if(value===null||value===undefined)return '—';
+    if(Array.isArray(value))return value.map(formatStructuredValue).join('; ');
+    if(value&&typeof value==='object')return Object.entries(value).map(([key,item])=>key+': '+formatStructuredValue(item)).join(' · ');
+    return String(value);
+  }
+
   function renderExtractionPlan(plan) {
     const structured = document.getElementById('exStructuredOutput');
     if (!plan || typeof plan !== 'object') {
@@ -4355,6 +4497,11 @@ function transferUniversalProjectToRnd(){
       return;
     }
     const sections = [
+      ['Hammadde / hedef ekstrakt / solvent', [plan.rawMaterial,plan.targetExtract,plan.solventSystem].filter(Boolean)],
+      ['Proses alternatifleri', plan.processAlternatives],
+      ['Kütle dengesi', plan.massBalance],
+      ['Ekipman seçim temeli', plan.equipmentBasis],
+      ['Pilot deneme planı', plan.pilotPlan],
       ['Ünite operasyonları', plan.unitOperations],
       ['Ekstraksiyon kademeleri', plan.extractionStages],
       ['Kritik proses kontrolleri', plan.criticalControls],
@@ -4379,7 +4526,7 @@ function transferUniversalProjectToRnd(){
         : value ? [String(value)] : ['AI bu bölüm için yapılandırılmış veri üretmedi.'];
       rows.forEach(item => {
         const li = document.createElement('li');
-        li.textContent = String(item);
+        li.textContent = formatStructuredValue(item);
         list.appendChild(li);
       });
       card.append(heading,list);
@@ -4540,6 +4687,9 @@ function transferUniversalProjectToRnd(){
       showToast('Önce ekstraksiyon projesini tanımlayın.');
       return;
     }
+    const storedExtractionInputs=state.sharedProject?.extractionInputs;
+    const extractionPlanMatches=Boolean(state.sharedProject?.extractionPlan&&storedExtractionInputs&&JSON.stringify(storedExtractionInputs)===JSON.stringify(x));
+    const matchingExtractionPlan=extractionPlanMatches?state.sharedProject.extractionPlan:null;
     state.sharedProject = {
       ...(state.sharedProject || {}),
       source: 'extraction',
@@ -4549,17 +4699,45 @@ function transferUniversalProjectToRnd(){
       processTemp: x.temperatureC,
       batchKg: x.rawKg,
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, feasibility: 'conditional' },
-      extractionInputs: x
+      extractionInputs: x,
+      extractionPlan: matchingExtractionPlan
     };
-    const plan = state.sharedProject.extractionPlan || null;
+    const plan = matchingExtractionPlan;
     document.getElementById('prodAiQuery').value = [
       'Botanik ekstraksiyon hattı proses mühendisliği ve ekipman boyutlandırma ön değerlendirmesi oluştur.',
       buildExtractionSummary(),
       plan ? 'AI hat planı: ' + JSON.stringify(plan) : 'AI ekstraksiyon planı henüz üretilmedi; proses tasarımını eksik veri listesiyle başlat.'
     ].join('\n');
+    recordWorkspaceRevision('Ekstraksiyon → Proses');
     updateProjectContextPanels();
     switchTab('prod');
     showToast('Ekstraksiyon proje bağlamı Üretim / Proses sekmesine aktarıldı.');
+  }
+
+  function applyExtractionToRnd() {
+    const x=readExtractionInputs(),u=readUniversalWorkspace();
+    if(!x.rawMaterial||!x.targetExtract){showToast('Önce ekstraksiyon hammadde ve hedef ekstraktını tanımlayın.');return;}
+    const targetForm=u.form&&u.form!=='auto'?u.form:(x.productForm==='powder'?'powder_sd':'liquid');
+    const storedExtractionInputs=state.sharedProject?.extractionInputs;
+    const extractionPlanMatches=Boolean(state.sharedProject?.extractionPlan&&storedExtractionInputs&&JSON.stringify(storedExtractionInputs)===JSON.stringify(x));
+    state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:buildExtractionSummary(),family:'colorant',
+      targetPh:u.ph,targetBatchKg:u.batchKg,processTemp:u.temp,batchKg:u.batchKg,
+      extractionInputs:x,extractionPlan:extractionPlanMatches?state.sharedProject?.extractionPlan||null:null,
+      productDesign:{productFamily:'colorant',productType:x.targetExtract+' ekstrakt bazlı renklendirici',targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+    state.rnd.aiFormulaOverride=null;
+    if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
+    if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);
+    const rndMode=targetForm==='powder_sd'?'powder_sd':(['oil_emulsion','oil_from_water'].includes(targetForm)?targetForm:'liquid');
+    setRndMode(rndMode);
+    document.getElementById('rndAiQuery').value=[
+      'Bu botanik ekstraktı gıda renklendirici preparatına dönüştürmek için Ar-Ge reçetesi ve proses tasarla.',
+      buildExtractionSummary(),
+      extractionPlanMatches?'Ekstraksiyon planı: '+JSON.stringify(state.sharedProject.extractionPlan):'Mevcut ekstraksiyon girdileriyle eşleşen bir AI planı yok. Yeni ekstraksiyon planı üret veya planı yeniden doğrula.',
+      'Ticari ekstraktın aktif madde/renk gücü, taşıyıcı, çözünürlük, pH ve saflık spesifikasyonu doğrulanmadan kesin dozaj verme.'
+    ].join('\n');
+    recordWorkspaceRevision('Ekstraksiyon → Ar-Ge');
+    updateProjectContextPanels();renderRnd();switchTab('rnd');
+    showToast('Ekstraksiyon projesi Ar-Ge formülasyonuna aktarıldı; ekstrakt assay/COA doğrulaması zorunludur.');
   }
 
   function applyExtractionToQc() {
@@ -4584,6 +4762,7 @@ function transferUniversalProjectToRnd(){
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', feasibility: 'conditional' },
       extractionInputs: x
     };
+    recordWorkspaceRevision('Ekstraksiyon → Kalite');
     updateProjectContextPanels();
     switchTab('qc');
     showToast('Ekstraksiyon kalite planı Kalite Kontrol sekmesine aktarıldı.');
@@ -4596,6 +4775,9 @@ function transferUniversalProjectToRnd(){
     });
 
     // API Config Bar
+    const providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq',openrouter:'apiKeyOpenrouter',openai:'apiKeyOpenai',claude:'apiKeyClaude'};
+    const savedProviderKeys=getLocalProviderKeys();
+    Object.entries(providerKeyFields).forEach(([key,id])=>{document.getElementById(id).value=savedProviderKeys[key]||'';});
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
@@ -4603,6 +4785,8 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
       safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
+      const keys=Object.fromEntries(Object.entries(providerKeyFields).map(([key,id])=>[key,document.getElementById(id).value.trim()]).filter(([,value])=>value));
+      safeStorage.set('chemlab_provider_keys_v1',JSON.stringify(keys));
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
@@ -4610,6 +4794,8 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnResetApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
+      safeStorage.set('chemlab_provider_keys_v1','{}');
+      Object.values(providerKeyFields).forEach(id=>{document.getElementById(id).value='';});
       document.getElementById('customApiBase').value = '';
       document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
@@ -4673,6 +4859,7 @@ function transferUniversalProjectToRnd(){
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
       document.getElementById('rndBlendPct').value = state.rnd.blendPct;
       renderRnd();
+      recordWorkspaceRevision('Satış çözümü → Ar-Ge');
       switchTab('rnd');
       showToast('Satış çözümü Ar-Ge formülasyonuna aktarıldı.');
     };
@@ -4772,6 +4959,7 @@ function transferUniversalProjectToRnd(){
         processTemp: state.rnd.processTemp,
         batchKg: state.rnd.batchKg
       };
+      recordWorkspaceRevision('Ar-Ge → Proses');
       switchTab('prod');
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
     };
@@ -4781,6 +4969,7 @@ function transferUniversalProjectToRnd(){
         ...currentProject, source: currentProject.source || 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
+      recordWorkspaceRevision('Proses → Kalite');
       const qcPh = state.rnd.targetPh === null || state.rnd.targetPh === undefined ? 'Belirtilmedi' : state.rnd.targetPh;
       const qcTemp = state.rnd.processTemp === null || state.rnd.processTemp === undefined ? 'Belirtilmedi' : state.rnd.processTemp + ' °C';
       const qcBatch = state.rnd.batchKg === null || state.rnd.batchKg === undefined ? 'Belirtilmedi' : state.rnd.batchKg + ' kg';
@@ -4861,6 +5050,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnCopyExtraction').onclick = () => copyTextSafe(buildExtractionSummary());
     document.getElementById('btnExtractionToProcess').onclick = applyExtractionToProcess;
     document.getElementById('btnExtractionToQc').onclick = applyExtractionToQc;
+    document.getElementById('btnExtractionToRnd').onclick = applyExtractionToRnd;
 
     // AI Consoles
     document.getElementById('btnRunSalesAi').onclick = () => {
@@ -4910,6 +5100,7 @@ function transferUniversalProjectToRnd(){
         showToast('Önce bu sekmede AI ile çeşni veya sos reçetesi oluşturun.');
         return;
       }
+      recordWorkspaceRevision('Çeşni/Sos → Proses');
       switchTab('prod');
       updateProjectContextPanels();
       showToast('Gıda ürünü reçetesi Proses ve Kalite proje bağlamına aktarıldı.');
@@ -4968,6 +5159,10 @@ function transferUniversalProjectToRnd(){
   populateAcidChems();
   initKnowledgeBase();
   initBindings();
+  loadUniversalWorkspace();
+  document.getElementById('btnUniversalSave').addEventListener('click',()=>commitUniversalWorkspaceRevision('Kullanıcı'));
+  document.getElementById('btnUniversalRollback').addEventListener('click',rollbackUniversalWorkspaceRevision);
+  document.getElementById('btnUniversalRollbackTransfer').addEventListener('click',rollbackWorkspaceRevision);
   document.getElementById('btnUniversalAi').addEventListener('click',runUniversalAi);
   document.getElementById('btnUniversalSync').addEventListener('click',syncUniversalBriefToActiveTab);
   document.getElementById('btnUniversalToProcess').addEventListener('click',transferUniversalProjectToProcess);

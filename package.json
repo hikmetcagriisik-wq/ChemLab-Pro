@@ -1,6 +1,6 @@
 {
   "name": "chemlab-enterprise-ultimate",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "description": "ChemLab Pro - AI destekli gıda renklendiricileri Ar-Ge, satış, proses ve kalite platformu",
   "main": "server.js",
   "scripts": {

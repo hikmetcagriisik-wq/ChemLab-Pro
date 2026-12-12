@@ -21,7 +21,7 @@ function createCorsOptions(allowedOrigins) {
       return callback(null, false);
     },
     methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys'],
     maxAge: 600
   };
 }
@@ -170,13 +170,27 @@ function isOpenRouterApiKey(value) {
   return /^sk-or-v1-[A-Za-z0-9_-]+$/.test(normalizeProviderApiKey(value));
 }
 
-function getProviderStatus() {
+function getProviderKeysFromRequest(req) {
+  const raw = String(req.get('x-chemlab-provider-keys') || '');
+  if (!raw || raw.length > 8000) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(['gemini','groq','openrouter','openai','claude']
+      .filter(name => typeof parsed[name] === 'string')
+      .map(name => [name, normalizeProviderApiKey(parsed[name])])
+      .filter(([, value]) => value));
+  } catch (_) { return {}; }
+}
+
+function getProviderStatus(apiKeys = {}) {
+  const key = (name, envName) => normalizeProviderApiKey(apiKeys[name] || process.env[envName]);
   return {
-    gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
-    openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
-    groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
-    openrouter: isOpenRouterApiKey(process.env.OPENROUTER_API_KEY)
+    gemini: Boolean(key('gemini', 'GEMINI_API_KEY')),
+    openai: Boolean(key('openai', 'OPENAI_API_KEY')),
+    claude: Boolean(key('claude', 'ANTHROPIC_API_KEY')),
+    groq: Boolean(key('groq', 'GROQ_API_KEY')),
+    openrouter: isOpenRouterApiKey(key('openrouter', 'OPENROUTER_API_KEY'))
   };
 }
 
@@ -241,18 +255,21 @@ function extractStructuredResponse(rawText) {
         alternatives: Array.isArray(alternatives) ? alternatives : [],
         productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
         productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
+        productRecipes: Array.isArray(nested.productRecipes) ? nested.productRecipes.slice(0,5) : [],
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
-        warnings: Array.isArray(nested.warnings) ? nested.warnings : []
+        warnings: Array.isArray(nested.warnings) ? nested.warnings : [],
+        verification: nested.verification && typeof nested.verification === 'object' && !Array.isArray(nested.verification) ? nested.verification : null
       };
     } catch (_) {}
   }
   return { answer: cleaned, alternatives: [] };
 }
 
-async function callGemini(systemPrompt, userPrompt) {
-  const apiKey = process.env.GEMINI_API_KEY.trim();
+async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.gemini || process.env.GEMINI_API_KEY);
+  if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetchWithTimeout(endpoint, {
@@ -270,8 +287,9 @@ async function callGemini(systemPrompt, userPrompt) {
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
 
-async function callOpenAI(systemPrompt, userPrompt) {
-  const apiKey = process.env.OPENAI_API_KEY.trim();
+async function callOpenAI(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.openai || process.env.OPENAI_API_KEY);
+  if (!apiKey) throw new Error('OpenAI API anahtarı yapılandırılmamış.');
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const resp = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -305,9 +323,9 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys = {}) {
   const isGroq = provider === 'groq';
-  const apiKey = normalizeProviderApiKey(isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY);
+  const apiKey = normalizeProviderApiKey(isGroq ? (apiKeys.groq || process.env.GROQ_API_KEY) : (apiKeys.openrouter || process.env.OPENROUTER_API_KEY));
   if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
   if (!isGroq && !isOpenRouterApiKey(apiKey)) {
     throw new Error('OpenRouter API anahtarı tanınan sk-or-v1- biçiminde değil. Render ortam değişkenindeki OPENROUTER_API_KEY değerini OpenRouter hesabından alınan geçerli anahtarla değiştirin.');
@@ -360,8 +378,17 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
   return { provider, ...extractStructuredResponse(text) };
 }
 
-async function callClaude(systemPrompt, userPrompt) {
-  const apiKey = process.env.ANTHROPIC_API_KEY.trim();
+async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
+  if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
+  if (provider === 'openai') return callOpenAI(systemPrompt, userPrompt, apiKeys);
+  if (provider === 'claude') return callClaude(systemPrompt, userPrompt, apiKeys);
+  throw new Error('Bilinmeyen AI sağlayıcısı.');
+}
+
+async function callClaude(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.claude || process.env.ANTHROPIC_API_KEY);
+  if (!apiKey) throw new Error('Anthropic API anahtarı yapılandırılmamış.');
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
   const resp = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -714,6 +741,33 @@ function auditNarrativeAnswer(answer, question) {
 }
 
 
+function validateExtractionPlan(plan) {
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    return { status:'missing', issues:['Yapılandırılmış ekstraksiyon planı üretilmedi.'] };
+  }
+  const required = [
+    ['rawMaterial','Hammadde / bitki kısmı'], ['targetExtract','Hedef ekstrakt / marker'],
+    ['solventSystem','Solvent sistemi'], ['processAlternatives','Proses alternatifleri'],
+    ['massBalance','Kütle dengesi'], ['equipmentBasis','Ekipman seçim temeli'],
+    ['pilotPlan','Pilot deneme planı'], ['extractionStages','Ekstraksiyon kademeleri'],
+    ['unitOperations','Ünite operasyonları'], ['criticalControls','Kritik proses kontrolleri'],
+    ['qualityTests','Kalite kontrol planı'], ['safetyEnvironment','İSG / çevre'],
+    ['regulatoryNotes','Mevzuat değerlendirmesi'], ['assumptions','Varsayımlar / eksik veriler']
+  ];
+  const issues = required.filter(([key]) => {
+    const value = plan[key];
+    if (Array.isArray(value)) return value.length === 0;
+    if (value && typeof value === 'object') return Object.keys(value).length === 0;
+    return !String(value || '').trim();
+  }).map(([,label]) => label + ' alanı eksik.');
+  const mass=plan.massBalance||{};
+  if (![mass.knownInputs,mass.calculableOutputs,mass.notCalculableWithoutData].some(value=>Array.isArray(value)&&value.length)) issues.push('Kütle dengesi; bilinen girdiler ve veri bekleyen çıktılar ayrılmalı.');
+  if (!['not_estimated','pilot_data_required'].includes(String(plan.yieldStatus || ''))) {
+    issues.push('Verim durumu pilot_data_required olarak işaretlenmeli; pilot/assay olmadan verim garanti edilemez.');
+  }
+  return { status:issues.length ? 'review' : 'structured_review', issues };
+}
+
 function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = null) {
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return null;
   const family = String(recipe.productFamily || '').toLowerCase();
@@ -749,10 +803,16 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
   const list = key => Array.isArray(recipe[key])
     ? recipe[key].slice(0, 40).map(value => String(value).trim().slice(0, 500)).filter(Boolean)
     : [];
+  const ingredientAlternatives = Array.isArray(recipe.ingredientAlternatives) ? recipe.ingredientAlternatives.slice(0,40).map(item => ({
+    ingredient:String(item?.ingredient || '').slice(0,160),
+    alternatives:Array.isArray(item?.alternatives) ? item.alternatives.slice(0,8).map(value => String(value).slice(0,160)) : [],
+    tradeoffs:String(item?.tradeoffs || '').slice(0,600)
+  })) : [];
   const formulaBalanced = allPercentagesValid && totalPercent !== null && Math.abs(totalPercent - 100) <= 0.2;
   return {
     productFamily: family,
     productName: String(recipe.productName || 'Ürün taslağı').trim().slice(0, 160),
+    variant: String(recipe.variant || '').slice(0,80),
     batchKg: safeBatchKg,
     ingredients,
     processSteps: list('processSteps'),
@@ -761,6 +821,15 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
     allergenNotes: list('allergenNotes'),
     regulatoryNotes: list('regulatoryNotes'),
     assumptions: list('assumptions'),
+    ingredientAlternatives,
+    sensoryTargets: list('sensoryTargets'),
+    reconstitution: list('reconstitution'),
+    powderPerformance: list('powderPerformance'),
+    processParameters: list('processParameters'),
+    failureModes: list('failureModes'),
+    stabilityPlan: list('stabilityPlan'),
+    packagingRecommendations: list('packagingRecommendations'),
+    technicalMetrics: list('technicalMetrics'),
     formulaStatus: formulaBalanced && !issues.length ? 'draft' : 'needs_data',
     validation: {
       status: formulaBalanced && !issues.length ? 'balanced_draft' : 'needs_data',
@@ -803,9 +872,10 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
   const { question, context, strategy, contextJson } = validated;
-  const mode = validated.mode === 'extract' ? 'extraction' : validated.mode;
-
-  const status = getProviderStatus();
+  const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
+  const mode = modeAliases[validated.mode] || validated.mode;
+  const providerKeys = getProviderKeysFromRequest(req);
+  const status = getProviderStatus(providerKeys);
   const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
   if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
     return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
@@ -832,9 +902,14 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "targetApplication": "hedef ürün/matris",
     "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
+    "targetSolubility": "water_soluble | oil_soluble | water_dispersible | clear_solution | emulsion | micellar | suspension | no_preference",
+    "targetBase": "water | oil | dairy | protein | dry_blend | other",
+    "targetUndertone": "renk alt tonu",
     "targetPh": null,
     "targetTemp": null,
     "targetBatchKg": null,
+    "targetDosePct": null,
+    "recommendedEquipment": "mevcut veya pilot ekipman",
     "feasibility": "feasible | conditional | not_recommended",
     "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
     "developmentStage": "concept | lab_trial | pilot",
@@ -844,15 +919,26 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "productFamily": "seasoning | sauce | null",
     "productName": "çeşni veya sos adı; ilgili aile değilse null",
     "batchKg": null,
-    "ingredients": [{"name":"bileşen adı","percent":0,"function":"teknolojik/duyusal fonksiyon"}],
+    "variant": "Ekonomik | Yüksek performans | Temiz etiket",
+    "ingredients": [{"name":"bileşen adı","percent":0,"function":"neden kullanılır ve teknolojik/duyusal fonksiyon"}],
     "processSteps": ["ölçeklenebilir üretim adımları; bilinmeyen devir/süre/sıcaklık uydurma"],
     "criticalParameters": ["kontrol edilmesi gereken pH, aw, viskozite, sıcaklık veya partikül boyutu; hedef bilinmiyorsa ölçüm gereğini yaz"],
     "qualityChecks": ["ölçülebilir kalite kontrol"],
     "allergenNotes": ["alerjen ve çapraz bulaşma değerlendirmesi"],
     "regulatoryNotes": ["ülke ve kategoriye bağlı katkı/etiket doğrulaması"],
     "assumptions": ["eksik bilgiler ve doğrulama ihtiyaçları"],
+    "ingredientAlternatives": [{"ingredient":"bileşen","alternatives":["alternatif 1","alternatif 2"],"tradeoffs":"hangi koşulda hangisi seçilir"}],
+    "sensoryTargets": ["duyusal hedef ve ölçüm"],
+    "reconstitution": ["su ilavesi, sıcaklık, karıştırma ve hidrasyon"],
+    "powderPerformance": ["nem, aw, akış, topaklanma, segregasyon"],
+    "processParameters": ["adım bazında sıcaklık, süre, kesme, basınç, pH ve kontrol"],
+    "failureModes": ["arıza modu, neden, belirti ve önlem"],
+    "stabilityPlan": ["ışık, ısı, oksijen, pH ve raf ömrü doğrulama"],
+    "packagingRecommendations": ["ambalaj bariyeri ve gerekçesi"],
+    "technicalMetrics": ["metrik, hesaplama dayanağı ve belirsizlik"],
     "formulaStatus": "draft | needs_data"
   },
+  "productRecipes": [{"productFamily":"seasoning | sauce","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"fonksiyon"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["kritik parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"processParameters":["proses parametreleri"],"failureModes":["arıza modları"],"stabilityPlan":["stabilite"],"packagingRecommendations":["ambalaj"],"technicalMetrics":["teknik metrik"],"formulaStatus":"draft | needs_data"}],
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "extractionPlan": {
     "rawMaterial": "botanik hammadde ve kullanılan bitki kısmı",
@@ -863,6 +949,10 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "criticalControls": ["kritik proses, güvenlik ve kalite kontrolü"],
     "qualityTests": ["analiz, metot ihtiyacı ve spesifikasyon kaynağı"],
     "solventRecovery": {"approach":"geri kazanım yaklaşımı", "measurements":["ölçülmesi gereken kayıplar"]},
+    "processAlternatives": [{"name":"alternatif","principle":"prensip","advantages":["avantaj"],"risks":["risk"],"requiredData":["pilot verisi"]}],
+    "massBalance": {"knownInputs":["bilinen girdiler"],"calculableOutputs":["hesaplanabilir çıktılar"],"notCalculableWithoutData":["assay/pilot olmadan hesaplanamaz"]},
+    "equipmentBasis": [{"unit":"ünite","selectionCriteria":["seçim kriteri"],"designInputs":["boyutlandırma verisi"]}],
+    "pilotPlan": ["laboratuvar tarama ve pilot doğrulama adımları"],
     "safetyEnvironment": ["ATEX/yangın/solvent maruziyeti/atık ve çevre kontrolleri"],
     "regulatoryNotes": ["hedef pazar ve ekstrakt statüsü değerlendirmesi"],
     "assumptions": ["eksik veri ve doğrulama gereksinimleri"],
@@ -934,16 +1024,23 @@ ZORUNLU TEKNİK KURALLAR:
 - Renklendirici çözünürlük formunu gerçek WS, suda dağılabilir, OS veya emülsiyon olarak açıkça ayır; hedef bazla uyumsuzsa uygun alternatifi ve nedenini açıkla. Ticari preparat/TDS doğrulamasını belirt.
 - Çeşni/sos talebinde tam ürün reçetesi, her ham maddenin teknolojik/duyusal fonksiyonu, alternatif hammaddeler, ilave sırası, ekipman, kritik proses penceresi ve QC planı üret. Değiştirilebilir taslak olduğunu belirt.
 - Literatür kaynakları context.researchSources içinde verilmişse yalnızca bunları kaynak olarak kullan; başlık/yıl/DOI uydurma. Kaynak kanıtı üretim validasyonu veya mevzuat onayı değildir.
+- context.universal alanındaki ürün adı, matris, baz/faz, çözünürlük, ürün formu, renk/alt ton, pH aralığı, sıcaklık, batch, doz, ekipman, pazar, müşteri, helal/vegan/temiz etiket, alerjen, maliyet ve etiket kısıtlarını bağlayıcı kullanıcı girdisi kabul et. Boş alanları varsayım diye işaretle; dolu kullanıcı girdisini değiştirme.
+- Çeşni/sos talebinde productRecipe ile birlikte productRecipes alanında üç tam reçete alternatifi (ekonomik, yüksek performans, temiz etiket) üret. Her alternatif %100 ±0,2 kütle dengesi sağlamalı; her bileşenin fonksiyonunu ve neden seçildiğini yaz, ingredientAlternatives içinde en az bir ikame ve seçim koşulunu belirt.
+- Reçetede proses parametreleri, duyusal hedef, yeniden hazırlama, toz performansı, olası arıza modları, stabilite/raf ömrü deneme planı, ambalaj önerisi ve teknik metrikleri ekle. Veri yoksa rakam uydurma; hangi ölçümün gerektiğini belirt.
+- Ekstraksiyon planında en az iki proses alternatifi, bilinen/veri bekleyen girdileri ayıran kütle dengesi, ekipman seçim kriterleri ve laboratuvar→pilot doğrulama planı ver. Assay/pilot olmadan ekstrakt verimi veya kapasite garanti etme.
+- Sıvı doğal renklendirici preparatlarında maltodekstrini taşıyıcı adayı olarak değerlendir; berraklık/viskozite hedefiyle çelişirse gerekçeyle dışla. Maltodekstrini pigment çözücüsü gibi tanımlama.
+- Formülasyon kütüphanesi başlangıç rehberi: O/W için MCT/yüksek oleik yağ + Polisorbat 80/60, gam arabik veya OSA nişasta; W/O için PGPR + Span 60/80 ve/veya lesitin; misel sistemlerde seyreltme berraklığı ve tat; OS için MCT/yağ + tokoferol/Tocobiol, askorbil palmitat veya biberiye; toz için maltodekstrin DE10-12, gam arabik, OSA nişasta, trehaloz, inülin/pirinç nişastası ve izinli akış/topaklanma yardımcıları. DATEM/CITREM, ksantan/pektin/CMC, sitrat/asit/baz, koruyucu ve şelatörleri yalnız teknik ihtiyaç, pazar ve kategoriye göre seç.
+- Askorbik asit + sodyum benzoat kombinasyonunda benzen riskini değerlendir. Emülgatör, koruyucu, solvent ve katkıların yasal uygunluğunu güncel pazar/kategori bazında doğrula; katalog bilgisi yasal onay değildir.
 - Varsayımları, eksik verileri ve karar öncesi testleri belirt. Reçete yüzdesi %100 kütle dengesi ve birim kontrolünden geçmelidir.
 ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${contextJson}`;
 
   const tasks = [];
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
 
   if (tasks.length === 0 && reqStrategy !== 'ensemble') {
     return res.status(400).json({
@@ -954,11 +1051,11 @@ ${schemaInstruction}`;
     });
   }
   if (tasks.length === 0) {
-    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
-    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
-    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
-    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
-    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
+    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
+    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
+    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
+    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
   }
 
   try {
@@ -982,17 +1079,22 @@ ${schemaInstruction}`;
         ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const recipeCandidates = successes
-      .map(source => ({
-        source,
-        recipe: validateProductRecipe(
-          source.productRecipe,
-          expectedRecipeFamily,
-          mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg
-        )
-      }))
+      .flatMap(source => {
+        const rawRecipes = Array.isArray(source.productRecipes) && source.productRecipes.length
+          ? source.productRecipes.slice(0,5) : source.productRecipe ? [source.productRecipe] : [];
+        return rawRecipes.map(rawRecipe => ({
+          source,
+          recipe: validateProductRecipe(
+            rawRecipe,
+            (context?.universal?.family && context.universal.family !== 'auto') ? context.universal.family : (expectedRecipeFamily || ''),
+            context?.universal?.batchKg ?? (mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg)
+          )
+        }));
+      })
       .filter(item => item.recipe)
       .sort((a, b) => a.recipe.validation.issues.length - b.recipe.validation.issues.length);
-    let productRecipe = recipeCandidates[0]?.recipe || null;
+    let productRecipes = recipeCandidates.slice(0,3).map(item => item.recipe);
+    let productRecipe = productRecipes[0] || null;
     const originalRecipeTotal = productRecipe?.validation?.totalPercent ?? null;
     let recipeCorrectionProvider = null;
     let recipeCorrectionWarning = null;
@@ -1018,10 +1120,10 @@ ${schemaInstruction}`;
         try {
           const repairSystemPrompt = systemPrompt + '\n\nReçete düzeltmesinde yalnızca kütle dengesi sorununu çöz; doğrulanmamış proses ve raf ömrü iddiası ekleme.';
           const repaired = repairProvider === 'gemini'
-            ? await callGemini(repairSystemPrompt, correctionPrompt)
-            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt);
+            ? await callGemini(repairSystemPrompt, correctionPrompt, providerKeys)
+            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt, providerKeys);
           const checkedRepair = validateProductRecipe(
-            repaired.productRecipe,
+            repaired.productRecipe || repaired.productRecipes?.[0],
             expectedRecipeFamily,
             productRecipe.batchKg
           );
@@ -1038,6 +1140,57 @@ ${schemaInstruction}`;
         recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için farklı bir AI sağlayıcısı yapılandırılmamış.';
       }
     }
+    if (productRecipe && productRecipes.length) productRecipes[0] = productRecipe;
+    const extractionPlan = mode === 'extraction'
+      ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null;
+    const extractionReview = mode === 'extraction' ? validateExtractionPlan(extractionPlan) : null;
+    const structuredWarnings = [...(productRecipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
+
+    let aiReviewer = null;
+    const reviewerProvider = successes.length > 1 ? successes[1].provider : (reqStrategy === 'ensemble' ? successes[0].provider : null);
+    const reviewEvidence = JSON.stringify(successes.map(item => ({
+      provider:item.provider, answer:String(item.answer || '').slice(0,7000),
+      productDesign:item.productDesign, productRecipe:item.productRecipe,
+      productRecipes:Array.isArray(item.productRecipes) ? item.productRecipes.slice(0,3) : [],
+      extractionPlan:item.extractionPlan,
+      alternatives:Array.isArray(item.alternatives) ? item.alternatives.slice(0,4) : []
+    }))).slice(0,26000);
+    const reviewPrompt = [
+      'BAĞIMSIZ TEKNİK HAKEM: AI yanıtlarını kullanıcı briefi, matris, çözünürlük, kütle dengesi, proses güvenliği, mevzuat ve literatür açısından denetle.',
+      'Yeni ürün tasarlama; çelişkileri, eksik verileri ve düzeltmeleri belirle.',
+      'Yalnız JSON: {"answer":"kısa özet","verification":{"status":"pass|review|block","findings":["tespit"],"corrections":["düzeltme"],"confidence":0.0}}.',
+      'block yalnız ciddi teknik/güvenlik/mevzuat çelişkisinde; veri eksikliği review olsun.',
+      'Kullanıcı isteği: ' + question.slice(0,9000),
+      'Ürün bağlamı: ' + JSON.stringify({universal:context.universal,workspace:context.workspace,food:context.food,extraction:context.extraction}).slice(0,12000),
+      'AI yanıtları: ' + reviewEvidence,
+      'Literatür kaynakları: ' + JSON.stringify((context.researchSources || []).slice(0,5).map(x => ({title:x.title,year:x.year,doi:x.doi,url:x.url,abstract:String(x.abstract || '').slice(0,400)}))).slice(0,6000),
+      'Kural kontrolleri: ' + JSON.stringify({productRecipe,extractionReview,alternatives:combinedAlts.map(x=>({title:x.title,review:x.technicalReview}))}).slice(0,6000)
+    ].join('\\n');
+    if (reviewerProvider) {
+      try {
+        const reviewed = await callProviderByName(reviewerProvider,
+          'Sen ChemLab PRO bağımsız teknik denetçisisin. Gıda mühendisliği mantığı ve kanıta göre eleştirel inceleme yap; Türkçe, kısa ve JSON yanıt ver.',
+          reviewPrompt, providerKeys);
+        const verification = reviewed.verification || {};
+        aiReviewer = {
+          status:['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
+          findings:Array.isArray(verification.findings) ? verification.findings.map(x=>String(x).slice(0,500)).slice(0,12) : verification.findings ? [String(verification.findings).slice(0,500)] : [String(reviewed.answer || 'Yapılandırılmış hakem sonucu yok.').slice(0,500)],
+          corrections:Array.isArray(verification.corrections) ? verification.corrections.map(x=>String(x).slice(0,500)).slice(0,12) : verification.corrections ? [String(verification.corrections).slice(0,500)] : [],
+          confidence:Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
+        };
+      } catch (error) {
+        aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+String(error?.message || 'hata').slice(0,180)],corrections:[],confidence:null};
+      }
+    } else {
+      aiReviewer = {status:'review',findings:['Tek sağlayıcı modu seçildi; ek AI hakem çağrısı atlandı. Reçete, matris ve ekstraksiyon kural kontrolleri yine uygulandı.'],corrections:[],confidence:null};
+    }
+    const technicalAudit = {
+      checkedAt:new Date().toISOString(), providerCount:successes.length,
+      recipe:productRecipe ? {status:productRecipe.validation.status,totalPercent:productRecipe.validation.totalPercent,issues:productRecipe.validation.issues} : null,
+      extraction:extractionReview,
+      aiReviewer:{provider:reviewerProvider,mode:reviewerProvider?(successes.length>1?'cross_provider':'self_review'):'rule_only',...aiReviewer},
+      alternatives:combinedAlts.map(item=>({title:item.title,status:item.technicalReview?.status || 'review'}))
+    };
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -1045,19 +1198,22 @@ ${schemaInstruction}`;
     return res.json({
       ok: true,
       strategy: reqStrategy,
-      activeProviders: [...new Set([...successes.map(s => s.provider), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
+      activeProviders: [...new Set([...successes.map(s => s.provider), ...(reviewerProvider ? [reviewerProvider + '-hakem'] : []), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
       answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
       providerInsights,
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
       productRecipe,
-      extractionPlan: mode === 'extraction' ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null,
+      productRecipes,
+      extractionPlan,
+      extractionReview,
+      technicalAudit,
       recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
-      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
+      warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
       researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : [],
-      technicalReviewVersion: 3,
+      technicalReviewVersion: 4,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
@@ -1075,4 +1231,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, isOpenRouterApiKey, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
