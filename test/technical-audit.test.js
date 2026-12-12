@@ -817,3 +817,48 @@ test('CORS allows only GET and POST with JSON content type', () => {
   assert.deepEqual(options.allowedHeaders, ['Content-Type']);
   assert.equal(options.maxAge, 600);
 });
+
+
+test('R&D batch, pigment phase and target E1 start unknown instead of using example defaults', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['rndBatchKg','rndActivePct','rndTargetE1']) {
+    const match = html.match(new RegExp('<input id="' + id + '"[^>]*value="([^"]*)"'));
+    assert.ok(match, 'missing R&D input ' + id);
+    assert.equal(match[1], '', id + ' must start blank');
+  }
+  assert.match(html, /batchKg: null,/);
+  assert.match(html, /activePct: null,/);
+  assert.match(html, /targetE1: null,/);
+});
+
+test('R&D calculations keep kg, cost and pigment percentages unknown until inputs are supplied', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /const batchKnown =/);
+  assert.match(fn, /const activeKnown =/);
+  assert.match(fn, /const targetE1Known =/);
+  assert.match(fn, /Batch\/fiyat verisi eksik/);
+  assert.match(fn, /Pigment fazı belirtilmedi/);
+  assert.match(fn, /targetE1Known \? Number\(r\.targetE1\)\.toFixed\(1\) : 'Belirtilmedi'/);
+  assert.match(fn, /usingAiFormula && recipeAudit\.valid && Math\.abs\(recipeAudit\.total - 100\) > 0\.2/);
+});
+
+test('R&D copy/save and downstream handoffs do not invent missing batch or recipe values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const copyStart = html.indexOf("document.getElementById('btnCopyRecipe').onclick");
+  const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
+  const prodStart = html.indexOf('// Production / Spray Dryer', saveStart);
+  const actions = html.slice(copyStart, prodStart);
+  assert.match(actions, /Reçete yüzdeleri belirlenmeden kopyalanamaz/);
+  assert.match(actions, /Eksik yüzdeli reçete kütüphaneye kaydedilmedi/);
+  assert.match(actions, /Batch belirtilmedi/);
+  assert.match(html, /Batch belirtilmedi/);
+  assert.match(html, /const qcPh = state\.rnd\.targetPh === null/);
+  assert.match(html, /const qcTemp = state\.rnd\.processTemp === null/);
+  assert.match(html, /const qcBatch = state\.rnd\.batchKg === null/);
+});
