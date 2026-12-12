@@ -834,7 +834,7 @@ test('CORS allows only GET and POST with JSON content type', () => {
   const { createCorsOptions } = require('../server');
   const options = createCorsOptions(new Set());
   assert.deepEqual(options.methods, ['GET', 'POST']);
-  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization']);
+  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys']);
   assert.equal(options.maxAge, 600);
 });
 
@@ -1671,4 +1671,72 @@ test('AI provider JSON parser preserves the structured botanical extraction plan
   };
   const parsed = extractStructuredResponse(JSON.stringify({ answer: 'Hat taslağı.', extractionPlan: expected }));
   assert.deepEqual(parsed.extractionPlan, expected);
+});
+
+
+test('browser provider keys are accepted per request and never exposed by provider status', () => {
+  const { getProviderKeysFromRequest, getProviderStatus } = require('../server');
+  const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({
+    gemini:'  test-gemini-key  ', groq:'gsk-test', openrouter:'sk-or-v1-test'
+  }) : '' };
+  const keys = getProviderKeysFromRequest(req);
+  assert.deepEqual(keys, {gemini:'test-gemini-key',groq:'gsk-test',openrouter:'sk-or-v1-test'});
+  const status = getProviderStatus(keys);
+  assert.equal(status.gemini,true);assert.equal(status.groq,true);assert.equal(status.openrouter,true);
+  assert.equal(JSON.stringify(status).includes('test-gemini-key'),false);
+});
+
+test('structured recipe response retains three alternatives and ingredient substitutions', () => {
+  const { extractStructuredResponse, validateProductRecipe } = require('../server');
+  const parsed=extractStructuredResponse(JSON.stringify({answer:'Üç alternatif.',productRecipes:[
+    {productFamily:'seasoning',productName:'Ekonomik',variant:'Ekonomik',ingredients:[{name:'Tuz',percent:100,function:'Tat'}],ingredientAlternatives:[{ingredient:'Taşıyıcı',alternatives:['Maltodekstrin','Pirinç unu'],tradeoffs:'Akış ve etiket hedefi'}]},
+    {productFamily:'seasoning',productName:'Performans',variant:'Yüksek performans',ingredients:[{name:'Baharat',percent:100,function:'Aroma'}]},
+    {productFamily:'sauce',productName:'Clean label',variant:'Temiz etiket',ingredients:[{name:'Su',percent:100,function:'Baz'}]}
+  ]}));
+  assert.equal(parsed.productRecipes.length,3);
+  const recipe=validateProductRecipe(parsed.productRecipes[0],'seasoning',100);
+  assert.equal(recipe.variant,'Ekonomik');
+  assert.equal(recipe.ingredientAlternatives[0].alternatives[1],'Pirinç unu');
+});
+
+test('extraction validation requires alternatives, mass balance, equipment basis and pilot plan', () => {
+  const { validateExtractionPlan } = require('../server');
+  const review=validateExtractionPlan({
+    rawMaterial:'Siyah havuç kökü',targetExtract:'Antosiyanin',solventSystem:'Su/etanol',
+    processAlternatives:[{name:'Su ekstraksiyonu'}],massBalance:{knownInputs:['Kuru hammadde']},
+    equipmentBasis:[{unit:'Karıştırmalı tank'}],pilotPlan:['Laboratuvar taraması'],
+    extractionStages:['Ekstraksiyon'],unitOperations:['Filtrasyon'],criticalControls:['pH'],
+    qualityTests:['Toplam antosiyanin'],safetyEnvironment:['ATEX'],regulatoryNotes:['Pazar kontrolü'],
+    assumptions:['Pilot gerekli'],yieldStatus:'pilot_data_required'
+  });
+  assert.equal(review.status,'structured_review');
+  assert.equal(review.issues.length,0);
+});
+
+test('universal workspace supports editable technical constraints, auto-fill and rollback', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  for(const id of ['universalProduct','universalMatrix','universalBaseNotes','universalSolubilityNotes','universalUndertone','universalPhMin','universalPhMax','universalDose','universalEquipment','universalCustomer','universalDietary','universalAllergens','universalCost','universalLabel'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/applyAiSuggestionsToUniversal/);
+  assert.match(html,/commitUniversalWorkspaceRevision/);
+  assert.match(html,/rollbackWorkspaceRevision/);
+});
+
+test('all workspaces pass provider keys and extraction R&D transfer uses product targets, not raw-material batch', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  for(const id of ['apiKeyGemini','apiKeyGroq','apiKeyOpenrouter','apiKeyOpenai','apiKeyClaude'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/X-ChemLab-Provider-Keys/);
+  assert.match(html,/btnExtractionToRnd/);
+  assert.match(html,/function applyExtractionToRnd/);
+  assert.match(html,/recordWorkspaceRevision\('Ekstraksiyon → Ar-Ge'\)/);
+});
+
+test('AI referee and structured recipe/extraction audit are returned by the API layer', () => {
+  const fs=require('node:fs');
+  const server=fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
+  assert.match(server,/aiReviewer/);
+  assert.match(server,/productRecipes/);
+  assert.match(server,/validateExtractionPlan/);
+  assert.match(server,/reviewerProvider/);
 });
