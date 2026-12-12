@@ -1135,11 +1135,12 @@
               <option value="annatto">Annatto E160b (453 nm — KOH/Aseton)</option>
             </select>
           </div>
-          <div class="field"><label for="qcWeight">Tartım (g / 100 mL)</label><input id="qcWeight" class="input tabular" type="number" step="0.001" value="0.100" /></div>
+          <div class="field"><label for="qcWeight">Tartım (g / 100 mL)</label><input id="qcWeight" class="input tabular" type="number" min="0.0001" step="0.001" placeholder="Ölçülen numune" value="" /></div>
           <div class="field"><label for="qcDilution">Ek Seyreltme Faktörü (DF; seyreltme yoksa 1)</label><input id="qcDilution" class="input tabular" type="number" min="1" step="1" value="1" /></div>
-          <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max)</label><input id="qcAbs" class="input tabular" type="number" step="0.001" value="0.680" /></div>
-          <div class="field"><label for="qcAbs430">A430 (Kahverengileşme için)</label><input id="qcAbs430" class="input tabular" type="number" step="0.001" value="0.210" /></div>
-          <div class="field"><label for="qcAbs700">A700 / A580 (Net / Mavi İndeks)</label><input id="qcAbs700" class="input tabular" type="number" step="0.001" value="0.015" /></div>
+          <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max)</label><input id="qcAbs" class="input tabular" type="number" min="0" step="0.001" placeholder="Ölçülen absorbans" value="" /></div>
+          <div class="field"><label for="qcAbs420">A420 (Kahverengileşme izleme)</label><input id="qcAbs420" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
+          <div class="field"><label for="qcAbs580">A580 (Mavi-kahverengi profil izleme)</label><input id="qcAbs580" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
+          <div class="field"><label for="qcAbs700">A700 (Bulanıklık / saçılma referansı)</label><input id="qcAbs700" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
       </div>
@@ -1151,15 +1152,15 @@
             <h2 class="card-title">HunterLab CIELAB (L* a* b*, ΔE*ab, C*, h°)</h2>
             <div class="card-sub">Standart vs Numune renk farkı ve canlı sRGB karşılaştırması</div>
           </div>
-          <span id="qcDeBadge" class="badge badge-ok">ΔE &lt; 1.5 GEÇTİ</span>
+          <span id="qcDeBadge" class="badge badge-warn">ÖLÇÜM GEREKLİ</span>
         </div>
         <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
-          <div class="field"><label for="labL1">Std L*</label><input id="labL1" class="input tabular" type="number" step="0.1" value="42.5" /></div>
-          <div class="field"><label for="labA1">Std a*</label><input id="labA1" class="input tabular" type="number" step="0.1" value="54.2" /></div>
-          <div class="field"><label for="labB1">Std b*</label><input id="labB1" class="input tabular" type="number" step="0.1" value="12.8" /></div>
-          <div class="field"><label for="labL2">Numune L*</label><input id="labL2" class="input tabular" type="number" step="0.1" value="43.1" /></div>
-          <div class="field"><label for="labA2">Numune a*</label><input id="labA2" class="input tabular" type="number" step="0.1" value="53.4" /></div>
-          <div class="field"><label for="labB2">Numune b*</label><input id="labB2" class="input tabular" type="number" step="0.1" value="13.2" /></div>
+          <div class="field"><label for="labL1">Std L*</label><input id="labL1" class="input tabular" type="number" min="0" max="100" step="0.1" placeholder="Ölçülen değer" value="" /></div>
+          <div class="field"><label for="labA1">Std a*</label><input id="labA1" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
+          <div class="field"><label for="labB1">Std b*</label><input id="labB1" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
+          <div class="field"><label for="labL2">Numune L*</label><input id="labL2" class="input tabular" type="number" min="0" max="100" step="0.1" placeholder="Ölçülen değer" value="" /></div>
+          <div class="field"><label for="labA2">Numune a*</label><input id="labA2" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
+          <div class="field"><label for="labB2">Numune b*</label><input id="labB2" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
         </div>
         <div style="display:flex;gap:12px;margin-top:12px;align-items:center;">
           <div style="flex:1;text-align:center;">
@@ -1660,17 +1661,17 @@
   ];
 
   const spectroMeta = {
-    anthocyanin: { nm: 520, stdE1: 25, note: 'pH 3.0 tamponunda ölçüm. A520/A430 > 2.5 tazelik, A580/A520 polimerizasyon göstergesidir.' },
-    betalain: { nm: 536, stdE1: 15, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
-    curcumin: { nm: 425, stdE1: 140, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
-    paprika: { nm: 460, stdE1: 100, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
-    safflower: { nm: 403, stdE1: 22, note: 'Saf suda 403 nm maksimum absorbans verir.' },
-    phycocyanin: { nm: 618, stdE1: 35, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
-    betaCarotene: { nm: 453, stdE1: 120, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
-    chlorophyll: { nm: 405, stdE1: 45, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
-    caramel: { nm: 610, stdE1: 12, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
-    lutein: { nm: 445, stdE1: 110, note: 'Etanol içinde 445 nm maksimum pik.' },
-    annatto: { nm: 453, stdE1: 90, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
+    anthocyanin: { nm: 520, note: 'A520 ana pik; A420 kahverengileşme, A700 bulanıklık/saçılma referansı olarak izlenebilir. A580/A520 mavi-kahverengi profil için yalnızca aynı preparat ve doğrulanmış metotla karşılaştırmalı izleme indeksidir; evrensel kabul limiti değildir.' },
+    betalain: { nm: 536, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
+    curcumin: { nm: 425, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
+    paprika: { nm: 460, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
+    safflower: { nm: 403, note: 'Saf suda 403 nm maksimum absorbans verir.' },
+    phycocyanin: { nm: 618, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
+    betaCarotene: { nm: 453, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
+    chlorophyll: { nm: 405, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
+    caramel: { nm: 610, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
+    lutein: { nm: 445, note: 'Etanol içinde 445 nm maksimum pik.' },
+    annatto: { nm: 453, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
   };
 
   // Regulatory & Technical Knowledge Base (v5.3 + Expanded)
@@ -2586,35 +2587,54 @@
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
-    const weightRaw = parseFloat(document.getElementById('qcWeight').value);
-    const dilutionRaw = parseFloat(document.getElementById('qcDilution').value);
-    const absorbanceRaw = parseFloat(document.getElementById('qcAbs').value);
-    const a430Raw = parseFloat(document.getElementById('qcAbs430').value);
-    const a700Raw = parseFloat(document.getElementById('qcAbs700').value);
-    const w = Number.isFinite(weightRaw) ? weightRaw : NaN;
-    const df = Number.isFinite(dilutionRaw) ? dilutionRaw : NaN;
-    const abs = Number.isFinite(absorbanceRaw) ? absorbanceRaw : NaN;
-    const a430 = Number.isFinite(a430Raw) ? a430Raw : 0;
-    const a700 = Number.isFinite(a700Raw) ? a700Raw : 0;
+    const read = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : NaN;
+    };
+    const w = read('qcWeight');
+    const dfRaw = read('qcDilution');
+    const df = Number.isFinite(dfRaw) ? dfRaw : 1;
+    const abs = read('qcAbs');
+    const a420Raw = read('qcAbs420');
+    const a580Raw = read('qcAbs580');
+    const a700Raw = read('qcAbs700');
+    const has420 = Number.isFinite(a420Raw);
+    const has580 = Number.isFinite(a580Raw);
+    const has700 = Number.isFinite(a700Raw);
+    const a420 = has420 ? a420Raw : 0;
+    const a580 = has580 ? a580Raw : 0;
+    const a700 = has700 ? a700Raw : 0;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
+    const box = document.getElementById('qcSpectroResult');
 
-    const resultEl = document.getElementById('qcSpectroResult');
-    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(df) || df < 1 ||
-        !Number.isFinite(abs) || abs < 0 || a430 < 0 || a700 < 0) {
-      resultEl.className = 'callout callout-stop';
-      resultEl.textContent = 'Geçerli analiz için tartım > 0 g/100 mL, ek seyreltme faktörü ≥ 1 ve absorbans değerleri ≥ 0 olmalıdır. Sıfır absorbans geçerli bir ölçümdür; varsayılan değerle değiştirilmez.';
-      return { e1: NaN, meta };
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(abs) ||
+        !Number.isFinite(df) || df < 1 ||
+        [a420, a580, a700].some(value => value < 0)) {
+      box.className = 'callout callout-stop';
+      box.textContent = 'Ana ölçüm için tartım > 0 g/100 mL ve ana absorbans ≥ 0 girin. Ek seyreltme faktörü ≥ 1 olmalıdır. A420/A580/A700 isteğe bağlıdır; sıfır absorbans geçerli ölçümdür.';
+      return null;
     }
 
-    const effectiveAbs = pig === 'betalain' ? Math.max(0, abs - a700) : abs;
+    const effectiveAbs = pig === 'betalain' && has700 ? abs - a700 : abs;
+    if (pig === 'betalain' && has700 && effectiveAbs < 0) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'A700, A536 değerinden yüksek. Net absorbans negatif çıktı; blank, küvet, numune bulanıklığı ve cihaz sıfırlamasını kontrol edin.';
+      return null;
+    }
     const e1 = (effectiveAbs * df) / w;
-    const ratioBrown = a430 > 0 ? (abs / a430) : 0;
+    const ratioBrown = has420 && abs > 0 ? a420 / abs : null;
+    const blueToMainRatio = has580 && abs > 0 ? a580 / abs : null;
     const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
 
-    resultEl.innerHTML = `
-      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> (Standart Ref: ${meta.stdE1})<br>
-      ${pig === 'betalain' ? `<strong>Pancar Net Absorbans (A536 - A700):</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
-      ${pig === 'anthocyanin' ? `<strong>Tazelik / Kahverengileşme Oranı (A520/A430):</strong> <b class="tabular">${ratioBrown.toFixed(2)}</b> (${ratioBrown >= 2.2 ? 'Taze' : 'Oksidasyon Riski'})<br>` : ''}
+    box.className = 'callout callout-info';
+    box.innerHTML = `
+      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b><br>
+      ${pig === 'betalain' ? `<strong>Pancar net absorbansı ${has700 ? '(A536 − A700)' : '(A536 ham; A700 ölçülmedi)'}:</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
+      ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${has420 ? a420.toFixed(3) : 'ölçülmedi'} | <strong>A580:</strong> ${has580 ? a580.toFixed(3) : 'ölçülmedi'} | <strong>A700:</strong> ${has700 ? a700.toFixed(3) : 'ölçülmedi'}<br>` : ''}
+      ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
+      ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
       ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note}</span>
     `;
@@ -2638,36 +2658,40 @@
   }
 
   function calcHunter() {
-    const L1 = parseFloat(document.getElementById('labL1').value) || 0;
-    const a1 = parseFloat(document.getElementById('labA1').value) || 0;
-    const b1 = parseFloat(document.getElementById('labB1').value) || 0;
-    const L2 = parseFloat(document.getElementById('labL2').value) || 0;
-    const a2 = parseFloat(document.getElementById('labA2').value) || 0;
-    const b2 = parseFloat(document.getElementById('labB2').value) || 0;
-
+    const ids = ['labL1', 'labA1', 'labB1', 'labL2', 'labA2', 'labB2'];
+    const values = ids.map(id => {
+      const raw = document.getElementById(id).value;
+      return raw === '' ? NaN : Number(raw);
+    });
+    const badge = document.getElementById('qcDeBadge');
+    const box = document.getElementById('qcHunterResult');
+    if (!values.every(Number.isFinite)) {
+      badge.textContent = 'ÖLÇÜM GEREKLİ';
+      badge.className = 'badge badge-warn';
+      box.className = 'callout callout-warn';
+      box.textContent = 'ΔE hesabı için standart ve numuneye ait L*, a*, b* değerlerinin altısı da ölçülüp girilmelidir. Örnek değerler otomatik varsayılmaz.';
+      return NaN;
+    }
+    const [L1, a1, b1, L2, a2, b2] = values;
     const dE = Math.sqrt((L2 - L1) ** 2 + (a2 - a1) ** 2 + (b2 - b1) ** 2);
     const C2 = Math.sqrt(a2 * a2 + b2 * b2);
     const h2 = (Math.atan2(b2, a2) * 180 / Math.PI + 360) % 360;
-
     document.getElementById('swatchStd').style.background = labToRgb(L1, a1, b1);
     document.getElementById('swatchSample').style.background = labToRgb(L2, a2, b2);
-
-    const badge = document.getElementById('qcDeBadge');
-    const box = document.getElementById('qcHunterResult');
     if (dE <= 1.5) {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} GEÇTİ`;
+      badge.textContent = `ΔE = ${dE.toFixed(2)} — REFERANS HEDEFİNE GÖRE`;
       badge.className = 'badge badge-ok';
       box.className = 'callout callout-ok';
     } else if (dE <= 3.0) {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} ŞARTLI`;
+      badge.textContent = `ΔE = ${dE.toFixed(2)} — İNCELE`;
       badge.className = 'badge badge-warn';
       box.className = 'callout callout-warn';
     } else {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} RED`;
+      badge.textContent = `ΔE = ${dE.toFixed(2)} — FARK YÜKSEK`;
       badge.className = 'badge badge-stop';
       box.className = 'callout callout-stop';
     }
-    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b>`;
+    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span style="font-size:11px;">1.5/3.0 eşikleri müşteri/ürün spesifikasyonuyla değiştirilmelidir; evrensel kabul kriteri değildir.</span>`;
     return dE;
   }
 
@@ -2710,23 +2734,25 @@
   function generateCoa() {
     const sp = calcSpectro();
     const dE = calcHunter();
+    const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && sp.meta && Number.isFinite(sp.meta.nm));
+    const deltaEValid = Number.isFinite(dE);
     const lot = document.getElementById('coaLot').value || 'CL-2026-01';
     const cust = document.getElementById('coaCustomer').value || 'Standart';
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
     const coa = [
-      `CHEMLAB ENTERPRISE — ANALİZ SERTİFİKASI (COA)`,
+      `CHEMLAB ENTERPRISE — ANALİZ SERTİFİKASI TASLAĞI`,
       `==================================================`,
       `Ürün / Pigment : ${p1.name} (${p1.eCode})`,
       `Lot Numarası   : ${lot}   |   Müşteri: ${cust}`,
       `Tarih          : ${new Date().toISOString().slice(0, 10)}`,
       `--------------------------------------------------`,
-      `Renk Şiddeti (E1% 1cm @ ${sp.meta.nm} nm) : ${sp.e1.toFixed(2)}   [PASS]`,
-      `HunterLab Renk Farkı (ΔE*ab)             : ${dE.toFixed(2)}      [${dE <= 1.5 ? 'PASS' : 'REVIEW'}]`,
-      `Ağır Metaller (Pb < 2 ppm, As < 1 ppm)    : TGK / EFSA Uygun`,
-      `Mikrobiyoloji (TPC < 1000 cfu/g, E.coli-) : Negatif / Uygun`,
+      `Renk Şiddeti (E1% 1cm @ ${spectralValid ? sp.meta.nm : '—'} nm) : ${spectralValid ? sp.e1.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${spectralValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      `HunterLab Renk Farkı (ΔE*ab)             : ${deltaEValid ? dE.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${deltaEValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      `Ağır Metaller                             : Analiz sonucu girilmedi — değerlendirilemedi`,
+      `Mikrobiyoloji                             : Analiz sonucu girilmedi — değerlendirilemedi`,
       `==================================================`,
-      `Kalite Kontrol Onayı: CHEMLAB KK Laboratuvarı`
+      `DURUM: TASLAK — Laboratuvar sonuçları ve yetkili QA onayı olmadan serbest bırakılmaz.`
     ].join('\n');
     document.getElementById('coaOutput').textContent = coa;
   }
@@ -2806,12 +2832,14 @@
     const p2 = r.secondaryKey !== 'none' ? dyeData[r.secondaryKey] : null;
     const sp = calcSpectro();
     const dE = calcHunter();
+    const e1Label = sp && Number.isFinite(sp.e1) ? sp.e1.toFixed(2) : 'Ölçüm yok';
+    const dELabel = Number.isFinite(dE) ? dE.toFixed(2) : 'Ölçüm yok';
 
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
-        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${sp.e1.toFixed(2)} | <b>ΔE*ab:</b> ${dE.toFixed(2)}<br><b>Etiket:</b> ${p1.eCode}</div></div>
+        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
@@ -3287,7 +3315,7 @@
     });
 
     // QC
-    ['qcPigment','qcWeight','qcDilution','qcAbs','qcAbs430','qcAbs700'].forEach(id => {
+    ['qcPigment','qcWeight','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });
