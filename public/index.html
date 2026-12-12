@@ -2920,14 +2920,31 @@
         badge.className = 'badge badge-violet';
         badge.textContent = String(alt.badge || 'AI Önerisi');
         head.append(title, badge);
+        const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const reviewBadge = document.createElement('span');
+        reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
+        reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
+        head.appendChild(reviewBadge);
         const reason = document.createElement('div');
         reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
         reason.textContent = String(alt.reason || '');
+        const reviewBox = document.createElement('div');
+        reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
+        const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
+        reviewBox.textContent = reviewLines.length ? reviewLines.join('\\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
         const applyLabel = document.createElement('div');
-        applyLabel.style.cssText = 'font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;';
-        applyLabel.textContent = 'Tıkla → Ar-Ge Reçetesine Uygula';
-        card.append(head, reason, applyLabel);
+        applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
+        applyLabel.textContent = review.status === 'blocked' ? 'Teknik engel nedeniyle otomatik uygulama kapalı' : 'Tıkla → Ar-Ge Reçetesine Uygula (pilot doğrulama gerekli)';
+        card.append(head, reason, reviewBox, applyLabel);
+        if (review.status === 'blocked') {
+          card.style.opacity = '.78';
+          card.style.cursor = 'not-allowed';
+        }
         card.onclick = () => {
+          if (review.status === 'blocked') {
+            showToast('Bu alternatif teknik ön kontrolde engellendi. Önce pigment formu/matris uyumluluğunu düzeltin.');
+            return;
+          }
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
           if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;

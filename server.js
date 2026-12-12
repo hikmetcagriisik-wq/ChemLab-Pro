@@ -226,7 +226,11 @@ function normalizeAlternative(alt) {
     emulsifier: String(read('emulsifier','emulsifierKey') || 'none'),
     preservative: String(read('preservative','antioxidant','preservativeKey') || 'none'),
     equipment: String(read('equipment','machine','processEquipment') || 'rotor_stator'),
-    reason: String(read('reason','rationale','description','technicalReason') || '').slice(0,1200)
+    reason: String(read('reason','rationale','description','technicalReason') || '').slice(0,1200),
+    solubilityForm: String(read('solubilityForm','solubility','waterSolubility') || '').toLowerCase().slice(0,80),
+    phaseSystem: String(read('phaseSystem','phase','system') || '').toLowerCase().slice(0,80),
+    dosePct: Number(read('dosePct','useLevelPct','totalDosePct')) || null,
+    formula: Array.isArray(alt.formula) ? alt.formula : (Array.isArray(alt.ingredients) ? alt.ingredients : [])
   };
 }
 
@@ -247,6 +251,62 @@ function deduplicateAlternatives(lists) {
     if (merged.length >= 4) break;
   }
   return merged;
+}
+
+
+const PIGMENT_TECH = {
+  anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic' },
+  betalain: { name: 'Betalain / pancar', class: 'hydrophilic' },
+  phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic' },
+  caramel: { name: 'Karamel', class: 'hydrophilic' },
+  curcumin: { name: 'Kurkumin', class: 'lipophilic' },
+  paprika: { name: 'Paprika ekstraktı', class: 'lipophilic' },
+  betaCarotene: { name: 'Beta-karoten', class: 'lipophilic' },
+  lutein: { name: 'Lutein', class: 'lipophilic' },
+  annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional' },
+  safflower: { name: 'Aspir ekstraktı', class: 'conditional' },
+  chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional' }
+};
+
+function reviewAlternative(alt, context, question) {
+  const q = String(question || '').toLowerCase();
+  const sales = context && context.sales || {};
+  const clearMatrix = sales.app === 'clear_bev' || /berrak|şeffaf|clear beverage|clear drink/.test(q);
+  const blockers = [];
+  const warnings = [];
+  const checks = [];
+  const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
+  if (keys.length > 2) blockers.push('Bir alternatifte ikiden fazla pigment var.');
+  checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
+
+  for (const key of keys) {
+    const pigment = PIGMENT_TECH[key];
+    if (!pigment) {
+      blockers.push(key + ': pigment teknik veri tabanında tanımlı değil; form ve çözünürlük doğrulanmadan uygulanamaz.');
+      continue;
+    }
+    if (clearMatrix) {
+      const form = String(alt.solubilityForm || '').replace(/[ _-]/g, '');
+      if (pigment.class === 'lipophilic' && form !== 'watersoluble' && form !== 'sudaçözünür' && form !== 'ws') {
+        blockers.push(pigment.name + ': standart lipofilik form berrak sulu içeceğe doğrudan uygulanamaz. Belgeli gerçek WS preparat belirtilmeli; emülsiyon/dispersiyon berraklık sağlamaz.');
+      } else if (pigment.class === 'conditional' && form !== 'watersoluble' && form !== 'sudaçözünür' && form !== 'ws') {
+        blockers.push(pigment.name + ': kullanılan ekstraktın spesifik formu belirtilmemiş. Örn. annatto biksin/norbiksin veya aspir sarı/kırmızı fraksiyonu ayrıştırılmalı.');
+      } else if (form === 'waterdispersible' || form === 'sudadagilabilir') {
+        blockers.push(pigment.name + ': suda dağılabilir form gerçek çözünürlük değildir; berrak matriste bulanıklık riski nedeniyle otomatik uygulanamaz.');
+      }
+    }
+  }
+  checks.push({ name: 'Matris / çözünürlük', status: blockers.length ? 'block' : 'review' });
+
+  if (clearMatrix && Number(sales.ph || context.rnd && context.rnd.targetPh) <= 3.5) {
+    warnings.push('Asidik berrak içecekte pH kaynaklı renk kayması, ışık/oksijen etkisi ve raf ömrü stabilitesi gerçek matriste doğrulanmalı.');
+  }
+  if (!alt.formula || !alt.formula.length) warnings.push('Tam reçete bileşimi ve %100 kütle dengesi AI alternatifinde yapılandırılmış olarak verilmemiş; kart yalnızca konsepttir.');
+  if (!alt.dosePct) warnings.push('Dozaj yüzdesi ve renk gücü/renk şiddeti temeli belirtilmemiş; sabit doz kabul edilmemeli.');
+  if (!alt.solubilityForm) warnings.push('Pigment preparatının ticari formu (WS/OS/dispersiyon/emülsiyon) açıkça belirtilmeli.');
+  if (!alt.phaseSystem) warnings.push('Faz sistemi ve taşıyıcı tanımlanmamış.');
+  const status = blockers.length ? 'blocked' : (warnings.length ? 'review' : 'pass');
+  return { status, label: status === 'blocked' ? 'TEKNİK ENGEL' : status === 'review' ? 'DOĞRULAMA GEREKLİ' : 'ÖN KONTROLÜ GEÇTİ', blockers, warnings, checks };
 }
 
 app.post('/api/ai', async (req, res) => {
@@ -284,7 +344,11 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
       "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
       "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
-      "reason": "Teknik avantaj ve beklenen sonuç."
+      "reason": "Teknik avantaj ve beklenen sonuç.",
+      "solubilityForm": "water_soluble | water_dispersible | oil_soluble | unknown",
+      "phaseSystem": "aqueous | oil | o_w | w_o | powder",
+      "dosePct": null,
+      "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
     }
   ]
 }`;
@@ -297,7 +361,12 @@ ZORUNLU TEKNİK KURALLAR:
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
 - Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
 - Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
-- Formülasyon yüzdeleri veriyorsan kütle dengesini %100 yap; dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
+- Formülasyon yüzdeleri veriyorsan tüm bileşenleri dahil ederek kütle dengesini %100 yap; pigment blend oranını toplam ürün dozajıyla karıştırma. Dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
+- Her pigment için ticari preparatın gerçek formunu açıkça belirt: WS (gerçek suda çözünür), OS, suda dağılabilir veya emülsiyon. Suda dağılabilir/emülsifiye formu berrak içecekte gerçek çözünürlük gibi sunma.
+- Berrak içeceklerde standart kurkumin, paprika, beta-karoten, lutein ve biksin gibi lipofilik pigmentleri doğrudan önerme. Yalnızca tedarikçi spesifikasyonu ile doğrulanmış gerçek WS preparat varsa değerlendir; emülsiyon/dispersiyon bulanıklık oluşturabileceği için berraklık kriterini karşılamaz.
+- Annatto için biksin ve norbiksin formlarını; aspir için sarı ve kırmızı fraksiyonları birbirinden ayır. E-kod/kimlik eşleştirmesini varsayma.
+- Cihaz devrini yalnızca rpm ile tahmin etme; rotor-stator için cihaz çapı, uç hızı (m/s), süre, sıcaklık ve ölçek bilgisi gerekir. Bilinmiyorsa sayısal devir uydurma.
+- Yardımcı maddeleri (EDTA, koruyucu, tampon, antioksidan) otomatik ekleme; ürün kategorisi, hedef pH, mevzuat ve teknik gerekliliğe göre gerekçelendir.
 - Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
 ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${JSON.stringify(context || {}, null, 2)}`;
@@ -339,7 +408,7 @@ ${schemaInstruction}`;
       summary: (s.answer || '').slice(0, 380) + ((s.answer || '').length > 380 ? '...' : '')
     }));
 
-    const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || []));
+    const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
     const consensusHeader = successes.length > 1
       ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
@@ -350,7 +419,8 @@ ${schemaInstruction}`;
       activeProviders: successes.map(s => s.provider),
       answer: consensusHeader + successes[0].answer,
       providerInsights,
-      alternatives: combinedAlts
+      alternatives: combinedAlts,
+      technicalReviewVersion: 1
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message, answer: null, alternatives: [] });
