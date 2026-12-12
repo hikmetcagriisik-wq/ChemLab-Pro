@@ -214,7 +214,11 @@ function normalizeAlternative(alt) {
   const primaryKey = findKey(rawKey);
   if (!primaryKey) return null;
   const rawSecondary = read('secondaryKey','secondary','secondPigment','pigment2','colorant2','colourant2');
-  let secondaryKey = !rawSecondary || String(rawSecondary).toLowerCase()==='none' ? 'none' : (findKey(rawSecondary) || 'none');
+  const secondaryIsNone = !rawSecondary || String(rawSecondary).trim().toLowerCase() === 'none';
+  const normalizedSecondary = secondaryIsNone ? 'none' : findKey(rawSecondary);
+  const invalidPigmentKeys = !secondaryIsNone && !normalizedSecondary
+    ? [String(rawSecondary).trim().slice(0, 80)] : [];
+  let secondaryKey = secondaryIsNone ? 'none' : (normalizedSecondary || 'none');
   if (secondaryKey === primaryKey) secondaryKey = 'none';
   const pct = Number(read('blendPct','primaryPercent','ratio','mainPercent'));
   const blendPct = secondaryKey === 'none' ? 100 : Math.max(1, Math.min(99, Number.isFinite(pct) ? pct : 50));
@@ -223,7 +227,7 @@ function normalizeAlternative(alt) {
     title: String(title).slice(0,120),
     badge: String(read('badge','tag','type') || 'AI Önerisi').slice(0,60),
     mode: String(read('mode','form','productForm') || 'liquid'),
-    primaryKey, secondaryKey, blendPct,
+    primaryKey, secondaryKey, blendPct, invalidPigmentKeys,
     emulsifier: String(read('emulsifier','emulsifierKey') || 'none'),
     preservative: String(read('preservative','antioxidant','preservativeKey') || 'none'),
     equipment: String(read('equipment','machine','processEquipment') || 'rotor_stator'),
@@ -279,6 +283,9 @@ function reviewAlternative(alt, context, question) {
   const checks = [];
   const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
 
+  if (Array.isArray(alt.invalidPigmentKeys) && alt.invalidPigmentKeys.length) {
+    blockers.push('Tanınmayan ikincil pigment anahtarı: ' + alt.invalidPigmentKeys.join(', ') + '. Pigment kataloğunda doğrulanmadan reçete uygulanamaz.');
+  }
   if (keys.length > 2) blockers.push('Bir alternatifte ikiden fazla pigment var.');
   checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
 
