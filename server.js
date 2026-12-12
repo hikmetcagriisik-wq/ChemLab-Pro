@@ -152,6 +152,11 @@ app.get('/api/health', (req, res) => {
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
+    providerDiagnostics: {
+      openrouter: !normalizeProviderApiKey(process.env.OPENROUTER_API_KEY)
+        ? 'missing_key'
+        : isOpenRouterApiKey(process.env.OPENROUTER_API_KEY) ? 'ready' : 'key_format_unrecognized'
+    },
     defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
