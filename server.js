@@ -309,6 +309,47 @@ function reviewAlternative(alt, context, question) {
   return { status, label: status === 'blocked' ? 'TEKNİK ENGEL' : status === 'review' ? 'DOĞRULAMA GEREKLİ' : 'ÖN KONTROLÜ GEÇTİ', blockers, warnings, checks };
 }
 
+
+function auditNarrativeAnswer(answer, question) {
+  const text = String(answer || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i');
+  const q = String(question || '').toLocaleLowerCase('tr-TR');
+  const findings = [];
+  const add = (code, severity, message) => {
+    if (!findings.some(x => x.code === code)) findings.push({ code, severity, message });
+  };
+
+  if (/(norbiksin|norbixin|biksin|bixin|annatto|anato)/i.test(text) &&
+      /(100\\s*%|%\\s*100|tamamen|mutlak|kesinlikle)/i.test(text) &&
+      /(suda\\s*(%100|100\\s*%|tamamen)?\\s*(cozun|çözün)|water[- ]soluble|fully soluble)/i.test(text)) {
+    add('absolute-solubility-claim', 'block', 'Norbiksin/biksin/annatto için mutlak veya %100 suda çözünürlük iddiası doğrulanamaz. Tuz/kimyasal form, pH, preparat ve tedarikçi spesifikasyonu belirtilmeden bu iddia kullanılmamalı.');
+  }
+  if ((/(tgk|efsa|jecfa|fda)/i.test(text) &&
+      /(hepsi|tamami|tamamı|her biri|both|all).{0,100}(onayli|onaylı|approved|coloring food)/i.test(text)) ||
+      (/(tgk|efsa|jecfa|fda)/i.test(text) &&
+      /(her kategoride|tum kategorilerde|tüm kategorilerde|kosulsuz|koşulsuz|universally approved)/i.test(text))) {
+    add('blanket-regulatory-claim', 'block', 'Mevzuat onayı ülke, renklendirici kimliği, kullanım amacı ve gıda kategorisine bağlıdır. Tüm otoritelerce/tüm kategorilerde onay iddiası kaynak ve kategori doğrulaması olmadan kabul edilemez.');
+  }
+  if (/(riboflavin|e101)/i.test(text) && /(clean[- ]label|coloring food|renklendirici gida|renklendirici gıda)/i.test(text)) {
+    add('riboflavin-category-claim', 'review', 'Riboflavin E101 bir renklendiricidir; otomatik olarak Coloring Food veya katkısız/clean-label sınıfına sokulamaz. Ürün statüsü ve mevzuat dayanağı ayrıca doğrulanmalı.');
+  }
+  if (/(85\\s*°?c|85 derece)/i.test(text) && /(tamamen\\s*coz|tamamen\\s*çöz|kesin\\s*coz|kesin\\s*çöz|tam\\s*cozun|tam\\s*çözün)/i.test(text)) {
+    add('temperature-dissolution-claim', 'review', 'Belirli bir sıcaklık ve rotor-stator işlemi tek başına çözünürlüğü kanıtlamaz. Çözünürlük, bulanıklık ve filtrasyon gerçek preparat ve matriste ölçülmeli.');
+  }
+  if (/(antioksidan|oksidatif)/i.test(text) && /(gerekmez|yeterli stabilite|bozulmaya karsi yeterli|bozulmaya karşı yeterli)/i.test(text)) {
+    add('unsupported-stability-claim', 'review', 'Antioksidan gerekliliği pigment, oksijen, ışık, metal iyonları, ambalaj ve raf ömrüne bağlıdır; genel bir cümleyle gereksiz ilan edilemez.');
+  }
+  const clearDrink = /(berrak|saf|seffaf|şeffaf|clear beverage|clear drink)/i.test(q);
+  if (clearDrink && /(emulsiyon|emulsion|dispersiyon|dispersible|bulaniklik|bulanıklık)/i.test(text)) {
+    add('clear-matrix-appearance-risk', 'review', 'Berrak içecek talebinde emülsiyon/dispersiyon kullanımı optik berraklığı bozabilir; geçirgenlik/türbidite ölçümü olmadan berraklık garantisi verilmemeli.');
+  }
+  return {
+    status: findings.some(x => x.severity === 'block') ? 'blocked' : 'review',
+    label: findings.some(x => x.severity === 'block') ? 'KRİTİK İDDİA TESPİT EDİLDİ' : 'METİN DOĞRULAMASI GEREKLİ',
+    findings,
+    note: 'Bu otomatik tarama mevzuat veri tabanı veya laboratuvar doğrulaması değildir. Tetiklenmeyen iddialar da otomatik olarak doğru kabul edilmez.'
+  };
+}
+
 app.post('/api/ai', async (req, res) => {
   const { question, context, mode, strategy } = req.body || {};
   if (!question || typeof question !== 'string') {
@@ -420,7 +461,8 @@ ${schemaInstruction}`;
       answer: consensusHeader + successes[0].answer,
       providerInsights,
       alternatives: combinedAlts,
-      technicalReviewVersion: 1
+      technicalReviewVersion: 2,
+      narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message, answer: null, alternatives: [] });
