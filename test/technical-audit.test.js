@@ -165,7 +165,7 @@ test('blocks unknown secondary pigment keys instead of silently dropping them', 
     formula: [{ ingredient: 'Pigment preparatı', percent: 100 }]
   });
   assert.equal(normalized.secondaryKey, 'none');
-  assert.deepEqual(normalized.invalidPigmentKeys, ['mystery-blue-extract']);
+  assert.deepEqual(normalized.invalidPigmentKeys, ['ikincil: mystery-blue-extract']);
   const result = reviewAlternative(normalized, {}, 'Sulu renklendirici');
   assert.equal(result.status, 'blocked');
   assert.ok(result.blockers.some(x => x.includes('mystery-blue-extract')));
