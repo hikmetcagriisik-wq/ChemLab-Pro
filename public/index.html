@@ -3870,7 +3870,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const parsed=JSON.parse(safeStorage.get('chemlab_provider_keys_v1','{}')||'{}');
       if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return{};
-      return Object.fromEntries(['gemini','groq','openrouter'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
+      return Object.fromEntries(['gemini','groq'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
     } catch (_) { return {}; }
   }
 
