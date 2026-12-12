@@ -2041,7 +2041,76 @@
   }
 
   // ---------- NAVIGATION ----------
+  function hydrateSharedProjectToTab(tabId) {
+    const project = state.sharedProject;
+    if (!project || typeof project !== 'object') return;
+    const design = project.productDesign || {};
+    const rawFamily = String(design.productFamily || project.family || '').toLowerCase();
+    const family = canonicalSalesFamily(rawFamily);
+    const brief = String(project.brief || state.design?.brief || '').trim();
+    const targetForm = String(design.targetForm || state.design?.form || 'auto').toLowerCase();
+    const setField = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value !== null && value !== undefined) el.value = String(value);
+    };
+
+    if (tabId === 'design' && brief) {
+      const designFamily = family === 'colorant'
+        ? (targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water'].includes(targetForm) ? 'colorant_liquid' : 'colorant'))
+        : (['seasoning','sauce','other'].includes(family) ? family : 'beverage');
+      state.design.brief = brief;
+      state.design.family = designFamily;
+      state.design.form = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+      state.design.ph = project.targetPh ?? design.targetPh ?? null;
+      state.design.temp = project.processTemp ?? design.targetTemp ?? null;
+      state.design.color = String(design.targetColor || '');
+      state.design.batchKg = project.batchKg ?? design.targetBatchKg ?? null;
+      setField('designBrief', state.design.brief);
+      setField('designFamily', state.design.family);
+      setField('designForm', state.design.form);
+      setField('designPh', state.design.ph ?? '');
+      setField('designTemp', state.design.temp ?? '');
+      setField('designColor', state.design.color);
+      setField('designBatch', state.design.batchKg ?? '');
+      renderProductRecipe(project.productRecipe, document.getElementById('designProductRecipe'));
+    }
+
+    if (tabId === 'food' && ['seasoning','sauce'].includes(family) && brief) {
+      setField('foodProductFamily', family);
+      setField('foodProductBrief', brief);
+      setField('foodProductBatch', project.batchKg ?? project.productRecipe?.batchKg ?? '');
+      renderProductRecipe(project.productRecipe, document.getElementById('foodProductRecipe'), 'food');
+    }
+
+    if (tabId === 'rnd' && family === 'colorant') {
+      const alt = project.selectedAlternative || {};
+      const validModes = ['liquid','powder_sd','oil_emulsion','oil_from_water'];
+      const mode = validModes.includes(alt.mode) ? alt.mode : (validModes.includes(targetForm) ? targetForm : state.rnd.mode);
+      state.rnd.mode = mode;
+      if (dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
+      if (dyeData[alt.secondaryKey]) state.rnd.secondaryKey = alt.secondaryKey;
+      else if (alt.secondaryKey === 'none') state.rnd.secondaryKey = 'none';
+      if (Number.isFinite(Number(alt.blendPct))) state.rnd.blendPct = Number(alt.blendPct);
+      if (alt.emulsifier) state.rnd.emulsifier = alt.emulsifier;
+      if (alt.preservative) state.rnd.preservative = alt.preservative;
+      if (alt.equipment) state.rnd.equipment = alt.equipment;
+      if (Array.isArray(alt.formula) && alt.formula.length) state.rnd.aiFormulaOverride = alt.formula.map(item => ({...item}));
+      state.rnd.targetPh = project.targetPh ?? design.targetPh ?? null;
+      state.rnd.processTemp = project.processTemp ?? design.targetTemp ?? null;
+      state.rnd.batchKg = project.batchKg ?? design.targetBatchKg ?? state.rnd.batchKg ?? null;
+      setField('rndPrimaryDye', state.rnd.primaryKey);
+      setField('rndSecondaryDye', state.rnd.secondaryKey);
+      setField('rndBlendPct', state.rnd.blendPct);
+      setField('rndEmulsifier', state.rnd.emulsifier);
+      setField('rndPreservative', state.rnd.preservative);
+      setField('rndEquipment', state.rnd.equipment);
+      setField('rndAiQuery', brief + '\\n\\nSatış/ürün tasarımından otomatik aktarıldı. Bilinmeyen pH, sıcaklık ve batch değerlerini varsayma; pilot doğrulama yap.');
+      renderRnd();
+    }
+  }
+
   function switchTab(tabId) {
+    hydrateSharedProjectToTab(tabId);
     state.activeTab = tabId;
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabId);
