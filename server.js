@@ -127,6 +127,113 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {})
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
 
+const REGULATORY_REFERENCE_PACK = [
+  {id:'TR-TGK-ADDITIVES-2023',jurisdiction:'Türkiye',title:'Türk Gıda Kodeksi Gıda Katkı Maddeleri Yönetmeliği',publicationDate:'2023-10-13',url:'https://www.resmigazete.gov.tr/eskiler/2023/10/20231013M1-1.htm',scope:'Gıda katkı maddelerinin pozitif listeleri, gıda kategorisi bazlı kullanım koşulları, maksimum seviyeler ve etiketleme.'},
+  {id:'TR-TGK-FLAVOURS-2026',jurisdiction:'Türkiye',title:'Türk Gıda Kodeksi Aroma Vericiler ve Aroma Verme Özelliği Taşıyan Gıda Bileşenleri Yönetmeliği',publicationDate:'2026-09-14',url:'https://www.resmigazete.gov.tr/eskiler/2026/09/20260914-1.htm',scope:'Aroma maddeleri, aroma preparatları, kaynak materyaller, EK-1 izin listeleri ve etiketleme. Geçiş uyum tarihi 2026-12-31; domuz ve böcek kaynaklı aroma vericiler/kaynak materyaller yasak.'},
+  {id:'TR-TGK-ADDITIVE-SPECS-2026',jurisdiction:'Türkiye',title:'Gıda Katkı Maddelerinin Spesifikasyonları Hakkında Yönetmelikte Değişiklik',publicationDate:'2026-01-18',url:'https://www.resmigazete.gov.tr/eskiler/2026/01/20260118-1.htm',scope:'Katkı maddesi kimlik ve saflık spesifikasyonlarının EK-1/EK-2 değişikliği; geçiş hükmünde 2026-03-01 tarihi.'},
+  {id:'TR-TGK-EXTRACTION-2013-45-2018-11',jurisdiction:'Türkiye',title:'TGK Ekstraksiyon Çözücüleri Tebliği 2013/45 ve 2018/11 değişikliği',publicationDate:'2013-08-18 / 2018-03-29',url:'https://istanbul.tarimorman.gov.tr/BelgelerArsiv/SolMenu/RESMIGAZETE2018/Ekstraksiyon%20cozucu%20Tebligi.pdf#page=1',scope:'Gıda ve gıda bileşeni üretiminde ekstraksiyon çözücülerinin izinli listesi, kullanım koşulları ve kalıntı limitleri. Bu bağlantı 2018 değişiklik metnidir; 2013 ana tebliğ ve güncel ek birlikte okunmalıdır.'},
+  {id:'TR-TGK-INDEX-2026-10',jurisdiction:'Türkiye',title:'Tarım ve Orman Bakanlığı Türk Gıda Kodeksi Mevzuat Listesi',publicationDate:'2026-10-23',url:'https://www.tarimorman.gov.tr/GKGM/Belgeler/Duyurular/Kodeks_Calismalari/mevzuat-listesi-23.10.2026.pdf',scope:'Bakanlığın 23.10.2026 tarihli mevzuat envanteri; aroma vericiler 14.09.2026, katkı maddeleri 13.10.2023, katkı spesifikasyonları 18.01.2026 ve ekstraksiyon çözücüleri 2013/45 + 2018/11 kayıtlarını gösterir.'},
+  {id:'EU-1333-2008-2026-08',jurisdiction:'AB',title:'Regulation (EC) No 1333/2008 on food additives — consolidated version',publicationDate:'2026-08-18',url:'https://eur-lex.europa.eu/eli/reg/2008/1333/2026-08-18',scope:'AB katkı maddeleri pozitif listeleri, kategori bazlı kullanım koşulları, maksimum seviyeler ve etiketleme.'},
+  {id:'EU-2009-32-EC',jurisdiction:'AB',title:'Directive 2009/32/EC on extraction solvents used in foodstuffs and food ingredients',publicationDate:'2009-04-23',url:'https://eur-lex.europa.eu/eli/dir/2009/32/oj',scope:'Ekstraksiyon solventleri, izinli maddeler, kullanım koşulları ve kalıntı limitleri.'},
+  {id:'EFSA-FOOD-ADDITIVES',jurisdiction:'AB / bilimsel risk değerlendirmesi',title:'EFSA Food Additives topic',publicationDate:'2026-11-30',url:'https://www.efsa.europa.eu/en/topics/topic/food-additives',scope:'Katkı maddelerinin güvenlik değerlendirmesi ve bilimsel yeniden değerlendirme çerçevesi; tek başına kullanım izni veya kategori limiti değildir.'}
+];
+
+const REGULATORY_HTML_SOURCES = [
+  REGULATORY_REFERENCE_PACK[0],
+  REGULATORY_REFERENCE_PACK[1],
+  REGULATORY_REFERENCE_PACK[2],
+  REGULATORY_REFERENCE_PACK[5],
+  REGULATORY_REFERENCE_PACK[6]
+];
+let regulatorySourceCache = { expiresAt: 0, sources: [] };
+
+function decodeHtmlEntities(value) {
+  return String(value || '').replace(/&nbsp;|&#160;/gi,' ')
+    .replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
+    .replace(/&lt;/gi,'<').replace(/&gt;/gi,'>')
+    .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
+}
+
+function regulatoryHtmlToText(html) {
+  return decodeHtmlEntities(String(html || '')
+    .replace(/<(script|style|noscript)[^>]*>[\s\S]*?<\/\1>/gi,' ')
+    .replace(/<\/(p|div|tr|td|th|h[1-6]|li|table|section|article)>/gi,'\n')
+    .replace(/<[^>]+>/g,' '))
+    .replace(/[\t\r ]+/g,' ')
+    .replace(/\n\s*/g,'\n')
+    .replace(/\n{2,}/g,'\n')
+    .trim();
+}
+
+function regulatorySearchTerms(query, sourceId) {
+  const q=String(query||'').toLocaleLowerCase('tr-TR');
+  const terms=[];
+  const add=(...values)=>terms.push(...values);
+  const pigmentMap=[
+    [/siyah havuç|black carrot|antosiyanin|anthocyanin|e\s*163/i,['E 163','antosiyanin','anthocyanins']],
+    [/pancar|betanin|betalain|beetroot|e\s*162/i,['E 162','pancar','beetroot red']],
+    [/kurkumin|curcumin|zerdeçal|turmeric|e\s*100/i,['E 100','kurkumin']],
+    [/paprika|capsanthin|e\s*160c/i,['E 160c','paprika extract']],
+    [/beta.?karoten|beta.?carotene|e\s*160a/i,['E 160a','carotenes']],
+    [/annatto|anato|biksin|bixin|norbiksin|norbixin|e\s*160b/i,['E 160b','annatto bixin','annatto norbixin']],
+    [/karamel|caramel|e\s*150/i,['E 150','caramel colours']],
+    [/karmin|carmine|e\s*120/i,['E 120','carmine']],
+    [/klorofil|chlorophyll|e\s*141/i,['E 141','chlorophyllins']],
+    [/spirulina|fikosiyanin|phycocyanin/i,['phycocyanin','spirulina']]
+  ];
+  pigmentMap.forEach(([re,vals])=>{if(re.test(q))add(...vals);});
+  const generic = sourceId.includes('FLAVOURS')
+    ? ['domuz ve böcek kaynaklı','31/12/2026','EK-1','etiketleme']
+    : sourceId.includes('EXTRACTION')
+      ? ['ekstraksiyon çözücüsü','kalıntı limitleri','kullanım koşulları']
+      : ['renklendiriciler','EK-II','gıda kategorisi','maksimum seviyeler'];
+  add(...generic);
+  const words=q.split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>=5).slice(0,8);
+  add(...words);
+  return [...new Set(terms)].slice(0,18);
+}
+
+function extractRegulatoryExcerpts(text, query, sourceId) {
+  const body=String(text||'');
+  if(!body)return[];
+  const terms=regulatorySearchTerms(query,sourceId);
+  const chunks=[];
+  for(const term of terms){
+    const escaped=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const re=new RegExp(escaped,'ig');
+    const match=re.exec(body);
+    if(!match)continue;
+    const start=Math.max(0,match.index-420),end=Math.min(body.length,match.index+920);
+    const excerpt=body.slice(start,end).trim();
+    if(excerpt.length>120 && !chunks.some(x=>Math.abs(x.index-start)<360))chunks.push({index:start,text:excerpt});
+    if(chunks.length>=4)break;
+  }
+  return chunks.map(x=>x.text.slice(0,1350));
+}
+
+async function fetchOfficialRegulatorySources(query) {
+  const now=Date.now();
+  if(regulatorySourceCache.expiresAt>now && regulatorySourceCache.sources.length)return regulatorySourceCache.sources;
+  const live=await Promise.all(REGULATORY_HTML_SOURCES.map(async source=>{
+    try{
+      const response=await fetch(source.url,{headers:{'Accept':'text/html,application/xhtml+xml','User-Agent':'ChemLab-Pro/10.2 (food R&D regulatory reference retrieval)'},signal:AbortSignal.timeout(7500)});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const html=await response.text();
+      const text=regulatoryHtmlToText(html);
+      const excerpts=extractRegulatoryExcerpts(text,query,source.id);
+      return {...source,liveStatus:'fetched',checkedAt:new Date().toISOString(),excerpts,contentLength:text.length};
+    }catch(error){
+      return {...source,liveStatus:'link_only',checkedAt:new Date().toISOString(),excerpts:[],retrievalNote:'Resmî kaynak bağlantısı korunuyor; bu istekte metin otomatik alınamadı. Tam kullanım koşulu doğrulanmış sayılmaz.'};
+    }
+  }));
+  const liveIds=new Set(live.map(x=>x.id));
+  const staticRefs=REGULATORY_REFERENCE_PACK.filter(x=>!liveIds.has(x.id)).map(x=>({...x,liveStatus:'link_only',checkedAt:new Date().toISOString(),excerpts:[]}));
+  const all=[...live,...staticRefs];
+  regulatorySourceCache={expiresAt:now+2*60*60*1000,sources:all};
+  return all;
+}
+
 const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq']);
 
 function validateAiRequestBody(body) {
@@ -261,7 +368,7 @@ function extractStructuredResponse(rawText) {
 async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
   const apiKey = normalizeProviderApiKey(apiKeys.gemini || process.env.GEMINI_API_KEY);
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
@@ -269,7 +376,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+      generationConfig: { temperature: 0.3, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'HIGH' } }
     })
   });
   if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
@@ -775,12 +882,12 @@ function rebuildOpenAlexAbstract(index) {
   return words.filter(Boolean).join(' ').slice(0,2200);
 }
 async function searchOpenLiterature(query) {
-  const clean=String(query||'').trim().slice(0,280);if(!clean)return[];
-  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','5');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
+  const clean=String(query||'').trim().slice(0,500);if(!clean)return[];
+  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','8');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
   const response=await fetch(url,{headers:{'Accept':'application/json','User-Agent':'ChemLab-Pro/10.1 (open literature discovery)'},signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new Error('OpenAlex literature search HTTP '+response.status);
   const data=await response.json();
-  return(Array.isArray(data.results)?data.results:[]).slice(0,5).map(item=>{
+  return(Array.isArray(data.results)?data.results:[]).slice(0,8).map(item=>{
     const authors=Array.isArray(item.authorships)?item.authorships.slice(0,4).map(a=>a.author?.display_name).filter(Boolean):[];
     const doi=item.doi?String(item.doi).replace(/^https?:\/\/doi\.org\//i,''):'';
     return{title:String(item.title||'Untitled').slice(0,300),year:Number.isInteger(item.publication_year)?item.publication_year:null,authors,doi,url:item.open_access?.oa_url||item.primary_location?.landing_page_url||(doi?'https://doi.org/'+doi:''),isOpenAccess:Boolean(item.open_access?.is_oa),abstract:rebuildOpenAlexAbstract(item.abstract_inverted_index)};
@@ -789,9 +896,22 @@ async function searchOpenLiterature(query) {
 app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>{
   const query=typeof req.body?.query==='string'?req.body.query.trim():'';
   if(!query)return res.status(400).json({ok:false,error:'Literatür araması için query zorunludur.'});
-  if(query.length>280)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 280 karakter olabilir.'});
-  try{return res.json({ok:true,provider:'OpenAlex',query,sources:await searchOpenLiterature(query)});}
-  catch(error){return res.status(502).json({ok:false,error:String(error?.message||'Literatür araması başarısız.').slice(0,220),sources:[]});}
+  if(query.length>500)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 500 karakter olabilir.'});
+  const [literatureResult,regulatoryResult]=await Promise.allSettled([
+    searchOpenLiterature(query),
+    fetchOfficialRegulatorySources(query)
+  ]);
+  const sources=literatureResult.status==='fulfilled'?literatureResult.value:[];
+  const regulatorySources=regulatoryResult.status==='fulfilled'?regulatoryResult.value:REGULATORY_REFERENCE_PACK.map(x=>({...x,liveStatus:'link_only',excerpts:[]}));
+  return res.json({
+    ok:true,
+    provider:'OpenAlex + resmî mevzuat kaynakları',
+    query,
+    sources,
+    regulatorySources,
+    researchWarning:literatureResult.status==='rejected'?'Bilimsel literatür servisi geçici olarak erişilemedi.':'',
+    regulatoryWarning:regulatoryResult.status==='rejected'?'Resmî mevzuat kaynaklarının canlı metni alınamadı; bağlantılar listelendi, hükümler doğrulanmış sayılmaz.':''
+  });
 });
 
 app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
