@@ -133,8 +133,8 @@ function getProviderStatus() {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
     claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
-    groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
+    groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
+    openrouter: Boolean(normalizeProviderApiKey(process.env.OPENROUTER_API_KEY))
   };
 }
 
@@ -247,10 +247,11 @@ async function callOpenAI(systemPrompt, userPrompt) {
 }
 
 function normalizeProviderApiKey(value) {
-  return String(value || '').trim()
-    .replace(/^Bearer\s+/i, '')
-    .replace(/^["']|["']$/g, '')
-    .trim();
+  let key = String(value || '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  key = key.replace(/^Bearer\s+/i, '').trim();
+  key = key.replace(/^["']|["']$/g, '').trim();
+  return key;
 }
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
