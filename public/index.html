@@ -583,11 +583,12 @@
         </div>
 
         <div class="field" style="margin-bottom:10px;">
-          <label for="salesSmartNote">Müşteri Notu / Akıllı Ayrıştırıcı (Serbest metin yazıp "Notu Ayrıştır"a basın)</label>
-          <div style="display:flex;gap:8px;">
-            <input id="salesSmartNote" class="input" type="text" placeholder="Örn: pH 3.3, 92°C pastörize gazlı berrak içecek, E-kodsuz vişne kırmızısı, helal" />
-            <button id="btnParseSalesNote" class="btn btn-violet btn-sm" type="button" style="white-space:nowrap;">Notu Ayrıştır</button>
+          <label for="salesSmartNote">Müşteri Notu / Serbest Brief</label>
+          <textarea id="salesSmartNote" class="input" rows="3" placeholder="Ürün tipi, hedef renk/tat, pH, ısıl işlem, etiket, helal/vegan, maliyet, raf ömrü ve mevcut prosesi serbestçe yazın."></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+            <button id="btnParseSalesNote" class="btn btn-violet btn-sm" type="button">Brief'i Alanlara Aktar</button>
           </div>
+          <div class="card-sub" style="margin-top:5px;">Eksik alanları boş bırakabilirsiniz; AI varsayımlarını ve eksik bilgileri ayrıca belirtir.</div>
         </div>
 
         <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;">1. Hedef Ana Renk Paleti (9 Renk)</label>
@@ -2988,6 +2989,7 @@
     ];
     if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
     (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
+    (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
     (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
     (Array.isArray(result.warnings) ? result.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
     panel.textContent = lines.join('\n');
@@ -3033,7 +3035,8 @@
       batchKg,
       productDesign: JSON.parse(JSON.stringify(design)),
       qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
-      warnings: state.lastSalesProductDesignMeta?.warnings || []
+      warnings: state.lastSalesProductDesignMeta?.warnings || [],
+      phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
     };
     const fields = {
       designBrief: state.design.brief,
@@ -3124,7 +3127,8 @@
       state.lastSalesProductDesign = result.productDesign || null;
       state.lastSalesProductDesignMeta = {
         qualityPlan: Array.isArray(result.qualityPlan) ? result.qualityPlan : [],
-        warnings: Array.isArray(result.warnings) ? result.warnings : []
+        warnings: Array.isArray(result.warnings) ? result.warnings : [],
+        phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : []
       };
       renderSalesProductDesign(result);
     }
@@ -3447,7 +3451,7 @@
         brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
         query ? 'EK SATIŞ SORUSU: ' + query : '',
         'Önce ürün ailesini renklendirici, toz çeşni, sos veya diğer olarak sınıflandır. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını yapılandırılmış productDesign alanında ver; renklendirici ise en fazla iki pigmentli ve teknik kontrolden geçebilir alternatifler üret.'
-      ].filter(Boolean).join('\\n');
+      ].filter(Boolean).join(String.fromCharCode(10));
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
     document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
