@@ -381,7 +381,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 16384, thinkingConfig: { thinkingLevel: 'HIGH' } }
+      generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 24576, thinkingConfig: { thinkingLevel: 'HIGH' } }
     })
   });
   if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
