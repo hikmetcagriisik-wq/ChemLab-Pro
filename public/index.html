@@ -4011,7 +4011,7 @@ function transferUniversalProjectToRnd(){
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
-    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};renderExtractionPlan(result.extractionPlan||null);}
+    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};renderExtractionPlan(result.extractionPlan || null);}
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];researchBox.textContent=sources.length?'LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):(universal.research?'Açık erişimli kaynak bulunamadı veya literatür servisi yanıt vermedi. '+String(context.researchWarning||''):'');}
     if (productRecipeEl) {
@@ -4029,7 +4029,7 @@ function transferUniversalProjectToRnd(){
         const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
           ...(state.sharedProject || {}),
-          source: isSales ? 'sales-ai' : isFood ? 'food-product' : mode === 'design' ? 'product-design' : 'universal-ai',
+          source: isSales ? 'sales-ai' : isFood ? 'food-product' : 'product-design',
           brief, family,
           targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : universal.ph) : isFood ? universal.ph : mode === 'design' ? state.design.ph : universal.ph,
           processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : universal.temp) : isFood ? universal.temp : mode === 'design' ? state.design.temp : universal.temp,
@@ -4039,6 +4039,7 @@ function transferUniversalProjectToRnd(){
           extractionPlan: result.extractionPlan || state.sharedProject?.extractionPlan || null,
           researchSources: Array.isArray(result.researchSources) ? result.researchSources : []
         };
+        if (!isSales && !isFood && mode !== 'design') state.sharedProject.source = 'universal-ai';
         updateProjectContextPanels();
       }
       renderProductRecipe(result.productRecipe, productRecipeEl, mode);
