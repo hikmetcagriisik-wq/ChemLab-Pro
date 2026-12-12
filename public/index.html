@@ -757,11 +757,11 @@
           </div>
           <div class="field">
             <label for="designPh">Hedef pH</label>
-            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="3.5" />
+            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="" />
           </div>
           <div class="field">
             <label for="designTemp">Proses sıcaklığı (°C)</label>
-            <input id="designTemp" class="input" type="number" min="5" max="180" value="85" />
+            <input id="designTemp" class="input" type="number" min="5" max="180" value="" />
           </div>
           <div class="field">
             <label for="designColor">Hedef renk / alt ton</label>
@@ -769,7 +769,7 @@
           </div>
           <div class="field">
             <label for="designBatch">Deneme batch (kg)</label>
-            <input id="designBatch" class="input" type="number" min="1" value="100" />
+            <input id="designBatch" class="input" type="number" min="1" value="" />
           </div>
         </div>
         <div class="btn-group" style="margin-top:12px;">
@@ -2587,7 +2587,7 @@
     const alt = project?.selectedAlternative || {};
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const lines = [];
-    if (project && (project.productDesign || ['sales-ai','sales-ai-alternative','product-design','production'].includes(project.source))) {
+    if (project && (project.productDesign || ['sales-ai','sales-ai-alternative','product-design'].includes(project.source) || (project.source === 'production' && Boolean(project.brief)))) {
       const family = design.productFamily || project.family;
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
@@ -3326,6 +3326,10 @@
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz.');
+            return;
+          }
           const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
           if (review.status !== 'pass' && !nonColorantSales) {
