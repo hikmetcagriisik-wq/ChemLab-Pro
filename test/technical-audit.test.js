@@ -904,3 +904,22 @@ test('Sales recommendations do not infer W/O from sauce or bakery application ca
   assert.match(fn, /Sauce and bakery categories do not identify the continuous phase/);
   assert.match(html, /id="salesTemp"[^>]*min="20" max="145"/);
 });
+
+
+test('AI technical review requires an explicit phase system before approving a formulation', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'unknown',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, { sales: { app: 'sauce', phKnown: false, tempKnown: false }, rnd: {} }, 'Genel sos renklendirme');
+  assert.ok(result.warnings.some(x => /Faz sistemi belirtilmedi veya belirsiz/.test(x)));
+  assert.equal(result.status, 'review');
+});
+
+test('AI prompt does not infer W/O from sauce or bakery family and supports unknown phase', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /phaseSystem": "aqueous \| oil \| o_w \| w_o \| powder \| unknown"/);
+  assert.match(server, /Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez/);
+  assert.match(server, /phaseSystem='unknown'/);
+});
