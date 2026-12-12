@@ -804,6 +804,7 @@
           <div class="card-sub">Su bazlı, Spray Dryer toz, O/W emülsiyon veya PGPR/Basketmill ile su bazlı pigmentten yağda çözünür ürün tasarımı</div>
         </div>
         <div class="btn-group">
+          <button id="btnReviseRndConditions" class="btn btn-primary btn-sm" type="button">pH / Sıcaklığa Göre AI Revizyonu</button>
           <button id="btnAutoFixRnd" class="btn btn-amber btn-sm" type="button">Tek Tıkla Hata Düzelt (Auto-Fix)</button>
           <button id="btnSyncRndToProd" class="btn btn-emerald btn-sm" type="button">Üretime (CCP) Aktar →</button>
         </div>
@@ -2455,6 +2456,22 @@
 
     // Zero-Error Validation & Integrity Audit
     const issues = [];
+    const screenPigmentConditions = (pigment, role) => {
+      if (!pigment) return;
+      const ph = Number(r.targetPh);
+      const temp = Number(r.processTemp);
+      if (Number.isFinite(ph) && ph >= 2 && ph <= 9 &&
+          pigment.phMin !== undefined && pigment.phMax !== undefined &&
+          (ph < pigment.phMin || ph > pigment.phMax)) {
+        issues.push(`${escapeHtml(pigment.name)} (${role}): hedef pH ${ph.toFixed(1)}, uygulama ön tarama aralığı ${pigment.phMin}–${pigment.phMax} dışında. Ton/stabiliteyi gerçek preparat ve matrikste doğrulayın; bu eşikler garanti değildir.`);
+      }
+      if (Number.isFinite(temp) && temp >= 5 && temp <= 180 &&
+          Number.isFinite(pigment.heatMax) && temp > pigment.heatMax) {
+        issues.push(`${escapeHtml(pigment.name)} (${role}): hedef proses sıcaklığı ${temp.toFixed(0)} °C, uygulama ön tarama eşiği ${pigment.heatMax} °C üzerinde. Bekletme süresi, pH ve gerçek ısıl yük için pilot doğrulama gerekir.`);
+      }
+    };
+    screenPigmentConditions(p1, 'Ana pigment');
+    if (p2) screenPigmentConditions(p2, 'İkincil pigment');
     if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
       issues.push(`${escapeHtml(p1.name)} yağ fazında çözünebilir. W/O emülsiyon ancak iç su fazı ürün için gerçekten gerekiyorsa seçilmeli; tek fazlı yağ çözeltisi/dispersiyonu da değerlendirilmelidir.`);
     }
@@ -2523,9 +2540,30 @@
     calcBasketmillMetrics();
   }
 
+  function reviseRndForConditions() {
+    const r = state.rnd;
+    const formula = (state.lastRndRecipeRows || []).map(row =>
+      `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
+    ).join('\n');
+    const question = [
+      'AKTİF RENKLENDİRİCİ REÇETESİNİ HEDEF KOŞULLARA GÖRE YENİDEN DEĞERLENDİR.',
+      `Ürün/matris briefi: ${state.sharedProject?.brief || state.design?.brief || 'Belirtilmedi'}`,
+      `Uygulama: ${state.sales?.app || 'Belirtilmedi'}`,
+      `Hedef pH: ${r.targetPh}`,
+      `Hedef proses sıcaklığı: ${r.processTemp} °C`,
+      `Form/proses modu: ${r.mode}`,
+      `Batch: ${r.batchKg} kg`,
+      `Mevcut reçete:\n${formula || 'Mevcut reçete satırı bulunamadı'}`,
+      'pH ve sıcaklık değişikliklerinin pigment tonu, stabilitesi, çözünürlüğü/dispersiyonu, faz uyumu ve proses riskine etkisini açıkla.',
+      'Gerekliyse yeni alternatifler üret; her alternatif en fazla iki pigment içersin ve formül toplamı %100 olsun. Taşıyıcı, emülgatör, antioksidan ve koruyucuyu yalnızca teknik gerekçe varsa ekle.',
+      'Bilinmeyen ticari preparat, konsantrasyon, stabilite, mevzuat limiti veya proses parametresini uydurma. Yetersiz veri varsa bunu açıkça belirt ve reçeteyi otomatik onaylama.'
+    ].join(String.fromCharCode(10));
+    document.getElementById('rndAiQuery').value = question;
+    query3AiSystem(question, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
+  }
+
   function autoFixRnd() {
     const r = state.rnd;
-    r.aiFormulaOverride = null;
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       r.equipment = 'spray_dryer';
       document.getElementById('rndEquipment').value = r.equipment;
@@ -3588,7 +3626,7 @@
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
         const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
-        if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
+        if (!['rndBatchKg','rndTargetPh','rndProcessTemp'].includes(id)) state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         renderRnd();
       };
@@ -3601,6 +3639,7 @@
       document.getElementById('rndAiQuery').value = `Basketmill çıktım: ${m.tipSpeed.toFixed(1)} m/s, ${m.specEnergy.toFixed(3)} kWh/kg, ΔT +${m.dT.toFixed(1)}°C. D90 < ${m.d90} µm için optimize reçete ve soğutma öner.`;
       pulseEl(document.getElementById('rndAiQuery'));
     };
+    document.getElementById('btnReviseRndConditions').onclick = reviseRndForConditions;
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
       const currentProject = state.sharedProject || {};
@@ -3616,8 +3655,9 @@
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
     };
     document.getElementById('btnSyncProdToQc').onclick = () => {
+      const currentProject = state.sharedProject || {};
       state.sharedProject = {
-        ...state.sharedProject, source: 'production',
+        ...currentProject, source: currentProject.source || 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
       document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
