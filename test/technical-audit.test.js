@@ -1383,19 +1383,17 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
 
-test('recognizes only OpenRouter API keys with the documented prefix', () => {
-  const { isOpenRouterApiKey } = require('../server');
-  assert.equal(isOpenRouterApiKey('sk-or-v1-example'), true);
-  assert.equal(isOpenRouterApiKey('Bearer "sk-or-v1-example"'), true);
-  assert.equal(isOpenRouterApiKey('not-an-openrouter-key'), false);
-  assert.equal(isOpenRouterApiKey('  '), false);
+test('only Gemini and Groq are supported AI providers', () => {
+  const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /new Set\\(\\['ensemble', 'gemini', 'groq'\\]\\)/);
+  assert.doesNotMatch(server, /OPENROUTER_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY/);
 });
 
 test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
   const { normalizeProviderApiKey } = require('../server');
-  assert.equal(normalizeProviderApiKey('Bearer sk-or-v1-example'), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('  "Bearer sk-or-v1-example"  '), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('  "sk-or-v1-example"  '), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('Bearer sample-provider-key'), 'sample-provider-key');
+  assert.equal(normalizeProviderApiKey('  "Bearer sample-provider-key"  '), 'sample-provider-key');
+  assert.equal(normalizeProviderApiKey('  "sample-provider-key"  '), 'sample-provider-key');
   assert.equal(normalizeProviderApiKey(' sk-or-v1-example '), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('sk-or-  v1-example'), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('sk-or-v1-\nexample'), 'sk-or-v1-example');
@@ -1522,26 +1520,6 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
     if (oldGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = oldGeminiKey;
   }
-});
-
-test('health endpoint exposes safe OpenRouter key readiness without revealing key data', () => {
-  const fs = require('node:fs');
-  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /providerDiagnostics:/);
-  assert.match(server, /key_format_unrecognized/);
-  assert.match(server, /isOpenRouterApiKey\(process\.env\.OPENROUTER_API_KEY\)/);
-});
-test('AI status UI explains missing or malformed OpenRouter credentials', () => {
-  const fs = require('node:fs');
-  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /OpenRouter anahtar biçimi geçersiz/);
-  assert.match(html, /OpenRouter anahtarı eksik/);
-});
-test('live smoke test reports an OpenRouter provider skipped for malformed credentials', () => {
-  const fs = require('node:fs');
-  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
-  assert.match(script, /providerDiagnostics\?\.openrouter === 'key_format_unrecognized'/);
-  assert.match(script, /valid sk-or-v1 key/);
 });
 
 test('live smoke retries transient provider errors and falls back to Groq for sauce', () => {
@@ -1792,8 +1770,13 @@ test('universal workspace supports editable technical constraints, auto-fill and
 test('all workspaces pass provider keys and extraction R&D transfer uses product targets, not raw-material batch', () => {
   const fs=require('node:fs');
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
-  for(const id of ['apiKeyGemini','apiKeyGroq','apiKeyOpenrouter','apiKeyOpenai','apiKeyClaude'])assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ['apiKeyGemini','apiKeyGroq'])assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ['apiKeyOpenrouter','apiKeyOpenai','apiKeyClaude'])assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
   assert.match(html,/X-ChemLab-Provider-Keys/);
+  assert.match(html,/id="btnSalesToProductDesk"/);
+  assert.match(html,/id="btnSalesToFormulation"/);
+  assert.match(html,/id="btnSalesToProcess"/);
+  assert.match(html,/id="btnSalesToQc"/);
   assert.match(html,/btnExtractionToRnd/);
   assert.match(html,/function applyExtractionToRnd/);
   assert.match(html,/recordWorkspaceRevision\('Ekstraksiyon → Ar-Ge'\)/);
