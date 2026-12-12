@@ -2847,6 +2847,9 @@
     };
 
     let result = null;
+    let connectionError = '';
+    let responseSource = strategy === 'local' ? 'local' : 'online';
+
     if (base && strategy !== 'local') {
       try {
         const resp = await fetch(`${base}/api/ai`, {
@@ -2858,11 +2861,22 @@
         if (!resp.ok || data.ok === false) {
           throw new Error(data.error || `AI sunucu hatası (HTTP ${resp.status})`);
         }
-        if (data && data.ok && data.answer) result = data;
+        if (data.aiConfigured === false) {
+          throw new Error('Render sunucusunda AI API anahtarı etkin değil. Sunucu ortam değişkenlerini kontrol edin.');
+        }
+        if (!data.answer || typeof data.answer !== 'string' || !data.answer.trim()) {
+          throw new Error('AI sunucusu boş yanıt döndürdü; seçili sağlayıcı veya model yanıt üretmedi.');
+        }
+        result = data;
       } catch (err) {
-        outEl.textContent = `AI bağlantı hatası: ${err.message}. Yerel teknik öneriler gösteriliyor.`;
+        connectionError = err && err.message ? err.message : 'Bilinmeyen bağlantı hatası';
+        responseSource = 'local-fallback';
         result = buildLocalExpertResponse(question, mode);
       }
+    } else if (strategy !== 'local' && !base) {
+      connectionError = 'AI sunucu adresi bulunamadı.';
+      responseSource = 'local-fallback';
+      result = buildLocalExpertResponse(question, mode);
     }
 
     if (!result) result = buildLocalExpertResponse(question, mode);
@@ -2871,7 +2885,11 @@
       result.alternatives = local.alternatives;
       result.answer = result.answer || local.answer;
     }
-    outEl.textContent = result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.';
+
+    const sourceLabel = responseSource === 'online' ? 'ÇEVRİM İÇİ AI' :
+      responseSource === 'local' ? 'YEREL UZMAN (OFFLINE)' : 'YEREL YEDEK YANIT — ÇEVRİM İÇİ AI BAŞARISIZ';
+    const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
+    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${errorNotice}`;
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
       providerGridEl.classList.remove('hidden');
