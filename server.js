@@ -100,6 +100,11 @@ const aiRateLimit = createFixedWindowRateLimiter({
   max: 30
 });
 
+const researchRateLimit = createFixedWindowRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20
+});
+
 function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {}) {
   const maxRetries = Math.max(0, Number(retryOptions.maxRetries ?? 2));
   const baseDelayMs = Math.max(0, Number(retryOptions.retryDelayMs ?? 1000));
@@ -784,7 +789,7 @@ async function searchOpenLiterature(query) {
     return{title:String(item.title||'Untitled').slice(0,300),year:Number.isInteger(item.publication_year)?item.publication_year:null,authors,doi,url:item.open_access?.oa_url||item.primary_location?.landing_page_url||(doi?'https://doi.org/'+doi:''),isOpenAccess:Boolean(item.open_access?.is_oa),abstract:rebuildOpenAlexAbstract(item.abstract_inverted_index)};
   });
 }
-app.post('/api/research',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>{
   const query=typeof req.body?.query==='string'?req.body.query.trim():'';
   if(!query)return res.status(400).json({ok:false,error:'Literatür araması için query zorunludur.'});
   if(query.length>280)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 280 karakter olabilir.'});
