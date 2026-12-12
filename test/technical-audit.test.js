@@ -1417,3 +1417,23 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
     else process.env.GEMINI_API_KEY = oldGeminiKey;
   }
 });
+
+test('health endpoint exposes safe OpenRouter key readiness without revealing key data', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /providerDiagnostics:/);
+  assert.match(server, /key_format_unrecognized/);
+  assert.match(server, /isOpenRouterApiKey\(process\.env\.OPENROUTER_API_KEY\)/);
+});
+test('AI status UI explains missing or malformed OpenRouter credentials', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /OpenRouter anahtar biçimi geçersiz/);
+  assert.match(html, /OpenRouter anahtarı eksik/);
+});
+test('live smoke test reports an OpenRouter provider skipped for malformed credentials', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /providerDiagnostics\?\.openrouter === 'key_format_unrecognized'/);
+  assert.match(script, /valid sk-or-v1 key/);
+});
