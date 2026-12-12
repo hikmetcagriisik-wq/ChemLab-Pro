@@ -1265,6 +1265,15 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live AI smoke workflow distributes recipe checks across Groq and Gemini and accepts review drafts', () => {
+  const fs = require('node:fs');
+  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(workflow, /const seasoning = providers\.includes\('groq'\) \? await aiCall\(\s*'groq'/);
+  assert.match(workflow, /const sauce = providers\.includes\('gemini'\) \? await aiCall\(\s*'gemini'/);
+  assert.match(workflow, /\['balanced_draft','needs_data'\]\.includes\(recipe\.validation\?\.status\)/);
+  assert.match(workflow, /Math\.abs\(total - 100\) <= 0\.2/);
+});
+
 test('live smoke workflow waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
