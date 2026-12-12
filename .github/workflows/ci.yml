@@ -28,7 +28,9 @@ jobs:
         run: npm install --ignore-scripts
 
       - name: Check server syntax
-        run: node --check server.js
+        run: |
+          node --check server.js
+          node --check scripts/live-ai-smoke.mjs
       - name: Check browser JavaScript syntax
         run: |
           python - <<'PY'
