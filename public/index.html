@@ -2089,25 +2089,25 @@
     const txt = (document.getElementById('salesSmartNote').value || '').toLowerCase();
     if (!txt.trim()) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
-    const phM = txt.match(/ph\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
+    const phM = txt.match(/(?:\bp\s*h\b|asitlik|p\s*h\s*degeri)\s*[:= yaklaşık~]*\s*(\d+(?:[.,]\d+)?)/i);
     if (phM) { s.ph = parseFloat(phM[1].replace(',', '.')); document.getElementById('salesPh').value = s.ph; }
-    const tM = txt.match(/(\d{2,3})\s*(?:°c|derece|c\b)/i);
+    const tM = txt.match(/(?:\b|)(\d{2,3})\s*(?:°\s*c|°c|derece|c\b)/i);
     if (tM) { s.temp = parseInt(tM[1], 10); document.getElementById('salesTemp').value = s.temp; }
 
-    if (/berrak|gazlı|soda|limonata/.test(txt)) s.app = 'clear_bev';
-    else if (/nektar|meyve suyu|bulanık/.test(txt)) s.app = 'cloudy_bev';
-    else if (/süt|yoğurt|dondurma|kefir/.test(txt)) s.app = 'dairy';
-    else if (/şeker|jöle|jelibon/.test(txt)) s.app = 'candy';
+    if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
+    else if (/nektar|meyve suyu|bulanık|bulanik|püre|pure/.test(txt)) s.app = 'cloudy_bev';
+    else if (/süt|sut|yoğurt|yogurt|dondurma|kefir|milk/.test(txt)) s.app = 'dairy';
+    else if (/şeker|seker|jöle|jole|jelibon|şekerleme/.test(txt)) s.app = 'candy';
     else if (/sos|ketçap|mayonez/.test(txt)) s.app = 'sauce';
-    else if (/kek|bisküvi|fırın/.test(txt)) s.app = 'bakery';
+    else if (/kek|bisküvi|biskuvi|fırın|firin|unlu mamul/.test(txt)) s.app = 'bakery';
     else if (/toz/.test(txt)) s.app = 'powder';
     document.getElementById('salesApp').value = s.app;
 
-    if (/vişne|bordo|böğürtlen/.test(txt)) s.mainColor = 'Bordo / Vişne';
-    else if (/kırmızı|çilek/.test(txt)) s.mainColor = 'Kırmızı';
+    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) s.mainColor = 'Bordo / Vişne';
+    else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) s.mainColor = 'Kırmızı';
     else if (/pembe|gül/.test(txt)) s.mainColor = 'Pembe';
-    else if (/turuncu|portakal|şeftali/.test(txt)) s.mainColor = 'Turuncu';
-    else if (/sarı|limon/.test(txt)) s.mainColor = 'Sarı';
+    else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) s.mainColor = 'Turuncu';
+    else if (/sarı|sari|limon|ananas/.test(txt)) s.mainColor = 'Sarı';
     else if (/yeşil|elma|nane/.test(txt)) s.mainColor = 'Yeşil';
     else if (/mavi|turkuaz/.test(txt)) s.mainColor = 'Mavi';
     else if (/mor|üzüm/.test(txt)) s.mainColor = 'Mor';
@@ -2854,15 +2854,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question, mode, strategy, context })
         });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.ok && data.answer) result = data;
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.ok === false) {
+          throw new Error(data.error || `AI sunucu hatası (HTTP ${resp.status})`);
         }
-      } catch (_) {}
+        if (data && data.ok && data.answer) result = data;
+      } catch (err) {
+        outEl.textContent = `AI bağlantı hatası: ${err.message}. Yerel teknik öneriler gösteriliyor.`;
+        result = buildLocalExpertResponse(question, mode);
+      }
     }
 
     if (!result) result = buildLocalExpertResponse(question, mode);
-    outEl.textContent = result.answer;
+    if (!Array.isArray(result.alternatives) || result.alternatives.length === 0) {
+      const local = buildLocalExpertResponse(question, mode);
+      result.alternatives = local.alternatives;
+      result.answer = result.answer || local.answer;
+    }
+    outEl.textContent = result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.';
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
       providerGridEl.classList.remove('hidden');
