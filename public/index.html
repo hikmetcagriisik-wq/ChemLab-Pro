@@ -3752,7 +3752,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const tempText = s.tempKnown === true && Number.isFinite(Number(s.temp)) ? String(s.temp) + '°C' : 'Belirtilmedi';
     const alts = [];
 
-    if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
+    if (mode === 'sales') {
+      // Satış yedeği, aktif müşteri renk/matris koşullarından türetilen gerçek satış adaylarını kullanır.
+      getSalesSolutions().forEach(solution => alts.push({
+        ...solution,
+        emulsifier: 'none',
+        preservative: 'none',
+        equipment: solution.mode === 'powder_sd' ? 'spray_dryer' : (solution.mode === 'oil_emulsion' ? 'high_pressure_homog' : 'rotor_stator')
+      }));
+    } else if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
       alts.push({
         title: 'PGPR (E476) ile W/O hidrofilik pigment dispersiyonu — aday',
         badge: 'W/O pilotu ve su aktivitesi kontrolü gerekli', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
@@ -3794,10 +3802,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
 
     const kbMatch = domainKnowledgeBase.find(k => q.includes('coloring') || q.includes('tgk') || q.includes('e120') || q.includes('askorbik') || q.includes('pgpr'));
+    const activeContextSummary = mode === 'sales'
+      ? `Satış (${s.mainColor}, uygulama ${s.app}, pH ${phText}, ${tempText})`
+      : mode === 'rnd'
+        ? `Ar-Ge (${r.mode}, ${dyeData[r.primaryKey].name})`
+        : `Aktif çalışma alanı: ${mode}`;
     const answer = [
       `[CHEMLAB Yerel Uzman Analizi — Mod: ${mode}]`,
       `Soru: ${question}`,
-      `Aktif Bağlam: Satış (${s.mainColor}, pH ${phText}, ${tempText}) | Ar-Ge (${r.mode}, ${dyeData[r.primaryKey].name})`,
+      `Aktif Bağlam: ${activeContextSummary}`,
       kbMatch ? `\nMevzuat / Teknik Referans (${kbMatch.title}):\n${kbMatch.body}` : `\nÖneri: Aşağıdaki alternatifler yalnızca ön değerlendirme adaylarıdır. Gerçek preparat, ürün matriksi, tedarikçi spesifikasyonu ve pilot test olmadan uygunluk veya stabilite onayı verilmez.`
     ].join('\n');
 
@@ -4241,7 +4254,18 @@ function transferUniversalProjectToRnd(){
     const base = getApiBase();
     const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
     const foodContext={family:universal.family!=='auto'&&['seasoning','sauce'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
-    const context={activeTab:state.activeTab,sales:state.sales,rnd:state.rnd,design:state.design,food:foodContext,extraction:typeof readExtractionInputs==='function'?readExtractionInputs():null,workspace:activeFields,universal,sharedProject:state.sharedProject,basketmill:calcBasketmillMetrics()};
+    const context={
+      activeTab:mode,
+      sales:mode==='sales'?state.sales:null,
+      rnd:mode==='rnd'?state.rnd:null,
+      design:mode==='design'?state.design:null,
+      food:mode==='food'?foodContext:null,
+      extraction:mode==='extraction'&&typeof readExtractionInputs==='function'?readExtractionInputs():null,
+      workspace:mode==='sales'?null:activeFields,
+      universal:mode==='sales'?null:universal,
+      sharedProject:mode==='sales'?null:state.sharedProject,
+      basketmill:mode==='rnd'?calcBasketmillMetrics():null
+    };
 
     let result = null;
     let connectionError = '';
