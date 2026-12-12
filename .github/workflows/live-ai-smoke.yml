@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: chemlab-live-ai-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   live-ai-smoke:
