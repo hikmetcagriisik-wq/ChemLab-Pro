@@ -2430,6 +2430,26 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return { tipSpeed, specEnergy, dT, dVisc, d90, bead, fill, batch, power, timeMin, diaMm, rpm };
   }
 
+  function auditRecipeRows(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { valid: false, total: NaN, issues: ['Reçete satırı bulunamadı.'] };
+    }
+    const issues = [];
+    let total = 0;
+    rows.forEach((row, index) => {
+      const label = 'Satır ' + (index + 1);
+      if (!row || typeof row !== 'object' || !String(row.name || '').trim()) {
+        issues.push(label + ': bileşen adı eksik.');
+      }
+      if (!row || !Number.isFinite(row.pct) || row.pct < 0) {
+        issues.push(label + ': yüzde değeri sıfır veya daha büyük, sonlu bir sayı olmalıdır.');
+      } else {
+        total += row.pct;
+      }
+    });
+    return { valid: issues.length === 0, total: issues.length ? NaN : total, issues };
+  }
+
   function renderRnd() {
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
@@ -2468,26 +2488,32 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
     rows.push({ name: carrierObj.name, fn: 'Ana Taşıyıcı / Baz', pct: carrierPct, price: carrierObj.price });
 
-    if (Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length) {
+    const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    if (usingAiFormula) {
       rows = r.aiFormulaOverride.map(item => ({
-        name: String(item.ingredient || ''),
-        fn: String(item.function || 'AI bileşeni'),
-        pct: Number(item.percent),
-        price: item.price === undefined || item.price === null || item.price === ''
+        name: String(item && item.ingredient || ''),
+        fn: String(item && item.function || 'AI bileşeni'),
+        pct: item && item.percent !== undefined && item.percent !== null && String(item.percent).trim() !== ''
+          ? Number(item.percent) : NaN,
+        price: !item || item.price === undefined || item.price === null || item.price === ''
           ? NaN : Number(item.price)
       }));
     }
 
     state.lastRndRecipeRows = rows;
+    const recipeAudit = usingAiFormula ? auditRecipeRows(rows) : { valid: true, total: NaN, issues: [] };
 
     let totalPct = 0, totalCost = 0;
     let allPricesKnown = true;
+    let allPercentagesValid = true;
     const tbody = document.getElementById('rndRecipeBody');
     tbody.innerHTML = '';
     rows.forEach(row => {
-      const kg = (batchKg * row.pct) / 100;
-      const cost = Number.isFinite(row.price) ? kg * row.price : null;
-      totalPct += row.pct;
+      const rowPctValid = Number.isFinite(row.pct) && row.pct >= 0;
+      const kg = rowPctValid ? (batchKg * row.pct) / 100 : NaN;
+      const cost = rowPctValid && Number.isFinite(row.price) ? kg * row.price : null;
+      if (rowPctValid) totalPct += row.pct;
+      else allPercentagesValid = false;
       if (cost === null) allPricesKnown = false;
       else totalCost += cost;
 
@@ -2500,10 +2526,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       functionCell.textContent = row.fn;
       const percentCell = document.createElement('td');
       percentCell.className = 'tabular';
-      percentCell.textContent = row.pct.toFixed(2) + '%';
+      percentCell.textContent = rowPctValid ? row.pct.toFixed(2) + '%' : 'GEÇERSİZ';
       const kgCell = document.createElement('td');
       kgCell.className = 'tabular';
-      kgCell.textContent = kg.toFixed(2) + ' kg';
+      kgCell.textContent = Number.isFinite(kg) ? kg.toFixed(2) + ' kg' : '—';
       const costCell = document.createElement('td');
       costCell.className = 'tabular';
       costCell.textContent = cost === null ? '—' : '$' + cost.toFixed(2);
@@ -2517,7 +2543,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('rndKpiBatchCost').textContent = allPricesKnown
       ? '$' + totalCost.toFixed(2)
       : 'Hesaplanamadı';
-    document.getElementById('rndKpiTotalPct').textContent = totalPct.toFixed(2) + '%';
+    document.getElementById('rndKpiTotalPct').textContent = allPercentagesValid ? totalPct.toFixed(2) + '%' : 'GEÇERSİZ';
     document.getElementById('rndKpiE1').textContent = r.targetE1.toFixed(1);
 
     // Zero-Error Validation & Integrity Audit
@@ -2572,12 +2598,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (p1.key === 'anthocyanin' && r.preservative === 'ascorbic') {
       issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
     }
-    const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    if (usingAiFormula && !recipeAudit.valid) {
+      issues.push('AI reçetesinde geçersiz bileşen/yüzde satırı var: ' + recipeAudit.issues.join(' '));
+    }
     if (!usingAiFormula && carrierRemainder < 0) {
       issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
     }
-    if (usingAiFormula && Math.abs(totalPct - 100) > 0.2) {
-      issues.push('AI reçetesinin kütle dengesi %100 değil; tüm satırlar birlikte doğrulanmadan uygulanamaz.');
+    if (usingAiFormula && recipeAudit.valid && Math.abs(recipeAudit.total - 100) > 0.2) {
+      issues.push('AI reçetesinin kütle dengesi %' + recipeAudit.total.toFixed(2) + '; toplam %100 olmalı (±0,2 tolerans).');
     }
 
     const intBadge = document.getElementById('rndIntegrityBadge');
