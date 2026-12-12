@@ -3165,46 +3165,48 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const q = (question || '').toLowerCase();
     const s = state.sales;
     const r = state.rnd;
+    const phText = s.phKnown === true && Number.isFinite(Number(s.ph)) ? String(s.ph) : 'Belirtilmedi';
+    const tempText = s.tempKnown === true && Number.isFinite(Number(s.temp)) ? String(s.temp) + '°C' : 'Belirtilmedi';
     const alts = [];
 
     if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
       alts.push({
-        title: 'PGPR (E476) + Tocobiol 60 ile W/O Siyah Havuç Dispersiyonu',
-        badge: 'Su → Yağ W/O', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
-        blendPct: 100, emulsifier: 'pgpr_e476', preservative: 'tocobiol_60', equipment: 'basketmill_homog',
-        reason: 'Bu yaklaşım gerçek yağda çözünürlük değil, hidrofilik pigment çözeltisinin W/O su damlacıkları halinde yağ fazında dispersiyonudur. PGPR ve Basketmill ile damlacık dağılımı hedeflenir; su aktivitesi, mikrobiyolojik risk, damlacık stabilitesi ve son ürün matriksi ayrıca doğrulanmalıdır.'
+        title: 'PGPR (E476) ile W/O hidrofilik pigment dispersiyonu — aday',
+        badge: 'W/O pilotu ve su aktivitesi kontrolü gerekli', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
+        blendPct: 100, emulsifier: 'pgpr_e476', preservative: 'none', equipment: 'basketmill_homog',
+        reason: 'Bu yaklaşım pigmenti yağda moleküler olarak çözmez; hidrofilik pigment çözeltisini W/O su damlacıkları içinde disperse etmeyi amaçlar. PGPR tek başına stabilite garantisi değildir. İç su fazı oranı, damlacık boyutu, su aktivitesi, mikrobiyolojik güvenlik ve depolama stabilitesi gerçek matrikste doğrulanmalıdır. Antioksidan, oksidasyon riski varsa ayrıca değerlendirilir; koruyucu yerine geçmez.'
       });
       alts.push({
-        title: 'Span 80 + Polysorbate 80 Hibrit Yağ Dispersiyonu',
-        badge: 'Alternatif Emülgatör', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'betalain',
-        blendPct: 75, emulsifier: 'span80_poly80', preservative: 'rosemary_e392', equipment: 'basketmill_homog',
-        reason: 'Hidrofilik antosiyanin ve betalain W/O damlacık fazında tutulur; bu, pigmentleri moleküler olarak yağda çözünür yapmaz. Faz oranı, su aktivitesi ve depolama stabilitesi pilot denemede ölçülmelidir.'
+        title: 'Alternatif W/O emülgatör sistemi — karşılaştırmalı pilot',
+        badge: 'Faz uyumu doğrulanmalı', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'betalain',
+        blendPct: 75, emulsifier: 'span80_poly80', preservative: 'none', equipment: 'basketmill_homog',
+        reason: 'Antosiyanin ve betalain hidrofiliktir; W/O sistemde iç su damlacıklarında bulunmaları hedeflenir, yağ fazında çözünmüş sayılmazlar. Span/Polysorbate kombinasyonunun uygunluğu HLB, faz oranı ve ürün spesifikasyonuna bağlıdır; emülgatör seçimi pilotta doğrulanmalıdır.'
       });
     } else if (/e120|karmin|helal|vegan/.test(q)) {
       alts.push({
-        title: 'Siyah Havuç Antosiyanini (E-Kodsuz / Helal)',
-        badge: 'Coloring Food', mode: 'liquid', primaryKey: 'anthocyanin', secondaryKey: 'none',
-        blendPct: 100, emulsifier: 'none', preservative: 'sorbate_benzoate', equipment: 'rotor_stator',
-        reason: 'pH < 4.0 ürünlerde E120 Karmin yerine %100 bitkisel ve temiz etiket çözümüdür.'
+        title: 'Siyah Havuç Antosiyanin Preparatı — koşullu aday',
+        badge: 'Etiket / pazar statüsünü doğrula', mode: 'liquid', primaryKey: 'anthocyanin', secondaryKey: 'none',
+        blendPct: 100, emulsifier: 'none', preservative: 'none', equipment: 'rotor_stator',
+        reason: `Ürün pH'ı: ${phText}. Siyah havuç preparatının renklendirici gıda mı yoksa E163 katkısı mı sayılacağı üretim/ekstraksiyon yöntemi ve hedef pazar mevzuatına bağlıdır. E120 yerine otomatik ikame, helal/vegan sertifikası veya temiz etiket iddiası yapılmaz; tedarikçi belgeleri ve ürün kategorisi doğrulanmalıdır.`
       });
       alts.push({
-        title: 'Kırmızı Pancar + Siyah Havuç (Nötr pH Vegan)',
-        badge: 'pH 4.2–7.0 Uyumlu', mode: 'liquid', primaryKey: 'betalain', secondaryKey: 'anthocyanin',
-        blendPct: 70, emulsifier: 'none', preservative: 'ascorbic', equipment: 'rotor_stator',
-        reason: 'Sütlü ve nötr pH ürünlerde betalain kararlılığını kullanır.'
+        title: 'Betalain + Antosiyanin Paçalı — deneysel aday',
+        badge: 'pH / ısı / oksidasyon pilotu gerekli', mode: 'liquid', primaryKey: 'betalain', secondaryKey: 'anthocyanin',
+        blendPct: 70, emulsifier: 'none', preservative: 'none', equipment: 'rotor_stator',
+        reason: `pH: ${phText} | Isıl işlem: ${tempText}. İki pigmentin tonu ve stabilitesi ticari preparat, pH, oksijen, askorbik asit, zaman-sıcaklık profili ve gerçek matrikste ayrı ayrı doğrulanmalıdır. Nötr pH/süt uygulamasına genel stabilite garantisi verilmez.`
       });
     } else {
       alts.push({
-        title: 'Yüksek Stabiliteli Siyah Havuç + Aspir Paçalı',
-        badge: 'Coloring Food', mode: r.mode, primaryKey: 'anthocyanin', secondaryKey: 'safflower',
-        blendPct: 80, emulsifier: r.emulsifier, preservative: r.preservative, equipment: r.equipment,
-        reason: `pH ${s.ph} ve ${s.temp}°C şartlarında maksimum renk kararlılığı ve temiz etiket.`
+        title: 'Siyah Havuç + Aspir — preparat bazlı paçal adayı',
+        badge: 'Çözünürlük / etiket / stabilite doğrulaması gerekli', mode: r.mode, primaryKey: 'anthocyanin', secondaryKey: 'safflower',
+        blendPct: 80, emulsifier: r.emulsifier, preservative: 'none', equipment: r.equipment,
+        reason: `Müşteri koşulları: pH ${phText}, sıcaklık ${tempText}. Maksimum stabilite veya Coloring Food statüsü varsayılmaz. Antosiyanin profili, aspir fraksiyonu, ticari preparat çözünürlüğü, dozaj ve hedef pazardaki etiket statüsü pilot ve tedarikçi belgeleriyle doğrulanmalıdır.`
       });
       alts.push({
-        title: 'Maliyet Odaklı Pancar + Kurkumin / Paprika Alternatifi',
-        badge: 'Ekonomik', mode: 'oil_emulsion', primaryKey: 'betalain', secondaryKey: 'paprika',
-        blendPct: 70, emulsifier: 'osa_e1450', preservative: 'tocobiol_60', equipment: 'high_pressure_homog',
-        reason: 'Birim dozaj maliyetini %18–25 aşağı çeker.'
+        title: 'Betalain + Kurkumin / Paprika — faz ve maliyet karşılaştırması',
+        badge: 'Tedarikçi fiyatı ve faz uyumu gerekli', mode: 'oil_emulsion', primaryKey: 'betalain', secondaryKey: 'paprika',
+        blendPct: 70, emulsifier: 'osa_e1450', preservative: 'none', equipment: 'high_pressure_homog',
+        reason: 'Bu kombinasyon otomatik olarak daha ekonomik kabul edilmez. Betalainin sulu fazda, paprika pigmentlerinin uygun yağ fazı/emülsiyon fazında bulunması gerekir. Pigment potensi, ticari preparat, dozaj, taşıyıcı, emülgatör ve tedarikçi fiyatı bilinmeden maliyet tasarrufu yüzdesi hesaplanamaz.'
       });
     }
 
@@ -3212,13 +3214,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const answer = [
       `[CHEMLAB Yerel Uzman Analizi — Mod: ${mode}]`,
       `Soru: ${question}`,
-      `Aktif Bağlam: Satış (${s.mainColor}, pH ${s.ph}, ${s.temp}°C) | Ar-Ge (${r.mode}, ${dyeData[r.primaryKey].name})`,
-      kbMatch ? `\nMevzuat / Teknik Referans (${kbMatch.title}):\n${kbMatch.body}` : `\nÖneri: Seçilen proses koşullarına göre aşağıdaki tıklanabilir alternatiflerden birini seçerek tek tıkla Ar-Ge reçetesine uygulayabilirsiniz.`
+      `Aktif Bağlam: Satış (${s.mainColor}, pH ${phText}, ${tempText}) | Ar-Ge (${r.mode}, ${dyeData[r.primaryKey].name})`,
+      kbMatch ? `\nMevzuat / Teknik Referans (${kbMatch.title}):\n${kbMatch.body}` : `\nÖneri: Aşağıdaki alternatifler yalnızca ön değerlendirme adaylarıdır. Gerçek preparat, ürün matriksi, tedarikçi spesifikasyonu ve pilot test olmadan uygunluk veya stabilite onayı verilmez.`
     ].join('\n');
 
     return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: alts };
   }
-
   function renderSalesProductDesign(result) {
     const panel = document.getElementById('salesAiDesign');
     const button = document.getElementById('btnApplySalesDesign');
