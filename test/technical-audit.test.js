@@ -1279,6 +1279,14 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
 
+test('recognizes only OpenRouter API keys with the documented prefix', () => {
+  const { isOpenRouterApiKey } = require('../server');
+  assert.equal(isOpenRouterApiKey('sk-or-v1-example'), true);
+  assert.equal(isOpenRouterApiKey('Bearer "sk-or-v1-example"'), true);
+  assert.equal(isOpenRouterApiKey('not-an-openrouter-key'), false);
+  assert.equal(isOpenRouterApiKey('  '), false);
+});
+
 test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
   const { normalizeProviderApiKey } = require('../server');
   assert.equal(normalizeProviderApiKey('Bearer sk-or-v1-example'), 'sk-or-v1-example');
