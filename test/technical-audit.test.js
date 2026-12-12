@@ -430,3 +430,14 @@ test('Design brief routes seasoning, sauce and other families to Production with
   assert.ok(transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
   assert.match(transfer, /switchTab\('prod'\)/);
 });
+
+
+test('validated design inputs are stored before routing non-colorant projects to Production', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf('d.ph = phValue;') < transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))"));
+  assert.ok(transfer.indexOf('d.batchKg = batchValue;') < transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))"));
+});
