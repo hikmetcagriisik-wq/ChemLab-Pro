@@ -271,7 +271,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
     headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro.onrender.com';
     headers['X-Title'] = 'ChemLab Pro';
   }
-  const resp = await fetchWithTimeout(endpoint, {
+  const requestOptions = {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -283,8 +283,23 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
         { role: 'user', content: userPrompt }
       ]
     })
-  });
-  if (!resp.ok) throw new Error(`${provider} ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
+  };
+  // Prevent cross-origin redirects from silently stripping the OpenRouter Authorization header.
+  let resp = await fetchWithTimeout(endpoint, { ...requestOptions, redirect: isGroq ? 'follow' : 'manual' });
+  if (!isGroq && resp.status >= 300 && resp.status < 400) {
+    const location = resp.headers.get('location');
+    if (!location) throw new Error('OpenRouter redirected without a Location header.');
+    const redirectedUrl = new URL(location, endpoint);
+    if (redirectedUrl.origin !== new URL(endpoint).origin) {
+      throw new Error('OpenRouter redirected to a different origin; request blocked to protect the API key.');
+    }
+    resp = await fetchWithTimeout(redirectedUrl.toString(), requestOptions);
+  }
+  if (!resp.ok) {
+    const details = (await resp.text()).slice(0, 180);
+    const authDiagnostic = isGroq ? '' : ' (Authorization header configured: ' + Boolean(headers.Authorization) + '; OpenRouter key format: ' + (/^sk-or-v1-[A-Za-z0-9_-]+$/.test(apiKey) ? 'recognized' : 'unrecognized') + ')';
+    throw new Error(provider + ' ' + resp.status + authDiagnostic + ': ' + details);
+  }
   const data = await resp.json();
   const text = data?.choices?.[0]?.message?.content || '';
   return { provider, ...extractStructuredResponse(text) };
