@@ -946,18 +946,18 @@
             <button id="btnTransferBmToAi" class="btn btn-violet btn-sm" type="button">AI Stüdyoya Aktar</button>
           </div>
           <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="field"><label for="bmBatch">Öğütme Batch (kg)</label><input id="bmBatch" class="input tabular" type="number" value="250" /></div>
-            <div class="field"><label for="bmPower">Motor Gücü (kW)</label><input id="bmPower" class="input tabular" type="number" step="0.5" value="15" /></div>
-            <div class="field"><label for="bmTime">Süre (dk)</label><input id="bmTime" class="input tabular" type="number" value="45" /></div>
-            <div class="field"><label for="bmDiameter">Disk Çapı (mm)</label><input id="bmDiameter" class="input tabular" type="number" value="220" /></div>
-            <div class="field"><label for="bmRpm">Devir (RPM)</label><input id="bmRpm" class="input tabular" type="number" value="1450" /></div>
-            <div class="field"><label for="bmBead">Boncuk (mm)</label><input id="bmBead" class="input tabular" type="number" step="0.1" value="0.8" /></div>
-            <div class="field"><label for="bmFill">Boncuk Doluluk (%)</label><input id="bmFill" class="input tabular" type="number" value="78" /></div>
-            <div class="field"><label for="bmT0">Giriş T0 (°C)</label><input id="bmT0" class="input tabular" type="number" value="22" /></div>
-            <div class="field"><label for="bmT1">Çıkış T1 (°C)</label><input id="bmT1" class="input tabular" type="number" value="38" /></div>
-            <div class="field"><label for="bmVisc0">Viskozite V0 (cP)</label><input id="bmVisc0" class="input tabular" type="number" value="420" /></div>
-            <div class="field"><label for="bmVisc1">Viskozite V1 (cP)</label><input id="bmVisc1" class="input tabular" type="number" value="290" /></div>
-            <div class="field"><label for="bmTarget">Hedef D90 (µm)</label><input id="bmTarget" class="input tabular" type="number" step="0.5" value="5" /></div>
+            <div class="field"><label for="bmBatch">Öğütme Batch (kg)</label><input id="bmBatch" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmPower">Net çekilen güç (kW; motor etiketi değil)</label><input id="bmPower" class="input tabular" type="number" step="0.5" value="" /></div>
+            <div class="field"><label for="bmTime">Süre (dk)</label><input id="bmTime" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmDiameter">Disk Çapı (mm)</label><input id="bmDiameter" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmRpm">Devir (RPM)</label><input id="bmRpm" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmBead">Boncuk (mm)</label><input id="bmBead" class="input tabular" type="number" step="0.1" value="" /></div>
+            <div class="field"><label for="bmFill">Boncuk Doluluk (%)</label><input id="bmFill" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmT0">Giriş T0 (°C)</label><input id="bmT0" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmT1">Çıkış T1 (°C)</label><input id="bmT1" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmVisc0">Viskozite V0 (cP)</label><input id="bmVisc0" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmVisc1">Viskozite V1 (cP)</label><input id="bmVisc1" class="input tabular" type="number" value="" /></div>
+            <div class="field"><label for="bmTarget">Hedef D90 (µm)</label><input id="bmTarget" class="input tabular" type="number" step="0.5" value="" /></div>
           </div>
           <div id="bmResults" class="callout callout-info" style="margin-top:10px;"></div>
         </div>
@@ -2326,41 +2326,41 @@
   }
 
   function calcBasketmillMetrics() {
-    const batch = Math.max(1, parseFloat(document.getElementById('bmBatch').value) || 250);
-    const power = Math.max(0.5, parseFloat(document.getElementById('bmPower').value) || 15);
-    const timeMin = Math.max(1, parseFloat(document.getElementById('bmTime').value) || 45);
-    const diaMm = Math.max(50, parseFloat(document.getElementById('bmDiameter').value) || 220);
-    const rpm = Math.max(100, parseFloat(document.getElementById('bmRpm').value) || 1450);
-    const bead = parseFloat(document.getElementById('bmBead').value) || 0.8;
-    const fill = parseFloat(document.getElementById('bmFill').value) || 78;
-    const t0 = parseFloat(document.getElementById('bmT0').value) || 22;
-    const t1 = parseFloat(document.getElementById('bmT1').value) || 38;
-    const v0 = parseFloat(document.getElementById('bmVisc0').value) || 420;
-    const v1 = parseFloat(document.getElementById('bmVisc1').value) || 290;
-    const d90 = parseFloat(document.getElementById('bmTarget').value) || 5;
+    const ids = ['bmBatch','bmPower','bmTime','bmDiameter','bmRpm','bmBead','bmFill','bmT0','bmT1','bmVisc0','bmVisc1','bmTarget'];
+    const values = Object.fromEntries(ids.map(id => {
+      const raw = document.getElementById(id).value;
+      return [id, raw === '' ? NaN : Number(raw)];
+    }));
+    const {
+      bmBatch: batch, bmPower: power, bmTime: timeMin, bmDiameter: diaMm,
+      bmRpm: rpm, bmBead: bead, bmFill: fill, bmT0: t0, bmT1: t1,
+      bmVisc0: v0, bmVisc1: v1, bmTarget: d90
+    } = values;
+    const box = document.getElementById('bmResults');
+    const allFinite = ids.every(id => Number.isFinite(values[id]));
+    const positive = [batch, power, timeMin, diaMm, rpm, bead, v0, v1, d90].every(value => value > 0);
+    if (!allFinite || !positive || fill <= 0 || fill > 100) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'Basketmill hesabı için tüm alanlara gerçek ölçüm veya ekipman/deneme hedefi girin. Batch, net çekilen güç, süre, disk çapı, RPM, boncuk çapı, viskozite ve D90 sıfırdan büyük; boncuk doluluğu 0–100% aralığında olmalıdır. Boş değerler varsayılanla doldurulmaz.';
+      return null;
+    }
 
     const tipSpeed = (Math.PI * (diaMm / 1000) * rpm) / 60;
     const specEnergy = (power * (timeMin / 60)) / batch;
     const dT = t1 - t0;
     const dVisc = v1 - v0;
 
-    const warns = [];
-    if (tipSpeed < 8) warns.push('Çevresel hız < 8 m/s (öğütme verimi düşük).');
-    if (tipSpeed > 18) warns.push('Çevresel hız > 18 m/s (aşırı ısınma/boncuk aşınma riski).');
-    if (fill < 70 || fill > 85) warns.push('Boncuk doluluk oranı ideal %70–85 aralığı dışında!');
-    if (dT > 18) warns.push(`ΔT = +${dT.toFixed(1)}°C yüksek! Ceket soğutması artırılmalı.`);
-
-    const box = document.getElementById('bmResults');
-    box.className = 'callout ' + (warns.length ? 'callout-warn' : 'callout-ok');
+    box.className = 'callout callout-info';
     box.innerHTML = `
-      <strong>Basketmill Metrikleri:</strong> Çevresel Hız: <b class="tabular">${tipSpeed.toFixed(2)} m/s</b> |
-      Spesifik Enerji: <b class="tabular">${specEnergy.toFixed(3)} kWh/kg</b> |
-      ΔT: <b class="tabular">+${dT.toFixed(1)}°C</b> |
-      ΔViskozite: <b class="tabular">${dVisc >= 0 ? '+' : ''}${dVisc.toFixed(0)} cP</b> |
-      Boncuk/Hedef: <b class="tabular">${bead} mm → D90 &lt; ${d90} µm</b>
-      ${warns.length ? '<br>• ' + warns.join('<br>• ') : '<br>Tüm öğütme parametreleri ideal aralıkta.'}
+      <strong>Hesaplanan basketmill göstergeleri:</strong> Çevresel hız: <b class="tabular">${tipSpeed.toFixed(2)} m/s</b> |
+      Özgül enerji: <b class="tabular">${specEnergy.toFixed(3)} kWh/kg</b><br>
+      <strong>Sıcaklık değişimi:</strong> <b class="tabular">${dT >= 0 ? '+' : ''}${dT.toFixed(1)}°C</b> |
+      <strong>Viskozite değişimi:</strong> <b class="tabular">${dVisc >= 0 ? '+' : ''}${dVisc.toFixed(0)} cP</b> |
+      <strong>Boncuk / hedef D90:</strong> <b class="tabular">${bead} mm / ${d90} µm</b> |
+      <strong>Doluluk:</strong> <b class="tabular">% ${fill.toFixed(1)}</b><br>
+      <span style="font-size:11.5px;color:var(--muted);">Özgül enerji hesabı net çekilen güç üzerinden yapılır; motor etiket gücü kullanılırsa gerçek enerji tüketimini temsil etmez. Çevresel hız, doluluk, boncuk ve D90 için evrensel geçer/kalır eşiği yoktur. Makine üreticisinin işletme aralığı ve ürün bazlı pilot sonuçlarıyla değerlendirin.</span>
     `;
-    return { tipSpeed, specEnergy, dT, dVisc, d90 };
+    return { tipSpeed, specEnergy, dT, dVisc, d90, bead, fill, batch, power, timeMin, diaMm, rpm };
   }
 
   function renderRnd() {
