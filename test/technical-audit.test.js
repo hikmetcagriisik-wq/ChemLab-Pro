@@ -454,3 +454,22 @@ test('Sales product context remains visible after Production changes the shared-
   assert.match(html, /project\.productDesign \|\| project\.source === 'sales-ai'/);
   assert.match(html, /Batch: ' \+ \(project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'\)/);
 });
+
+
+test('non-colorant Design brief routes to Production without requiring pigment-only batch/pH inputs or clearing the active recipe', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /const isNonColorant = \['seasoning','sauce','other'\]\.includes\(d\.family\)/);
+  assert.match(transfer, /if \(!isNonColorant && \(!phValid \|\| !tempValid \|\| !batchValid\)\)/);
+  assert.ok(transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.match(transfer, /switchTab\('prod'\)/);
+});
+
+test('manual Design and Production project context stays visible in Production and Quality panels', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','production'\]\.includes\(project\.source\)/);
+});
