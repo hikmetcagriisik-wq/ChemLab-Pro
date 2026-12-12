@@ -1800,27 +1800,37 @@
   function getSalesSolutions() {
     const s = state.sales;
     const c = s.mainColor;
-    const isAcid = s.ph <= 4.0;
-    const isHighHeat = s.temp >= 95;
+    const phKnown = s.phKnown === true && Number.isFinite(Number(s.ph));
+    const tempKnown = s.tempKnown === true && Number.isFinite(Number(s.temp));
+    const isAcid = phKnown ? Number(s.ph) <= 4.0 : null;
+    const isHighHeat = tempKnown ? Number(s.temp) >= 95 : null;
     const isClean = s.priority === 'clean_label';
     const isOilMatrix = s.app === 'sauce' || s.app === 'bakery';
 
     const list = [];
     if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
-      if (isAcid) {
+      if (!phKnown) {
         list.push({
-          title: 'Siyah Havuç Antosiyanini (Tek Pigment)',
-          badge: isClean ? 'E-Kodsuz / Coloring Food' : 'pH<4 İdeal',
+          title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
+          badge: 'pH belirtilmedi — uygunluk kararı verilemez',
           primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
           mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
-          score: 96, reason: 'Düşük pH’ta parlak yakut/vişne tonu verir; açillenmiş yapısı sayesinde ısıya ve ışığa dayanıklıdır.'
+          reason: 'Müşteri pH bilgisi verilmedi. Asidik/nötr matriks uygunluğu varsayılmaz; hedef pH ölçülmeden ve gerçek preparatla pilot renk/stabilite denemesi yapılmadan öneri onaylanamaz.'
+        });
+      } else if (isAcid) {
+        list.push({
+          title: 'Siyah Havuç Antosiyanini (Tek Pigment)',
+          badge: isClean ? 'Coloring Food statüsünü doğrula' : 'Asidik matriks adayı',
+          primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
+          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+reason: 'Asidik matrikste kırmızı/vişne tonu için adaydır. Kesin ton ve ısı/ışık dayanımı ekstrakt profili, dozaj ve gerçek matrikste doğrulanmalıdır.'
         });
         list.push({
           title: 'Siyah Havuç + Kırmızı Pancar Paçalı',
           badge: 'Maliyet & Ton Dengesi',
           primaryKey: 'anthocyanin', secondaryKey: 'betalain', blendPct: s.blendRatio < 100 ? s.blendRatio : 75,
           mode: isOilMatrix ? 'oil_from_water' : 'liquid',
-          score: 89, reason: 'Maliyeti düşürür ve pH 3.8–4.2 sınırında maviye kaymayı pembe/kırmızı yönde dengeler.'
+reason: 'Ton ve maliyet optimizasyonu için paçal adayıdır; pH geçişi ve gerçek karışım oranı laboratuvar renk ölçümüyle belirlenmelidir.'
         });
       } else {
         list.push({
@@ -1828,105 +1838,122 @@
           badge: 'Yüksek pH / Süt & Tatlı',
           primaryKey: 'betalain', secondaryKey: 'anthocyanin', blendPct: 75,
           mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
-          score: 91, reason: 'pH 4.2–6.8 aralığında betalain morlaşmaz; siyah havuç ise derinlik katar.'
+reason: 'Daha yüksek pH’lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH’ında ayrı ayrı doğrulanmalıdır.'
         });
         list.push({
           title: 'Paprika + Siyah Havuç Emülsiyon Paçalı',
-          badge: '100°C+ Isıl Dayanım',
+          badge: 'Yağ fazı / emülsiyon adayı',
           primaryKey: 'paprika', secondaryKey: 'anthocyanin', blendPct: 60,
           mode: 'oil_emulsion',
-          score: 86, reason: 'Fırın ve yüksek sıcaklıkta paprika temel tonu taşır.'
+reason: 'Paprika yağda çözünür; su bazlı matrikste uygun O/W emülsiyon veya dispersiyon gerekir. Gerçek ısıl yük ve renk retansiyonu pilotta ölçülmelidir.'
         });
       }
     } else if (c === 'Pembe') {
       list.push({
         title: 'Kırmızı Pancar (Betalain — Tek Pigment)',
-        badge: 'Coloring Food / Doğal Pembe',
+        badge: 'Pembe ton adayı — stabiliteyi doğrula',
         primaryKey: 'betalain', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 94, reason: 'Doğrudan gül/şeker pembe tonu verir; E120 ikamesidir.'
+reason: 'Pembe ton için adaydır; E120 ikamesi, etiket statüsü ve renk dayanımı hedef ürün kategorisi ve gerçek matrikste doğrulanmalıdır.'
       });
       list.push({
         title: 'Siyah Havuç Düşük Dozaj + Pancar',
-        badge: 'Isıya Dayanıklı Pembe',
+        badge: 'Paçal denemesi gerekli',
         primaryKey: 'anthocyanin', secondaryKey: 'betalain', blendPct: 65,
         mode: 'liquid',
-        score: 88, reason: '85°C üzeri pastörizasyonda renk kaybını azaltır.'
+reason: 'Paçal tonu ayarlamak için adaydır; ısıl işlem sonrası renk retansiyonu ölçülmeden ısı dayanımı iddiası yapılmamalıdır.'
       });
     } else if (c === 'Turuncu') {
       list.push({
         title: 'Paprika + Beta Karoten Paçalı',
-        badge: 'Mükemmel Isı & Işık',
+        badge: 'Lipofilik pigment emülsiyonu',
         primaryKey: 'paprika', secondaryKey: 'betaCarotene', blendPct: 70,
         mode: isOilMatrix ? 'oil_emulsion' : (s.app === 'powder' ? 'powder_sd' : 'oil_emulsion'),
-        score: 95, reason: 'Şeftali ve canlı turuncu tonlarda altın standart emülsiyon.'
+reason: 'Her iki pigment lipofiliktir; su bazlı matrikste emülsiyon/dispersiyon gerekir. Damlacık boyutu, oksidasyon ve ambalaj etkisi pilotta doğrulanmalıdır.'
       });
       list.push({
-        title: 'Aspir Sarısı + Siyah Havuç (E-Kodsuz Emülsiyonsuz)',
-        badge: 'Coloring Food Berrak',
+        title: 'Aspir Sarısı + Siyah Havuç (Sulu preparat paçalı)',
+        badge: 'Berraklık testi gerekli',
         primaryKey: 'safflower', secondaryKey: 'anthocyanin', blendPct: 85,
         mode: 'liquid',
-        score: 90, reason: 'Emülgatör gerektirmeden berrak içecekte temiz etiket turuncu verir.'
+reason: 'Yalnızca tedarikçi tarafından suda çözünen preparatlar kullanılırsa değerlendirilebilir; berraklık, bulanıklık ve etiket statüsü pilot ve mevzuat dosyasıyla doğrulanmalıdır.'
       });
     } else if (c === 'Sarı') {
       list.push({
         title: 'Aspir Sarısı (Safflower — Tek Pigment)',
-        badge: 'E-Kodsuz & Işık Dayanımlı',
+        badge: 'Aspir sarısı — preparat statüsünü doğrula',
         primaryKey: 'safflower', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 95, reason: 'Şeffaf şişede güneş ışığına dayanıklı, suda tam çözünen temiz etiket sarı.'
+reason: 'Aspirin uygun sulu sarı fraksiyonu için adaydır; çözünürlük, ışık stabilitesi ve renklendirici gıda statüsü ticari preparata göre doğrulanmalıdır.'
       });
-      list.push({
-        title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
-        badge: 'Yüksek Renk Gücü / Ekonomik',
-        primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
-        mode: 'oil_emulsion',
-        score: 87, reason: 'Düşük dozajda yüksek renk şiddeti sağlar; ışık hassasiyetine karşı opak ambalaj önerilir.'
-      });
+      if (!tempKnown) {
+        list.push({
+          title: 'Kurkumin (E100) — ısı profili bekleniyor',
+          badge: 'Sıcaklık belirtilmedi — ön tarama',
+          primaryKey: 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Kurkuminin uygunluğu varsayılmaz; gerçek ısıl yük ve matrikste pilot doğrulama gerekir.'
+        });
+        list.push({
+          title: 'Lutein (E161b) — alternatif ısı taraması',
+          badge: 'Sıcaklık belirtilmedi — karşılaştırmalı aday',
+          primaryKey: 'lutein', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Lutein yalnızca karşılaştırmalı adaydır; preparat formu, oksidasyon ve renk retansiyonu pilotta ölçülmelidir.'
+        });
+      } else {
+        list.push({
+          title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
+          badge: 'Lipofilik sarı emülsiyon adayı',
+          primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Kurkumin/lutein seçimi pigment formu ve hedef matrikse bağlıdır; O/W emülsiyon uyumu, ışık/oksidasyon stabilitesi ve dozaj pilotta belirlenmelidir.'
+        });
+      }
     } else if (c === 'Yeşil') {
       list.push({
         title: 'Aspir Sarısı + Spirulina (Fikosiyanin) Paçalı',
-        badge: 'Coloring Food Doğal Yeşil',
+        badge: 'Yeşil paçal — pH/ısı testi gerekli',
         primaryKey: 'safflower', secondaryKey: 'phycocyanin', blendPct: 70,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 92, reason: 'pH > 4.2 ürünlerde en parlak E-kodsuz elma/zümrüt yeşili.'
+reason: 'Sarı ve mavi fraksiyonların paçalı yeşil tonu oluşturabilir; fikosiyanin pH/ısı hassasiyeti ve etiket statüsü preparat bazında doğrulanmalıdır.'
       });
       list.push({
         title: 'Bakır Klorofilin (E141ii)',
-        badge: 'Yüksek Isı Stabilitesi',
+        badge: 'Klorofilin — matriks testi gerekli',
         primaryKey: 'chlorophyll', secondaryKey: 'none', blendPct: 100,
         mode: 'liquid',
-        score: 88, reason: '115°C şekerleme ve fırın proseslerinde bozulmayan stabil yeşil.'
+reason: 'Klorofilin yeşil tonu için adaydır; pH, metal iyonları, ısı süresi ve ürün kategorisi koşullarında renk/stabilite doğrulanmalıdır.'
       });
     } else if (c === 'Mavi') {
       list.push({
         title: 'Spirulina (Fikosiyanin)',
-        badge: 'Coloring Food Tek Doğal Mavi',
+        badge: 'Fikosiyanin — düşük ısıl yük adayı',
         primaryKey: 'phycocyanin', secondaryKey: 'none', blendPct: 100,
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
-        score: 93, reason: 'pH 4.2–8.0 ve < 68°C proseslerde parlak okyanus mavisi/turkuaz.'
+reason: 'Fikosiyanin mavi için adaydır; pH ve ısıl dayanım preparat, zaman-sıcaklık profili ve matrikse bağlıdır. Hedef koşullarda pilot doğrulama gerekir.'
       });
       list.push({
-        title: 'Alkali Tamponlu Siyah Havuç (pH 6.8–7.5)',
-        badge: 'Isıya Dayanıklı Mavi/Lacivert',
+        title: 'Siyah Havuç + Fikosiyanin (deneysel mavi paçal)',
+        badge: 'Deneysel — yüksek pH riski',
         primaryKey: 'anthocyanin', secondaryKey: 'phycocyanin', blendPct: 70,
         mode: 'liquid',
-        score: 80, reason: 'Yüksek sıcaklık gereken uygulamalarda fikosiyanin yükünü azaltır.'
+reason: 'Antosiyanin nötr/alkali pH’ta kararsızlaşabilir; bu kombinasyon yalnızca deneysel tarama içindir ve yüksek pH’ta mavi renk garantisi vermez.'
       });
     } else {
       list.push({
         title: 'Sülfit Amonyum Karamel (E150d)',
-        badge: 'Ekonomik & 160°C Stabil',
+        badge: 'Kahverengi — preparat doğrulaması',
         primaryKey: 'caramel', secondaryKey: 'none', blendPct: 100,
         mode: 'liquid',
-        score: 97, reason: 'Düşük pH, yüksek sıcaklık ve ışık altında en kararlı ve ekonomik kahverengi.'
+reason: 'Karamel kahverengi tonu için adaydır; sınıf, renk gücü, pH/iyonik dayanım ve hedef kategoride kullanım izni tedarikçi CoA’sı ve mevzuatla doğrulanmalıdır.'
       });
       list.push({
         title: 'Karamel + Paprika (Tarçın / Çikolata Tonu)',
         badge: 'Sıcak Kahve Paçalı',
         primaryKey: 'caramel', secondaryKey: 'paprika', blendPct: 80,
         mode: 'oil_emulsion',
-        score: 89, reason: 'Fırın ve soslarda zengin kızıl-kahve tonu oluşturur.'
+reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun emülsiyon yapısı ve proses stabilitesi pilotta doğrulanmalıdır.'
       });
     }
     return list;
@@ -2089,7 +2116,7 @@
     const s = state.sales;
     const phSelect = document.getElementById('salesPh');
     if (phSelect && phSelect.options.length <= 1) {
-      for (let tick = 20; tick <= 90; tick += 1) {
+      for (let tick = 15; tick <= 110; tick += 1) {
         const value = (tick / 10).toFixed(1);
         phSelect.add(new Option(value, value));
       }
@@ -2162,7 +2189,7 @@
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <strong style="font-size:12.5px;">${escapeHtml(sol.title)}</strong>
-          <span class="badge badge-info">${escapeHtml(sol.score)} Puan</span>
+          <span class="badge badge-info">Aday ${idx + 1}</span>
         </div>
         <div style="font-size:11px;color:var(--primary);font-weight:600;margin:4px 0;">${escapeHtml(sol.badge)}</div>
         <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(sol.reason)}</div>
@@ -2181,19 +2208,25 @@
     const finalHex = adjustHexByDose(rawHex, s.dosePct);
     drawProductMockup(finalHex);
 
-    const estProductPrice = p2 ? (p1.priceUsd * (activeSol.blendPct/100) + p2.priceUsd * (1 - activeSol.blendPct/100)) * 0.45 : p1.priceUsd * 0.45;
-    const doseCostPerKgProduct = (estProductPrice * s.dosePct) / 100;
+    const priceKnown = Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
+    const referencePigmentPrice = priceKnown
+      ? (p2 ? p1.priceUsd * (activeSol.blendPct / 100) + p2.priceUsd * (1 - activeSol.blendPct / 100) : p1.priceUsd)
+      : null;
+    const pigmentCostPerKgProduct = priceKnown ? (referencePigmentPrice * s.dosePct) / 100 : null;
 
     document.getElementById('salesKpiSolution').textContent = activeSol.title;
     document.getElementById('salesKpiLabel').textContent = p2 ? `${escapeHtml(p1.eCode)} + ${p2.eCode}` : p1.eCode;
-    document.getElementById('salesKpiCost').textContent = `$${doseCostPerKgProduct.toFixed(4)} / kg ürün`;
+    document.getElementById('salesKpiCost').textContent = priceKnown
+      ? `${pigmentCostPerKgProduct.toFixed(4)} USD/kg ürün (referans pigment maliyeti; teklif değil)`
+      : 'Fiyat verisi yok — tedarikçi fiyatı gerekli';
 
     const pitch = [
       `SAYIN MÜŞTERİMİZ — CHEMLAB TEKNİK RENK ÖNERİSİ`,
-      `• Hedef Ton & Matris: ${escapeHtml(s.mainColor)} (${escapeHtml(s.app)}) | pH ${s.ph} | Isıl İşlem ${s.temp}°C`,
-      `• Önerilen Çözüm: ${activeSol.title} (${activeSol.badge})`,
+      `• Hedef Ton & Matris: ${escapeHtml(s.mainColor)} (${escapeHtml(s.app)}) | pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | Isıl İşlem ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'}`,
+      `• Ön Değerlendirme Adayı: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
-      `• Önerilen Kullanım Dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm) — Tahmini birim maliyet: $${doseCostPerKgProduct.toFixed(4)}/kg nihai ürün`,
+      `• Ön deneme dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm); nihai dozaj pilot ve ürün spesifikasyonuyla belirlenmelidir.`,
+      `• Pigment maliyeti: ${priceKnown ? pigmentCostPerKgProduct.toFixed(4) + ' USD/kg ürün (referans fiyat varsayımı; tedarikçi teklifi değil)' : 'hesaplanamaz; tedarikçi fiyatı eksik'}`,
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
     document.getElementById('salesPitchText').textContent = pitch;
