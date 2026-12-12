@@ -947,3 +947,14 @@ test('R&D copy/save and ERP reports do not invent missing batch or formula value
   assert.match(html, /Ön hazırlık kg miktarları için gerçek batch/);
   assert.match(html, /row\.pct !== null && row\.pct !== undefined && Number\.isFinite\(Number\(row\.pct\)\)/);
 });
+
+
+test('Changing the R&D blend ratio invalidates an existing AI formula override', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
+  const end = html.indexOf("['bmBatch','bmPower'", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(id === 'rndBlendPct'\) state\.rnd\.aiFormulaOverride = null/);
+  assert.match(handler, /if \(id === 'rndActivePct' \|\| id === 'rndTargetE1'\) state\.rnd\.aiFormulaOverride = null/);
+});
