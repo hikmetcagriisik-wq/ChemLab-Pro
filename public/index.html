@@ -738,6 +738,7 @@
               <option value="dairy">Süt ürünleri</option>
               <option value="sauce">Sos / emülsiyon sos</option>
               <option value="seasoning">Toz çeşni / kaplama</option>
+              <option value="colorant">Renklendirici — form belirlenecek</option>
               <option value="colorant_liquid">Sıvı renklendirici</option>
               <option value="colorant_powder">Toz renklendirici / Spray Dryer</option>
               <option value="bakery">Fırıncılık / yağlı matriks</option>
@@ -3104,7 +3105,7 @@
     const familyMap = {
       seasoning: 'seasoning',
       sauce: 'sauce',
-      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : 'colorant_liquid',
+      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water'].includes(targetForm) ? 'colorant_liquid' : 'colorant'),
       other: 'other'
     };
     const selectedFamily = familyMap[family] || state.design.family || 'beverage';
@@ -3310,7 +3311,6 @@
 
   function applyDesignBriefToRnd() {
     const d = state.design;
-    state.rnd.aiFormulaOverride = null;
     d.brief = document.getElementById('designBrief').value.trim();
     d.family = document.getElementById('designFamily').value;
     d.form = document.getElementById('designForm').value;
@@ -3326,6 +3326,7 @@
       showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
+    state.rnd.aiFormulaOverride = null;
     d.ph = phValue;
     d.temp = tempValue;
     d.color = document.getElementById('designColor').value.trim();
