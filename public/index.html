@@ -807,6 +807,24 @@
 </header>
 
 <main class="container">
+<div class="card ai-console" style="margin-top:0;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <div>
+              <h2 class="card-title">AI Ürün Öneri Masası</h2>
+              <div class="card-sub">Ürün ihtiyacını yaz; Gemini ve Groq ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="salesAiQuery" class="input" type="text" placeholder="Örn: Müşteri pH 4.2 ve 120°C UHT sütlü içecekte E120 yerine vegan kırmızı istiyor" />
+            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
+          </div>
+          <div id="salesAiOutput" class="ai-output hidden"></div>
+          <div id="salesAiDesign" class="ai-output hidden" style="margin-top:10px;"></div>
+          <div id="salesAiProductRecipe" class="hidden" style="margin-top:10px;"></div>
+          <div class="btn-group" style="margin-top:8px;"><button id="btnApplySalesDesign" class="btn btn-emerald btn-sm hidden" type="button">Ürün taslağını tasarım sekmesine aktar</button></div><div class="btn-group" style="margin-top:10px;flex-wrap:wrap;"><button id="btnSalesToProductDesk" class="btn btn-violet btn-sm" type="button">Ürün Masasına Aktar</button><button id="btnSalesToFormulation" class="btn btn-emerald btn-sm" type="button">Formülasyona Aktar</button><button id="btnSalesToProcess" class="btn btn-sm" type="button">Prosese Aktar</button><button id="btnSalesToQc" class="btn btn-sm" type="button">Kalite Kontrole Aktar</button></div>
+          <div id="salesAiAlts" class="alt-grid"></div>
+        </div>
+
 <section id="universalWorkspace" class="card" style="margin-bottom:14px;border:1px solid var(--primary);">
 <div class="card-header"><div><h2 class="card-title">✦ AI Ürün Tasarım Masası</h2><div class="card-sub">Ortak proje brief'i tüm sekmelerde kullanılır. Ürün, matris, baz, çözünürlük ve proses bilgileri AI bağlamına eklenir; önerileri değiştirebilirsin.</div></div><span class="badge badge-violet">ORTAK PROJE BAĞLAMI</span></div>
 <div class="form-grid">
@@ -879,23 +897,7 @@
 
   <!-- ==================== TAB 1: SALES ==================== -->
   <section id="tab-sales" class="tab-panel">
-<div class="card ai-console" style="margin-top:0;">
-          <div class="card-header" style="margin-bottom:8px;">
-            <div>
-              <h2 class="card-title">Satış AI Ortak Danışmanı</h2>
-              <div class="card-sub">Müşterinin zorlu koşullarını sorun; 3 yapay zeka mevzuat ve ikame alternatifi üretsin.</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <input id="salesAiQuery" class="input" type="text" placeholder="Örn: Müşteri pH 4.2 ve 120°C UHT sütlü içecekte E120 yerine vegan kırmızı istiyor" />
-            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
-          </div>
-          <div id="salesAiOutput" class="ai-output hidden"></div>
-          <div id="salesAiDesign" class="ai-output hidden" style="margin-top:10px;"></div>
-          <div id="salesAiProductRecipe" class="hidden" style="margin-top:10px;"></div>
-          <div class="btn-group" style="margin-top:8px;"><button id="btnApplySalesDesign" class="btn btn-emerald btn-sm hidden" type="button">Ürün taslağını tasarım sekmesine aktar</button></div><div class="btn-group" style="margin-top:10px;flex-wrap:wrap;"><button id="btnSalesToProductDesk" class="btn btn-violet btn-sm" type="button">Ürün Masasına Aktar</button><button id="btnSalesToFormulation" class="btn btn-emerald btn-sm" type="button">Formülasyona Aktar</button><button id="btnSalesToProcess" class="btn btn-sm" type="button">Prosese Aktar</button><button id="btnSalesToQc" class="btn btn-sm" type="button">Kalite Kontrole Aktar</button></div>
-          <div id="salesAiAlts" class="alt-grid"></div>
-        </div>
+
 
     <div class="grid-sales">
       <div class="card">
