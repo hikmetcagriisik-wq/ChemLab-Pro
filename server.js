@@ -324,7 +324,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
 async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
   if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
   if (provider === 'groq') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
-  throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini, Groq veya OpenRouter kullanılabilir.');
+  throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya Groq kullanılabilir.');
 }
 
 const ALLOWED_PIGMENTS = new Set([
