@@ -635,7 +635,7 @@ function auditNarrativeAnswer(answer, question) {
 }
 
 
-function validateProductRecipe(recipe, expectedFamily = '') {
+function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = null) {
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return null;
   const family = String(recipe.productFamily || '').toLowerCase();
   if (!['seasoning', 'sauce'].includes(family)) return null;
@@ -661,9 +661,10 @@ function validateProductRecipe(recipe, expectedFamily = '') {
     issues.push('Reçete toplamı %' + totalPercent.toFixed(3) + '; nihai ürün kütle dengesi %100 ±0,2 olmalıdır.');
   }
   const rawBatch = recipe.batchKg;
-  const batchKg = rawBatch === null || rawBatch === undefined || rawBatch === '' ? null : Number(rawBatch);
+  const hasRecipeBatch = rawBatch !== null && rawBatch !== undefined && rawBatch !== '';
+  const batchKg = hasRecipeBatch ? Number(rawBatch) : Number(expectedBatchKg);
   const safeBatchKg = Number.isFinite(batchKg) && batchKg > 0 && batchKg <= 50000 ? batchKg : null;
-  if (rawBatch !== null && rawBatch !== undefined && rawBatch !== '' && safeBatchKg === null) {
+  if (hasRecipeBatch && safeBatchKg === null) {
     issues.push('Batch miktarı geçersiz; kg hesaplaması yapılmayacak.');
   }
   const list = key => Array.isArray(recipe[key])
@@ -842,7 +843,11 @@ ${schemaInstruction}`;
       ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const productRecipe = successes
-      .map(s => validateProductRecipe(s.productRecipe, expectedRecipeFamily))
+      .map(s => validateProductRecipe(
+        s.productRecipe,
+        expectedRecipeFamily,
+        mode === 'design' ? context?.design?.batchKg : s.productDesign?.targetBatchKg
+      ))
       .filter(Boolean)
       .sort((a, b) => (a.validation.issues.length - b.validation.issues.length))[0] || null;
     const consensusHeader = successes.length > 1
