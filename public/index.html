@@ -2585,20 +2585,28 @@
     const project = state.sharedProject || null;
     const design = project?.productDesign || {};
     const alt = project?.selectedAlternative || {};
-    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
     const lines = [];
-    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
-      const family = design.productFamily || project.family;
+    const activeProject = project && (
+      ['sales-ai','sales-ai-alternative','product-design','production'].includes(project.source) ||
+      Boolean(project.productDesign) || Boolean(project.selectedAlternative)
+    );
+    if (activeProject) {
+      const rawFamily = String(design.productFamily || project.family || '').toLowerCase();
+      const family = /seasoning|çeşni/.test(rawFamily) ? 'seasoning'
+        : /sauce|sos/.test(rawFamily) ? 'sauce'
+        : /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant' : rawFamily;
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
       lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
       lines.push('Müşteri brief’i: ' + (project.brief || '—'));
       lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
       lines.push('Hedef form: ' + (design.targetForm || '—'));
+      lines.push('Hedef renk: ' + (design.targetColor || 'Belirtilmedi'));
       lines.push('Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
       lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
       lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
-      if (project.batchKg != null) lines.push('Batch: ' + project.batchKg + ' kg');
+      lines.push('Batch: ' + (project.batchKg ?? design.targetBatchKg ?? 'Belirtilmedi') + (project.batchKg ?? design.targetBatchKg ? ' kg' : ''));
       if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
       (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
       (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
