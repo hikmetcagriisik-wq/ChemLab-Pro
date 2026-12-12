@@ -577,10 +577,16 @@ test('Production-to-Quality sync preserves project source and handles an empty s
 test('changing R&D pH or temperature preserves the current AI formula until a replacement is applied', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /id === 'rndTargetPh' \\|\\| id === 'rndProcessTemp'/);
-  const start = html.indexOf('function autoFixRnd()');
-  const end = html.indexOf('// Saved Recipe Library', start);
-  assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
+  const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
+  const end = html.indexOf("['bmBatch','bmPower'", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /id === 'rndTargetPh' \\|\\| id === 'rndProcessTemp'/);
+  assert.match(handler, /raw === '' \\? null : Number\\(raw\\)/);
+  const conditions = handler.slice(handler.indexOf("if (id === 'rndTargetPh'"), handler.indexOf('} else {'));
+  assert.doesNotMatch(conditions, /aiFormulaOverride = null/);
+  const fixStart = html.indexOf('function autoFixRnd()');
+  const fixEnd = html.indexOf('// Saved Recipe Library', fixStart);
+  assert.doesNotMatch(html.slice(fixStart, fixEnd), /aiFormulaOverride = null/);
 });
 
 
