@@ -152,3 +152,21 @@ test('does not invent pH or temperature warnings when process context is absent'
   assert.equal(result.status, 'pass');
   assert.equal(result.warnings.some(x => /hedef pH|proses sıcaklığı/.test(x)), false);
 });
+
+
+test('blocks unknown secondary pigment keys instead of silently dropping them', () => {
+  const normalized = normalizeAlternative({
+    title: 'Siyah havuç + tanımsız pigment',
+    primaryKey: 'anthocyanin',
+    secondaryKey: 'mystery-blue-extract',
+    solubilityForm: 'water_soluble',
+    phaseSystem: 'aqueous',
+    dosePct: 0.1,
+    formula: [{ ingredient: 'Pigment preparatı', percent: 100 }]
+  });
+  assert.equal(normalized.secondaryKey, 'none');
+  assert.deepEqual(normalized.invalidPigmentKeys, ['mystery-blue-extract']);
+  const result = reviewAlternative(normalized, {}, 'Sulu renklendirici');
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.blockers.some(x => x.includes('mystery-blue-extract')));
+});
