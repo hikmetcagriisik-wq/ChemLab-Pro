@@ -945,5 +945,5 @@ test('R&D copy/save and ERP reports do not invent missing batch or formula value
   assert.match(actions, /Eksik yüzdeli reçete kütüphaneye kaydedilmedi/);
   assert.match(actions, /Batch belirtilmedi/);
   assert.match(html, /Ön hazırlık kg miktarları için gerçek batch/);
-  assert.match(html, /Number\.isFinite\(Number\(row\.pct\)\) \? Number\(row\.pct\)\.toFixed\(2\)/);
+  assert.match(html, /row\.pct !== null && row\.pct !== undefined && Number\.isFinite\(Number\(row\.pct\)\)/);
 });
