@@ -1645,7 +1645,8 @@ test('structured AI extraction plan is preserved by provider response normalizat
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(server, /extractionPlan: nested\.extractionPlan && typeof nested\.extractionPlan === 'object'/);
-  assert.match(server, /extractionPlan: mode === 'extraction' \?/);
+  assert.match(server, /const extractionPlan = mode === 'extraction'/);
+  assert.match(server, /extractionPlan,/);
 });
 
 
