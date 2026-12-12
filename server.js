@@ -872,6 +872,11 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
     sensoryTargets: list('sensoryTargets'),
     reconstitution: list('reconstitution'),
     powderPerformance: list('powderPerformance'),
+    processParameters: list('processParameters'),
+    failureModes: list('failureModes'),
+    stabilityPlan: list('stabilityPlan'),
+    packagingRecommendations: list('packagingRecommendations'),
+    technicalMetrics: list('technicalMetrics'),
     formulaStatus: formulaBalanced && !issues.length ? 'draft' : 'needs_data',
     validation: {
       status: formulaBalanced && !issues.length ? 'balanced_draft' : 'needs_data',
@@ -940,9 +945,14 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "sensoryTargets": ["duyusal hedef ve ölçüm"],
     "reconstitution": ["su ilavesi, sıcaklık, karıştırma, hidrasyon ve verim"],
     "powderPerformance": ["nem, Aw, akış, topaklanma, segregasyon ve ambalaj"],
+    "processParameters": ["adım bazında sıcaklık, süre, rpm/kesme, basınç, pH ve kontrol noktası"],
+    "failureModes": ["olası arıza modu, sebebi, erken belirti ve önleyici aksiyon"],
+    "stabilityPlan": ["ışık, ısı, oksijen, pH, ambalaj ve raf ömrü doğrulama planı"],
+    "packagingRecommendations": ["oksijen/nem/ışık bariyeri ve ambalaj gerekçesi"],
+    "technicalMetrics": ["hesaplanan/önerilen teknik metrik, dayanak ve belirsizlik"],
     "formulaStatus": "draft | needs_data"
   },
-  "productRecipes": [{"productFamily":"seasoning | sauce","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"neden kullanılır ve teknolojik fonksiyonu"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"formulaStatus":"draft | needs_data"}],
+  "productRecipes": [{"productFamily":"seasoning | sauce","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"neden kullanılır ve teknolojik fonksiyonu"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"processParameters":["proses parametreleri"],"failureModes":["arıza modları"],"stabilityPlan":["stabilite planı"],"packagingRecommendations":["ambalaj"],"technicalMetrics":["teknik metrikler"],"formulaStatus":"draft | needs_data"}],
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "extractionPlan": {
     "rawMaterial": "botanik hammadde ve kullanılan bitki kısmı",
@@ -1022,9 +1032,9 @@ ZORUNLU TEKNİK KURALLAR:
 - Cihaz devrini yalnızca rpm ile tahmin etme; rotor-stator için cihaz çapı, uç hızı (m/s), süre, sıcaklık ve ölçek bilgisi gerekir. Bilinmiyorsa sayısal devir uydurma.
 - Yardımcı maddeleri (EDTA, koruyucu, tampon, antioksidan) otomatik ekleme; ürün kategorisi, hedef pH, mevzuat ve teknik gerekliliğe göre gerekçelendir.
 - Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
-- context.projectContext alanındaki serbest metin ürün adı, ürün matrisi/bazı, ürün ailesi, istenen çözünürlük ve preparat formu kullanıcı tarafından girilmiş bağlayıcı girdilerdir; bunları yok sayma. Bu alanlar boşsa varsayılan matrisi kullanıcı hedefi gibi kullanma.
+- context.projectContext alanındaki ürün adı, ürün matrisi/bazı, ürün ailesi, istenen çözünürlük/preparat formu, hedef renk/alt ton, pH ve pH aralığı, proses sıcaklığı, batch, doz, ekipman, pazar, müşteri, helal/vegan/temiz etiket, alerjen, maliyet ve etiket kısıtları kullanıcı girdileridir; bunları bağlayıcı kabul et. Boş alanları kullanıcı hedefi gibi varsayma. Matris boşsa brief içinden çıkarım yapabiliyorsan varsayım olduğunu belirt; çıkaramıyorsan yalnızca kritik tek soruyu sor.
 - Gerçek suda çözünürlük isteniyorsa emülsiyon, dispersiyon, misel ve enkapsülasyonu gerçek çözünürlük diye sunma; teknik olarak mümkün değilse bunu açıkça söyle ve alternatifleri ayır.
-- Her reçete bileşeninde neden kullanıldığını, fonksiyonunu, dezavantajını ve uygun alternatif hammaddenin hangi koşulda seçileceğini açıkla.
+- Her reçete bileşeninde neden kullanıldığını, fonksiyonunu, dezavantajını ve uygun alternatif hammaddenin hangi koşulda seçileceğini açıkla. Proses adımlarında sıra, ön hazırlık/hidrasyon, sıcaklık, süre, rpm/kesme, basınç, pH, kritik kontrol, temizlik ve operatör güvenliğini ekipman/ölçek belirsizliğine göre aralık olarak belirt. Her ürün için olası arıza modları, stabilite planı, ambalaj gerekçesi ve QC/COA başlıklarını ekle.
 - Her talepte yalnızca açıklama yazma: ilgili çalışma alanı için yapılandırılmış ürün taslağı, reçete, proses, QC ve tek-tık aktarım verisini doldur. Revizyonda mevcut reçete/bağlamı koruyup yalnız istenen değişikliği uygula.
 - LİTERATÜR: Açık erişimli yayınları konuya uygunsa kullan; yazar-yıl veya DOI ile atıf ver. Abstract sınırlıysa belirt; yayın bulgusu ile mühendislik çıkarımını ayır. Kaynakta olmayan rakam, limit veya verim uydurma.
 ${schemaInstruction}`;
