@@ -416,7 +416,7 @@ test('design-to-R&D transfer keeps the current recipe override when required inp
   const start = html.indexOf('function applyDesignBriefToRnd()');
   const end = html.indexOf('function ', start + 10);
   const transfer = html.slice(start, end);
-  assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.ok(transfer.indexOf('if (!isNonColorant && (d.form === \'auto\' || !phValid || !tempValid || !batchValid))') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
   assert.match(html, /design\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
 });
 
