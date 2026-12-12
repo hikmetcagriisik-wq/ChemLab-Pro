@@ -51,6 +51,16 @@ const aiRateLimit = createFixedWindowRateLimiter({
   max: 30
 });
 
+function createFetchWithTimeout(fetchImpl, timeoutMs = 45000) {
+  return async function fetchWithTimeout(url, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try { return await fetchImpl(url, { ...options, signal: controller.signal }); }
+    finally { clearTimeout(timer); }
+  };
+}
+const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
+
 function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
@@ -123,7 +133,7 @@ async function callGemini(systemPrompt, userPrompt) {
   const apiKey = process.env.GEMINI_API_KEY.trim();
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetch(endpoint, {
+  const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -141,7 +151,7 @@ async function callGemini(systemPrompt, userPrompt) {
 async function callOpenAI(systemPrompt, userPrompt) {
   const apiKey = process.env.OPENAI_API_KEY.trim();
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+  const resp = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -180,7 +190,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
     headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro.onrender.com';
     headers['X-Title'] = 'ChemLab Pro';
   }
-  const resp = await fetch(endpoint, {
+  const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -202,7 +212,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
 async function callClaude(systemPrompt, userPrompt) {
   const apiKey = process.env.ANTHROPIC_API_KEY.trim();
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
-  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+  const resp = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -600,4 +610,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout };
