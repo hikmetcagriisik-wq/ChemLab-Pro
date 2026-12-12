@@ -317,3 +317,14 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
   assert.match(parser, />100 ppm varsayılmadı/);
   assert.match(parser, /ascorbicAbsent/);
 });
+
+
+test('sales brief resets stale customer selections and keeps unreported ascorbic status unknown', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /<textarea id="salesSmartNote"/);
+  assert.match(html, /ascorbic: 'unknown'/);
+  assert.match(html, /value="unknown">Belirtilmedi \/ Analiz edilmedi/);
+  assert.match(html, /s\.ascorbic === 'unknown'/);
+  assert.match(html, /Her yeni brief'i bağımsız ele al/);
+});
