@@ -1293,3 +1293,9 @@ test('food recipe prompt distinguishes incomplete formula from missing process v
   assert.match(server, /formulaStatus='draft' kullan/);
   assert.match(server, /sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme/);
 });
+
+test('live AI workflow runs top-level await in explicit Node module mode', () => {
+  const fs = require('node:fs');
+  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(workflow, /node --input-type=module <<'NODE'/);
+});
