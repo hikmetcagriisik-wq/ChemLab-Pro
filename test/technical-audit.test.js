@@ -1582,7 +1582,7 @@ test('Live AI smoke script exercises the dedicated Food Products tab mode', () =
 test('Food Products projects remain visible in Production and Quality context panels', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production'\]/);
+  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'\]/);
   assert.match(html, /\['sales-ai','product-design','food-product'\]/);
 });
 
