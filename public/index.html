@@ -4881,6 +4881,7 @@ function transferUniversalProjectToRnd(){
     // Böylece eski müşteri rengi/matriksi yeni brief'in önerilerini kirletmez.
     if (mode === 'sales') parseSalesSmartNote(question);
     outEl.classList.remove('hidden');
+    renderInlineIngredientKnowledge(outEl, []);
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
     if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; if (state.sharedProject?.source === 'sales-ai') state.sharedProject = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
@@ -5025,7 +5026,7 @@ function transferUniversalProjectToRnd(){
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     const technicalAudit=result.technicalAudit;
     const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nAI hakem ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
-    if (Array.isArray(result.ingredientKnowledge) && result.ingredientKnowledge.length) renderIngredientKnowledge(result.ingredientKnowledge);
+    if (Array.isArray(result.ingredientKnowledge) && result.ingredientKnowledge.length) { renderIngredientKnowledge(result.ingredientKnowledge); renderInlineIngredientKnowledge(outEl, result.ingredientKnowledge); }
     const warningNotice=Array.isArray(result.warnings)&&result.warnings.length?'\n\n[TEKNİK UYARILAR]\n'+result.warnings.join('\n'):'';
     const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\n'+result.sourceCitations.map(x=>'• '+String(x.sourceId||'Kaynak')+': '+String(x.claim||'')).join('\n'):'';
     const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'bu istekte canlı metin alındı':'bağlantı listelendi; metin alınamadı')+' · '+String(x.url||'')).join('\n'):'';
@@ -5519,6 +5520,66 @@ function transferUniversalProjectToRnd(){
         card.append(strong, body);
       });
       output.appendChild(card);
+    });
+  }
+
+  function renderInlineIngredientKnowledge(anchor, items) {
+    if (!anchor) return;
+    const panelId = 'ai-ingredient-knowledge-' + String(anchor.id || 'result').replace(/[^a-zA-Z0-9_-]/g, '-');
+    let panel = document.getElementById(panelId);
+    const data = Array.isArray(items) ? items.filter(item => item && item.ingredient) : [];
+    if (!data.length) {
+      if (panel) panel.remove();
+      return;
+    }
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = panelId;
+      panel.className = 'card ai-ingredient-inline';
+      panel.style.marginTop = '12px';
+      anchor.insertAdjacentElement('afterend', panel);
+    }
+    panel.innerHTML = '';
+    const heading = document.createElement('h3');
+    heading.className = 'card-title';
+    heading.textContent = 'Bu yanıtta kullanılan hammaddeler ve alternatifleri';
+    const intro = document.createElement('p');
+    intro.className = 'card-sub';
+    intro.textContent = 'Aşağıdaki açıklamalar aynı sekmedeki ürün/proses önerisine aittir. Kayıtlar ayrıca Hammadde & Teknoloji kütüphanesine eklenir.';
+    panel.append(heading, intro);
+    data.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.marginTop = '9px';
+      const name = document.createElement('strong');
+      name.textContent = String(item.ingredient || 'Hammadde');
+      const identity = document.createElement('div');
+      identity.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:3px;';
+      identity.textContent = String(item.technicalIdentity || item.category || '');
+      card.append(name, identity);
+      const fields = [
+        ['Fonksiyonu', item.function],
+        ['Neden seçildi?', item.whySelected],
+        ['Uygulamalar', item.applications],
+        ['Proses içindeki yeri', item.processRole],
+        ['Alternatifler', item.alternatives],
+        ['Alternatiflerin farkı', item.tradeoffs],
+        ['Kullanım ve kontrol', item.handlingAndControls],
+        ['Sınırlamalar / riskler', item.limitationsAndRisks],
+        ['Mevzuat kontrolü', item.regulatoryCheck]
+      ];
+      fields.forEach(([label, value]) => {
+        if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return;
+        const line = document.createElement('p');
+        line.style.cssText = 'font-size:12px;margin:7px 0 0;white-space:pre-wrap;';
+        const strong = document.createElement('b');
+        strong.textContent = label + ': ';
+        const body = document.createElement('span');
+        body.textContent = Array.isArray(value) ? value.map(v => String(v)).join(' • ') : String(value);
+        line.append(strong, body);
+        card.appendChild(line);
+      });
+      panel.appendChild(card);
     });
   }
 
