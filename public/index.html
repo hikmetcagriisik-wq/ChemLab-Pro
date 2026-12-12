@@ -706,6 +706,8 @@
             <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="salesAiOutput" class="ai-output hidden"></div>
+          <div id="salesAiDesign" class="ai-output hidden" style="margin-top:10px;"></div>
+          <div class="btn-group" style="margin-top:8px;"><button id="btnApplySalesDesign" class="btn btn-emerald btn-sm hidden" type="button">Ürün taslağını Yeni Ürün Tasarımı sekmesine aktar</button></div>
           <div id="salesAiAlts" class="alt-grid"></div>
         </div>
       </div>
@@ -739,6 +741,7 @@
               <option value="colorant_liquid">Sıvı renklendirici</option>
               <option value="colorant_powder">Toz renklendirici / Spray Dryer</option>
               <option value="bakery">Fırıncılık / yağlı matriks</option>
+              <option value="other">Diğer gıda ürünü</option>
             </select>
           </div>
           <div class="field">
@@ -1747,7 +1750,9 @@
     design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
     sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
     lastSalesSolutions: [],
-    lastRndRecipeRows: []
+    lastRndRecipeRows: [],
+    lastSalesProductDesign: null,
+    lastSalesProductDesignMeta: null
   };
 
   // ---------- COLOR MATH ----------
@@ -3044,10 +3049,109 @@
     return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: alts };
   }
 
+  function renderSalesProductDesign(result) {
+    const panel = document.getElementById('salesAiDesign');
+    const button = document.getElementById('btnApplySalesDesign');
+    if (!panel || !button) return;
+    const design = result && result.productDesign;
+    if (!design || typeof design !== 'object') {
+      panel.classList.add('hidden');
+      button.classList.add('hidden');
+      return;
+    }
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const lines = [
+      'YAPILANDIRILMIŞ ÜRÜN TASLAĞI',
+      'Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'),
+      'Ürün tipi: ' + (design.productType || 'Belirtilmedi'),
+      'Hedef uygulama: ' + (design.targetApplication || 'Belirtilmedi'),
+      'Hedef form: ' + (design.targetForm || 'AI değerlendirecek'),
+      'Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'),
+      'Gerekçe: ' + (design.feasibilityReason || 'Belirtilmedi'),
+      'Geliştirme aşaması: ' + (design.developmentStage || 'Konsept')
+    ];
+    if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
+    if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
+    (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
+    (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+    (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
+    (Array.isArray(result.warnings) ? result.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+    panel.textContent = lines.join('\n');
+    panel.classList.remove('hidden');
+    button.classList.remove('hidden');
+  }
+
+  function applySalesProductDesign() {
+    const design = state.lastSalesProductDesign;
+    if (!design || typeof design !== 'object') {
+      showToast('Önce Satış AI ile yapılandırılmış ürün taslağı oluşturun.');
+      return;
+    }
+    const brief = [
+      (document.getElementById('salesSmartNote')?.value || '').trim(),
+      (document.getElementById('salesAiQuery')?.value || '').trim()
+    ].filter(Boolean).join('\n');
+    const family = String(design.productFamily || 'other').toLowerCase();
+    const targetForm = String(design.targetForm || 'auto').toLowerCase();
+    const familyMap = {
+      seasoning: 'seasoning',
+      sauce: 'sauce',
+      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : 'colorant_liquid',
+      other: 'other'
+    };
+    const selectedFamily = familyMap[family] || 'other';
+    const phCandidate = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(design.targetPh);
+    const targetPh = Number.isFinite(phCandidate) && phCandidate >= 2 && phCandidate <= 9
+      ? phCandidate : (Number(state.sales.ph) >= 2 && Number(state.sales.ph) <= 9 ? Number(state.sales.ph) : 3.5);
+    const tempCandidate = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? Number(state.sales.temp) : Number(design.targetTemp);
+    const temp = Number.isFinite(tempCandidate) && tempCandidate >= 5 && tempCandidate <= 180 ? tempCandidate : 85;
+    const batchCandidate = Number(state.rnd.batchKg);
+    const batchKg = Number.isFinite(batchCandidate) && batchCandidate > 0 ? batchCandidate : 100;
+    state.design.brief = brief || String(design.productType || 'Satış AI ürün taslağı');
+    state.design.family = selectedFamily;
+    state.design.form = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+    state.design.ph = targetPh;
+    state.design.temp = temp;
+    state.design.color = String(design.targetColor || state.sales.mainColor || '');
+    state.design.batchKg = batchKg;
+    state.sharedProject = {
+      source: 'sales-ai',
+      brief: state.design.brief,
+      family,
+      targetPh,
+      processTemp: temp,
+      batchKg,
+      productDesign: JSON.parse(JSON.stringify(design)),
+      qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+      warnings: state.lastSalesProductDesignMeta?.warnings || [],
+      phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+    };
+    const fields = {
+      designBrief: state.design.brief,
+      designFamily: selectedFamily,
+      designForm: state.design.form,
+      designPh: targetPh,
+      designTemp: temp,
+      designColor: state.design.color,
+      designBatch: batchKg
+    };
+    Object.entries(fields).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = value;
+    });
+    switchTab('design');
+    showToast('Satış AI ürün taslağı Yeni Ürün Tasarımı sekmesine aktarıldı. Reçete ve proses ayrıntılarını orada geliştirebilirsiniz.');
+  }
+
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     outEl.classList.remove('hidden');
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
+    if (mode === 'sales') {
+      state.lastSalesProductDesign = null;
+      state.lastSalesProductDesignMeta = null;
+      renderSalesProductDesign(null);
+    }
     if (altsEl) altsEl.innerHTML = '';
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
@@ -3111,6 +3215,15 @@
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
+    if (mode === 'sales') {
+      state.lastSalesProductDesign = result.productDesign || null;
+      state.lastSalesProductDesignMeta = {
+        qualityPlan: Array.isArray(result.qualityPlan) ? result.qualityPlan : [],
+        warnings: Array.isArray(result.warnings) ? result.warnings : [],
+        phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : []
+      };
+      renderSalesProductDesign(result);
+    }
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
       providerGridEl.classList.remove('hidden');
@@ -3422,7 +3535,18 @@
     document.getElementById('btnPrintReport').onclick = () => window.print();
 
     // AI Consoles
-    document.getElementById('btnRunSalesAi').onclick = () => query3AiSystem(document.getElementById('salesAiQuery').value, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    document.getElementById('btnRunSalesAi').onclick = () => {
+      const brief = (document.getElementById('salesSmartNote')?.value || '').trim();
+      const query = (document.getElementById('salesAiQuery').value || '').trim();
+      if (!brief && !query) { showToast('Müşteri brief’i veya satış sorusu girin.'); return; }
+      const question = [
+        brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
+        query ? 'EK SATIŞ SORUSU: ' + query : '',
+        'Önce ürün ailesini renklendirici, toz çeşni, sos veya diğer olarak sınıflandır. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını yapılandırılmış productDesign alanında ver; renklendirici ise en fazla iki pigmentli ve teknik kontrolden geçebilir alternatifler üret.'
+      ].filter(Boolean).join(String.fromCharCode(10));
+      query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    };
+    document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
     document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
