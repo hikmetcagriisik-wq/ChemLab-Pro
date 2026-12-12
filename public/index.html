@@ -2658,33 +2658,40 @@
   }
 
   function calcHunter() {
-    const read = id => {
+    const ids = ['labL1', 'labA1', 'labB1', 'labL2', 'labA2', 'labB2'];
+    const values = ids.map(id => {
       const raw = document.getElementById(id).value;
-      if (raw === '' || raw === null || raw === undefined) return NaN;
-      const value = Number(raw);
-      return Number.isFinite(value) ? value : NaN;
-    };
-    const L1 = read('labL1'), a1 = read('labA1'), b1 = read('labB1');
-    const L2 = read('labL2'), a2 = read('labA2'), b2 = read('labB2');
+      return raw === '' ? NaN : Number(raw);
+    });
     const badge = document.getElementById('qcDeBadge');
     const box = document.getElementById('qcHunterResult');
-    if (![L1,a1,b1,L2,a2,b2].every(Number.isFinite) || L1 < 0 || L1 > 100 || L2 < 0 || L2 > 100) {
+    if (!values.every(Number.isFinite)) {
       badge.textContent = 'ÖLÇÜM GEREKLİ';
       badge.className = 'badge badge-warn';
       box.className = 'callout callout-warn';
-      box.textContent = 'ΔE*ab hesaplamak için standart ve numune L*, a*, b* ölçümlerinin tamamını girin. L* 0–100 aralığında olmalı; a* ve b* negatif olabilir.';
-      return null;
+      box.textContent = 'ΔE hesabı için standart ve numuneye ait L*, a*, b* değerlerinin altısı da ölçülüp girilmelidir. Örnek değerler otomatik varsayılmaz.';
+      return NaN;
     }
-
+    const [L1, a1, b1, L2, a2, b2] = values;
     const dE = Math.sqrt((L2 - L1) ** 2 + (a2 - a1) ** 2 + (b2 - b1) ** 2);
     const C2 = Math.sqrt(a2 * a2 + b2 * b2);
     const h2 = (Math.atan2(b2, a2) * 180 / Math.PI + 360) % 360;
     document.getElementById('swatchStd').style.background = labToRgb(L1, a1, b1);
     document.getElementById('swatchSample').style.background = labToRgb(L2, a2, b2);
-    badge.textContent = 'ΔE*ab ' + dE.toFixed(2) + ' — limit girilmedi';
-    badge.className = 'badge badge-info';
-    box.className = 'callout callout-info';
-    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span>Ürün/müşteri spesifikasyon toleransı girilmediği için geçer/kalır kararı verilmez.</span>`;
+    if (dE <= 1.5) {
+      badge.textContent = \`ΔE = \${dE.toFixed(2)} — REFERANS HEDEFİNE GÖRE\`;
+      badge.className = 'badge badge-ok';
+      box.className = 'callout callout-ok';
+    } else if (dE <= 3.0) {
+      badge.textContent = \`ΔE = \${dE.toFixed(2)} — İNCELE\`;
+      badge.className = 'badge badge-warn';
+      box.className = 'callout callout-warn';
+    } else {
+      badge.textContent = \`ΔE = \${dE.toFixed(2)} — FARK YÜKSEK\`;
+      badge.className = 'badge badge-stop';
+      box.className = 'callout callout-stop';
+    }
+    box.innerHTML = \`<strong>ΔE*ab:</strong> <b class="tabular">\${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">\${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">\${h2.toFixed(1)}°</b><br><span style="font-size:11px;">1.5/3.0 eşikleri müşteri/ürün spesifikasyonuyla değiştirilmelidir; evrensel kabul kriteri değildir.</span>\`;
     return dE;
   }
 
@@ -2727,26 +2734,25 @@
   function generateCoa() {
     const sp = calcSpectro();
     const dE = calcHunter();
+    const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && sp.meta && Number.isFinite(sp.meta.nm));
+    const deltaEValid = Number.isFinite(dE);
     const lot = document.getElementById('coaLot').value || 'CL-2026-01';
     const cust = document.getElementById('coaCustomer').value || 'Standart';
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
-    const e1Result = sp && Number.isFinite(sp.e1) ? sp.e1.toFixed(2) + ' @ ' + sp.meta.nm + ' nm' : 'Ölçüm girilmedi';
-    const dEResult = Number.isFinite(dE) ? dE.toFixed(2) : 'Ölçüm girilmedi';
     const coa = [
-      'CHEMLAB ENTERPRISE — ANALİZ SERTİFİKASI TASLAĞI',
-      '==================================================',
-      'Ürün / Pigment : ' + p1.name + ' (' + p1.eCode + ')',
-      'Lot Numarası   : ' + lot + '   |   Müşteri: ' + cust,
-      'Tarih          : ' + new Date().toISOString().slice(0, 10),
-      '--------------------------------------------------',
-      'Renk Şiddeti (E1% 1cm) : ' + e1Result + ' [ölçüm verisi; spesifikasyon limiti girilmedi]',
-      'HunterLab ΔE*ab        : ' + dEResult + ' [müşteri/ürün toleransı girilmedi]',
-      'Ağır Metaller          : Sonuç girilmedi — yetkin laboratuvar raporu/tedarikçi CoA gerekli',
-      'Mikrobiyoloji          : Sonuç girilmedi — ürün kategorisine uygun analiz raporu gerekli',
-      'Uygunluk Durumu        : TASLAK — otomatik mevzuat veya kalite uygunluk beyanı değildir',
-      '==================================================',
-      'Not: Bu taslak, eksik analizleri PASS/uygun olarak göstermez. Gerçek sonuçlar, metotlar, limitler ve yetkili onay eklenmeden resmi COA olarak kullanılamaz.'
+      \`CHEMLAB ENTERPRISE — ANALİZ SERTİFİKASI TASLAĞI\`,
+      \`==================================================\`,
+      \`Ürün / Pigment : \${p1.name} (\${p1.eCode})\`,
+      \`Lot Numarası   : \${lot}   |   Müşteri: \${cust}\`,
+      \`Tarih          : \${new Date().toISOString().slice(0, 10)}\`,
+      \`--------------------------------------------------\`,
+      \`Renk Şiddeti (E1% 1cm @ \${spectralValid ? sp.meta.nm : '—'} nm) : \${spectralValid ? sp.e1.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [\${spectralValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]\`,
+      \`HunterLab Renk Farkı (ΔE*ab)             : \${deltaEValid ? dE.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [\${deltaEValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]\`,
+      \`Ağır Metaller                             : Analiz sonucu girilmedi — değerlendirilemedi\`,
+      \`Mikrobiyoloji                             : Analiz sonucu girilmedi — değerlendirilemedi\`,
+      \`==================================================\`,
+      \`DURUM: TASLAK — Laboratuvar sonuçları ve yetkili QA onayı olmadan serbest bırakılmaz.\`
     ].join('\n');
     document.getElementById('coaOutput').textContent = coa;
   }
@@ -2826,12 +2832,14 @@
     const p2 = r.secondaryKey !== 'none' ? dyeData[r.secondaryKey] : null;
     const sp = calcSpectro();
     const dE = calcHunter();
+    const e1Label = sp && Number.isFinite(sp.e1) ? sp.e1.toFixed(2) : 'Ölçüm yok';
+    const dELabel = Number.isFinite(dE) ? dE.toFixed(2) : 'Ölçüm yok';
 
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
-        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${sp.e1.toFixed(2)} | <b>ΔE*ab:</b> ${dE.toFixed(2)}<br><b>Etiket:</b> ${p1.eCode}</div></div>
+        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
