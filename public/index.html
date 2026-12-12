@@ -1800,14 +1800,24 @@
   function getSalesSolutions() {
     const s = state.sales;
     const c = s.mainColor;
-    const isAcid = s.ph <= 4.0;
-    const isHighHeat = s.temp >= 95;
+    const phKnown = s.phKnown === true && Number.isFinite(Number(s.ph));
+    const tempKnown = s.tempKnown === true && Number.isFinite(Number(s.temp));
+    const isAcid = phKnown ? Number(s.ph) <= 4.0 : null;
+    const isHighHeat = tempKnown ? Number(s.temp) >= 95 : null;
     const isClean = s.priority === 'clean_label';
     const isOilMatrix = s.app === 'sauce' || s.app === 'bakery';
 
     const list = [];
     if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
-      if (isAcid) {
+      if (!phKnown) {
+        list.push({
+          title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
+          badge: 'pH belirtilmedi — uygunluk kararı verilemez',
+          primaryKey: 'anthocyanin', secondaryKey: 'none', blendPct: 100,
+          mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
+          reason: 'Müşteri pH bilgisi verilmedi. Bu nedenle asidik/nötr matriks uygunluğu varsayılmaz; hedef pH ölçülmeden ve gerçek preparatla pilot renk/stabilite denemesi yapılmadan öneri onaylanamaz.'
+        });
+      } else if (isAcid) {
         list.push({
           title: 'Siyah Havuç Antosiyanini (Tek Pigment)',
           badge: isClean ? 'Coloring Food statüsünü doğrula' : 'Asidik matriks adayı',
@@ -1876,13 +1886,30 @@
         mode: s.app === 'powder' ? 'powder_sd' : 'liquid',
         score: 95, reason: 'Aspirin uygun sulu sarı fraksiyonu için adaydır; çözünürlük, ışık stabilitesi ve renklendirici gıda statüsü ticari preparata göre doğrulanmalıdır.'
       });
-      list.push({
-        title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
-        badge: 'Lipofilik sarı emülsiyon adayı',
-        primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
-        mode: 'oil_emulsion',
-        score: 87, reason: 'Kurkumin/lutein seçimi pigment formu ve hedef matrikse bağlıdır; O/W emülsiyon uyumu, ışık/oksidasyon stabilitesi ve dozaj pilotta belirlenmelidir.'
-      });
+      if (!tempKnown) {
+        list.push({
+          title: 'Kurkumin (E100) — ısı profili bekleniyor',
+          badge: 'Sıcaklık belirtilmedi — ön tarama',
+          primaryKey: 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Kurkuminin uygunluğu varsayılmaz; gerçek ısıl yük ve matrikste pilot doğrulama gerekir.'
+        });
+        list.push({
+          title: 'Lutein (E161b) — alternatif ısı taraması',
+          badge: 'Sıcaklık belirtilmedi — karşılaştırmalı aday',
+          primaryKey: 'lutein', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          reason: 'Proses sıcaklığı/zaman profili belirtilmedi. Lutein yalnızca karşılaştırmalı adaydır; preparat formu, oksidasyon ve renk retansiyonu pilotta ölçülmelidir.'
+        });
+      } else {
+        list.push({
+          title: 'Kurkumin (E100) veya Lutein (E161b) Emülsiyonu',
+          badge: 'Lipofilik sarı emülsiyon adayı',
+          primaryKey: isHighHeat ? 'lutein' : 'curcumin', secondaryKey: 'none', blendPct: 100,
+          mode: 'oil_emulsion',
+          score: 87, reason: 'Kurkumin/lutein seçimi pigment formu ve hedef matrikse bağlıdır; O/W emülsiyon uyumu, ışık/oksidasyon stabilitesi ve dozaj pilotta belirlenmelidir.'
+        });
+      }
     } else if (c === 'Yeşil') {
       list.push({
         title: 'Aspir Sarısı + Spirulina (Fikosiyanin) Paçalı',
