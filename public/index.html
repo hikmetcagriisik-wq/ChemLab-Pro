@@ -1139,7 +1139,7 @@
           <div class="field"><label for="qcDilution">Ek Seyreltme Faktörü (DF; seyreltme yoksa 1)</label><input id="qcDilution" class="input tabular" type="number" min="1" step="1" value="1" /></div>
           <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max)</label><input id="qcAbs" class="input tabular" type="number" step="0.001" value="0.680" /></div>
           <div class="field"><label for="qcAbs430">A430 (Kahverengileşme için)</label><input id="qcAbs430" class="input tabular" type="number" step="0.001" value="0.210" /></div>
-          <div class="field"><label for="qcAbs700">A700 / A580 (Net / Mavi İndeks)</label><input id="qcAbs700" class="input tabular" type="number" step="0.001" value="0.015" /></div>
+          <div class="field"><label for="qcAbs700">A700 (pancar düzeltme) / A580 (siyah havuç ek kanal)</label><input id="qcAbs700" class="input tabular" type="number" step="0.001" value="0.015" /></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
       </div>
@@ -1660,17 +1660,17 @@
   ];
 
   const spectroMeta = {
-    anthocyanin: { nm: 520, stdE1: 25, note: 'pH 3.0 tamponunda ölçüm. A520/A430 > 2.5 tazelik, A580/A520 polimerizasyon göstergesidir.' },
-    betalain: { nm: 536, stdE1: 15, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
-    curcumin: { nm: 425, stdE1: 140, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
-    paprika: { nm: 460, stdE1: 100, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
-    safflower: { nm: 403, stdE1: 22, note: 'Saf suda 403 nm maksimum absorbans verir.' },
-    phycocyanin: { nm: 618, stdE1: 35, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
-    betaCarotene: { nm: 453, stdE1: 120, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
-    chlorophyll: { nm: 405, stdE1: 45, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
-    caramel: { nm: 610, stdE1: 12, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
-    lutein: { nm: 445, stdE1: 110, note: 'Etanol içinde 445 nm maksimum pik.' },
-    annatto: { nm: 453, stdE1: 90, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
+    anthocyanin: { nm: 520, note: 'A520 ana ölçüm dalga boyudur. A580 yardımcı kanal olarak izlenebilir; oran yalnızca aynı pH, çözücü, seyreltme ve optik yol koşullarında oluşturulmuş kurum içi yöntemle yorumlanmalıdır. Evrensel tazelik/oksidasyon eşiği değildir.' },
+    betalain: { nm: 536, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
+    curcumin: { nm: 425, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
+    paprika: { nm: 460, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
+    safflower: { nm: 403, note: 'Saf suda 403 nm maksimum absorbans verir.' },
+    phycocyanin: { nm: 618, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
+    betaCarotene: { nm: 453, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
+    chlorophyll: { nm: 405, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
+    caramel: { nm: 610, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
+    lutein: { nm: 445, note: 'Etanol içinde 445 nm maksimum pik.' },
+    annatto: { nm: 453, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
   };
 
   // Regulatory & Technical Knowledge Base (v5.3 + Expanded)
@@ -2590,31 +2590,31 @@
     const dilutionRaw = parseFloat(document.getElementById('qcDilution').value);
     const absorbanceRaw = parseFloat(document.getElementById('qcAbs').value);
     const a430Raw = parseFloat(document.getElementById('qcAbs430').value);
-    const a700Raw = parseFloat(document.getElementById('qcAbs700').value);
+    const a700Or580Raw = parseFloat(document.getElementById('qcAbs700').value);
     const w = Number.isFinite(weightRaw) ? weightRaw : NaN;
     const df = Number.isFinite(dilutionRaw) ? dilutionRaw : NaN;
     const abs = Number.isFinite(absorbanceRaw) ? absorbanceRaw : NaN;
     const a430 = Number.isFinite(a430Raw) ? a430Raw : 0;
-    const a700 = Number.isFinite(a700Raw) ? a700Raw : 0;
+    const a700Or580 = Number.isFinite(a700Or580Raw) ? a700Or580Raw : 0;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
 
     const resultEl = document.getElementById('qcSpectroResult');
     if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(df) || df < 1 ||
-        !Number.isFinite(abs) || abs < 0 || a430 < 0 || a700 < 0) {
+        !Number.isFinite(abs) || abs < 0 || a430 < 0 || a700Or580 < 0) {
       resultEl.className = 'callout callout-stop';
       resultEl.textContent = 'Geçerli analiz için tartım > 0 g/100 mL, ek seyreltme faktörü ≥ 1 ve absorbans değerleri ≥ 0 olmalıdır. Sıfır absorbans geçerli bir ölçümdür; varsayılan değerle değiştirilmez.';
       return { e1: NaN, meta };
     }
 
-    const effectiveAbs = pig === 'betalain' ? Math.max(0, abs - a700) : abs;
+    const effectiveAbs = pig === 'betalain' ? Math.max(0, abs - a700Or580) : abs;
+    const anthocyaninBlueIndex = pig === 'anthocyanin' && abs > 0 ? a700Or580 / abs : NaN;
     const e1 = (effectiveAbs * df) / w;
-    const ratioBrown = a430 > 0 ? (abs / a430) : 0;
     const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
 
     resultEl.innerHTML = `
-      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> (Standart Ref: ${meta.stdE1})<br>
+      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> <br>
       ${pig === 'betalain' ? `<strong>Pancar Net Absorbans (A536 - A700):</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
-      ${pig === 'anthocyanin' ? `<strong>Tazelik / Kahverengileşme Oranı (A520/A430):</strong> <b class="tabular">${ratioBrown.toFixed(2)}</b> (${ratioBrown >= 2.2 ? 'Taze' : 'Oksidasyon Riski'})<br>` : ''}
+      ${pig === 'anthocyanin' ? `<strong>A580/A520 ek kanal oranı:</strong> <b class="tabular">${Number.isFinite(anthocyaninBlueIndex) ? anthocyaninBlueIndex.toFixed(3) : 'Hesaplanamadı (A520 = 0)'}</b><br>` : ''}
       ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note}</span>
     `;
