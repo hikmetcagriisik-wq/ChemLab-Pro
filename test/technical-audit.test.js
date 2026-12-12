@@ -401,3 +401,28 @@ test('design-to-R&D transfer keeps the current recipe override when required inp
   assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
   assert.match(html, /design\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
 });
+
+
+test('Design AI and pH scenarios preserve unknown pH, temperature and batch instead of inserting defaults', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnRunDesignAi')");
+  const end = html.indexOf("document.getElementById('btnApplyDesignBrief')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /d\.ph = .* : null/);
+  assert.match(handler, /d\.temp = .* : null/);
+  assert.match(handler, /d\.batchKg = .* : null/);
+  assert.match(handler, /belirtilmedi/);
+  assert.doesNotMatch(handler, /\|\| 3\.5|\|\| 85|\|\| 100/);
+});
+
+test('Sales project context is displayed in Production and Quality and non-colorant handoff bypasses pigment-only review', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  assert.match(html, /source: 'sales-ai-alternative'/);
+  assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
+  assert.match(html, /if \(nonColorantSales\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
+});
