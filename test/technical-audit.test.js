@@ -236,5 +236,8 @@ test('keeps provider timeout active while the response body is being read', asyn
   });
   const fetchWithShortTimeout = createFetchWithTimeout(fetchStub, 5);
   const response = await fetchWithShortTimeout('https://provider.invalid');
-  await assert.rejects(response.text(), { name: 'AbortError' });
+  const bodyRejection = assert.rejects(response.text(), { name: 'AbortError' });
+  // AbortSignal.timeout uses an unref'd timer; keep the test process alive until it fires.
+  await new Promise(resolve => setTimeout(resolve, 20));
+  await bodyRejection;
 });
