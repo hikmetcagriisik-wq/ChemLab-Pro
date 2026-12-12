@@ -21,7 +21,7 @@ function createCorsOptions(allowedOrigins) {
       return callback(null, false);
     },
     methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys'],
     maxAge: 600
   };
 }
@@ -170,13 +170,27 @@ function isOpenRouterApiKey(value) {
   return /^sk-or-v1-[A-Za-z0-9_-]+$/.test(normalizeProviderApiKey(value));
 }
 
-function getProviderStatus() {
+function getProviderKeysFromRequest(req) {
+  const raw = String(req.get('x-chemlab-provider-keys') || '');
+  if (!raw || raw.length > 8000) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(['gemini','groq','openrouter','openai','claude']
+      .filter(name => typeof parsed[name] === 'string')
+      .map(name => [name, normalizeProviderApiKey(parsed[name])])
+      .filter(([, value]) => value));
+  } catch (_) { return {}; }
+}
+
+function getProviderStatus(apiKeys = {}) {
+  const key = (name, envName) => normalizeProviderApiKey(apiKeys[name] || process.env[envName]);
   return {
-    gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
-    openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
-    groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
-    openrouter: isOpenRouterApiKey(process.env.OPENROUTER_API_KEY)
+    gemini: Boolean(key('gemini', 'GEMINI_API_KEY')),
+    openai: Boolean(key('openai', 'OPENAI_API_KEY')),
+    claude: Boolean(key('claude', 'ANTHROPIC_API_KEY')),
+    groq: Boolean(key('groq', 'GROQ_API_KEY')),
+    openrouter: isOpenRouterApiKey(key('openrouter', 'OPENROUTER_API_KEY'))
   };
 }
 
@@ -251,8 +265,9 @@ function extractStructuredResponse(rawText) {
   return { answer: cleaned, alternatives: [] };
 }
 
-async function callGemini(systemPrompt, userPrompt) {
-  const apiKey = process.env.GEMINI_API_KEY.trim();
+async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.gemini || process.env.GEMINI_API_KEY);
+  if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetchWithTimeout(endpoint, {
@@ -270,8 +285,9 @@ async function callGemini(systemPrompt, userPrompt) {
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
 
-async function callOpenAI(systemPrompt, userPrompt) {
-  const apiKey = process.env.OPENAI_API_KEY.trim();
+async function callOpenAI(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.openai || process.env.OPENAI_API_KEY);
+  if (!apiKey) throw new Error('OpenAI API anahtarı yapılandırılmamış.');
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const resp = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -305,9 +321,9 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys = {}) {
   const isGroq = provider === 'groq';
-  const apiKey = normalizeProviderApiKey(isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY);
+  const apiKey = normalizeProviderApiKey(isGroq ? (apiKeys.groq || process.env.GROQ_API_KEY) : (apiKeys.openrouter || process.env.OPENROUTER_API_KEY));
   if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
   if (!isGroq && !isOpenRouterApiKey(apiKey)) {
     throw new Error('OpenRouter API anahtarı tanınan sk-or-v1- biçiminde değil. Render ortam değişkenindeki OPENROUTER_API_KEY değerini OpenRouter hesabından alınan geçerli anahtarla değiştirin.');
@@ -360,8 +376,9 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
   return { provider, ...extractStructuredResponse(text) };
 }
 
-async function callClaude(systemPrompt, userPrompt) {
-  const apiKey = process.env.ANTHROPIC_API_KEY.trim();
+async function callClaude(systemPrompt, userPrompt, apiKeys = {}) {
+  const apiKey = normalizeProviderApiKey(apiKeys.claude || process.env.ANTHROPIC_API_KEY);
+  if (!apiKey) throw new Error('Anthropic API anahtarı yapılandırılmamış.');
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
   const resp = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -803,9 +820,10 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
   const { question, context, strategy, contextJson } = validated;
-  const mode = validated.mode === 'extract' ? 'extraction' : validated.mode;
-
-  const status = getProviderStatus();
+  const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
+  const mode = modeAliases[validated.mode] || validated.mode;
+  const providerKeys = getProviderKeysFromRequest(req);
+  const status = getProviderStatus(providerKeys);
   const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
   if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
     return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
@@ -939,11 +957,11 @@ ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${contextJson}`;
 
   const tasks = [];
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
 
   if (tasks.length === 0 && reqStrategy !== 'ensemble') {
     return res.status(400).json({
@@ -954,11 +972,11 @@ ${schemaInstruction}`;
     });
   }
   if (tasks.length === 0) {
-    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
-    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
-    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
-    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
-    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
+    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
+    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
+    else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt, providerKeys));
+    else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt, providerKeys));
   }
 
   try {
@@ -1018,8 +1036,8 @@ ${schemaInstruction}`;
         try {
           const repairSystemPrompt = systemPrompt + '\n\nReçete düzeltmesinde yalnızca kütle dengesi sorununu çöz; doğrulanmamış proses ve raf ömrü iddiası ekleme.';
           const repaired = repairProvider === 'gemini'
-            ? await callGemini(repairSystemPrompt, correctionPrompt)
-            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt);
+            ? await callGemini(repairSystemPrompt, correctionPrompt, providerKeys)
+            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt, providerKeys);
           const checkedRepair = validateProductRecipe(
             repaired.productRecipe,
             expectedRecipeFamily,
