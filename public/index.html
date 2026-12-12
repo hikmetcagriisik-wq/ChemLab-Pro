@@ -4040,6 +4040,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: [], productDesign, productRecipe, productRecipes: [productRecipe], warnings: productDesign.notes };
     }
 
+    if (mode === 'sales' && s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && s.mainColor !== 'Sarı') {
+      const productDesign = { productFamily: 'beverage_powder', productType: 'Nihai toz içecek karışımı', targetApplication: 'Su ile hazırlanacak içecek', targetForm: 'dry_blend', targetColor: s.colorKnown ? s.mainColor : '', targetBase: 'dry_blend', targetSolubility: 'no_preference', targetPh: s.phKnown ? s.ph : null, targetTemp: s.tempKnown ? s.temp : null, targetBatchKg: null, feasibility: 'conditional', feasibilityReason: 'Bu yerel kural setinde yalnızca sarı renk için preparat bazlı ön tarama tanımlı. Farklı/hedefsiz renk için rastgele pigment eşleştirmesi yapılmadı.', notes: ['Hedef renk için uygun pigment/preparat, çözünürlük formu ve hedef pazar statüsü uzman/AI araştırmasıyla doğrulanmalı.'] };
+      return { ok: true, provider: 'local', answer: '[CHEMLAB YEREL UZMAN] Toz içecek karışımı doğru ürün ailesi olarak tanındı. Ancak bu çevrimdışı kural setinde belirtilen renk için doğrulanmış pigment eşleştirmesi bulunmadığından yanlış alternatif üretilmedi. Çözünürlük, ticari preparat ve mevzuat doğrulanmadan öneri yapılmayacak.', providerInsights: [], alternatives: [], productDesign, productRecipe: null, productRecipes: [], warnings: productDesign.notes };
+    }
+    if (mode === 'sales' && !s.colorKnown && !isSeasoningBrief && !isSauceBrief) {
+      return { ok: true, provider: 'local', answer: '[CHEMLAB YEREL UZMAN] Hedef renk müşteri briefinde veya renk paletinde belirtilmedi. Önceki müşteriden kalan Bordo/Vişne rengi kullanılmadı; bu nedenle pigment/paçal önerisi üretilmedi.', providerInsights: [], alternatives: [], warnings: ['Hedef ana renk ve alt ton eksik.'] };
+    }
     if (mode === 'sales' && s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && s.mainColor === 'Sarı') {
       const productDesign = {
         productFamily: 'beverage_powder', productType: 'Limon aromalı sarı toz içecek karışımı',
@@ -5422,7 +5429,7 @@ function transferUniversalProjectToRnd(){
 
     // Sales inputs
     document.getElementById('salesSubtone').onchange = e => { state.sales.subtone = e.target.value; renderSales(); };
-    document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; renderSales(); };
+    document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; state.sales.reconstitutionMatrix = e.target.value === 'powder' ? 'beverage' : 'unknown'; renderSales(); };
     document.getElementById('salesPh').onchange = e => {
       const value = e.target.value;
       state.sales.phKnown = value !== '' && Number.isFinite(Number(value));
