@@ -376,7 +376,7 @@ test('sales UI exposes a structured product-design transfer into the design work
 test('design-to-R&D transfer preserves the originating Sales AI project context', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /preserveSalesDesign = \['sales-ai','product-design','food-product'\]\.includes\(existingProject\.source\)/);
+  assert.match(html, /preserveSalesDesign = \['sales-ai','sales-ai-alternative','product-design','food-product'\]\.includes\(existingProject\.source\)/);
   assert.match(html, /\.\.\.\(preserveSalesDesign \? existingProject : \{\}\)/);
 });
 
@@ -1160,7 +1160,7 @@ test('Product Design recipe remains attached when its brief is handed to Product
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /source: isSales \? 'sales-ai' : isFood \? 'food-product' : 'product-design'/);
   assert.match(html, /productRecipe: result\.productRecipe/);
-  assert.match(html, /preserveSalesDesign = \['sales-ai','product-design','food-product'\]\.includes\(existingProject\.source\)/);
+  assert.match(html, /preserveSalesDesign = \['sales-ai','sales-ai-alternative','product-design','food-product'\]\.includes\(existingProject\.source\)/);
 });
 
 test('seasoning and sauce recipe card accepts an explicit batch and calculates component kg dynamically', () => {
@@ -1606,7 +1606,7 @@ test('Food Products projects remain visible in Production and Quality context pa
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'\]/);
-  assert.match(html, /\['sales-ai','product-design','food-product'\]/);
+  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product'\]/);
 });
 
 
