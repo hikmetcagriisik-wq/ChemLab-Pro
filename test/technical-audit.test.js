@@ -1098,3 +1098,39 @@ test('Sales AI also exposes the structured seasoning or sauce food recipe', () =
   assert.match(html, /mode === 'sales' \? document\.getElementById\('salesAiProductRecipe'\)/);
   assert.match(html, /source: 'sales-ai',[\s\S]*?productRecipe: result\.productRecipe/);
 });
+
+test('validates food product recipes server-side and never marks them as approved', () => {
+  const { validateProductRecipe } = require('../server');
+  const valid = validateProductRecipe({
+    productFamily: 'sauce', productName: 'Domates sosu', batchKg: 100,
+    ingredients: [
+      { name: 'Domates püresi', percent: 60, function: 'Ana bileşen' },
+      { name: 'Su', percent: 30, function: 'Sulu faz' },
+      { name: 'Tuz', percent: 10, function: 'Tat dengesi' }
+    ],
+    processSteps: ['Karıştır ve homojenleştir'],
+    formulaStatus: 'draft'
+  }, 'sauce');
+  assert.equal(valid.validation.status, 'balanced_draft');
+  assert.equal(valid.formulaStatus, 'draft');
+  assert.equal(valid.batchKg, 100);
+  assert.equal(valid.ingredients.length, 3);
+
+  const invalid = validateProductRecipe({
+    productFamily: 'seasoning',
+    ingredients: [
+      { name: 'Tuz', percent: 70 },
+      { name: 'Baharat', percent: 20 },
+      { name: 'Taşıyıcı', percent: null }
+    ]
+  }, 'sauce');
+  assert.equal(invalid.formulaStatus, 'needs_data');
+  assert.equal(invalid.validation.status, 'needs_data');
+  assert.ok(invalid.validation.issues.length >= 2);
+  assert.equal(invalid.batchKg, null);
+});
+
+test('rejects non-food-product families from the seasoning and sauce recipe validator', () => {
+  const { validateProductRecipe } = require('../server');
+  assert.equal(validateProductRecipe({ productFamily: 'colorant', ingredients: [] }), null);
+});
