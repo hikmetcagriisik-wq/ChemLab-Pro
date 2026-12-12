@@ -2542,6 +2542,12 @@
 
   function reviseRndForConditions() {
     const r = state.rnd;
+    const ph = r.targetPh === '' || r.targetPh === null || r.targetPh === undefined ? NaN : Number(r.targetPh);
+    const temp = r.processTemp === '' || r.processTemp === null || r.processTemp === undefined ? NaN : Number(r.processTemp);
+    if (!Number.isFinite(ph) || ph < 2 || ph > 9 || !Number.isFinite(temp) || temp < 5 || temp > 180) {
+      showToast('AI revizyonu için hedef pH (2–9) ve proses sıcaklığını (5–180 °C) girin. Eksik değerler varsayılmaz.');
+      return;
+    }
     const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
     const formula = rows.map(row =>
       `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
@@ -3627,8 +3633,14 @@
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
         const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
-        if (!['rndBatchKg','rndTargetPh','rndProcessTemp'].includes(id)) state.rnd.aiFormulaOverride = null;
-        state.rnd[map[id]] = parseFloat(e.target.value) || 0;
+        if (id === 'rndTargetPh' || id === 'rndProcessTemp') {
+          const raw = e.target.value;
+          const value = raw === '' ? null : Number(raw);
+          state.rnd[map[id]] = value !== null && Number.isFinite(value) ? value : null;
+        } else {
+          if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
+          state.rnd[map[id]] = parseFloat(e.target.value) || 0;
+        }
         renderRnd();
       };
     });
@@ -3637,7 +3649,11 @@
     });
     document.getElementById('btnTransferBmToAi').onclick = () => {
       const m = calcBasketmillMetrics();
-      document.getElementById('rndAiQuery').value = `Basketmill çıktım: ${m.tipSpeed.toFixed(1)} m/s, ${m.specEnergy.toFixed(3)} kWh/kg, ΔT +${m.dT.toFixed(1)}°C. D90 < ${m.d90} µm için optimize reçete ve soğutma öner.`;
+      if (!m) {
+        showToast('Önce basketmill alanlarına gerçek ölçüm/hedef değerlerini girin.');
+        return;
+      }
+      document.getElementById('rndAiQuery').value = `Basketmill çıktım: ${m.tipSpeed.toFixed(1)} m/s, ${m.specEnergy.toFixed(3)} kWh/kg, ΔT ${m.dT >= 0 ? '+' : ''}${m.dT.toFixed(1)}°C. D90 hedefi ${m.d90} µm. Ölçümlere göre optimize reçete ve proses öner.`;
       pulseEl(document.getElementById('rndAiQuery'));
     };
     document.getElementById('btnReviseRndConditions').onclick = reviseRndForConditions;
