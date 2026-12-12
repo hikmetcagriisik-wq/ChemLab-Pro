@@ -1663,7 +1663,7 @@
 
   const spectroMeta = {
     anthocyanin: { nm: 520, note: 'A520 ana pik; A420 kahverengileşme, A700 bulanıklık/saçılma referansı olarak izlenebilir. A580/A520 mavi-kahverengi profil için yalnızca aynı preparat ve doğrulanmış metotla karşılaştırmalı izleme indeksidir; evrensel kabul limiti değildir.' },
-    betalain: { nm: 536, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
+    betalain: { nm: 536, note: 'A700 aynı numune ve aynı optik koşullarda ölçülürse net absorbans A536 - A700 olarak hesaplanır. A700 girilmediyse yalnızca ham A536 raporlanır; düzeltme yapılmış gibi gösterilmez.' },
     curcumin: { nm: 425, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
     paprika: { nm: 460, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
     safflower: { nm: 403, note: 'Saf suda 403 nm maksimum absorbans verir.' },
@@ -2666,11 +2666,11 @@
     });
     const badge = document.getElementById('qcDeBadge');
     const box = document.getElementById('qcHunterResult');
-    if (!values.every(Number.isFinite)) {
+    if (!values.every(Number.isFinite) || values[0] < 0 || values[0] > 100 || values[3] < 0 || values[3] > 100) {
       badge.textContent = 'ÖLÇÜM GEREKLİ';
       badge.className = 'badge badge-warn';
       box.className = 'callout callout-warn';
-      box.textContent = 'ΔE hesabı için standart ve numuneye ait L*, a*, b* değerlerinin altısı da ölçülüp girilmelidir. Örnek değerler otomatik varsayılmaz.';
+      box.textContent = 'ΔE*ab için standart ve numuneye ait altı L*, a*, b* değerini girin. L* 0–100 aralığında olmalı; a* ve b* negatif olabilir.';
       return NaN;
     }
     const [L1, a1, b1, L2, a2, b2] = values;
@@ -2679,20 +2679,10 @@
     const h2 = (Math.atan2(b2, a2) * 180 / Math.PI + 360) % 360;
     document.getElementById('swatchStd').style.background = labToRgb(L1, a1, b1);
     document.getElementById('swatchSample').style.background = labToRgb(L2, a2, b2);
-    if (dE <= 1.5) {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} — REFERANS HEDEFİNE GÖRE`;
-      badge.className = 'badge badge-ok';
-      box.className = 'callout callout-ok';
-    } else if (dE <= 3.0) {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} — İNCELE`;
-      badge.className = 'badge badge-warn';
-      box.className = 'callout callout-warn';
-    } else {
-      badge.textContent = `ΔE = ${dE.toFixed(2)} — FARK YÜKSEK`;
-      badge.className = 'badge badge-stop';
-      box.className = 'callout callout-stop';
-    }
-    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span style="font-size:11px;">1.5/3.0 eşikleri müşteri/ürün spesifikasyonuyla değiştirilmelidir; evrensel kabul kriteri değildir.</span>`;
+    badge.textContent = 'ΔE*ab ' + dE.toFixed(2) + ' — limit girilmedi';
+    badge.className = 'badge badge-info';
+    box.className = 'callout callout-info';
+    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span>Ürün/müşteri spesifikasyon toleransı girilmediği için geçer/kalır kararı verilmez.</span>`;
     return dE;
   }
 
