@@ -463,3 +463,18 @@ test('non-colorant Sales alternatives can enter project context without passing 
   assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
   assert.match(html, /if \(family !== 'colorant'\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
 });
+
+
+test('Sales project context persists after Production-to-Quality source changes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /project\.productDesign \|\| \['sales-ai','sales-ai-alternative','product-design','production'\]\.includes\(project\.source\)/);
+});
+
+test('non-colorant Sales cards are labeled as project handoffs rather than failed pigment audits', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSalesAlternative = mode === 'sales'/);
+  assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
+  assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
+});
