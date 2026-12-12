@@ -555,6 +555,25 @@
 </header>
 
 <main class="container">
+<section id="universalWorkspace" class="card" style="margin-bottom:14px;border:1px solid var(--primary);">
+<div class="card-header"><div><h2 class="card-title">✦ AI Ürün Tasarım Masası</h2><div class="card-sub">Ortak proje brief'i tüm sekmelerde kullanılır. Ürün, matris, baz, çözünürlük ve proses bilgileri AI bağlamına eklenir; önerileri değiştirebilirsin.</div></div><span class="badge badge-violet">ORTAK PROJE BAĞLAMI</span></div>
+<div class="form-grid">
+<div class="field"><label for="universalFamily">Ürün ailesi</label><select id="universalFamily" class="input"><option value="auto">AI belirlesin</option><option value="colorant">Renklendirici</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer</option></select></div>
+<div class="field"><label for="universalProduct">Ürün / proje adı</label><input id="universalProduct" class="input" placeholder="Örn. berrak limonlu soğuk çay renklendiricisi"/></div>
+<div class="field"><label for="universalMatrix">Hedef ürün matrisi</label><input id="universalMatrix" class="input" placeholder="Örn. berrak asidik içecek, tavuk çeşnisi, mayonez, sütlü baz"/></div>
+<div class="field"><label for="universalBase">Çalışılacak baz / faz</label><select id="universalBase" class="input"><option value="">AI belirlesin</option><option value="water">Su bazlı / sulu faz</option><option value="oil">Yağ bazlı / yağ fazı</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="powder">Toz / kuru karışım</option><option value="other">Diğer</option></select></div>
+<div class="field"><label for="universalSolubility">İstenen renklendirici çözünürlük formu</label><select id="universalSolubility" class="input"><option value="">AI seçsin / renklendirici değil</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="emulsion">Emülsiyon / enkapsüle</option><option value="powder">Toz preparat</option></select></div>
+<div class="field"><label for="universalForm">Hedef ürün formu</label><select id="universalForm" class="input"><option value="auto">AI belirlesin</option><option value="liquid">Sıvı</option><option value="powder_sd">Toz / Spray Dryer</option><option value="oil_emulsion">Emülsiyon</option><option value="oil_from_water">Su bazlıdan yağ fazına dispersiyon</option></select></div>
+<div class="field"><label for="universalColor">Hedef renk / duyusal profil</label><input id="universalColor" class="input" placeholder="Örn. canlı sarı-turuncu, dumanlı BBQ, narenciye aroması"/></div>
+<div class="field"><label for="universalPh">Hedef pH</label><input id="universalPh" class="input" type="number" min="0" max="14" step="0.1" placeholder="Boş bırakılabilir"/></div>
+<div class="field"><label for="universalTemp">Proses sıcaklığı (°C)</label><input id="universalTemp" class="input" type="number" min="0" max="250" step="any" placeholder="Boş bırakılabilir"/></div>
+<div class="field"><label for="universalBatch">Hedef batch (kg)</label><input id="universalBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Opsiyonel"/></div>
+<div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
+<div class="field full"><label for="universalBrief">Serbest teknik brief / ekstra aksiyon</label><textarea id="universalBrief" rows="4" placeholder="Ürünü, hedefini, ham maddeleri, bazını, çözünürlük beklentini ve istediğin analizi serbestçe yaz. Eksik bilgileri AI işaretlesin."></textarea></div>
+<div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" checked style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
+</div>
+<div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Projeyi Proses / Kalite'ye Aktar</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Projeyi Ar-Ge'ye Aktar</button></div>
+<div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></section>
   <!-- API Config Bar (Collapsible) -->
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
     <div class="card-header">
@@ -3888,6 +3907,38 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
   }
 
+
+function readUniversalWorkspace(){
+ const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
+ return{family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),form:v('universalForm')||'auto',color:v('universalColor'),ph:n('universalPh'),temp:n('universalTemp'),batchKg:n('universalBatch'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+}
+function collectActiveTabFields(){
+ const p=document.getElementById('tab-'+state.activeTab);if(!p)return{};const o={};
+ Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file')return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+}
+function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
+function syncUniversalBriefToActiveTab(){
+ const u=readUniversalWorkspace(),set=(id,val)=>{const e=document.getElementById(id);if(e&&val!==null&&val!==undefined&&val!==''){if(e.tagName==='SELECT'&&!Array.from(e.options).some(o=>o.value===String(val)))return;e.value=String(val);e.dispatchEvent(new Event('change',{bubbles:true}));}};
+ const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
+ if(m==='sales'){set('salesProduct',u.product);set('salesQuestion',b);set('salesSmartNote',b);}else if(m==='design'){set('designBrief',b);if(u.family!=='auto')set('designFamily',u.family==='extraction'?'other':u.family);set('designForm',u.form);set('designPh',u.ph);set('designTemp',u.temp);set('designColor',u.color);set('designBatch',u.batchKg);}else if(m==='food'){if(['seasoning','sauce'].includes(u.family))set('foodProductFamily',u.family);set('foodProductBrief',b);set('foodProductBatch',u.batchKg);}else if(m==='extraction'){set('exRawMaterial',u.product);set('exTarget',u.brief||u.matrix);set('exSpecification',u.color);set('exPh',u.ph);set('exTemp',u.temp);set('exRawKg',u.batchKg);}else if(m==='rnd')set('rndAiQuery',b);else if(m==='prod')set('prodAiQuery',b);else if(m==='qc')set('qcAiQuery',b);else if(m==='catalog')set('catAiQuery',b);else if(m==='report')set('reportAiQuery',b);
+ showToast('Ortak brief aktif sekmeye aktarıldı.');
+}
+function runUniversalAi(){
+ const u=readUniversalWorkspace(),m=normalizeWorkspaceMode(state.activeTab),d=[u.product&&'Ürün/proje: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form&&'Hedef form: '+u.form,u.color&&'Renk/duyusal hedef: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief&&'Teknik brief/aksiyon: '+u.brief].filter(Boolean);
+ if(!d.length){showToast('Önce ürün veya teknik talebini yaz.');return;}
+ const q=['CHEMLAB PRO ORTAK ÜRÜN TASARIM TALEBİ.','Aktif sekme: '+m,...d,'Teknik gerekçeli alternatifler, ham madde fonksiyonları/ikamesi, reçete, ilave sırası, proses, ekipman, kritik kontroller, QC, stabilite/mevzuat riskleri ve eksik verileri üret. Gerekliyse açık erişimli literatür kullan. Sayısal parametre uydurma; kullanıcı verisini koru.'].join('\n');
+ query3AiSystem(q,m,document.getElementById('universalAiOutput'),document.getElementById('universalAiAlternatives'),document.getElementById('universalProviderGrid'));
+}
+function transferUniversalProjectToProcess(){
+ const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetForm:u.form,targetColor:u.color,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,feasibility:'conditional'}};
+ updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
+}
+function transferUniversalProjectToRnd(){
+ const u=readUniversalWorkspace();if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
+ state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null};
+ updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
+}
+
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     outEl.classList.remove('hidden');
@@ -3896,19 +3947,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (altsEl) altsEl.innerHTML = '';
     const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe')
       : mode === 'sales' ? document.getElementById('salesAiProductRecipe')
-      : mode === 'food' ? document.getElementById('foodProductRecipe') : null;
+      : mode === 'food' ? document.getElementById('foodProductRecipe') : document.getElementById('universalAiRecipe');
     if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
-    const context = {
-      sales: state.sales,
-      rnd: state.rnd,
-      design: state.design,
-      sharedProject: state.sharedProject,
-      basketmill: calcBasketmillMetrics()
-    };
+    const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
+    const foodContext={family:document.getElementById('foodProductFamily')?.value||'',brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||null};
+    const context={activeTab:state.activeTab,sales:state.sales,rnd:state.rnd,design:state.design,food:foodContext,extraction:typeof readExtractionInputs==='function'?readExtractionInputs():null,workspace:activeFields,universal,sharedProject:state.sharedProject,basketmill:calcBasketmillMetrics()};
 
     let result = null;
     let connectionError = '';
@@ -3919,6 +3966,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
+        if(universal.research){try{const researchQuery=[universal.product,universal.matrix,universal.brief,question].filter(Boolean).join(' ').slice(0,280);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.researchWarning='Literatür araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
@@ -3963,8 +4011,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
-    if (mode === 'extraction') renderExtractionPlan(result.extractionPlan || null);
-    if (['design','sales','food'].includes(mode) && productRecipeEl) {
+    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};renderExtractionPlan(result.extractionPlan||null);}
+    if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
+    const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];researchBox.textContent=sources.length?'LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):(universal.research?'Açık erişimli kaynak bulunamadı veya literatür servisi yanıt vermedi. '+String(context.researchWarning||''):'');}
+    if (productRecipeEl) {
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
         const isFood = mode === 'food';
@@ -4837,7 +4887,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('floatingAiClose').onclick = () => document.getElementById('floatingAiPanel').classList.add('hidden');
     document.getElementById('floatingAiSend').onclick = () => query3AiSystem(
       document.getElementById('floatingAiInput').value,
-      state.activeTab,
+      normalizeWorkspaceMode(state.activeTab),
       document.getElementById('floatingAiResult'),
       document.getElementById('floatingAiAlts'),
       document.getElementById('floatingProviderGrid')
@@ -4880,6 +4930,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   populateAcidChems();
   initKnowledgeBase();
   initBindings();
+  document.getElementById('btnUniversalAi').addEventListener('click',runUniversalAi);
+  document.getElementById('btnUniversalSync').addEventListener('click',syncUniversalBriefToActiveTab);
+  document.getElementById('btnUniversalToProcess').addEventListener('click',transferUniversalProjectToProcess);
+  document.getElementById('btnUniversalToRnd').addEventListener('click',transferUniversalProjectToRnd);
   renderSales();
   renderRnd();
   renderSavedRecipes();
