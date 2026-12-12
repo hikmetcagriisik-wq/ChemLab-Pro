@@ -580,10 +580,9 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
   const end = html.indexOf("['bmBatch','bmPower'", start);
   const handler = html.slice(start, end);
-  assert.match(handler, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  assert.match(handler, /\['rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'\]\.includes\(id\)/);
   assert.match(handler, /raw === '' \? null : Number\(raw\)/);
-  const conditions = handler.slice(handler.indexOf("if (id === 'rndTargetPh'"), handler.indexOf('} else {'));
-  assert.doesNotMatch(conditions, /aiFormulaOverride = null/);
+  assert.match(handler, /if \(id === 'rndActivePct' \|\| id === 'rndTargetE1'\) state\.rnd\.aiFormulaOverride = null/);
   const fixStart = html.indexOf('function autoFixRnd()');
   const fixEnd = html.indexOf('// Saved Recipe Library', fixStart);
   assert.doesNotMatch(html.slice(fixStart, fixEnd), /aiFormulaOverride = null/);
@@ -599,13 +598,14 @@ test('R&D pH and temperature stay null when cleared and AI revision requires val
 
 
   assert.ok(html.includes("raw === '' ? null : Number(raw)"));
-  assert.ok(html.includes("id === 'rndTargetPh' || id === 'rndProcessTemp'"));
+  assert.ok(html.includes("['rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].includes(id)"));
   const start = html.indexOf('function reviseRndForConditions()');
   const end = html.indexOf('function autoFixRnd()', start);
   const fn = html.slice(start, end);
   assert.match(fn, /ph < 2 \|\| ph > 9/);
   assert.match(fn, /temp < 20 \|\| temp > 145/);
   assert.match(fn, /Eksik değerler varsayılmaz/);
+  assert.match(fn, /Henüz formül yüzdeleri tanımlanmadı/);
 });
 
 test('Basketmill-to-AI transfer stops when measured metrics are missing', () => {
@@ -958,4 +958,82 @@ test('safflower yellow and red fractions must be identified before clear-matrix 
     formula: [{ ingredient: 'Aspir preparatı', percent: 100 }]
   });
   assert.equal(reviewAlternative(unspecified, { sales: { app: 'clear_bev' } }, 'Berrak içecek').status, 'blocked');
+});
+
+
+test('R&D batch, pigment phase and target E1 start unknown instead of using example defaults', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['rndBatchKg','rndActivePct','rndTargetE1']) {
+    const match = html.match(new RegExp('<input id="' + id + '"[^>]*value="([^"]*)"'));
+    assert.ok(match, 'missing R&D input ' + id);
+    assert.equal(match[1], '', id + ' must start blank');
+  }
+  assert.match(html, /batchKg: null,/);
+  assert.match(html, /activePct: null,/);
+  assert.match(html, /targetE1: null,/);
+});
+
+test('R&D calculations keep kg, cost and pigment percentages unknown until inputs are supplied', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /const batchKnown =/);
+  assert.match(fn, /const activeKnown =/);
+  assert.match(fn, /const targetE1Known =/);
+  assert.match(fn, /Batch\/fiyat verisi eksik/);
+  assert.match(fn, /Pigment fazı belirtilmedi/);
+  assert.match(fn, /targetE1Known \? Number\(r\.targetE1\)\.toFixed\(1\) : 'Belirtilmedi'/);
+  assert.match(fn, /usingAiFormula && !recipeAudit\.valid/);
+});
+
+test('R&D copy/save and ERP reports do not invent missing batch or formula values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const copyStart = html.indexOf("document.getElementById('btnCopyRecipe').onclick");
+  const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
+  const prodStart = html.indexOf('// Production / Spray Dryer', saveStart);
+  const actions = html.slice(copyStart, prodStart);
+  assert.match(actions, /Reçete bileşenleri ve %100 kütle dengesi tamamlanmadan kopyalanamaz/);
+  assert.match(actions, /Eksik veya %100 dengelenmemiş reçete kütüphaneye kaydedilmedi/);
+  assert.match(actions, /Batch belirtilmedi/);
+  assert.match(html, /Ön hazırlık kg miktarları için gerçek batch/);
+  assert.match(actions, /const recipeAudit = auditRecipeRows\(rows\)/);
+});
+
+
+test('Changing the R&D blend ratio invalidates an existing AI formula override', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
+  const end = html.indexOf("['bmBatch','bmPower'", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(id === 'rndBlendPct'\) state\.rnd\.aiFormulaOverride = null/);
+  assert.match(handler, /if \(id === 'rndActivePct' \|\| id === 'rndTargetE1'\) state\.rnd\.aiFormulaOverride = null/);
+});
+
+
+test('R&D copy and save allow complete formula rows and reject only missing or invalid percentages', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const copyStart = html.indexOf("document.getElementById('btnCopyRecipe').onclick");
+  const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
+  const copyHandler = html.slice(copyStart, saveStart);
+  const saveEnd = html.indexOf("document.getElementById('btnExportRecipe').onclick", saveStart);
+  const saveHandler = html.slice(saveStart, saveEnd);
+  const expected = /const recipeAudit = auditRecipeRows\(rows\);\s*if \(!rows\.length \|\| !recipeAudit\.balanced\)/;
+  assert.match(copyHandler, expected);
+  assert.match(saveHandler, expected);
+});
+
+
+test('loading a saved R&D recipe restores nullable inputs and selected processing aids', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /rndTargetE1'\)\.value = state\.rnd\.targetE1 \?\? ''/);
+  assert.match(html, /rndTargetPh'\)\.value = state\.rnd\.targetPh \?\? ''/);
+  assert.match(html, /rndProcessTemp'\)\.value = state\.rnd\.processTemp \?\? ''/);
+  assert.match(html, /rndCarrier'\)\.value = state\.rnd\.carrier \|\| ''/);
 });
