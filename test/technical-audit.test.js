@@ -350,8 +350,9 @@ test('Sales local fallback uses active sales alternatives and does not leak stal
   const dispatcherStart = html.indexOf('async function query3AiSystem');
   const dispatcherEnd = html.indexOf('function ', dispatcherStart + 40);
   const dispatcher = html.slice(dispatcherStart, dispatcherEnd);
-  assert.match(dispatcher, /sales:mode==='sales'\?state\.sales:null/);
-  assert.match(dispatcher, /sharedProject:mode==='sales'\?null:state\.sharedProject/);
+  assert.match(dispatcher, /sales:mode==='sales'\?\{\.\.\.state\.sales,brief:/);
+  assert.match(dispatcher, /sharedProject:state\.sharedProject/);
+  assert.match(dispatcher, /universal,/);
 });
 
 test('Sales AI parses the active request before building context so stale customer color cannot leak', () => {
@@ -569,7 +570,7 @@ test('document and header use full-page scrolling with no sticky top navigation'
   assert.match(theme, /\.container,\.tab-panel,main\s*\{[\s\S]*overflow:visible !important/);
   const switchStart = html.indexOf('function switchTab(tabId)');
   const switchEnd = html.indexOf('// ---------- SALES ENGINE', switchStart);
-  assert.match(html.slice(switchStart, switchEnd), /window\.scrollTo\(\{ top: 0, behavior: 'auto' \}\)/);
+  assert.match(html.slice(switchStart, switchEnd), /activePanel\.scrollIntoView\(\{ behavior: 'auto', block: 'start' \}\)/);
 });
 
 test('workspace theme uses accessible dark laboratory palette rather than white cards', () => {
@@ -1662,7 +1663,7 @@ test('enterprise report includes active food product recipes and botanical extra
   assert.match(report, /Nihai çeşni \/ sos ürün reçetesi/);
   assert.match(report, /Bitkisel ekstraksiyon hattı tasarımı/);
   assert.match(report, /extractionPlan\.unitOperations/);
-  assert.match(html, /7\. 12 Pigment &amp; Mevzuat/);
+  assert.match(html, /8\. Pigment &amp; Mevzuat/);
 });
 
 test('botanical extraction workspace is wired to AI, mass balance, process and QC handoff', () => {
