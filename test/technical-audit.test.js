@@ -834,7 +834,7 @@ test('CORS allows only GET and POST with JSON content type', () => {
   const { createCorsOptions } = require('../server');
   const options = createCorsOptions(new Set());
   assert.deepEqual(options.methods, ['GET', 'POST']);
-  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization']);
+  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys']);
   assert.equal(options.maxAge, 600);
 });
 
@@ -1645,7 +1645,8 @@ test('structured AI extraction plan is preserved by provider response normalizat
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(server, /extractionPlan: nested\.extractionPlan && typeof nested\.extractionPlan === 'object'/);
-  assert.match(server, /extractionPlan: mode === 'extraction' \?/);
+  assert.match(server, /const extractionPlan = mode === 'extraction' \?/);
+  assert.match(server, /extractionPlan, extractionReview/);
 });
 
 
@@ -1671,4 +1672,98 @@ test('AI provider JSON parser preserves the structured botanical extraction plan
   };
   const parsed = extractStructuredResponse(JSON.stringify({ answer: 'Hat taslağı.', extractionPlan: expected }));
   assert.deepEqual(parsed.extractionPlan, expected);
+});
+
+
+test('shared project context is editable and included in every AI request', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['projectProductName','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectContextNotes']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /projectContext,/);
+  assert.match(html, /workspaceInputs: getWorkspaceInputs\(mode\)/);
+  assert.match(html, /safeStorage\.set\('chemlab_project_context_v1'/);
+});
+
+test('browser provider keys are stored locally and sent per request without being committed to the app', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(html, /id="apiKeyGemini"/);
+  assert.match(html, /id="apiKeyGroq"/);
+  assert.match(html, /id="apiKeyOpenrouter"/);
+  assert.match(html, /chemlab_provider_keys_v1/);
+  assert.match(html, /X-ChemLab-Provider-Keys/);
+  assert.match(server, /getProviderKeysFromRequest/);
+  assert.match(server, /apiKeys\.openrouter/);
+});
+
+test('request-supplied provider keys override environment readiness without exposing values', () => {
+  const { getProviderKeysFromRequest, getProviderStatus } = require('../server');
+  const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({
+    gemini:'  test-gemini-key  ', groq:'gsk-test', openrouter:'sk-or-v1-test'
+  }) : '' };
+  const keys = getProviderKeysFromRequest(req);
+  assert.deepEqual(keys, { gemini:'test-gemini-key', groq:'gsk-test', openrouter:'sk-or-v1-test' });
+  const status = getProviderStatus(keys);
+  assert.equal(status.gemini, true);
+  assert.equal(status.groq, true);
+  assert.equal(status.openrouter, true);
+  assert.equal(JSON.stringify(status).includes('test-gemini-key'), false);
+});
+
+test('open literature query selects relevant food-colour and botanical-extraction topics', () => {
+  const { buildLiteratureQuery } = require('../server');
+  assert.match(buildLiteratureQuery('Siyah havuç antosiyanin stabilitesi', 'extraction'), /anthocyanin/);
+  assert.match(buildLiteratureQuery('Toz çeşni topaklanma ve akış', 'food'), /seasoning powder/);
+  assert.match(buildLiteratureQuery('Bitkisel ekstraksiyon', 'extraction'), /plant extraction/);
+});
+
+test('structured extraction review flags missing engineering basis and yield claims', () => {
+  const { validateExtractionPlan } = require('../server');
+  const review = validateExtractionPlan({
+    rawMaterial:'Siyah havuç kökü', targetExtract:'Antosiyanin', solventSystem:'Su/etanol',
+    extractionStages:['Ekstraksiyon'], unitOperations:['Filtrasyon'], criticalControls:['pH'],
+    qualityTests:['Toplam antosiyanin'], safetyEnvironment:['ATEX'], regulatoryNotes:['Hedef pazar kontrolü'],
+    assumptions:['Pilot gerekli'], yieldStatus:'not_estimated'
+  });
+  assert.equal(review.status, 'review');
+  assert.ok(review.issues.some(item => item.includes('Kütle dengesi')));
+  assert.ok(review.issues.some(item => item.includes('Pilot deneme')));
+});
+
+test('provider JSON parser preserves multiple complete seasoning and sauce recipe options', () => {
+  const { extractStructuredResponse } = require('../server');
+  const parsed = extractStructuredResponse(JSON.stringify({
+    answer:'Üç reçete alternatifi.',
+    productRecipes:[
+      {productFamily:'seasoning',productName:'Ekonomik',variant:'Ekonomik',ingredients:[{name:'Tuz',percent:100,function:'Tat'}]},
+      {productFamily:'seasoning',productName:'Clean label',variant:'Temiz etiket',ingredients:[{name:'Baharat',percent:100,function:'Aroma'}]}
+    ]
+  }));
+  assert.equal(parsed.productRecipes.length, 2);
+  assert.equal(parsed.productRecipes[1].variant, 'Temiz etiket');
+});
+
+test('recipe validator retains ingredient alternatives and use-case guidance', () => {
+  const { validateProductRecipe } = require('../server');
+  const recipe = validateProductRecipe({
+    productFamily:'seasoning', productName:'Tavuk çeşnisi', variant:'Temiz etiket',
+    ingredients:[{name:'Tuz',percent:50,function:'Tat ve aw kontrolü'},{name:'Baharat karışımı',percent:50,function:'Aroma'}],
+    ingredientAlternatives:[{ingredient:'Taşıyıcı',alternatives:['Maltodekstrin','Pirinç unu'],tradeoffs:'Akış ve etiket hedefi'}]
+  }, 'seasoning', 100);
+  assert.equal(recipe.validation.status, 'balanced_draft');
+  assert.equal(recipe.variant, 'Temiz etiket');
+  assert.equal(recipe.ingredientAlternatives[0].alternatives[1], 'Pirinç unu');
+});
+
+test('extraction and seasoning workflows expose one-click handoffs and AI referee results', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="btnExtractionToRnd"/);
+  assert.match(html, /function applyExtractionToRnd\(\)/);
+  assert.match(html, /Bu reçeteyi seç → Proses \/ Kalite/);
+  assert.match(html, /structuredAudit\.aiReviewer/);
+  assert.match(html, /literatureSources/);
 });
