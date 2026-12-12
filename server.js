@@ -617,7 +617,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Hedef form bilinmiyorsa auto yaz; ekipman veya portföyde bulunmayan bileşenleri mevcut varsayma.
 - Müşteri brief'inde açıkça verilmeyen hedef pH ve proses sıcaklığını uydurma; productDesign.targetPh ve targetTemp alanlarını null bırak, varsayım gerekiyorsa notes/warnings içinde açıkla.
 - context.sales.phKnown veya tempKnown true değilse context.sales.ph/temp alanları yalnızca uygulama varsayılanıdır; müşteri hedefi gibi kullanma ve productDesign alanlarını null bırak.
-- Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse sayısal varsayım üretme; ilgili alanı null/boş bırak ve eksik bilgiyi notes/warnings içinde açıkla.
+- Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse sayısal varsayım üretme; ilgili alanı null/boş bırak ve eksik bilgiyi notes/warnings içinde açıkla. Hedef batch miktarını da uydurma; targetBatchKg null kalsın, hedef renk belirtilmemişse targetColor boş olsun.
 - Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
