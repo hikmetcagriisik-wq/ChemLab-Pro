@@ -1385,7 +1385,7 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
 
 test('only Gemini and Groq are supported AI providers', () => {
   const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /new Set\\(\\['ensemble', 'gemini', 'groq'\\]\\)/);
+  assert.match(server, /new Set\(\['ensemble', 'gemini', 'groq'\]\)/);
   assert.doesNotMatch(server, /OPENROUTER_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY/);
 });
 
@@ -1394,9 +1394,9 @@ test('normalizes pasted Bearer prefixes and quotes from provider API keys', () =
   assert.equal(normalizeProviderApiKey('Bearer sample-provider-key'), 'sample-provider-key');
   assert.equal(normalizeProviderApiKey('  "Bearer sample-provider-key"  '), 'sample-provider-key');
   assert.equal(normalizeProviderApiKey('  "sample-provider-key"  '), 'sample-provider-key');
-  assert.equal(normalizeProviderApiKey(' sk-or-v1-example '), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('sk-or-  v1-example'), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('sk-or-v1-\nexample'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey(' generic-provider-key '), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('generic- provider-key'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('generic-provider-\nkey'), 'sk-or-v1-example');
   assert.equal(normalizeProviderApiKey('  '), '');
 });
 
@@ -1719,15 +1719,13 @@ test('AI provider JSON parser preserves the structured botanical extraction plan
 });
 
 
-test('browser provider keys are accepted per request and never exposed by provider status', () => {
+test('browser provider keys accept only Gemini and Groq and never expose key data', () => {
   const { getProviderKeysFromRequest, getProviderStatus } = require('../server');
-  const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({
-    gemini:'  test-gemini-key  ', groq:'gsk-test', openrouter:'sk-or-v1-test'
-  }) : '' };
+  const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({gemini:'  test-gemini-key  ',groq:'gsk-test',openrouter:'sk-or-v1-test',openai:'sk-test',claude:'sk-ant-test'}) : '' };
   const keys = getProviderKeysFromRequest(req);
-  assert.deepEqual(keys, {gemini:'test-gemini-key',groq:'gsk-test',openrouter:'sk-or-v1-test'});
+  assert.deepEqual(keys,{gemini:'test-gemini-key',groq:'gsk-test'});
   const status = getProviderStatus(keys);
-  assert.equal(status.gemini,true);assert.equal(status.groq,true);assert.equal(status.openrouter,true);
+  assert.deepEqual(status,{gemini:true,groq:true});
   assert.equal(JSON.stringify(status).includes('test-gemini-key'),false);
 });
 
@@ -1885,4 +1883,15 @@ test('manual Sales color selection is retained as an explicit customer choice', 
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /s\.mainColor = mc\.name;[\s\S]*?s\.colorKnown = true/);
+});
+
+test('primary navigation follows product recommendation, formulation, process and quality order', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  const nav=html.slice(html.indexOf('<nav class="nav-tabs"'),html.indexOf('</nav>'));
+  const order=[...nav.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);
+  assert.deepEqual(order.slice(0,4),['sales','rnd','prod','qc']);
+  assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('class="grid-sales"'));
+  for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/activePanel\.scrollIntoView/);
 });
