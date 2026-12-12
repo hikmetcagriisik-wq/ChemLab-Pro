@@ -2859,7 +2859,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
     const lines = [];
     const activeProject = project && (
-      ['sales-ai','sales-ai-alternative','product-design','production'].includes(project.source) ||
+      ['sales-ai','sales-ai-alternative','product-design','food-product','production'].includes(project.source) ||
       Boolean(project.productDesign) || Boolean(project.selectedAlternative)
     );
     if (activeProject) {
@@ -3921,7 +3921,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     d.color = document.getElementById('designColor').value.trim();
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
-    const preserveSalesDesign = ['sales-ai','product-design'].includes(existingProject.source) && existingProject.brief === d.brief && existingProject.family === d.family;
+    const preserveSalesDesign = ['sales-ai','product-design','food-product'].includes(existingProject.source) && existingProject.brief === d.brief && existingProject.family === d.family;
     if (preserveSalesDesign && String(existingProject.productDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
       showToast('AI bu ürün konseptini önermiyor; Üretim veya Ar-Ge aktarımı kapalı.');
       return;
