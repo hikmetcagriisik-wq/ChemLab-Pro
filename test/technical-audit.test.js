@@ -495,7 +495,7 @@ test('non-colorant project handoff can preserve unspecified pH, temperature and 
   const start = html.indexOf('function applyDesignBriefToRnd()');
   const end = html.indexOf('// ---------- EVENT BINDINGS', start);
   const transfer = html.slice(start, end);
-  assert.match(transfer, /const isNonColorant = \['seasoning','sauce','other'\]\.includes\(d\.family\)/);
+  assert.match(transfer, /const isNonColorant = \['seasoning','sauce','beverage_powder','other'\]\.includes\(d\.family\)/);
   assert.match(transfer, /if \(!isNonColorant && \(d\.form === 'auto' \|\| !phValid \|\| !tempValid \|\| !batchValid\)\)/);
   assert.match(transfer, /d\.ph = phValid \? phValue : null/);
   assert.match(transfer, /d\.batchKg = batchValid \? batchValue : null/);
@@ -1881,3 +1881,24 @@ test('document root and tab panels allow full-page vertical scrolling on mobile'
   assert.doesNotMatch(css, /body\s*\{[^}]*overflow-y:hidden/);
 });
 
+
+
+test('local Sales fallback routes seasoning and sauce to their own food-recipe family, never to pigment alternatives', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function buildLocalExpertResponse');
+  const end = html.indexOf('function canonicalSalesFamily', start);
+  const fallback = html.slice(start, end);
+  assert.match(fallback, /const isSeasoningBrief/);
+  assert.match(fallback, /const isSauceBrief/);
+  assert.match(fallback, /productFamily: family/);
+  assert.match(fallback, /family === 'seasoning' \? 'dry_blend' : 'auto'/);
+  assert.match(fallback, /NİHAİ GIDA ÜRÜNÜ/);
+  assert.match(fallback, /alternatives: \[\]/);
+});
+
+test('manual Sales color selection is retained as an explicit customer choice', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /s\.mainColor = mc\.name;[\s\S]*?s\.colorKnown = true/);
+});
