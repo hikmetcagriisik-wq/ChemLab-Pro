@@ -181,7 +181,7 @@ function regulatorySearchTerms(query, sourceId) {
   pigmentMap.forEach(([re,vals])=>{if(re.test(q))add(...vals);});
   const generic = sourceId.includes('FLAVOURS')
     ? ['domuz ve böcek kaynaklı','31/12/2026','EK-1','etiketleme']
-    : sourceId.includes('EXTRACTION')
+    : (sourceId.includes('EXTRACTION') || sourceId.includes('2009-32'))
       ? ['ekstraksiyon çözücüsü','kalıntı limitleri','kullanım koşulları']
       : ['renklendiriciler','EK-II','gıda kategorisi','maksimum seviyeler'];
   add(...generic);
