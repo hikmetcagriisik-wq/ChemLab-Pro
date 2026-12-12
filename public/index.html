@@ -583,11 +583,12 @@
         </div>
 
         <div class="field" style="margin-bottom:10px;">
-          <label for="salesSmartNote">Müşteri Notu / Akıllı Ayrıştırıcı (Serbest metin yazıp "Notu Ayrıştır"a basın)</label>
-          <div style="display:flex;gap:8px;">
-            <input id="salesSmartNote" class="input" type="text" placeholder="Örn: pH 3.3, 92°C pastörize gazlı berrak içecek, E-kodsuz vişne kırmızısı, helal" />
-            <button id="btnParseSalesNote" class="btn btn-violet btn-sm" type="button" style="white-space:nowrap;">Notu Ayrıştır</button>
+          <label for="salesSmartNote">Müşteri Notu / Akıllı Ayrıştırıcı</label>
+          <textarea id="salesSmartNote" class="input" rows="3" placeholder="Müşteri brief'ini serbestçe yazın: ürün tipi, hedef renk, pH, ısıl işlem, etiket, helal/vegan, maliyet, raf ömrü, mevcut proses..."></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+            <button id="btnParseSalesNote" class="btn btn-violet btn-sm" type="button">Brief'i Alanlara Aktar</button>
           </div>
+          <div class="card-sub" style="margin-top:5px;">Yeni brief bağımsız değerlendirilir. Belirtilmeyen bilgiler tahmin edilmez; geçici varsayımlar not edilir.</div>
         </div>
 
         <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;">1. Hedef Ana Renk Paleti (9 Renk)</label>
@@ -630,6 +631,7 @@
           <div class="field">
             <label for="salesAscorbic">Askorbik Asit / C Vitamini İçeriği</label>
             <select id="salesAscorbic" class="input">
+              <option value="unknown">Belirtilmedi / Analiz edilmedi</option>
               <option value="no">Yok / Düşük (&lt;50 ppm)</option>
               <option value="yes">Var (&gt;100 ppm — Antosiyanin/Azo Riski!)</option>
             </select>
@@ -1716,7 +1718,7 @@
       ph: 3.4,
       temp: 85,
       priority: 'clean_label',
-      ascorbic: 'no',
+      ascorbic: 'unknown',
       blendRatio: 75,
       dosePct: 0.12,
       selectedAltIdx: 0
@@ -1947,6 +1949,10 @@
       escalate('KOŞULLU');
       issues.push('Askorbik asit antosiyanin rengini ağartabilir; doz, oksijen, metal iyonları ve raf ömrü matriste doğrulanmalı.');
     }
+    if (s.ascorbic === 'unknown' && pigments.some(p => p.key === 'anthocyanin')) {
+      escalate('KOŞULLU');
+      issues.push('Askorbik asit miktarı/varlığı belirtilmedi. Antosiyaninli reçete aktarılmadan önce ürün spesifikasyonu veya analizle doğrulanmalı.');
+    }
     if (s.app === 'clear_bev' && pigments.some(p => p.solubility === 'oil')) {
       escalate('DURDUR');
       issues.push('Berrak sulu içecekte yağda çözünen pigment otomatik aktarılamaz. Emülsiyon/dispersiyon berraklık garantisi değildir; belgeli WS preparat ve türbidite/geçirgenlik testi gerekir.');
@@ -2153,6 +2159,17 @@
     if (!txt) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
     const notes = [];
+    // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
+    Object.assign(s, {
+      mainColor: 'Bordo / Vişne', subtone: 'standart', app: 'clear_bev',
+      ph: 3.4, temp: 85, priority: 'clean_label', ascorbic: 'unknown',
+      blendRatio: 75, selectedAltIdx: 0
+    });
+    document.getElementById('salesApp').value = s.app;
+    document.getElementById('salesPh').value = s.ph;
+    document.getElementById('salesTemp').value = s.temp;
+    document.getElementById('salesPriority').value = s.priority;
+    document.getElementById('salesAscorbic').value = s.ascorbic;
 
     const phM = txt.match(/(?:\bp\s*h\b|asitlik|p\s*h\s*degeri)\s*[:= yaklaşık~]*\s*(\d+(?:[.,]\d+)?)/i);
     if (phM) {
@@ -2217,8 +2234,18 @@
       notes.push('Askorbik asit/C vitamini belirtildi ancak miktarı verilmedi; >100 ppm varsayılmadı.');
     }
 
+    if (!phM) notes.push('pH müşteri notunda belirtilmedi; geçici 3,4 değerini doğrulayın.');
+    if (!tM) notes.push('Proses sıcaklığı belirtilmedi; geçici 85°C değerini doğrulayın.');
+    if (!/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea|nektar|meyve suyu|bulanık|bulanik|püre|pure|süt|sut|yoğurt|yogurt|dondurma|kefir|milk|şeker|seker|jöle|jole|jelibon|şekerleme|sos|ketçap|mayonez|kek|bisküvi|biskuvi|fırın|firin|unlu mamul|toz/.test(txt)) notes.push('Ürün matrisi net tanımlanmadı; geçici berrak içecek seçimini düzeltin.');
+    if (!/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz|kırmızı|kirmizi|çilek|cilek|nar|pembe|gül|turuncu|portakal|şeftali|seftali|kayısı|kayisi|sarı|sari|limon|ananas|yeşil|elma|nane|mavi|turkuaz|mor|üzüm|kahve|karamel|kola|çikolata/.test(txt)) notes.push('Hedef renk belirtilmedi; geçici bordo/vişne seçimini doğrulayın.');
+    if (!/e-?kodsuz|coloring food|temiz etiket|helal|vegan|e120|ucuz|ekonomik|maliyet/.test(txt)) notes.push('Etiket/maliyet önceliği belirtilmedi; geçici temiz etiket seçimini doğrulayın.');
+    if (!ascorbicAbsent && !ascorbicMentioned) {
+      s.ascorbic = 'unknown';
+      document.getElementById('salesAscorbic').value = 'unknown';
+      notes.push('Askorbik asit bilgisi yok; yok/düşük kabul edilmedi.');
+    }
     renderSales();
-    showToast(notes.length ? 'Not ayrıştırıldı. Kontrol: ' + notes.join(' ') : 'Müşteri notu ayrıştırıldı ve uygulandı.');
+    showToast('Brief ayrıştırıldı. ' + notes.join(' '));
   }
 
   // ---------- R&D ENGINE & BASKETMILL ----------
