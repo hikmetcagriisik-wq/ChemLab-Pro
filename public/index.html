@@ -724,6 +724,38 @@
       .floating-ai-btn { right:12px;bottom:12px; }
       .floating-ai-panel { right:10px;bottom:62px;max-height:70dvh; }
     }
+
+    /* CHEMLAB PRO — accessible dark laboratory UI and document-level scrolling */
+    html { height:auto!important; min-height:100%; overflow-x:hidden!important; overflow-y:auto!important; -webkit-text-size-adjust:100%; }
+    body { display:block!important; position:static!important; width:100%; height:auto!important; min-height:100dvh!important; max-height:none!important; overflow-x:hidden!important; overflow-y:visible!important; touch-action:pan-y; overscroll-behavior-y:auto; background:#0a1220!important; color:#e8eef7!important; }
+    body > header, body > main, main.container, .tab-panel, .tab-panel > * { position:static; height:auto!important; min-height:0!important; max-height:none!important; overflow:visible!important; contain:none!important; }
+    .nav-tabs { overflow-x:auto!important; overflow-y:hidden!important; touch-action:pan-x pan-y; }
+    .tab-panel.hidden { display:none!important; }
+    .input, input, select, textarea, .ai-output, .provider-card, .alt-card, .kpi-box, .mode-pill, .color-chip { background-color:#101d2d!important; color:#e8eef7!important; border-color:#334760!important; }
+    input::placeholder, textarea::placeholder { color:#8294aa!important; opacity:1; }
+    select option { background:#101d2d; color:#e8eef7; }
+    .card { background:linear-gradient(155deg,#142237 0%,#101b2c 100%)!important; border-color:#2c405a!important; }
+    .card-header { border-color:#2a3d55!important; }
+    .card-title, label, strong { color:#edf3fb; }
+    .card-sub, .field label, .muted, .subtle { color:#9aabc0!important; }
+    .ai-console { background:linear-gradient(145deg,#13263a,#101b2c)!important; border-color:#34506a!important; }
+    .ai-output { background:#0d1929!important; border-color:#30445e!important; }
+    th { background:#1a2b40!important; color:#c8d6e7!important; }
+    tr:hover td { background:#17283c!important; }
+    .callout-info { background:#142c3a!important; border-color:#286b70!important; color:#d5f2ed!important; }
+    .callout-ok { background:#14352f!important; border-color:#287b67!important; color:#d8f5e9!important; }
+    .callout-warn { background:#3b2e1b!important; border-color:#8b672e!important; color:#f8e7c3!important; }
+    .callout-stop { background:#3b2029!important; border-color:#8b3c4b!important; color:#f8dbe0!important; }
+    .btn:not(.btn-primary):not(.btn-emerald):not(.btn-amber):not(.btn-violet) { background:#1b2b40!important; color:#e8eef7!important; border-color:#3a506a!important; }
+    .btn-primary { background:linear-gradient(135deg,#159c91,#236e83)!important; border-color:#3bb8a7!important; }
+    .btn-emerald { background:#16745f!important; border-color:#37a88b!important; }
+    .btn-violet { background:#594b91!important; border-color:#8875c6!important; }
+    .nav-tab { background:#142237!important; color:#b9c8da!important; }
+    .nav-tab.active { background:linear-gradient(135deg,#176f68,#275d78)!important; }
+    .brand-title { color:#f4f7fb!important; }
+    .brand-sub { color:#9bacc1!important; }
+    .topbar { background:linear-gradient(110deg,#0e1b2c,#14253a)!important; border-color:#2a4059!important; }
+    @media(max-width:700px) { html { scroll-padding-top:8px; } body { min-height:100dvh!important; } .container { padding-bottom:calc(28px + env(safe-area-inset-bottom))!important; } .topbar-inner { gap:8px; } .header-actions { width:100%; } .ai-pill-group { max-width:100%; } }
 </style>
 </head>
 <body>
@@ -1014,6 +1046,7 @@
             <label for="designFamily">Ürün ailesi</label>
             <select id="designFamily" class="input">
               <option value="beverage">İçecek / berrak veya bulanık</option>
+              <option value="beverage_powder">Toz içecek karışımı</option>
               <option value="dairy">Süt ürünleri</option>
               <option value="sauce">Sos / emülsiyon sos</option>
               <option value="seasoning">Toz çeşni / kaplama</option>
@@ -1028,6 +1061,7 @@
             <label for="designForm">Hedef ürün formu</label>
             <select id="designForm" class="input">
               <option value="auto">AI belirlesin</option>
+              <option value="dry_blend">Kuru karışım — nihai toz içecek/ürün</option>
               <option value="liquid">Sıvı — su bazlı</option>
               <option value="powder_sd">Toz — Spray Dryer</option>
               <option value="oil_emulsion">O/W emülsiyon</option>
@@ -1093,6 +1127,7 @@
             <select id="foodProductFamily" class="input">
               <option value="seasoning">Toz çeşni / baharat karışımı</option>
               <option value="sauce">Sos / emülsiyon sos</option>
+              <option value="beverage_powder">Toz içecek karışımı</option>
             </select>
           </div>
           <div class="field">
@@ -1937,6 +1972,7 @@
       ],
       regulation: 'E160c paprika ekstraktı kimliği ile renklendirici gıda sınıflandırması aynı şey değildir. Kullanım izni, kategori limiti, preparatın taşıyıcısı/standardizasyonu ve etiket beyanı hedef pazar mevzuatı ve üretim yöntemi üzerinden doğrulanmalıdır.'
     },
+    riboflavin: { key: 'riboflavin', name: 'Riboflavin (Vitamin B2)', eCode: 'E101', solubility: 'water', baseHex: '#facc15', heatMax: null, phMin: null, phMax: null, light: 'Işık hassasiyeti yüksek', priceUsd: null, e1Max: null, phColors: {}, formulationRules: ['Suda çözünen sarı renk verici/renklendirici katkı adayıdır; gıda kategorisi ve kullanım koşulları TGK üzerinden doğrulanmalıdır.', 'E101 otomatik olarak Coloring Food veya katkısız etiket anlamına gelmez.'], processRules: ['Işık maruziyeti, ambalaj geçirgenliği ve gerçek içecek matriksindeki renk kaybı stabilite çalışmasıyla ölçülmelidir.'], regulation: 'E101 riboflavin. İzin verilen gıda kategorisi, kullanım koşulu ve etiket beyanı Türkiye TGK güncel mevzuatından doğrulanmalıdır.' },
     safflower: {
       key: 'safflower', name: 'Aspir Sarısı (Safflower)', eCode: 'Aspir ekstraktı — statüyü doğrula',
       solubility: 'water', baseHex: '#f59e0b', heatMax: 110, phMin: 2.5, phMax: 8.0, light: 'Çok İyi',
@@ -2163,14 +2199,8 @@
   const state = {
     activeTab: 'sales',
     sales: {
-      mainColor: 'Bordo / Vişne',
-      subtone: 'standart',
-      app: 'clear_bev',
-      ph: 3.4,
-      phKnown: false,
-      temp: 85,
-      tempKnown: false,
-      priority: 'clean_label',
+      mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown',
+      ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label',
       ascorbic: 'unknown',
       blendRatio: 75,
       dosePct: 0.12,
@@ -2241,10 +2271,10 @@
     if (tabId === 'design' && brief) {
       const designFamily = family === 'colorant'
         ? (targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water'].includes(targetForm) ? 'colorant_liquid' : 'colorant'))
-        : (['seasoning','sauce','other'].includes(family) ? family : 'beverage');
+        : (['seasoning','sauce','other','beverage_powder'].includes(family) ? family : 'beverage');
       state.design.brief = brief;
       state.design.family = designFamily;
-      state.design.form = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+      state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
       state.design.ph = project.targetPh ?? design.targetPh ?? null;
       state.design.temp = project.processTemp ?? design.targetTemp ?? null;
       state.design.color = String(design.targetColor || '');
@@ -2259,7 +2289,7 @@
       renderProductRecipe(project.productRecipe, document.getElementById('designProductRecipe'));
     }
 
-    if (tabId === 'food' && ['seasoning','sauce'].includes(family) && brief) {
+    if (tabId === 'food' && ['seasoning','sauce','beverage_powder'].includes(family) && brief) {
       setField('foodProductFamily', family);
       setField('foodProductBrief', brief);
       setField('foodProductBatch', project.batchKg ?? project.productRecipe?.batchKg ?? '');
@@ -2322,7 +2352,10 @@
     // Sauce and bakery categories do not identify the continuous phase; never infer W/O from the product family.
 
     const list = [];
-    if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
+    if (s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && c === 'Sarı') {
+      list.push({ title: 'Aspir Sarısı — sulu sarı fraksiyon / kuru karışım', badge: 'İlk doğal aday · ticari WS preparat doğrulanmalı', primaryKey: 'safflower', secondaryKey: 'none', blendPct: 100, mode: 'dry_blend', reason: 'Toz içecekte yalnızca tedarikçinin gerçek suda çözünen sarı fraksiyonu kullanılmalıdır. Aspir adı tek başına çözünürlük veya Coloring Food statüsü kanıtı değildir. CoA, renk gücü, çözünme, bulanıklık ve tortu pilotta kontrol edilmelidir.' });
+      list.push({ title: 'Riboflavin (E101) — suda çözünen performans kıyası', badge: 'Teknik çözünürlük güçlü · E-kodlu katkı', primaryKey: 'riboflavin', secondaryKey: 'none', blendPct: 100, mode: 'dry_blend', reason: 'Suda çözünen sarı alternatifidir; E101 katkı maddesi statüsü ve kategori izni doğrulanmalıdır. Işık hassasiyeti, hedef ton, dozaj ve raf ömrü gerçek içecekte ölçülmelidir; Coloring Food/clean-label olarak sunulmaz.' });
+    } else if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
       if (!phKnown) {
         list.push({
           title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
@@ -2487,14 +2520,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       escalate('DURDUR');
       issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
-    if (!s.phKnown) {
-      escalate('KOŞULLU');
-      issues.push('Hedef pH belirtilmedi. pH bağımlı pigment ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
-    }
-    if (!s.tempKnown) {
-      escalate('KOŞULLU');
-      issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
-    }
+    const powderBeverage = s.app === 'powder' && s.reconstitutionMatrix === 'beverage';
+    if (!s.phKnown) { escalate('KOŞULLU'); issues.push(powderBeverage ? 'Sulandırılmış içeceğin hedef pH değeri belirtilmedi; renk stabilitesi ve dozaj pilotta belirlenmeli.' : 'Hedef pH belirtilmedi. pH bağımlı pigment ön taraması ve Ar-Ge aktarımı tamamlanamaz.'); }
+    if (!s.tempKnown && !powderBeverage) { escalate('KOŞULLU'); issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.'); }
+    if (!s.tempKnown && powderBeverage) issues.push('Toz karışımın üretim/kurutma ısıl yükü belirtilmedi; ürün reçetesi aktarılabilir, ısı dayanımı onaylanamaz.');
     if (s.phKnown && (!Number.isFinite(Number(s.ph)) || Number(s.ph) < 2 || Number(s.ph) > 9)) {
       escalate('KOŞULLU');
       issues.push('Hedef pH, Ar-Ge modülünün desteklediği 2–9 aralığının dışında. Ar-Ge aktarımından önce koşulu düzeltin.');
@@ -2524,12 +2553,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       escalate('KOŞULLU');
       issues.push('Askorbik asit miktarı/varlığı belirtilmedi. Antosiyaninli reçete aktarılmadan önce ürün spesifikasyonu veya analizle doğrulanmalı.');
     }
+    if (powderBeverage && pigments.some(p => p.solubility === 'oil')) { escalate('DURDUR'); issues.push('Suyla hazırlanacak toz içecekte standart yağda çözünen pigment uygun değildir. Emülsiyon/dispersiyon gerçek çözünürlük değildir.'); }
     if (s.app === 'clear_bev' && pigments.some(p => p.solubility === 'oil')) {
       escalate('DURDUR');
       issues.push('Berrak sulu içecekte yağda çözünen pigment otomatik aktarılamaz. Emülsiyon/dispersiyon berraklık garantisi değildir; belgeli WS preparat ve türbidite/geçirgenlik testi gerekir.');
     }
     if (s.priority === 'clean_label' && pigments.some(p =>
-      ['E141', 'E150', 'E100'].some(code => String(p.eCode || '').startsWith(code))
+      ['E141', 'E150', 'E100', 'E101'].some(code => String(p.eCode || '').startsWith(code))
     )) {
       escalate('KOŞULLU');
       issues.push('Etiket hedefi kontrol edilmeli: seçilen pigment E-kodlu katkı olabilir; Coloring Food statüsü ürün ve proses bazında ayrıca belgelenmeli.');
@@ -2753,14 +2783,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const s = state.sales;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
-    Object.assign(s, {
-      mainColor: 'Bordo / Vişne', subtone: 'standart', app: 'clear_bev',
-      ph: 3.4, phKnown: false, temp: 85, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown',
-      blendRatio: 75, selectedAltIdx: 0
-    });
+    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown', blendRatio: 75, selectedAltIdx: 0 });
     document.getElementById('salesApp').value = s.app;
-    document.getElementById('salesPh').value = s.ph;
-    document.getElementById('salesTemp').value = s.temp;
+    document.getElementById('salesPh').value = '';
+    document.getElementById('salesTemp').value = '';
     document.getElementById('salesPriority').value = s.priority;
     document.getElementById('salesAscorbic').value = s.ascorbic;
 
@@ -2784,7 +2810,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       } else notes.push('Sıcaklık 20–145 °C uygulama aralığı dışında olduğu için uygulanmadı.');
     }
 
-    if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
+    const isDryBeverageMix = /toz\s*(?:form|karışım|karisim|içecek|icecek)|içecek\s*karışım|icecek\s*karisim|instant\s*(?:drink|beverage)|powder(?:ed)?\s*(?:drink|beverage)/i.test(txt);
+    const isBeverageUse = /içecek|icecek|limon|limonata|meyve suyu|nektar|soğuk çay|soguk cay|aromalı su|aromali su|drink|beverage/i.test(txt);
+    if (isDryBeverageMix) { s.app = 'powder'; s.reconstitutionMatrix = isBeverageUse ? 'beverage' : 'unknown'; }
+    else if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
     else if (/nektar|meyve suyu|bulanık|bulanik|püre|pure/.test(txt)) s.app = 'cloudy_bev';
     else if (/süt|sut|yoğurt|yogurt|dondurma|kefir|milk/.test(txt)) s.app = 'dairy';
     else if (/şeker|seker|jöle|jole|jelibon|şekerleme/.test(txt)) s.app = 'candy';
@@ -2793,15 +2822,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     else if (/toz/.test(txt)) s.app = 'powder';
     document.getElementById('salesApp').value = s.app;
 
-    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) s.mainColor = 'Bordo / Vişne';
-    else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) s.mainColor = 'Kırmızı';
-    else if (/pembe|gül/.test(txt)) s.mainColor = 'Pembe';
-    else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) s.mainColor = 'Turuncu';
-    else if (/sarı|sari|limon|ananas/.test(txt)) s.mainColor = 'Sarı';
-    else if (/yeşil|elma|nane/.test(txt)) s.mainColor = 'Yeşil';
-    else if (/mavi|turkuaz/.test(txt)) s.mainColor = 'Mavi';
-    else if (/mor|üzüm/.test(txt)) s.mainColor = 'Mor';
-    else if (/kahve|karamel|kola|çikolata/.test(txt)) s.mainColor = 'Kahverengi / Karamel';
+    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) { s.mainColor = 'Bordo / Vişne'; s.colorKnown = true; }
+    else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) { s.mainColor = 'Kırmızı'; s.colorKnown = true; }
+    else if (/pembe|gül/.test(txt)) { s.mainColor = 'Pembe'; s.colorKnown = true; }
+    else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) { s.mainColor = 'Turuncu'; s.colorKnown = true; }
+    else if (/sarı|sari|limon|ananas/.test(txt)) { s.mainColor = 'Sarı'; s.colorKnown = true; }
+    else if (/yeşil|elma|nane/.test(txt)) { s.mainColor = 'Yeşil'; s.colorKnown = true; }
+    else if (/mavi|turkuaz/.test(txt)) { s.mainColor = 'Mavi'; s.colorKnown = true; }
+    else if (/mor|üzüm/.test(txt)) { s.mainColor = 'Mor'; s.colorKnown = true; }
+    else if (/kahve|karamel|kola|çikolata/.test(txt)) { s.mainColor = 'Kahverengi / Karamel'; s.colorKnown = true; }
 
     if (/e-?kodsuz|coloring food|temiz etiket/.test(txt)) s.priority = 'clean_label';
     else if (/helal|vegan|e120/.test(txt)) s.priority = 'halal_vegan';
@@ -3310,7 +3339,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const project = state.sharedProject || null;
     const design = project?.productDesign || {};
     const alt = project?.selectedAlternative || {};
-    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', beverage_powder: 'Toz içecek karışımı', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
     const lines = [];
     const activeProject = project && (
       ['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'].includes(project.source) ||
@@ -3359,7 +3388,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         (Array.isArray(ep.regulatoryNotes) ? ep.regulatoryNotes : []).forEach(x => lines.push('Mevzuat: ' + x));
         (Array.isArray(ep.assumptions) ? ep.assumptions : []).forEach(x => lines.push('Eksik veri: ' + x));
       }
-      if (['seasoning','sauce'].includes(family)) {
+      if (['seasoning','sauce','beverage_powder'].includes(family)) {
         const foodRecipe = project.productRecipe || null;
         if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
           const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
@@ -3938,6 +3967,61 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const tempText = s.tempKnown === true && Number.isFinite(Number(s.temp)) ? String(s.temp) + '°C' : 'Belirtilmedi';
     const alts = [];
 
+    if (mode === 'sales' && s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && s.mainColor === 'Sarı') {
+      const productDesign = {
+        productFamily: 'beverage_powder', productType: 'Limon aromalı sarı toz içecek karışımı',
+        targetApplication: 'Su ile hazırlanan limon aromalı içecek', targetForm: 'dry_blend',
+        targetColor: 'Sarı', targetSolubility: 'water_soluble', targetBase: 'dry_blend', targetUndertone: 'Limon sarısı',
+        targetPh: s.phKnown ? s.ph : null, targetTemp: s.tempKnown ? s.temp : null, targetBatchKg: null, targetDosePct: null,
+        recommendedEquipment: 'Eleme + hassas dozajlama + toz karıştırıcı', feasibility: 'conditional',
+        feasibilityReason: 'Bu nihai toz içecek karışımıdır; renklendirici konsantresi veya spray-dryer pigment tozu değildir. Sulandırılmış içeceğin pH, tatlılık, servis oranı ve hedef renk gücü bilinmediği için doz/yüzdeler uydurulmaz.',
+        developmentStage: 'concept', notes: ['Sulandırılmış içeceğin hedef pH değeri eksik.', 'Porsiyon/su oranı, tatlılık/şeker tercihi ve hedef renk gücü eksik.', 'Aspir preparatının gerçek suda çözünür ticari formu, CoA ve etiket statüsü doğrulanmalı.']
+      };
+      const productRecipe = {
+        productFamily: 'beverage_powder', productName: 'Limon aromalı doğal sarı toz içecek karışımı', batchKg: null,
+        variant: 'Doğal sarı preparat — laboratuvar taslağı',
+        ingredients: [
+          { name: 'Şeker veya seçilecek tatlandırıcı sistemi', percent: null, function: 'Tatlılık ve çözünür katı madde; şekerli/şekersiz hedefe göre seçilir.' },
+          { name: 'Maltodekstrin veya uygun çözünür taşıyıcı', percent: null, function: 'Taşıyıcı, hacim ve aroma/renk preparatı dağıtımı; tat ve higroskopisiteye göre seçilir.' },
+          { name: 'Sitrik asit', percent: null, function: 'Limon asitliği ve sulandırılmış ürün pH ayarı; hedef pH ölçülmeden doz belirlenmez.' },
+          { name: 'Limon aroması (toz preparat)', percent: null, function: 'Limon aroması; kapsülleme taşıyıcısı ve aroma yükü tedarikçi spesifikasyonuna göre değerlendirilir.' },
+          { name: 'Aspir sarısı — doğrulanmış suda çözünen ticari preparat', percent: null, function: 'Sarı renk; preparat çözünürlüğü, renk gücü ve etiket statüsü CoA ile doğrulanır.' },
+          { name: 'Topaklanma önleyici (gerekiyorsa, mevzuata uygun)', percent: null, function: 'Akış ve nem kaynaklı topaklanma kontrolü; kullanım izni ve doz kategoriden doğrulanır.' }
+        ],
+        processSteps: ['Hammaddeleri kimlik, CoA, nem ve topak kontrolü açısından kabul et.', 'Düşük dozlu renk ve aroma bileşenlerini uygun miktarda taşıyıcıyla ön karışım yaparak geometrik seyreltme uygula.', 'Asit, tatlandırıcı ve ana taşıyıcıyı eleme sonrası kontrollü sırayla kuru karıştırıcıya al.', 'Renk/aroma ön karışımını ana karışıma kademeli ekle; farklı noktalardan numune alarak homojenliği doğrula.', 'Gerekliyse ve mevzuatça izinliyse topaklanma önleyiciyi son aşamada ekle.', 'Nem bariyerli ambalaja doldur; sulandırma ve raf ömrü testlerini başlat.'],
+        criticalParameters: ['Sulandırılmış ürün pH ve titrasyon asitliği', 'Renk gücü ve renk homojenliği', 'Çözünme süresi, çözünmeyen madde, bulanıklık ve tortu', 'Toz nemi, su aktivitesi, akış ve topaklanma', 'Karışım homojenliği ve segregasyon', 'Aroma kaybı ve ambalaj bariyeri'],
+        qualityChecks: ['Hammadde kimlik/CoA ve renk gücü', 'Nem ve su aktivitesi', 'Partikül boyutu ve elek analizi', 'Farklı noktalardan renk/marker analizi', 'Standart su miktarında çözünme, bulanıklık ve tortu', 'Sulandırılmış ürün pH, renk (L*a*b*) ve duyusal analiz', 'Hızlandırılmış ve gerçek zamanlı stabilite'],
+        allergenNotes: ['Aroma ve taşıyıcı tedarikçi alerjen beyanları ile çapraz bulaşma durumu kontrol edilmeli.'],
+        regulatoryNotes: ['Aspir ekstraktının Coloring Food mı katkı maddesi mi olduğu üretim/arıtma, bileşim ve TGK kategorisi üzerinden doğrulanmalı.', 'Riboflavin E101 teknik alternatif olabilir ancak E-kodlu katkıdır; clean-label/Coloring Food olarak beyan edilmez.', 'Topaklanma önleyici ve aroma taşıyıcılarının kullanım izni kontrol edilmeli.'],
+        assumptions: ['Porsiyon gramajı ve sulandırma suyu miktarı verilmedi.', 'Şekerli/şekersiz tercih ve hedef tatlılık verilmedi.', 'Hedef pH, renk gücü, berraklık/türbidite limiti ve batch miktarı verilmedi.', 'Renk preparatı dozu CoA ve pilot renk ölçümü olmadan belirlenemez.'],
+        ingredientAlternatives: [{ ingredient: 'Aspir sarısı', alternatives: ['Riboflavin (E101)', 'Ticari suda çözünen sarı preparat'], tradeoffs: 'Aspir preparatı ve etiket statüsü doğrulanmalı; riboflavin suda çözünür ancak E101 katkı maddesidir ve ışık hassasiyeti değerlendirilir.' }, { ingredient: 'Maltodekstrin', alternatives: ['Dekstroz', 'Uygun gam arabik/modifiye nişasta'], tradeoffs: 'Taşıyıcı seçimi tatlılık, çözünme, higroskopisite, aroma yükü ve etiket hedefiyle yapılır.' }],
+        reconstitution: ['Porsiyon ve su oranı müşteri hedefinden alınmalı.', 'Karıştırma sırası, su sıcaklığı ve çözünme süresi gerçek ürünle doğrulanmalı.'],
+        powderPerformance: ['Nem alma ve topaklanma', 'Akış ve yığın yoğunluğu', 'Segregasyon ve renk homojenliği', 'Ambalaj bariyeri'],
+        processParameters: ['Karıştırıcı tipi/doluluk ve karıştırma süresi pilot homojenlik ölçümüyle belirlenmeli.', 'Eleme açıklığı ve partikül dağılımı hammadde özelliklerine göre seçilmeli.'],
+        failureModes: ['Renk noktalanması: düşük dozlu pigmentin kötü ön karışımı/segregasyon.', 'Tortu veya bulanıklık: çözünmeyen pigment/taşıyıcı fraksiyonu.', 'Topaklanma: yüksek nem, yetersiz ambalaj bariyeri veya uyumsuz taşıyıcı.', 'Aroma kaybı: uçucu bileşenlerin proses/ambalaj korumasının yetersizliği.'],
+        stabilityPlan: ['Nem, sıcaklık ve ışık etkisi', 'Ambalaj açıldıktan sonra nem alma', 'Renk ve aroma retansiyonu', 'Sulandırılmış içecekte bekleme stabilitesi'],
+        packagingRecommendations: ['Nem ve oksijen bariyerli, ışık korumalı ambalaj; gerçek ambalajda raf ömrü doğrulanmalı.'],
+        technicalMetrics: ['Renk gücü: tedarikçi CoA ve spektrofotometrik ölçümle standardize edilmeli.', 'Çözünme ve bulanıklık: tanımlı su/porsiyon oranında ölçülmeli.'],
+        formulaStatus: 'needs_data'
+      };
+      const alternatives = [
+        { title: 'Aspir Sarısı — doğal sarı fraksiyon', productFamily: 'beverage_powder', badge: 'Öncelikli doğal aday · preparat doğrulaması gerekli', reason: 'Suda çözünen sarı fraksiyonu ve ticari preparatı doğrulanmış aspir kullanılabilir. Aspir adı tek başına tam çözünürlük, Coloring Food statüsü veya stabilite garantisi değildir.' },
+        { title: 'Riboflavin (E101) — çözünürlük performans kıyası', productFamily: 'beverage_powder', badge: 'Suda çözünür · katkı maddesi statüsü', reason: 'Suda çözünen sarı alternatifidir; E101 etiketi, hedef kategori kullanım izni ve ışık stabilitesi doğrulanmalıdır. Clean-label/Coloring Food alternatifi olarak sunulmaz.' },
+        { title: 'Kurkumin — yalnızca bulanık/dispersiyon kabul edilirse', productFamily: 'beverage_powder', badge: 'İlk tercih değil · gerçek çözünürlük sağlamaz', reason: 'Kurkumin lipofiliktir. Mikroenkapsüle/suda dağılabilir preparat bulanıklık veya tortu riski taşıyabilir; kolay ve gerçek çözünürlük şartında öncelikli öneri değildir.' }
+      ];
+      const answer = [
+        '[CHEMLAB YEREL TEKNİK DEĞERLENDİRME — TOZ İÇECEK]',
+        'Ürün ailesi: nihai toz içecek karışımı. Bu, spray-dryer ile üretilen pigment konsantresi değildir.',
+        'Renk sistemi: doğal sarı hedefinde ilk tarama adayı, ticari formu ve gerçek suda çözünürlüğü doğrulanmış aspir sarısı preparatıdır. Riboflavin E101 suda çözünen performans kıyas adayıdır ancak E-kodlu katkıdır.',
+        'Kurkumin/zerdeçal standart formda yağda çözünür; suda çözünür kabul edilmez. Dispersiyon/enkapsülasyon bulanıklık ve tortu yaratabilir.',
+        'Taşıyıcı sistemi: maltodekstrin, dekstroz veya uygun gam arabik/modifiye nişasta; seçim çözünme, higroskopisite, tat ve etiket hedefiyle yapılmalıdır. Maltodekstrin pigment çözücüsü değildir.',
+        'Proses: düşük dozlu renk/aroma için ön karışım ve geometrik seyreltme; ana kuru bileşenlerle kontrollü harmanlama; homojenlik numunesi; nem bariyerli ambalaj.',
+        'Kritik QC: çözünme süresi, çözünmeyen madde, bulanıklık/tortu, pH, renk L*a*b*, nem, aw, akış, segregasyon, aroma ve raf ömrü.',
+        'Yüzde reçete henüz verilmedi: porsiyon/su oranı, şeker tercihi, hedef tatlılık, sulandırılmış pH, hedef renk gücü ve ticari preparat CoA bilgisi yok. Renk dozajı veya bileşen yüzdeleri uydurulmadı.'
+      ].join('\\n');
+      return { ok: true, provider: 'local', answer, providerInsights: [], alternatives, productDesign, productRecipe, productRecipes: [productRecipe], warnings: productDesign.notes };
+    }
+
     if (mode === 'sales') {
       // Satış yedeği, aktif müşteri renk/matris koşullarından türetilen gerçek satış adaylarını kullanır.
       getSalesSolutions().forEach(solution => alts.push({
@@ -4137,7 +4221,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       container.classList.toggle('hidden',recipe.length===0);return;
     }
     container.innerHTML = '';
-    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
+    if (!recipe || !['seasoning','sauce','beverage_powder'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
       return;
     }
@@ -4153,7 +4237,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     card.style.marginTop = '10px';
     const title = document.createElement('h3');
     title.className = 'card-title';
-    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı') + (recipe.variant ? ' · ' + recipe.variant : '');
+    title.textContent = (recipe.productFamily === 'seasoning' ? 'TOZ ÇEŞNİ REÇETESİ — ' : recipe.productFamily === 'beverage_powder' ? 'TOZ İÇECEK REÇETESİ — ' : 'SOS REÇETESİ — ') + String(recipe.productName || 'Ürün taslağı') + (recipe.variant ? ' · ' + recipe.variant : '');
     const status = document.createElement('div');
     const serverValidated = recipe.validation && recipe.validation.status === 'balanced_draft';
     const draftReady = valid && recipe.formulaStatus !== 'needs_data' && (!recipe.validation || serverValidated);
@@ -4439,7 +4523,7 @@ function transferUniversalProjectToRnd(){
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
     const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
-    const foodContext={family:universal.family!=='auto'&&['seasoning','sauce'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
+    const foodContext={family:universal.family!=='auto'&&['seasoning','sauce','beverage_powder'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
     const context={
       activeTab:mode,
       sales:mode==='sales'?state.sales:null,
@@ -4527,7 +4611,7 @@ function transferUniversalProjectToRnd(){
     if (productRecipeEl) {
       const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
       const recommendedRecipe=result.productRecipe||recipeOptions[0]||null;
-      if (recipeOptions.some(recipe=>['seasoning','sauce'].includes(String(recipe.productFamily||'').toLowerCase()))) {
+      if (recipeOptions.some(recipe=>['seasoning','sauce','beverage_powder'].includes(String(recipe.productFamily||'').toLowerCase()))) {
         const isSales = mode === 'sales';
         const isFood = mode === 'food';
         const brief = isSales
@@ -5464,15 +5548,15 @@ function transferUniversalProjectToRnd(){
       };
       const question = [
         'GIDA ÜRÜNLERİ REÇETE ATÖLYESİ.',
-        'Ürün ailesi kesin olarak: ' + (family === 'seasoning' ? 'seasoning (toz çeşni)' : 'sauce (sos)') + '.',
+        'Ürün ailesi kesin olarak: ' + (family === 'seasoning' ? 'seasoning (toz çeşni)' : family === 'beverage_powder' ? 'beverage_powder (nihai toz içecek karışımı)' : 'sauce (sos)') + '.',
         'Kullanıcı briefi: ' + brief,
         batch === null ? 'Batch miktarı belirtilmedi; null bırak.' : 'Hedef batch: ' + batch + ' kg.',
-        'productRecipe alanında bu ürün ailesine ait tam nihai ürün reçetesini oluştur. Bütün bileşenleri yüzdeyle yaz ve toplamı %100 ±0,2 doğrula. Toz çeşni ile spray-dryer renklendirici tozunu karıştırma. Sosun sürekli fazını ürün tarifinden belirle; belirsizse varsayma. Proses, kalite kontrolleri, alerjenler, mevzuat notları ve eksik verileri ekle. Sayısal proses değerleri uydurma.'
+        'productRecipe alanında bu ürün ailesine ait tam nihai ürün reçetesini oluştur. Bütün bileşenleri yüzdeyle yaz ve toplamı %100 ±0,2 doğrula. Toz çeşni ile spray-dryer renklendirici tozunu karıştırma. Toz içeceği nihai kuru ürün olarak ele al; sulandırılmış içeceğin pH, porsiyon/su oranı, tatlılık ve renk gücü bilinmiyorsa bunları uydurma, doz/yüzdeleri needs_data olarak işaretle. Sosun sürekli fazını ürün tarifinden belirle; belirsizse varsayma. Proses, kalite kontrolleri, alerjenler, mevzuat notları ve eksik verileri ekle. Sayısal proses değerleri uydurma.'
       ].join(String.fromCharCode(10));
       query3AiSystem(question, 'food', document.getElementById('foodProductAiOutput'), null);
     };
     document.getElementById('btnFoodProductToProcess').onclick = () => {
-      if (!state.sharedProject || !['seasoning','sauce'].includes(state.sharedProject.family) || !state.sharedProject.productRecipe) {
+      if (!state.sharedProject || !['seasoning','sauce','beverage_powder'].includes(state.sharedProject.family) || !state.sharedProject.productRecipe) {
         showToast('Önce bu sekmede AI ile çeşni veya sos reçetesi oluşturun.');
         return;
       }
