@@ -480,3 +480,44 @@ test('blocks Sales alternative click-through when the product design is not reco
   assert.match(html, /mode === 'sales' && String\(state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
 });
+
+
+test('Design workspace starts with unspecified pH, temperature, batch and no fabricated project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
+  for (const id of ['designPh','designTemp','designBatch']) assert.match(html, new RegExp('id="' + id + '"[^>]*value=""'));
+});
+
+test('colorant Design handoff requires a concrete form before clearing the active R&D formula', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
+  assert.ok(transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+});
+
+test('not-recommended Sales designs block both project and alternative-card transfer', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
+  assert.match(html, /AI bu ürün konseptini önerilmiyor olarak işaretledi; ürün tasarımına aktarım kapalı/);
+});
+
+test('non-colorant Sales cards are labeled as project handoffs, not pigment audit failures', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
+  assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
+});
+
+test('Production and Quality sync safely initialize null shared-project context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.doesNotMatch(html, /state\.sharedProject\.source \|\| 'rnd'/);
+});
