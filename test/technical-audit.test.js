@@ -972,3 +972,15 @@ test('R&D copy and save allow complete formula rows and reject only missing or i
   assert.doesNotMatch(copyHandler, /!row\.pct !== null/);
   assert.doesNotMatch(saveHandler, /!row\.pct !== null/);
 });
+
+
+test('R&D numeric inputs enforce the configured batch, active phase and E1 ranges', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /Number\(r\.batchKg\) >= 1 && Number\(r\.batchKg\) <= 50000/);
+  assert.match(fn, /Number\(r\.activePct\) >= 1 && Number\(r\.activePct\) <= 80/);
+  assert.match(fn, /Number\(r\.targetE1\) >= 0\.5 && Number\(r\.targetE1\) <= 100/);
+});
