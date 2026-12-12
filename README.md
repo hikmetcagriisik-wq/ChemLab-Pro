@@ -4,6 +4,9 @@ ChemLab Pro; doğal gıda renklendiricileri için **Satış & Müşteri Eşleşt
 
 ## AI sağlayıcıları
 
+OpenRouter anahtarı geçerli `sk-or-v1-...` biçiminde olmalıdır. Anahtar biçimi tanınmazsa ChemLab Pro, geçersiz sağlayıcıyı aktif sağlayıcı listesinden çıkarır ve arayüzde uyarı gösterir. Groq ve Gemini bağımsız çalışmaya devam eder.
+
+
 Sunucu, yapılandırılmış JSON yanıtı üreten sağlayıcıları paralel çalıştırır. Desteklenen sağlayıcılar:
 - Google Gemini — `GEMINI_API_KEY`
 - Groq — `GROQ_API_KEY`
