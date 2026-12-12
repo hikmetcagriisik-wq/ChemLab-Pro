@@ -868,3 +868,28 @@ test('spectrophotometer validation accepts zero but rejects negative main absorb
   assert.equal(validate({ ...base, dilution: 0.5 }), false);
   assert.equal(validate({ ...base, weight: 0 }), false);
 });
+
+
+test('Sales-to-R&D condition transfer normalizes valid values and clears unknown or out-of-range values', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function normalizeRndConditionValue\(value, min, max\) \{[\s\S]*?\n  \}/);
+  assert.ok(match, 'Sales condition normalization helper must exist');
+  const normalize = new Function('return (' + match[0] + ');')();
+  assert.equal(normalize(3.2, 2, 9), 3.2);
+  assert.equal(normalize('3,2', 2, 9), 3.2);
+  assert.equal(normalize(null, 2, 9), null);
+  assert.equal(normalize('', 2, 9), null);
+  assert.equal(normalize(9.1, 2, 9), null);
+  assert.equal(normalize(145, 20, 145), 145);
+  assert.equal(normalize(146, 20, 145), null);
+});
+
+test('AI Sales alternative transfer synchronizes known conditions and clears stale R&D values', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.match(html, /syncSalesConditionsToRnd\(state\.sharedProject\.targetPh, state\.sharedProject\.processTemp\)/);
+  assert.match(html, /syncSalesConditionsToRnd\(\s*state\.sales\.phKnown \? state\.sales\.ph : null,\s*state\.sales\.tempKnown \? state\.sales\.temp : null\s*\)/);
+});
