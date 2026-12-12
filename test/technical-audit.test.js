@@ -544,3 +544,35 @@ test('basketmill calculator requires explicit measurements and avoids universal 
   assert.match(calculator, /evrensel geçer\/kalır eşiği yok/i);
   assert.doesNotMatch(calculator, /tipSpeed < 8|tipSpeed > 18|fill < 70|fill > 85/);
 });
+
+
+test('R&D pH and temperature changes screen both pigments and offer structured AI revision', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const render = html.slice(start, end);
+  assert.match(render, /screenPigmentConditions\(p1, 'Ana pigment'\)/);
+  assert.match(render, /screenPigmentConditions\(p2, 'İkincil pigment'\)/);
+  assert.match(render, /uygulama ön tarama aralığı/);
+  assert.match(render, /uygulama ön tarama eşiği/);
+  assert.match(html, /id="btnReviseRndConditions"/);
+  assert.match(html, /document\.getElementById\('btnReviseRndConditions'\)\.onclick = reviseRndForConditions/);
+  assert.match(html, /function reviseRndForConditions\(\)/);
+});
+
+test('changing R&D pH or temperature preserves the current AI formula until replacement', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /!\['rndBatchKg','rndTargetPh','rndProcessTemp'\]\.includes\(id\)\) state\.rnd\.aiFormulaOverride = null/);
+  const start = html.indexOf('function autoFixRnd()');
+  const end = html.indexOf('// Saved Recipe Library', start);
+  assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
+});
+
+test('Production-to-Quality sync preserves existing source and supports null shared project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.match(html, /source: currentProject\.source \|\| 'production'/);
+});
