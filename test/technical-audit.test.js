@@ -337,6 +337,23 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
 });
 
 
+test('Sales local fallback uses active sales alternatives and does not leak stale R&D context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function buildLocalExpertResponse');
+  const end = html.indexOf('function canonicalSalesFamily', start);
+  const fallback = html.slice(start, end);
+  assert.match(fallback, /if \(mode === 'sales'\)/);
+  assert.match(fallback, /getSalesSolutions\(\)\.forEach/);
+  assert.match(fallback, /Aktif Bağlam: \$\{activeContextSummary\}/);
+  assert.doesNotMatch(fallback, /Aktif Bağlam: Satış \(\$\{s\.mainColor\}.*Ar-Ge/);
+  const dispatcherStart = html.indexOf('async function query3AiSystem');
+  const dispatcherEnd = html.indexOf('function ', dispatcherStart + 40);
+  const dispatcher = html.slice(dispatcherStart, dispatcherEnd);
+  assert.match(dispatcher, /sales:mode==='sales'\?state\.sales:null/);
+  assert.match(dispatcher, /sharedProject:mode==='sales'\?null:state\.sharedProject/);
+});
+
 test('Sales AI parses the active request before building context so stale customer color cannot leak', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
