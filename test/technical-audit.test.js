@@ -70,7 +70,7 @@ test('Sales gate requires review outside pigment-specific pH and heat screening 
   assert.ok(match, 'Sales technical gate must exist');
   const buildGate = new Function('state', 'dyeData', 'return (' + match[0] + ');');
   const state = { sales: {
-    mainColor: 'Kırmızı', ph: 5.2, temp: 80,
+    mainColor: 'Kırmızı', ph: 5.2, phKnown: true, temp: 80, tempKnown: true,
     ascorbic: 'no', app: 'cloudy_bev', priority: 'performance'
   }};
   const dyeData = {
@@ -581,4 +581,16 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const start = html.indexOf('function autoFixRnd()');
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
+});
+
+
+test('Sales pH is a selectable value and unknown pH/temperature block recipe transfer', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /<select id="salesPh" class="input tabular">/);
+  assert.match(html, /for \(let tick = 15; tick <= 110; tick \+= 1\)/);
+  assert.match(html, /if \(!s\.phKnown\)[\s\S]*?Hedef pH belirtilmedi/);
+  assert.match(html, /if \(!s\.tempKnown\)[\s\S]*?Isıl işlem sıcaklığı belirtilmedi/);
+  assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
+  assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });

@@ -612,12 +612,14 @@
             </select>
           </div>
           <div class="field">
-            <label for="salesPh">Hedef Ürün pH (varsayılan 3,4; brief ile doğrula)</label>
-            <input id="salesPh" class="input tabular" type="number" step="0.1" min="1.5" max="11" value="3.4" />
+            <label for="salesPh">Hedef Ürün pH (seçim; brief'te yoksa belirtilmedi bırakın)</label>
+            <select id="salesPh" class="input tabular">
+              <option value="">Belirtilmedi</option>
+            </select>
           </div>
           <div class="field">
-            <label for="salesTemp">Isıl İşlem Sıcaklığı (varsayılan 85°C; brief ile doğrula)</label>
-            <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="85" />
+            <label for="salesTemp">Isıl İşlem Sıcaklığı (°C; brief'te yoksa belirtilmedi bırakın)</label>
+            <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="" />
           </div>
           <div class="field">
             <label for="salesPriority">Ticari &amp; Etiket Önceliği</label>
@@ -1944,15 +1946,23 @@
       escalate('DURDUR');
       issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
+    if (!s.phKnown) {
+      escalate('KOŞULLU');
+      issues.push('Hedef pH belirtilmedi. pH bağımlı pigment ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
+    }
+    if (!s.tempKnown) {
+      escalate('KOŞULLU');
+      issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
+    }
 
     pigments.forEach(p => {
       const hasPHWindow = p.phMin !== undefined && p.phMin !== null && p.phMax !== undefined && p.phMax !== null && String(p.phMin).trim() !== '' && String(p.phMax).trim() !== '' && Number.isFinite(Number(p.phMin)) && Number.isFinite(Number(p.phMax));
-      if (hasPHWindow && (s.ph < Number(p.phMin) || s.ph > Number(p.phMax))) {
+      if (s.phKnown && hasPHWindow && (s.ph < Number(p.phMin) || s.ph > Number(p.phMax))) {
         escalate('KOŞULLU');
         issues.push(`${p.name}: hedef pH ${s.ph}, uygulamadaki ön tarama aralığı ${p.phMin}–${p.phMax} dışında. Tedarikçi spesifikasyonu ve gerçek matriste stabilite doğrulanmadan aktarım yapılmaz.`);
       }
       const hasHeatWindow = p.heatMax !== undefined && p.heatMax !== null && String(p.heatMax).trim() !== '' && Number.isFinite(Number(p.heatMax));
-      if (hasHeatWindow && s.temp > Number(p.heatMax)) {
+      if (s.tempKnown && hasHeatWindow && s.temp > Number(p.heatMax)) {
         escalate('KOŞULLU');
         issues.push(`${p.name}: hedef proses sıcaklığı ${s.temp}°C, uygulamadaki ön tarama eşiği ${p.heatMax}°C üzerinde. Bekletme süresi, proses sırası ve gerçek renk retansiyonu doğrulanmalı.`);
       }
@@ -2069,6 +2079,21 @@
 
   function renderSales() {
     const s = state.sales;
+    const phSelect = document.getElementById('salesPh');
+    if (phSelect && phSelect.options.length <= 1) {
+      for (let tick = 15; tick <= 110; tick += 1) {
+        const value = (tick / 10).toFixed(1);
+        phSelect.add(new Option(value, value));
+      }
+    }
+    if (phSelect) {
+      if (s.phKnown && !Array.from(phSelect.options).some(option => option.value === String(s.ph))) {
+        phSelect.add(new Option(String(s.ph) + ' (brief)', String(s.ph)));
+      }
+      phSelect.value = s.phKnown ? String(s.ph) : '';
+    }
+    const tempInput = document.getElementById('salesTemp');
+    if (tempInput) tempInput.value = s.tempKnown ? String(s.temp) : '';
     const colorObj = mainColors.find(m => m.name === s.mainColor) || mainColors[0];
 
     // Palette render
@@ -3520,8 +3545,18 @@
     // Sales inputs
     document.getElementById('salesSubtone').onchange = e => { state.sales.subtone = e.target.value; renderSales(); };
     document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; renderSales(); };
-    document.getElementById('salesPh').oninput = e => { state.sales.phKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
-    document.getElementById('salesTemp').oninput = e => { state.sales.tempKnown = e.target.value !== '' && Number.isFinite(Number(e.target.value)); state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
+    document.getElementById('salesPh').onchange = e => {
+      const value = e.target.value;
+      state.sales.phKnown = value !== '' && Number.isFinite(Number(value));
+      state.sales.ph = state.sales.phKnown ? Number(value) : 3.4;
+      renderSales();
+    };
+    document.getElementById('salesTemp').oninput = e => {
+      const value = e.target.value;
+      state.sales.tempKnown = value !== '' && Number.isFinite(Number(value));
+      state.sales.temp = state.sales.tempKnown ? Number(value) : 85;
+      renderSales();
+    };
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
     document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
     document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
@@ -3547,8 +3582,8 @@
         source: 'sales',
         brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
         family: state.sales.app,
-        targetPh: state.sales.ph,
-        processTemp: state.sales.temp,
+        targetPh: state.sales.phKnown ? state.sales.ph : null,
+        processTemp: state.sales.tempKnown ? state.sales.temp : null,
         batchKg: state.rnd.batchKg
       };
       state.rnd.aiFormulaOverride = null;
