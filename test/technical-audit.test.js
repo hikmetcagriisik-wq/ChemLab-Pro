@@ -1299,3 +1299,14 @@ test('live AI workflow runs top-level await in explicit Node module mode', () =>
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
   assert.match(workflow, /node --input-type=module <<'NODE'/);
 });
+
+test('live AI smoke script is standalone syntax-checkable and workflow invokes it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const scriptPath = path.join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs');
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.ok(fs.existsSync(scriptPath));
+  assert.match(workflow, /run: node scripts\/live-ai-smoke\.mjs/);
+  assert.match(ci, /node --check scripts\/live-ai-smoke\.mjs/);
+});
