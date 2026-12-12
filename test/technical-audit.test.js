@@ -92,6 +92,9 @@ test('does not present local fallback alternatives as online AI recommendations'
   assert.match(html, /if \(!hasStructuredAlternatives && responseSource !== 'online'\)/);
   assert.match(html, /\[YAPILANDIRILMIŞ ALTERNATİF YOK\]/);
   assert.match(html, /\$\{alternativesNotice\}/);
+  assert.match(html, /responseSource = 'connection-error'/);
+  assert.match(html, /Yerel tahmin gösterilmedi/);
+  assert.match(html, /Render CHEMLAB_ACCESS_TOKEN/);
 });
 
 
@@ -1892,6 +1895,7 @@ test('primary navigation follows product recommendation, formulation, process an
   const nav=html.slice(html.indexOf('<nav class="nav-tabs"'),html.indexOf('</nav>'));
   const order=[...nav.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);
   assert.deepEqual(order.slice(0,4),['sales','rnd','prod','qc']);
+  assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('id="universalWorkspace"'));
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('class="grid-sales"'));
   for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(html,/activePanel\.scrollIntoView/);
