@@ -3424,6 +3424,10 @@
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
     const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
+    if (preserveSalesDesign && String(existingProject.productDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu ürün konseptini önermiyor; Üretim veya Ar-Ge aktarımı kapalı.');
+      return;
+    }
     state.sharedProject = {
       ...(preserveSalesDesign ? existingProject : {}),
       source: preserveSalesDesign ? 'sales-ai' : 'product-design',
