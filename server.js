@@ -237,6 +237,7 @@ function extractStructuredResponse(rawText) {
         productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
         productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
+        extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
         warnings: Array.isArray(nested.warnings) ? nested.warnings : []
       };
@@ -1006,6 +1007,7 @@ ${schemaInstruction}`;
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
       productRecipe,
+      extractionPlan: mode === 'extraction' ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null,
       recipeCorrectionProvider,
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
