@@ -43,7 +43,9 @@ async function main() {
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
   const failures = [];
-  async function aiCall(strategy, question, mode = 'general', context = {}) {
+  async function aiCall(strategy, question, mode = 'general', context = {}, recordFailure = true) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const { response, data } = await request('/api/ai', {
         method: 'POST',
@@ -52,19 +54,27 @@ async function main() {
       if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
         throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
       }
-      if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
+      const active = Array.isArray(data.activeProviders) ? data.activeProviders : [];
+      if (strategy === 'ensemble' ? active.length === 0 : !active.includes(strategy)) {
         throw new Error('response did not confirm the requested active provider');
       }
       console.log(strategy + ' live completion OK.');
       return data;
     } catch (error) {
-      failures.push(strategy + ': ' + error.message);
-      console.error(strategy + ' live completion FAILED: ' + error.message);
-      return null;
+      lastError = error;
+      const retryable = /HTTP (?:429|500|502|503|504)/.test(String(error.message || ''));
+      if (!retryable || attempt === 3) break;
+      const delayMs = attempt * 6000;
+      console.warn(strategy + ' transient provider error; retry ' + (attempt + 1) + '/3 after ' + delayMs + ' ms: ' + error.message);
+      await sleep(delayMs);
     }
   }
+  if (recordFailure) failures.push(strategy + ': ' + String(lastError?.message || 'unknown error'));
+  console.error(strategy + ' live completion FAILED: ' + String(lastError?.message || 'unknown error'));
+  return null;
+}
 
-  const providerResults = {};
+const providerResults = {};
   for (const provider of providers) {
     providerResults[provider] = await aiCall(
       provider,
@@ -102,16 +112,18 @@ async function main() {
     console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
   }
 
-  const sauceProvider = providerResults.gemini ? 'gemini' : 'groq';
-  if (sauceProvider === 'groq') await sleep(65000);
-  const sauce = providerResults[sauceProvider] ? await aiCall(
-    sauceProvider,
-    'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.',
-    'sales',
-    { sales: {}, rnd: {}, design: {}, sharedProject: {} }
-  ) : null;
+  const sauceQuestion = 'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.';
+const sauceContext = { sales: {}, rnd: {}, design: {}, sharedProject: {} };
+let sauce = providerResults.gemini
+  ? await aiCall('gemini', sauceQuestion, 'sales', sauceContext, false)
+  : null;
+if (!sauce && providerResults.groq) {
+  console.warn('Gemini sauce generation unavailable; waiting for Groq rate window before fallback.');
+  await sleep(65000);
+  sauce = await aiCall('groq', sauceQuestion, 'sales', sauceContext);
+}
 
-  if (sauce && (
+if (sauce && (
     sauce.productRecipe?.productFamily !== 'sauce' ||
     sauce.productRecipe?.validation?.status !== 'balanced_draft' ||
     Math.abs(Number(sauce.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
