@@ -768,3 +768,29 @@ test('client-side AI recipe audit rejects missing, nonnumeric, negative and unna
   assert.equal(audit([{ name: 'Pigment', pct: 99 }]).valid, true);
   assert.equal(audit([{ name: 'Pigment', pct: 99 }]).total, 99);
 });
+
+
+test('does not treat Sales UI default pH and temperature as known customer conditions', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {
+    sales: { app: 'cloudy_bev', ph: 3.4, phKnown: false, temp: 85, tempKnown: false },
+    rnd: {}
+  }, 'Meyveli içecek');
+  assert.equal(result.warnings.some(x => /hedef pH|proses sıcaklığı/.test(x)), false);
+});
+
+test('uses explicit Sales pH and temperature when the customer supplied them', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {
+    sales: { app: 'cloudy_bev', ph: 5.2, phKnown: true, temp: 110, tempKnown: true },
+    rnd: {}
+  }, 'Meyveli içecek');
+  assert.ok(result.warnings.some(x => x.includes('hedef pH')));
+  assert.ok(result.warnings.some(x => x.includes('proses sıcaklığı')));
+});
