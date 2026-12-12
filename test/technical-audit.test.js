@@ -479,3 +479,10 @@ test('Sales alternative click-through is blocked when the product design is not 
   assert.match(html, /mode === 'sales' && String\(state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz/);
 });
+
+
+test('Sales project context remains visible after Production-to-Quality source changes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /project\.productDesign \|\| \['sales-ai','sales-ai-alternative','product-design'\]\.includes\(project\.source\) \|\| \(project\.source === 'production' && project\.family\)/);
+});
