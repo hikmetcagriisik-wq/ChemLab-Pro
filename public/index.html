@@ -4698,7 +4698,8 @@ function transferUniversalProjectToRnd(){
       processTemp: x.temperatureC,
       batchKg: x.rawKg,
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, feasibility: 'conditional' },
-      extractionInputs: x
+      extractionInputs: x,
+      extractionPlan: matchingExtractionPlan
     };
     const plan = matchingExtractionPlan;
     document.getElementById('prodAiQuery').value = [
