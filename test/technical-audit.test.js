@@ -426,3 +426,23 @@ test('Sales project context is displayed in Production and Quality and non-color
   assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
   assert.match(html, /if \(nonColorantSales\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
 });
+
+
+test('non-colorant Sales alternatives are shown as project handoffs, not failed pigment audits', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /nonColorantSalesAlternative/);
+  assert.match(html, /ÜRÜN AİLESİ AKTARIMI/);
+  assert.match(html, /Ürün projesi → Proses \/ Kalite bağlamına aktar/);
+  assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
+});
+
+test('blocked colorant Sales alternatives do not mutate the active shared project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('card.onclick = () => {', html.indexOf('async function query3AiSystem'));
+  const end = html.indexOf('altsEl.appendChild(card)', start);
+  const handler = html.slice(start, end);
+  assert.ok(handler.indexOf("if (review.status !== 'pass')") < handler.indexOf('if (mode === \'sales\') state.sharedProject = salesProject'));
+  assert.match(handler, /if \(nonColorantSales\)[\s\S]*?state\.sharedProject = salesProject/);
+});
