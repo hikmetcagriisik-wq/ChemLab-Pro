@@ -4816,17 +4816,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       source: 'extraction',
       brief: buildExtractionSummary(),
       family: 'colorant',
-      targetPh: x.ph,
-      processTemp: x.temperatureC,
-      batchKg: x.rawKg,
+      targetPh: state.projectContext?.ph ?? null,
+      processTemp: state.projectContext?.temperatureC ?? null,
+      batchKg: state.projectContext?.batchKg ?? null,
       extractionInputs: x,
       extractionPlan: state.sharedProject?.extractionPlan || null,
       productDesign: { productFamily:'colorant', productType:x.targetExtract + ' ekstrakt bazlı renklendirici', targetApplication:state.projectContext.matrix || 'belirtilmedi', targetForm:x.productForm === 'powder' ? 'powder_sd' : 'liquid', feasibility:'conditional' }
     };
     state.rnd.mode = x.productForm === 'powder' ? 'powder_sd' : 'liquid';
-    state.rnd.batchKg = x.rawKg;
-    state.rnd.targetPh = x.ph;
-    state.rnd.processTemp = x.temperatureC;
+    if (state.projectContext?.batchKg !== null && state.projectContext?.batchKg !== undefined) state.rnd.batchKg = state.projectContext.batchKg;
+    if (state.projectContext?.ph !== null && state.projectContext?.ph !== undefined) state.rnd.targetPh = state.projectContext.ph;
+    if (state.projectContext?.temperatureC !== null && state.projectContext?.temperatureC !== undefined) state.rnd.processTemp = state.projectContext.temperatureC;
     state.rnd.aiFormulaOverride = null;
     document.getElementById('rndAiQuery').value = [
       'Bu botanik ekstraktı gıda renklendirici preparatına dönüştürmek için Ar-Ge reçetesi ve proses tasarla.',
