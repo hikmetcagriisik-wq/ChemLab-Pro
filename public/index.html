@@ -2769,6 +2769,12 @@
 
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
+    let apiFailure = '';
+    if (mode === 'sales') {
+      // Satıştaki eski kural-tabanlı ürün kartlarını gizle; yeni brief için yalnızca yeni AI sonucu gösterilsin.
+      const legacyGrid = document.getElementById('salesAltGrid');
+      if (legacyGrid) { legacyGrid.innerHTML = ''; legacyGrid.classList.add('hidden'); }
+    }
     const context = {
       sales: state.sales,
       customerBrief: mode === 'sales' ? (document.getElementById('salesSmartNote')?.value || '') : '',
@@ -2792,15 +2798,30 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question, mode, strategy, context })
         });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.ok && data.answer) result = data;
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data && data.ok && data.answer) {
+          result = data;
+        } else {
+          apiFailure = data.error || `Sunucu yanıtı: HTTP ${resp.status}`;
         }
-      } catch (_) {}
+      } catch (err) {
+        apiFailure = err?.message || 'AI sunucusuna bağlanılamadı.';
+      }
+    } else if (mode === 'sales') {
+      apiFailure = strategy === 'local' ? 'AI stratejisi Yerel modda. Müşteri brief’i için çevrimiçi AI stratejisini seçin.' : 'AI sunucu adresi bulunamadı.';
     }
 
+    if (!result && mode === 'sales') {
+      outEl.textContent = 'Yeni ürün önerisi üretilemedi. Eski öneriler gösterilmiyor.\n' + (apiFailure || 'AI yanıtı alınamadı.');
+      return;
+    }
     if (!result) result = buildLocalExpertResponse(question, mode);
-    outEl.textContent = result.answer;
+    if (mode === 'sales' && (!Array.isArray(result.alternatives) || result.alternatives.length === 0) && !result.productDesign) {
+      outEl.textContent = 'AI yanıt verdi ancak yapılandırılmış ürün tasarımı ve alternatif üretmedi. Brief’i yeniden gönderin. Eski ürün önerisi kullanılmadı.';
+      if (result.answer) outEl.textContent += '\n\nAI yanıtı: ' + result.answer;
+      return;
+    }
+    outEl.textContent = result.answer || 'Analiz tamamlandı.';
 
     if (mode === 'sales') {
       state.activeSalesAiDesign = result.productDesign || null;
