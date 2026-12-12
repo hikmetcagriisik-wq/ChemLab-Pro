@@ -677,3 +677,17 @@ test('Sales local recommendations do not infer acidic or high-heat conditions wh
   assert.match(fn, /uygunluk kararı verilemez/);
   assert.doesNotMatch(fn, /score: \d+/);
 });
+
+
+test('Sales cost estimate is pigment-only, blend-weighted and does not apply an arbitrary discount factor', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('const priceKnown =');
+  const end = html.indexOf('const pitch =', start);
+  const cost = html.slice(start, end);
+  assert.match(cost, /p1\.priceUsd \* \(activeSol\.blendPct \/ 100\)/);
+  assert.match(cost, /p2\.priceUsd \* \(1 - activeSol\.blendPct \/ 100\)/);
+  assert.match(cost, /pigmentCostPerKgProduct/);
+  assert.doesNotMatch(cost, /0\.45|\* 0\.5/);
+  assert.match(cost, /referans pigment maliyeti; teklif değil/);
+});
