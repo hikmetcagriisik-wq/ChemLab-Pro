@@ -1222,3 +1222,16 @@ test('uses only an explicitly supplied product-design batch when recipe payload 
   assert.equal(validateProductRecipe(recipe, 'seasoning', null).batchKg, null);
   assert.equal(validateProductRecipe({ ...recipe, batchKg: 0 }, 'seasoning', 50).batchKg, null);
 });
+
+test('Production and Quality project context include the complete food recipe and its validation notes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /NİHAİ GIDA ÜRÜNÜ REÇETESİ/);
+  assert.match(html, /foodRecipe\.ingredients\.forEach/);
+  assert.match(html, /foodRecipe\.processSteps/);
+  assert.match(html, /foodRecipe\.qualityChecks/);
+  assert.match(html, /foodRecipe\.allergenNotes/);
+  assert.match(html, /foodRecipe\.regulatoryNotes/);
+  assert.match(html, /renderProductRecipe\(state\.sharedProject\.productRecipe, document\.getElementById\('designProductRecipe'\)\)/);
+  assert.match(html, /productRecipe: priorSalesProject\?\.productRecipe \|\| null/);
+});
