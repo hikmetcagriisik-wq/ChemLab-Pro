@@ -390,3 +390,14 @@ test('product design keeps colorant family unclassified when target form is auto
   assert.match(html, /value="colorant">Renklendirici — form belirlenecek/);
   assert.match(html, /\? 'colorant_liquid' : 'colorant'/);
 });
+
+
+test('design-to-R&D transfer keeps the current recipe override when required inputs are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('function ', start + 10);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.match(html, /design\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+});
