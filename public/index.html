@@ -757,11 +757,11 @@
           </div>
           <div class="field">
             <label for="designPh">Hedef pH</label>
-            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="3.5" />
+            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="" />
           </div>
           <div class="field">
             <label for="designTemp">Proses sıcaklığı (°C)</label>
-            <input id="designTemp" class="input" type="number" min="5" max="180" value="85" />
+            <input id="designTemp" class="input" type="number" min="5" max="180" value="" />
           </div>
           <div class="field">
             <label for="designColor">Hedef renk / alt ton</label>
@@ -769,7 +769,7 @@
           </div>
           <div class="field">
             <label for="designBatch">Deneme batch (kg)</label>
-            <input id="designBatch" class="input" type="number" min="1" value="100" />
+            <input id="designBatch" class="input" type="number" min="1" value="" />
           </div>
         </div>
         <div class="btn-group" style="margin-top:12px;">
@@ -1752,8 +1752,8 @@
       aiFormulaOverride: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
-    design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
-    sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
+    design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
+    sharedProject: null,
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
@@ -3309,10 +3309,14 @@
         badge.className = 'badge badge-violet';
         badge.textContent = String(alt.badge || 'AI Önerisi');
         head.append(title, badge);
-        const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const rawSalesFamilyForReview = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
+        const nonColorantSalesAlternative = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamilyForReview);
+        const review = nonColorantSalesAlternative
+          ? { status: 'project', label: 'ÜRÜN AİLESİ AKTARIMI', blockers: [], warnings: [] }
+          : (alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] });
         const reviewBadge = document.createElement('span');
-        reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
-        reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
+        reviewBadge.className = 'badge ' + (nonColorantSalesAlternative ? 'badge-info' : review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
+        reviewBadge.textContent = nonColorantSalesAlternative ? 'PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL' : (review.label || 'DOĞRULAMA GEREKLİ');
         head.appendChild(reviewBadge);
         const reason = document.createElement('div');
         reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
@@ -3320,12 +3324,12 @@
         const reviewBox = document.createElement('div');
         reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
         const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
-        reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
+        reviewBox.textContent = nonColorantSalesAlternative ? 'Bu ürün ailesi pigment reçetesi değildir; pigment teknik denetimi uygulanmaz. Proje bağlamı Proses/Kalite sekmelerine aktarılır.' : (reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.');
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
-        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
+        applyLabel.textContent = nonColorantSalesAlternative ? 'Ürün projesi → Proses / Kalite bağlamına aktar' : review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
         card.append(head, reason, reviewBox, applyLabel);
-        if (review.status !== 'pass') {
+        if (review.status !== 'pass' && !nonColorantSalesAlternative) {
           card.style.opacity = '.78';
           card.style.cursor = 'not-allowed';
         }
@@ -3336,6 +3340,10 @@
           }
           const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz.');
+            return;
+          }
           if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
@@ -3406,8 +3414,8 @@
     const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
     const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
     const batchValid = Number.isFinite(batchValue) && batchValue > 0;
-    if (!isNonColorant && (!phValid || !tempValid || !batchValid)) {
-      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+    if (!isNonColorant && (d.form === 'auto' || !phValid || !tempValid || !batchValid)) {
+      showToast('Renklendirici Ar-Ge aktarımı için hedef formu, pH (2–9), proses sıcaklığını (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
     d.ph = phValid ? phValue : null;
@@ -3591,17 +3599,20 @@
     };
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
+      const currentProject = state.sharedProject || {};
       state.sharedProject = {
-        ...state.sharedProject, source: state.sharedProject.source || 'rnd',
-        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        ...currentProject,
+        source: currentProject.source || 'rnd',
+        brief: currentProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
       switchTab('prod');
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
     };
     document.getElementById('btnSyncProdToQc').onclick = () => {
+      const currentProject = state.sharedProject || {};
       state.sharedProject = {
-        ...state.sharedProject, source: 'production',
+        ...currentProject, source: 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
       document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
