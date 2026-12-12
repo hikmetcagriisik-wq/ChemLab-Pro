@@ -520,3 +520,13 @@ test('R&D pH and temperature changes trigger pigment-specific screening and offe
   assert.match(html, /document\.getElementById\('btnReviseRndConditions'\)\.onclick = reviseRndForConditions/);
   assert.match(html, /function reviseRndForConditions\(\)/);
 });
+
+
+test('changing R&D pH or temperature keeps the current AI formula until a replacement is selected', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /!\['rndBatchKg','rndTargetPh','rndProcessTemp'\]\.includes\(id\)\) state\.rnd\.aiFormulaOverride = null/);
+  const start = html.indexOf('function autoFixRnd()');
+  const end = html.indexOf('// Saved Recipe Library', start);
+  assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
+});
