@@ -3413,7 +3413,8 @@
         batchKg: batchValue,
         productDesign: projectBase.productDesign || null,
         qualityPlan: Array.isArray(projectBase.qualityPlan) ? projectBase.qualityPlan : [],
-        warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : []
+        warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : [],
+        phScenarios: Array.isArray(projectBase.phScenarios) ? projectBase.phScenarios : []
       };
       d.ph = phValue;
       d.temp = tempValue;
@@ -3446,7 +3447,8 @@
       batchKg: d.batchKg,
       productDesign: projectBase.productDesign || null,
       qualityPlan: Array.isArray(projectBase.qualityPlan) ? projectBase.qualityPlan : [],
-      warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : []
+      warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : [],
+      phScenarios: Array.isArray(projectBase.phScenarios) ? projectBase.phScenarios : []
     };
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
