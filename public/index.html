@@ -3992,8 +3992,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         throw new Error(data.error || ('AI testi HTTP ' + response.status));
       }
       const providers = Array.isArray(data.activeProviders) ? data.activeProviders.map(x => String(x).toUpperCase()) : [];
-      output.textContent = 'Bağlantı başarılı. Aktif sağlayıcı: ' + (providers.join(' + ') || 'Sunucu yanıt verdi') + '. API anahtarı ekranda gösterilmez.';
-      showToast('AI bağlantı testi başarılı.');
+      const models = data.providerModels || {};
+      const sourceLive = Number(data.officialSourcesLive || 0);
+      const sourceTotal = Number(data.officialSourcesTotal || 0);
+      output.textContent = 'AI üretim testi başarılı. Aktif sağlayıcı: ' + (providers.join(' + ') || 'Sunucu yanıt verdi') +
+        '. Modeller: Gemini ' + String(models.gemini || 'belirtilmedi') + ' · Groq ' + String(models.groq || 'belirtilmedi') +
+        '. Resmî mevzuat metni: ' + sourceLive + '/' + sourceTotal + ' kaynak canlı alındı; kalanlar bağlantı/önceden doğrulanmış ek notlarıyla gösterilir. API anahtarı ekranda gösterilmez.';
+      showToast('Gerçek AI üretim testi başarılı.');
     } catch (error) {
       output.textContent = 'AI bağlantı testi başarısız: ' + String(error?.message || 'Bilinmeyen hata') +
         '. Erişim anahtarı, sağlayıcı anahtarı ve model ayarlarını kontrol edin.';
