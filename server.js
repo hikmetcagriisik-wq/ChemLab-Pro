@@ -187,19 +187,23 @@ function regulatorySearchTerms(query, sourceId) {
     [/spirulina|fikosiyanin|phycocyanin/i,['phycocyanin','spirulina']]
   ];
   pigmentMap.forEach(([re,vals])=>{if(re.test(q))add(...vals);});
-  const generic = sourceId.includes('FLAVOURS')
+  const generic = sourceId === 'TR-TGK-FLAVOURS-2026'
     ? ['domuz ve böcek kaynaklı','31/12/2026','EK-1','etiketleme']
-    : (sourceId.includes('EXTRACTION') || sourceId.includes('2009-32'))
-      ? ['ekstraksiyon çözücüsü','kalıntı limitleri','kullanım koşulları']
-      : sourceId.includes('MICROBIOLOGICAL')
-        ? ['mikrobiyolojik kriter','Salmonella','Listeria monocytogenes','HACCP']
-        : sourceId.includes('CONTAMINANTS')
-          ? ['bulaşanlar','aflatoksin','okratoksin','kurşun','kadmiyum','arsenik']
-          : sourceId.includes('LABEL')
-            ? ['alerjen','bileşenler listesi','gıda adı','aroma verici','renklendirici']
-            : sourceId.includes('PESTICIDES')
-              ? ['maksimum kalıntı limiti','MRL','LOD','işleme faktörü']
-              : ['renklendiriciler','EK-II','gıda kategorisi','maksimum seviyeler'];
+    : sourceId.includes('1334-2008')
+      ? ['Union List','Annex I','natural flavouring substances','source materials','flavouring substances','food categories']
+      : (sourceId.includes('EXTRACTION') || sourceId.includes('2009-32'))
+        ? ['ekstraksiyon çözücüsü','kalıntı limitleri','kullanım koşulları']
+        : sourceId.includes('MICROBIOLOGICAL')
+          ? ['mikrobiyolojik kriter','Salmonella','Listeria monocytogenes','HACCP']
+          : sourceId.includes('CONTAMINANTS')
+            ? ['bulaşanlar','aflatoksin','okratoksin','kurşun','kadmiyum','arsenik']
+            : sourceId.includes('LABEL')
+              ? ['alerjen','bileşenler listesi','gıda adı','aroma verici','renklendirici']
+              : sourceId.includes('PESTICIDES')
+                ? ['maksimum kalıntı limiti','MRL','LOD','işleme faktörü']
+                : (sourceId.includes('SPECS') || sourceId.includes('231-2012'))
+                  ? ['spesifikasyon','purity criteria','identity','assay','impurities']
+                  : ['renklendiriciler','EK-II','gıda kategorisi','maksimum seviyeler'];
   add(...generic);
   const words=q.split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>=5).slice(0,8);
   add(...words);
