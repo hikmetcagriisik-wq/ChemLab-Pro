@@ -373,3 +373,13 @@ test('does not treat default Sales pH and temperature as customer-provided value
   assert.match(html, /s\.tempKnown = true/);
   assert.match(server, /context\.sales\.phKnown veya tempKnown true değilse/);
 });
+
+
+test('design-to-R&D transfer keeps the current recipe override when required inputs are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+});
