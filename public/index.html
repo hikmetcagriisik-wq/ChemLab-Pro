@@ -1372,6 +1372,21 @@
 
   // ---------- CORE DATA: 11 PIGMENTS ----------
   const dyeData = {
+    carmine: {
+      key: 'carmine', name: 'Karmin / Koşnil', eCode: 'E120',
+      solubility: 'conditional', baseHex: '#b91c1c', heatMax: 130, light: 'Forma ve matrikse bağlı',
+      priceUsd: null, e1Max: null, phResponseKnown: false,
+      formulationRules: [
+        'E120 preparatının kimyasal/ticari formunu doğrula: karminik asit bazlı WS preparat ile lake/dispersiyon formu aynı çözünürlük davranışına sahip değildir.',
+        'Berrak sulu içecekte yalnızca tedarikçi spesifikasyonu ve CoA ile gerçek WS olduğu doğrulanan preparatı değerlendir; lake veya dispersiyon berraklık garantisi vermez.',
+        'pH etkisi, renk tonu ve dozaj ticari preparatın bileşimi ve son ürün matriksinde ölçülmelidir.'
+      ],
+      processRules: [
+        'Uygulamadaki 130°C değeri yalnızca ön tarama üst sınırıdır; bekletme süresi, pH, oksijen ve proses sırası pilot çalışmayla doğrulanmalıdır.',
+        'E120 kaynağı, alerjen/etiket beyanı ve helal sertifikası müşteri/pazar gereksinimine göre ayrıca doğrulanmalıdır.'
+      ],
+      regulation: 'E120 Karmin / Koşnil. Kullanım izni, kategori limiti, kaynak beyanı ve etiket gereklilikleri hedef pazarın güncel mevzuatından doğrulanmalıdır.'
+    },
     anthocyanin: {
       key: 'anthocyanin', name: 'Siyah Havuç / Antosiyanin', eCode: 'E163 / Coloring Food',
       solubility: 'water', baseHex: '#b91c1c', heatMax: 95, phMin: 2.0, phMax: 4.5, light: 'Orta-İyi',
@@ -2673,32 +2688,609 @@
     document.getElementById('catPhVal').textContent = ph.toFixed(1);
     const d = dyeData[key];
 
-    // Interpolate pH color
-    const phKeys = Object.keys(d.phColors).map(Number).sort((a, b) => a - b);
+    // Interpolate pH color only when a verified pH response curve exists.
+    const phKeys = d.phColors ? Object.keys(d.phColors).map(Number).sort((a, b) => a - b) : [];
     let hex = d.baseHex;
-    if (ph <= phKeys[0]) hex = d.phColors[phKeys[0]];
-    else if (ph >= phKeys[phKeys.length - 1]) hex = d.phColors[phKeys[phKeys.length - 1]];
-    else {
-      for (let i = 0; i < phKeys.length - 1; i++) {
-        if (ph >= phKeys[i] && ph <= phKeys[i + 1]) {
-          const t = (ph - phKeys[i]) / (phKeys[i + 1] - phKeys[i]);
-          hex = mixHex(d.phColors[phKeys[i]], d.phColors[phKeys[i + 1]], 1 - t);
-          break;
+    if (phKeys.length >= 2) {
+      if (ph <= phKeys[0]) hex = d.phColors[phKeys[0]];
+      else if (ph >= phKeys[phKeys.length - 1]) hex = d.phColors[phKeys[phKeys.length - 1]];
+      else {
+        for (let i = 0; i < phKeys.length - 1; i++) {
+          if (ph >= phKeys[i] && ph <= phKeys[i + 1]) {
+            const t = (ph - phKeys[i]) / (phKeys[i + 1] - phKeys[i]);
+            hex = mixHex(d.phColors[phKeys[i]], d.phColors[phKeys[i + 1]], 1 - t);
+            break;
+          }
         }
       }
     }
 
     const bar = document.getElementById('catColorBar');
     bar.style.background = hex;
-    bar.textContent = `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
+    bar.textContent = d.phResponseKnown === false ? `${d.name} — pH renk davranışı tedarikçi formuna bağlı; ölçüm gerekli (${hex})` : `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
 
     document.getElementById('catEcodeBadge').textContent = d.eCode;
     document.getElementById('catDetailBox').innerHTML = `
       <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px;">
-        <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : 'Amfifilik (Su/Yağ)')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin}–${d.phMax} | ${d.heatMax}°C</div></div>
+        <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : (d.solubility === 'conditional' ? 'Ticari forma bağlı (WS/OS/lake)' : 'Amfifilik (Su/Yağ)'))}</div></div>
+        <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
         <div class="kpi-box"><div class="kpi-label">Işık Stabilitesi</div><div class="kpi-val" style="font-size:14px;">${d.light}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">$${d.priceUsd}/kg | E1%: ${d.e1Max}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '</div></div>
+      </div>
+      <div class="callout callout-info" style="margin-top:0;"><strong>Mevzuat Özeti:</strong> ${d.regulation}</div>
+    `;
+
+    document.getElementById('catRulesBox').innerHTML = `
+      <strong>Formülasyon Kuralları:</strong>
+      <ul style="margin:6px 0 12px 18px;padding:0;">${d.formulationRules.map(x => `<li>${x}</li>`).join('')}</ul>
+      <strong>Üretim &amp; Proses Kuralları:</strong>
+      <ul style="margin:6px 0 0 18px;padding:0;">${d.processRules.map(x => `<li>${x}</li>`).join('')}</ul>
+    `;
+  }
+
+  function initKnowledgeBase() {
+    const pills = document.getElementById('kbPills');
+    const out = document.getElementById('kbOutput');
+    pills.innerHTML = '';
+    domainKnowledgeBase.forEach((kb, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm' + (idx === 0 ? ' btn-primary' : '');
+      btn.textContent = kb.title.split('(')[0].trim();
+      btn.onclick = () => {
+        pills.querySelectorAll('button').forEach(b => b.classList.remove('btn-primary'));
+        btn.classList.add('btn-primary');
+        out.textContent = `${kb.title}\n\n${kb.body}`;
+      };
+      pills.appendChild(btn);
+    });
+    out.textContent = `${domainKnowledgeBase[0].title}\n\n${domainKnowledgeBase[0].body}`;
+  }
+
+  // ---------- ENTERPRISE REPORT ----------
+  function renderFullReport() {
+    const s = state.sales;
+    const r = state.rnd;
+    const sol = state.lastSalesSolutions[s.selectedAltIdx] || state.lastSalesSolutions[0];
+    const p1 = dyeData[r.primaryKey];
+    const p2 = r.secondaryKey !== 'none' ? dyeData[r.secondaryKey] : null;
+    const sp = calcSpectro();
+    const dE = calcHunter();
+
+    document.getElementById('erpReportContent').innerHTML = `
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${sol ? sol.title : '-'}</div></div>
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${r.mode} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + p2.name : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
+        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${sp.e1.toFixed(2)} | <b>ΔE*ab:</b> ${dE.toFixed(2)}<br><b>Etiket:</b> ${p1.eCode}</div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
+          <tbody>
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${row.name}</td><td>${row.fn}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  function getApiBase() {
+    const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
+    if (custom) return custom;
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      return window.location.origin;
+    }
+    return '';
+  }
+
+  async function checkServerHealth() {
+    const base = getApiBase();
+    const label = document.getElementById('aiStatusLabel');
+    const dG = document.getElementById('dotGemini');
+    const dO = document.getElementById('dotOpenai');
+    const dC = document.getElementById('dotClaude');
+    const dGr = document.getElementById('dotGroq');
+    const dOr = document.getElementById('dotOpenrouter');
+    if (!base) {
+      label.textContent = 'Yerel Uzman (Offline)';
+      dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
+      dGr.className = 'dot local'; dOr.className = 'dot local';
+      return;
+    }
+    try {
+      const resp = await fetch(`${base}/api/health`, { method: 'GET' });
+      if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
+      const data = await resp.json();
+      const providers = data.providers || {};
+      state.aiHealth = {
+        gemini: Boolean(providers.gemini),
+        openai: Boolean(providers.openai),
+        claude: Boolean(providers.claude),
+        groq: Boolean(providers.groq),
+        openrouter: Boolean(providers.openrouter),
+        aiConfigured: Boolean(data.aiConfigured)
+      };
+      dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
+      dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
+      dC.className = 'dot ' + (state.aiHealth.claude ? 'on' : 'local');
+      dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
+      dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
+      const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
+      label.textContent = activeCount > 0 ? `${activeCount} AI API Tanımlı` : 'Yerel Uzman';
+    } catch (_) {
+      label.textContent = 'Yerel Uzman (Offline)';
+      dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
+      dGr.className = 'dot local'; dOr.className = 'dot local';
+    }
+  }
+
+  function buildLocalExpertResponse(question, mode) {
+    const q = (question || '').toLowerCase();
+    const s = state.sales;
+    const r = state.rnd;
+    const alts = [];
+
+    if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
+      alts.push({
+        title: 'PGPR (E476) + Tocobiol 60 ile W/O Siyah Havuç Dispersiyonu',
+        badge: 'Su → Yağ W/O', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
+        blendPct: 100, emulsifier: 'pgpr_e476', preservative: 'tocobiol_60', equipment: 'basketmill_homog',
+        reason: 'Bu yaklaşım gerçek yağda çözünürlük değil, hidrofilik pigment çözeltisinin W/O su damlacıkları halinde yağ fazında dispersiyonudur. PGPR ve Basketmill ile damlacık dağılımı hedeflenir; su aktivitesi, mikrobiyolojik risk, damlacık stabilitesi ve son ürün matriksi ayrıca doğrulanmalıdır.'
+      });
+      alts.push({
+        title: 'Span 80 + Polysorbate 80 Hibrit Yağ Dispersiyonu',
+        badge: 'Alternatif Emülgatör', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'betalain',
+        blendPct: 75, emulsifier: 'span80_poly80', preservative: 'rosemary_e392', equipment: 'basketmill_homog',
+        reason: 'Hidrofilik antosiyanin ve betalain W/O damlacık fazında tutulur; bu, pigmentleri moleküler olarak yağda çözünür yapmaz. Faz oranı, su aktivitesi ve depolama stabilitesi pilot denemede ölçülmelidir.'
+      });
+    } else if (/e120|karmin|helal|vegan/.test(q)) {
+      alts.push({
+        title: 'Siyah Havuç Antosiyanini (E-Kodsuz / Helal)',
+        badge: 'Coloring Food', mode: 'liquid', primaryKey: 'anthocyanin', secondaryKey: 'none',
+        blendPct: 100, emulsifier: 'none', preservative: 'sorbate_benzoate', equipment: 'rotor_stator',
+        reason: 'pH < 4.0 ürünlerde E120 Karmin yerine %100 bitkisel ve temiz etiket çözümüdür.'
+      });
+      alts.push({
+        title: 'Kırmızı Pancar + Siyah Havuç (Nötr pH Vegan)',
+        badge: 'pH 4.2–7.0 Uyumlu', mode: 'liquid', primaryKey: 'betalain', secondaryKey: 'anthocyanin',
+        blendPct: 70, emulsifier: 'none', preservative: 'ascorbic', equipment: 'rotor_stator',
+        reason: 'Sütlü ve nötr pH ürünlerde betalain kararlılığını kullanır.'
+      });
+    } else {
+      alts.push({
+        title: 'Yüksek Stabiliteli Siyah Havuç + Aspir Paçalı',
+        badge: 'Coloring Food', mode: r.mode, primaryKey: 'anthocyanin', secondaryKey: 'safflower',
+        blendPct: 80, emulsifier: r.emulsifier, preservative: r.preservative, equipment: r.equipment,
+        reason: `pH ${s.ph} ve ${s.temp}°C şartlarında maksimum renk kararlılığı ve temiz etiket.`
+      });
+      alts.push({
+        title: 'Maliyet Odaklı Pancar + Kurkumin / Paprika Alternatifi',
+        badge: 'Ekonomik', mode: 'oil_emulsion', primaryKey: 'betalain', secondaryKey: 'paprika',
+        blendPct: 70, emulsifier: 'osa_e1450', preservative: 'tocobiol_60', equipment: 'high_pressure_homog',
+        reason: 'Birim dozaj maliyetini %18–25 aşağı çeker.'
+      });
+    }
+
+    const kbMatch = domainKnowledgeBase.find(k => q.includes('coloring') || q.includes('tgk') || q.includes('e120') || q.includes('askorbik') || q.includes('pgpr'));
+    const answer = [
+      `[CHEMLAB Yerel Uzman Analizi — Mod: ${mode}]`,
+      `Soru: ${question}`,
+      `Aktif Bağlam: Satış (${s.mainColor}, pH ${s.ph}, ${s.temp}°C) | Ar-Ge (${r.mode}, ${dyeData[r.primaryKey].name})`,
+      kbMatch ? `\nMevzuat / Teknik Referans (${kbMatch.title}):\n${kbMatch.body}` : `\nÖneri: Seçilen proses koşullarına göre aşağıdaki tıklanabilir alternatiflerden birini seçerek tek tıkla Ar-Ge reçetesine uygulayabilirsiniz.`
+    ].join('\n');
+
+    return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: alts };
+  }
+
+  async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
+    if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
+    outEl.classList.remove('hidden');
+    outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
+    if (altsEl) altsEl.innerHTML = '';
+    if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
+
+    const strategy = document.getElementById('globalAiStrategy').value;
+    const base = getApiBase();
+    const context = {
+      sales: state.sales,
+      rnd: state.rnd,
+      design: state.design,
+      sharedProject: state.sharedProject,
+      basketmill: calcBasketmillMetrics()
+    };
+
+    let result = null;
+    let connectionError = '';
+    let responseSource = strategy === 'local' ? 'local' : 'online';
+
+    if (base && strategy !== 'local') {
+      try {
+        const resp = await fetch(`${base}/api/ai`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, mode, strategy, context })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.ok === false) {
+          throw new Error(data.error || `AI sunucu hatası (HTTP ${resp.status})`);
+        }
+        if (data.aiConfigured === false) {
+          throw new Error('Render sunucusunda AI API anahtarı etkin değil. Sunucu ortam değişkenlerini kontrol edin.');
+        }
+        if (!data.answer || typeof data.answer !== 'string' || !data.answer.trim()) {
+          throw new Error('AI sunucusu boş yanıt döndürdü; seçili sağlayıcı veya model yanıt üretmedi.');
+        }
+        result = data;
+      } catch (err) {
+        connectionError = err && err.message ? err.message : 'Bilinmeyen bağlantı hatası';
+        responseSource = 'local-fallback';
+        result = buildLocalExpertResponse(question, mode);
+      }
+    } else if (strategy !== 'local' && !base) {
+      connectionError = 'AI sunucu adresi bulunamadı.';
+      responseSource = 'local-fallback';
+      result = buildLocalExpertResponse(question, mode);
+    }
+
+    if (!result) result = buildLocalExpertResponse(question, mode);
+    const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
+    if (!hasStructuredAlternatives && responseSource !== 'online') {
+      const local = buildLocalExpertResponse(question, mode);
+      result.alternatives = local.alternatives;
+      result.answer = result.answer || local.answer;
+    }
+
+    const sourceLabel = responseSource === 'online' ? 'ÇEVRİM İÇİ AI' :
+      responseSource === 'local' ? 'YEREL UZMAN (OFFLINE)' : 'YEREL YEDEK YANIT — ÇEVRİM İÇİ AI BAŞARISIZ';
+    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives
+      ? '\n\n[YAPILANDIRILMIŞ ALTERNATİF YOK] Çevrim içi AI yanıt verdi ancak uygulanabilir alternatif/reçete verisi üretmedi. Yerel öneriler AI yanıtıymış gibi eklenmedi.'
+      : '';
+    const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
+    const narrativeAudit = result.narrativeReview;
+    const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
+    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
+
+    if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
+      providerGridEl.classList.remove('hidden');
+      result.providerInsights.forEach(pi => {
+        const pCard = document.createElement('div');
+        pCard.className = 'provider-card';
+        const providerName = document.createElement('strong');
+        providerName.textContent = String(pi.provider || 'AI').toUpperCase();
+        const providerSummary = document.createElement('div');
+        providerSummary.style.marginTop = '4px';
+        providerSummary.style.color = 'var(--muted)';
+        providerSummary.textContent = String(pi.summary || '');
+        pCard.append(providerName, providerSummary);
+        providerGridEl.appendChild(pCard);
+      });
+    }
+
+    if (altsEl && Array.isArray(result.alternatives)) {
+      result.alternatives.forEach(alt => {
+        const card = document.createElement('div');
+        card.className = 'alt-card';
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+        const title = document.createElement('strong');
+        title.style.fontSize = '12.5px';
+        title.textContent = String(alt.title || 'AI Alternatifi');
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-violet';
+        badge.textContent = String(alt.badge || 'AI Önerisi');
+        head.append(title, badge);
+        const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const reviewBadge = document.createElement('span');
+        reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
+        reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
+        head.appendChild(reviewBadge);
+        const reason = document.createElement('div');
+        reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
+        reason.textContent = String(alt.reason || '');
+        const reviewBox = document.createElement('div');
+        reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
+        const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
+        reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
+        const applyLabel = document.createElement('div');
+        applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
+        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
+        card.append(head, reason, reviewBox, applyLabel);
+        if (review.status !== 'pass') {
+          card.style.opacity = '.78';
+          card.style.cursor = 'not-allowed';
+        }
+        card.onclick = () => {
+          if (review.status !== 'pass') {
+            showToast(review.status === 'blocked'
+              ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
+              : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
+            return;
+          }
+          if (alt.mode) setRndMode(alt.mode);
+          if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
+          if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
+          if (alt.blendPct) state.rnd.blendPct = alt.blendPct;
+          if (alt.emulsifier) state.rnd.emulsifier = alt.emulsifier;
+          if (alt.preservative) state.rnd.preservative = alt.preservative;
+          if (alt.equipment) state.rnd.equipment = alt.equipment;
+          state.rnd.aiFormulaOverride = Array.isArray(alt.formula) ? alt.formula.map(item => ({ ...item })) : null;
+
+          document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
+          document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
+          document.getElementById('rndBlendPct').value = state.rnd.blendPct;
+          document.getElementById('rndEmulsifier').value = state.rnd.emulsifier;
+          document.getElementById('rndPreservative').value = state.rnd.preservative;
+          document.getElementById('rndEquipment').value = state.rnd.equipment;
+          renderRnd();
+          switchTab('rnd');
+          showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Pilot doğrulama zorunludur.');
+        };
+        altsEl.appendChild(card);
+      });
+    }
+  }
+
+  function applyDesignBriefToRnd() {
+    const d = state.design;
+    state.rnd.aiFormulaOverride = null;
+    d.brief = document.getElementById('designBrief').value.trim();
+    d.family = document.getElementById('designFamily').value;
+    d.form = document.getElementById('designForm').value;
+    d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+    d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+    d.color = document.getElementById('designColor').value.trim();
+    d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+    state.sharedProject = {
+      source: 'product-design', brief: d.brief, family: d.family,
+      targetPh: d.ph, processTemp: d.temp, batchKg: d.batchKg
+    };
+    state.rnd.batchKg = d.batchKg;
+    state.rnd.targetPh = d.ph;
+    state.rnd.processTemp = d.temp;
+    if (d.form !== 'auto') setRndMode(d.form);
+    document.getElementById('rndBatchKg').value = d.batchKg;
+    document.getElementById('rndTargetPh').value = d.ph;
+    document.getElementById('rndProcessTemp').value = d.temp;
+    renderRnd();
+    switchTab('rnd');
+    showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
+  }
+
+  // ---------- EVENT BINDINGS ----------
+  function initBindings() {
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // API Config Bar
+    document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
+    document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
+    document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
+    document.getElementById('btnSaveApiBase').onclick = () => {
+      safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
+      checkServerHealth();
+      showToast('API adresi kaydedildi.');
+    };
+    document.getElementById('btnResetApiBase').onclick = () => {
+      safeStorage.set('chemlab_custom_api_base', '');
+      document.getElementById('customApiBase').value = '';
+      checkServerHealth();
+      showToast('Varsayılan bağlantı geri yüklendi.');
+    };
+
+    // Sales inputs
+    document.getElementById('salesSubtone').onchange = e => { state.sales.subtone = e.target.value; renderSales(); };
+    document.getElementById('salesApp').onchange = e => { state.sales.app = e.target.value; renderSales(); };
+    document.getElementById('salesPh').oninput = e => { state.sales.ph = parseFloat(e.target.value) || 3.5; renderSales(); };
+    document.getElementById('salesTemp').oninput = e => { state.sales.temp = parseFloat(e.target.value) || 85; renderSales(); };
+    document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
+    document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
+    document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
+    document.getElementById('salesDosePct').oninput = e => { state.sales.dosePct = parseFloat(e.target.value); renderSales(); };
+    document.getElementById('btnParseSalesNote').onclick = parseSalesSmartNote;
+    document.getElementById('btnCopySalesPitch').onclick = () => copyTextSafe(document.getElementById('salesPitchText').textContent);
+    document.getElementById('btnDownloadMockup').onclick = () => {
+      const c = document.getElementById('salesCanvas');
+      const a = document.createElement('a');
+      a.download = 'chemlab_mockup.png';
+      a.href = c.toDataURL('image/png');
+      a.click();
+    };
+    document.getElementById('btnTransferToRnd').onclick = () => {
+      const sol = state.lastSalesSolutions[state.sales.selectedAltIdx] || state.lastSalesSolutions[0];
+      if (!sol) return;
+      const gate = auditSalesGate(sol);
+      if (gate.level !== 'ÖN KONTROL') {
+        showToast('Satış önerisi Ar-Ge’ye aktarılamadı: ' + (gate.issues.join(' ') || 'Teknik doğrulama gerekli.'));
+        return;
+      }
+      state.sharedProject = {
+        source: 'sales',
+        brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
+        family: state.sales.app,
+        targetPh: state.sales.ph,
+        processTemp: state.sales.temp,
+        batchKg: state.rnd.batchKg
+      };
+      state.rnd.aiFormulaOverride = null;
+      state.rnd.primaryKey = sol.primaryKey;
+      state.rnd.secondaryKey = sol.secondaryKey || 'none';
+      state.rnd.blendPct = sol.blendPct || 100;
+      state.rnd.targetPh = state.sales.ph;
+      state.rnd.processTemp = state.sales.temp;
+      document.getElementById('rndTargetPh').value = state.rnd.targetPh;
+      document.getElementById('rndProcessTemp').value = state.rnd.processTemp;
+      setRndMode(sol.mode || 'liquid');
+      document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
+      document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
+      document.getElementById('rndBlendPct').value = state.rnd.blendPct;
+      renderRnd();
+      switchTab('rnd');
+      showToast('Satış çözümü Ar-Ge formülasyonuna aktarıldı.');
+    };
+
+    // New product design
+    document.getElementById('btnRunDesignAi').onclick = () => {
+      const d = state.design;
+      d.brief = document.getElementById('designBrief').value.trim();
+      d.family = document.getElementById('designFamily').value;
+      d.form = document.getElementById('designForm').value;
+      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      d.color = document.getElementById('designColor').value.trim();
+      d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. pH: ${d.ph}. Proses sıcaklığı: ${d.temp}°C. Renk: ${d.color}. Batch: ${d.batchKg} kg. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
+      query3AiSystem(question, 'design', document.getElementById('designAiOutput'), document.getElementById('designAiAlts'));
+    };
+    document.getElementById('btnApplyDesignBrief').onclick = applyDesignBriefToRnd;
+    document.getElementById('btnRunPhScenario').onclick = () => {
+      const d = state.design;
+      d.brief = document.getElementById('designBrief').value.trim();
+      d.family = document.getElementById('designFamily').value;
+      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Sıcaklık: ${d.temp}°C. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
+      query3AiSystem(q, 'design-ph-scenarios', document.getElementById('designPhScenarioOutput'));
+    };
+
+    // R&D inputs
+    document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
+      p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
+    });
+    ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndPreservative','rndBuffer','rndEquipment'].forEach(id => {
+      document.getElementById(id).onchange = e => {
+        const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndPreservative:'preservative', rndBuffer:'buffer', rndEquipment:'equipment' };
+        state.rnd.aiFormulaOverride = null;
+        state.rnd[map[id]] = e.target.value;
+        renderRnd();
+      };
+    });
+    ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
+      document.getElementById(id).oninput = e => {
+        const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
+        if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
+        state.rnd[map[id]] = parseFloat(e.target.value) || 0;
+        renderRnd();
+      };
+    });
+    ['bmBatch','bmPower','bmTime','bmDiameter','bmRpm','bmBead','bmFill','bmT0','bmT1','bmVisc0','bmVisc1','bmTarget'].forEach(id => {
+      document.getElementById(id).oninput = calcBasketmillMetrics;
+    });
+    document.getElementById('btnTransferBmToAi').onclick = () => {
+      const m = calcBasketmillMetrics();
+      document.getElementById('rndAiQuery').value = `Basketmill çıktım: ${m.tipSpeed.toFixed(1)} m/s, ${m.specEnergy.toFixed(3)} kWh/kg, ΔT +${m.dT.toFixed(1)}°C. D90 < ${m.d90} µm için optimize reçete ve soğutma öner.`;
+      pulseEl(document.getElementById('rndAiQuery'));
+    };
+    document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
+    document.getElementById('btnSyncRndToProd').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: state.sharedProject.source || 'rnd',
+        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      switchTab('prod');
+      showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
+    };
+    document.getElementById('btnSyncProdToQc').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: 'production',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
+      switchTab('qc');
+      showToast('Üretim koşulları kalite kontrol analiz planına aktarıldı.');
+    };
+    document.getElementById('btnCopyRecipe').onclick = () => {
+      const txt = state.lastRndRecipeRows.map(x => `${x.name} (${x.fn}): %${x.pct.toFixed(2)} | ${((state.rnd.batchKg*x.pct)/100).toFixed(2)} kg`).join('\n');
+      copyTextSafe(txt);
+    };
+    document.getElementById('btnSaveRecipeLib').onclick = () => {
+      const list = JSON.parse(safeStorage.get('chemlab_saved_recipes_v10', '[]'));
+      const p1 = dyeData[state.rnd.primaryKey];
+      list.unshift({
+        title: `${p1.name} (${state.rnd.mode})`,
+        date: new Date().toLocaleString('tr-TR'),
+        mode: state.rnd.mode,
+        batchKg: state.rnd.batchKg,
+        data: { ...state.rnd }
+      });
+      safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list.slice(0, 20)));
+      renderSavedRecipes();
+      showToast('Reçete kütüphaneye kaydedildi.');
+    };
+
+    // Production / Spray Dryer
+    ['sdWaterKg','sdDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcSprayDryer);
+      document.getElementById(id).addEventListener('change', calcSprayDryer);
+    });
+
+    // QC
+    ['qcPigment','qcWeight','qcDilution','qcAbs','qcAbs430','qcAbs700'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
+      document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
+    });
+    ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { calcHunter(); generateCoa(); });
+    });
+    ['acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcAcid);
+      document.getElementById(id).addEventListener('change', calcAcid);
+    });
+    document.getElementById('btnGenCoa').onclick = () => { generateCoa(); showToast('COA güncellendi.'); };
+    document.getElementById('btnCopyCoa').onclick = () => copyTextSafe(document.getElementById('coaOutput').textContent);
+
+    // Catalog
+    document.getElementById('catSelect').onchange = renderCatalog;
+    document.getElementById('catPhSlider').oninput = renderCatalog;
+
+    // Report
+    document.getElementById('btnRefreshReport').onclick = () => { renderFullReport(); showToast('ERP Raporu yenilendi.'); };
+    document.getElementById('btnCopyReport').onclick = () => copyTextSafe(document.getElementById('erpReportContent').innerText);
+    document.getElementById('btnPrintReport').onclick = () => window.print();
+
+    // AI Consoles
+    document.getElementById('btnRunSalesAi').onclick = () => query3AiSystem(document.getElementById('salesAiQuery').value, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
+    document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
+    document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
+    document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
+    document.getElementById('btnRunCatAi').onclick = () => query3AiSystem(document.getElementById('catAiQuery').value, 'catalog', document.getElementById('catAiOutput'));
+    document.getElementById('btnRunReportAi').onclick = () => query3AiSystem(document.getElementById('reportAiQuery').value, 'report', document.getElementById('reportAiOutput'));
+
+    // Floating AI Drawer
+    document.getElementById('floatingAiToggle').onclick = () => document.getElementById('floatingAiPanel').classList.toggle('hidden');
+    document.getElementById('floatingAiClose').onclick = () => document.getElementById('floatingAiPanel').classList.add('hidden');
+    document.getElementById('floatingAiSend').onclick = () => query3AiSystem(
+      document.getElementById('floatingAiInput').value,
+      state.activeTab,
+      document.getElementById('floatingAiResult'),
+      document.getElementById('floatingAiAlts'),
+      document.getElementById('floatingProviderGrid')
+    );
+  }
+
+  // ---------- BOOTSTRAP ----------
+  populateRndSelects();
+  populateRndCarriers();
+  populateAcidChems();
+  initKnowledgeBase();
+  initBindings();
+  renderSales();
+  renderRnd();
+  renderSavedRecipes();
+  calcSprayDryer();
+  calcSpectro();
+  calcHunter();
+  calcAcid();
+  generateCoa();
+  renderCatalog();
+  checkServerHealth();
+})();
+</script>
+</body>
+</html>
+ + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
       </div>
       <div class="callout callout-info" style="margin-top:0;"><strong>Mevzuat Özeti:</strong> ${d.regulation}</div>
     `;
