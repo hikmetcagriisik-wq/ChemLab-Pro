@@ -2116,7 +2116,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const s = state.sales;
     const phSelect = document.getElementById('salesPh');
     if (phSelect && phSelect.options.length <= 1) {
-      for (let tick = 15; tick <= 110; tick += 1) {
+      for (let tick = 20; tick <= 90; tick += 1) {
         const value = (tick / 10).toFixed(1);
         phSelect.add(new Option(value, value));
       }
