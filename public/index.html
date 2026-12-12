@@ -3438,11 +3438,17 @@
       d.brief = document.getElementById('designBrief').value.trim();
       d.family = document.getElementById('designFamily').value;
       d.form = document.getElementById('designForm').value;
-      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      const phRaw = document.getElementById('designPh').value;
+      const tempRaw = document.getElementById('designTemp').value;
+      const batchRaw = document.getElementById('designBatch').value;
+      const phValue = phRaw === '' ? NaN : Number(phRaw);
+      const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+      const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
+      d.ph = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9 ? phValue : null;
+      d.temp = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180 ? tempValue : null;
       d.color = document.getElementById('designColor').value.trim();
-      d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
-      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. pH: ${d.ph}. Proses sıcaklığı: ${d.temp}°C. Renk: ${d.color}. Batch: ${d.batchKg} kg. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
+      d.batchKg = Number.isFinite(batchValue) && batchValue > 0 ? batchValue : null;
+      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. Hedef pH: ${d.ph === null ? 'belirtilmedi' : d.ph}. Proses sıcaklığı: ${d.temp === null ? 'belirtilmedi' : d.temp + '°C'}. Hedef renk: ${d.color || 'belirtilmedi'}. Batch: ${d.batchKg === null ? 'belirtilmedi' : d.batchKg + ' kg'}. Eksik hedefleri varsayılanla doldurma; bilinmeyen alanları null bırak ve varsayımları açıkça belirt. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
       query3AiSystem(question, 'design', document.getElementById('designAiOutput'), document.getElementById('designAiAlts'));
     };
     document.getElementById('btnApplyDesignBrief').onclick = applyDesignBriefToRnd;
@@ -3450,9 +3456,13 @@
       const d = state.design;
       d.brief = document.getElementById('designBrief').value.trim();
       d.family = document.getElementById('designFamily').value;
-      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
-      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Sıcaklık: ${d.temp}°C. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
+      const phRaw = document.getElementById('designPh').value;
+      const tempRaw = document.getElementById('designTemp').value;
+      const phValue = phRaw === '' ? NaN : Number(phRaw);
+      const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+      d.ph = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9 ? phValue : null;
+      d.temp = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180 ? tempValue : null;
+      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef pH: ${d.ph === null ? 'belirtilmedi' : d.ph}. Proses sıcaklığı: ${d.temp === null ? 'belirtilmedi' : d.temp + '°C'}. Sıcaklık belirtilmediyse varsayım yapma; sıcaklığa bağlı riskleri koşullu açıkla. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
       query3AiSystem(q, 'design-ph-scenarios', document.getElementById('designPhScenarioOutput'));
     };
 
