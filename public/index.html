@@ -5627,7 +5627,7 @@ function transferUniversalProjectToRnd(){
       const question = [
         brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
         query ? 'EK SATIŞ SORUSU: ' + query : '',
-        'Önce ürün ailesini brief'ten sınıflandır: nihai toz içecek karışımı (beverage_powder), renklendirici, toz çeşni, sos veya diğer. Nihai toz içecek karışımını spray-dryer pigment tozuyla karıştırma. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını productDesign ve gerekiyorsa productRecipe alanlarında yapılandır; renklendirici ise en fazla iki pigmentli teknik alternatif üret.'
+        'Önce ürün ailesini müşteri metninden sınıflandır: nihai toz içecek karışımı (beverage_powder), renklendirici, toz çeşni, sos veya diğer. Nihai toz içecek karışımını spray-dryer pigment tozuyla karıştırma. Uygun değilse zorla pigment reçetesi üretme. Ürün taslağını productDesign ve gerekiyorsa productRecipe alanlarında yapılandır; renklendirici ise en fazla iki pigmentli teknik alternatif üret.'
       ].filter(Boolean).join(String.fromCharCode(10));
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
