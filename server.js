@@ -387,8 +387,10 @@ function reviewAlternative(alt, context, question) {
   checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
 
   const rnd = context && context.rnd || {};
-  const rawPh = sales.ph ?? rnd.targetPh;
-  const rawTemp = sales.temp ?? rnd.processTemp;
+  // Sales state carries UI defaults even when the customer has not supplied these values.
+  // Explicit phKnown/tempKnown=false means those defaults are not valid process evidence.
+  const rawPh = sales.phKnown === false ? rnd.targetPh : (sales.ph ?? rnd.targetPh);
+  const rawTemp = sales.tempKnown === false ? rnd.processTemp : (sales.temp ?? rnd.processTemp);
   const targetPh = rawPh === '' || rawPh === null || rawPh === undefined ? NaN : Number(rawPh);
   const processTemp = rawTemp === '' || rawTemp === null || rawTemp === undefined ? NaN : Number(rawTemp);
   const phase = String(alt.phaseSystem || '').toLowerCase();
