@@ -47,16 +47,20 @@ jobs:
           }
 
           let health;
-          for (let attempt = 1; attempt <= 12; attempt++) {
+          for (let attempt = 1; attempt <= 18; attempt++) {
             try {
               const result = await request('/api/health');
-              if (result.response.ok && result.data.ok) { health = result.data; break; }
+              if (result.response.ok && result.data.ok && result.data.gitCommit === expectedCommit) {
+                health = result.data;
+                break;
+              }
+              console.log('Waiting for Render commit ' + expectedCommit + '; currently serving ' + String(result.data?.gitCommit || 'unknown'));
             } catch (error) {
-              if (attempt === 12) throw error;
+              console.log('Live health attempt ' + attempt + ': ' + error.message);
             }
             await sleep(10000);
           }
-          if (!health) throw new Error('Live /api/health did not become ready.');
+          if (!health) throw new Error('Render did not serve the exact GitHub commit ' + expectedCommit + ' within 180 seconds.');
           const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
           if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
           console.log('Live health OK. Configured providers: ' + providers.join(', '));
