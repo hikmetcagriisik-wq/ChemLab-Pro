@@ -2447,7 +2447,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         total += row.pct;
       }
     });
-    return { valid: issues.length === 0, total: issues.length ? NaN : total, issues };
+    const valid = issues.length === 0;
+    return { valid, total: valid ? total : NaN, balanced: valid && Math.abs(total - 100) <= 0.2, issues };
   }
 
   function renderRnd() {
@@ -2651,6 +2652,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return;
     }
     const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
+    const currentAudit = auditRecipeRows(rows);
+    if (!currentAudit.valid) {
+      showToast('AI revizyonu durduruldu: mevcut reçetede eksik bileşen adı veya geçersiz yüzde var. Önce reçeteyi düzeltin.');
+      return;
+    }
+    if (!currentAudit.balanced) {
+      showToast('AI revizyonu durduruldu: mevcut reçetenin kütle dengesi %' + currentAudit.total.toFixed(2) + '. Önce toplamı %100 (±0,2) yapın.');
+      return;
+    }
     const formula = rows.map(row =>
       `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
     ).join('\n');
