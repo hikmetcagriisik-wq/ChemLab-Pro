@@ -1866,17 +1866,15 @@
 
   function auditSalesGate(sol) {
     const s = state.sales;
-    const pigments = [sol.primaryKey, sol.secondaryKey]
-      .filter(key => key && key !== 'none')
-      .map(key => dyeData[key])
-      .filter(Boolean);
+    const pigmentKeys = [sol.primaryKey, sol.secondaryKey].filter(key => key && key !== 'none');
+    const pigments = pigmentKeys.map(key => dyeData[key]).filter(Boolean);
     const issues = [];
     let level = 'ÖN KONTROL';
     const escalate = next => {
       if (next === 'DURDUR' || (next === 'KOŞULLU' && level !== 'DURDUR')) level = next;
     };
 
-    if (!pigments.length || pigments.length > 2) {
+    if (!pigments.length || pigments.length > 2 || pigments.length !== pigmentKeys.length) {
       escalate('DURDUR');
       issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
