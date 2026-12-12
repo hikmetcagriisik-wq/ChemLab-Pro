@@ -2587,7 +2587,7 @@
     const alt = project?.selectedAlternative || {};
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const lines = [];
-    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+    if (project && (project.productDesign || ['sales-ai','sales-ai-alternative','product-design','production'].includes(project.source))) {
       const family = design.productFamily || project.family;
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
@@ -3301,10 +3301,14 @@
         badge.className = 'badge badge-violet';
         badge.textContent = String(alt.badge || 'AI Önerisi');
         head.append(title, badge);
-        const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const rawSalesFamilyForReview = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
+        const nonColorantSalesAlternative = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamilyForReview);
+        const review = nonColorantSalesAlternative
+          ? { status: 'project', label: 'ÜRÜN AİLESİ AKTARIMI', blockers: [], warnings: [] }
+          : (alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] });
         const reviewBadge = document.createElement('span');
-        reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
-        reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
+        reviewBadge.className = 'badge ' + (nonColorantSalesAlternative ? 'badge-info' : review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
+        reviewBadge.textContent = nonColorantSalesAlternative ? 'PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL' : (review.label || 'DOĞRULAMA GEREKLİ');
         head.appendChild(reviewBadge);
         const reason = document.createElement('div');
         reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
@@ -3312,12 +3316,12 @@
         const reviewBox = document.createElement('div');
         reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
         const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
-        reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
+        reviewBox.textContent = nonColorantSalesAlternative ? 'Bu ürün ailesi pigment reçetesi değildir; pigment teknik denetimi uygulanmaz. Proje bağlamı Proses/Kalite sekmelerine aktarılır.' : (reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.');
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
-        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
+        applyLabel.textContent = nonColorantSalesAlternative ? 'Ürün projesi → Proses / Kalite bağlamına aktar' : review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
         card.append(head, reason, reviewBox, applyLabel);
-        if (review.status !== 'pass') {
+        if (review.status !== 'pass' && !nonColorantSalesAlternative) {
           card.style.opacity = '.78';
           card.style.cursor = 'not-allowed';
         }
