@@ -1572,6 +1572,13 @@ test('dedicated Food Products tab creates seasoning and sauce recipes and transf
 
 
 
+test('Live AI smoke script exercises the dedicated Food Products tab mode', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(script, /'food',\s*\{ sales: \{\}, rnd: \{\}, design: \{ family: 'seasoning', batchKg: 100 \}/);
+  assert.match(script, /Dedicated Food Products tab live recipe OK/);
+});
+
 test('Food Products projects remain visible in Production and Quality context panels', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
