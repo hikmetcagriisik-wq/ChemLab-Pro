@@ -3326,6 +3326,10 @@
           card.style.cursor = 'pointer';
         }
         card.onclick = () => {
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz.');
+            return;
+          }
           if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
