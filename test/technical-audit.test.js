@@ -526,3 +526,21 @@ test('not-recommended Sales designs cannot bypass review through alternative or 
   assert.match(html, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /Üretim veya Ar-Ge aktarımı kapalı/);
 });
+
+
+test('basketmill calculator requires explicit measurements and avoids universal pass thresholds', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['bmBatch','bmPower','bmTime','bmDiameter','bmRpm','bmBead','bmFill','bmT0','bmT1','bmVisc0','bmVisc1','bmTarget']) {
+    const match = html.match(new RegExp('<input id="' + id + '"[^>]*value="([^"]*)"'));
+    assert.ok(match, 'missing basketmill input ' + id);
+    assert.equal(match[1], '', id + ' must not use an assumed example value');
+  }
+  const start = html.indexOf('function calcBasketmillMetrics()');
+  const end = html.indexOf('function renderRnd()', start);
+  const calculator = html.slice(start, end);
+  assert.match(calculator, /return null/);
+  assert.match(calculator, /net çekilen güç/i);
+  assert.match(calculator, /evrensel geçer\/kalır eşiği yok/i);
+  assert.doesNotMatch(calculator, /tipSpeed < 8|tipSpeed > 18|fill < 70|fill > 85/);
+});
