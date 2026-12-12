@@ -211,6 +211,7 @@ function normalizeAlternative(alt) {
     const v=String(value||'').toLowerCase().replace(/[ıİ]/g,'i').trim();
     return Object.entries(aliases).find(([,names])=>names.some(n=>n.toLowerCase().replace(/[ıİ]/g,'i')===v))?.[0] || null;
   };
+  if (!rawKey) return null;
   const primaryKey = findKey(rawKey);
   const invalidPigmentKeys = rawKey && !primaryKey
     ? ['birincil: ' + rawKey.slice(0, 80)] : [];
