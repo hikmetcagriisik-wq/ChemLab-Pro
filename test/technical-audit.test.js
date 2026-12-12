@@ -1387,10 +1387,47 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
 
-test('only Gemini and Groq are supported AI providers', () => {
+test('Gemini, Groq and OpenRouter are supported AI providers', () => {
   const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /new Set\(\['ensemble', 'gemini', 'groq'\]\)/);
-  assert.doesNotMatch(server, /OPENROUTER_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY/);
+  assert.match(server, /new Set\\(\\['ensemble', 'gemini', 'groq', 'openrouter'\\]\\)/);
+  assert.match(server, /OPENROUTER_API_KEY/);
+  assert.doesNotMatch(server, /OPENAI_API_KEY|ANTHROPIC_API_KEY/);
+  const { validateAiRequestBody } = require('../server');
+  assert.equal(validateAiRequestBody({question:'test',strategy:'openrouter'}).error, undefined);
+});
+
+test('OpenRouter uses the OpenAI-compatible endpoint and parses structured JSON without forcing JSON mode', async () => {
+  const { callCompatibleProvider } = require('../server');
+  const oldFetch = global.fetch;
+  const oldKey = process.env.OPENROUTER_API_KEY;
+  const oldModel = process.env.OPENROUTER_MODEL;
+  let captured = null;
+  process.env.OPENROUTER_API_KEY = 'sk-or-test-key';
+  process.env.OPENROUTER_MODEL = 'openrouter/free';
+  global.fetch = async (url, options) => {
+    captured = { url, options, body: JSON.parse(options.body) };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify({ answer: 'OpenRouter çalışıyor.', alternatives: [] }) } }] })
+    };
+  };
+  try {
+    const result = await callCompatibleProvider('openrouter', 'system', 'user');
+    assert.equal(captured.url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(captured.body.model, 'openrouter/free');
+    assert.equal(captured.options.headers.Authorization, 'Bearer sk-or-test-key');
+    assert.equal(captured.options.headers['X-Title'], 'ChemLab Pro');
+    assert.equal(captured.body.response_format, undefined);
+    assert.equal(result.provider, 'openrouter');
+    assert.equal(result.answer, 'OpenRouter çalışıyor.');
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = oldKey;
+    if (oldModel === undefined) delete process.env.OPENROUTER_MODEL;
+    else process.env.OPENROUTER_MODEL = oldModel;
+  }
 });
 
 test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
@@ -1727,9 +1764,9 @@ test('browser provider keys accept only Gemini and Groq and never expose key dat
   const { getProviderKeysFromRequest, getProviderStatus } = require('../server');
   const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({gemini:'  test-gemini-key  ',groq:'gsk-test',openrouter:'sk-or-v1-test',openai:'sk-test',claude:'sk-ant-test'}) : '' };
   const keys = getProviderKeysFromRequest(req);
-  assert.deepEqual(keys,{gemini:'test-gemini-key',groq:'gsk-test'});
+  assert.deepEqual(keys,{gemini:'test-gemini-key',groq:'gsk-test',openrouter:'sk-or-v1-test'});
   const status = getProviderStatus(keys);
-  assert.deepEqual(status,{gemini:true,groq:true});
+  assert.deepEqual(status,{gemini:true,groq:true,openrouter:true});
   assert.equal(JSON.stringify(status).includes('test-gemini-key'),false);
 });
 
