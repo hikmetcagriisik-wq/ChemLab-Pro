@@ -1171,6 +1171,7 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
     }) } }] })
   });
   const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
   try {
     const address = server.address();
     const body = JSON.stringify({
