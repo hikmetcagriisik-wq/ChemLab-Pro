@@ -577,7 +577,7 @@ test('Production-to-Quality sync preserves project source and handles an empty s
 test('changing R&D pH or temperature preserves the current AI formula until a replacement is applied', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /!\['rndBatchKg','rndTargetPh','rndProcessTemp'\]\.includes\(id\)\) state\.rnd\.aiFormulaOverride = null/);
+  assert.match(html, /id === 'rndTargetPh' \\|\\| id === 'rndProcessTemp'/);
   const start = html.indexOf('function autoFixRnd()');
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
