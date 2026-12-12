@@ -526,3 +526,12 @@ test('not-recommended Sales designs cannot bypass review through alternative or 
   assert.match(html, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /Üretim veya Ar-Ge aktarımı kapalı/);
 });
+
+
+test('Production-to-Quality sync preserves existing project source and handles null context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.match(html, /source: currentProject\.source \|\| 'production'/);
+  assert.doesNotMatch(html, /\.\.\.state\.sharedProject, source: 'production'/);
+});
