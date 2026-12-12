@@ -1303,6 +1303,18 @@ test('food recipe prompt distinguishes incomplete formula from missing process v
   assert.match(server, /sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme/);
 });
 
+test('health endpoint reports malformed OpenRouter key without exposing the secret', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const smoke = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  assert.match(server, /providerWarnings/);
+  assert.match(server, /OPENROUTER_API_KEY biçimi tanınmadı/);
+  assert.match(html, /OpenRouter anahtarı geçersiz/);
+  assert.match(smoke, /health\.providerWarnings/);
+  assert.match(smoke, /Provider configuration warning/);
+});
+
 test('live AI smoke script wraps asynchronous work in a guarded main function', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
