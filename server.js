@@ -310,6 +310,7 @@ function reviewAlternative(alt, context, question) {
     const rowsValid = formula.every(row =>
       row && typeof row === 'object' &&
       String(row.ingredient || '').trim() &&
+      row.percent !== undefined && row.percent !== null && String(row.percent).trim() !== '' &&
       Number.isFinite(Number(row.percent)) &&
       Number(row.percent) >= 0
     );

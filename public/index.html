@@ -1686,7 +1686,8 @@
       emulsifier: 'none',
       preservative: 'sorbate_benzoate',
       buffer: 'citric_buffer',
-      equipment: 'rotor_stator'
+      equipment: 'rotor_stator',
+      aiFormulaOverride: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
@@ -2246,7 +2247,7 @@
 
     const carrierObj = (carrierOptionsByMode[r.mode] || carrierOptionsByMode.liquid).find(c => c.id === r.carrier) || carrierOptionsByMode.liquid[0];
 
-    const rows = [
+    let rows = [
       { name: p1.name, fn: 'Ana Pigment (A)', pct: p1Pct, price: p1.priceUsd },
     ];
     if (p2) rows.push({ name: p2.name, fn: 'İkincil Pigment (B)', pct: p2Pct, price: p2.priceUsd });
@@ -2264,31 +2265,56 @@
     }
     rows.push({ name: carrierObj.name, fn: 'Ana Taşıyıcı / Baz', pct: carrierPct, price: carrierObj.price });
 
+    if (Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length) {
+      rows = r.aiFormulaOverride.map(item => ({
+        name: String(item.ingredient || ''),
+        fn: String(item.function || 'AI bileşeni'),
+        pct: Number(item.percent),
+        price: item.price === undefined || item.price === null || item.price === ''
+          ? NaN : Number(item.price)
+      }));
+    }
+
     state.lastRndRecipeRows = rows;
 
     let totalPct = 0, totalCost = 0;
+    let allPricesKnown = true;
     const tbody = document.getElementById('rndRecipeBody');
     tbody.innerHTML = '';
     rows.forEach(row => {
       const kg = (batchKg * row.pct) / 100;
-      const cost = kg * row.price;
+      const cost = Number.isFinite(row.price) ? kg * row.price : null;
       totalPct += row.pct;
-      totalCost += cost;
+      if (cost === null) allPricesKnown = false;
+      else totalCost += cost;
+
       const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${row.name}</strong></td>
-        <td>${row.fn}</td>
-        <td class="tabular">${row.pct.toFixed(2)}%</td>
-        <td class="tabular">${kg.toFixed(2)} kg</td>
-        <td class="tabular">$${cost.toFixed(2)}</td>
-      `;
+      const nameCell = document.createElement('td');
+      const nameStrong = document.createElement('strong');
+      nameStrong.textContent = row.name;
+      nameCell.appendChild(nameStrong);
+      const functionCell = document.createElement('td');
+      functionCell.textContent = row.fn;
+      const percentCell = document.createElement('td');
+      percentCell.className = 'tabular';
+      percentCell.textContent = row.pct.toFixed(2) + '%';
+      const kgCell = document.createElement('td');
+      kgCell.className = 'tabular';
+      kgCell.textContent = kg.toFixed(2) + ' kg';
+      const costCell = document.createElement('td');
+      costCell.className = 'tabular';
+      costCell.textContent = cost === null ? '—' : '$' + cost.toFixed(2);
+      tr.append(nameCell, functionCell, percentCell, kgCell, costCell);
       tbody.appendChild(tr);
     });
 
-    const kgCost = totalCost / batchKg;
-    document.getElementById('rndKpiKgCost').textContent = `$${kgCost.toFixed(2)}/kg`;
-    document.getElementById('rndKpiBatchCost').textContent = `$${totalCost.toFixed(2)}`;
-    document.getElementById('rndKpiTotalPct').textContent = `${totalPct.toFixed(2)}%`;
+    document.getElementById('rndKpiKgCost').textContent = allPricesKnown
+      ? '$' + (totalCost / batchKg).toFixed(2) + '/kg'
+      : 'AI reçetesi — fiyat verisi eksik';
+    document.getElementById('rndKpiBatchCost').textContent = allPricesKnown
+      ? '$' + totalCost.toFixed(2)
+      : 'Hesaplanamadı';
+    document.getElementById('rndKpiTotalPct').textContent = totalPct.toFixed(2) + '%';
     document.getElementById('rndKpiE1').textContent = r.targetE1.toFixed(1);
 
     // Zero-Error Validation & Integrity Audit
@@ -2351,6 +2377,7 @@
 
   function autoFixRnd() {
     const r = state.rnd;
+    r.aiFormulaOverride = null;
     const p1 = dyeData[r.primaryKey];
     if (r.mode === 'oil_from_water' && r.emulsifier === 'none') {
       r.emulsifier = 'pgpr_e476';
@@ -2956,6 +2983,7 @@
           if (alt.emulsifier) state.rnd.emulsifier = alt.emulsifier;
           if (alt.preservative) state.rnd.preservative = alt.preservative;
           if (alt.equipment) state.rnd.equipment = alt.equipment;
+          state.rnd.aiFormulaOverride = Array.isArray(alt.formula) ? alt.formula.map(item => ({ ...item })) : null;
 
           document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
           document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
@@ -2974,6 +3002,7 @@
 
   function applyDesignBriefToRnd() {
     const d = state.design;
+    state.rnd.aiFormulaOverride = null;
     d.brief = document.getElementById('designBrief').value.trim();
     d.family = document.getElementById('designFamily').value;
     d.form = document.getElementById('designForm').value;
@@ -3048,6 +3077,7 @@
         processTemp: state.sales.temp,
         batchKg: state.rnd.batchKg
       };
+      state.rnd.aiFormulaOverride = null;
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
@@ -3090,11 +3120,12 @@
 
     // R&D inputs
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
-      p.onclick = () => setRndMode(p.dataset.mode);
+      p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
     });
     ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndPreservative','rndBuffer','rndEquipment'].forEach(id => {
       document.getElementById(id).onchange = e => {
         const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndPreservative:'preservative', rndBuffer:'buffer', rndEquipment:'equipment' };
+        state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = e.target.value;
         renderRnd();
       };
@@ -3102,6 +3133,7 @@
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
         const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
+        if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         renderRnd();
       };
