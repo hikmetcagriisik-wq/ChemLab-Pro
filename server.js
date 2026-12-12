@@ -145,6 +145,12 @@ function getProviderStatus() {
 app.get('/api/health', (req, res) => {
   const providers = getProviderStatus();
   const activeCount = Object.values(providers).filter(Boolean).length;
+  const openRouterKeyPresent = Boolean(normalizeProviderApiKey(process.env.OPENROUTER_API_KEY));
+  const providerWarnings = {
+    openrouter: openRouterKeyPresent && !providers.openrouter
+      ? 'OPENROUTER_API_KEY biçimi tanınmadı. Geçerli sk-or-v1-... anahtarı girilene kadar OpenRouter devre dışı bırakıldı.'
+      : null
+  };
   res.json({
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
@@ -152,6 +158,7 @@ app.get('/api/health', (req, res) => {
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
+    providerWarnings,
     defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
