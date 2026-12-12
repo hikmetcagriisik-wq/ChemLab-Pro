@@ -3276,9 +3276,16 @@
     d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
     d.color = document.getElementById('designColor').value.trim();
     d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+    const existingProject = state.sharedProject || {};
+    const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
-      source: 'product-design', brief: d.brief, family: d.family,
-      targetPh: d.ph, processTemp: d.temp, batchKg: d.batchKg
+      ...(preserveSalesDesign ? existingProject : {}),
+      source: preserveSalesDesign ? 'sales-ai' : 'product-design',
+      brief: d.brief,
+      family: d.family,
+      targetPh: d.ph,
+      processTemp: d.temp,
+      batchKg: d.batchKg
     };
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
