@@ -322,12 +322,13 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
 test('preserves structured product design, quality plan, pH scenarios and warnings from AI JSON', () => {
   const parsed = extractStructuredResponse(JSON.stringify({
     answer: 'Ürün ailesi sos.',
-    productDesign: { productFamily: 'sauce', productType: 'Acı sos', targetForm: 'auto', feasibility: 'conditional' },
+    productDesign: { productFamily: 'sauce', productType: 'Acı sos', targetForm: 'auto', targetTemp: 85, feasibility: 'conditional' },
     qualityPlan: ['pH ve viskozite ölçümü'],
     phScenarios: [{ ph: 3.2, expectedImpact: 'Renk etkisi ölçülmeli', risk: 'Asitlik' }],
     warnings: ['Pilot deneme gerekli']
   }));
   assert.equal(parsed.productDesign.productFamily, 'sauce');
+  assert.equal(parsed.productDesign.targetTemp, 85);
   assert.equal(parsed.qualityPlan[0], 'pH ve viskozite ölçümü');
   assert.equal(parsed.phScenarios[0].ph, 3.2);
   assert.equal(parsed.warnings[0], 'Pilot deneme gerekli');
