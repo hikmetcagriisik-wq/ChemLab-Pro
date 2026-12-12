@@ -1135,12 +1135,12 @@
               <option value="annatto">Annatto E160b (453 nm — KOH/Aseton)</option>
             </select>
           </div>
-          <div class="field"><label for="qcWeight">Tartım (g / 100 mL)</label><input id="qcWeight" class="input tabular" type="number" step="0.001" value="0.100" /></div>
+          <div class="field"><label for="qcWeight">Tartım (g / 100 mL)</label><input id="qcWeight" class="input tabular" type="number" min="0.0001" step="0.001" placeholder="Ölçülen numune" value="" /></div>
           <div class="field"><label for="qcDilution">Ek Seyreltme Faktörü (DF; seyreltme yoksa 1)</label><input id="qcDilution" class="input tabular" type="number" min="1" step="1" value="1" /></div>
-          <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max)</label><input id="qcAbs" class="input tabular" type="number" step="0.001" value="0.680" /></div>
-          <div class="field"><label for="qcAbs420">A420 (Kahverengileşme izleme)</label><input id="qcAbs420" class="input tabular" type="number" step="0.001" value="0.210" /></div>
-          <div class="field"><label for="qcAbs580">A580 (Mavi-kahverengi profil izleme)</label><input id="qcAbs580" class="input tabular" type="number" step="0.001" value="0" /></div>
-          <div class="field"><label for="qcAbs700">A700 (Bulanıklık / saçılma referansı)</label><input id="qcAbs700" class="input tabular" type="number" step="0.001" value="0.015" /></div>
+          <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max)</label><input id="qcAbs" class="input tabular" type="number" min="0" step="0.001" placeholder="Ölçülen absorbans" value="" /></div>
+          <div class="field"><label for="qcAbs420">A420 (Kahverengileşme izleme)</label><input id="qcAbs420" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
+          <div class="field"><label for="qcAbs580">A580 (Mavi-kahverengi profil izleme)</label><input id="qcAbs580" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
+          <div class="field"><label for="qcAbs700">A700 (Bulanıklık / saçılma referansı)</label><input id="qcAbs700" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
       </div>
@@ -1661,17 +1661,17 @@
   ];
 
   const spectroMeta = {
-    anthocyanin: { nm: 520, stdE1: 25, note: 'A520 ana pik; A420 kahverengileşme, A700 bulanıklık/saçılma referansı olarak izlenebilir. A580/A520 mavi-kahverengi profil için yalnızca aynı preparat ve doğrulanmış metotla karşılaştırmalı izleme indeksidir; evrensel kabul limiti değildir.' },
-    betalain: { nm: 536, stdE1: 15, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
-    curcumin: { nm: 425, stdE1: 140, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
-    paprika: { nm: 460, stdE1: 100, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
-    safflower: { nm: 403, stdE1: 22, note: 'Saf suda 403 nm maksimum absorbans verir.' },
-    phycocyanin: { nm: 618, stdE1: 35, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
-    betaCarotene: { nm: 453, stdE1: 120, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
-    chlorophyll: { nm: 405, stdE1: 45, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
-    caramel: { nm: 610, stdE1: 12, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
-    lutein: { nm: 445, stdE1: 110, note: 'Etanol içinde 445 nm maksimum pik.' },
-    annatto: { nm: 453, stdE1: 90, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
+    anthocyanin: { nm: 520, note: 'A520 ana pik; A420 kahverengileşme, A700 bulanıklık/saçılma referansı olarak izlenebilir. A580/A520 mavi-kahverengi profil için yalnızca aynı preparat ve doğrulanmış metotla karşılaştırmalı izleme indeksidir; evrensel kabul limiti değildir.' },
+    betalain: { nm: 536, note: 'Net Absorbans = A536 - A700 formülü ile bulanıklık düzeltmesi uygulanır.' },
+    curcumin: { nm: 425, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
+    paprika: { nm: 460, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
+    safflower: { nm: 403, note: 'Saf suda 403 nm maksimum absorbans verir.' },
+    phycocyanin: { nm: 618, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
+    betaCarotene: { nm: 453, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
+    chlorophyll: { nm: 405, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
+    caramel: { nm: 610, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
+    lutein: { nm: 445, note: 'Etanol içinde 445 nm maksimum pik.' },
+    annatto: { nm: 453, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
   };
 
   // Regulatory & Technical Knowledge Base (v5.3 + Expanded)
@@ -2587,49 +2587,58 @@
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
-    const read = (id, fallback) => {
+    const read = id => {
       const raw = document.getElementById(id).value;
-      if (raw === '' || raw === null || raw === undefined) return fallback;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
       const value = Number(raw);
       return Number.isFinite(value) ? value : NaN;
     };
-    const w = read('qcWeight', NaN);
-    const df = read('qcDilution', 1);
-    const abs = read('qcAbs', NaN);
-    const a420 = read('qcAbs420', 0);
-    const a580 = read('qcAbs580', 0);
-    const a700 = read('qcAbs700', 0);
+    const w = read('qcWeight');
+    const dfRaw = read('qcDilution');
+    const df = Number.isFinite(dfRaw) ? dfRaw : 1;
+    const abs = read('qcAbs');
+    const a420Raw = read('qcAbs420');
+    const a580Raw = read('qcAbs580');
+    const a700Raw = read('qcAbs700');
+    const has420 = Number.isFinite(a420Raw);
+    const has580 = Number.isFinite(a580Raw);
+    const has700 = Number.isFinite(a700Raw);
+    const a420 = has420 ? a420Raw : 0;
+    const a580 = has580 ? a580Raw : 0;
+    const a700 = has700 ? a700Raw : 0;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
     const box = document.getElementById('qcSpectroResult');
 
-    if (![w, df, abs, a420, a580, a700].every(Number.isFinite) ||
-        w <= 0 || df < 1 || [abs, a420, a580, a700].some(value => value < 0)) {
+    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(abs) ||
+        !Number.isFinite(df) || df < 1 ||
+        [a420, a580, a700].some(value => value < 0)) {
       box.className = 'callout callout-stop';
-      box.textContent = 'Geçerli analiz için tartım > 0 g/100 mL, ek seyreltme faktörü ≥ 1 ve absorbans değerleri ≥ 0 olmalıdır. Sıfır absorbans geçerlidir; boş ana ölçüm alanları varsayılanla doldurulmaz.';
+      box.textContent = 'Ana ölçüm için tartım > 0 g/100 mL ve ana absorbans ≥ 0 girin. Ek seyreltme faktörü ≥ 1 olmalıdır. A420/A580/A700 isteğe bağlıdır; sıfır absorbans geçerli ölçümdür.';
       return null;
     }
 
-    const effectiveAbs = pig === 'betalain' ? abs - a700 : abs;
-    if (effectiveAbs < 0) {
+    const effectiveAbs = pig === 'betalain' && has700 ? abs - a700 : abs;
+    if (pig === 'betalain' && has700 && effectiveAbs < 0) {
       box.className = 'callout callout-warn';
       box.textContent = 'A700, A536 değerinden yüksek. Net absorbans negatif çıktı; blank, küvet, numune bulanıklığı ve cihaz sıfırlamasını kontrol edin.';
       return null;
     }
     const e1 = (effectiveAbs * df) / w;
-    const ratioBrown = a420 > 0 ? abs / a420 : null;
-    const ratioBlueBrown = abs > 0 && a580 >= 0 ? a580 / abs : null;
+    const ratioBrown = has420 && abs > 0 ? a420 / abs : null;
+    const blueToMainRatio = has580 && abs > 0 ? a580 / abs : null;
     const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
 
     box.className = 'callout callout-info';
     box.innerHTML = `
-      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> (1 cm optik yol varsayımı; referans değerler yöntem/preparat bazında doğrulanmalıdır)<br>
-      ${pig === 'betalain' ? `<strong>Pancar net absorbansı (A536 − A700):</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
-      ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${a420.toFixed(3)} | <strong>A580:</strong> ${a580.toFixed(3)} | <strong>A700:</strong> ${a700.toFixed(3)}<br>` : ''}
-      ${pig === 'anthocyanin' ? `<strong>A520/A420 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown === null ? 'Hesaplanamadı (A420 = 0)' : ratioBrown.toFixed(2)}</b> (aynı metot/preparat içinde karşılaştırın)<br><strong>A580/A520 mavi-kahverengi profil oranı:</strong> <b class="tabular">${ratioBlueBrown === null ? 'Hesaplanamadı (A520 = 0)' : ratioBlueBrown.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
-      ${asta !== null ? `<strong>ASTA değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
-      <span style="font-size:11.5px;color:var(--muted);">${meta.note} A420/A580/A700 oranları yalnızca aynı numune hazırlama, blank, küvet yolu ve ölçüm protokolüyle karşılaştırılmalıdır.</span>
+      <strong>Ölçülen E1%1cm (${meta.nm} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b><br>
+      ${pig === 'betalain' ? `<strong>Pancar net absorbansı ${has700 ? '(A536 − A700)' : '(A536 ham; A700 ölçülmedi)'}:</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
+      ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${has420 ? a420.toFixed(3) : 'ölçülmedi'} | <strong>A580:</strong> ${has580 ? a580.toFixed(3) : 'ölçülmedi'} | <strong>A700:</strong> ${has700 ? a700.toFixed(3) : 'ölçülmedi'}<br>` : ''}
+      ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
+      ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
+      ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
+      <span style="font-size:11.5px;color:var(--muted);">${meta.note}</span>
     `;
-    return { e1, meta, a420, a580, a700, ratioBrown, ratioBlueBrown };
+    return { e1, meta };
   }
 
   function labToRgb(L, a, b) {
