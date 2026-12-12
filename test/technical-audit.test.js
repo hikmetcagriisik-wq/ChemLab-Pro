@@ -454,3 +454,12 @@ test('non-colorant project handoff can preserve unspecified pH, temperature and 
   assert.match(transfer, /d\.ph = phValid \? phValue : null/);
   assert.match(transfer, /d\.batchKg = batchValid \? batchValue : null/);
 });
+
+
+test('non-colorant Sales alternatives can enter project context without passing pigment review', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSales = mode === 'sales' && !\/colorant\|renklendirici\|pigment\//);
+  assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
+  assert.match(html, /if \(family !== 'colorant'\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
+});
