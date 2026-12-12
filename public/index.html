@@ -3299,7 +3299,11 @@
         badge.className = 'badge badge-violet';
         badge.textContent = String(alt.badge || 'AI Önerisi');
         head.append(title, badge);
-        const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const rawSalesFamilyForReview = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
+        const nonColorantSalesAlternative = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamilyForReview);
+        const review = nonColorantSalesAlternative
+          ? { status: 'project', label: 'ÜRÜN AİLESİ AKTARIMI', blockers: [], warnings: ['Pigment teknik denetimi bu ürün ailesine uygulanmaz; ürün reçetesi ayrı doğrulanmalıdır.'] }
+          : (alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] });
         const reviewBadge = document.createElement('span');
         reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
         reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
@@ -3313,42 +3317,42 @@
         reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
-        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
+        applyLabel.textContent = nonColorantSalesAlternative ? 'Ürün projesi → Proses / Kalite bağlamına aktar' : review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
         card.append(head, reason, reviewBox, applyLabel);
-        if (review.status !== 'pass') {
+        if (review.status !== 'pass' && !nonColorantSalesAlternative) {
           card.style.opacity = '.78';
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
-          const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || '').toLowerCase();
+          const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
-          if (mode === 'sales') {
-            state.sharedProject = {
-              ...(state.sharedProject || {}),
-              source: 'sales-ai-alternative',
-              brief: (document.getElementById('salesSmartNote')?.value || '').trim(),
-              family: /colorant|renklendirici|pigment/.test(rawSalesFamily) ? 'colorant' : /seasoning|çeşni/.test(rawSalesFamily) ? 'seasoning' : /sauce|sos/.test(rawSalesFamily) ? 'sauce' : 'other',
-              targetPh: state.lastSalesProductDesign?.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
-              processTemp: state.lastSalesProductDesign?.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
-              productDesign: state.lastSalesProductDesign || null,
-              selectedAlternative: { ...alt },
-              qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
-              warnings: state.lastSalesProductDesignMeta?.warnings || [],
-              phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
-            };
-            if (nonColorantSales) {
-              updateProjectContextPanels();
-              switchTab('prod');
-              showToast('Ürün projesi Proses ve Kalite bağlamına aktarıldı. Pigment reçetesi değiştirilmedi.');
-              return;
-            }
+          const salesProject = mode === 'sales' ? {
+            ...(state.sharedProject || {}),
+            source: 'sales-ai-alternative',
+            brief: (document.getElementById('salesSmartNote')?.value || '').trim(),
+            family: /colorant|renklendirici|pigment/.test(rawSalesFamily) ? 'colorant' : /seasoning|çeşni/.test(rawSalesFamily) ? 'seasoning' : /sauce|sos/.test(rawSalesFamily) ? 'sauce' : 'other',
+            targetPh: state.lastSalesProductDesign?.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
+            processTemp: state.lastSalesProductDesign?.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
+            productDesign: state.lastSalesProductDesign || null,
+            selectedAlternative: { ...alt },
+            qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+            warnings: state.lastSalesProductDesignMeta?.warnings || [],
+            phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+          } : null;
+          if (nonColorantSales) {
+            state.sharedProject = salesProject;
+            updateProjectContextPanels();
+            switchTab('prod');
+            showToast('Ürün projesi Proses ve Kalite bağlamına aktarıldı. Pigment reçetesi değiştirilmedi.');
+            return;
           }
-          if (review.status !== 'pass' && !nonColorantSales) {
+          if (review.status !== 'pass') {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
             return;
           }
+          if (mode === 'sales') state.sharedProject = salesProject;
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
           if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
