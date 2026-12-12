@@ -932,6 +932,7 @@
           <div class="field">
             <label for="salesPriority">Ticari &amp; Etiket Önceliği</label>
             <select id="salesPriority" class="input">
+              <option value="unknown">Belirtilmedi / doğal kaynak tek başına clean-label değildir</option>
               <option value="clean_label">E-Kodsuz / Coloring Food (Temiz Etiket)</option>
               <option value="stability">Maksimum Isı &amp; Işık Stabilitesi</option>
               <option value="cost">Ekonomik / Düşük Kullanım Maliyeti</option>
@@ -2200,7 +2201,7 @@
     activeTab: 'sales',
     sales: {
       mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown',
-      ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label',
+      ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown',
       ascorbic: 'unknown',
       blendRatio: 75,
       dosePct: 0.12,
@@ -2784,7 +2785,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const s = state.sales;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
-    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'clean_label', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
+    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
     document.getElementById('salesApp').value = s.app;
     document.getElementById('salesPh').value = '';
     document.getElementById('salesTemp').value = '';
