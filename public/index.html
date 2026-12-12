@@ -619,7 +619,7 @@
           </div>
           <div class="field">
             <label for="salesTemp">Isıl İşlem Sıcaklığı (°C; brief'te yoksa belirtilmedi bırakın)</label>
-            <input id="salesTemp" class="input tabular" type="number" step="1" min="4" max="220" value="" />
+            <input id="salesTemp" class="input tabular" type="number" step="1" min="20" max="145" value="" />
           </div>
           <div class="field">
             <label for="salesPriority">Ticari &amp; Etiket Önceliği</label>
@@ -1954,6 +1954,14 @@
       escalate('KOŞULLU');
       issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
     }
+    if (s.phKnown && (s.ph < 2 || s.ph > 9)) {
+      escalate('DURDUR');
+      issues.push('Hedef pH 2–9 aralığı dışında. Geçerli pH seçilmeden renklendirici aktarımı yapılamaz.');
+    }
+    if (s.tempKnown && (s.temp < 20 || s.temp > 145)) {
+      escalate('DURDUR');
+      issues.push('Isıl işlem sıcaklığı 20–145 °C aralığı dışında. Geçerli sıcaklık girilmeden renklendirici aktarımı yapılamaz.');
+    }
 
     pigments.forEach(p => {
       const hasPHWindow = p.phMin !== undefined && p.phMin !== null && p.phMax !== undefined && p.phMax !== null && String(p.phMin).trim() !== '' && String(p.phMax).trim() !== '' && Number.isFinite(Number(p.phMin)) && Number.isFinite(Number(p.phMax));
@@ -2081,7 +2089,7 @@
     const s = state.sales;
     const phSelect = document.getElementById('salesPh');
     if (phSelect && phSelect.options.length <= 1) {
-      for (let tick = 15; tick <= 110; tick += 1) {
+      for (let tick = 20; tick <= 90; tick += 1) {
         const value = (tick / 10).toFixed(1);
         phSelect.add(new Option(value, value));
       }
