@@ -1207,3 +1207,18 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
     else process.env.GROQ_API_KEY = oldGroqKey;
   }
 });
+
+test('uses only an explicitly supplied product-design batch when recipe payload omits batch size', () => {
+  const { validateProductRecipe } = require('../server');
+  const recipe = {
+    productFamily: 'seasoning',
+    ingredients: [
+      { name: 'Tuz', percent: 70 },
+      { name: 'Baharat karışımı', percent: 30 }
+    ],
+    formulaStatus: 'draft'
+  };
+  assert.equal(validateProductRecipe(recipe, 'seasoning', 50).batchKg, 50);
+  assert.equal(validateProductRecipe(recipe, 'seasoning', null).batchKg, null);
+  assert.equal(validateProductRecipe({ ...recipe, batchKg: 0 }, 'seasoning', 50).batchKg, null);
+});
