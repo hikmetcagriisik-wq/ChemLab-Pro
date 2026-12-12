@@ -4025,18 +4025,19 @@ function transferUniversalProjectToRnd(){
             ].filter(Boolean).join('\n')
           : isFood
             ? String(document.getElementById('foodProductBrief')?.value || '').trim()
-            : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
+            : mode === 'design' ? String(state.design.brief || document.getElementById('designBrief')?.value || '').trim() : String(universal.brief || universal.product || state.sharedProject?.brief || '').trim();
         const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
-          ...(state.sharedProject?.brief === brief && state.sharedProject?.family === family ? state.sharedProject : {}),
-          source: isSales ? 'sales-ai' : isFood ? 'food-product' : 'product-design',
-          brief,
-          family,
-          targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : null) : isFood ? null : state.design.ph,
-          processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : null) : isFood ? null : state.design.temp,
-          batchKg: result.productRecipe.batchKg ?? (isSales ? null : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || null) : state.design.batchKg),
+          ...(state.sharedProject || {}),
+          source: isSales ? 'sales-ai' : isFood ? 'food-product' : mode === 'design' ? 'product-design' : 'universal-ai',
+          brief, family,
+          targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : universal.ph) : isFood ? universal.ph : mode === 'design' ? state.design.ph : universal.ph,
+          processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : universal.temp) : isFood ? universal.temp : mode === 'design' ? state.design.temp : universal.temp,
+          batchKg: result.productRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
-          productRecipe: result.productRecipe
+          productRecipe: result.productRecipe,
+          extractionPlan: result.extractionPlan || state.sharedProject?.extractionPlan || null,
+          researchSources: Array.isArray(result.researchSources) ? result.researchSources : []
         };
         updateProjectContextPanels();
       }
