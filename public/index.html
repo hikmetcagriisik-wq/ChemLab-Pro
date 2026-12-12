@@ -1065,26 +1065,17 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Spray Dryer Verim, Toz Kaybı &amp; Renk Koruma Hesaplayıcısı</h2>
-              <div class="card-sub">Kurutma verimi, saatlik toz çıktısı ve termal renk kaybı tahmini</div>
+              <h2 class="card-title">Spray Dryer — Kuru Madde, Renk Potensi ve Gerçek Verim</h2>
+              <div class="card-sub">Besleme kuru maddesi tüm pigment, taşıyıcı ve yardımcı katıları kapsar; teorik renk potensi ile gerçek toz verimi ayrı hesaplanır.</div>
             </div>
-            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input id="sdIncludeLoss" type="checkbox" checked /> Siklon Kaybını Dahil Et
-            </label>
           </div>
-          <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="field"><label for="sdTin">Giriş T_in (°C)</label><input id="sdTin" class="input tabular" type="number" value="175" /></div>
-            <div class="field"><label for="sdTout">Çıkış T_out (°C)</label><input id="sdTout" class="input tabular" type="number" value="85" /></div>
-            <div class="field"><label for="sdSolids">Besleme Katı (%)</label><input id="sdSolids" class="input tabular" type="number" value="32" /></div>
-            <div class="field"><label for="sdFeedRate">Besleme (kg/sa)</label><input id="sdFeedRate" class="input tabular" type="number" value="120" /></div>
-            <div class="field"><label for="sdPowderLoss">Siklon Kaybı (%)</label><input id="sdPowderLoss" class="input tabular" type="number" step="0.5" value="4.5" /></div>
-            <div class="field"><label for="sdCarrierType">Taşıyıcı Sistemi</label>
-              <select id="sdCarrierType" class="input">
-                <option value="md_de12">Maltodekstrin DE12</option>
-                <option value="gum_arabic">Gam Arabik</option>
-                <option value="osa_starch">OSA Nişasta</option>
-              </select>
-            </div>
+          <div class="form-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="field"><label for="sdWaterKg">Toplam Besleme Suyu (kg)</label><input id="sdWaterKg" class="input tabular" type="number" min="0" step="0.1" value="68" /></div>
+            <div class="field"><label for="sdDryMatterKg">Toplam Besleme Kuru Maddesi (kg)</label><input id="sdDryMatterKg" class="input tabular" type="number" min="0.1" step="0.1" value="32" /></div>
+            <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="4.5" /></div>
+            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="4" /></div>
+            <div class="field"><label for="sdColorRetention">Renk Retansiyonu (%)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="92" /></div>
+            <div class="field"><label for="sdActualYield">Gerçek Toz Toplama Verimi (%)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="95" /></div>
           </div>
           <div id="sdResults" class="callout callout-info"></div>
         </div>
@@ -2464,25 +2455,43 @@
   }
 
   function calcSprayDryer() {
-    const tin = parseFloat(document.getElementById('sdTin').value) || 175;
-    const tout = parseFloat(document.getElementById('sdTout').value) || 85;
-    const solids = parseFloat(document.getElementById('sdSolids').value) || 32;
-    const feed = parseFloat(document.getElementById('sdFeedRate').value) || 120;
-    const lossPct = parseFloat(document.getElementById('sdPowderLoss').value) || 4.5;
-    const includeLoss = document.getElementById('sdIncludeLoss').checked;
-
-    const theoreticalDry = feed * (solids / 100) / 0.96;
-    const actualOut = includeLoss ? theoreticalDry * (1 - lossPct / 100) : theoreticalDry;
-    const waterEvap = feed - actualOut;
-    const colorLossEst = Math.max(1.5, ((tout - 75) * 0.25) + ((tin - 165) * 0.1));
-
+    const waterKg = Math.max(0, parseFloat(document.getElementById('sdWaterKg').value) || 0);
+    const dryMatterKg = Math.max(0, parseFloat(document.getElementById('sdDryMatterKg').value) || 0);
+    const liquidStrength = Math.max(0, parseFloat(document.getElementById('sdLiquidColorStrength').value) || 0);
+    const moisturePct = Math.max(0, Math.min(20, parseFloat(document.getElementById('sdTargetMoisture').value) || 0));
+    const retentionPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdColorRetention').value) || 0));
+    const actualYieldPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdActualYield').value) || 0));
+    const feedMass = waterKg + dryMatterKg;
+    const moisture = moisturePct / 100;
+    const retention = retentionPct / 100;
+    const yieldFactor = actualYieldPct / 100;
     const el = document.getElementById('sdResults');
-    el.className = 'callout ' + (tout > 95 ? 'callout-warn' : 'callout-ok');
+
+    if (dryMatterKg <= 0 || feedMass <= 0 || moisture >= 1) {
+      el.className = 'callout callout-stop';
+      el.textContent = 'Hesaplama için toplam kuru madde sıfırdan büyük olmalıdır.';
+      return;
+    }
+
+    const theoreticalPowderKg = dryMatterKg / (1 - moisture);
+    const residualWaterKg = theoreticalPowderKg * moisture;
+    const evaporatedWaterKg = Math.max(0, waterKg - residualWaterKg);
+    const actualPowderKg = theoreticalPowderKg * yieldFactor;
+    const powderLossKg = theoreticalPowderKg - actualPowderKg;
+    const theoreticalPowderStrength = liquidStrength * (feedMass / theoreticalPowderKg) * retention;
+
+    el.className = 'callout ' + (moisturePct > 6 || retentionPct < 80 || actualYieldPct < 85 ? 'callout-warn' : 'callout-ok');
     el.innerHTML = `
-      <strong>Saatlik Toz Çıktısı:</strong> <b class="tabular">${actualOut.toFixed(1)} kg/sa</b> |
-      <strong>Buharlaşan Su:</strong> <b class="tabular">${waterEvap.toFixed(1)} kg/sa</b> |
-      <strong>Tahmini Termal Renk Kaybı:</strong> <b class="tabular">%${colorLossEst.toFixed(1)}</b>
-      ${tout > 95 ? '<br>Uyarı: Çıkış sıcaklığı (T_out) > 95°C; antosiyanin ve betalainlerde yanma/renk kaybı riski!' : ''}
+      <strong>Toplam besleme kütlesi:</strong> <b class="tabular">${feedMass.toFixed(2)} kg</b> |
+      <strong>Toplam kuru madde / taşıyıcı yükü:</strong> <b class="tabular">${dryMatterKg.toFixed(2)} kg</b><br>
+      <strong>Teorik toz miktarı:</strong> <b class="tabular">${theoreticalPowderKg.toFixed(2)} kg</b> |
+      <strong>Teorik toz renk potensi:</strong> <b class="tabular">${theoreticalPowderStrength.toFixed(2)} E1%</b><br>
+      <strong>Gerçek toplanan toz:</strong> <b class="tabular">${actualPowderKg.toFixed(2)} kg</b> |
+      <strong>Gerçek toz kaybı:</strong> <b class="tabular">${powderLossKg.toFixed(2)} kg</b><br>
+      <strong>Buharlaştırılan su:</strong> <b class="tabular">${evaporatedWaterKg.toFixed(2)} kg</b> |
+      <strong>Hedef nem:</strong> <b class="tabular">% ${moisturePct.toFixed(1)}</b> |
+      <strong>Renk retansiyonu:</strong> <b class="tabular">% ${retentionPct.toFixed(1)}</b>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme potensi × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. Gerçek toplama verimi toz kütlesini etkiler; homojen toz kaybı varsayımıyla renk potensi hesabına ayrıca çarpılmaz. Toplam kuru madde pigment + taşıyıcı + diğer tüm kuru yardımcıları kapsar.</div>
     `;
   }
 
@@ -3096,7 +3105,7 @@
     };
 
     // Production / Spray Dryer
-    ['sdTin','sdTout','sdSolids','sdFeedRate','sdPowderLoss','sdIncludeLoss','sdCarrierType'].forEach(id => {
+    ['sdWaterKg','sdDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);
       document.getElementById(id).addEventListener('change', calcSprayDryer);
     });
