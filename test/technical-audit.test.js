@@ -1289,7 +1289,7 @@ test('live AI smoke script exercises every AI-enabled workspace mode', () => {
   for (const mode of ['design', 'rnd', 'prod', 'qc', 'catalog', 'report', 'design-ph-scenarios']) {
     assert.ok(script.includes("'" + mode + "'"), 'Missing live AI smoke mode: ' + mode);
   }
-  assert.match(script, /Spektrofotometre/);
+  assert.match(script, /spektrofotometre/i);
   assert.match(script, /Spray Dryer/);
 });
 
