@@ -1087,7 +1087,7 @@ test('product design UI renders seasoning and sauce recipes separately from pigm
   assert.match(html, /TOZ ÇEŞNİ REÇETESİ/);
   assert.match(html, /SOS REÇETESİ/);
   assert.match(html, /Math\.abs\(total - 100\) <= 0\.2/);
-  assert.match(html, /recipe\.batchKg \* item\.percent \/ 100/);
+  assert.match(html, /batch \\* pct \\/ 100/);
 });
 
 
