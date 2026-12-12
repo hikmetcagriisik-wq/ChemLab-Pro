@@ -544,3 +544,31 @@ test('basketmill calculator requires explicit measurements and avoids universal 
   assert.match(calculator, /evrensel geçer\/kalır eşiği yok/i);
   assert.doesNotMatch(calculator, /tipSpeed < 8|tipSpeed > 18|fill < 70|fill > 85/);
 });
+
+
+test('R&D screens primary and secondary pigment pH/heat and exposes AI revision for changed conditions', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderRnd()');
+  const end = html.indexOf('function reviseRndForConditions()', start);
+  const render = html.slice(start, end);
+  assert.match(render, /screenPigmentConditions\(p1, 'Ana pigment'\)/);
+  assert.match(render, /screenPigmentConditions\(p2, 'İkincil pigment'\)/);
+  assert.match(render, /uygulama ön tarama aralığı/);
+  assert.match(render, /uygulama ön tarama eşiği/);
+  assert.match(html, /id="btnReviseRndConditions"/);
+  assert.match(html, /document\.getElementById\('btnReviseRndConditions'\)\.onclick = reviseRndForConditions/);
+  assert.match(html, /function reviseRndForConditions\(\)/);
+  assert.match(html, /reçeteyi otomatik onaylama/);
+});
+
+test('Production-to-Quality sync preserves project source and handles an empty shared project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnSyncProdToQc').onclick");
+  const end = html.indexOf("document.getElementById('btnCopyRecipe')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.match(handler, /source: currentProject\.source \|\| 'production'/);
+  assert.match(handler, /state\.sharedProject\?\.brief \|\| 'Aktif ürün'/);
+});
