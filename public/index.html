@@ -2568,6 +2568,11 @@
 
     const theoreticalPowderKg = dryMatterKg / (1 - moisture);
     const residualWaterKg = theoreticalPowderKg * moisture;
+    if (residualWaterKg > waterKg + 0.0001) {
+      el.className = 'callout callout-stop';
+      el.textContent = 'Hedef toz nemi, beslemedeki mevcut sudan fazla artık su gerektiriyor. Su/kuru madde miktarını veya hedef nemi düzeltin; bu kütle dengesi fiziksel olarak mümkün değil.';
+      return;
+    }
     const evaporatedWaterKg = Math.max(0, waterKg - residualWaterKg);
     const actualPowderKg = theoreticalPowderKg * yieldFactor;
     const powderLossKg = theoreticalPowderKg - actualPowderKg;
