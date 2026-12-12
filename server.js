@@ -246,9 +246,17 @@ async function callOpenAI(systemPrompt, userPrompt) {
   return { provider: 'openai', ...extractStructuredResponse(text) };
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+async function normalizeProviderApiKey(value) {
+  return String(value || '').trim()
+    .replace(/^Bearer\\s+/i, '')
+    .replace(/^["']|["']$/g, '')
+    .trim();
+}
+
+function callCompatibleProvider(provider, systemPrompt, userPrompt) {
   const isGroq = provider === 'groq';
-  const apiKey = (isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY).trim();
+  const apiKey = normalizeProviderApiKey(isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY);
+  if (!apiKey) throw new Error(`${provider} API anahtarı boş veya geçersiz biçimde.`);
   const model = isGroq
     ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
     : (process.env.OPENROUTER_MODEL || 'openrouter/free');
@@ -777,7 +785,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Satış modunda productDesign alanını doldur; diğer modlarda yalnızca ilgiliyse doldur, değilse null bırak. Toz çeşni veya sos talebinde pigment anahtarı uydurma ve sırf alternatif sayısını artırmak için renklendirici reçetesi üretme.
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
-- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
+- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
 - Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
 - Gıda çeşnisi/sos reçetesindeki yüzdeler nihai ürünün kütle yüzdesidir; renklendirici pigment blendPct veya renklendirici dozuyla karıştırma. Batch kg bilinmiyorsa null bırak; batch kg verildiyse bileşen kg miktarlarını UI hesaplayabilir.
 - Mevzuat, koruyucu, aroma ve katkı kullanımını ürün kategorisi ve hedef pazar doğrulanmadan onaylama. Alerjenleri ve çapraz bulaşma riskini belirt; aw, pH, viskozite, ısıl işlem, dolum ve raf ömrünü doğrulanmış proses verisi olmadan garanti etme.
@@ -885,4 +893,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
