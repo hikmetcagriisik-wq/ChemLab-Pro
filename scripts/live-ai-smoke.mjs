@@ -35,6 +35,9 @@ async function main() {
   }
   if (!health) throw new Error('Render did not serve the exact GitHub commit ' + expectedCommit + ' within 180 seconds.');
 
+  if (health.providerDiagnostics?.openrouter === 'key_format_unrecognized') {
+    console.warn('OpenRouter skipped: the configured key does not match the expected sk-or-v1 format. Replace OPENROUTER_API_KEY in Render to enable it.');
+  }
   const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
