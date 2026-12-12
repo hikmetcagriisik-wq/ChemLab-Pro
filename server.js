@@ -766,7 +766,7 @@ async function searchOpenLiterature(question, mode, context = {}) {
   endpoint.searchParams.set('format', 'json');
   endpoint.searchParams.set('pageSize', '5');
   endpoint.searchParams.set('resultType', 'core');
-  endpoint.searchParams.set('sort', 'P_PDATE_D');
+  endpoint.searchParams.set('sort', 'P_PDATE_D desc');
   try {
     const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8500) });
     if (!response.ok) return [];
@@ -799,8 +799,9 @@ function validateExtractionPlan(plan) {
   }
   const required = [
     ['rawMaterial', 'Bitkisel hammadde / bitki kısmı'], ['targetExtract', 'Hedef ekstrakt / marker'],
-    ['solventSystem', 'Solvent sistemi'], ['extractionStages', 'Ekstraksiyon kademeleri'],
-    ['unitOperations', 'Ünite operasyonları'], ['criticalControls', 'Kritik proses kontrolleri'],
+    ['solventSystem', 'Solvent sistemi'], ['processAlternatives', 'Proses alternatifleri'],
+    ['massBalance', 'Kütle dengesi'], ['equipmentBasis', 'Ekipman seçim temeli'], ['pilotPlan', 'Pilot deneme planı'],
+    ['extractionStages', 'Ekstraksiyon kademeleri'], ['unitOperations', 'Ünite operasyonları'], ['criticalControls', 'Kritik proses kontrolleri'],
     ['qualityTests', 'Kalite kontrol planı'], ['safetyEnvironment', 'İSG / çevre'],
     ['regulatoryNotes', 'Mevzuat değerlendirmesi'], ['assumptions', 'Varsayımlar / eksik veriler']
   ];
@@ -1152,7 +1153,7 @@ ${schemaInstruction}`;
         'status=block yalnızca ciddi teknik çelişki, açık güvenlik/mevzuat sorunu veya geçersiz kütle dengesi varsa seçilsin; veri eksikliği review olsun.',
         'ORİJİNAL İSTEK: ' + question,
         'KULLANICI BAĞLAMI: ' + JSON.stringify(context),
-        'AI YANITLARI: ' + JSON.stringify(successes.map(item => ({ provider:item.provider, answer:item.answer, productDesign:item.productDesign, productRecipe:item.productRecipe, extractionPlan:item.extractionPlan, alternatives:item.alternatives }))),
+        'AI YANITLARI: ' + JSON.stringify(successes.map(item => ({ provider:item.provider, answer:item.answer, productDesign:item.productDesign, productRecipe:item.productRecipe, extractionPlan:item.extractionPlan, productRecipes:item.productRecipes, alternatives:item.alternatives }))),
         'SUNUCU KURAL KONTROLÜ: ' + JSON.stringify({ productRecipe, extractionReview, alternatives:combinedAlts.map(item => ({title:item.title,review:item.technicalReview})) })
       ].join('\\n');
       try {
