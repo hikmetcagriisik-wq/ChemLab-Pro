@@ -255,7 +255,7 @@ function deduplicateAlternatives(lists) {
 
 
 // Application screening windows aligned with the UI pigment catalogue.
- // These are conservative triage thresholds, not universal stability guarantees.
+// These are triage thresholds, not universal stability guarantees.
 const PIGMENT_TECH = {
   anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic', phMin: 2.0, phMax: 4.5, heatMax: 95 },
   betalain: { name: 'Betalain / pancar', class: 'hydrophilic', phMin: 3.5, phMax: 7.0, heatMax: 75 },
@@ -305,8 +305,10 @@ function reviewAlternative(alt, context, question) {
   checks.push({ name: 'Matris / çözünürlük', status: blockers.length ? 'block' : 'review' });
 
   const rnd = context && context.rnd || {};
-  const targetPh = Number(sales.ph ?? rnd.targetPh);
-  const targetTemp = Number(sales.temp ?? rnd.processTemp);
+  const phValue = sales.ph ?? rnd.targetPh;
+  const tempValue = sales.temp ?? rnd.processTemp;
+  const targetPh = phValue === undefined || phValue === null || String(phValue).trim() === '' ? NaN : Number(phValue);
+  const targetTemp = tempValue === undefined || tempValue === null || String(tempValue).trim() === '' ? NaN : Number(tempValue);
   const conditionFindings = [];
   for (const key of keys) {
     const pigment = PIGMENT_TECH[key];
