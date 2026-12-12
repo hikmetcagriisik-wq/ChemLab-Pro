@@ -317,13 +317,13 @@ function normalizeAlternative(alt) {
     betalain:['betalain','beet','beetroot','red_beet','red beet','pancar','e162'],
     curcumin:['curcumin','turmeric','zerdeçal','zerdecal','e100'],
     paprika:['paprika','paprika_extract','paprika extract','e160c'],
-    safflower:['safflower','aspir','safflower_yellow'],
+    safflower:['safflower','aspir','safflower_yellow','safflower yellow','safflower_red','safflower red','aspir sarısı','aspir kirmizisi'],
     phycocyanin:['phycocyanin','spirulina','fikosiyanin'],
     betaCarotene:['betacarotene','beta_carotene','beta carotene','beta-karoten','e160a'],
     chlorophyll:['chlorophyll','chlorophyllin','klorofil','e141'],
     caramel:['caramel','karamel','e150d'],
     lutein:['lutein','lutein extract','lütein'],
-    annatto:['annatto','bixin','nor-bixin','anato','e160b']
+    annatto:['annatto','bixin','biksin','norbixin','nor-bixin','norbiksin','anato','e160b']
   };
   const findKey = value => {
     const v=String(value||'').toLowerCase().replace(/[ıİ]/g,'i').trim();
@@ -334,6 +334,14 @@ function normalizeAlternative(alt) {
   const invalidPigmentKeys = rawKey && !primaryKey
     ? ['birincil: ' + rawKey.slice(0, 80)] : [];
   const rawSecondary = read('secondaryKey','secondary','secondPigment','pigment2','colorant2','colourant2');
+  const rawKeyNormalized = rawKey.toLowerCase().replace(/[ıİ]/g, 'i').replace(/[_\s]+/g, '-');
+  const explicitSpecificForm = String(read('specificForm','chemicalForm','pigmentForm','fraction') || '')
+    .toLowerCase().replace(/[ıİ]/g, 'i').replace(/[\s-]+/g, '_').trim();
+  const inferredSpecificForm = /nor-?bixin|norbiksin/.test(rawKeyNormalized) ? 'norbixin'
+    : /(^|[^a-z])bixin|biksin/.test(rawKeyNormalized) ? 'bixin'
+    : /safflower[-_]yellow|aspir[-_]sari/.test(rawKeyNormalized) ? 'safflower_yellow'
+    : /safflower[-_]red|aspir[-_]kirmizi/.test(rawKeyNormalized) ? 'safflower_red' : '';
+  const specificForm = (explicitSpecificForm || inferredSpecificForm).slice(0, 80);
   const secondaryIsNone = !rawSecondary || String(rawSecondary).trim().toLowerCase() === 'none';
   const normalizedSecondary = secondaryIsNone ? 'none' : findKey(rawSecondary);
   if (!secondaryIsNone && !normalizedSecondary) {
@@ -354,6 +362,7 @@ function normalizeAlternative(alt) {
     equipment: String(read('equipment','machine','processEquipment') || 'rotor_stator'),
     reason: String(read('reason','rationale','description','technicalReason') || '').slice(0,1200),
     solubilityForm: String(read('solubilityForm','solubility','waterSolubility') || '').toLowerCase().slice(0,80),
+    specificForm,
     phaseSystem: String(read('phaseSystem','phase','system') || '').toLowerCase().slice(0,80),
     dosePct: Number(read('dosePct','useLevelPct','totalDosePct')) || null,
     formula: Array.isArray(alt.formula) ? alt.formula : (Array.isArray(alt.ingredients) ? alt.ingredients : [])
@@ -471,6 +480,54 @@ function reviewAlternative(alt, context, question) {
       } else if (isWaterSoluble) {
         warnings.push(pigment.name + ': WS beyanı tedarikçi spesifikasyonu/CoA ve gerçek içecekte berraklık-türbidite testiyle doğrulanmalı.');
       }
+    }
+  }
+  const specificForm = String(alt.specificForm || '').toLowerCase().replace(/[\s-]+/g, '_');
+  if (keys.includes('annatto')) {
+    if (!['bixin', 'norbixin'].includes(specificForm)) {
+      warnings.push('Annatto kimliği belirsiz: biksin/norbiksin ayrımı ve ticari preparatın gerçek çözünürlük formu doğrulanmalı.');
+      checks.push({ name: 'Annatto kimyasal formu', status: 'review' });
+      if (clearMatrix) {
+        blockers.push('Berrak sulu matriste annatto, biksin/norbiksin kimliği açıkça belirlenmeden uygulanamaz.');
+      }
+    } else if (specificForm === 'bixin') {
+      checks.push({ name: 'Annatto kimyasal formu', status: 'review' });
+      if (isWaterSoluble) {
+        blockers.push('Biksin lipofilik formdur; WS beyanı kimyasal kimlikle çelişiyor. Norbiksin veya tedarikçiyle doğrulanmış ayrı preparat kimliği seçilmeli.');
+      } else if (clearMatrix) {
+        blockers.push('Biksin berrak sulu içecekte gerçek WS çözünürlük sağlamaz; emülsiyon/dispersiyon berraklık şartını karşılamaz.');
+      } else if (phase === 'aqueous' && !isWaterDispersible) {
+        blockers.push('Biksin sulu fazda doğrudan çözülemez; yağ fazı veya gerçek formu doğrulanmış dispersiyon/emülsiyon sistemi gerekir.');
+      } else {
+        warnings.push('Biksin lipofilik fraksiyondur; yağ fazı veya doğrulanmış dispersiyon sistemi ve oksidasyon kontrolü pilotta doğrulanmalı.');
+      }
+    } else {
+      checks.push({ name: 'Annatto kimyasal formu', status: 'review' });
+      if (phase === 'oil') {
+        blockers.push('Norbiksin hidrofilik/iyonik formdur; saf yağ fazında çözünür kabul edilemez.');
+      }
+      if (!isWaterSoluble) {
+        warnings.push('Norbiksin için ticari WS tuz/preparat formu ve pH dayanımı CoA üzerinden doğrulanmalı.');
+      }
+    }
+  }
+  if (keys.includes('safflower')) {
+    if (!['safflower_yellow', 'safflower_red'].includes(specificForm)) {
+      warnings.push('Aspir fraksiyonu belirtilmemiş: sarı ve kırmızı fraksiyonların kimliği/çözünürlüğü farklıdır.');
+      checks.push({ name: 'Aspir fraksiyonu', status: 'review' });
+      if (clearMatrix) {
+        blockers.push('Berrak sulu matriste aspir sarı/kırmızı fraksiyonu tanımlanmadan uygulanamaz.');
+      }
+    } else if (specificForm === 'safflower_red') {
+      checks.push({ name: 'Aspir fraksiyonu', status: 'review' });
+      if (clearMatrix) {
+        blockers.push('Aspir kırmızı fraksiyonu (carthamin) berrak sulu matriste gerçek WS pigment gibi varsayılamaz.');
+      } else {
+        warnings.push('Aspir kırmızı fraksiyonunun çözücü/taşıyıcı ve dispersiyon davranışı tedarikçi spesifikasyonu ve pilotla doğrulanmalı.');
+      }
+    } else {
+      checks.push({ name: 'Aspir fraksiyonu', status: 'review' });
+      if (phase === 'oil') warnings.push('Aspir sarı fraksiyonu için seçilen yağ fazında çözünürlük/preparat uyumu doğrulanmalı.');
     }
   }
   checks.push({ name: 'Faz / çözünürlük uyumu', status: phaseBlocked ? 'block' : phaseKnown ? 'pass' : 'review' });
@@ -627,6 +684,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
       "reason": "Teknik avantaj ve beklenen sonuç.",
       "solubilityForm": "water_soluble | water_dispersible | oil_soluble | unknown",
+      "specificForm": "annatto için bixin | norbixin; aspir için safflower_yellow | safflower_red; bilinmiyorsa unknown",
       "phaseSystem": "aqueous | oil | o_w | w_o | powder",
       "dosePct": null,
       "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
@@ -653,6 +711,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Her pigment için ticari preparatın gerçek formunu açıkça belirt: WS (gerçek suda çözünür), OS, suda dağılabilir veya emülsiyon. Suda dağılabilir/emülsifiye formu berrak içecekte gerçek çözünürlük gibi sunma.
 - Berrak içeceklerde standart kurkumin, paprika, beta-karoten, lutein ve biksin gibi lipofilik pigmentleri doğrudan önerme. Yalnızca tedarikçi spesifikasyonu ile doğrulanmış gerçek WS preparat varsa değerlendir; emülsiyon/dispersiyon bulanıklık oluşturabileceği için berraklık kriterini karşılamaz.
 - Annatto için biksin ve norbiksin formlarını; aspir için sarı ve kırmızı fraksiyonları birbirinden ayır. E-kod/kimlik eşleştirmesini varsayma.
+- Yapılandırılmış alternatifte annatto için specificForm alanını bixin veya norbixin; aspir için safflower_yellow veya safflower_red olarak doldur. Kimlik kesin değilse unknown yaz; suda çözünürlük iddiasından kimyasal fraksiyonu geriye doğru tahmin etme.
 - Cihaz devrini yalnızca rpm ile tahmin etme; rotor-stator için cihaz çapı, uç hızı (m/s), süre, sıcaklık ve ölçek bilgisi gerekir. Bilinmiyorsa sayısal devir uydurma.
 - Yardımcı maddeleri (EDTA, koruyucu, tampon, antioksidan) otomatik ekleme; ürün kategorisi, hedef pH, mevzuat ve teknik gerekliliğe göre gerekçelendir.
 - Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
