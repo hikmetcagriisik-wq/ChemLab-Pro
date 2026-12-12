@@ -3833,20 +3833,56 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       tbody.appendChild(tr);
     }
     const kgCells = [];
-    ingredients.forEach(item => {
+    let refreshKg = () => {};
+    const updateRecipeAudit = () => {
+      const sum = ingredients.reduce((total, item) => total + (Number.isFinite(item.percent) ? item.percent : 0), 0);
+      const validRows = ingredients.length > 0 && ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0 && item.percent <= 100);
+      const balanced = validRows && Math.abs(sum - 100) <= 0.2;
+      status.className = 'callout ' + (balanced ? 'callout-info' : 'callout-warning');
+      status.textContent = balanced
+        ? 'Düzenlenebilir taslak · Kütle dengesi %' + sum.toFixed(2) + '. Pilot, alerjen ve mevzuat kontrolü gerekir.'
+        : 'Düzenleme sonrası reçete henüz dengeli değil (toplam %' + sum.toFixed(2) + '). Bileşen yüzdelerini %100 ±0,2 yapın.';
+    };
+    ingredients.forEach((item, index) => {
       const tr = document.createElement('tr');
-      [item.name || 'Bileşen adı eksik', Number.isFinite(item.percent) ? item.percent.toFixed(3) : '—', item.fn].forEach(value => {
+      const makeEditor = (value, field, type) => {
         const td = document.createElement('td');
-        td.textContent = String(value);
-        tr.appendChild(td);
-      });
+        const input = document.createElement('input');
+        input.className = 'input';
+        input.type = type || 'text';
+        input.value = value === null || value === undefined ? '' : String(value);
+        input.style.minWidth = field === 'name' ? '130px' : field === 'fn' ? '160px' : '76px';
+        if (field === 'percent') { input.min = '0'; input.max = '100'; input.step = 'any'; input.inputMode = 'decimal'; }
+        const commit = () => {
+          if (field === 'percent') {
+            const raw = input.value.trim(), pct = raw === '' ? NaN : Number(raw);
+            if (!Number.isFinite(pct) || pct < 0 || pct > 100) { input.setCustomValidity('Yüzde 0–100 arasında geçerli bir sayı olmalıdır.'); return; }
+            input.setCustomValidity(''); item.percent = pct;
+            if (recipe.ingredients[index]) recipe.ingredients[index].percent = pct;
+          } else {
+            input.setCustomValidity('');
+            item[field] = input.value.trim();
+            if (recipe.ingredients[index]) recipe.ingredients[index][field === 'fn' ? 'function' : field] = input.value.trim();
+          }
+          updateRecipeAudit();
+          refreshKg();
+          if (state.sharedProject) { state.sharedProject.productRecipe = recipe; updateProjectContextPanels(); }
+        };
+        input.addEventListener('input', () => {
+          if (field === 'percent') { const pct = Number(input.value); if (input.value.trim() && Number.isFinite(pct) && pct >= 0 && pct <= 100) { item.percent = pct; if (recipe.ingredients[index]) recipe.ingredients[index].percent = pct; updateRecipeAudit(); refreshKg(); } }
+        });
+        input.addEventListener('change', commit);
+        td.appendChild(input);
+        return td;
+      };
+      tr.append(makeEditor(item.name, 'name'), makeEditor(Number.isFinite(item.percent) ? item.percent : '', 'percent', 'number'), makeEditor(item.fn, 'fn'));
       const kgCell = document.createElement('td');
       kgCell.textContent = '—';
       kgCells.push(kgCell);
       tr.appendChild(kgCell);
       tbody.appendChild(tr);
     });
-    const refreshKg = () => {
+    refreshKg = () => {
       const raw = batchInput.value.trim();
       const batch = raw === '' ? NaN : Number(raw);
       const batchValid = Number.isFinite(batch) && batch > 0 && batch <= 50000;
@@ -3954,7 +3990,7 @@ function transferUniversalProjectToRnd(){
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
     const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
-    const foodContext={family:document.getElementById('foodProductFamily')?.value||'',brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||null};
+    const foodContext={family:universal.family!=='auto'&&['seasoning','sauce'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
     const context={activeTab:state.activeTab,sales:state.sales,rnd:state.rnd,design:state.design,food:foodContext,extraction:typeof readExtractionInputs==='function'?readExtractionInputs():null,workspace:activeFields,universal,sharedProject:state.sharedProject,basketmill:calcBasketmillMetrics()};
 
     let result = null;
