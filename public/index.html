@@ -3608,7 +3608,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
         const brief = isSales
-          ? (document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '').trim()
+          ? [
+              (document.getElementById('salesSmartNote')?.value || '').trim(),
+              (document.getElementById('salesAiQuery')?.value || '').trim()
+            ].filter(Boolean).join('\n')
           : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
         const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
