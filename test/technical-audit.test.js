@@ -1130,6 +1130,28 @@ test('validates food product recipes server-side and never marks them as approve
   assert.equal(invalid.batchKg, null);
 });
 
+test('sales recipe validation checks the family returned by Sales product design', () => {
+  const { validateProductRecipe } = require('../server');
+  const recipe = validateProductRecipe({
+    productFamily: 'seasoning',
+    ingredients: [{ name: 'Tuz', percent: 100 }]
+  }, 'sauce');
+  assert.equal(recipe.formulaStatus, 'needs_data');
+  assert.ok(recipe.validation.issues.some(issue => issue.includes('ürün ailesi')));
+});
+
+test('recipe batch scaling is entered explicitly and updates displayed kg values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderProductRecipe(recipe, container, mode =');
+  const end = html.indexOf('async function query3AiSystem', start);
+  const render = html.slice(start, end);
+  assert.match(render, /batchInput\.type = 'number'/);
+  assert.match(render, /batchInput\.addEventListener\('input', refreshKg\)/);
+  assert.match(render, /batch \* pct \/ 100/);
+  assert.match(render, /batchInput\.value = initialBatch === null \? ''/);
+});
+
 test('rejects non-food-product families from the seasoning and sauce recipe validator', () => {
   const { validateProductRecipe } = require('../server');
   assert.equal(validateProductRecipe({ productFamily: 'colorant', ingredients: [] }), null);
