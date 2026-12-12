@@ -1622,3 +1622,19 @@ test('live AI smoke script exercises the structured botanical extraction mode', 
   assert.match(script, /extraction\.extractionPlan/);
   assert.match(script, /Botanical extraction structured plan OK/);
 });
+
+
+test('AI provider JSON parser preserves the structured botanical extraction plan', () => {
+  const { extractStructuredResponse } = require('../server');
+  const expected = {
+    rawMaterial: 'Siyah havuç kökü',
+    targetExtract: 'Antosiyanin',
+    unitOperations: ['Yıkama', 'Kesme', 'Ekstraksiyon', 'Filtrasyon'],
+    criticalControls: ['pH', 'Sıcaklık', 'Solvent kalıntısı'],
+    qualityTests: ['Toplam antosiyanin', 'Nem'],
+    solventRecovery: { approach: 'Vakum distilasyon', measurements: ['Giriş/çıkış solvent kütlesi'] },
+    yieldStatus: 'pilot_data_required'
+  };
+  const parsed = extractStructuredResponse(JSON.stringify({ answer: 'Hat taslağı.', extractionPlan: expected }));
+  assert.deepEqual(parsed.extractionPlan, expected);
+});
