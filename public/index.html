@@ -3458,20 +3458,20 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     showToast('Satış AI ürün taslağı Yeni Ürün Tasarımı sekmesine aktarıldı. Reçete ve proses ayrıntılarını orada geliştirebilirsiniz.');
   }
 
-  function renderProductRecipe(recipe, container) {
+  function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
     container.innerHTML = '';
-    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
+    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients) || !recipe.ingredients.length) {
       container.classList.add('hidden');
       return;
     }
-    const ingredients = recipe.ingredients.map(item => ({
-      name: String(item.name || 'İsimsiz bileşen'),
-      percent: Number(item.percent),
-      fn: String(item.function || '')
-    }));
+    const ingredients = recipe.ingredients.map(item => {
+      const rawPercent = item?.percent;
+      const percent = rawPercent === null || rawPercent === undefined || String(rawPercent).trim() === '' ? NaN : Number(rawPercent);
+      return { name: String(item?.name || '').trim(), percent, fn: String(item?.function || '') };
+    });
     const total = ingredients.reduce((sum, item) => sum + (Number.isFinite(item.percent) ? item.percent : 0), 0);
-    const valid = ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0) && Math.abs(total - 100) <= 0.2;
+    const valid = ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0 && item.percent <= 100) && Math.abs(total - 100) <= 0.2;
     const card = document.createElement('div');
     card.className = 'card';
     card.style.marginTop = '10px';
@@ -3481,34 +3481,78 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const status = document.createElement('div');
     const serverValidated = recipe.validation && recipe.validation.status === 'balanced_draft';
     const draftReady = valid && recipe.formulaStatus !== 'needs_data' && (!recipe.validation || serverValidated);
-    status.className = 'callout ' + (draftReady ? 'callout-info' : 'callout-warning');
     const validationIssues = Array.isArray(recipe.validation?.issues) ? recipe.validation.issues : [];
+    status.className = 'callout ' + (draftReady ? 'callout-info' : 'callout-warning');
     status.textContent = draftReady
       ? 'Ön reçete kütle dengesi %' + total.toFixed(2) + ' — taslak niteliğindedir; pilot deneme, alerjen ve mevzuat kontrolü gerekir.'
       : 'Reçete doğrulaması tamamlanmadı (toplam %' + total.toFixed(2) + '). ' + validationIssues.join(' ') + ' Bileşenler tamamlanmadan üretim reçetesi olarak kullanmayın.';
+
+    const batchLabel = document.createElement('label');
+    batchLabel.textContent = 'Hesaplama batch miktarı (kg) — miktar girilmeden kg değerleri hesaplanmaz';
+    batchLabel.style.display = 'block';
+    batchLabel.style.margin = '10px 0 5px';
+    const batchInput = document.createElement('input');
+    batchInput.type = 'number';
+    batchInput.min = '0.001';
+    batchInput.max = '50000';
+    batchInput.step = 'any';
+    batchInput.inputMode = 'decimal';
+    batchInput.className = 'input tabular';
+    batchInput.placeholder = 'Örn. 100';
+    const recipeBatch = recipe.batchKg === null || recipe.batchKg === undefined || recipe.batchKg === '' ? NaN : Number(recipe.batchKg);
+    const projectBatch = state.sharedProject?.batchKg === null || state.sharedProject?.batchKg === undefined ? NaN : Number(state.sharedProject.batchKg);
+    const designBatch = mode === 'design' ? Number(document.getElementById('designBatch')?.value) : NaN;
+    const initialBatch = Number.isFinite(recipeBatch) && recipeBatch > 0 ? recipeBatch
+      : Number.isFinite(projectBatch) && projectBatch > 0 ? projectBatch
+      : Number.isFinite(designBatch) && designBatch > 0 ? designBatch : null;
+    batchInput.value = initialBatch === null ? '' : String(initialBatch);
+
     const table = document.createElement('table');
     table.className = 'data-table';
     const thead = document.createElement('thead');
     thead.innerHTML = '<tr><th>Bileşen</th><th>%</th><th>Fonksiyon</th><th>kg</th></tr>';
     const tbody = document.createElement('tbody');
-    if (!ingredients.length) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 4;
-      td.textContent = 'AI henüz bileşen listesi üretmedi. Reçete tamamlanmadan üretime aktarmayın.';
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-    }
+    const kgCells = [];
     ingredients.forEach(item => {
       const tr = document.createElement('tr');
-      [item.name, Number.isFinite(item.percent) ? item.percent.toFixed(3) : '—', item.fn,
-        Number.isFinite(Number(recipe.batchKg)) && recipe.batchKg > 0 && Number.isFinite(item.percent) ? (recipe.batchKg * item.percent / 100).toFixed(3) : '—'
-      ].forEach(value => {
+      [item.name || 'Bileşen adı eksik', Number.isFinite(item.percent) ? item.percent.toFixed(3) : '—', item.fn].forEach(value => {
         const td = document.createElement('td');
         td.textContent = String(value);
         tr.appendChild(td);
       });
+      const kgCell = document.createElement('td');
+      kgCell.textContent = '—';
+      kgCells.push(kgCell);
+      tr.appendChild(kgCell);
       tbody.appendChild(tr);
+    });
+    const refreshKg = () => {
+      const raw = batchInput.value.trim();
+      const batch = raw === '' ? NaN : Number(raw);
+      const batchValid = Number.isFinite(batch) && batch > 0 && batch <= 50000;
+      kgCells.forEach((cell, index) => {
+        const pct = ingredients[index].percent;
+        cell.textContent = batchValid && Number.isFinite(pct) ? (batch * pct / 100).toFixed(3) : '—';
+      });
+    };
+    refreshKg();
+    batchInput.addEventListener('input', refreshKg);
+    batchInput.addEventListener('change', () => {
+      const raw = batchInput.value.trim();
+      const batch = raw === '' ? null : Number(raw);
+      if (batch !== null && (!Number.isFinite(batch) || batch <= 0 || batch > 50000)) {
+        batchInput.setCustomValidity('Batch miktarı 0–50.000 kg arasında olmalıdır.');
+        batchInput.reportValidity();
+        return;
+      }
+      batchInput.setCustomValidity('');
+      recipe.batchKg = batch;
+      if (state.sharedProject) {
+        state.sharedProject.batchKg = batch;
+        if (state.sharedProject.productRecipe) state.sharedProject.productRecipe.batchKg = batch;
+        updateProjectContextPanels();
+      }
+      refreshKg();
     });
     table.append(thead, tbody);
     const sections = [
@@ -3519,7 +3563,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ['Mevzuat / etiket notları', recipe.regulatoryNotes],
       ['Varsayımlar ve eksikler', recipe.assumptions]
     ];
-    card.append(title, status, table);
+    card.append(title, status, batchLabel, batchInput, table);
     sections.forEach(([label, values]) => {
       if (!Array.isArray(values) || !values.length) return;
       const heading = document.createElement('strong');
@@ -3538,6 +3582,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     container.classList.remove('hidden');
     if (state.sharedProject) {
       state.sharedProject.productRecipe = JSON.parse(JSON.stringify(recipe));
+      if (initialBatch !== null) state.sharedProject.batchKg = initialBatch;
       updateProjectContextPanels();
     }
   }
@@ -3636,7 +3681,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         };
         updateProjectContextPanels();
       }
-      renderProductRecipe(result.productRecipe, productRecipeEl);
+      renderProductRecipe(result.productRecipe, productRecipeEl, mode);
     }
     if (mode === 'sales') {
       state.lastSalesProductDesign = result.productDesign || null;
