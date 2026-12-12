@@ -358,7 +358,7 @@ test('sales UI exposes a structured product-design transfer into the design work
 test('design-to-R&D transfer preserves the originating Sales AI project context', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /preserveSalesDesign = existingProject\.source === 'sales-ai'/);
+  assert.match(html, /preserveSalesDesign = \['sales-ai','product-design'\]\.includes\(existingProject\.source\)/);
   assert.match(html, /\.\.\.\(preserveSalesDesign \? existingProject : \{\}\)/);
 });
 
@@ -1133,4 +1133,12 @@ test('validates food product recipes server-side and never marks them as approve
 test('rejects non-food-product families from the seasoning and sauce recipe validator', () => {
   const { validateProductRecipe } = require('../server');
   assert.equal(validateProductRecipe({ productFamily: 'colorant', ingredients: [] }), null);
+});
+
+test('Product Design recipe remains attached when its brief is handed to Production', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /source: isSales \? 'sales-ai' : 'product-design'/);
+  assert.match(html, /productRecipe: result\.productRecipe/);
+  assert.match(html, /preserveSalesDesign = \['sales-ai','product-design'\]\.includes\(existingProject\.source\)/);
 });
