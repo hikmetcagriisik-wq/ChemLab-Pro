@@ -996,11 +996,11 @@ test('R&D copy/save and ERP reports do not invent missing batch or formula value
   const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
   const prodStart = html.indexOf('// Production / Spray Dryer', saveStart);
   const actions = html.slice(copyStart, prodStart);
-  assert.match(actions, /Reçete yüzdeleri belirlenmeden kopyalanamaz/);
-  assert.match(actions, /Eksik yüzdeli reçete kütüphaneye kaydedilmedi/);
+  assert.match(actions, /Reçete bileşenleri ve %100 kütle dengesi tamamlanmadan kopyalanamaz/);
+  assert.match(actions, /Eksik veya %100 dengelenmemiş reçete kütüphaneye kaydedilmedi/);
   assert.match(actions, /Batch belirtilmedi/);
   assert.match(html, /Ön hazırlık kg miktarları için gerçek batch/);
-  assert.match(html, /row\.pct !== null && row\.pct !== undefined && Number\.isFinite\(Number\(row\.pct\)\)/);
+  assert.match(actions, /const recipeAudit = auditRecipeRows\(rows\)/);
 });
 
 
@@ -1023,9 +1023,17 @@ test('R&D copy and save allow complete formula rows and reject only missing or i
   const copyHandler = html.slice(copyStart, saveStart);
   const saveEnd = html.indexOf("document.getElementById('btnExportRecipe').onclick", saveStart);
   const saveHandler = html.slice(saveStart, saveEnd);
-  const expected = /row\.pct === null \|\| row\.pct === undefined \|\| !Number\.isFinite\(Number\(row\.pct\)\)/;
+  const expected = /const recipeAudit = auditRecipeRows\(rows\);\s*if \(!rows\.length \|\| !recipeAudit\.balanced\)/;
   assert.match(copyHandler, expected);
   assert.match(saveHandler, expected);
-  assert.doesNotMatch(copyHandler, /!row\.pct !== null/);
-  assert.doesNotMatch(saveHandler, /!row\.pct !== null/);
+});
+
+
+test('loading a saved R&D recipe restores nullable inputs and selected processing aids', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /rndTargetE1'\)\.value = state\.rnd\.targetE1 \?\? ''/);
+  assert.match(html, /rndTargetPh'\)\.value = state\.rnd\.targetPh \?\? ''/);
+  assert.match(html, /rndProcessTemp'\)\.value = state\.rnd\.processTemp \?\? ''/);
+  assert.match(html, /rndCarrier'\)\.value = state\.rnd\.carrier \|\| ''/);
 });
