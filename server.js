@@ -1147,7 +1147,7 @@ ${schemaInstruction}`;
     const structuredWarnings = [...(productRecipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
 
     let aiReviewer = null;
-    const reviewerProvider = successes.length > 1 ? successes[1].provider : successes[0].provider;
+    const reviewerProvider = successes.length > 1 ? successes[1].provider : (reqStrategy === 'ensemble' ? successes[0].provider : null);
     const reviewEvidence = JSON.stringify(successes.map(item => ({
       provider:item.provider, answer:String(item.answer || '').slice(0,7000),
       productDesign:item.productDesign, productRecipe:item.productRecipe,
@@ -1166,25 +1166,29 @@ ${schemaInstruction}`;
       'Literatür kaynakları: ' + JSON.stringify((context.researchSources || []).slice(0,5).map(x => ({title:x.title,year:x.year,doi:x.doi,url:x.url,abstract:String(x.abstract || '').slice(0,400)}))).slice(0,6000),
       'Kural kontrolleri: ' + JSON.stringify({productRecipe,extractionReview,alternatives:combinedAlts.map(x=>({title:x.title,review:x.technicalReview}))}).slice(0,6000)
     ].join('\\n');
-    try {
-      const reviewed = await callProviderByName(reviewerProvider,
-        'Sen ChemLab PRO bağımsız teknik denetçisisin. Gıda mühendisliği mantığı ve kanıta göre eleştirel inceleme yap; Türkçe, kısa ve JSON yanıt ver.',
-        reviewPrompt, providerKeys);
-      const verification = reviewed.verification || {};
-      aiReviewer = {
-        status:['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
-        findings:Array.isArray(verification.findings) ? verification.findings.map(x=>String(x).slice(0,500)).slice(0,12) : verification.findings ? [String(verification.findings).slice(0,500)] : [String(reviewed.answer || 'Yapılandırılmış hakem sonucu yok.').slice(0,500)],
-        corrections:Array.isArray(verification.corrections) ? verification.corrections.map(x=>String(x).slice(0,500)).slice(0,12) : verification.corrections ? [String(verification.corrections).slice(0,500)] : [],
-        confidence:Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
-      };
-    } catch (error) {
-      aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+String(error?.message || 'hata').slice(0,180)],corrections:[],confidence:null};
+    if (reviewerProvider) {
+      try {
+        const reviewed = await callProviderByName(reviewerProvider,
+          'Sen ChemLab PRO bağımsız teknik denetçisisin. Gıda mühendisliği mantığı ve kanıta göre eleştirel inceleme yap; Türkçe, kısa ve JSON yanıt ver.',
+          reviewPrompt, providerKeys);
+        const verification = reviewed.verification || {};
+        aiReviewer = {
+          status:['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
+          findings:Array.isArray(verification.findings) ? verification.findings.map(x=>String(x).slice(0,500)).slice(0,12) : verification.findings ? [String(verification.findings).slice(0,500)] : [String(reviewed.answer || 'Yapılandırılmış hakem sonucu yok.').slice(0,500)],
+          corrections:Array.isArray(verification.corrections) ? verification.corrections.map(x=>String(x).slice(0,500)).slice(0,12) : verification.corrections ? [String(verification.corrections).slice(0,500)] : [],
+          confidence:Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
+        };
+      } catch (error) {
+        aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+String(error?.message || 'hata').slice(0,180)],corrections:[],confidence:null};
+      }
+    } else {
+      aiReviewer = {status:'review',findings:['Tek sağlayıcı modu seçildi; ek AI hakem çağrısı atlandı. Reçete, matris ve ekstraksiyon kural kontrolleri yine uygulandı.'],corrections:[],confidence:null};
     }
     const technicalAudit = {
       checkedAt:new Date().toISOString(), providerCount:successes.length,
       recipe:productRecipe ? {status:productRecipe.validation.status,totalPercent:productRecipe.validation.totalPercent,issues:productRecipe.validation.issues} : null,
       extraction:extractionReview,
-      aiReviewer:{provider:reviewerProvider,mode:successes.length>1?'cross_provider':'self_review',...aiReviewer},
+      aiReviewer:{provider:reviewerProvider,mode:reviewerProvider?(successes.length>1?'cross_provider':'self_review'):'rule_only',...aiReviewer},
       alternatives:combinedAlts.map(item=>({title:item.title,status:item.technicalReview?.status || 'review'}))
     };
     const consensusHeader = successes.length > 1
@@ -1194,7 +1198,7 @@ ${schemaInstruction}`;
     return res.json({
       ok: true,
       strategy: reqStrategy,
-      activeProviders: [...new Set([...successes.map(s => s.provider), reviewerProvider + '-hakem', ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
+      activeProviders: [...new Set([...successes.map(s => s.provider), ...(reviewerProvider ? [reviewerProvider + '-hakem'] : []), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
       answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
       providerInsights,
       alternatives: combinedAlts,
