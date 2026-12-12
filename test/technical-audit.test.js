@@ -469,7 +469,7 @@ test('Production-to-Quality sync keeps the Sales project context visible', () =>
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','production'\]\.includes\(project\.source\)/);
-  assert.match(html, /project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'/);
+  assert.match(html, /projectBatchKg = project\.batchKg \?\? design\.targetBatchKg \?\? project\.productRecipe\?\.batchKg/);
   assert.match(html, /project\.productDesign\) \|\| Boolean\(project\.selectedAlternative\)/);
 });
 
@@ -1141,4 +1141,97 @@ test('Product Design recipe remains attached when its brief is handed to Product
   assert.match(html, /source: isSales \? 'sales-ai' : 'product-design'/);
   assert.match(html, /productRecipe: result\.productRecipe/);
   assert.match(html, /preserveSalesDesign = \['sales-ai','product-design'\]\.includes\(existingProject\.source\)/);
+});
+
+test('AI endpoint returns the structured validated food recipe to the browser', async () => {
+  const http = require('node:http');
+  const { app } = require('../server');
+  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.GROQ_API_KEY = 'test-only-key';
+  const recipePayload = {
+    productFamily: 'sauce',
+    productName: 'Domates bazlı sos',
+    batchKg: 25,
+    ingredients: [
+      { name: 'Domates püresi', percent: 60, function: 'Ana bileşen' },
+      { name: 'Su', percent: 30, function: 'Sulu faz' },
+      { name: 'Tuz', percent: 10, function: 'Tat dengesi' }
+    ],
+    processSteps: ['Bileşenleri kontrollü sırayla karıştır.'],
+    criticalParameters: ['pH ve viskoziteyi gerçek numunede ölç.'],
+    formulaStatus: 'draft'
+  };
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: JSON.stringify({
+      answer: 'Sos reçetesi taslağı.',
+      productDesign: { productFamily: 'sauce' },
+      productRecipe: recipePayload
+    }) } }] })
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const address = server.address();
+    const body = JSON.stringify({
+      question: 'Domates sosu reçetesi oluştur.',
+      mode: 'sales',
+      strategy: 'groq',
+      context: {}
+    });
+    const response = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port: address.port,
+        path: '/api/ai',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      }, res => {
+        let data = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => { data += chunk; });
+        res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
+      });
+      request.on('error', reject);
+      request.end(body);
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.productRecipe.productFamily, 'sauce');
+    assert.equal(response.body.productRecipe.validation.status, 'balanced_draft');
+    assert.equal(response.body.productRecipe.batchKg, 25);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.fetch = oldFetch;
+    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = oldGroqKey;
+  }
+});
+
+test('uses only an explicitly supplied product-design batch when recipe payload omits batch size', () => {
+  const { validateProductRecipe } = require('../server');
+  const recipe = {
+    productFamily: 'seasoning',
+    ingredients: [
+      { name: 'Tuz', percent: 70 },
+      { name: 'Baharat karışımı', percent: 30 }
+    ],
+    formulaStatus: 'draft'
+  };
+  assert.equal(validateProductRecipe(recipe, 'seasoning', 50).batchKg, 50);
+  assert.equal(validateProductRecipe(recipe, 'seasoning', null).batchKg, null);
+  assert.equal(validateProductRecipe({ ...recipe, batchKg: 0 }, 'seasoning', 50).batchKg, null);
+});
+
+test('Production and Quality project context include the complete food recipe and its validation notes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /NİHAİ GIDA ÜRÜNÜ REÇETESİ/);
+  assert.match(html, /foodRecipe\.ingredients\.forEach/);
+  assert.match(html, /foodRecipe\.processSteps/);
+  assert.match(html, /foodRecipe\.qualityChecks/);
+  assert.match(html, /foodRecipe\.allergenNotes/);
+  assert.match(html, /foodRecipe\.regulatoryNotes/);
+  assert.match(html, /renderProductRecipe\(state\.sharedProject\.productRecipe, document\.getElementById\('designProductRecipe'\)\)/);
+  assert.match(html, /productRecipe: priorSalesProject\?\.productRecipe \|\| null/);
 });

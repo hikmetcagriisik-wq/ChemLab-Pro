@@ -2818,14 +2818,39 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       lines.push('Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
       lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
       lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
-      lines.push('Batch: ' + (project.batchKg ?? design.targetBatchKg ?? 'Belirtilmedi') + (project.batchKg ?? design.targetBatchKg ? ' kg' : ''));
+      const projectBatchKg = project.batchKg ?? design.targetBatchKg ?? project.productRecipe?.batchKg ?? null;
+      lines.push('Batch: ' + (projectBatchKg ?? 'Belirtilmedi') + (projectBatchKg ? ' kg' : ''));
       if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
       (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
       (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
       (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
       (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
-      if (['seasoning','sauce','other'].includes(family)) {
-        lines.push('Not: Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi otomatik değiştirilmedi.');
+      if (['seasoning','sauce'].includes(family)) {
+        const foodRecipe = project.productRecipe || null;
+        if (foodRecipe && Array.isArray(foodRecipe.ingredients) && foodRecipe.ingredients.length) {
+          const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
+          lines.push('NİHAİ GIDA ÜRÜNÜ REÇETESİ — ' + String(foodRecipe.productName || 'Ürün taslağı'));
+          lines.push('Reçete durumu: ' + (foodRecipe.formulaStatus === 'needs_data' ? 'Eksik veri / revizyon gerekli' : 'Taslak — pilot doğrulama gerekli'));
+          lines.push('Kütle dengesi: %' + recipeTotal.toFixed(3) + ' (hedef %100 ±0,2)');
+          foodRecipe.ingredients.forEach(row => {
+            const pct = Number.isFinite(Number(row.percent)) ? '%' + Number(row.percent).toFixed(3) : 'Yüzde eksik';
+            const kg = Number.isFinite(Number(foodRecipe.batchKg)) && Number(foodRecipe.batchKg) > 0 && Number.isFinite(Number(row.percent))
+              ? ' | ' + (Number(foodRecipe.batchKg) * Number(row.percent) / 100).toFixed(3) + ' kg' : '';
+            lines.push('Bileşen: ' + String(row.name || 'İsimsiz') + ' — ' + pct + kg + (row.function ? ' | ' + String(row.function) : ''));
+          });
+          (Array.isArray(foodRecipe.processSteps) ? foodRecipe.processSteps : []).forEach((x,i) => lines.push('Üretim adımı ' + (i + 1) + ': ' + x));
+          (Array.isArray(foodRecipe.criticalParameters) ? foodRecipe.criticalParameters : []).forEach(x => lines.push('Kritik parametre: ' + x));
+          (Array.isArray(foodRecipe.qualityChecks) ? foodRecipe.qualityChecks : []).forEach(x => lines.push('Kalite kontrol: ' + x));
+          (Array.isArray(foodRecipe.allergenNotes) ? foodRecipe.allergenNotes : []).forEach(x => lines.push('Alerjen: ' + x));
+          (Array.isArray(foodRecipe.regulatoryNotes) ? foodRecipe.regulatoryNotes : []).forEach(x => lines.push('Mevzuat / etiket: ' + x));
+          (Array.isArray(foodRecipe.assumptions) ? foodRecipe.assumptions : []).forEach(x => lines.push('Varsayım / eksik: ' + x));
+          (Array.isArray(foodRecipe.validation?.issues) ? foodRecipe.validation.issues : []).forEach(x => lines.push('Reçete doğrulama uyarısı: ' + x));
+        } else {
+          lines.push('Nihai çeşni/sos reçetesi henüz oluşturulmadı. Ürün Tasarımı veya Satış AI sekmesinden reçete üretin.');
+        }
+        lines.push('Not: Bu nihai gıda ürünü reçetesidir; pigment konsantresi reçetesiyle karıştırılmaz. Taslak, pilot ve mevzuat doğrulaması gerektirir.');
+      } else if (family === 'other') {
+        lines.push('Diğer ürün ailesi: pigment reçetesi otomatik değiştirilmedi; ürün ailesine özgü reçete/validasyon tanımlanmalı.');
       }
     }
     ['prodProjectContext','qcProjectContext'].forEach(id => {
@@ -3397,18 +3422,24 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     state.design.temp = temp;
     state.design.color = String(design.targetColor || '');
     state.design.batchKg = batchKg;
+    const priorSalesProject = state.sharedProject?.brief === state.design.brief && state.sharedProject?.family === family
+      ? state.sharedProject : null;
     state.sharedProject = {
+      ...(priorSalesProject || {}),
       source: 'sales-ai',
       brief: state.design.brief,
       family,
       targetPh,
       processTemp: temp,
-      batchKg,
+      batchKg: batchKg ?? priorSalesProject?.productRecipe?.batchKg ?? null,
       productDesign: JSON.parse(JSON.stringify(design)),
+      productRecipe: priorSalesProject?.productRecipe || null,
       qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
       warnings: state.lastSalesProductDesignMeta?.warnings || [],
       phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
     };
+    renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('designProductRecipe'));
+    updateProjectContextPanels();
     const fields = {
       designBrief: state.design.brief,
       designFamily: selectedFamily,
@@ -3577,7 +3608,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
         const brief = isSales
-          ? (document.getElementById('salesSmartNote')?.value || document.getElementById('salesAiQuery')?.value || '').trim()
+          ? [
+              (document.getElementById('salesSmartNote')?.value || '').trim(),
+              (document.getElementById('salesAiQuery')?.value || '').trim()
+            ].filter(Boolean).join('\n')
           : String(state.design.brief || document.getElementById('designBrief')?.value || '').trim();
         const family = String(result.productRecipe.productFamily).toLowerCase();
         state.sharedProject = {
