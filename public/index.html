@@ -2586,7 +2586,7 @@
     const alt = project?.selectedAlternative || {};
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const lines = [];
-    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+    if (project && (project.productDesign || project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[design.productFamily || project.family] || design.productFamily || project.family || 'Belirtilmedi'));
       lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
@@ -2596,6 +2596,7 @@
       lines.push('Uygunluk: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
       lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
       lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
+      lines.push('Batch: ' + (project.batchKg ?? design.targetBatchKg ?? 'Belirtilmedi') + (project.batchKg || design.targetBatchKg ? ' kg' : ''));
       if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
       (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
       (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
