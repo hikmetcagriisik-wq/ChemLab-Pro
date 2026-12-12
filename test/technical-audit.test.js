@@ -70,7 +70,7 @@ test('Sales gate requires review outside pigment-specific pH and heat screening 
   assert.ok(match, 'Sales technical gate must exist');
   const buildGate = new Function('state', 'dyeData', 'return (' + match[0] + ');');
   const state = { sales: {
-    mainColor: 'Kırmızı', ph: 5.2, temp: 80,
+    mainColor: 'Kırmızı', ph: 5.2, phKnown: true, temp: 80, tempKnown: true,
     ascorbic: 'no', app: 'cloudy_bev', priority: 'performance'
   }};
   const dyeData = {
