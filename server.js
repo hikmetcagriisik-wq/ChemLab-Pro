@@ -916,7 +916,7 @@ ${schemaInstruction}`;
       ok: true,
       strategy: reqStrategy,
       activeProviders: [...new Set([...successes.map(s => s.provider), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
-      answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\\n\\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
+      answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
       providerInsights,
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
