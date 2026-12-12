@@ -98,6 +98,32 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {})
 }
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
+function createFetchWithProviderRetry(fetchFn, sleepFn = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  return async function fetchWithProviderRetry(url, options = {}, maxAttempts = 3) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await fetchFn(url, options);
+        if (!retryableStatuses.has(response.status) || attempt === maxAttempts) return response;
+        const retryAfter = Number(response.headers?.get?.('retry-after'));
+        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 15000)
+          : Math.min(500 * (2 ** (attempt - 1)), 4000);
+        try { await response.body?.cancel(); } catch (_) {}
+        await sleepFn(delayMs);
+      } catch (error) {
+        lastError = error;
+        if (attempt === maxAttempts) throw error;
+        await sleepFn(Math.min(500 * (2 ** (attempt - 1)), 4000));
+      }
+    }
+    throw lastError || new Error('AI sağlayıcısına bağlantı kurulamadı.');
+  };
+}
+
+const fetchWithProviderRetry = createFetchWithProviderRetry(fetchWithTimeout);
+
 
 const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai', 'claude', 'groq', 'openrouter']);
 
@@ -227,7 +253,7 @@ async function callGemini(systemPrompt, userPrompt) {
   const apiKey = process.env.GEMINI_API_KEY.trim();
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetchWithTimeout(endpoint, {
+  const resp = await fetchWithProviderRetry(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -245,7 +271,7 @@ async function callGemini(systemPrompt, userPrompt) {
 async function callOpenAI(systemPrompt, userPrompt) {
   const apiKey = process.env.OPENAI_API_KEY.trim();
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-  const resp = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
+  const resp = await fetchWithProviderRetry('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -310,7 +336,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
     })
   };
   // Prevent cross-origin redirects from silently stripping the OpenRouter Authorization header.
-  let resp = await fetchWithTimeout(endpoint, { ...requestOptions, redirect: isGroq ? 'follow' : 'manual' });
+  let resp = await fetchWithProviderRetry(endpoint, { ...requestOptions, redirect: isGroq ? 'follow' : 'manual' });
   if (!isGroq && resp.status >= 300 && resp.status < 400) {
     const location = resp.headers.get('location');
     if (!location) throw new Error('OpenRouter redirected without a Location header.');
@@ -318,7 +344,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
     if (redirectedUrl.origin !== new URL(endpoint).origin) {
       throw new Error('OpenRouter redirected to a different origin; request blocked to protect the API key.');
     }
-    resp = await fetchWithTimeout(redirectedUrl.toString(), requestOptions);
+    resp = await fetchWithProviderRetry(redirectedUrl.toString(), requestOptions);
   }
   if (!resp.ok) {
     const details = (await resp.text()).slice(0, 180);
@@ -333,7 +359,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
 async function callClaude(systemPrompt, userPrompt) {
   const apiKey = process.env.ANTHROPIC_API_KEY.trim();
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
-  const resp = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
+  const resp = await fetchWithProviderRetry('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -983,4 +1009,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, createFetchWithProviderRetry, validateAiRequestBody, createCorsOptions, resolvePort };
