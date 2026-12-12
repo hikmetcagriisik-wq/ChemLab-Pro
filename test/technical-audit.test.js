@@ -1264,3 +1264,10 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /AI henüz bileşen listesi üretmedi/);
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
+
+test('Gemini uses the currently configured flash-lite model by default', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.5-flash-lite'/);
+  assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
+});

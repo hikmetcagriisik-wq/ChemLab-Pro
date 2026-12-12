@@ -47,33 +47,44 @@ jobs:
           }
 
           let health;
-          for (let attempt = 1; attempt <= 12; attempt++) {
+          for (let attempt = 1; attempt <= 18; attempt++) {
             try {
               const result = await request('/api/health');
-              if (result.response.ok && result.data.ok) { health = result.data; break; }
+              if (result.response.ok && result.data.ok && result.data.gitCommit === expectedCommit) {
+                health = result.data;
+                break;
+              }
+              console.log('Waiting for Render commit ' + expectedCommit + '; currently serving ' + String(result.data?.gitCommit || 'unknown'));
             } catch (error) {
-              if (attempt === 12) throw error;
+              console.log('Live health attempt ' + attempt + ': ' + error.message);
             }
             await sleep(10000);
           }
-          if (!health) throw new Error('Live /api/health did not become ready.');
+          if (!health) throw new Error('Render did not serve the exact GitHub commit ' + expectedCommit + ' within 180 seconds.');
           const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
           if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
           console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
+          const failures = [];
           async function aiCall(strategy, question, mode = 'general', context = {}) {
-            const { response, data } = await request('/api/ai', {
-              method: 'POST',
-              body: JSON.stringify({ question, mode, strategy, context })
-            });
-            if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
-              throw new Error(strategy + ' live AI failed (HTTP ' + response.status + '): ' + String(data.error || 'empty answer').slice(0, 260));
+            try {
+              const { response, data } = await request('/api/ai', {
+                method: 'POST',
+                body: JSON.stringify({ question, mode, strategy, context })
+              });
+              if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
+                throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
+              }
+              if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
+                throw new Error('response did not confirm the requested active provider');
+              }
+              console.log(strategy + ' live completion OK.');
+              return data;
+            } catch (error) {
+              failures.push(strategy + ': ' + error.message);
+              console.error(strategy + ' live completion FAILED: ' + error.message);
+              return null;
             }
-            if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
-              throw new Error(strategy + ' response did not confirm the requested active provider.');
-            }
-            console.log(strategy + ' live completion OK.');
-            return data;
           }
 
           for (const provider of providers) {
@@ -81,7 +92,7 @@ jobs:
           }
 
           if (!providers.includes('groq')) {
-            throw new Error('Groq is not configured; cannot run the structured food-recipe integration smoke test.');
+            failures.push('Groq is not configured; structured food-recipe integration cannot be tested.');
           }
 
           const seasoning = await aiCall(
@@ -90,13 +101,15 @@ jobs:
             'sales',
             { sales: {}, rnd: {}, design: {}, sharedProject: {} }
           );
-          if (seasoning.productRecipe?.productFamily !== 'seasoning' ||
+          if (seasoning && (
+              seasoning.productRecipe?.productFamily !== 'seasoning' ||
               seasoning.productRecipe?.validation?.status !== 'balanced_draft' ||
               Math.abs(Number(seasoning.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
-              Number(seasoning.productRecipe?.batchKg) !== 500) {
-            throw new Error('Live seasoning recipe failed structured validation: ' + JSON.stringify(seasoning.productRecipe || null).slice(0, 700));
+              Number(seasoning.productRecipe?.batchKg) !== 500)) {
+            failures.push('Seasoning recipe did not pass family, mass-balance, and batch checks: ' + JSON.stringify(seasoning.productRecipe || null).slice(0, 500));
+          } else if (seasoning) {
+            console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
           }
-          console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
 
           const sauce = await aiCall(
             'groq',
@@ -104,12 +117,15 @@ jobs:
             'sales',
             { sales: {}, rnd: {}, design: {}, sharedProject: {} }
           );
-          if (sauce.productRecipe?.productFamily !== 'sauce' ||
+          if (sauce && (
+              sauce.productRecipe?.productFamily !== 'sauce' ||
               sauce.productRecipe?.validation?.status !== 'balanced_draft' ||
               Math.abs(Number(sauce.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
-              Number(sauce.productRecipe?.batchKg) !== 250) {
-            throw new Error('Live sauce recipe failed structured validation: ' + JSON.stringify(sauce.productRecipe || null).slice(0, 700));
+              Number(sauce.productRecipe?.batchKg) !== 250)) {
+            failures.push('Sauce recipe did not pass family, mass-balance, and batch checks: ' + JSON.stringify(sauce.productRecipe || null).slice(0, 500));
+          } else if (sauce) {
+            console.log('Live sauce recipe OK: 100% mass balance, 250 kg scaling.');
           }
-          console.log('Live sauce recipe OK: 100% mass balance, 250 kg scaling.');
+          if (failures.length) throw new Error('LIVE AI SMOKE TEST FAILURES: ' + failures.join(' | '));
           console.log('ALL LIVE AI SMOKE TESTS PASSED.');
           NODE

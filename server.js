@@ -144,6 +144,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
+    gitCommit: process.env.RENDER_GIT_COMMIT || null,
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
@@ -203,7 +204,7 @@ function extractStructuredResponse(rawText) {
 
 async function callGemini(systemPrompt, userPrompt) {
   const apiKey = process.env.GEMINI_API_KEY.trim();
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
