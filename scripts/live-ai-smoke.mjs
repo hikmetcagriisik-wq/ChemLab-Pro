@@ -38,6 +38,18 @@ async function main() {
   if (health.providerDiagnostics?.openrouter === 'key_format_unrecognized') {
     console.warn('OpenRouter skipped: replace OPENROUTER_API_KEY in Render with a valid sk-or-v1 key.');
   }
+  if (!process.env.CHEMLAB_ACCESS_TOKEN) {
+    const authProbe = await request('/api/ai', {
+      method: 'POST',
+      body: JSON.stringify({ question: 'Authentication smoke test', mode: 'general', strategy: 'groq', context: {} })
+    });
+    if (authProbe.response.status !== 401) {
+      throw new Error('AI API did not enforce CHEMLAB_ACCESS_TOKEN when the GitHub Actions secret is absent.');
+    }
+    console.log('AI access-token enforcement OK. Provider calls skipped because GitHub Actions secret CHEMLAB_ACCESS_TOKEN is not configured.');
+    return;
+  }
+
   const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
@@ -49,7 +61,8 @@ async function main() {
     try {
       const { response, data } = await request('/api/ai', {
         method: 'POST',
-        body: JSON.stringify({ question, mode, strategy, context })
+        body: JSON.stringify({ question, mode, strategy, context }),
+        headers: process.env.CHEMLAB_ACCESS_TOKEN ? { Authorization: 'Bearer ' + process.env.CHEMLAB_ACCESS_TOKEN } : {}
       });
       if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
         throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
