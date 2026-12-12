@@ -1170,15 +1170,22 @@ ${schemaInstruction}`;
     let aiReviewer = null;
     const reviewerProvider = successes.length > 1 ? successes[1].provider : successes[0].provider;
     if (reviewerProvider) {
+      const reviewEvidence = JSON.stringify(successes.map(item => ({
+        provider:item.provider, answer:String(item.answer || '').slice(0,7000),
+        productDesign:item.productDesign, productRecipe:item.productRecipe,
+        productRecipes:Array.isArray(item.productRecipes) ? item.productRecipes.slice(0,3) : [],
+        extractionPlan:item.extractionPlan,
+        alternatives:Array.isArray(item.alternatives) ? item.alternatives.slice(0,4) : []
+      }))).slice(0,26000);
       const reviewPrompt = [
         'BAĞIMSIZ TEKNİK HAKEM GÖREVİ: Aşağıdaki AI yanıtlarını kullanıcı briefi, matris, çözünürlük, kütle dengesi, proses güvenliği, gıda mevzuatı ve bilimsel kanıt açısından denetle.',
         'Yeni ürün tasarlama; hatalı/çelişkili iddiaları, eksik verileri ve düzeltme gerektiren noktaları bul.',
         'Yalnızca şu JSON yapısını döndür: {"answer":"kısa hakem özeti","verification":{"status":"pass|review|block","findings":["tespit"],"corrections":["düzeltme"],"confidence":0.0},"warnings":["uyarı"]}.',
         'status=block yalnızca ciddi teknik çelişki, açık güvenlik/mevzuat sorunu veya geçersiz kütle dengesi varsa seçilsin; veri eksikliği review olsun.',
-        'ORİJİNAL İSTEK: ' + question,
-        'KULLANICI BAĞLAMI: ' + JSON.stringify(context),
-        'AI YANITLARI: ' + JSON.stringify(successes.map(item => ({ provider:item.provider, answer:item.answer, productDesign:item.productDesign, productRecipe:item.productRecipe, extractionPlan:item.extractionPlan, productRecipes:item.productRecipes, alternatives:item.alternatives }))),
-        'SUNUCU KURAL KONTROLÜ: ' + JSON.stringify({ productRecipe, extractionReview, alternatives:combinedAlts.map(item => ({title:item.title,review:item.technicalReview})) })
+        'ORİJİNAL İSTEK: ' + question.slice(0,10000),
+        'KULLANICI PROJE BAĞLAMI: ' + JSON.stringify({projectContext:context.projectContext,workspaceInputs:context.workspaceInputs,sharedProject:context.sharedProject ? {source:context.sharedProject.source,brief:context.sharedProject.brief,productRecipe:context.sharedProject.productRecipe,extractionPlan:context.sharedProject.extractionPlan} : null}).slice(0,12000),
+        'AI YANITLARI: ' + reviewEvidence,
+        'SUNUCU KURAL KONTROLÜ: ' + JSON.stringify({ productRecipe, extractionReview, alternatives:combinedAlts.map(item => ({title:item.title,review:item.technicalReview})) }).slice(0,7000)
       ].join('\\n');
       try {
         const reviewed = await callProviderByName(reviewerProvider,
