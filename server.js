@@ -1317,6 +1317,12 @@ app.get('*', (req, res) => {
 });
 
 if (require.main === module) {
+  fetchOfficialRegulatorySources('gıda katkı maddeleri renklendirici aroma ekstraksiyon çözücüleri')
+    .then(sources => {
+      const fetched = sources.filter(source => source.liveStatus === 'fetched').length;
+      console.log(`[REGULATORY_SOURCES] canlı metin: ${fetched}/${sources.length}; yalnız bağlantı: ${sources.length-fetched}`);
+    })
+    .catch(error => console.warn('[REGULATORY_SOURCES] ilk yenileme başarısız:', String(error?.message || error).slice(0,180)));
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`CHEMLAB ENTERPRISE ULTIMATE v10 sunucusu ${PORT} portunda çalışıyor.`);
   });
