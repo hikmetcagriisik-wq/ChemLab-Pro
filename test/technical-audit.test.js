@@ -558,6 +558,29 @@ test('Design state does not invent pH, temperature or batch before user input', 
   assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
 });
 
+test('document and header use full-page scrolling with no sticky top navigation', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const styleStart = html.indexOf('/* CHEMLAB PRO — dark laboratory workspace + true document scrolling */');
+  const styleEnd = html.indexOf('</style>', styleStart);
+  const theme = html.slice(styleStart, styleEnd);
+  assert.match(theme, /html, body\s*\{[\s\S]*overflow-y:auto !important/);
+  assert.match(theme, /\.topbar\s*\{[\s\S]*position:relative !important/);
+  assert.match(theme, /\.container,\.tab-panel,main\s*\{[\s\S]*overflow:visible !important/);
+  const switchStart = html.indexOf('function switchTab(tabId)');
+  const switchEnd = html.indexOf('// ---------- SALES ENGINE', switchStart);
+  assert.match(html.slice(switchStart, switchEnd), /window\.scrollTo\(\{ top: 0, behavior: 'auto' \}\)/);
+});
+
+test('workspace theme uses accessible dark laboratory palette rather than white cards', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /--bg:#0b1220/);
+  assert.match(html, /--surface:#121d2d/);
+  assert.match(html, /--primary:#39b8a5/);
+  assert.match(html, /input, select, textarea\s*\{[\s\S]*background:#0d1929 !important/);
+});
+
 test('switching workspace tabs hydrates the active shared project into Design, Food and R&D fields', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
