@@ -401,3 +401,37 @@ test('design-to-R&D transfer keeps the current recipe override when required inp
   assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
   assert.match(html, /design\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
 });
+
+
+test('production and QC panels retain shared Sales project context across tabs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  const switchStart = html.indexOf('function switchTab(tabId)');
+  const switchEnd = html.indexOf('// ---------- SALES ENGINE', switchStart);
+  assert.match(html.slice(switchStart, switchEnd), /updateProjectContextPanels\(\)/);
+});
+
+test('non-colorant product designs route to Production before clearing any R&D formula', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS ----------', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf('if (nonColorantFamilies.includes(d.family))') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.match(transfer, /switchTab\('prod'\)/);
+  assert.match(transfer, /mevcut reçete korunur/);
+});
+
+test('Sales AI alternative handoff sends non-colorant families to Production without applying pigment fields', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('card.onclick = () => {', html.indexOf('async function query3AiSystem'));
+  const end = html.indexOf('altsEl.appendChild(card)', start);
+  const click = html.slice(start, end);
+  assert.ok(click.indexOf("if (family !== 'colorant')") < click.indexOf("if (alt.mode) setRndMode(alt.mode)"));
+  assert.match(click, /switchTab\('prod'\)/);
+  assert.match(click, /updateProjectContextPanels\(\)/);
+});
