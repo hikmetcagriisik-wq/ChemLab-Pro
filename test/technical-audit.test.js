@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, createFixedWindowRateLimiter, createFetchWithTimeout } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -221,4 +221,17 @@ test('rate-limits public AI requests per client and resets after the window', ()
   timestamp += 60000;
   limiter(req, makeResponse(), () => { nextCalls += 1; });
   assert.equal(nextCalls, 3);
+});
+
+
+test('aborts stalled AI provider requests after the configured timeout', async () => {
+  const stalledFetch = (_url, options) => new Promise((_resolve, reject) => {
+    options.signal.addEventListener('abort', () => {
+      const error = new Error('The operation was aborted');
+      error.name = 'AbortError';
+      reject(error);
+    }, { once: true });
+  });
+  const fetchWithShortTimeout = createFetchWithTimeout(stalledFetch, 5);
+  await assert.rejects(fetchWithShortTimeout('https://provider.invalid'), { name: 'AbortError' });
 });
