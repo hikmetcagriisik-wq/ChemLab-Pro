@@ -3045,6 +3045,7 @@
       'Geliştirme aşaması: ' + (design.developmentStage || 'Konsept')
     ];
     if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
+    if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
     (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
     (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
     (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
@@ -3076,7 +3077,7 @@
     const phCandidate = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(design.targetPh);
     const targetPh = Number.isFinite(phCandidate) && phCandidate >= 2 && phCandidate <= 9
       ? phCandidate : (Number(state.sales.ph) >= 2 && Number(state.sales.ph) <= 9 ? Number(state.sales.ph) : 3.5);
-    const tempCandidate = Number(state.sales.temp);
+    const tempCandidate = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? Number(state.sales.temp) : Number(design.targetTemp);
     const temp = Number.isFinite(tempCandidate) && tempCandidate >= 5 && tempCandidate <= 180 ? tempCandidate : 85;
     const batchCandidate = Number(state.rnd.batchKg);
     const batchKg = Number.isFinite(batchCandidate) && batchCandidate > 0 ? batchCandidate : 100;
