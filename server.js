@@ -51,7 +51,7 @@ function requireAiAccessToken(req, res, next) {
   const expected = String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim();
   if (!expected) return next(); // Local development remains usable when no access token is configured.
   const authorization = String(req.get('authorization') || '');
-  const supplied = authorization.replace(/^Bearer\\s+/i, '').trim();
+  const supplied = authorization.replace(/^Bearer\s+/i, '').trim();
   if (!supplied || !safeCompareAccessToken(supplied, expected)) {
     return res.status(401).json({
       ok: false,
@@ -1004,4 +1004,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterApiKey, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
