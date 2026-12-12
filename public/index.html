@@ -2401,10 +2401,7 @@
       issues.push('Tampon/asitlik düzenleyici seçildi ancak dozajı sıfır. pH ve tampon kapasitesi deneyiyle dozaj belirleyin.');
       score -= 15;
     }
-    if (carrierRemainder < 0) {
-      issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
-      score -= 30;
-    }
+
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       issues.push('Toz formülasyon için ekipman "Spray Dryer" seçilmelidir.');
       score -= 20;
@@ -2413,9 +2410,18 @@
       issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
       score -= 25;
     }
-    if (carrierPct < 10 && carrierRemainder >= 0) {
+    const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    if (!usingAiFormula && carrierRemainder < 0) {
+      issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
+      score -= 30;
+    }
+    if (!usingAiFormula && carrierPct < 10 && carrierRemainder >= 0) {
       issues.push('Taşıyıcı oranı %10’un altında. Viskozite, çözünürlük ve stabilite etkisi pilotta kontrol edilmelidir.');
       score -= 10;
+    }
+    if (usingAiFormula && Math.abs(totalPct - 100) > 0.2) {
+      issues.push('AI reçetesinin kütle dengesi %100 değil; tüm satırlar birlikte doğrulanmadan uygulanamaz.');
+      score -= 30;
     }
 
     const intBadge = document.getElementById('rndIntegrityBadge');
@@ -3202,12 +3208,13 @@
       p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
     });
     ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndEmulsifierPct','rndPreservative','rndPreservativePct','rndBuffer','rndBufferPct','rndEquipment'].forEach(id => {
-      document.getElementById(id).onchange = e => {
+      const update = e => {
         const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndEmulsifierPct:'emulsifierPct', rndPreservative:'preservative', rndPreservativePct:'preservativePct', rndBuffer:'buffer', rndBufferPct:'bufferPct', rndEquipment:'equipment' };
         state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = e.target.value;
         renderRnd();
       };
+      document.getElementById(id)[id.endsWith('Pct') ? 'oninput' : 'onchange'] = update;
     });
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
