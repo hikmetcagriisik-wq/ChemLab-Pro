@@ -3956,7 +3956,54 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
- return{family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),form:v('universalForm')||'auto',color:v('universalColor'),ph:n('universalPh'),temp:n('universalTemp'),batchKg:n('universalBatch'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
+ return data;
+}
+function loadUniversalWorkspace(){
+ let saved={};try{saved=JSON.parse(safeStorage.get('chemlab_universal_workspace_v1','{}')||'{}');}catch(_){}
+ const map={family:'universalFamily',product:'universalProduct',matrix:'universalMatrix',base:'universalBase',solubility:'universalSolubility',form:'universalForm',color:'universalColor',undertone:'universalUndertone',ph:'universalPh',phMin:'universalPhMin',phMax:'universalPhMax',temp:'universalTemp',batchKg:'universalBatch',dosePct:'universalDose',equipment:'universalEquipment',customer:'universalCustomer',dietary:'universalDietary',allergens:'universalAllergens',costTarget:'universalCost',labelConstraints:'universalLabel',market:'universalMarket',brief:'universalBrief'};
+ Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el&&saved[key]!==undefined&&saved[key]!==null)el.value=String(saved[key]);});
+ if(typeof saved.research==='boolean')document.getElementById('universalResearch').checked=saved.research;
+ Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());}});
+ document.getElementById('universalResearch').addEventListener('change',readUniversalWorkspace);
+}
+function commitUniversalWorkspaceRevision(source='Kullanıcı'){
+ const next=readUniversalWorkspace();let previous={};let history=[];
+ try{previous=JSON.parse(safeStorage.get('chemlab_universal_workspace_committed_v1','{}')||'{}');}catch(_){}
+ try{history=JSON.parse(safeStorage.get('chemlab_universal_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ const keys=[...new Set([...Object.keys(previous),...Object.keys(next)])];
+ const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(next[key]));
+ const version=(history[0]?.version||0)+1;
+ history.unshift({version,source:String(source),savedAt:new Date().toISOString(),before:previous,after:next,changes});
+ safeStorage.set('chemlab_universal_workspace_revisions_v1',JSON.stringify(history.slice(0,20)));
+ safeStorage.set('chemlab_universal_workspace_committed_v1',JSON.stringify(next));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Bağlam v'+version+' · '+changes.length+' alan değişti'+(changes.length?' · '+changes.slice(0,3).join(', '):'');
+ showToast('Ortak ürün bağlamı v'+version+' kaydedildi.');
+}
+function rollbackUniversalWorkspaceRevision(){
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_universal_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ if(!history.length||!history[0].before){showToast('Geri alınabilecek bağlam revizyonu yok.');return;}
+ const restored=history[0].before;safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(restored));loadUniversalWorkspace();
+ safeStorage.set('chemlab_universal_workspace_committed_v1',JSON.stringify(restored));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Önceki ortak bağlam geri yüklendi.';
+ showToast('Önceki ortak ürün bağlamı geri yüklendi.');
+}
+function recordWorkspaceRevision(source){
+ const snapshot=JSON.parse(JSON.stringify({sharedProject:state.sharedProject||{},rnd:state.rnd||{},design:state.design||{},sales:state.sales||{},lastSalesProductDesign:state.lastSalesProductDesign||null}));
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ const previous=history[0]?.snapshot||{};const keys=[...new Set([...Object.keys(previous),...Object.keys(snapshot)])];
+ const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(snapshot[key]));
+ const version=(history[0]?.version||0)+1;history.unshift({version,source:String(source||state.activeTab||'apply'),savedAt:new Date().toISOString(),snapshot,changes});
+ safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
+ const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Proje aktarımı v'+version+' · '+source+' · '+changes.length+' alan';
+}
+function rollbackWorkspaceRevision(){
+ let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
+ if(history.length<2||!history[1]?.snapshot){showToast('Geri alınabilecek önceki proje aktarımı yok.');return;}
+ const prev=history[1].snapshot;state.sharedProject=JSON.parse(JSON.stringify(prev.sharedProject||{}));state.rnd=JSON.parse(JSON.stringify(prev.rnd||state.rnd));state.design=JSON.parse(JSON.stringify(prev.design||state.design));state.sales=JSON.parse(JSON.stringify(prev.sales||state.sales));state.lastSalesProductDesign=prev.lastSalesProductDesign||null;
+ history.unshift({version:(history[0]?.version||0)+1,source:'rollback',savedAt:new Date().toISOString(),snapshot:prev,changes:['Önceki aktarım geri yüklendi']});safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
+ renderRnd();renderSales();updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p)return{};const o={};
@@ -3965,24 +4012,24 @@ function collectActiveTabFields(){
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function syncUniversalBriefToActiveTab(){
  const u=readUniversalWorkspace(),set=(id,val)=>{const e=document.getElementById(id);if(e&&val!==null&&val!==undefined&&val!==''){if(e.tagName==='SELECT'&&!Array.from(e.options).some(o=>o.value===String(val)))return;e.value=String(val);e.dispatchEvent(new Event('change',{bubbles:true}));}};
- const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
+ const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+u.phMin+'–'+u.phMax,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet hedefi: '+u.costTarget,u.labelConstraints&&'Etiket kısıtları: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
  if(m==='sales'){set('salesProduct',u.product);set('salesQuestion',b);set('salesSmartNote',b);}else if(m==='design'){set('designBrief',b);if(u.family!=='auto')set('designFamily',u.family==='extraction'?'other':u.family);set('designForm',u.form);set('designPh',u.ph);set('designTemp',u.temp);set('designColor',u.color);set('designBatch',u.batchKg);}else if(m==='food'){if(['seasoning','sauce'].includes(u.family))set('foodProductFamily',u.family);set('foodProductBrief',b);set('foodProductBatch',u.batchKg);}else if(m==='extraction'){set('exRawMaterial',u.product);set('exTarget',u.brief||u.matrix);set('exSpecification',u.color);set('exPh',u.ph);set('exTemp',u.temp);set('exRawKg',u.batchKg);}else if(m==='rnd')set('rndAiQuery',b);else if(m==='prod')set('prodAiQuery',b);else if(m==='qc')set('qcAiQuery',b);else if(m==='catalog')set('catAiQuery',b);else if(m==='report')set('reportAiQuery',b);
  showToast('Ortak brief aktif sekmeye aktarıldı.');
 }
 function runUniversalAi(){
- const u=readUniversalWorkspace(),m=normalizeWorkspaceMode(state.activeTab),d=[u.product&&'Ürün/proje: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form&&'Hedef form: '+u.form,u.color&&'Renk/duyusal hedef: '+u.color,u.ph!==null&&'pH: '+u.ph,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.market&&'Pazar: '+u.market,u.brief&&'Teknik brief/aksiyon: '+u.brief].filter(Boolean);
+ const u=readUniversalWorkspace(),m=normalizeWorkspaceMode(state.activeTab),d=[u.product&&'Ürün/proje: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.form&&'Hedef form: '+u.form,u.color&&'Renk/duyusal hedef: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+u.phMin+'–'+u.phMax,u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet: '+u.dietary,u.allergens&&'Alerjenler: '+u.allergens,u.costTarget&&'Maliyet: '+u.costTarget,u.labelConstraints&&'Etiket: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief&&'Teknik brief/aksiyon: '+u.brief].filter(Boolean);
  if(!d.length){showToast('Önce ürün veya teknik talebini yaz.');return;}
- const q=['CHEMLAB PRO ORTAK ÜRÜN TASARIM TALEBİ.','Aktif sekme: '+m,...d,'Teknik gerekçeli alternatifler, ham madde fonksiyonları/ikamesi, reçete, ilave sırası, proses, ekipman, kritik kontroller, QC, stabilite/mevzuat riskleri ve eksik verileri üret. Gerekliyse açık erişimli literatür kullan. Sayısal parametre uydurma; kullanıcı verisini koru.'].join('\n');
+ const q=['CHEMLAB PRO ORTAK ÜRÜN TASARIM TALEBİ.','Aktif sekme: '+m,...d,'Teknik gerekçeli alternatifler, her ham maddenin fonksiyonu ve ikamesi, tam reçete, ilave sırası, proses parametreleri, ekipman, kritik kontroller, QC, stabilite/mevzuat riskleri ve eksik verileri üret. Çeşni/sos için ekonomik, performans ve temiz etiket reçete seçenekleri ver. Gerçek çözünürlük ile emülsiyon/dispersiyonu ayır. Gerekliyse açık erişimli literatür kullan. Sayısal parametre uydurma; kullanıcı verisini koru.'].join('\n');
  query3AiSystem(q,m,document.getElementById('universalAiOutput'),document.getElementById('universalAiAlternatives'),document.getElementById('universalProviderGrid'));
 }
 function transferUniversalProjectToProcess(){
- const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetForm:u.form,targetColor:u.color,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,feasibility:'conditional'}};
- updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
+ const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+ recordWorkspaceRevision('Ortak bağlam → Proses');updateProjectContextPanels();switchTab('prod');showToast('Proje Proses/Kalite bağlamına aktarıldı.');
 }
 function transferUniversalProjectToRnd(){
  const u=readUniversalWorkspace();if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
  state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:[u.product,u.matrix,u.brief].filter(Boolean).join('\n'),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null};
- updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
+ recordWorkspaceRevision('Ortak bağlam → Ar-Ge');updateProjectContextPanels();renderRnd();switchTab('rnd');showToast('Proje Ar-Ge bağlamına aktarıldı; pilot doğrulama zorunludur.');
 }
 
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
