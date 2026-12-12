@@ -4033,7 +4033,7 @@ function rollbackUniversalWorkspaceRevision(){
  showToast('Önceki ortak ürün bağlamı geri yüklendi.');
 }
 function recordWorkspaceRevision(source){
- const snapshot=JSON.parse(JSON.stringify({sharedProject:state.sharedProject||{},rnd:state.rnd||{},design:state.design||{},sales:state.sales||{},lastSalesProductDesign:state.lastSalesProductDesign||null}));
+ const snapshot=JSON.parse(JSON.stringify({sharedProject:state.sharedProject||{},rnd:state.rnd||{},design:state.design||{},sales:state.sales||{},lastSalesProductDesign:state.lastSalesProductDesign||null,lastSalesProductDesignMeta:state.lastSalesProductDesignMeta||null}));
  let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
  const previous=history[0]?.snapshot||{};const keys=[...new Set([...Object.keys(previous),...Object.keys(snapshot)])];
  const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(snapshot[key]));
@@ -4044,9 +4044,9 @@ function recordWorkspaceRevision(source){
 function rollbackWorkspaceRevision(){
  let history=[];try{history=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]')||'[]');}catch(_){}
  if(history.length<2||!history[1]?.snapshot){showToast('Geri alınabilecek önceki proje aktarımı yok.');return;}
- const prev=history[1].snapshot;state.sharedProject=JSON.parse(JSON.stringify(prev.sharedProject||{}));state.rnd=JSON.parse(JSON.stringify(prev.rnd||state.rnd));state.design=JSON.parse(JSON.stringify(prev.design||state.design));state.sales=JSON.parse(JSON.stringify(prev.sales||state.sales));state.lastSalesProductDesign=prev.lastSalesProductDesign||null;
+ const prev=history[1].snapshot;state.sharedProject=JSON.parse(JSON.stringify(prev.sharedProject||{}));state.rnd=JSON.parse(JSON.stringify(prev.rnd||state.rnd));state.design=JSON.parse(JSON.stringify(prev.design||state.design));state.sales=JSON.parse(JSON.stringify(prev.sales||state.sales));state.lastSalesProductDesign=prev.lastSalesProductDesign||null;state.lastSalesProductDesignMeta=prev.lastSalesProductDesignMeta||null;
  history.unshift({version:(history[0]?.version||0)+1,source:'rollback',savedAt:new Date().toISOString(),snapshot:prev,changes:['Önceki aktarım geri yüklendi']});safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
- renderRnd();renderSales();updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
+ renderRnd();renderSales();renderSalesProductDesign(state.lastSalesProductDesign?{productDesign:state.lastSalesProductDesign}:null);updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p)return{};const o={};
