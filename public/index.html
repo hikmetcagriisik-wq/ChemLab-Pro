@@ -1170,6 +1170,10 @@
 
   <!-- ==================== TAB 4: R&D ==================== -->
   <section id="tab-rnd" class="tab-panel hidden">
+    <div id="rndFoodRecipeCard" class="card hidden" style="margin-bottom:14px;border:1px solid var(--primary);">
+      <div class="card-header"><div><h2 class="card-title">Aktarılan Ürün Reçetesi</h2><div class="card-sub">Ürün Önerisi Masası'ndan seçilen çeşni, sos veya toz içecek reçetesi burada açılır.</div></div><span class="badge badge-violet">SATIŞ → FORMÜLASYON</span></div>
+      <div id="rndFoodProductRecipe"></div>
+    </div>
     <div class="card" style="margin-bottom:14px;">
       <div class="card-header">
         <div>
@@ -2300,6 +2304,13 @@
       setField('foodProductBrief', brief);
       setField('foodProductBatch', project.batchKg ?? project.productRecipe?.batchKg ?? '');
       renderProductRecipe(project.productRecipe, document.getElementById('foodProductRecipe'), 'food');
+    }
+
+    if (tabId === 'rnd') {
+      const foodFamily = ['seasoning','sauce','beverage_powder'].includes(family);
+      const recipeCard = document.getElementById('rndFoodRecipeCard');
+      if (recipeCard) recipeCard.classList.toggle('hidden', !foodFamily);
+      if (foodFamily) renderProductRecipe(project.productRecipe, document.getElementById('rndFoodProductRecipe'), 'food');
     }
 
     if (tabId === 'rnd' && family === 'colorant') {
@@ -4212,7 +4223,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     else button.classList.remove('hidden');
   }
 
-  function applySalesProductDesign() {
+  function applySalesProductDesign(navigate = true) {
     const design = state.lastSalesProductDesign;
     if (!design || typeof design !== 'object') {
       showToast('Önce Satış AI ile yapılandırılmış ürün taslağı oluşturun.');
@@ -4293,12 +4304,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       document.getElementById('foodProductBrief').value = state.design.brief;
       document.getElementById('foodProductBatch').value = batchKg ?? '';
       renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('foodProductRecipe'), 'food');
-      switchTab('food');
-      showToast('Satış ürünü Gıda Ürünleri reçete atölyesine aktarıldı; alanlar otomatik dolduruldu.');
+      if (navigate) switchTab('food');
+      showToast('Satış ürünü reçete atölyesi verilerine aktarıldı; alanlar otomatik dolduruldu.');
       return;
     }
-    switchTab('design');
-    showToast('Satış AI ürün taslağı Yeni Ürün Tasarımı sekmesine aktarıldı.');
+    if (navigate) switchTab('design');
+    showToast('Satış AI ürün taslağı ortak projeye aktarıldı.');
   }
 
 
@@ -4312,7 +4323,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       showToast('AI tarafından önerilmeyen ürün başka sekmeye aktarılamaz.');
       return false;
     }
-    if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign();
+    if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign(false);
     return Boolean(state.sharedProject && state.sharedProject.source === 'sales-ai');
   }
 
@@ -4349,7 +4360,6 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function goSalesProjectTo(tabId) {
     if (!ensureSalesProjectForHandoff()) return;
     const family = String(state.sharedProject?.family || state.sharedProject?.productDesign?.productFamily || '').toLowerCase();
-    if (tabId === 'rnd' && ['seasoning','sauce','beverage_powder'].includes(family)) tabId = 'food';
     if (tabId === 'rnd') hydrateSharedProjectToTab('rnd');
     if (tabId === 'food') hydrateSharedProjectToTab('food');
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
@@ -4982,13 +4992,15 @@ function transferUniversalProjectToRnd(){
               document.getElementById('foodProductBrief').value = state.sharedProject.brief;
               document.getElementById('foodProductBatch').value = state.sharedProject.batchKg ?? '';
               renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('foodProductRecipe'), 'food');
-              switchTab('food');
-              showToast('Seçilen ürün konsepti Gıda Ürünleri reçete atölyesine aktarıldı.');
+              renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('rndFoodProductRecipe'), 'food');
+              document.getElementById('rndFoodRecipeCard')?.classList.remove('hidden');
+              switchTab('rnd');
+              showToast('Seçilen ürün ve reçete Formülasyon sekmesine aktarıldı.');
               return;
             }
             if (family !== 'colorant') {
-              switchTab('prod');
-              showToast('Ürün projesi Proses/Kalite bağlamına aktarıldı; pigment reçetesi değiştirilmedi.');
+              switchTab('rnd');
+              showToast('Seçilen ürün projesi Formülasyon sekmesine aktarıldı.');
               return;
             }
           }
