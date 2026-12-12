@@ -1118,7 +1118,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Askorbik asit + sodyum benzoat kombinasyonunda benzen riskini değerlendir. Emülgatör, koruyucu, solvent ve katkıların yasal uygunluğunu güncel pazar/kategori bazında doğrula; katalog bilgisi yasal onay değildir.
 - Varsayımları, eksik verileri ve karar öncesi testleri belirt. Reçete yüzdesi %100 kütle dengesi ve birim kontrolünden geçmelidir.
 ${schemaInstruction}`;
-  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${contextJson}`;
+  const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${aiContextJson}`;
 
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
@@ -1242,7 +1242,8 @@ ${schemaInstruction}`;
       'Kullanıcı isteği: ' + question.slice(0,9000),
       'Ürün bağlamı: ' + JSON.stringify({universal:context.universal,workspace:context.workspace,food:context.food,extraction:context.extraction}).slice(0,12000),
       'AI yanıtları: ' + reviewEvidence,
-      'Literatür kaynakları: ' + JSON.stringify((context.researchSources || []).slice(0,5).map(x => ({title:x.title,year:x.year,doi:x.doi,url:x.url,abstract:String(x.abstract || '').slice(0,400)}))).slice(0,6000),
+      'Literatür kaynakları: ' + JSON.stringify((context.researchSources || []).slice(0,8).map(x => ({title:x.title,year:x.year,doi:x.doi,url:x.url,abstract:String(x.abstract || '').slice(0,400)}))).slice(0,7000),
+      'Resmî mevzuat kaynakları: ' + JSON.stringify((regulatorySources || []).map(x => ({id:x.id,title:x.title,jurisdiction:x.jurisdiction,publicationDate:x.publicationDate,url:x.url,liveStatus:x.liveStatus,excerpts:(x.excerpts||[]).slice(0,3)}))).slice(0,14000),
       'Kural kontrolleri: ' + JSON.stringify({productRecipe,extractionReview,alternatives:combinedAlts.map(x=>({title:x.title,review:x.technicalReview}))}).slice(0,6000)
     ].join('\\n');
     if (reviewerProvider) {
@@ -1292,8 +1293,10 @@ ${schemaInstruction}`;
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
       warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
-      researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : [],
-      technicalReviewVersion: 4,
+      researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 8) : [],
+      regulatorySources,
+      sourceCitations: successes.find(s => Array.isArray(s.sourceCitations) && s.sourceCitations.length)?.sourceCitations.slice(0,20) || [],
+      technicalReviewVersion: 5,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
@@ -1311,4 +1314,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK };
