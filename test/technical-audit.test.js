@@ -1265,6 +1265,13 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live smoke workflow waits for the exact commit served by Render', () => {
+  const fs = require('node:fs');
+  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(workflow, /const expectedCommit = process\.env\.GITHUB_SHA/);
+  assert.match(workflow, /result\.data\.gitCommit === expectedCommit/);
+});
+
 test('Gemini uses the currently configured flash-lite model by default', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
