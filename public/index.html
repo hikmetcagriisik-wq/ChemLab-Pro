@@ -1022,8 +1022,9 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Adım Adım Üretim Akışı &amp; Kritik Kontrol Noktaları (CCP)</h2>
+            <h2 class="card-title">Adım Adım Üretim Akışı &amp; Proses Kontrol Noktaları</h2>
             <div class="card-sub" id="prodSyncSummary">Ar-Ge sekmesinden gelen aktif reçete proses planı</div>
+            <div class="card-sub">Not: Bunlar proses kontrol önerileridir; HACCP tehlike analiziyle CCP ilan edilmez. Sayısal hedefler ürün, tedarikçi spesifikasyonu, ekipman ve pilot/validasyon verisiyle belirlenmelidir.</div>
           </div>
           <div class="btn-group">
             <span class="badge badge-info" id="prodModeBadge">Sıvı Proses</span>
@@ -1040,24 +1041,24 @@
           </div>
           <div class="grid-2" id="prodImprovementGrid">
             <div class="kpi-box">
-              <div class="kpi-label">Proses Suyu Sertliği</div>
-              <div class="kpi-val" style="font-size:14px;color:var(--primary);">&lt; 40 ppm CaCO₃</div>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Yüksek Ca/Mg antosiyanin ve kurkuminde bulanıklık/çökme yapar; RO su + EDTA önerilir.</div>
+              <div class="kpi-label">Proses Suyu Kalitesi</div>
+              <div class="kpi-val" style="font-size:14px;color:var(--primary);">Ürün spesifikasyonu</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Sertlik, Ca/Mg, iyonlar ve mikrobiyoloji matrise göre değerlendirilir. RO ve şelatör kullanımı analizle gerekçelendirilir; EDTA otomatik reçete bileşeni değildir.</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">Serbest Klor Limiti</div>
-              <div class="kpi-val" style="font-size:14px;color:var(--red);">0.0 ppm Cl₂</div>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Aktif karbon filtrasyon şarttır; eser klor fikosiyanin ve betalaini dakikalar içinde ağartır.</div>
+              <div class="kpi-label">Oksidan / Sanitizer Kalıntısı</div>
+              <div class="kpi-val" style="font-size:14px;color:var(--red);">Ölç ve spesifikasyonla sınırla</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Pigment duyarlılığı ve proses suyu şartlarına göre doğrulanmış limit belirlenir. Aktif karbon yalnızca uygun olduğu doğrulanırsa kullanılır.</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">Kademeli Filtrasyon</div>
-              <div class="kpi-val" style="font-size:14px;color:var(--emerald);">50 µm → 20 µm</div>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Emülsiyon ve sıvı ürünlerde dolum öncesi çift kademe torba/kartuş filtre ile sediment önlenir.</div>
+              <div class="kpi-label">Filtrasyon Seçimi</div>
+              <div class="kpi-val" style="font-size:14px;color:var(--emerald);">Partikül ve ürün bazlı</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Filtre açıklığı; partikül/damlacık boyutu, basınç kaybı, tıkanma ve renk kaybı denemeleriyle seçilir. Emülsiyon damlacıklarını tutacak filtre kullanılmaz.</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">Pigging &amp; CIP Geri Kazanım</div>
-              <div class="kpi-val" style="font-size:14px;color:var(--amber);">%3–5 Verim Artışı</div>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Boru hattı sıyırma (pigging) ve kurkumin/paprika sonrası alkali + yüzey aktif CIP protokolü.</div>
+              <div class="kpi-label">Pigging &amp; CIP Doğrulaması</div>
+              <div class="kpi-val" style="font-size:14px;color:var(--amber);">Geri kazanımı ölç</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Pigging/CIP verimi hat geometrisi, ürün ve kir yüküne bağlıdır. Kimyasal, sıcaklık, süre ve durulama kriterleri validasyonla belirlenir; sabit verim artışı varsayılmaz.</div>
             </div>
           </div>
         </div>
@@ -2501,15 +2502,15 @@
     document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${r.batchKg} kg batch, ${r.equipment})`;
 
     const steps = [
-      { ccp: 'CCP-1: Su & Ortam Hazırlığı', desc: 'RO su sertliği < 40 ppm CaCO₃ ve serbest klor = 0.0 ppm Cl₂ doğrulanır. Yağ fazında azot (N₂) süpürmesi yapılır.' },
-      { ccp: 'CCP-2: Ön Çözündürme & Tamponlama', desc: `${p1.name} için pH tamponu (${r.buffer}) ve şelatör/koruyucu (${r.preservative}) eklenerek 20 dk çözündürülür.` },
-      { ccp: 'CCP-3: Mekanik İşlem / Emülsifikasyon', desc: r.mode === 'oil_from_water'
-        ? `PGPR (E476) ile ters emülsiyon kurulur; Basketmill ile D90 < 5 µm olana kadar öğütülür (T_max < 42°C).`
-        : (r.mode === 'oil_emulsion' ? '2-Kademeli Yüksek Basınçlı Homojenizatörde (250/50 bar) partikül boyutu < 0.3 µm seviyesine çekilir.' : 'Rotor-stator mikserde hava kabarcığı oluşturmadan homojenize edilir.') },
-      { ccp: 'CCP-4: Isıl İşlem / Kurutma', desc: r.mode === 'powder_sd'
-        ? 'Spray Dryer giriş 175°C / çıkış 85°C kontrolü; nem < %4.5 hedeflenir.'
-        : `Pastörizasyon limiti max ${p1.heatMax}°C olarak kilitlenir ve plakalı eşanjörde 25°C’ye hızlı soğutulur.` },
-      { ccp: 'CCP-5: Kademeli Filtrasyon & Dolum', desc: '50 µm → 20 µm çift kademeli filtrasyon sonrası ışık geçirmeyen HDPE/alüminyum ambalaja doldurulur.' }
+      { ccp: 'Kontrol 1: Su ve ortam kalitesi', desc: 'Proses suyu sertlik, iyon profili, mikrobiyoloji ve oksidan kalıntıları açısından ürün spesifikasyonuna göre kontrol edilir. RO/aktif karbon yalnızca analiz ve proses gereği varsa seçilir; EDTA veya azot süpürmesi otomatik zorunluluk değildir.' },
+      { ccp: 'Kontrol 2: Ön çözündürme ve pH', desc: `${p1.name} için çözündürme sırası, pH, sıcaklık ve süre preparat tedarikçi spesifikasyonu ile pilot denemeye göre belirlenir. Tampon, şelatör ve koruyucu yalnızca formülde gerekçelendirilmiş ve mevzuat/kategori açısından uygun ise kullanılır.` },
+      { ccp: 'Kontrol 3: Mekanik işlem ve emülsifikasyon', desc: r.mode === 'oil_from_water'
+        ? 'PGPR ile W/O yapı hedefleniyorsa faz oranı, ekleme sırası ve kesme enerjisi pilotta optimize edilir. Damlacık boyutu ve dağılımı ölçülür; sabit D90 veya sıcaklık hedefi ekipman ve ürün doğrulaması olmadan varsayılmaz.'
+        : (r.mode === 'oil_emulsion' ? 'O/W emülsiyonda homojenizasyon basıncı, kademe sayısı ve geçiş sayısı ekipman limitleri ve pilot damlacık boyutu/raf stabilitesi sonuçlarına göre belirlenir; ölçülmeyen partikül boyutu garanti edilmez.' : 'Rotor-stator kesme hızı ve süresi, hava sürüklenmesi ve ürün sıcaklığı izlenerek pilotta belirlenir.') },
+      { ccp: 'Kontrol 4: Isıl işlem ve kurutma', desc: r.mode === 'powder_sd'
+        ? 'Spray Dryer giriş/çıkış sıcaklıkları; besleme kuru maddesi, viskozite, taşıyıcı, hava debisi ve pigmentin ısı hassasiyetine göre pilotta belirlenir. Toz nemi, aw, renk retansiyonu ve yapışma birlikte ölçülür; tek bir evrensel sıcaklık/nem reçetesi yoktur.'
+        : `Pigment için katalogdaki ${p1.heatMax}°C tarama değeri doğrulanmış pastörizasyon limiti değildir. Gerçek zaman-sıcaklık profili, pH, oksijen ve matris etkisiyle pilotta doğrulanır; soğutma hedefi proses ve mikrobiyolojik plana göre seçilir.` },
+      { ccp: 'Kontrol 5: Filtrasyon ve ambalaj', desc: 'Filtre gözenek boyutu; hedef partikül/damlacık dağılımı, viskozite, basınç kaybı ve renk/aktif madde filtrasyon kaybı ölçülerek seçilir. Emülsiyon bütünlüğü kontrol edilmeden ince filtrasyon uygulanmaz; ambalaj ışık/oksijen bariyeri ve ürün uyumluluğuna göre belirlenir.' }
     ];
 
     const cont = document.getElementById('prodStepsContainer');
