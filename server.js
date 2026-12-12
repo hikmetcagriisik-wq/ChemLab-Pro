@@ -128,13 +128,17 @@ function validateAiRequestBody(body) {
   };
 }
 
+function isOpenRouterKeyFormatValid(value) {
+  return /^sk-or-v1-[A-Za-z0-9_-]+$/.test(normalizeProviderApiKey(value));
+}
+
 function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
     claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
     groq: Boolean(normalizeProviderApiKey(process.env.GROQ_API_KEY)),
-    openrouter: Boolean(normalizeProviderApiKey(process.env.OPENROUTER_API_KEY))
+    openrouter: isOpenRouterKeyFormatValid(process.env.OPENROUTER_API_KEY)
   };
 }
 
@@ -148,6 +152,11 @@ app.get('/api/health', (req, res) => {
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
+    providerDiagnostics: {
+      openrouter: !normalizeProviderApiKey(process.env.OPENROUTER_API_KEY)
+        ? 'missing_key'
+        : isOpenRouterKeyFormatValid(process.env.OPENROUTER_API_KEY) ? 'ready' : 'key_format_unrecognized'
+    },
     defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
@@ -959,4 +968,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, normalizeProviderApiKey, isOpenRouterKeyFormatValid, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort };
