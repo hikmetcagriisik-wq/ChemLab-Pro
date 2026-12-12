@@ -373,3 +373,20 @@ test('does not treat default Sales pH and temperature as customer-provided value
   assert.match(html, /s\.tempKnown = true/);
   assert.match(server, /context\.sales\.phKnown veya tempKnown true değilse/);
 });
+
+
+test('blocked Design-to-R&D handoff does not clear an existing AI formula override', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf('showToast(\'Ar-Ge aktarımı için') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+});
+
+test('product design keeps colorant family unclassified when target form is auto', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /value="colorant">Renklendirici — form belirlenecek/);
+  assert.match(html, /\? 'colorant_liquid' : 'colorant'/);
+});
