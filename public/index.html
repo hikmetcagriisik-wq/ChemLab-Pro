@@ -1937,6 +1937,8 @@
     const pigmentKeys = [sol.primaryKey, sol.secondaryKey].filter(key => key && key !== 'none');
     const pigments = pigmentKeys.map(key => dyeData[key]).filter(Boolean);
     const issues = [];
+    const phKnown = s.phKnown === true || (s.phKnown === undefined && Number.isFinite(Number(s.ph)));
+    const tempKnown = s.tempKnown === true || (s.tempKnown === undefined && Number.isFinite(Number(s.temp)));
     let level = 'ÖN KONTROL';
     const escalate = next => {
       if (next === 'DURDUR' || (next === 'KOŞULLU' && level !== 'DURDUR')) level = next;
@@ -1946,23 +1948,23 @@
       escalate('DURDUR');
       issues.push('Pigment kimliği doğrulanamadı veya alternatifte izin verilen pigment sayısı aşıldı.');
     }
-    if (!s.phKnown) {
+    if (!phKnown) {
       escalate('KOŞULLU');
       issues.push('Hedef pH belirtilmedi. pH bağımlı pigment ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
     }
-    if (!s.tempKnown) {
+    if (!tempKnown) {
       escalate('KOŞULLU');
       issues.push('Isıl işlem sıcaklığı belirtilmedi. Isıl dayanım ön taraması ve Ar-Ge aktarımı tamamlanamaz.');
     }
 
     pigments.forEach(p => {
       const hasPHWindow = p.phMin !== undefined && p.phMin !== null && p.phMax !== undefined && p.phMax !== null && String(p.phMin).trim() !== '' && String(p.phMax).trim() !== '' && Number.isFinite(Number(p.phMin)) && Number.isFinite(Number(p.phMax));
-      if (s.phKnown && hasPHWindow && (s.ph < Number(p.phMin) || s.ph > Number(p.phMax))) {
+      if (phKnown && hasPHWindow && (s.ph < Number(p.phMin) || s.ph > Number(p.phMax))) {
         escalate('KOŞULLU');
         issues.push(`${p.name}: hedef pH ${s.ph}, uygulamadaki ön tarama aralığı ${p.phMin}–${p.phMax} dışında. Tedarikçi spesifikasyonu ve gerçek matriste stabilite doğrulanmadan aktarım yapılmaz.`);
       }
       const hasHeatWindow = p.heatMax !== undefined && p.heatMax !== null && String(p.heatMax).trim() !== '' && Number.isFinite(Number(p.heatMax));
-      if (s.tempKnown && hasHeatWindow && s.temp > Number(p.heatMax)) {
+      if (tempKnown && hasHeatWindow && s.temp > Number(p.heatMax)) {
         escalate('KOŞULLU');
         issues.push(`${p.name}: hedef proses sıcaklığı ${s.temp}°C, uygulamadaki ön tarama eşiği ${p.heatMax}°C üzerinde. Bekletme süresi, proses sırası ve gerçek renk retansiyonu doğrulanmalı.`);
       }
