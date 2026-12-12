@@ -125,7 +125,7 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {})
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
 
-const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq', 'openrouter']);
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq']);
 
 function validateAiRequestBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -172,7 +172,7 @@ function getProviderKeysFromRequest(req) {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(['gemini','groq','openrouter']
+    return Object.fromEntries(['gemini','groq']
       .filter(name => typeof parsed[name] === 'string')
       .map(name => [name, normalizeProviderApiKey(parsed[name])])
       .filter(([, value]) => value));
@@ -184,7 +184,6 @@ function getProviderStatus(apiKeys = {}) {
   return {
     gemini: Boolean(key('gemini', 'GEMINI_API_KEY')),
     groq: Boolean(key('groq', 'GROQ_API_KEY')),
-    openrouter: Boolean(key('openrouter', 'OPENROUTER_API_KEY'))
   };
 }
 
@@ -294,22 +293,13 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
       model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
       endpoint: 'https://api.groq.com/openai/v1/chat/completions'
     },
-    openrouter: {
-      label: 'OpenRouter',
-      envKey: 'OPENROUTER_API_KEY',
-      model: process.env.OPENROUTER_MODEL || 'openrouter/free',
-      endpoint: 'https://openrouter.ai/api/v1/chat/completions'
-    }
+
   };
   const config = configurations[provider];
-  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini, Groq veya OpenRouter kullanılabilir.');
+  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya Groq kullanılabilir.');
   const apiKey = normalizeProviderApiKey(apiKeys[provider] || process.env[config.envKey]);
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
-  if (provider === 'openrouter') {
-    headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro-zhxr.onrender.com';
-    headers['X-Title'] = 'ChemLab Pro';
-  }
   const payload = {
     model: config.model,
     temperature: 0.25,
@@ -318,9 +308,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
       { role: 'user', content: userPrompt }
     ]
   };
-  // Groq supports JSON mode consistently. OpenRouter's free model router may
-  // select models with different structured-output support, so parse its JSON
-  // response from the strict system instruction instead of forcing this option.
+  // Groq supports JSON mode consistently.
   if (provider === 'groq') payload.response_format = { type: 'json_object' };
   const resp = await fetchWithTimeout(config.endpoint, {
     method: 'POST',
@@ -335,7 +323,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
 
 async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
   if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
-  if (provider === 'groq' || provider === 'openrouter') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
+  if (provider === 'groq') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
   throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini, Groq veya OpenRouter kullanılabilir.');
 }
 
@@ -987,7 +975,6 @@ ${schemaInstruction}`;
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
 
   if (tasks.length === 0 && reqStrategy !== 'ensemble') {
     return res.status(400).json({
@@ -1000,7 +987,6 @@ ${schemaInstruction}`;
   if (tasks.length === 0) {
     if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
     if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
-    if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt, providerKeys));
   }
 
   try {
