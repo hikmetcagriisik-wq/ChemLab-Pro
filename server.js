@@ -256,18 +256,18 @@ function deduplicateAlternatives(lists) {
 
 
 const PIGMENT_TECH = {
-  carmine: { name: 'Karmin / E120', class: 'conditional' },
-  anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic' },
-  betalain: { name: 'Betalain / pancar', class: 'hydrophilic' },
-  phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic' },
-  caramel: { name: 'Karamel', class: 'hydrophilic' },
-  curcumin: { name: 'Kurkumin', class: 'lipophilic' },
-  paprika: { name: 'Paprika ekstraktı', class: 'lipophilic' },
-  betaCarotene: { name: 'Beta-karoten', class: 'lipophilic' },
-  lutein: { name: 'Lutein', class: 'lipophilic' },
-  annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional' },
-  safflower: { name: 'Aspir ekstraktı', class: 'conditional' },
-  chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional' }
+  carmine: { name: 'Karmin / E120', class: 'conditional', heatMax: 130 },
+  anthocyanin: { name: 'Antosiyanin / siyah havuç', class: 'hydrophilic', phMin: 2.0, phMax: 4.5, heatMax: 95 },
+  betalain: { name: 'Betalain / pancar', class: 'hydrophilic', phMin: 3.5, phMax: 7.0, heatMax: 75 },
+  phycocyanin: { name: 'Fikosiyanin', class: 'hydrophilic', phMin: 4.2, phMax: 8.0, heatMax: 68 },
+  caramel: { name: 'Karamel', class: 'hydrophilic', phMin: 2.0, phMax: 9.0, heatMax: 160 },
+  curcumin: { name: 'Kurkumin', class: 'lipophilic', phMin: 2.5, phMax: 7.5, heatMax: 130 },
+  paprika: { name: 'Paprika ekstraktı', class: 'lipophilic', phMin: 2.5, phMax: 8.5, heatMax: 140 },
+  betaCarotene: { name: 'Beta-karoten', class: 'lipophilic', phMin: 2.5, phMax: 8.5, heatMax: 135 },
+  lutein: { name: 'Lutein', class: 'lipophilic', phMin: 3.0, phMax: 8.0, heatMax: 125 },
+  annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional', phMin: 4.5, phMax: 9.5, heatMax: 125 },
+  safflower: { name: 'Aspir ekstraktı', class: 'conditional', phMin: 2.5, phMax: 8.0, heatMax: 110 },
+  chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional', phMin: 4.5, phMax: 9.0, heatMax: 115 }
 };
 
 function reviewAlternative(alt, context, question) {
@@ -282,11 +282,32 @@ function reviewAlternative(alt, context, question) {
   if (keys.length > 2) blockers.push('Bir alternatifte ikiden fazla pigment var.');
   checks.push({ name: 'Pigment sayısı', status: keys.length <= 2 ? 'pass' : 'block' });
 
+  const rnd = context && context.rnd || {};
+  const rawPh = sales.ph ?? rnd.targetPh;
+  const rawTemp = sales.temp ?? rnd.processTemp;
+  const targetPh = rawPh === '' || rawPh === null || rawPh === undefined ? NaN : Number(rawPh);
+  const processTemp = rawTemp === '' || rawTemp === null || rawTemp === undefined ? NaN : Number(rawTemp);
+
   for (const key of keys) {
     const pigment = PIGMENT_TECH[key];
     if (!pigment) {
       blockers.push(key + ': pigment teknik veri tabanında tanımlı değil; form ve çözünürlük doğrulanmadan uygulanamaz.');
       continue;
+    }
+    if (Number.isFinite(targetPh) && pigment.phMin !== undefined && pigment.phMax !== undefined &&
+        (targetPh < pigment.phMin || targetPh > pigment.phMax)) {
+      warnings.push(pigment.name + ': hedef pH ' + targetPh + ', uygulamadaki ön tarama aralığı ' +
+        pigment.phMin + '–' + pigment.phMax + ' dışında. Gerçek preparat ve son matriste renk/stabilite doğrulanmalı.');
+      checks.push({ name: pigment.name + ' pH ön taraması', status: 'review', target: targetPh, range: [pigment.phMin, pigment.phMax] });
+    } else if (Number.isFinite(targetPh) && pigment.phMin !== undefined && pigment.phMax !== undefined) {
+      checks.push({ name: pigment.name + ' pH ön taraması', status: 'pass', target: targetPh, range: [pigment.phMin, pigment.phMax] });
+    }
+    if (Number.isFinite(processTemp) && pigment.heatMax !== undefined && processTemp > pigment.heatMax) {
+      warnings.push(pigment.name + ': proses sıcaklığı ' + processTemp + '°C, uygulamadaki ön tarama eşiği ' +
+        pigment.heatMax + '°C üzerinde. Bekletme süresi, proses sırası ve renk retansiyonu pilotta doğrulanmalı.');
+      checks.push({ name: pigment.name + ' sıcaklık ön taraması', status: 'review', target: processTemp, maximum: pigment.heatMax });
+    } else if (Number.isFinite(processTemp) && pigment.heatMax !== undefined) {
+      checks.push({ name: pigment.name + ' sıcaklık ön taraması', status: 'pass', target: processTemp, maximum: pigment.heatMax });
     }
     if (clearMatrix) {
       const form = String(alt.solubilityForm || '').toLowerCase().replace(/[ _-]/g, '');
