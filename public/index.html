@@ -1999,6 +1999,17 @@
     const txt = (document.getElementById('salesSmartNote').value || '').toLowerCase();
     if (!txt.trim()) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
+    // Her yeni brief bağımsız değerlendirilir; önceki müşterinin renk/matris/pH seçimlerini taşıma.
+    Object.assign(s, {
+      mainColor: 'Bordo / Vişne', subtone: 'standart', app: 'clear_bev',
+      ph: 3.4, temp: 85, priority: 'clean_label', ascorbic: 'no',
+      blendRatio: 75, selectedAltIdx: 0
+    });
+    document.getElementById('salesApp').value = s.app;
+    document.getElementById('salesPh').value = s.ph;
+    document.getElementById('salesTemp').value = s.temp;
+    document.getElementById('salesPriority').value = s.priority;
+    document.getElementById('salesAscorbic').value = s.ascorbic;
     const phM = txt.match(/ph\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
     if (phM) { s.ph = parseFloat(phM[1].replace(',', '.')); document.getElementById('salesPh').value = s.ph; }
     const tM = txt.match(/(\d{2,3})\s*(?:°c|derece|c\b)/i);
