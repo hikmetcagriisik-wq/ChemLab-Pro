@@ -167,12 +167,43 @@ async function callClaude(systemPrompt, userPrompt) {
   return { provider: 'claude', ...extractStructuredResponse(text) };
 }
 
+const ALLOWED_PIGMENTS = new Set([
+  'anthocyanin', 'betalain', 'curcumin', 'paprika', 'safflower',
+  'phycocyanin', 'betaCarotene', 'chlorophyll', 'caramel', 'lutein', 'annatto'
+]);
+
+function normalizeAlternative(alt) {
+  if (!alt || typeof alt !== 'object' || !String(alt.title || '').trim()) return null;
+  const primaryKey = ALLOWED_PIGMENTS.has(alt.primaryKey) ? alt.primaryKey : null;
+  if (!primaryKey) return null;
+  let secondaryKey = alt.secondaryKey === 'none' || !ALLOWED_PIGMENTS.has(alt.secondaryKey)
+    ? 'none'
+    : alt.secondaryKey;
+  if (secondaryKey === primaryKey) secondaryKey = 'none';
+  const blendPct = secondaryKey === 'none'
+    ? 100
+    : Math.max(0, Math.min(100, Number(alt.blendPct) || 50));
+  return {
+    ...alt,
+    title: String(alt.title).slice(0, 120),
+    badge: String(alt.badge || 'AI Önerisi').slice(0, 60),
+    primaryKey,
+    secondaryKey,
+    blendPct,
+    reason: String(alt.reason || '').slice(0, 1200)
+  };
+}
+
 function deduplicateAlternatives(lists) {
   const seen = new Set();
   const merged = [];
-  for (const alt of lists) {
-    if (!alt || !alt.title) continue;
-    const key = `${(alt.primaryKey || '').toLowerCase()}_${(alt.secondaryKey || 'none').toLowerCase()}_${(alt.mode || '').toLowerCase()}`;
+  for (const candidate of lists) {
+    const alt = normalizeAlternative(candidate);
+    if (!alt) continue;
+    const key = [
+      alt.primaryKey, alt.secondaryKey, alt.mode, alt.emulsifier,
+      alt.preservative, alt.equipment
+    ].map(value => String(value || '').toLowerCase()).join('_');
     if (!seen.has(key)) {
       seen.add(key);
       merged.push(alt);
@@ -205,14 +236,14 @@ app.post('/api/ai', async (req, res) => {
   const schemaInstruction = `
 YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
-  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla.",
+  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla. Matris uyumsuzluklarını ve deneyle doğrulanması gereken noktaları açıkça yaz.",
   "alternatives": [
     {
       "title": "Alternatif başlığı",
       "badge": "Kısa rozet (örn. Su → Yağ W/O, E-Kodsuz, Ekonomik)",
       "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
       "primaryKey": "anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
-      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri",
+      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri; toplam pigment sayısı hiçbir koşulda 2'yi aşmasın",
       "blendPct": 80,
       "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
       "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
@@ -222,7 +253,17 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
   ]
 }`;
 
-  const systemPrompt = `Sen CHEMLAB ENTERPRISE ULTIMATE kıdemli gıda renklendiricileri Ar-Ge, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.\n${schemaInstruction}`;
+  const systemPrompt = `Sen CHEMLAB PRO kıdemli gıda renklendiricileri Ar-Ge, toz çeşni/sos, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.
+ZORUNLU TEKNİK KURALLAR:
+- Her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
+- Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermе; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
+- Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
+- Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
+- Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
+- Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
+- Formülasyon yüzdeleri veriyorsan kütle dengesini %100 yap; dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
+- Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
+${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${JSON.stringify(context || {}, null, 2)}`;
 
   const tasks = [];
