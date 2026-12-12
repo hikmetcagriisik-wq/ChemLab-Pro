@@ -921,10 +921,16 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "productType": "önerilen ürün tipi",
     "targetApplication": "hedef ürün/matris",
     "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
+    "targetSolubility": "water_soluble | oil_soluble | water_dispersible | clear_solution | emulsion | micellar | suspension | no_preference",
+    "targetBase": "sürekli faz / baz: water | oil | dairy | protein | dry_blend | other",
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
+    "targetUndertone": "alt ton",
     "targetPh": null,
     "targetTemp": null,
     "targetBatchKg": null,
+    "targetDosePct": null,
+    "recommendedEquipment": "uygun mevcut ekipman veya pilot ekipman";
+
     "feasibility": "feasible | conditional | not_recommended",
     "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
     "developmentStage": "concept | lab_trial | pilot",
