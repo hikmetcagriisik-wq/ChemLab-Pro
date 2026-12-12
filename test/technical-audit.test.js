@@ -446,3 +446,11 @@ test('blocked colorant Sales alternatives do not mutate the active shared projec
   assert.ok(handler.indexOf("if (review.status !== 'pass')") < handler.indexOf('if (mode === \'sales\') state.sharedProject = salesProject'));
   assert.match(handler, /if \(nonColorantSales\)[\s\S]*?state\.sharedProject = salesProject/);
 });
+
+
+test('Sales product context remains visible after Production changes the shared-project source', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /project\.productDesign \|\| project\.source === 'sales-ai'/);
+  assert.match(html, /Batch: ' \+ \(project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'\)/);
+});
