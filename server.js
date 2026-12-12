@@ -387,12 +387,34 @@ function reviewAlternative(alt, context, question) {
   const rawTemp = sales.temp ?? rnd.processTemp;
   const targetPh = rawPh === '' || rawPh === null || rawPh === undefined ? NaN : Number(rawPh);
   const processTemp = rawTemp === '' || rawTemp === null || rawTemp === undefined ? NaN : Number(rawTemp);
+  const phase = String(alt.phaseSystem || '').toLowerCase();
+  const form = String(alt.solubilityForm || '').toLowerCase().replace(/[ _-]/g, '');
+  const isWaterSoluble = ['watersoluble', 'sudaçözünür', 'ws'].includes(form);
+  const isWaterDispersible = ['waterdispersible', 'sudadagilabilir'].includes(form);
+  const isOilSoluble = ['oilsoluble', 'yagdaçözünür', 'os'].includes(form);
+  let phaseBlocked = false;
 
   for (const key of keys) {
     const pigment = PIGMENT_TECH[key];
     if (!pigment) {
       blockers.push(key + ': pigment teknik veri tabanında tanımlı değil; form ve çözünürlük doğrulanmadan uygulanamaz.');
+      phaseBlocked = true;
       continue;
+    }
+    if (pigment.class === 'hydrophilic' && phase === 'oil') {
+      blockers.push(pigment.name + ': hidrofilik pigment saf yağ fazında çözünmez. W/O sistem hedefleniyorsa su fazı damlacıkları ve faz yapısı açıkça tanımlanmalı.');
+      phaseBlocked = true;
+    } else if (pigment.class === 'lipophilic' && phase === 'aqueous' && !isWaterSoluble && !isWaterDispersible) {
+      blockers.push(pigment.name + ': lipofilik pigment sulu fazda çözünür formda belirtilmemiş. Yağ fazı/O-W emülsiyon veya belgeli uygun WS preparatı seçilmeli.');
+      phaseBlocked = true;
+    } else if (pigment.class === 'lipophilic' && phase === 'aqueous' && isWaterDispersible) {
+      warnings.push(pigment.name + ': suda dağılabilir preparat gerçek çözünürlük değildir; opaklık, sedimentasyon ve dozaj homojenliği pilotta doğrulanmalı.');
+    } else if (pigment.class === 'hydrophilic' && phase === 'w_o') {
+      warnings.push(pigment.name + ': W/O sistemde pigment yağda çözünmez; su damlacıkları içinde tutulur. Damlacık boyutu ve su aktivitesi/stabilite doğrulanmalı.');
+    } else if (pigment.class === 'hydrophilic' && phase === 'oil') {
+      phaseBlocked = true;
+    } else if (pigment.class === 'conditional' && ['aqueous', 'oil'].includes(phase) && !form) {
+      warnings.push(pigment.name + ': koşullu çözünürlükteki pigmentin kimyasal/ticari formu belirtilmeli.');
     }
     if (Number.isFinite(targetPh) && pigment.phMin !== undefined && pigment.phMax !== undefined &&
         (targetPh < pigment.phMin || targetPh > pigment.phMax)) {
@@ -423,7 +445,7 @@ function reviewAlternative(alt, context, question) {
       }
     }
   }
-  checks.push({ name: 'Matris / çözünürlük', status: blockers.length ? 'block' : 'review' });
+  checks.push({ name: 'Faz / çözünürlük uyumu', status: phaseBlocked ? 'block' : (phase ? 'review' : 'review') });
 
   const formula = Array.isArray(alt.formula) ? alt.formula : [];
   if (!formula.length) {
@@ -459,7 +481,6 @@ function reviewAlternative(alt, context, question) {
 
   const formValue = String(alt.solubilityForm || '').toLowerCase();
   if (!formValue || formValue === 'unknown') warnings.push('Pigment preparatının gerçek ticari formu (WS/OS/dispersiyon/emülsiyon) doğrulanmalı.');
-  const phase = String(alt.phaseSystem || '').toLowerCase();
   if (!['aqueous', 'oil', 'o_w', 'w_o', 'powder'].includes(phase)) warnings.push('Faz sistemi ve taşıyıcı tanımlanmamış veya tanınmıyor.');
 
   const ph = Number(sales.ph ?? (context.rnd && context.rnd.targetPh));
