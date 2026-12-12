@@ -3283,7 +3283,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
       dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
       const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      label.textContent = activeCount > 0 ? `${activeCount} AI API Tanımlı` : 'Yerel Uzman';
+      const providerWarning = data.providerWarnings?.openrouter || '';
+      label.textContent = activeCount > 0
+        ? `${activeCount} AI API Tanımlı${providerWarning ? ' · OpenRouter anahtarı geçersiz' : ''}`
+        : providerWarning ? 'OpenRouter anahtarı geçersiz · Yerel Uzman' : 'Yerel Uzman';
+      label.title = providerWarning || '';
     } catch (_) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
