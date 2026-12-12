@@ -478,3 +478,21 @@ test('non-colorant Sales cards are labeled as project handoffs rather than faile
   assert.match(html, /PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL/);
   assert.match(html, /if \(review\.status !== 'pass' && !nonColorantSalesAlternative\)/);
 });
+
+
+test('Design pH, temperature and batch inputs start blank to avoid implying customer targets', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['designPh','designTemp','designBatch']) {
+    assert.match(html, new RegExp('id="' + id + '"[^>]*value=""'));
+  }
+});
+
+test('not-recommended Sales design blocks alternative-card click-through', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('card.onclick = () => {', html.indexOf('async function query3AiSystem'));
+  const click = html.slice(start, start + 650);
+  assert.match(click, /feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(click, /alternatif reçeteye aktarılamaz/);
+});
