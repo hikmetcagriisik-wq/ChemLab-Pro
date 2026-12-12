@@ -1006,7 +1006,7 @@
 
           <!-- Dual Recipe Grid for Blends (v8) -->
           <div id="rndTwoRecipesBox" class="hidden" style="margin-top:14px;">
-            <strong style="font-size:12.5px;display:block;margin-bottom:8px;">Paçal (Blend) Ayrı Ön-Seyreltme (1:10) &amp; A/B Tartım Kartları</strong>
+            <strong style="font-size:12.5px;display:block;margin-bottom:8px;">Paçal (Blend) A/B Ön Hazırlık ve Tartım Notları</strong>
             <div id="rndTwoRecipesGrid" class="grid-2"></div>
           </div>
         </div>
@@ -2434,11 +2434,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
     const p2 = r.secondaryKey !== 'none' ? dyeData[r.secondaryKey] : null;
-    const batchKnown = r.batchKg !== null && r.batchKg !== undefined && r.batchKg !== '' && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0;
+    const batchKnown = r.batchKg !== null && r.batchKg !== undefined && r.batchKg !== '' && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) >= 1 && Number(r.batchKg) <= 50000;
     const batchKg = batchKnown ? Number(r.batchKg) : null;
     const activeKnown = r.activePct !== null && r.activePct !== undefined && r.activePct !== '' && Number.isFinite(Number(r.activePct)) && Number(r.activePct) >= 1 && Number(r.activePct) <= 80;
     const activeTotal = activeKnown ? Number(r.activePct) : null;
-    const targetE1Known = r.targetE1 !== null && r.targetE1 !== undefined && r.targetE1 !== '' && Number.isFinite(Number(r.targetE1)) && Number(r.targetE1) > 0;
+    const targetE1Known = r.targetE1 !== null && r.targetE1 !== undefined && r.targetE1 !== '' && Number.isFinite(Number(r.targetE1)) && Number(r.targetE1) >= 0.5 && Number(r.targetE1) <= 100;
 
     // Component percentages are not estimated until the pigment phase is explicitly supplied.
     const p1Pct = activeKnown ? (p2 ? +(activeTotal * (r.blendPct / 100)).toFixed(2) : activeTotal) : NaN;
@@ -2607,11 +2607,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const kgB = (batchKg * p2Pct) / 100;
         twoGrid.innerHTML = `
           <div class="kpi-box">
-            <div class="kpi-label">Ön Hazırlık A (1:10 Seyreltme)</div>
+            <div class="kpi-label">Ön Hazırlık A (pilot oran)</div>
             <div style="font-size:12.5px;margin-top:4px;"><b>${p1.name}:</b> ${kgA.toFixed(2)} kg (%${r.blendPct})<br>Ön çözücü miktarı tedarikçi çözünürlük/proses talimatıyla belirlenmelidir.</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-label">Ön Hazırlık B (1:10 Seyreltme)</div>
+            <div class="kpi-label">Ön Hazırlık B (pilot oran)</div>
             <div style="font-size:12.5px;margin-top:4px;"><b>${p2.name}:</b> ${kgB.toFixed(2)} kg (%${100 - r.blendPct})<br>Ön çözücü miktarı tedarikçi çözünürlük/proses talimatıyla belirlenmelidir.</div>
           </div>
         `;
