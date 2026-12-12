@@ -579,6 +579,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
     "targetPh": null,
     "targetTemp": null,
+    "targetBatchKg": null,
     "feasibility": "feasible | conditional | not_recommended",
     "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
     "developmentStage": "concept | lab_trial | pilot",
