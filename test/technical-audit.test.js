@@ -260,3 +260,34 @@ test('validates AI request payload types, strategies, and size limits', () => {
   assert.equal(valid.strategy, 'groq');
   assert.equal(valid.contextJson, '{"sales":{"ph":3.2}}');
 });
+
+
+test('blocks hydrophilic pigment assigned to a pure oil phase', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'oil',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {}, 'Yağ bazlı renklendirici');
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.blockers.some(x => x.includes('saf yağ fazında çözünmez')));
+});
+
+test('blocks lipophilic pigment assigned to an aqueous phase without a compatible preparation', () => {
+  const result = reviewAlternative({
+    primaryKey: 'betaCarotene', secondaryKey: 'none',
+    solubilityForm: 'oil_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Beta-karoten', percent: 100 }]
+  }, {}, 'Sulu renklendirici');
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.blockers.some(x => x.includes('sulu fazda çözünür formda belirtilmemiş')));
+});
+
+test('allows hydrophilic pigment in the internal water phase of a W/O system with a validation warning', () => {
+  const result = reviewAlternative({
+    primaryKey: 'anthocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'w_o',
+    dosePct: 0.1, formula: [{ ingredient: 'Siyah havuç preparatı', percent: 100 }]
+  }, {}, 'W/O renklendirici');
+  assert.notEqual(result.status, 'blocked');
+  assert.ok(result.warnings.some(x => x.includes('W/O sistemde pigment yağda çözünmez')));
+});
