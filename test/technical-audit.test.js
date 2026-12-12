@@ -1290,7 +1290,7 @@ test('live AI smoke script exercises every AI-enabled workspace mode', () => {
     assert.ok(script.includes("'" + mode + "'"), 'Missing live AI smoke mode: ' + mode);
   }
   assert.match(script, /spektrofotometre/i);
-  assert.match(script, /Spray Dryer/);
+  assert.match(script, /spray dryer/i);
 });
 
 test('live smoke script waits for the exact commit served by Render', () => {
