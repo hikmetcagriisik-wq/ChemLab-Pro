@@ -773,12 +773,14 @@
       <div class="ai-pill-group" title="AI API Durumu">
         <span class="dot" id="dotGemini"></span><span>Gemini</span>
         <span class="dot" id="dotGroq"></span><span>Groq</span>
+        <span class="dot" id="dotOpenRouter"></span><span>OpenRouter</span>
         <span class="badge badge-info" id="aiStatusLabel">Yerel Uzman</span>
       </div>
       <select id="globalAiStrategy" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
-        <option value="ensemble">Gemini + Groq (aktif olanlar)</option>
+        <option value="ensemble">Gemini + Groq + OpenRouter (aktif olanlar)</option>
         <option value="gemini">Sadece Gemini</option>
         <option value="groq">Sadece Groq</option>
+        <option value="openrouter">Sadece OpenRouter</option>
       </select>
       <button class="btn btn-sm" id="pwaInstallButton" type="button" hidden>Uygulamayı Yükle</button>
       <button class="btn btn-sm" id="btnToggleApiConfig" type="button">API Ayarı</button>
@@ -880,6 +882,7 @@
         <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
           <div class="field"><label for="apiKeyGemini">Gemini API Key</label><input id="apiKeyGemini" class="input" type="password" autocomplete="off" placeholder="AIza..." /></div>
           <div class="field"><label for="apiKeyGroq">Groq API Key</label><input id="apiKeyGroq" class="input" type="password" autocomplete="off" placeholder="gsk_..." /></div>
+          <div class="field"><label for="apiKeyOpenRouter">OpenRouter API Key</label><input id="apiKeyOpenRouter" class="input" type="password" autocomplete="off" placeholder="sk-or-v1-..." /></div>
         </div>
         <small class="muted">Anahtarlar yalnızca bu tarayıcının localStorage alanında saklanır ve AI isteğinde HTTPS üzerinden iletilir; GitHub/Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın.</small>
       </div>
@@ -3869,7 +3872,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const parsed=JSON.parse(safeStorage.get('chemlab_provider_keys_v1','{}')||'{}');
       if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return{};
-      return Object.fromEntries(['gemini','groq'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
+      return Object.fromEntries(['gemini','groq','openrouter'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
     } catch (_) { return {}; }
   }
 
@@ -3931,13 +3934,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const label = document.getElementById('aiStatusLabel');
     const dG = document.getElementById('dotGemini');
     const dGr = document.getElementById('dotGroq');
-    const setDots = (gemini, groq) => {
+    const dOr = document.getElementById('dotOpenRouter');
+    const setDots = (gemini, groq, openrouter) => {
       dG.className = 'dot ' + (gemini ? 'on' : 'local');
       dGr.className = 'dot ' + (groq ? 'on' : 'local');
+      dOr.className = 'dot ' + (openrouter ? 'on' : 'local');
     };
     if (!base) {
       label.textContent = 'Sunucu bağlantısı yok';
-      setDots(false, false);
+      setDots(false, false, false);
       return;
     }
     try {
@@ -3949,17 +3954,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.aiHealth = {
         gemini: Boolean(providers.gemini || localKeys.gemini),
         groq: Boolean(providers.groq || localKeys.groq),
-        aiConfigured: Boolean(data.aiConfigured || localKeys.gemini || localKeys.groq)
+        openrouter: Boolean(providers.openrouter || localKeys.openrouter),
+        aiConfigured: Boolean(data.aiConfigured || localKeys.gemini || localKeys.groq || localKeys.openrouter)
       };
-      setDots(state.aiHealth.gemini, state.aiHealth.groq);
-      const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq);
+      setDots(state.aiHealth.gemini, state.aiHealth.groq, state.aiHealth.openrouter);
+      const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq) + Number(state.aiHealth.openrouter);
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       label.textContent = activeCount
-        ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
-        : 'Gemini/Groq API anahtarı tanımlı değil';
+        ? activeCount + '/3 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
+        : 'Gemini/Groq/OpenRouter API anahtarı tanımlı değil';
     } catch (error) {
       label.textContent = 'AI sunucusuna ulaşılamıyor';
-      setDots(false, false);
+      setDots(false, false, false);
     }
   }
 
@@ -5487,7 +5493,7 @@ function transferUniversalProjectToRnd(){
     });
 
     // API Config Bar
-    const providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq'};
+    const providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq',openrouter:'apiKeyOpenRouter'};
     const savedProviderKeys=getLocalProviderKeys();
     safeStorage.set('chemlab_provider_keys_v1',JSON.stringify(savedProviderKeys));
     Object.entries(providerKeyFields).forEach(([key,id])=>{document.getElementById(id).value=savedProviderKeys[key]||'';});
