@@ -883,6 +883,10 @@
               </select>
             </div>
             <div class="field">
+              <label for="rndEmulsifierPct">Emülgatör dozajı (%)</label>
+              <input id="rndEmulsifierPct" class="input tabular" type="number" min="0" max="100" step="0.01" value="0" />
+            </div>
+            <div class="field">
               <label for="rndPreservative">Koruyucu / Antioksidan / Şelatör (gerekiyorsa; otomatik eklenmez)</label>
               <select id="rndPreservative" class="input">
                 <option value="none">Yok — gerekçelendirilirse seç</option>
@@ -896,6 +900,10 @@
               </select>
             </div>
             <div class="field">
+              <label for="rndPreservativePct">Koruyucu / antioksidan / şelatör dozajı (%)</label>
+              <input id="rndPreservativePct" class="input tabular" type="number" min="0" max="100" step="0.01" value="0" />
+            </div>
+            <div class="field">
               <label for="rndBuffer">pH Tamponu &amp; Asitlik Düzenleyici (gerekiyorsa; otomatik eklenmez)</label>
               <select id="rndBuffer" class="input">
                 <option value="none">Yok — hedef pH ve tampon ihtiyacına göre seç</option>
@@ -904,6 +912,10 @@
                 <option value="lactic">Laktik Asit (E270) — Süt/Fermente Uyumlu</option>
                 <option value="potassium_carb">Potasyum Karbonat / KOH (Alkali Tampon)</option>
               </select>
+            </div>
+            <div class="field">
+              <label for="rndBufferPct">Tampon / asitlik düzenleyici dozajı (%)</label>
+              <input id="rndBufferPct" class="input tabular" type="number" min="0" max="100" step="0.01" value="0" />
             </div>
             <div class="field full">
               <label for="rndEquipment">Proses Ekipmanı</label>
@@ -1717,8 +1729,11 @@
       processTemp: 85,
       carrier: 'water_glycerin',
       emulsifier: 'none',
+      emulsifierPct: 0,
       preservative: 'none',
+      preservativePct: 0,
       buffer: 'none',
+      bufferPct: 0,
       equipment: 'rotor_stator',
       aiFormulaOverride: null
     },
@@ -2206,8 +2221,11 @@
     });
     // Process mode changes must not silently add formulation aids.
     state.rnd.emulsifier = 'none';
+    state.rnd.emulsifierPct = 0;
     state.rnd.preservative = 'none';
+    state.rnd.preservativePct = 0;
     state.rnd.buffer = 'none';
+    state.rnd.bufferPct = 0;
     if (mode === 'oil_from_water') {
       state.rnd.equipment = 'basketmill_homog';
     } else if (mode === 'oil_emulsion') {
@@ -2218,8 +2236,11 @@
       state.rnd.equipment = 'rotor_stator';
     }
     document.getElementById('rndEmulsifier').value = state.rnd.emulsifier;
+    document.getElementById('rndEmulsifierPct').value = state.rnd.emulsifierPct;
     document.getElementById('rndPreservative').value = state.rnd.preservative;
+    document.getElementById('rndPreservativePct').value = state.rnd.preservativePct;
     document.getElementById('rndBuffer').value = state.rnd.buffer;
+    document.getElementById('rndBufferPct').value = state.rnd.bufferPct;
     document.getElementById('rndEquipment').value = state.rnd.equipment;
     populateRndCarriers();
     renderRnd();
@@ -2274,16 +2295,12 @@
     const p1Pct = p2 ? +(activeTotal * (r.blendPct / 100)).toFixed(2) : activeTotal;
     const p2Pct = p2 ? +(activeTotal - p1Pct).toFixed(2) : 0;
 
-    let emulPct = 0;
-    if (r.emulsifier !== 'none') {
-      emulPct = r.mode === 'oil_from_water' ? 6.5 : (r.mode === 'oil_emulsion' ? 5.0 : 4.0);
-    }
-    let presPct = 0;
-    if (r.preservative !== 'none') {
-      presPct = r.preservative === 'sorbate_benzoate' ? 0.25 : 0.20;
-    }
-    let bufPct = r.buffer !== 'none' ? 0.80 : 0;
-    const carrierPct = +(100 - p1Pct - p2Pct - emulPct - presPct - bufPct).toFixed(2);
+    const clampPct = value => Math.max(0, Math.min(100, Number(value) || 0));
+    const emulPct = r.emulsifier !== 'none' ? clampPct(r.emulsifierPct) : 0;
+    const presPct = r.preservative !== 'none' ? clampPct(r.preservativePct) : 0;
+    const bufPct = r.buffer !== 'none' ? clampPct(r.bufferPct) : 0;
+    const carrierRemainder = 100 - p1Pct - p2Pct - emulPct - presPct - bufPct;
+    const carrierPct = Math.max(0, +carrierRemainder.toFixed(2));
 
     const carrierObj = (carrierOptionsByMode[r.mode] || carrierOptionsByMode.liquid).find(c => c.id === r.carrier) || carrierOptionsByMode.liquid[0];
 
@@ -2361,13 +2378,30 @@
     const issues = [];
     let score = 100;
     if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
-      issues.push(`${escapeHtml(p1.name)} zaten yağda çözünürdür; "Yağ Emülsiyonu" modu daha uygundur.`);
-      score -= 15;
+      issues.push(`${escapeHtml(p1.name)} yağ fazında çözünebilir. W/O emülsiyon ancak iç su fazı ürün için gerçekten gerekiyorsa seçilmeli; tek fazlı yağ çözeltisi/dispersiyonu da değerlendirilmelidir.`);
+      score -= 10;
     }
-    if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') && r.emulsifier === 'none') {
-      issues.push('Emülsiyon modunda uygun emülgatör seçilmemiş. Faz oranı, pigment formu ve mevzuata göre emülgatör belirlenmeden reçete proses onayına hazır değildir.');
+    const hasFormulaEmulsifier = rows.some(row => /emülgatör|emulsifier|dispersan/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    const hasFormulaPreservative = rows.some(row => /koruyucu|antioksidan|şelatör|preservative|antioxidant|chelator/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    const hasFormulaBuffer = rows.some(row => /tampon|asitlik düzenleyici|buffer|acidifier/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') &&
+        !hasFormulaEmulsifier && (r.emulsifier === 'none' || emulPct <= 0)) {
+      issues.push('Emülsiyon modunda emülgatör veya doğrulanmış AI reçete bileşeni/dozajı bulunmuyor. Uygun emülgatör ve oranı pilotla belirlenmelidir.');
       score -= 35;
     }
+    if (r.emulsifier !== 'none' && emulPct <= 0 && !hasFormulaEmulsifier) {
+      issues.push('Emülgatör seçildi ancak dozajı sıfır. Tedarikçi önerisi ve pilot denemeye göre yüzde girin.');
+      score -= 15;
+    }
+    if (r.preservative !== 'none' && presPct <= 0 && !hasFormulaPreservative) {
+      issues.push('Koruyucu/antioksidan/şelatör seçildi ancak dozajı sıfır. Ürün kategorisi, mevzuat ve teknik gerekliliğe göre dozaj girin.');
+      score -= 15;
+    }
+    if (r.buffer !== 'none' && bufPct <= 0 && !hasFormulaBuffer) {
+      issues.push('Tampon/asitlik düzenleyici seçildi ancak dozajı sıfır. pH ve tampon kapasitesi deneyiyle dozaj belirleyin.');
+      score -= 15;
+    }
+
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       issues.push('Toz formülasyon için ekipman "Spray Dryer" seçilmelidir.');
       score -= 20;
@@ -2376,9 +2410,14 @@
       issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
       score -= 25;
     }
-    if (carrierPct < 10) {
-      issues.push('Taşıyıcı oranı %10’un altında! Viskozite/stabilite riski.');
-      score -= 20;
+    const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    if (!usingAiFormula && carrierRemainder < 0) {
+      issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
+      score -= 30;
+    }
+    if (usingAiFormula && Math.abs(totalPct - 100) > 0.2) {
+      issues.push('AI reçetesinin kütle dengesi %100 değil; tüm satırlar birlikte doğrulanmadan uygulanamaz.');
+      score -= 30;
     }
 
     const intBadge = document.getElementById('rndIntegrityBadge');
@@ -2421,10 +2460,6 @@
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       r.equipment = 'spray_dryer';
       document.getElementById('rndEquipment').value = r.equipment;
-    }
-    if (r.activePct > 65) {
-      r.activePct = 25;
-      document.getElementById('rndActivePct').value = 25;
     }
     renderRnd();
     showToast('Güvenli yapısal düzeltmeler yapıldı; yardımcı maddeler otomatik eklenmedi.');
@@ -3165,13 +3200,23 @@
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
       p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
     });
-    ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndPreservative','rndBuffer','rndEquipment'].forEach(id => {
-      document.getElementById(id).onchange = e => {
-        const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndPreservative:'preservative', rndBuffer:'buffer', rndEquipment:'equipment' };
+    ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndEmulsifierPct','rndPreservative','rndPreservativePct','rndBuffer','rndBufferPct','rndEquipment'].forEach(id => {
+      const update = e => {
+        const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndEmulsifierPct:'emulsifierPct', rndPreservative:'preservative', rndPreservativePct:'preservativePct', rndBuffer:'buffer', rndBufferPct:'bufferPct', rndEquipment:'equipment' };
         state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = e.target.value;
+        const resetPct = {
+          rndEmulsifier: ['emulsifierPct', 'rndEmulsifierPct'],
+          rndPreservative: ['preservativePct', 'rndPreservativePct'],
+          rndBuffer: ['bufferPct', 'rndBufferPct']
+        }[id];
+        if (resetPct && e.target.value === 'none') {
+          state.rnd[resetPct[0]] = 0;
+          document.getElementById(resetPct[1]).value = 0;
+        }
         renderRnd();
       };
+      document.getElementById(id)[id.endsWith('Pct') ? 'oninput' : 'onchange'] = update;
     });
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
