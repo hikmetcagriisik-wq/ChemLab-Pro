@@ -1394,9 +1394,9 @@ test('normalizes pasted Bearer prefixes and quotes from provider API keys', () =
   assert.equal(normalizeProviderApiKey('Bearer sample-provider-key'), 'sample-provider-key');
   assert.equal(normalizeProviderApiKey('  "Bearer sample-provider-key"  '), 'sample-provider-key');
   assert.equal(normalizeProviderApiKey('  "sample-provider-key"  '), 'sample-provider-key');
-  assert.equal(normalizeProviderApiKey(' generic-provider-key '), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('generic- provider-key'), 'sk-or-v1-example');
-  assert.equal(normalizeProviderApiKey('generic-provider-\nkey'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey(' generic-provider-key '), 'generic-provider-key');
+  assert.equal(normalizeProviderApiKey('generic- provider-key'), 'generic-provider-key');
+  assert.equal(normalizeProviderApiKey('generic-provider-\nkey'), 'generic-provider-key');
   assert.equal(normalizeProviderApiKey('  '), '');
 });
 
