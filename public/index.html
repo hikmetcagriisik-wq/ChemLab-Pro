@@ -560,6 +560,11 @@
         <label for="customApiBase">Opsiyonel HTTPS Backend URL (boş bırakılırsa aynı origin / yerel mod)</label>
         <input id="customApiBase" class="input" type="url" placeholder="https://chemlab-enterprise.onrender.com" />
       </div>
+      <div class="field">
+        <label for="apiAccessToken">AI erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
+        <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
+        <small class="muted">Anahtar bu tarayıcıda saklanır; GitHub deposuna yazılmaz.</small>
+      </div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
         <div class="btn-group">
@@ -3625,9 +3630,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
     if (base && strategy !== 'local') {
       try {
+        const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
+        const requestHeaders = { 'Content-Type': 'application/json' };
+        if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: requestHeaders,
           body: JSON.stringify({ question, mode, strategy, context })
         });
         const data = await resp.json().catch(() => ({}));
@@ -3894,14 +3902,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
+    document.getElementById('apiAccessToken').value = safeStorage.get('chemlab_access_token', '');
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
+      safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
       checkServerHealth();
-      showToast('API adresi kaydedildi.');
+      showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
     document.getElementById('btnResetApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', '');
+      safeStorage.set('chemlab_access_token', '');
       document.getElementById('customApiBase').value = '';
+      document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
       showToast('Varsayılan bağlantı geri yüklendi.');
     };
