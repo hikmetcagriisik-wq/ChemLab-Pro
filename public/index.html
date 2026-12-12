@@ -3707,7 +3707,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       'Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'),
       'Ürün tipi: ' + (design.productType || 'Belirtilmedi'),
       'Hedef uygulama: ' + (design.targetApplication || 'Belirtilmedi'),
+      'Hedef baz/faz: ' + (design.targetBase || 'Belirtilmedi'),
+      'Çözünürlük: ' + (design.targetSolubility || 'Belirtilmedi'),
       'Hedef form: ' + (design.targetForm || 'AI değerlendirecek'),
+      'Hedef alt ton: ' + (design.targetUndertone || 'Belirtilmedi'),
+      'Önerilen ekipman: ' + (design.recommendedEquipment || 'Belirtilmedi'),
       'Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'),
       'Gerekçe: ' + (design.feasibilityReason || 'Belirtilmedi'),
       'Geliştirme aşaması: ' + (design.developmentStage || 'Konsept')
@@ -3715,6 +3719,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
     if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
     if (design.targetBatchKg !== undefined && design.targetBatchKg !== null) lines.push('Deneme batch: ' + design.targetBatchKg + ' kg');
+    if (design.targetDosePct !== undefined && design.targetDosePct !== null) lines.push('Hedef doz: ' + design.targetDosePct + ' %');
     (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
     (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
     (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
