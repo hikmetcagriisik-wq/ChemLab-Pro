@@ -1322,6 +1322,23 @@
   'use strict';
 
   // ---------- SAFE STORAGE & CLIPBOARD HELPERS ----------
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function readSavedRecipeList() {
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_saved_recipes_v10', '[]'));
+      return Array.isArray(parsed) ? parsed.filter(item =>
+        item && typeof item === 'object' && !Array.isArray(item) &&
+        item.data && typeof item.data === 'object' && !Array.isArray(item.data)
+      ).slice(0, 20) : [];
+    } catch (_) {
+      return [];
+    }
+  }
   const safeStorage = {
     get(key, fallback) {
       try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (_) { return fallback; }
@@ -2426,7 +2443,7 @@
 
   // Saved Recipe Library (localStorage)
   function renderSavedRecipes() {
-    const list = JSON.parse(safeStorage.get('chemlab_saved_recipes_v10', '[]'));
+    const list = readSavedRecipeList();
     document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
     const el = document.getElementById('savedRecipeList');
     if (!list.length) {
@@ -2442,8 +2459,8 @@
       row.style.alignItems = 'center';
       row.innerHTML = `
         <div>
-          <strong style="font-size:12.5px;">${item.title}</strong>
-          <div style="font-size:11px;color:var(--subtle);">${item.date} | ${item.mode} | ${item.batchKg} kg</div>
+          <strong style="font-size:12.5px;">${escapeHtml(item.title)}</strong>
+          <div style="font-size:11px;color:var(--subtle);">${escapeHtml(item.date)} | ${escapeHtml(item.mode)} | ${escapeHtml(item.batchKg)} kg</div>
         </div>
         <div class="btn-group">
           <button class="btn btn-sm" data-load="${idx}" type="button">Yükle</button>
@@ -2767,7 +2784,7 @@
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${row.name}</td><td>${row.fn}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -3206,7 +3223,7 @@
       copyTextSafe(txt);
     };
     document.getElementById('btnSaveRecipeLib').onclick = () => {
-      const list = JSON.parse(safeStorage.get('chemlab_saved_recipes_v10', '[]'));
+      const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
       list.unshift({
         title: `${p1.name} (${state.rnd.mode})`,
