@@ -1056,3 +1056,16 @@ test('AI prompt does not infer W/O from sauce or bakery family and supports unkn
   assert.match(server, /Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez/);
   assert.match(server, /phaseSystem='unknown'/);
 });
+
+
+test('Render web server binds a validated PORT on all network interfaces', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  const { resolvePort } = require('../server');
+  assert.equal(resolvePort('10000'), 10000);
+  assert.equal(resolvePort('3000'), 3000);
+  assert.equal(resolvePort(undefined), 10000);
+  assert.equal(resolvePort('invalid'), 10000);
+  assert.equal(resolvePort('70000'), 10000);
+  assert.match(server, /app\.listen\(PORT, '0\.0\.0\.0'/);
+});
