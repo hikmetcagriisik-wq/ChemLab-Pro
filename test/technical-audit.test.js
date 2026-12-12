@@ -1575,6 +1575,7 @@ test('live smoke workflow uses optional repository secret and verifies API auth 
   assert.match(workflow, /CHEMLAB_ACCESS_TOKEN: \$\{\{ secrets\.CHEMLAB_ACCESS_TOKEN \}\}/);
   assert.match(script, /authProbe\.response\.status !== 401/);
   assert.match(script, /Authorization: 'Bearer ' \+ process\.env\.CHEMLAB_ACCESS_TOKEN/);
+  assert.match(workflow, /cancel-in-progress: true/);
 });
 
 
