@@ -2191,7 +2191,7 @@
       `• Ön Değerlendirme Adayı: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
       `• Ön deneme dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm); nihai dozaj pilot ve ürün spesifikasyonuyla belirlenmelidir.`,
-      `• Pigment maliyeti: ${priceKnown ? '
+      `• Pigment maliyeti: ${priceKnown ? pigmentCostPerKgProduct.toFixed(4) + ' USD/kg ürün (referans fiyat varsayımı; tedarikçi teklifi değil)' : 'hesaplanamaz; tedarikçi fiyatı eksik'}`,
     ].join('\n');
     document.getElementById('salesPitchText').textContent = pitch;
   }
