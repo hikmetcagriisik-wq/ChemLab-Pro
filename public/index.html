@@ -2688,7 +2688,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return;
     }
     const formula = rows.map(row =>
-      Number.isFinite(Number(row.pct))
+      row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct))
         ? `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
         : `- ${row.name} | ${row.fn} | yüzde belirtilmedi`
     ).join('\n');
@@ -3180,7 +3180,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -3852,7 +3852,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
     document.getElementById('btnCopyRecipe').onclick = () => {
       const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
-      if (!rows.length || rows.some(row => !Number.isFinite(Number(row.pct)))) {
+      if (!rows.length || rows.some(row => !row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)))) {
         showToast('Reçete yüzdeleri belirlenmeden kopyalanamaz; pigment fazını veya AI reçetesini tamamlayın.');
         return;
       }
@@ -3862,7 +3862,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
     document.getElementById('btnSaveRecipeLib').onclick = () => {
       const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
-      if (!rows.length || rows.some(row => !Number.isFinite(Number(row.pct)))) {
+      if (!rows.length || rows.some(row => !row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)))) {
         showToast('Eksik yüzdeli reçete kütüphaneye kaydedilmedi. Önce formül yüzdelerini tamamlayın.');
         return;
       }
