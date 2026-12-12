@@ -1570,3 +1570,11 @@ test('dedicated Food Products tab creates seasoning and sauce recipes and transf
   assert.match(html, /mode === 'food' \? document\.getElementById\('foodProductRecipe'\)/);
 });
 
+
+
+test('Food Products projects remain visible in Production and Quality context panels', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production'\]/);
+  assert.match(html, /\['sales-ai','product-design','food-product'\]/);
+});
