@@ -52,11 +52,8 @@ const aiRateLimit = createFixedWindowRateLimiter({
 });
 
 function createFetchWithTimeout(fetchImpl, timeoutMs = 45000) {
-  return async function fetchWithTimeout(url, options = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try { return await fetchImpl(url, { ...options, signal: controller.signal }); }
-    finally { clearTimeout(timer); }
+  return function fetchWithTimeout(url, options = {}) {
+    return fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
   };
 }
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
