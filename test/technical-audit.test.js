@@ -780,3 +780,32 @@ test('R&D recipe table does not calculate kg, costs or percentages from missing 
   assert.match(fn, /targetE1Known \? Number\(r\.targetE1\)\.toFixed\(1\) : 'Belirtilmedi'/);
   assert.match(fn, /Ön çözücü miktarı tedarikçi çözünürlük\/proses talimatıyla belirlenmelidir/);
 });
+
+
+test('R&D mass-balance gate blocks AI formula rows with missing percentages', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /usingAiFormula && \(!allPercentagesKnown \|\| Math\.abs\(totalPct - 100\) > 0\.2\)/);
+  assert.match(html, /eksik\/boş yüzdeler kütle dengesi kontrolünü geçemez/);
+});
+
+test('R&D copy and save actions refuse incomplete formula percentages', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const copyStart = html.indexOf("document.getElementById('btnCopyRecipe').onclick");
+  const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
+  const prodStart = html.indexOf('// Production / Spray Dryer', saveStart);
+  const actions = html.slice(copyStart, prodStart);
+  assert.match(actions, /rows\.some\(row => !Number\.isFinite\(Number\(row\.pct\)\)\)/);
+  assert.match(actions, /Batch belirtilmedi/);
+  assert.match(actions, /Eksik yüzdeli reçete kütüphaneye kaydedilmedi/);
+});
+
+test('Production and Quality handoffs display unknown batch and process conditions as unknown', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /Batch belirtilmedi/);
+  assert.match(html, /const qcPh = state\.rnd\.targetPh === null/);
+  assert.match(html, /const qcTemp = state\.rnd\.processTemp === null/);
+  assert.match(html, /const qcBatch = state\.rnd\.batchKg === null/);
+});
