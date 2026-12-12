@@ -612,12 +612,23 @@
       <div class="field"><label for="projectBasis">Çalışılacak baz / sürekli faz</label><input id="projectBasis" class="input" placeholder="Örn. su bazlı, yağ bazlı, süt-protein, toz kuru karışım" /></div>
       <div class="field"><label for="projectSolubility">İstenen çözünürlük / davranış</label><select id="projectSolubility" class="input"><option value="auto">AI değerlendirsin</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="water_dispersible">Suda dağılabilir</option><option value="clear_solution">Berrak gerçek çözelti</option><option value="emulsion">Emülsiyon kabul edilebilir</option><option value="micellar">Misel / solubilize sistem</option><option value="suspension">Süspansiyon / dispersiyon</option><option value="no_preference">Kısıt yok — en uygun sistemi seç</option></select></div>
       <div class="field"><label for="projectColorantForm">İstenen preparat / ürün formu</label><select id="projectColorantForm" class="input"><option value="auto">AI seçsin</option><option value="liquid_ws">Sıvı WS preparat</option><option value="liquid_os">Sıvı OS preparat</option><option value="water_dispersible">Suda dağılabilir sıvı</option><option value="powder">Toz preparat</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="micellar">Misel / solubilize</option><option value="encapsulated">Enkapsüle</option></select></div>
-      <div class="field"><label for="projectTargetColor">Hedef renk / alt ton</label><input id="projectTargetColor" class="input" placeholder="Örn. canlı sarı-turuncu, kırmızı alt ton" /></div>
+      <div class="field"><label for="projectTargetColor">Hedef renk</label><input id="projectTargetColor" class="input" placeholder="Örn. canlı sarı-turuncu" /></div>
+      <div class="field"><label for="projectUndertone">Hedef alt ton</label><input id="projectUndertone" class="input" placeholder="Örn. kırmızı alt ton / sıcak / soğuk" /></div>
       <div class="field"><label for="projectPh">Hedef pH</label><input id="projectPh" class="input" type="number" min="0" max="14" step="0.1" placeholder="Belirtilmediyse boş bırak" /></div>
+      <div class="field"><label for="projectPhMin">pH alt sınırı</label><input id="projectPhMin" class="input" type="number" min="0" max="14" step="0.1" placeholder="İsteğe bağlı" /></div>
+      <div class="field"><label for="projectPhMax">pH üst sınırı</label><input id="projectPhMax" class="input" type="number" min="0" max="14" step="0.1" placeholder="İsteğe bağlı" /></div>
       <div class="field"><label for="projectTemperature">Proses sıcaklığı (°C)</label><input id="projectTemperature" class="input" type="number" min="-20" max="250" step="0.5" placeholder="Belirtilmediyse boş bırak" /></div>
       <div class="field"><label for="projectBatch">Batch / kapasite (kg)</label><input id="projectBatch" class="input" type="number" min="0.001" max="1000000" step="any" placeholder="Belirtilmediyse boş bırak" /></div>
+      <div class="field"><label for="projectDose">Hedef kullanım dozu (%)</label><input id="projectDose" class="input" type="number" min="0" max="100" step="any" placeholder="Varsa müşteri hedefi" /></div>
+      <div class="field"><label for="projectEquipment">Mevcut ekipman</label><input id="projectEquipment" class="input" placeholder="Örn. basket mill, rotor-stator, HPH, Fryma, spray dryer" /></div>
       <div class="field"><label for="projectMarket">Hedef pazar</label><input id="projectMarket" class="input" placeholder="Türkiye / AB / ABD / GCC..." value="Türkiye / TGK" /></div>
-      <div class="field full"><label for="projectContextNotes">Teknik kısıtlar / ek bilgiler</label><textarea id="projectContextNotes" class="input" rows="2" placeholder="Örn. temiz etiket, helal, vegan, maliyet limiti, berraklık, proses ekipmanı, müşteri şartnamesi..."></textarea></div>
+      <div class="field"><label for="projectCustomer">Müşteri / uygulama</label><input id="projectCustomer" class="input" placeholder="Müşteri adı veya uygulama şartnamesi" /></div>
+      <div class="field"><label for="projectDietary">Etiket / diyet şartı</label><select id="projectDietary" class="input"><option value="none">Belirtilmedi</option><option value="halal">Helal</option><option value="vegan">Vegan</option><option value="halal_vegan">Helal + vegan</option><option value="clean_label">Temiz etiket</option><option value="organic">Organik</option></select></div>
+      <div class="field"><label for="projectAllergens">Alerjen / çapraz bulaşma</label><input id="projectAllergens" class="input" placeholder="Örn. süt, soya, gluten, hardal yok" /></div>
+      <div class="field"><label for="projectCostTarget">Maliyet hedefi</label><input id="projectCostTarget" class="input" placeholder="Örn. TL/kg veya düşük-orta maliyet" /></div>
+      <div class="field"><label for="projectLabelConstraints">Etiket / temiz içerik kısıtları</label><input id="projectLabelConstraints" class="input" placeholder="Örn. E-kodu istemiyor, taşıyıcı sınırı..." /></div>
+      <div class="field full"><label for="projectContextNotes">Teknik kısıtlar / ek bilgiler</label><textarea id="projectContextNotes" class="input" rows="2" placeholder="Örn. stabilite, raf ömrü, paketleme, proses ekipmanı, müşteri şartnamesi..."></textarea></div>
+      <div class="field full" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><small id="projectContextRevisionStatus" class="muted">Henüz kayıtlı revizyon yok.</small><button id="btnRollbackProjectContext" class="btn btn-sm" type="button">Son revizyonu geri al</button></div>
     </div>
   </section>
 
@@ -1975,7 +1986,7 @@
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
-    projectContext: { productName:'', productFamily:'auto', matrix:'', basis:'', solubility:'auto', colorantForm:'auto', targetColor:'', ph:null, temperatureC:null, batchKg:null, market:'Türkiye / TGK', notes:'' },
+    projectContext: { productName:'', productFamily:'auto', matrix:'', basis:'', solubility:'auto', colorantForm:'auto', targetColor:'', undertone:'', ph:null, phMin:null, phMax:null, temperatureC:null, batchKg:null, dosePct:null, equipment:'', market:'Türkiye / TGK', customer:'', dietary:'none', allergens:'', costTarget:'', labelConstraints:'', notes:'' },
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
@@ -3548,11 +3559,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       solubility: text('projectSolubility') || 'auto',
       colorantForm: text('projectColorantForm') || 'auto',
       targetColor: text('projectTargetColor'),
-      ph: number('projectPh'),
-      temperatureC: number('projectTemperature'),
-      batchKg: number('projectBatch'),
-      market: text('projectMarket') || 'Türkiye / TGK',
-      notes: text('projectContextNotes')
+      undertone: text('projectUndertone'),
+      ph: number('projectPh'), phMin: number('projectPhMin'), phMax: number('projectPhMax'),
+      temperatureC: number('projectTemperature'), batchKg: number('projectBatch'), dosePct: number('projectDose'),
+      equipment: text('projectEquipment'), market: text('projectMarket') || 'Türkiye / TGK', customer: text('projectCustomer'),
+      dietary: text('projectDietary') || 'none', allergens: text('projectAllergens'), costTarget: text('projectCostTarget'),
+      labelConstraints: text('projectLabelConstraints'), notes: text('projectContextNotes')
     };
     safeStorage.set('chemlab_project_context_v1', JSON.stringify(state.projectContext));
     return state.projectContext;
@@ -3566,13 +3578,61 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const map = {
       productName:'projectProductName', productFamily:'projectProductFamily', matrix:'projectMatrix',
       basis:'projectBasis', solubility:'projectSolubility', colorantForm:'projectColorantForm',
-      targetColor:'projectTargetColor', ph:'projectPh', temperatureC:'projectTemperature',
-      batchKg:'projectBatch', market:'projectMarket', notes:'projectContextNotes'
+      targetColor:'projectTargetColor', undertone:'projectUndertone', ph:'projectPh', phMin:'projectPhMin', phMax:'projectPhMax',
+      temperatureC:'projectTemperature', batchKg:'projectBatch', dosePct:'projectDose', equipment:'projectEquipment',
+      market:'projectMarket', customer:'projectCustomer', dietary:'projectDietary', allergens:'projectAllergens',
+      costTarget:'projectCostTarget', labelConstraints:'projectLabelConstraints', notes:'projectContextNotes'
     };
     Object.entries(map).forEach(([key,id]) => {
       const el = document.getElementById(id);
       if (el) el.value = state.projectContext[key] === null || state.projectContext[key] === undefined ? '' : String(state.projectContext[key]);
     });
+  }
+
+  function commitProjectContextRevision() {
+    const next = readProjectContextInputs();
+    let previous = {};
+    try { previous = JSON.parse(safeStorage.get('chemlab_project_context_committed_v1', '{}') || '{}'); } catch (_) {}
+    const changes = [...new Set([...Object.keys(previous || {}), ...Object.keys(next)])]
+      .filter(key => JSON.stringify(previous?.[key]) !== JSON.stringify(next[key]))
+      .map(key => ({ field:key, before:previous?.[key] ?? null, after:next[key] }));
+    let history = [];
+    try { history = JSON.parse(safeStorage.get('chemlab_project_context_revisions_v1', '[]') || '[]'); } catch (_) {}
+    const version = (history[0]?.version || 0) + 1;
+    history.unshift({ version, source:state.activeTab || 'user', savedAt:new Date().toISOString(), before:previous, after:next, changes });
+    safeStorage.set('chemlab_project_context_revisions_v1', JSON.stringify(history.slice(0,20)));
+    safeStorage.set('chemlab_project_context_committed_v1', JSON.stringify(next));
+    const status = document.getElementById('projectContextRevisionStatus');
+    if (status) status.textContent = 'Revizyon v' + version + ' · ' + changes.length + ' alan değişti' + (changes.length ? ' · ' + changes.slice(0,3).map(x => x.field).join(', ') : '');
+    showToast('Ortak bağlam revizyon v' + version + ' olarak kaydedildi.');
+  }
+
+  function rollbackProjectContextRevision() {
+    let history = [];
+    try { history = JSON.parse(safeStorage.get('chemlab_project_context_revisions_v1', '[]') || '[]'); } catch (_) {}
+    if (!history.length || !history[0].before) { showToast('Geri alınabilecek bağlam revizyonu yok.'); return; }
+    const restored = history[0].before;
+    state.projectContext = { ...state.projectContext, ...restored };
+    safeStorage.set('chemlab_project_context_v1', JSON.stringify(state.projectContext));
+    safeStorage.set('chemlab_project_context_committed_v1', JSON.stringify(state.projectContext));
+    loadProjectContextInputs();
+    const status = document.getElementById('projectContextRevisionStatus');
+    if (status) status.textContent = 'Önceki bağlam geri yüklendi · ' + new Date().toLocaleString('tr-TR');
+    showToast('Önceki ortak ürün bağlamı geri yüklendi.');
+  }
+
+  function recordWorkspaceRevision(source) {
+    const snapshot = JSON.parse(JSON.stringify(state.sharedProject || {}));
+    let history = [];
+    try { history = JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1', '[]') || '[]'); } catch (_) {}
+    const previous = history[0]?.snapshot || {};
+    const keys = [...new Set([...Object.keys(previous), ...Object.keys(snapshot)])];
+    const changes = keys.filter(key => JSON.stringify(previous[key]) !== JSON.stringify(snapshot[key]));
+    const version = (history[0]?.version || 0) + 1;
+    history.unshift({ version, source:String(source || state.activeTab || 'apply'), savedAt:new Date().toISOString(), snapshot, changes });
+    safeStorage.set('chemlab_workspace_revisions_v1', JSON.stringify(history.slice(0,30)));
+    const status = document.getElementById('projectContextRevisionStatus');
+    if (status) status.textContent = 'Proje revizyon v' + version + ' · ' + source + ' · ' + changes.length + ' alan değişti';
   }
 
   function renderLiteratureSources(sources, outEl) {
@@ -4737,8 +4797,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const savedProviderKeys = getLocalProviderKeys();
     Object.entries(providerKeyFields).forEach(([key,id]) => { document.getElementById(id).value = savedProviderKeys[key] || ''; });
     loadProjectContextInputs();
-    document.getElementById('btnSaveProjectContext').onclick = () => { readProjectContextInputs(); showToast('Ortak ürün bağlamı tüm sekmelere kaydedildi.'); };
-    ['projectProductName','projectProductFamily','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectTargetColor','projectPh','projectTemperature','projectBatch','projectMarket','projectContextNotes'].forEach(id => {
+    document.getElementById('btnSaveProjectContext').onclick = commitProjectContextRevision;
+    document.getElementById('btnRollbackProjectContext').onclick = rollbackProjectContextRevision;
+    ['projectProductName','projectProductFamily','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectTargetColor','projectUndertone','projectPh','projectPhMin','projectPhMax','projectTemperature','projectBatch','projectDose','projectEquipment','projectMarket','projectCustomer','projectDietary','projectAllergens','projectCostTarget','projectLabelConstraints','projectContextNotes'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener('input', readProjectContextInputs);
       el.addEventListener('change', readProjectContextInputs);
