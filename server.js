@@ -577,8 +577,8 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "targetApplication": "hedef ürün/matris",
     "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
-    "targetPh": 3.5,
-    "targetTemp": 85,
+    "targetPh": null,
+    "targetTemp": null,
     "feasibility": "feasible | conditional | not_recommended",
     "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
     "developmentStage": "concept | lab_trial | pilot",
@@ -614,6 +614,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
 - Hedef form bilinmiyorsa auto yaz; ekipman veya portföyde bulunmayan bileşenleri mevcut varsayma.
+- Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse sayısal varsayım üretme; ilgili alanı null/boş bırak ve eksik bilgiyi notes/warnings içinde açıkla.
 - Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
