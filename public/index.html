@@ -4104,12 +4104,16 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
     const narrativeAudit = result.narrativeReview;
     const structuredAudit = result.technicalAudit;
-    const structuredAuditNotice = structuredAudit ? `\n\n[OTOMATİK YAPISAL KONTROL — ${structuredAudit.providerCount || 1} AI sağlayıcı]\n${structuredAudit.recipe ? 'Reçete: ' + structuredAudit.recipe.status + (structuredAudit.recipe.totalPercent !== null ? ' · toplam %' + structuredAudit.recipe.totalPercent : '') : ''}${structuredAudit.extraction ? '\nEkstraksiyon: ' + structuredAudit.extraction.status + (structuredAudit.extraction.issues?.length ? '\n' + structuredAudit.extraction.issues.join('\n') : '') : ''}` : '';
+    const structuredAuditNotice = structuredAudit ? `\n\n[OTOMATİK YAPISAL KONTROL — ${structuredAudit.providerCount || 1} AI sağlayıcı]\n${structuredAudit.recipe ? 'Reçete: ' + structuredAudit.recipe.status + (structuredAudit.recipe.totalPercent !== null ? ' · toplam %' + structuredAudit.recipe.totalPercent : '') : ''}${structuredAudit.extraction ? '\nEkstraksiyon: ' + structuredAudit.extraction.status + (structuredAudit.extraction.issues?.length ? '\n' + structuredAudit.extraction.issues.join('\n') : '') : ''}${structuredAudit.aiReviewer ? '\nAI hakem: ' + structuredAudit.aiReviewer.status + (structuredAudit.aiReviewer.findings?.length ? '\n' + structuredAudit.aiReviewer.findings.join('\n') : '') : ''}` : '';
     const warningNotice = Array.isArray(result.warnings) && result.warnings.length ? `\n\n[TEKNİK UYARILAR]\n${result.warnings.join('\n')}` : '';
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${structuredAuditNotice}${warningNotice}${alternativesNotice}${errorNotice}`;
     renderLiteratureSources(result.literatureSources || [], outEl);
-    if (mode === 'extraction') renderExtractionPlan(result.extractionPlan || null);
+    if (mode === 'extraction') {
+      renderExtractionPlan(result.extractionPlan || null);
+      if (state.sharedProject) state.sharedProject.aiReview = result.technicalAudit?.aiReviewer || null;
+    }
+    if (state.sharedProject && result.technicalAudit?.aiReviewer) state.sharedProject.aiReview = result.technicalAudit.aiReviewer;
     if (['design','sales','food'].includes(mode) && productRecipeEl) {
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
@@ -4132,6 +4136,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : null) : isFood ? null : state.design.temp,
           batchKg: result.productRecipe.batchKg ?? (isSales ? null : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || null) : state.design.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
+          aiReview: result.technicalAudit?.aiReviewer || null,
           productRecipe: result.productRecipe
         };
         updateProjectContextPanels();
