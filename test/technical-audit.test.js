@@ -393,3 +393,12 @@ test('Sales non-colorant alternatives never mutate the pigment recipe', () => {
   assert.match(html, /pigment reçetesi değiştirilmedi/);
   assert.match(html, /switchTab\('prod'\);[\s\S]*?return;/);
 });
+
+
+test('non-colorant Sales alternatives can enter project context without passing pigment review', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSales = mode === 'sales' && !\/colorant\|renklendirici\|pigment\//);
+  assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
+  assert.match(html, /if \(family !== 'colorant'\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
+});
