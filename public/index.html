@@ -931,6 +931,7 @@
 
   <!-- ==================== TAB 3: PRODUCTION / CCP ==================== -->
   <section id="tab-prod" class="tab-panel hidden">
+    <div id="prodProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -1015,6 +1016,7 @@
 
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
+    <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <!-- Spectro E1% -->
       <div class="card">
@@ -1631,6 +1633,7 @@
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
     if (tabId === 'prod') renderProd();
+    updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
   }
 
@@ -2326,6 +2329,37 @@
   }
 
   // ---------- PRODUCTION & SPRAY DRYER ----------
+  function updateProjectContextPanels() {
+    const project = state.productProject;
+    const design = project?.design || {};
+    const alt = project?.alternative || {};
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const lines = [];
+    if (project) {
+      lines.push('AKTİF ÜRÜN PROJESİ');
+      lines.push('Kaynak: ' + (project.source || 'Belirtilmedi'));
+      lines.push('Ürün ailesi: ' + (familyNames[design.productFamily] || design.productFamily || 'Belirtilmedi'));
+      lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
+      lines.push('Müşteri brief’i: ' + (project.brief || '—'));
+      lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
+      lines.push('Uygunluk: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
+      lines.push('Hedef pH: ' + (design.targetPh || '—'));
+      (alt.processSteps || []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
+      (project.qualityPlan || []).forEach(x => lines.push('Kalite planı: ' + x));
+      (project.phScenarios || []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+      (project.warnings || []).forEach(x => lines.push('Uyarı: ' + x));
+      if (design.productFamily === 'seasoning' || design.productFamily === 'sauce') {
+        lines.push('Not: Bu ürün ailesi için özel reçete motoru henüz aktif değil; aşağıdaki pigment reçetesi otomatik olarak değiştirilmedi.');
+      }
+    }
+    ['prodProjectContext','qcProjectContext'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = lines.join('\\n');
+      el.classList.toggle('hidden', !project);
+    });
+  }
+
   function renderProd() {
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
