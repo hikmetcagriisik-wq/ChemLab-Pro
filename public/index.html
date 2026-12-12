@@ -2147,13 +2147,28 @@
   }
 
   function parseSalesSmartNote() {
-    const txt = (document.getElementById('salesSmartNote').value || '').toLowerCase();
-    if (!txt.trim()) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
+    const txt = (document.getElementById('salesSmartNote').value || '').toLowerCase().trim();
+    if (!txt) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
+    const notes = [];
+
     const phM = txt.match(/(?:\bp\s*h\b|asitlik|p\s*h\s*degeri)\s*[:= yaklaşık~]*\s*(\d+(?:[.,]\d+)?)/i);
-    if (phM) { s.ph = parseFloat(phM[1].replace(',', '.')); document.getElementById('salesPh').value = s.ph; }
-    const tM = txt.match(/(?:\b|)(\d{2,3})\s*(?:°\s*c|°c|derece|c\b)/i);
-    if (tM) { s.temp = parseInt(tM[1], 10); document.getElementById('salesTemp').value = s.temp; }
+    if (phM) {
+      const value = Number(phM[1].replace(',', '.'));
+      if (Number.isFinite(value) && value >= 1.5 && value <= 11) {
+        s.ph = value;
+        document.getElementById('salesPh').value = value;
+      } else notes.push('pH 1,5–11 aralığı dışında olduğu için uygulanmadı.');
+    }
+
+    const tM = txt.match(/(\d{1,3})\s*(?:°\s*c|°c|derece|\bc\b)/i);
+    if (tM) {
+      const value = Number(tM[1]);
+      if (Number.isInteger(value) && value >= 4 && value <= 220) {
+        s.temp = value;
+        document.getElementById('salesTemp').value = value;
+      } else notes.push('Sıcaklık 4–220 °C aralığı dışında olduğu için uygulanmadı.');
+    }
 
     if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
     else if (/nektar|meyve suyu|bulanık|bulanik|püre|pure/.test(txt)) s.app = 'cloudy_bev';
@@ -2179,9 +2194,29 @@
     else if (/ucuz|ekonomik|maliyet/.test(txt)) s.priority = 'cost';
     document.getElementById('salesPriority').value = s.priority;
 
-    if (/askorbik|c vitamini/.test(txt)) { s.ascorbic = 'yes'; document.getElementById('salesAscorbic').value = 'yes'; }
+    const ascorbicAbsent = /askorbik\s*asit\s*yok|c\s*vitamini\s*yok|vitamin\s*c\s*yok|askorbik\s*yok/.test(txt);
+    const ascorbicMentioned = /askorbik|c\s*vitamini|vitamin\s*c/.test(txt);
+    const ppmMatch = txt.match(/(\d+(?:[.,]\d+)?)\s*ppm/);
+    if (ascorbicAbsent) {
+      s.ascorbic = 'no';
+      document.getElementById('salesAscorbic').value = 'no';
+    } else if (ascorbicMentioned && ppmMatch) {
+      const ppm = Number(ppmMatch[1].replace(',', '.'));
+      if (ppm < 50) {
+        s.ascorbic = 'no';
+        document.getElementById('salesAscorbic').value = 'no';
+      } else if (ppm > 100) {
+        s.ascorbic = 'yes';
+        document.getElementById('salesAscorbic').value = 'yes';
+      } else {
+        notes.push('Askorbik asit 50–100 ppm aralığında; mevcut iki seçenekli risk sınıflaması için net karar verilmedi.');
+      }
+    } else if (ascorbicMentioned) {
+      notes.push('Askorbik asit/C vitamini belirtildi ancak miktarı verilmedi; >100 ppm varsayılmadı.');
+    }
+
     renderSales();
-    showToast('Müşteri notu otomatik ayrıştırıldı ve uygulandı.');
+    showToast(notes.length ? 'Not ayrıştırıldı. Kontrol: ' + notes.join(' ') : 'Müşteri notu ayrıştırıldı ve uygulandı.');
   }
 
   // ---------- R&D ENGINE & BASKETMILL ----------
