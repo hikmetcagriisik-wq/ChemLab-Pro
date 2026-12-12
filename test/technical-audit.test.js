@@ -1952,3 +1952,17 @@ test('universal product desk supports the AI dry-blend form and sales handoff na
   assert.match(html, /btnSalesToProcess'[\s\S]*?goSalesProjectTo\('prod'\)/);
   assert.match(html, /btnSalesToQc'[\s\S]*?goSalesProjectTo\('qc'\)/);
 });
+
+
+test('only Gemini and Groq are supported AI providers; OpenRouter is removed', () => {
+  const fs=require('node:fs');
+  const server=fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  const smoke=fs.readFileSync(require('node:path').join(__dirname,'..','scripts','live-ai-smoke.mjs'),'utf8');
+  assert.match(server,/new Set\\(\\['ensemble', 'gemini', 'groq'\\]\\)/);
+  assert.doesNotMatch(server,/openrouter/i);
+  assert.doesNotMatch(html,/openrouter|OpenRouter|apiKeyOpenRouter|dotOpenRouter/i);
+  assert.match(html,/providerKeyFields=\\{gemini:'apiKeyGemini',groq:'apiKeyGroq'\\}/);
+  assert.match(smoke,/const providers = \\['groq', 'gemini'\\]/);
+  assert.doesNotMatch(smoke,/openrouter/i);
+});
