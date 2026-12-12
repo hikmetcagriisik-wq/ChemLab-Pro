@@ -417,7 +417,10 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
   const payload = {
     model: config.model,
-    temperature: 0.25,
+    temperature: 0.5,
+    max_completion_tokens: 16384,
+    reasoning_effort: 'high',
+    include_reasoning: false,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt }
