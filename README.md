@@ -33,8 +33,6 @@ Desteklenen sağlayıcılar:
 - Google Gemini — `GEMINI_API_KEY`
 - Groq — `GROQ_API_KEY`
 - OpenRouter — `OPENROUTER_API_KEY`
-- OpenAI — `OPENAI_API_KEY`
-- Anthropic Claude — `ANTHROPIC_API_KEY`
 
 Anahtarlar Render Environment Variables bölümünde sunucu tarafında tanımlanabilir. Ayrıca uygulamanın **API Ayarı** bölümünden kişisel anahtar girilebilir. Tarayıcıya girilen anahtarlar yalnızca o tarayıcının localStorage alanında tutulur ve AI isteğinde HTTPS üzerinden iletilir; GitHub'a veya Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın. Uygulama içinden girilen anahtar ilgili sağlayıcının sunucu anahtarını o istek için geçersiz kılar.
 
@@ -44,8 +42,7 @@ AI API erişimi için `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Bu anahta
 - `GEMINI_MODEL` (varsayılan: `gemini-3.5-flash-lite`)
 - `GROQ_MODEL` (varsayılan: `openai/gpt-oss-120b`)
 - `OPENROUTER_MODEL` (varsayılan: `openrouter/free`)
-- `OPENAI_MODEL` (varsayılan: `gpt-4o-mini`)
-- `CLAUDE_MODEL` (varsayılan: `claude-3-5-sonnet-latest`)
+- `OPENROUTER_SITE_URL` (isteğe bağlı, OpenRouter uygulama referansı)
 
 ## Render kurulumu
 
