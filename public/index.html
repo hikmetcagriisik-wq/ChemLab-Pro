@@ -2115,12 +2115,12 @@
     const doseCostPerKgProduct = (estProductPrice * s.dosePct) / 100;
 
     document.getElementById('salesKpiSolution').textContent = activeSol.title;
-    document.getElementById('salesKpiLabel').textContent = p2 ? `${p1.eCode} + ${p2.eCode}` : p1.eCode;
+    document.getElementById('salesKpiLabel').textContent = p2 ? `${escapeHtml(p1.eCode)} + ${p2.eCode}` : p1.eCode;
     document.getElementById('salesKpiCost').textContent = `$${doseCostPerKgProduct.toFixed(4)} / kg ürün`;
 
     const pitch = [
       `SAYIN MÜŞTERİMİZ — CHEMLAB TEKNİK RENK ÖNERİSİ`,
-      `• Hedef Ton & Matris: ${s.mainColor} (${s.app}) | pH ${s.ph} | Isıl İşlem ${s.temp}°C`,
+      `• Hedef Ton & Matris: ${escapeHtml(s.mainColor)} (${escapeHtml(s.app)}) | pH ${s.ph} | Isıl İşlem ${s.temp}°C`,
       `• Önerilen Çözüm: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
       `• Önerilen Kullanım Dozajı: %${s.dosePct.toFixed(2)} (${ppm} ppm) — Tahmini birim maliyet: $${doseCostPerKgProduct.toFixed(4)}/kg nihai ürün`,
@@ -2364,7 +2364,7 @@
     const issues = [];
     let score = 100;
     if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
-      issues.push(`${p1.name} zaten yağda çözünürdür; "Yağ Emülsiyonu" modu daha uygundur.`);
+      issues.push(`${escapeHtml(p1.name)} zaten yağda çözünürdür; "Yağ Emülsiyonu" modu daha uygundur.`);
       score -= 15;
     }
     if (r.mode === 'oil_from_water' && r.emulsifier === 'none') {
@@ -2499,7 +2499,7 @@
       oil_from_water: 'Su → Yağ W/O Basketmill Proses'
     };
     document.getElementById('prodModeBadge').textContent = modeNames[r.mode];
-    document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${r.batchKg} kg batch, ${r.equipment})`;
+    document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${r.batchKg} kg batch, ${escapeHtml(r.equipment)})`;
 
     const steps = [
       { ccp: 'Kontrol 1: Su ve ortam kalitesi', desc: 'Proses suyu sertlik, iyon profili, mikrobiyoloji ve oksidan kalıntıları açısından ürün spesifikasyonuna göre kontrol edilir. RO/aktif karbon yalnızca analiz ve proses gereği varsa seçilir; EDTA veya azot süpürmesi otomatik zorunluluk değildir.' },
@@ -2777,8 +2777,8 @@
 
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
-        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${sol ? sol.title : '-'}</div></div>
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${r.mode} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + p2.name : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
+        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.ph} | ${s.temp}°C | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
         <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${sp.e1.toFixed(2)} | <b>ΔE*ab:</b> ${dE.toFixed(2)}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
