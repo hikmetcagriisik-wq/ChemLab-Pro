@@ -109,7 +109,7 @@ jobs:
               Math.abs(Number(seasoning.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
               Number(seasoning.productRecipe?.batchKg) !== 500 ||
               !seasoning.productRecipe?.ingredients?.length ||
-              !seasoning.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent)))) {
+              !seasoning.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent))))) {
             failures.push('Seasoning recipe validation failed: ' + JSON.stringify({
               family: seasoning.productRecipe?.productFamily,
               batchKg: seasoning.productRecipe?.batchKg,
@@ -135,7 +135,7 @@ jobs:
               Math.abs(Number(sauce.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
               Number(sauce.productRecipe?.batchKg) !== 250 ||
               !sauce.productRecipe?.ingredients?.length ||
-              !sauce.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent)))) {
+              !sauce.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent))))) {
             failures.push('Sauce recipe validation failed: ' + JSON.stringify({
               family: sauce.productRecipe?.productFamily,
               batchKg: sauce.productRecipe?.batchKg,
