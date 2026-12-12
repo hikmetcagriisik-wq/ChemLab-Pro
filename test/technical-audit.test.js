@@ -1970,3 +1970,11 @@ test('Sales AI builds a transferable product design from a structured colorant a
   assert.ok(fallback.includes("targetSolubility: String(candidate.solubilityForm || 'needs_validation')"));
   assert.ok(fallback.includes("feasibility: candidate.technicalReview?.status === 'blocked' ? 'not_recommended' : 'conditional'"));
 });
+
+
+test('AI connection status counts only the two supported providers', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  assert.ok(html.includes("activeCount + '/2 AI sağlayıcısı tanımlı'"));
+  assert.ok(!html.includes("activeCount + '/3 AI sağlayıcısı tanımlı'"));
+});
