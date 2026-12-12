@@ -1767,3 +1767,42 @@ test('extraction and seasoning workflows expose one-click handoffs and AI refere
   assert.match(html, /structuredAudit\.aiReviewer/);
   assert.match(html, /literatureSources/);
 });
+
+
+test('project brief captures equipment, dietary, allergen, dose, cost and pH constraints', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['projectPhMin','projectPhMax','projectDose','projectEquipment','projectDietary','projectAllergens','projectCostTarget','projectLabelConstraints']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(html, /commitProjectContextRevision/);
+  assert.match(html, /rollbackWorkspaceRevision/);
+  assert.match(html, /applyAiSuggestedProjectContext/);
+});
+
+test('workspace aliases route extra AI actions into the correct structured mode', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(server, /'design-ph-scenarios':'design'/);
+  assert.match(server, /extract:'extraction'/);
+  assert.match(html, /'design-ph-scenarios':'design'/);
+  assert.match(html, /extract:'extraction'/);
+});
+
+test('product design schema can return editable solubility, base, undertone, dose and equipment', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  for (const key of ['targetSolubility','targetBase','targetUndertone','targetDosePct','recommendedEquipment']) {
+    assert.match(server, new RegExp('"' + key + '"'));
+  }
+});
+
+test('extraction schema includes process alternatives, mass balance, equipment basis and pilot plan', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  for (const key of ['processAlternatives','massBalance','equipmentBasis','pilotPlan']) {
+    assert.match(server, new RegExp('"' + key + '"'));
+  }
+  assert.match(server, /pilot_data_required/);
+});
