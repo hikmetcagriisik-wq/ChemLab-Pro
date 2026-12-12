@@ -3302,9 +3302,11 @@
         badge.textContent = String(alt.badge || 'AI Önerisi');
         head.append(title, badge);
         const review = alt.technicalReview || { status: 'review', label: 'DOĞRULAMA GEREKLİ', blockers: [], warnings: ['Bu alternatif için sunucu teknik ön kontrolü bulunmuyor; otomatik uygulamadan önce uzman doğrulaması yapın.'] };
+        const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
+        const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
         const reviewBadge = document.createElement('span');
-        reviewBadge.className = 'badge ' + (review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
-        reviewBadge.textContent = review.label || 'DOĞRULAMA GEREKLİ';
+        reviewBadge.className = 'badge ' + (nonColorantSales ? 'badge-info' : review.status === 'blocked' ? 'badge-danger' : review.status === 'pass' ? 'badge-ok' : 'badge-warning');
+        reviewBadge.textContent = nonColorantSales ? 'PROJE BAĞLAMI — PİGMENT REÇETESİ DEĞİL' : (review.label || 'DOĞRULAMA GEREKLİ');
         head.appendChild(reviewBadge);
         const reason = document.createElement('div');
         reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
@@ -3312,18 +3314,18 @@
         const reviewBox = document.createElement('div');
         reviewBox.style.cssText = 'font-size:11px;margin-top:7px;padding:8px;border-radius:8px;background:var(--surface-2,rgba(148,163,184,.10));';
         const reviewLines = [...(review.blockers || []).map(x => '⛔ ' + x), ...(review.warnings || []).map(x => '⚠ ' + x)];
-        reviewBox.textContent = reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.';
+        reviewBox.textContent = nonColorantSales ? 'Bu ürün ailesi pigment reçetesi değildir; pigment teknik denetimi uygulanmaz. Proje bağlamı Proses/Kalite sekmelerine aktarılır.' : (reviewLines.length ? reviewLines.join('\n') : 'Ön teknik kontrolde belirgin engel saptanmadı; pilot doğrulama yine gereklidir.');
         const applyLabel = document.createElement('div');
         applyLabel.style.cssText = 'font-size:11px;font-weight:700;margin-top:6px;color:' + (review.status === 'blocked' ? 'var(--danger,#dc2626)' : 'var(--primary)');
-        applyLabel.textContent = review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
+        applyLabel.textContent = nonColorantSales ? 'Pigment reçetesine aktarılmaz → Proses/Kalite proje bağlamına aktar' : review.status === 'pass' ? 'Yapısal kontrol geçti → Ar-Ge ekranına aktar (pilot doğrulama zorunlu)' : review.status === 'blocked' ? 'Teknik engel: aktarım kapalı' : 'Doğrulama gerekli: aktarım kapalı';
         card.append(head, reason, reviewBox, applyLabel);
-        if (review.status !== 'pass') {
+        if (review.status !== 'pass' && !nonColorantSales) {
           card.style.opacity = '.78';
           card.style.cursor = 'not-allowed';
+        } else if (nonColorantSales) {
+          card.style.cursor = 'pointer';
         }
         card.onclick = () => {
-          const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
-          const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
           if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
