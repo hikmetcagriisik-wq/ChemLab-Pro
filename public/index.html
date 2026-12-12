@@ -2491,8 +2491,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('salesPitchText').textContent = pitch;
   }
 
-  function parseSalesSmartNote() {
-    const txt = (document.getElementById('salesSmartNote').value || '').toLowerCase().trim();
+  function parseSalesSmartNote(sourceText) {
+    const rawText = sourceText === undefined || sourceText === null ? (document.getElementById('salesSmartNote').value || '') : String(sourceText);
+    const txt = rawText.toLowerCase().trim();
     if (!txt) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
     const notes = [];
@@ -4154,6 +4155,9 @@ function transferUniversalProjectToRnd(){
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     const modeAliases={extract:'extraction','design-ph-scenarios':'design',seasoning:'food',sauce:'food',formulation:'rnd',process:'prod',quality:'qc'};mode=modeAliases[mode]||mode;
+    // Satış AI isteği çalışmadan önce aynı brief'i yerel satış motorunun alanlarına aktar.
+    // Böylece eski müşteri rengi/matriksi yeni brief'in önerilerini kirletmez.
+    if (mode === 'sales') parseSalesSmartNote(question);
     outEl.classList.remove('hidden');
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
     if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
@@ -4202,6 +4206,12 @@ function transferUniversalProjectToRnd(){
         result = data;
       } catch (err) {
         connectionError = err && err.message ? err.message : 'Bilinmeyen bağlantı hatası';
+        if (/AI erişim anahtarı gerekli veya geçersiz/i.test(connectionError)) {
+          const apiPanel = document.getElementById('apiConfigBar');
+          if (apiPanel) apiPanel.classList.remove('hidden');
+          const tokenField = document.getElementById('apiAccessToken');
+          if (tokenField) tokenField.focus();
+        }
         responseSource = 'local-fallback';
         result = buildLocalExpertResponse(question, mode);
       }
