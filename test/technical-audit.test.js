@@ -1265,6 +1265,12 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live AI smoke workflow runs as an ES module for top-level await', () => {
+  const fs = require('node:fs');
+  const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
+  assert.match(workflow, /node --input-type=module <<'NODE'/);
+});
+
 test('live smoke workflow waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
