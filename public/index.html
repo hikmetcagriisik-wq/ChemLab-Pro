@@ -3322,6 +3322,10 @@
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
+          if (mode === 'sales' && String(state.lastSalesProductDesign?.feasibility || '').toLowerCase() === 'not_recommended') {
+            showToast('AI bu ürün konseptini önermiyor; alternatif reçeteye aktarılamaz.');
+            return;
+          }
           const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || (alt.primaryKey ? 'colorant' : 'other')).toLowerCase();
           const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
           if (review.status !== 'pass' && !nonColorantSales) {
