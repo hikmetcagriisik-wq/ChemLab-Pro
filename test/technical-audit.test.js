@@ -582,3 +582,34 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
 });
+
+
+test('R&D pH and temperature stay null when cleared and AI revision requires valid conditions', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  assert.match(html, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /ph < 2 \|\| ph > 9/);
+  assert.match(fn, /temp < 20 \|\| temp > 145/);
+  assert.match(fn, /Eksik değerler varsayılmaz/);
+});
+
+test('Basketmill-to-AI transfer stops when measured metrics are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
+
+test('R&D target condition range warnings are visible before AI revision', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /Hedef pH 2–9 uygulama aralığı dışında/);
+  assert.match(html, /Proses sıcaklığı 20–145 °C uygulama aralığı dışında/);
+});
