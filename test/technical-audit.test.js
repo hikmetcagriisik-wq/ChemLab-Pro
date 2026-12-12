@@ -1951,9 +1951,9 @@ test('BYOK Gemini or Groq credentials can pass the server access-token gate', ()
   const fs=require('node:fs');
   const server=fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
   const auth=server.slice(server.indexOf('function requireAiAccessToken'),server.indexOf('function createFixedWindowRateLimiter'));
-  assert.match(auth,/getProviderKeysFromRequest\\(req\\)/);
-  assert.match(auth,/providerKeys\\.gemini \\|\\| providerKeys\\.groq/);
-  assert.match(auth,/safeCompareAccessToken\\(supplied, expected\\)/);
+  assert.ok(auth.includes('getProviderKeysFromRequest(req)'));
+  assert.ok(auth.includes('providerKeys.gemini || providerKeys.groq'));
+  assert.ok(auth.includes('safeCompareAccessToken(supplied, expected)'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
-  assert.match(html,/Kişisel Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir/);
+  assert.ok(html.includes('Kişisel Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir'));
 });
