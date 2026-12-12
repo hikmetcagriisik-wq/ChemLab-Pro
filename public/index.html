@@ -2608,7 +2608,7 @@
     ['prodProjectContext','qcProjectContext'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
-      el.textContent = lines.join('\\n');
+      el.textContent = lines.join('\n');
       el.classList.toggle('hidden', lines.length === 0);
     });
   }
