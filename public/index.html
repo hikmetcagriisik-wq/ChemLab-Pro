@@ -3967,7 +3967,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq);
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim() && !Object.keys(getLocalProviderKeys()).length;
       label.textContent = activeCount
-        ? activeCount + '/3 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
+        ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : 'Gemini veya Groq API anahtarı tanımlı değil';
     } catch (error) {
       label.textContent = 'AI sunucusuna ulaşılamıyor';
