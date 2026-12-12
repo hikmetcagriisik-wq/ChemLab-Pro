@@ -582,3 +582,34 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const end = html.indexOf('// Saved Recipe Library', start);
   assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
 });
+
+
+test('R&D condition revision requires explicit in-range pH and temperature', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const revise = html.slice(start, end);
+  assert.match(revise, /pH \(2–9\)/);
+  assert.match(revise, /20–145 °C/);
+  assert.match(revise, /if \(!Number\.isFinite\(ph\)/);
+});
+
+test('blank R&D pH and temperature remain null and AutoFix does not discard AI formula override', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const value = raw === '' \? null : Number\(raw\)/);
+  const start = html.indexOf('function autoFixRnd()');
+  const end = html.indexOf('// Saved Recipe Library', start);
+  assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride\s*=\s*null/);
+});
+
+test('basketmill-to-AI transfer handles incomplete measurements without throwing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
