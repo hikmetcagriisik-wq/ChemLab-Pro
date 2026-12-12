@@ -401,3 +401,29 @@ test('design-to-R&D transfer keeps the current recipe override when required inp
   assert.ok(transfer.indexOf('if (!Number.isFinite(phValue)') < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
   assert.match(html, /design\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
 });
+
+
+test('Sales-selected product context is shown in Production and Quality tabs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  assert.match(html, /source: 'sales-ai-alternative'/);
+  assert.match(html, /selectedAlternative: \{ \.\.\.alt \}/);
+});
+
+test('Sales non-colorant alternatives never mutate the pigment recipe', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /if \(family !== 'colorant'\)/);
+  assert.match(html, /pigment reçetesi değiştirilmedi/);
+  assert.match(html, /switchTab\('prod'\);[\s\S]*?return;/);
+});
+
+test('non-colorant Sales alternatives can enter project context without passing pigment review', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSales = mode === 'sales' && !\/colorant\|renklendirici\|pigment\//);
+  assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
+});
