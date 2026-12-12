@@ -1540,6 +1540,18 @@ test('health status warns when an AI access token is required but not stored in 
   assert.match(html, /AI erişim anahtarı gerekli \(API Ayarı\)/);
 });
 
+test('API settings provide a live AI connection test without exposing the access token', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="btnTestAiConnection"/);
+  assert.match(html, /id="apiConnectionTestResult"/);
+  const fn = html.match(/async function testAiConnection\(\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  assert.match(fn, /fetch\(base \+ '\/api\/ai'/);
+  assert.match(fn, /Authorization/);
+  assert.match(fn, /data\.activeProviders/);
+  assert.doesNotMatch(fn, /console\.(log|error).*token/i);
+});
+
 test('browser sends the stored AI access token and exposes a password field in settings', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
