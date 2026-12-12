@@ -1083,12 +1083,12 @@
             </div>
           </div>
           <div class="form-grid" style="grid-template-columns:repeat(2,1fr);">
-            <div class="field"><label for="sdWaterKg">Toplam Besleme Suyu (kg)</label><input id="sdWaterKg" class="input tabular" type="number" min="0" step="0.1" value="68" /></div>
-            <div class="field"><label for="sdDryMatterKg">Toplam Besleme Kuru Maddesi (kg)</label><input id="sdDryMatterKg" class="input tabular" type="number" min="0.1" step="0.1" value="32" /></div>
-            <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="4.5" /></div>
-            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="4" /></div>
-            <div class="field"><label for="sdColorRetention">Renk Retansiyonu (%)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="92" /></div>
-            <div class="field"><label for="sdActualYield">Gerçek Toz Toplama Verimi (%)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="95" /></div>
+            <div class="field"><label for="sdWaterKg">Toplam Besleme Suyu (kg)</label><input id="sdWaterKg" class="input tabular" type="number" min="0" step="0.1" value="" /></div>
+            <div class="field"><label for="sdDryMatterKg">Toplam Besleme Kuru Maddesi (kg)</label><input id="sdDryMatterKg" class="input tabular" type="number" min="0.1" step="0.1" value="" /></div>
+            <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="" /></div>
+            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="" /></div>
+            <div class="field"><label for="sdColorRetention">Renk Retansiyonu (%)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
+            <div class="field"><label for="sdActualYield">Gerçek Toz Toplama Verimi (%)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
           </div>
           <div id="sdResults" class="callout callout-info"></div>
         </div>
@@ -2575,21 +2575,32 @@
   }
 
   function calcSprayDryer() {
-    const waterKg = Math.max(0, parseFloat(document.getElementById('sdWaterKg').value) || 0);
-    const dryMatterKg = Math.max(0, parseFloat(document.getElementById('sdDryMatterKg').value) || 0);
-    const liquidStrength = Math.max(0, parseFloat(document.getElementById('sdLiquidColorStrength').value) || 0);
-    const moisturePct = Math.max(0, Math.min(20, parseFloat(document.getElementById('sdTargetMoisture').value) || 0));
-    const retentionPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdColorRetention').value) || 0));
-    const actualYieldPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdActualYield').value) || 0));
+    const read = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : NaN;
+    };
+    const waterKg = read('sdWaterKg');
+    const dryMatterKg = read('sdDryMatterKg');
+    const liquidStrength = read('sdLiquidColorStrength');
+    const moisturePct = read('sdTargetMoisture');
+    const retentionPct = read('sdColorRetention');
+    const actualYieldPct = read('sdActualYield');
     const feedMass = waterKg + dryMatterKg;
     const moisture = moisturePct / 100;
     const retention = retentionPct / 100;
     const yieldFactor = actualYieldPct / 100;
     const el = document.getElementById('sdResults');
 
-    if (dryMatterKg <= 0 || feedMass <= 0 || moisture >= 1) {
-      el.className = 'callout callout-stop';
-      el.textContent = 'Hesaplama için toplam kuru madde sıfırdan büyük olmalıdır.';
+    if (![waterKg, dryMatterKg, liquidStrength, moisturePct, retentionPct, actualYieldPct].every(Number.isFinite) ||
+        waterKg < 0 || dryMatterKg <= 0 || liquidStrength < 0 ||
+        moisturePct < 0 || moisturePct > 20 ||
+        retentionPct < 0 || retentionPct > 100 ||
+        actualYieldPct < 0 || actualYieldPct > 100 ||
+        feedMass <= 0) {
+      el.className = 'callout callout-warn';
+      el.textContent = 'Hesaplama için besleme suyu, toplam kuru madde, sıvı renk potensi, hedef nem, renk retansiyonu ve gerçek toplama verimi alanlarına geçerli ölçüm/hedef değerleri girin.';
       return;
     }
 
@@ -2605,7 +2616,7 @@
     const powderLossKg = theoreticalPowderKg - actualPowderKg;
     const theoreticalPowderStrength = liquidStrength * (feedMass / theoreticalPowderKg) * retention;
 
-    el.className = 'callout ' + (moisturePct > 6 || retentionPct < 80 || actualYieldPct < 85 ? 'callout-warn' : 'callout-ok');
+    el.className = 'callout callout-info';
     el.innerHTML = `
       <strong>Toplam besleme kütlesi:</strong> <b class="tabular">${feedMass.toFixed(2)} kg</b> |
       <strong>Toplam kuru madde / taşıyıcı yükü:</strong> <b class="tabular">${dryMatterKg.toFixed(2)} kg</b><br>
@@ -2616,7 +2627,7 @@
       <strong>Buharlaştırılan su:</strong> <b class="tabular">${evaporatedWaterKg.toFixed(2)} kg</b> |
       <strong>Hedef nem:</strong> <b class="tabular">% ${moisturePct.toFixed(1)}</b> |
       <strong>Renk retansiyonu:</strong> <b class="tabular">% ${retentionPct.toFixed(1)}</b>
-      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme potensi × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. Gerçek toplama verimi toz kütlesini etkiler; homojen toz kaybı varsayımıyla renk potensi hesabına ayrıca çarpılmaz. Toplam kuru madde pigment + taşıyıcı + diğer tüm kuru yardımcıları kapsar.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme potensi × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. Gerçek toplama verimi toz kütlesini etkiler; homojen toz kaybı varsayımıyla renk potensi hesabına ayrıca çarpılmaz. Toplam kuru madde pigment + taşıyıcı + diğer tüm kuru yardımcıları kapsar. Bu hesap kabul kriteri değildir; hedef nem, retansiyon ve verim müşteri/ürün spesifikasyonu ve pilot validasyonla değerlendirilmelidir.</div>
     `;
   }
 
