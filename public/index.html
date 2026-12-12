@@ -543,6 +543,7 @@
     <button class="nav-tab" data-tab="qc" type="button">6. Kalite Kontrol (KK)</button>
     <button class="nav-tab" data-tab="catalog" type="button">7. 11 Pigment &amp; Mevzuat</button>
     <button class="nav-tab" data-tab="report" type="button">8. Kurumsal Rapor &amp; ERP</button>
+    <button class="nav-tab" data-tab="extract" type="button">9. Bitkisel Ekstraksiyon Hattı</button>
   </nav>
 </header>
 
@@ -1356,6 +1357,117 @@
     </div>
   </section>
 
+  <!-- ==================== TAB 9: BOTANICAL EXTRACTION LINE ==================== -->
+  <section id="tab-extract" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Bitkisel Ekstraksiyon &amp; Standardizasyon Hattı</h2>
+          <div class="card-sub">Hammadde hazırlama → ekstraksiyon → katı/sıvı ayırma → filtrasyon → konsantrasyon → solvent geri kazanımı → standardizasyon → kurutma / sıvı ürün</div>
+        </div>
+        <span class="badge badge-info">Proses tasarım çalışma alanı</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="exRawMaterial">Botanik hammadde / bitki kısmı</label>
+          <input id="exRawMaterial" class="input" placeholder="Örn. siyah havuç kökü, aspir çiçeği, mor tatlı patates" />
+        </div>
+        <div class="field">
+          <label for="exTarget">Hedef ekstrakt / marker</label>
+          <input id="exTarget" class="input" placeholder="Örn. antosiyanin, betanin, kurkuminoid, toplam polifenol" />
+        </div>
+        <div class="field">
+          <label for="exSolvent">Ekstraksiyon solvent sistemi</label>
+          <select id="exSolvent" class="input">
+            <option value="water">İçilebilir proses suyu</option>
+            <option value="ethanol_water">Gıda sınıfı etanol + su</option>
+            <option value="ethanol">Gıda sınıfı etanol</option>
+            <option value="oil">Gıda sınıfı yağ</option>
+            <option value="other">Diğer — teknik değerlendirme gerekli</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="exProductForm">Hedef ürün formu</label>
+          <select id="exProductForm" class="input">
+            <option value="liquid">Sıvı ekstrakt / konsantre</option>
+            <option value="powder">Toz ekstrakt</option>
+            <option value="standardized">Standardize ekstrakt</option>
+            <option value="coloring_food">Renklendirici gıda adayı</option>
+            <option value="ingredient">Fonksiyonel gıda bileşeni</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="exRawKg">Kuru hammadde miktarı (kg)</label>
+          <input id="exRawKg" class="input" type="number" min="0.01" max="50000" step="0.01" placeholder="Ölçülen / planlanan kg" />
+        </div>
+        <div class="field">
+          <label for="exRatio">Solvent : kuru hammadde oranı (kg/kg)</label>
+          <input id="exRatio" class="input" type="number" min="0.1" max="100" step="0.1" placeholder="Örn. 8" />
+        </div>
+        <div class="field">
+          <label for="exCycles">Ekstraksiyon kademesi / çevrim sayısı</label>
+          <input id="exCycles" class="input" type="number" min="1" max="10" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="exParticle">Hammadde partikül boyutu / hazırlama</label>
+          <input id="exParticle" class="input" placeholder="Örn. dilim, kıyım, öğütme; mm değeri biliniyorsa" />
+        </div>
+        <div class="field">
+          <label for="exPh">Ekstraksiyon pH (ölçülen / hedef)</label>
+          <input id="exPh" class="input" type="number" min="1" max="12" step="0.1" placeholder="Belirtilmediyse boş bırakın" />
+        </div>
+        <div class="field">
+          <label for="exTemp">Ekstraksiyon sıcaklığı (°C)</label>
+          <input id="exTemp" class="input" type="number" min="5" max="120" step="0.5" placeholder="Belirtilmediyse boş bırakın" />
+        </div>
+        <div class="field">
+          <label for="exTime">Temas süresi (dakika)</label>
+          <input id="exTime" class="input" type="number" min="1" max="1440" step="1" placeholder="Belirtilmediyse boş bırakın" />
+        </div>
+        <div class="field">
+          <label for="exSolventRecovery">Solvent geri kazanım hedefi (%)</label>
+          <input id="exSolventRecovery" class="input" type="number" min="0" max="100" step="0.1" placeholder="Bilinen hedef varsa" />
+        </div>
+        <div class="field">
+          <label for="exMarket">Hedef pazar</label>
+          <select id="exMarket" class="input">
+            <option value="Türkiye / TGK">Türkiye / TGK</option>
+            <option value="AB / EFSA">Avrupa Birliği / EFSA</option>
+            <option value="ABD / FDA">ABD / FDA</option>
+            <option value="Türkiye + AB">Türkiye + AB</option>
+            <option value="Global — pazar bazlı inceleme">Global — pazar bazlı inceleme</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="exSpecification">Hedef spesifikasyon / standardizasyon</label>
+          <input id="exSpecification" class="input" placeholder="Örn. toplam antosiyanin %, renk gücü, nem, taşıyıcı, solvent kalıntısı" />
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top:12px;">
+        <button id="btnCalcExtraction" class="btn btn-sm" type="button">Kütle &amp; Solvent Hesapla</button>
+        <button id="btnRunExtractionAi" class="btn btn-primary" type="button">AI ile Hat Tasarla</button>
+        <button id="btnSaveExtraction" class="btn btn-sm" type="button">Projeyi Kaydet</button>
+        <button id="btnCopyExtraction" class="btn btn-sm" type="button">Özeti Kopyala</button>
+      </div>
+      <div id="exMassBalance" class="callout callout-info" style="margin-top:12px;">Kuru hammadde ve solvent oranı girildiğinde teorik solvent şarjı hesaplanır. Ekstraksiyon verimi, marker geri kazanımı ve konsantre miktarı analiz olmadan tahmin edilmez.</div>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">AI Ekstraksiyon Hattı Tasarım Raporu</h2>
+          <div class="card-sub">Ekipman dizilimi, proses akışı, kritik kontrol noktaları, QC, solvent geri kazanımı, güvenlik ve mevzuat</div>
+        </div>
+        <div class="btn-group">
+          <button id="btnExtractionToProcess" class="btn btn-sm" type="button">Üretim / Proses'e Aktar</button>
+          <button id="btnExtractionToQc" class="btn btn-sm" type="button">Kalite Kontrol Planına Aktar</button>
+        </div>
+      </div>
+      <div id="exAiOutput" class="ai-output hidden" style="white-space:pre-wrap;"></div>
+      <div id="exStructuredOutput" class="hidden"></div>
+      <div id="exSavedProjects" class="muted" style="margin-top:10px;font-size:12px;"></div>
+    </div>
+  </section>
+
   <!-- ==================== TAB 6: ENTERPRISE REPORT & ERP ==================== -->
   <section id="tab-report" class="tab-panel hidden">
     <div class="card">
@@ -1853,6 +1965,7 @@
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
     if (tabId === 'prod') renderProd();
+    if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
   }
@@ -2859,7 +2972,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
     const lines = [];
     const activeProject = project && (
-      ['sales-ai','sales-ai-alternative','product-design','food-product','production'].includes(project.source) ||
+      ['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'].includes(project.source) ||
       Boolean(project.productDesign) || Boolean(project.selectedAlternative)
     );
     if (activeProject) {
@@ -2884,6 +2997,19 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
       (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
       (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+      if (project.extractionPlan && typeof project.extractionPlan === 'object') {
+        const ep = project.extractionPlan;
+        lines.push('EKSTRAKSİYON HATTI TASARIMI');
+        lines.push('Hammadde: ' + (ep.rawMaterial || project.brief || 'Belirtilmedi'));
+        lines.push('Hedef ekstrakt: ' + (ep.targetExtract || 'Belirtilmedi'));
+        lines.push('Solvent sistemi: ' + (ep.solventSystem || 'Belirtilmedi'));
+        (Array.isArray(ep.unitOperations) ? ep.unitOperations : []).forEach((x,i) => lines.push('Ünite operasyonu ' + (i+1) + ': ' + x));
+        (Array.isArray(ep.criticalControls) ? ep.criticalControls : []).forEach(x => lines.push('Kritik kontrol: ' + x));
+        (Array.isArray(ep.qualityTests) ? ep.qualityTests : []).forEach(x => lines.push('QC: ' + x));
+        (Array.isArray(ep.safetyEnvironment) ? ep.safetyEnvironment : []).forEach(x => lines.push('İSG / çevre: ' + x));
+        (Array.isArray(ep.regulatoryNotes) ? ep.regulatoryNotes : []).forEach(x => lines.push('Mevzuat: ' + x));
+        (Array.isArray(ep.assumptions) ? ep.assumptions : []).forEach(x => lines.push('Eksik veri: ' + x));
+      }
       if (['seasoning','sauce'].includes(family)) {
         const foodRecipe = project.productRecipe || null;
         if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
@@ -3736,6 +3862,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
+    if (mode === 'extraction') renderExtractionPlan(result.extractionPlan || null);
     if (['design','sales','food'].includes(mode) && productRecipeEl) {
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
         const isSales = mode === 'sales';
@@ -3952,6 +4079,260 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     renderRnd();
     switchTab('rnd');
     showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
+  }
+
+  // ---------- BOTANICAL EXTRACTION LINE ----------
+  function readExtractionInputs() {
+    const value = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : null;
+    };
+    return {
+      rawMaterial: document.getElementById('exRawMaterial').value.trim(),
+      targetExtract: document.getElementById('exTarget').value.trim(),
+      solvent: document.getElementById('exSolvent').value,
+      productForm: document.getElementById('exProductForm').value,
+      rawKg: value('exRawKg'),
+      ratio: value('exRatio'),
+      cycles: value('exCycles'),
+      particlePrep: document.getElementById('exParticle').value.trim(),
+      ph: value('exPh'),
+      temperatureC: value('exTemp'),
+      contactMinutes: value('exTime'),
+      recoveryTargetPct: value('exSolventRecovery'),
+      market: document.getElementById('exMarket').value,
+      specification: document.getElementById('exSpecification').value.trim()
+    };
+  }
+
+  function calcExtractionMassBalance() {
+    const x = readExtractionInputs();
+    const box = document.getElementById('exMassBalance');
+    const validRaw = Number.isFinite(x.rawKg) && x.rawKg > 0 && x.rawKg <= 50000;
+    const validRatio = Number.isFinite(x.ratio) && x.ratio > 0 && x.ratio <= 100;
+    const validCycles = Number.isInteger(x.cycles) && x.cycles >= 1 && x.cycles <= 10;
+    if (!validRaw || !validRatio || !validCycles) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'Solvent şarjını hesaplamak için kuru hammadde (0–50.000 kg), solvent:kuru hammadde oranı (0–100 kg/kg) ve 1–10 arası çevrim sayısını girin. Eksik değerler varsayılmaz.';
+      return null;
+    }
+    const perCycle = x.rawKg * x.ratio;
+    const totalCharge = perCycle * x.cycles;
+    const recovered = Number.isFinite(x.recoveryTargetPct) && x.recoveryTargetPct >= 0 && x.recoveryTargetPct <= 100
+      ? totalCharge * x.recoveryTargetPct / 100 : null;
+    const loss = recovered === null ? null : totalCharge - recovered;
+    box.className = 'callout callout-info';
+    box.innerHTML = '<strong>Kuru hammadde:</strong> ' + x.rawKg.toFixed(2) + ' kg<br>' +
+      '<strong>Her çevrim solvent şarjı:</strong> ' + perCycle.toFixed(2) + ' kg<br>' +
+      '<strong>Toplam teorik solvent şarjı:</strong> ' + totalCharge.toFixed(2) + ' kg (' + x.cycles + ' çevrim)<br>' +
+      (recovered === null ? '<strong>Solvent geri kazanımı:</strong> hedef girilmedi' :
+        '<strong>Hedef geri kazanılan solvent:</strong> ' + recovered.toFixed(2) + ' kg | <strong>Hedef kayıp / make-up:</strong> ' + loss.toFixed(2) + ' kg') +
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Bu hesap yalnızca girilen solvent:kuru hammadde oranı ve çevrim sayısına göre teorik şarj miktarıdır. Hammadde nemi, solvent tutunması, pres/filtre keki, yıkama, buharlaşma, distilasyon kaybı ve gerçek geri kazanım ölçülmeden ekstrakt verimi veya gerçek solvent kaybı hesaplanamaz.</div>';
+    return { perCycle, totalCharge, recovered, loss };
+  }
+
+  function buildExtractionSummary() {
+    const x = readExtractionInputs();
+    const mb = calcExtractionMassBalance();
+    const lines = [
+      'CHEMLAB PRO — BİTKİSEL EKSTRAKSİYON PROJESİ',
+      'Hammadde: ' + (x.rawMaterial || 'Belirtilmedi'),
+      'Hedef ekstrakt: ' + (x.targetExtract || 'Belirtilmedi'),
+      'Solvent sistemi: ' + x.solvent,
+      'Hedef ürün formu: ' + x.productForm,
+      'Kuru hammadde: ' + (x.rawKg ?? 'Belirtilmedi') + ' kg',
+      'Solvent:kuru hammadde: ' + (x.ratio ?? 'Belirtilmedi') + ' kg/kg',
+      'Çevrim: ' + (x.cycles ?? 'Belirtilmedi'),
+      'Teorik solvent şarjı: ' + (mb ? mb.totalCharge.toFixed(2) + ' kg' : 'Hesaplanmadı'),
+      'Hammadde hazırlama: ' + (x.particlePrep || 'Belirtilmedi'),
+      'pH: ' + (x.ph ?? 'Belirtilmedi'),
+      'Sıcaklık: ' + (x.temperatureC ?? 'Belirtilmedi') + ' °C',
+      'Temas süresi: ' + (x.contactMinutes ?? 'Belirtilmedi') + ' dakika',
+      'Solvent geri kazanım hedefi: ' + (x.recoveryTargetPct ?? 'Belirtilmedi') + ' %',
+      'Hedef pazar: ' + x.market,
+      'Spesifikasyon: ' + (x.specification || 'Belirtilmedi'),
+      'Not: Ekstraksiyon verimi, marker geri kazanımı, konsantre miktarı ve solvent kalıntısı analiz/pilot verisi olmadan tahmin edilmez.'
+    ];
+    return lines.join('\n');
+  }
+
+  function renderExtractionPlan(plan) {
+    const structured = document.getElementById('exStructuredOutput');
+    if (!plan || typeof plan !== 'object') {
+      structured.classList.add('hidden');
+      structured.innerHTML = '';
+      return;
+    }
+    const sections = [
+      ['Ünite operasyonları', plan.unitOperations],
+      ['Ekstraksiyon kademeleri', plan.extractionStages],
+      ['Kritik proses kontrolleri', plan.criticalControls],
+      ['Kalite kontrol ve standardizasyon', plan.qualityTests],
+      ['Solvent geri kazanımı', plan.solventRecovery],
+      ['İSG ve çevre', plan.safetyEnvironment],
+      ['Mevzuat ve etiket', plan.regulatoryNotes],
+      ['Varsayımlar / eksik veriler', plan.assumptions]
+    ];
+    structured.innerHTML = '';
+    sections.forEach(([title, value]) => {
+      const card = document.createElement('div');
+      card.className = 'kpi-box';
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      heading.style.cssText = 'display:block;margin-bottom:6px;color:var(--primary);';
+      card.appendChild(heading);
+      const list = document.createElement('ul');
+      list.style.cssText = 'margin:0;padding-left:18px;font-size:12px;';
+      const rows = Array.isArray(value) ? value : value && typeof value === 'object'
+        ? Object.entries(value).map(([k,v]) => k + ': ' + (Array.isArray(v) ? v.join('; ') : String(v)))
+        : value ? [String(value)] : ['AI bu bölüm için yapılandırılmış veri üretmedi.'];
+      rows.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = String(item);
+        list.appendChild(li);
+      });
+      card.append(heading,list);
+      structured.appendChild(card);
+    });
+    structured.classList.remove('hidden');
+    if (state.sharedProject) {
+      state.sharedProject.extractionPlan = JSON.parse(JSON.stringify(plan));
+      updateProjectContextPanels();
+    }
+  }
+
+  function runExtractionAi() {
+    const x = readExtractionInputs();
+    if (!x.rawMaterial || !x.targetExtract) {
+      showToast('Hammadde ve hedef ekstrakt/marker alanlarını doldurun.');
+      return;
+    }
+    if (x.rawKg !== null && (x.rawKg <= 0 || x.rawKg > 50000)) {
+      showToast('Kuru hammadde miktarı 0–50.000 kg aralığında olmalıdır.');
+      return;
+    }
+    if (x.ratio !== null && (x.ratio <= 0 || x.ratio > 100)) {
+      showToast('Solvent oranı 0–100 kg/kg aralığında olmalıdır.');
+      return;
+    }
+    const mb = calcExtractionMassBalance();
+    const question = [
+      'CHEMLAB PRO BOTANİK EKSTRAKSİYON HATTI TASARIMI.',
+      'Hammadde: ' + x.rawMaterial,
+      'Hedef ekstrakt/marker: ' + x.targetExtract,
+      'Solvent sistemi: ' + x.solvent,
+      'Hedef ürün formu: ' + x.productForm,
+      'Kuru hammadde batch: ' + (x.rawKg ?? 'belirtilmedi') + ' kg.',
+      'Solvent:kuru hammadde oranı: ' + (x.ratio ?? 'belirtilmedi') + ' kg/kg.',
+      'Ekstraksiyon çevrim sayısı: ' + (x.cycles ?? 'belirtilmedi') + '.',
+      'Hesaplanan toplam teorik solvent şarjı: ' + (mb ? mb.totalCharge.toFixed(3) + ' kg' : 'hesaplanmadı') + '.',
+      'Partikül hazırlama: ' + (x.particlePrep || 'belirtilmedi'),
+      'pH: ' + (x.ph ?? 'belirtilmedi') + '; sıcaklık: ' + (x.temperatureC ?? 'belirtilmedi') + ' °C; temas süresi: ' + (x.contactMinutes ?? 'belirtilmedi') + ' dakika.',
+      'Solvent geri kazanım hedefi: ' + (x.recoveryTargetPct ?? 'belirtilmedi') + '%. Hedef pazar: ' + x.market + '.',
+      'Spesifikasyon: ' + (x.specification || 'belirtilmedi'),
+      'İstenen çıktı: hammaddenin kabulü/ön hazırlığı, yıkama-kıyma-öğütme, ekstraksiyon tankı ve karıştırma, katı-sıvı ayırma (pres/dekanter/filtre), berraklaştırma/filtrasyon, vakum konsantrasyon, solvent distilasyonu ve geri kazanımı, solvent değişimi gerekiyorsa güvenli ara adımlar, standardizasyon, taşıyıcı ekleme, spray drying veya sıvı ürün bitirme, paketleme, CIP, ekipman ve enstrümantasyon, kütle/solvent dengesi, proses kontrol planı, QC/marker analizi, solvent kalıntısı, mikrobiyoloji, İSG/ATEX/yangın/atık-su ve hedef pazar mevzuatı.',
+      'Eksik bilgi varsa açıkça işaretle. Kaynak, solvent saflığı, hammadde nemi, marker başlangıç seviyesi, pH/sıcaklık/süre, pilot ekstraksiyon kinetiği ve analiz olmadan ekstraksiyon verimi, marker geri kazanımı, kapasite, kesin ekipman boyutu veya raf ömrü uydurma. Gıda sınıfı solvent ve mevzuat uyumunu doğrula. Yalnızca gerekli parametreler için önerilen deneme aralıklarını koşullu ve gerekçeli sun; bunları doğrulanmış üretim reçetesi gibi yazma.'
+    ].join('\n');
+    state.sharedProject = {
+      ...(state.sharedProject || {}),
+      source: 'extraction',
+      brief: buildExtractionSummary(),
+      family: 'other',
+      targetPh: x.ph,
+      processTemp: x.temperatureC,
+      batchKg: x.rawKg,
+      productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, targetForm: x.productForm, feasibility: 'conditional' },
+      extractionInputs: x
+    };
+    query3AiSystem(question, 'extraction', document.getElementById('exAiOutput'), null);
+  }
+
+  function saveExtractionProject() {
+    const x = readExtractionInputs();
+    if (!x.rawMaterial || !x.targetExtract) {
+      showToast('Kaydetmeden önce hammadde ve hedef ekstraktı belirtin.');
+      return;
+    }
+    let items = [];
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
+      if (Array.isArray(parsed)) items = parsed;
+    } catch (_) {}
+    items.unshift({ id: Date.now(), savedAt: new Date().toISOString(), inputs: x, summary: buildExtractionSummary() });
+    safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items.slice(0,20)));
+    renderSavedExtractionProjects();
+    showToast('Ekstraksiyon projesi bu tarayıcıya kaydedildi.');
+  }
+
+  function renderSavedExtractionProjects() {
+    const el = document.getElementById('exSavedProjects');
+    if (!el) return;
+    let items = [];
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
+      if (Array.isArray(parsed)) items = parsed;
+    } catch (_) {}
+    el.textContent = items.length ? 'Kaydedilmiş projeler: ' + items.slice(0,5).map(item => {
+      const d = item.inputs || {};
+      return (d.rawMaterial || 'Hammadde') + ' → ' + (d.targetExtract || 'Ekstrakt') + ' (' + new Date(item.savedAt).toLocaleDateString('tr-TR') + ')';
+    }).join(' | ') : 'Henüz kaydedilmiş ekstraksiyon projesi yok.';
+  }
+
+  function applyExtractionToProcess() {
+    const x = readExtractionInputs();
+    if (!x.rawMaterial || !x.targetExtract) {
+      showToast('Önce ekstraksiyon projesini tanımlayın.');
+      return;
+    }
+    state.sharedProject = {
+      ...(state.sharedProject || {}),
+      source: 'extraction',
+      brief: buildExtractionSummary(),
+      family: 'other',
+      targetPh: x.ph,
+      processTemp: x.temperatureC,
+      batchKg: x.rawKg,
+      productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, feasibility: 'conditional' },
+      extractionInputs: x
+    };
+    const plan = state.sharedProject.extractionPlan || null;
+    document.getElementById('prodAiQuery').value = [
+      'Botanik ekstraksiyon hattı proses mühendisliği ve ekipman boyutlandırma ön değerlendirmesi oluştur.',
+      buildExtractionSummary(),
+      plan ? 'AI hat planı: ' + JSON.stringify(plan) : 'AI ekstraksiyon planı henüz üretilmedi; proses tasarımını eksik veri listesiyle başlat.'
+    ].join('\n');
+    updateProjectContextPanels();
+    switchTab('prod');
+    showToast('Ekstraksiyon proje bağlamı Üretim / Proses sekmesine aktarıldı.');
+  }
+
+  function applyExtractionToQc() {
+    const x = readExtractionInputs();
+    if (!x.rawMaterial || !x.targetExtract) {
+      showToast('Önce ekstraksiyon projesini tanımlayın.');
+      return;
+    }
+    document.getElementById('qcAiQuery').value = [
+      'Botanik ekstrakt için hammadde, proses ara numunesi ve nihai ürün kalite kontrol / COA planı oluştur.',
+      buildExtractionSummary(),
+      'Kimlik, marker/aktif bileşen, renk gücü, nem, aw, pH, kül, mikrobiyoloji, ağır metal/pestisit ihtiyacı, solvent kalıntısı, saflık, taşıyıcı ve stabilite kontrollerini hedef pazar ve ürün statüsüne göre değerlendir. Ölçüm metodu ve spesifikasyon yoksa limit uydurma.'
+    ].join('\n');
+    state.sharedProject = {
+      ...(state.sharedProject || {}),
+      source: 'extraction',
+      brief: buildExtractionSummary(),
+      family: 'other',
+      targetPh: x.ph,
+      processTemp: x.temperatureC,
+      batchKg: x.rawKg,
+      productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', feasibility: 'conditional' },
+      extractionInputs: x
+    };
+    updateProjectContextPanels();
+    switchTab('qc');
+    showToast('Ekstraksiyon kalite planı Kalite Kontrol sekmesine aktarıldı.');
   }
 
   // ---------- EVENT BINDINGS ----------
@@ -4213,6 +4594,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('btnRefreshReport').onclick = () => { renderFullReport(); showToast('ERP Raporu yenilendi.'); };
     document.getElementById('btnCopyReport').onclick = () => copyTextSafe(document.getElementById('erpReportContent').innerText);
     document.getElementById('btnPrintReport').onclick = () => window.print();
+
+    // Botanical extraction line
+    ['exRawKg','exRatio','exCycles','exSolventRecovery'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcExtractionMassBalance);
+      document.getElementById(id).addEventListener('change', calcExtractionMassBalance);
+    });
+    document.getElementById('btnCalcExtraction').onclick = calcExtractionMassBalance;
+    document.getElementById('btnRunExtractionAi').onclick = runExtractionAi;
+    document.getElementById('btnSaveExtraction').onclick = saveExtractionProject;
+    document.getElementById('btnCopyExtraction').onclick = () => copyTextSafe(buildExtractionSummary());
+    document.getElementById('btnExtractionToProcess').onclick = applyExtractionToProcess;
+    document.getElementById('btnExtractionToQc').onclick = applyExtractionToQc;
 
     // AI Consoles
     document.getElementById('btnRunSalesAi').onclick = () => {
