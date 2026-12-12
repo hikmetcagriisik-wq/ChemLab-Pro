@@ -323,6 +323,7 @@ test('sales UI exposes a structured product-design transfer into the design work
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /id="salesAiDesign"/);
+  assert.match(html, /<textarea id="salesSmartNote"/);
   assert.match(html, /id="btnApplySalesDesign"/);
   assert.match(html, /function applySalesProductDesign\(\)/);
   assert.match(html, /source: 'sales-ai'/);
