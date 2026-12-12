@@ -1990,3 +1990,10 @@ test('ingredient and technology library accumulates records across AI requests',
   assert.match(html, /function renderInlineIngredientKnowledge\(anchor, items\)/);
   assert.match(html, /renderInlineIngredientKnowledge\(outEl, result\.ingredientKnowledge\)/);
 });
+
+test('AI source citations are validated against retrieved official and literature IDs', () => {
+  const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /const allowedSourceIds = new Set/);
+  assert.match(server, /sourceCitationAudit/);
+  assert.match(server, /sourceCitations,/);
+});
