@@ -1223,8 +1223,8 @@
           </div>
         </div>
         <div class="form-grid" style="margin-bottom:10px;">
-          <div class="field"><label for="coaLot">Lot Numarası</label><input id="coaLot" class="input" type="text" value="CL-2026-1210-A" /></div>
-          <div class="field"><label for="coaCustomer">Müşteri / Sipariş</label><input id="coaCustomer" class="input" type="text" value="Standart Kalite Onayı" /></div>
+          <div class="field"><label for="coaLot">Lot Numarası</label><input id="coaLot" class="input" type="text" placeholder="Gerçek lot numarasını girin" /></div>
+          <div class="field"><label for="coaCustomer">Müşteri / Sipariş</label><input id="coaCustomer" class="input" type="text" placeholder="Müşteri / sipariş bilgisini girin" /></div>
         </div>
         <pre id="coaOutput" class="ai-output" style="margin-top:0;font-family:ui-monospace,monospace;font-size:12px;"></pre>
         <div class="ai-console">
@@ -2960,8 +2960,8 @@
     const dE = calcHunter();
     const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && sp.meta && Number.isFinite(sp.meta.nm));
     const deltaEValid = Number.isFinite(dE);
-    const lot = document.getElementById('coaLot').value || 'CL-2026-01';
-    const cust = document.getElementById('coaCustomer').value || 'Standart';
+    const lot = document.getElementById('coaLot').value.trim() || 'Belirtilmedi';
+    const cust = document.getElementById('coaCustomer').value.trim() || 'Belirtilmedi';
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
     const coa = [

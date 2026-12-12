@@ -658,3 +658,14 @@ test('Sales pH and temperature ranges align with R&D supported inputs', () => {
   assert.match(html, /Ar-Ge modülünün desteklediği 2–9 aralığının dışında/);
   assert.match(html, /Ar-Ge modülünün desteklediği 20–145 °C aralığının dışında/);
 });
+
+
+test('COA draft does not invent lot or customer identifiers', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="coaLot" class="input" type="text" placeholder="Gerçek lot numarasını girin"/);
+  assert.match(html, /id="coaCustomer" class="input" type="text" placeholder="Müşteri \/ sipariş bilgisini girin"/);
+  assert.match(html, /document\.getElementById\('coaLot'\)\.value\.trim\(\) \|\| 'Belirtilmedi'/);
+  assert.match(html, /document\.getElementById\('coaCustomer'\)\.value\.trim\(\) \|\| 'Belirtilmedi'/);
+  assert.doesNotMatch(html, /CL-2026-1210-A|CL-2026-01|Standart Kalite Onayı/);
+});
