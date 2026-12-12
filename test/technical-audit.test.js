@@ -1069,3 +1069,23 @@ test('Render web server binds a validated PORT on all network interfaces', () =>
   assert.equal(resolvePort('70000'), 10000);
   assert.match(server, /app\.listen\(PORT, '0\.0\.0\.0'/);
 });
+
+
+test('AI structured response preserves a separate food product recipe payload', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /productRecipe: nested\.productRecipe && typeof nested\.productRecipe === 'object'/);
+  assert.match(server, /productRecipe alanını mutlaka doldur/);
+  assert.match(server, /nihai ürünün kütle yüzdesidir/);
+});
+
+test('product design UI renders seasoning and sauce recipes separately from pigment formulas', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="designProductRecipe"/);
+  assert.match(html, /function renderProductRecipe\(recipe, container\)/);
+  assert.match(html, /TOZ ÇEŞNİ REÇETESİ/);
+  assert.match(html, /SOS REÇETESİ/);
+  assert.match(html, /Math\.abs\(total - 100\) <= 0\.2/);
+  assert.match(html, /recipe\.batchKg \* item\.percent \/ 100/);
+});
