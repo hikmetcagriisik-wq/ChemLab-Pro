@@ -2779,16 +2779,16 @@
 
     if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
       alts.push({
-        title: 'PGPR (E476) + Tocobiol 60 ile W/O Yağ Çözünür Siyah Havuç',
+        title: 'PGPR (E476) + Tocobiol 60 ile W/O Siyah Havuç Dispersiyonu',
         badge: 'Su → Yağ W/O', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
         blendPct: 100, emulsifier: 'pgpr_e476', preservative: 'tocobiol_60', equipment: 'basketmill_homog',
-        reason: 'HLB ~2.0 PGPR ve Basketmill (<5 µm) ile yağlı fazda homojen dağılım ve oksidasyon koruması sağlar.'
+        reason: 'Bu yaklaşım gerçek yağda çözünürlük değil, hidrofilik pigment çözeltisinin W/O su damlacıkları halinde yağ fazında dispersiyonudur. PGPR ve Basketmill ile damlacık dağılımı hedeflenir; su aktivitesi, mikrobiyolojik risk, damlacık stabilitesi ve son ürün matriksi ayrıca doğrulanmalıdır.'
       });
       alts.push({
         title: 'Span 80 + Polysorbate 80 Hibrit Yağ Dispersiyonu',
         badge: 'Alternatif Emülgatör', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'betalain',
         blendPct: 75, emulsifier: 'span80_poly80', preservative: 'rosemary_e392', equipment: 'basketmill_homog',
-        reason: 'Daha parlak kırmızı ton için pancar paçalı ile Biberiye (E392) antioksidan koruması.'
+        reason: 'Hidrofilik antosiyanin ve betalain W/O damlacık fazında tutulur; bu, pigmentleri moleküler olarak yağda çözünür yapmaz. Faz oranı, su aktivitesi ve depolama stabilitesi pilot denemede ölçülmelidir.'
       });
     } else if (/e120|karmin|helal|vegan/.test(q)) {
       alts.push({
