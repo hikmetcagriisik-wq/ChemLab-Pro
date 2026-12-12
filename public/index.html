@@ -3291,7 +3291,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const openRouterWarning = data.providerDiagnostics?.openrouter === 'key_format_unrecognized'
         ? ' · OpenRouter anahtar biçimi geçersiz'
         : data.providerDiagnostics?.openrouter === 'missing_key' ? ' · OpenRouter anahtarı eksik' : '';
-      label.textContent = activeCount > 0 ? `${activeCount} AI API Tanımlı${openRouterWarning}` : 'Yerel Uzman' + openRouterWarning;
+      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
+      const accessWarning = accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '';
+      label.textContent = activeCount > 0
+        ? `${activeCount} AI API Tanımlı${openRouterWarning}${accessWarning}`
+        : 'Yerel Uzman' + openRouterWarning + accessWarning;
     } catch (_) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
