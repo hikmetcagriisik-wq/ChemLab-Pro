@@ -738,8 +738,10 @@ function auditNarrativeAnswer(answer, question) {
 
 function buildLiteratureQuery(question, mode, context = {}) {
   const project = context.projectContext || {};
-  const text = [question, project.productName, project.matrix, project.solubility, project.colorantForm,
-    context.sharedProject?.brief, context.workspaceInputs?.botanical, context.workspaceInputs?.brief]
+  const botanical = String(context.workspaceInputs?.rawMaterial || context.workspaceInputs?.botanical || '').trim();
+  const text = [question, project.productName, project.matrix, project.basis, project.solubility, project.colorantForm,
+    project.targetColor, project.undertone, project.equipment, project.labelConstraints, project.allergens, botanical,
+    context.sharedProject?.brief, context.workspaceInputs?.brief]
     .filter(Boolean).join(' ').toLowerCase();
   const topics = [
     [/black carrot|siyah havuç|antosiyanin|anthocyanin/, '("black carrot" OR anthocyanin) AND (food OR extraction OR stability)'],
@@ -753,7 +755,7 @@ function buildLiteratureQuery(question, mode, context = {}) {
   ];
   const found = topics.find(([pattern]) => pattern.test(text));
   if (found) return found[1];
-  if (mode === 'extraction' || mode === 'extract') return '("plant extraction" OR "botanical extract") AND food AND process';
+  if (mode === 'extraction' || mode === 'extract') return botanical ? '"' + botanical.replace(/["\\]/g, ' ') + '" AND (extraction OR extract OR polyphenol OR pigment)' : '("plant extraction" OR "botanical extract") AND food AND process';
   if (mode === 'food') return '("seasoning powder" OR "sauce powder") AND food formulation';
   if (mode === 'rnd' || mode === 'design' || mode === 'sales') return '("natural food colorant" OR "food colour stability") AND (solubility OR formulation OR stability)';
   return 'food formulation AND (processing OR stability OR quality)';
