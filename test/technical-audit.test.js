@@ -311,8 +311,8 @@ test('sales customer-note parser validates pH, temperature and ascorbic-acid con
   const start = html.indexOf('function parseSalesSmartNote()');
   const end = html.indexOf('// ---------- R&D ENGINE', start);
   const parser = html.slice(start, end);
-  assert.match(parser, /value >= 1\.5 && value <= 11/);
-  assert.match(parser, /value >= 4 && value <= 220/);
+  assert.match(parser, /value >= 2 && value <= 9/);
+  assert.match(parser, /value >= 20 && value <= 145/);
   assert.match(parser, /50–100 ppm aralığında/);
   assert.match(parser, />100 ppm varsayılmadı/);
   assert.match(parser, /ascorbicAbsent/);
