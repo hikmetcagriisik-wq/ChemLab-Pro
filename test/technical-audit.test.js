@@ -1158,7 +1158,7 @@ test('rejects non-food-product families from the seasoning and sauce recipe vali
 test('Product Design recipe remains attached when its brief is handed to Production', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /source: isSales \? 'sales-ai' : 'product-design'/);
+  assert.match(html, /source: isSales \? 'sales-ai' : isFood \? 'food-product' : 'product-design'/);
   assert.match(html, /productRecipe: result\.productRecipe/);
   assert.match(html, /preserveSalesDesign = \['sales-ai','product-design','food-product'\]\.includes\(existingProject\.source\)/);
 });
