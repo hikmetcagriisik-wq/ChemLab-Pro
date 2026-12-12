@@ -3092,6 +3092,10 @@
       (document.getElementById('salesAiQuery')?.value || '').trim()
     ].filter(Boolean).join('\n');
     const family = String(design.productFamily || 'other').toLowerCase();
+    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+      showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; taslak aktarımı durduruldu.');
+      return;
+    }
     const targetForm = String(design.targetForm || 'auto').toLowerCase();
     const familyMap = {
       seasoning: 'seasoning',
@@ -3208,7 +3212,7 @@
 
     const sourceLabel = responseSource === 'online' ? 'ÇEVRİM İÇİ AI' :
       responseSource === 'local' ? 'YEREL UZMAN (OFFLINE)' : 'YEREL YEDEK YANIT — ÇEVRİM İÇİ AI BAŞARISIZ';
-    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives
+    const alternativesNotice = responseSource === 'online' && !hasStructuredAlternatives && !result.productDesign
       ? '\n\n[YAPILANDIRILMIŞ ALTERNATİF YOK] Çevrim içi AI yanıt verdi ancak uygulanabilir alternatif/reçete verisi üretmedi. Yerel öneriler AI yanıtıymış gibi eklenmedi.'
       : '';
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
