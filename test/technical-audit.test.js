@@ -1278,3 +1278,18 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
   assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.5-flash-lite'/);
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
+
+test('normalizes pasted Bearer prefixes and quotes from provider API keys', () => {
+  const { normalizeProviderApiKey } = require('../server');
+  assert.equal(normalizeProviderApiKey('Bearer sk-or-v1-example'), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('  "sk-or-v1-example"  '), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey(' sk-or-v1-example '), 'sk-or-v1-example');
+  assert.equal(normalizeProviderApiKey('  '), '');
+});
+
+test('food recipe prompt distinguishes incomplete formula from missing process validation data', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /formulaStatus='draft' kullan/);
+  assert.match(server, /sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme/);
+});
