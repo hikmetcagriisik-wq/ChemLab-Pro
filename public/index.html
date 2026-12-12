@@ -3620,7 +3620,7 @@
         ...state.sharedProject, source: 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
-      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
+      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject?.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
       switchTab('qc');
       showToast('Üretim koşulları kalite kontrol analiz planına aktarıldı.');
     };
