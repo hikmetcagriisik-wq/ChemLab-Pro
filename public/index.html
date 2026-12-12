@@ -1752,7 +1752,8 @@
       buffer: 'none',
       bufferPct: 0,
       equipment: 'rotor_stator',
-      aiFormulaOverride: null
+      aiFormulaOverride: null,
+      aiFormulaConditions: null
     },
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
@@ -2532,6 +2533,13 @@
       issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
     }
     const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    const formulaConditionsChanged = usingAiFormula && r.aiFormulaConditions && (
+      !Object.is(r.aiFormulaConditions.targetPh, r.targetPh) ||
+      !Object.is(r.aiFormulaConditions.processTemp, r.processTemp)
+    );
+    if (formulaConditionsChanged) {
+      issues.unshift('Aktif AI reçetesi önceki pH/sıcaklık koşullarında oluşturuldu. Mevcut formül korunuyor; yeni koşullara göre güncellemek için “pH / Sıcaklığa Göre AI Revizyonu” işlemini çalıştırıp yeni alternatifi uygulayın.');
+    }
     if (!usingAiFormula && carrierRemainder < 0) {
       issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
     }
@@ -3461,6 +3469,9 @@
           if (alt.preservative) state.rnd.preservative = alt.preservative;
           if (alt.equipment) state.rnd.equipment = alt.equipment;
           state.rnd.aiFormulaOverride = Array.isArray(alt.formula) ? alt.formula.map(item => ({ ...item })) : null;
+          state.rnd.aiFormulaConditions = Array.isArray(alt.formula) && alt.formula.length
+            ? { targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp }
+            : null;
 
           document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
           document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
@@ -3681,7 +3692,10 @@
           const value = raw === '' ? null : Number(raw);
           state.rnd[map[id]] = value !== null && Number.isFinite(value) ? value : null;
         } else {
-          if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
+          if (id !== 'rndBatchKg') {
+            state.rnd.aiFormulaOverride = null;
+            state.rnd.aiFormulaConditions = null;
+          }
           state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         }
         renderRnd();
