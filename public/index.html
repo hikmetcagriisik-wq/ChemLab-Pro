@@ -3929,6 +3929,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
     };
     renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('designProductRecipe'));
+    recordWorkspaceRevision('Satış → Ürün Tasarımı');
     updateProjectContextPanels();
     const fields = {
       designBrief: state.design.brief,
@@ -4102,6 +4103,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     applyButton.textContent = 'Bu reçeteyi seç → Proses / Kalite';
     applyButton.onclick = () => {
       state.sharedProject = { ...(state.sharedProject || {}), source:'food-product', family:recipe.productFamily, productRecipe:JSON.parse(JSON.stringify(recipe)), batchKg:recipe.batchKg ?? state.sharedProject?.batchKg ?? null };
+      recordWorkspaceRevision('Çeşni/Sos → Proses');
       updateProjectContextPanels();
       switchTab('prod');
       showToast('Seçilen reçete Proses / Kalite proje bağlamına aktarıldı.');
@@ -4409,7 +4411,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       batchKg: d.batchKg
     };
     if (['seasoning','sauce','other'].includes(d.family)) {
-      updateProjectContextPanels();
+      recordWorkspaceRevision('Ürün Tasarımı → Ar-Ge');
+    updateProjectContextPanels();
       switchTab('prod');
       showToast('Bu ürün ailesi pigment Ar-Ge reçetesine zorlanmadı. Proses ve Kalite sekmelerine proje bağlamı aktarıldı.');
       return;
@@ -4719,6 +4722,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       buildExtractionSummary(),
       plan ? 'AI hat planı: ' + JSON.stringify(plan) : 'AI ekstraksiyon planı henüz üretilmedi; proses tasarımını eksik veri listesiyle başlat.'
     ].join('\n');
+    recordWorkspaceRevision('Ekstraksiyon → Proses');
     updateProjectContextPanels();
     switchTab('prod');
     showToast('Ekstraksiyon proje bağlamı Üretim / Proses sekmesine aktarıldı.');
@@ -4754,6 +4758,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       'Ticari ekstraktın aktif madde/renk gücü, taşıyıcı, çözünürlük, pH ve saflık spesifikasyonu doğrulanmadan kesin dozaj verme.'
     ].join('\n');
     renderRnd();
+    recordWorkspaceRevision('Ekstraksiyon → Ar-Ge');
     updateProjectContextPanels();
     switchTab('rnd');
     showToast('Ekstraksiyon projesi Ar-Ge formülasyonuna aktarıldı; ekstrakt spesifikasyonu doğrulanmadan reçete onaylanmaz.');
@@ -4781,6 +4786,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', feasibility: 'conditional' },
       extractionInputs: x
     };
+    recordWorkspaceRevision('Ekstraksiyon → Kalite');
     updateProjectContextPanels();
     switchTab('qc');
     showToast('Ekstraksiyon kalite planı Kalite Kontrol sekmesine aktarıldı.');
