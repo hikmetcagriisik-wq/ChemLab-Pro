@@ -1800,6 +1800,7 @@
       'Batch: ' + (project.batchKg === null || project.batchKg === undefined ? 'Belirtilmedi' : project.batchKg + ' kg'),
       'Seçili alternatif: ' + (project.selectedAlternative || 'Henüz seçilmedi')
     ];
+    (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(item => lines.push('pH ' + item.ph + ' senaryosu: ' + (item.expectedImpact || '') + ' / Risk: ' + (item.risk || '—')));
     (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(item => lines.push('Kalite planı: ' + item));
     (Array.isArray(project.warnings) ? project.warnings : []).forEach(item => lines.push('Uyarı: ' + item));
     targets.forEach(id => {
@@ -3138,7 +3139,8 @@
     const rawFamily = String(design.productFamily || 'other').toLowerCase().trim();
     const family = /çeşni|season/.test(rawFamily) ? 'seasoning'
       : /sos|sauce/.test(rawFamily) ? 'sauce'
-      : /renklendirici|colorant|pigment/.test(rawFamily) ? 'colorant' : rawFamily;
+      : /renklendirici|colorant|pigment/.test(rawFamily) ? 'colorant'
+      : /diğer|other/.test(rawFamily) ? 'other' : rawFamily;
     const targetForm = String(design.targetForm || 'auto').toLowerCase();
     const familyMap = {
       seasoning: 'seasoning',
@@ -3325,7 +3327,11 @@
           }
           if (mode === 'sales') {
             const design = state.lastSalesProductDesign || {};
-            const family = String(design.productFamily || 'colorant').toLowerCase();
+            const rawFamily = String(design.productFamily || 'colorant').toLowerCase().trim();
+            const family = /çeşni|season/.test(rawFamily) ? 'seasoning'
+              : /sos|sauce/.test(rawFamily) ? 'sauce'
+              : /renklendirici|colorant|pigment/.test(rawFamily) ? 'colorant'
+              : /diğer|other/.test(rawFamily) ? 'other' : rawFamily;
             if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
               showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; alternatif aktarımı kapalı.');
               return;
@@ -3333,7 +3339,7 @@
             const familyMap = { colorant: 'colorant', seasoning: 'seasoning', sauce: 'sauce', other: 'other' };
             state.sharedProject = {
               source: 'sales-ai-alternative',
-              brief: [document.getElementById('salesSmartNote')?.value || '', document.getElementById('salesAiQuery')?.value || ''].filter(Boolean).join('\\n'),
+              brief: [document.getElementById('salesSmartNote')?.value || '', document.getElementById('salesAiQuery')?.value || ''].filter(Boolean).join(String.fromCharCode(10)),
               family: familyMap[family] || 'other',
               targetPh: design.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
               processTemp: design.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
