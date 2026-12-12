@@ -423,6 +423,9 @@ function reviewAlternative(alt, context, question) {
   const isWaterSoluble = ['watersoluble', 'sudaçözünür', 'ws'].includes(form);
   const isWaterDispersible = ['waterdispersible', 'sudadagilabilir'].includes(form);
   let phaseBlocked = false;
+  if (!phaseKnown) {
+    warnings.push('Faz sistemi belirtilmedi veya belirsiz. Sulu, yağ, O/W, W/O ya da toz fazı doğrulanmadan bu alternatifin matris uyumluluğu onaylanamaz.');
+  }
 
   for (const key of keys) {
     const pigment = PIGMENT_TECH[key];
@@ -627,7 +630,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       "equipment": "rotor_stator | basketmill_homog | high_pressure_homog | spray_dryer",
       "reason": "Teknik avantaj ve beklenen sonuç.",
       "solubilityForm": "water_soluble | water_dispersible | oil_soluble | unknown",
-      "phaseSystem": "aqueous | oil | o_w | w_o | powder",
+      "phaseSystem": "aqueous | oil | o_w | w_o | powder | unknown",
       "dosePct": null,
       "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
     }
@@ -646,6 +649,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse sayısal varsayım üretme; ilgili alanı null/boş bırak ve eksik bilgiyi notes/warnings içinde açıkla.
 - Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
+- Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez; yalnızca bu kategorilere bakarak W/O varsayma. W/O'yu ancak brief açıkça sürekli yağ fazını/su içinde yağı tarif ediyorsa seç; mayonez gibi sistemlerde O/W'yi, ketçap/berrak sos gibi sistemlerde sulu fazı ürün tanımına göre değerlendir. Faz belirsizse phaseSystem='unknown' seç, uyumluluk onayı verme ve faz doğrulaması uyarısı ekle.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
 - Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
 - Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
