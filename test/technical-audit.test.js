@@ -691,3 +691,17 @@ test('Sales cost estimate is pigment-only, blend-weighted and does not apply an 
   assert.doesNotMatch(cost, /0\.45|\* 0\.5/);
   assert.match(cost, /referans pigment maliyeti; teklif değil/);
 });
+
+
+test('unknown Sales pH and temperature return only explicitly conditional local candidates', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /if \(!phKnown\)/);
+  assert.match(fn, /pH belirtilmedi — uygunluk kararı verilemez/);
+  assert.match(fn, /if \(!tempKnown\)/);
+  assert.match(fn, /Sıcaklık belirtilmedi — ön tarama/);
+  assert.match(fn, /Sıcaklık belirtilmedi — karşılaştırmalı aday/);
+});
