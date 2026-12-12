@@ -574,6 +574,17 @@
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
         <small class="muted">Anahtar bu tarayıcıda saklanır; GitHub deposuna yazılmaz.</small>
       </div>
+      <div class="field full">
+        <label>AI sağlayıcı anahtarları — isteğe bağlı kişisel anahtarlar</label>
+        <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
+          <div class="field"><label for="apiKeyGemini">Gemini API Key</label><input id="apiKeyGemini" class="input" type="password" autocomplete="off" placeholder="AIza..." /></div>
+          <div class="field"><label for="apiKeyGroq">Groq API Key</label><input id="apiKeyGroq" class="input" type="password" autocomplete="off" placeholder="gsk_..." /></div>
+          <div class="field"><label for="apiKeyOpenrouter">OpenRouter API Key</label><input id="apiKeyOpenrouter" class="input" type="password" autocomplete="off" placeholder="sk-or-v1-..." /></div>
+          <div class="field"><label for="apiKeyOpenai">OpenAI API Key</label><input id="apiKeyOpenai" class="input" type="password" autocomplete="off" placeholder="sk-..." /></div>
+          <div class="field"><label for="apiKeyClaude">Anthropic API Key</label><input id="apiKeyClaude" class="input" type="password" autocomplete="off" placeholder="sk-ant-..." /></div>
+        </div>
+        <small class="muted">Bu anahtarlar yalnızca bu tarayıcının yerel hafızasında tutulur ve AI isteğinde HTTPS üzerinden sunucuya iletilir; GitHub'a veya Render ortam değişkenlerine yazılmaz. Girilen anahtar, aynı sağlayıcının sunucu anahtarını o istek için geçersiz kılar.</small>
+      </div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
         <div class="btn-group">
@@ -583,6 +594,30 @@
         </div>
       </div>
       <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">AI bağlantı testi henüz çalıştırılmadı.</div>
+    </div>
+  </section>
+
+  <section id="projectContextBar" class="card" style="margin-bottom:14px;border-color:rgba(56,189,248,.28);">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Ortak Ürün Bağlamı — Tüm Sekmeler</h2>
+        <div class="card-sub">Ürün, matris/baz, istenen renklendirici çözünürlüğü ve proses hedefleri her AI talebine otomatik eklenir. Serbest metin girebilir, istediğin zaman değiştirebilirsin.</div>
+      </div>
+      <div class="btn-group"><span class="badge badge-info">Otomatik senkron</span><button id="btnSaveProjectContext" class="btn btn-sm" type="button">Bağlamı Kaydet</button></div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="projectProductName">Ürün / proje adı</label><input id="projectProductName" class="input" placeholder="Örn. şeftali-limon soğuk çay renklendiricisi" /></div>
+      <div class="field"><label for="projectProductFamily">Ürün ailesi</label><select id="projectProductFamily" class="input"><option value="auto">AI sınıflandırsın</option><option value="colorant">Renklendirici</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer gıda ürünü</option></select></div>
+      <div class="field"><label for="projectMatrix">Hedef ürün matrisi (serbest metin)</label><input id="projectMatrix" class="input" placeholder="Örn. berrak, asidik, gazsız içecek / süt / yağ fazı" /></div>
+      <div class="field"><label for="projectBasis">Çalışılacak baz / sürekli faz</label><input id="projectBasis" class="input" placeholder="Örn. su bazlı, yağ bazlı, süt-protein, toz kuru karışım" /></div>
+      <div class="field"><label for="projectSolubility">İstenen çözünürlük / davranış</label><select id="projectSolubility" class="input"><option value="auto">AI değerlendirsin</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="water_dispersible">Suda dağılabilir</option><option value="clear_solution">Berrak gerçek çözelti</option><option value="emulsion">Emülsiyon kabul edilebilir</option><option value="micellar">Misel / solubilize sistem</option><option value="suspension">Süspansiyon / dispersiyon</option><option value="no_preference">Kısıt yok — en uygun sistemi seç</option></select></div>
+      <div class="field"><label for="projectColorantForm">İstenen preparat / ürün formu</label><select id="projectColorantForm" class="input"><option value="auto">AI seçsin</option><option value="liquid_ws">Sıvı WS preparat</option><option value="liquid_os">Sıvı OS preparat</option><option value="water_dispersible">Suda dağılabilir sıvı</option><option value="powder">Toz preparat</option><option value="o_w">O/W emülsiyon</option><option value="w_o">W/O emülsiyon</option><option value="micellar">Misel / solubilize</option><option value="encapsulated">Enkapsüle</option></select></div>
+      <div class="field"><label for="projectTargetColor">Hedef renk / alt ton</label><input id="projectTargetColor" class="input" placeholder="Örn. canlı sarı-turuncu, kırmızı alt ton" /></div>
+      <div class="field"><label for="projectPh">Hedef pH</label><input id="projectPh" class="input" type="number" min="0" max="14" step="0.1" placeholder="Belirtilmediyse boş bırak" /></div>
+      <div class="field"><label for="projectTemperature">Proses sıcaklığı (°C)</label><input id="projectTemperature" class="input" type="number" min="-20" max="250" step="0.5" placeholder="Belirtilmediyse boş bırak" /></div>
+      <div class="field"><label for="projectBatch">Batch / kapasite (kg)</label><input id="projectBatch" class="input" type="number" min="0.001" max="1000000" step="any" placeholder="Belirtilmediyse boş bırak" /></div>
+      <div class="field"><label for="projectMarket">Hedef pazar</label><input id="projectMarket" class="input" placeholder="Türkiye / AB / ABD / GCC..." value="Türkiye / TGK" /></div>
+      <div class="field full"><label for="projectContextNotes">Teknik kısıtlar / ek bilgiler</label><textarea id="projectContextNotes" class="input" rows="2" placeholder="Örn. temiz etiket, helal, vegan, maliyet limiti, berraklık, proses ekipmanı, müşteri şartnamesi..."></textarea></div>
     </div>
   </section>
 
@@ -1939,6 +1974,7 @@
     aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
+    projectContext: { productName:'', productFamily:'auto', matrix:'', basis:'', solubility:'auto', colorantForm:'auto', targetColor:'', ph:null, temperatureC:null, batchKg:null, market:'Türkiye / TGK', notes:'' },
     lastSalesSolutions: [],
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
@@ -3484,6 +3520,102 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  function getLocalProviderKeys() {
+    try {
+      const raw = safeStorage.get('chemlab_provider_keys_v1', '{}');
+      const parsed = JSON.parse(raw || '{}');
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      return Object.fromEntries(['gemini','groq','openrouter','openai','claude']
+        .filter(key => typeof parsed[key] === 'string' && parsed[key].trim())
+        .map(key => [key, parsed[key].replace(/\s+/g, '').trim()]));
+    } catch (_) { return {}; }
+  }
+
+  function readProjectContextInputs() {
+    const text = id => String(document.getElementById(id)?.value || '').trim();
+    const number = id => {
+      const raw = text(id);
+      if (!raw) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    };
+    state.projectContext = {
+      productName: text('projectProductName'),
+      productFamily: text('projectProductFamily') || 'auto',
+      matrix: text('projectMatrix'),
+      basis: text('projectBasis'),
+      solubility: text('projectSolubility') || 'auto',
+      colorantForm: text('projectColorantForm') || 'auto',
+      targetColor: text('projectTargetColor'),
+      ph: number('projectPh'),
+      temperatureC: number('projectTemperature'),
+      batchKg: number('projectBatch'),
+      market: text('projectMarket') || 'Türkiye / TGK',
+      notes: text('projectContextNotes')
+    };
+    safeStorage.set('chemlab_project_context_v1', JSON.stringify(state.projectContext));
+    return state.projectContext;
+  }
+
+  function loadProjectContextInputs() {
+    try {
+      const saved = JSON.parse(safeStorage.get('chemlab_project_context_v1', '{}') || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) state.projectContext = { ...state.projectContext, ...saved };
+    } catch (_) {}
+    const map = {
+      productName:'projectProductName', productFamily:'projectProductFamily', matrix:'projectMatrix',
+      basis:'projectBasis', solubility:'projectSolubility', colorantForm:'projectColorantForm',
+      targetColor:'projectTargetColor', ph:'projectPh', temperatureC:'projectTemperature',
+      batchKg:'projectBatch', market:'projectMarket', notes:'projectContextNotes'
+    };
+    Object.entries(map).forEach(([key,id]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = state.projectContext[key] === null || state.projectContext[key] === undefined ? '' : String(state.projectContext[key]);
+    });
+  }
+
+  function renderLiteratureSources(sources, outEl) {
+    if (!outEl) return;
+    const id = 'literature-' + (outEl.id || 'ai-output');
+    document.getElementById(id)?.remove();
+    if (!Array.isArray(sources) || !sources.length) return;
+    const panel = document.createElement('div');
+    panel.id = id;
+    panel.className = 'card';
+    panel.style.cssText = 'margin-top:10px;padding:12px;border-color:rgba(56,189,248,.25);';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Açık erişimli literatür — Europe PMC';
+    panel.appendChild(heading);
+    sources.forEach(source => {
+      const row = document.createElement('div');
+      row.style.cssText = 'padding:9px 0;border-top:1px solid var(--border);font-size:12px;';
+      const link = document.createElement('a');
+      link.href = String(source.url || 'https://europepmc.org/');
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = String(source.title || 'Yayın');
+      link.style.cssText = 'font-weight:700;color:var(--primary);';
+      const meta = document.createElement('div');
+      meta.style.cssText = 'color:var(--muted);margin-top:3px;';
+      meta.textContent = [source.authors, source.journal, source.year, source.doi ? 'DOI: '+source.doi : ''].filter(Boolean).join(' · ');
+      row.append(link,meta);
+      panel.appendChild(row);
+    });
+    outEl.insertAdjacentElement('afterend', panel);
+  }
+
+  function getWorkspaceInputs(mode) {
+    const value = id => String(document.getElementById(id)?.value || '').trim();
+    if (mode === 'extraction') return typeof readExtractionInputs === 'function' ? readExtractionInputs() : {};
+    if (mode === 'food') return { family:value('foodProductFamily'), brief:value('foodProductBrief'), batchKg:value('foodProductBatch') };
+    if (mode === 'design') return { ...state.design, brief:value('designBrief'), family:value('designFamily'), form:value('designForm') };
+    if (mode === 'sales') return { brief:value('salesSmartNote'), question:value('salesAiQuery'), application:state.sales.app, ph:state.sales.phKnown?state.sales.ph:null, temperatureC:state.sales.tempKnown?state.sales.temp:null };
+    if (mode === 'rnd') return { ...state.rnd, request:value('rndAiQuery') };
+    if (mode === 'prod') return { request:value('prodAiQuery') };
+    if (mode === 'qc') return { request:value('qcAiQuery') };
+    return {};
+  }
+
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
     if (custom) return custom;
@@ -3510,6 +3642,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
+      const localKeys = getLocalProviderKeys();
+      if (Object.keys(localKeys).length) headers['X-ChemLab-Provider-Keys'] = JSON.stringify(localKeys);
       const response = await fetch(base + '/api/ai', {
         method: 'POST',
         headers,
@@ -3900,9 +4034,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
+    if (mode === 'extract') mode = 'extraction';
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
+    const projectContext = readProjectContextInputs();
     const context = {
+      projectContext,
+      workspaceInputs: getWorkspaceInputs(mode),
       sales: state.sales,
       rnd: state.rnd,
       design: state.design,
@@ -3919,6 +4057,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
+        const localKeys = getLocalProviderKeys();
+        if (Object.keys(localKeys).length) requestHeaders['X-ChemLab-Provider-Keys'] = JSON.stringify(localKeys);
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
@@ -3961,8 +4101,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       : '';
     const errorNotice = connectionError ? `\n\n[BAĞLANTI / AI HATASI: ${connectionError}]\nAşağıdaki öneriler yerel yedek kurallardan üretildi; çevrim içi AI yanıtı değildir.` : '';
     const narrativeAudit = result.narrativeReview;
+    const structuredAudit = result.technicalAudit;
+    const structuredAuditNotice = structuredAudit ? `\n\n[OTOMATİK YAPISAL KONTROL — ${structuredAudit.providerCount || 1} AI sağlayıcı]\n${structuredAudit.recipe ? 'Reçete: ' + structuredAudit.recipe.status + (structuredAudit.recipe.totalPercent !== null ? ' · toplam %' + structuredAudit.recipe.totalPercent : '') : ''}${structuredAudit.extraction ? '\nEkstraksiyon: ' + structuredAudit.extraction.status + (structuredAudit.extraction.issues?.length ? '\n' + structuredAudit.extraction.issues.join('\n') : '') : ''}` : '';
+    const warningNotice = Array.isArray(result.warnings) && result.warnings.length ? `\n\n[TEKNİK UYARILAR]\n${result.warnings.join('\n')}` : '';
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
-    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${alternativesNotice}${errorNotice}`;
+    outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${structuredAuditNotice}${warningNotice}${alternativesNotice}${errorNotice}`;
+    renderLiteratureSources(result.literatureSources || [], outEl);
     if (mode === 'extraction') renderExtractionPlan(result.extractionPlan || null);
     if (['design','sales','food'].includes(mode) && productRecipeEl) {
       if (result.productRecipe && ['seasoning','sauce'].includes(String(result.productRecipe.productFamily || '').toLowerCase())) {
@@ -4508,6 +4652,16 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     });
 
     // API Config Bar
+    const providerKeyFields = { gemini:'apiKeyGemini', groq:'apiKeyGroq', openrouter:'apiKeyOpenrouter', openai:'apiKeyOpenai', claude:'apiKeyClaude' };
+    const savedProviderKeys = getLocalProviderKeys();
+    Object.entries(providerKeyFields).forEach(([key,id]) => { document.getElementById(id).value = savedProviderKeys[key] || ''; });
+    loadProjectContextInputs();
+    document.getElementById('btnSaveProjectContext').onclick = () => { readProjectContextInputs(); showToast('Ortak ürün bağlamı tüm sekmelere kaydedildi.'); };
+    ['projectProductName','projectProductFamily','projectMatrix','projectBasis','projectSolubility','projectColorantForm','projectTargetColor','projectPh','projectTemperature','projectBatch','projectMarket','projectContextNotes'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', readProjectContextInputs);
+      el.addEventListener('change', readProjectContextInputs);
+    });
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
@@ -4515,6 +4669,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
       safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
+      const keys = Object.fromEntries(Object.entries(providerKeyFields).map(([key,id]) => [key, document.getElementById(id).value.trim()]).filter(([,value]) => value));
+      safeStorage.set('chemlab_provider_keys_v1', JSON.stringify(keys));
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
@@ -4522,6 +4678,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('btnResetApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
+      safeStorage.set('chemlab_provider_keys_v1', '{}');
+      Object.values(providerKeyFields).forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('customApiBase').value = '';
       document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
