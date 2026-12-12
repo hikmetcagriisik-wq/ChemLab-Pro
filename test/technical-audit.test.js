@@ -1966,3 +1966,16 @@ test('only Gemini and Groq are supported AI providers; OpenRouter is removed', (
   assert.ok(smoke.includes("const providers = ['groq', 'gemini']"));
   assert.doesNotMatch(smoke,/openrouter/i);
 });
+
+
+test('Sales handoffs preserve the requested destination and show food recipes inside Formulation', () => {
+  const fs=require('node:fs');
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  assert.ok(html.includes('function applySalesProductDesign(navigate = true)'));
+  assert.ok(html.includes("if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign(false)"));
+  const handoff=html.slice(html.indexOf('function goSalesProjectTo'),html.indexOf('function renderProductRecipe'));
+  assert.doesNotMatch(handoff,/tabId === 'rnd'.*tabId = 'food'/);
+  assert.ok(html.includes('id="rndFoodRecipeCard"'));
+  assert.ok(html.includes("renderProductRecipe(project.productRecipe, document.getElementById('rndFoodProductRecipe'), 'food')"));
+  assert.ok(html.includes("switchTab('rnd');\n              showToast('Seçilen ürün ve reçete Formülasyon sekmesine aktarıldı.')"));
+});
