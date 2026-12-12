@@ -958,3 +958,19 @@ test('Changing the R&D blend ratio invalidates an existing AI formula override',
   assert.match(handler, /if \(id === 'rndBlendPct'\) state\.rnd\.aiFormulaOverride = null/);
   assert.match(handler, /if \(id === 'rndActivePct' \|\| id === 'rndTargetE1'\) state\.rnd\.aiFormulaOverride = null/);
 });
+
+
+test('R&D copy and save allow complete formula rows and reject only missing or invalid percentages', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const copyStart = html.indexOf("document.getElementById('btnCopyRecipe').onclick");
+  const saveStart = html.indexOf("document.getElementById('btnSaveRecipeLib').onclick", copyStart);
+  const copyHandler = html.slice(copyStart, saveStart);
+  const saveEnd = html.indexOf("document.getElementById('btnExportRecipe').onclick", saveStart);
+  const saveHandler = html.slice(saveStart, saveEnd);
+  const expected = /row\.pct === null \|\| row\.pct === undefined \|\| !Number\.isFinite\(Number\(row\.pct\)\)/;
+  assert.match(copyHandler, expected);
+  assert.match(saveHandler, expected);
+  assert.doesNotMatch(copyHandler, /!row\.pct !== null/);
+  assert.doesNotMatch(saveHandler, /!row\.pct !== null/);
+});
