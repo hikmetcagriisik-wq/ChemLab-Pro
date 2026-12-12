@@ -599,7 +599,7 @@ test('R&D pH and temperature stay null when cleared and AI revision requires val
 
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  assert.ok(html.includes("raw === '' ? null : Number(raw)"));
   assert.ok(html.includes("id === 'rndTargetPh' || id === 'rndProcessTemp'"));
   const start = html.indexOf('function reviseRndForConditions()');
   const end = html.indexOf('function autoFixRnd()', start);
