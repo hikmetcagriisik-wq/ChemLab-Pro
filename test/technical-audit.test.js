@@ -580,15 +580,15 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
   const start = html.indexOf("['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp']");
   const end = html.indexOf("['bmBatch','bmPower'", start);
   const handler = html.slice(start, end);
-  assert.match(handler, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  assert.match(handler, /\['rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'\]\.includes\(id\)/);
   assert.match(handler, /raw === '' \? null : Number\(raw\)/);
-  const conditions = handler.slice(handler.indexOf("if (id === 'rndTargetPh'"), handler.indexOf('} else {'));
+  const conditions = handler.slice(handler.indexOf("if (['rndBatchKg'"), handler.indexOf('} else {'));
   assert.doesNotMatch(conditions, /aiFormulaOverride = null/);
+  assert.match(handler, /if \(id === 'rndBlendPct'\) state\.rnd\.aiFormulaOverride = null/);
   const fixStart = html.indexOf('function autoFixRnd()');
   const fixEnd = html.indexOf('// Saved Recipe Library', fixStart);
   assert.doesNotMatch(html.slice(fixStart, fixEnd), /aiFormulaOverride = null/);
 });
-
 
 test('R&D pH and temperature stay null when cleared and AI revision requires valid conditions', () => {
   const fs = require('node:fs');
@@ -596,10 +596,8 @@ test('R&D pH and temperature stay null when cleared and AI revision requires val
   assert.match(html, /targetPh: null,\s*processTemp: null/);
   assert.match(html, /id="rndTargetPh"[^>]*value=""/);
   assert.match(html, /id="rndProcessTemp"[^>]*min="20" max="145"[^>]*value=""/);
-
-
   assert.ok(html.includes("raw === '' ? null : Number(raw)"));
-  assert.ok(html.includes("id === 'rndTargetPh' || id === 'rndProcessTemp'"));
+  assert.ok(html.includes("'rndTargetPh','rndProcessTemp'].includes(id)"));
   const start = html.indexOf('function reviseRndForConditions()');
   const end = html.indexOf('function autoFixRnd()', start);
   const fn = html.slice(start, end);
