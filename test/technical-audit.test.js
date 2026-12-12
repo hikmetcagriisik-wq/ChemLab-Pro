@@ -1980,3 +1980,11 @@ test('AI connection status counts only the two supported providers', () => {
   assert.ok(html.includes("activeCount + '/2 AI sağlayıcısı tanımlı'"));
   assert.ok(!html.includes("activeCount + '/3 AI sağlayıcısı tanımlı'"));
 });
+
+test('ingredient and technology library accumulates records across AI requests', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const combined = \[\.\.\.incoming, \.\.\.state\.ingredientKnowledge\]/);
+  assert.match(html, /chemlab_ingredient_knowledge_v1/);
+  assert.match(html, /slice\(0,100\)/);
+  assert.match(html, /Önceki AI analizlerinden biriken teknik hammadde kayıtları/);
+});
