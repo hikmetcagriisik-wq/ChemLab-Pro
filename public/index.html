@@ -3072,6 +3072,7 @@
     ];
     if (design.targetPh !== undefined && design.targetPh !== null) lines.push('Hedef pH: ' + design.targetPh);
     if (design.targetTemp !== undefined && design.targetTemp !== null) lines.push('Proses sıcaklığı: ' + design.targetTemp + ' °C');
+    if (design.targetBatchKg !== undefined && design.targetBatchKg !== null) lines.push('Deneme batch: ' + design.targetBatchKg + ' kg');
     (Array.isArray(design.notes) ? design.notes : []).forEach(x => lines.push('Not: ' + x));
     (Array.isArray(result.phScenarios) ? result.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
     (Array.isArray(result.qualityPlan) ? result.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
@@ -3104,20 +3105,17 @@
     };
     const selectedFamily = familyMap[family] || state.design.family || 'beverage';
     const phCandidate = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? NaN : Number(String(design.targetPh).replace(',', '.'));
-    const fallbackPh = Number(state.sales.ph);
-    const targetPh = Number.isFinite(phCandidate) && phCandidate >= 2 && phCandidate <= 9
-      ? phCandidate : (Number.isFinite(fallbackPh) && fallbackPh >= 2 && fallbackPh <= 9 ? fallbackPh : 3.5);
-    const rawTemp = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === ''
-      ? (state.sales.temp ?? state.rnd.processTemp) : design.targetTemp;
-    const tempCandidate = Number(String(rawTemp).replace(',', '.'));
-    const temp = Number.isFinite(tempCandidate) && tempCandidate >= 5 && tempCandidate <= 180 ? tempCandidate : 85;
-    const batchKg = Number(state.rnd.batchKg) > 0 ? Number(state.rnd.batchKg) : 100;
+    const targetPh = Number.isFinite(phCandidate) && phCandidate >= 2 && phCandidate <= 9 ? phCandidate : null;
+    const tempCandidate = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? NaN : Number(String(design.targetTemp).replace(',', '.'));
+    const temp = Number.isFinite(tempCandidate) && tempCandidate >= 5 && tempCandidate <= 180 ? tempCandidate : null;
+    const batchCandidate = design.targetBatchKg === null || design.targetBatchKg === undefined || design.targetBatchKg === '' ? NaN : Number(String(design.targetBatchKg).replace(',', '.'));
+    const batchKg = Number.isFinite(batchCandidate) && batchCandidate > 0 ? batchCandidate : null;
     state.design.brief = brief || String(design.productType || 'Satış AI ürün taslağı');
     state.design.family = selectedFamily;
     state.design.form = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
     state.design.ph = targetPh;
     state.design.temp = temp;
-    state.design.color = String(design.targetColor || state.sales.mainColor || '');
+    state.design.color = String(design.targetColor || '');
     state.design.batchKg = batchKg;
     state.sharedProject = {
       source: 'sales-ai',
@@ -3135,10 +3133,10 @@
       designBrief: state.design.brief,
       designFamily: selectedFamily,
       designForm: state.design.form,
-      designPh: targetPh,
-      designTemp: temp,
+      designPh: targetPh === null ? '' : targetPh,
+      designTemp: temp === null ? '' : temp,
       designColor: state.design.color,
-      designBatch: batchKg
+      designBatch: batchKg === null ? '' : batchKg
     };
     Object.entries(fields).forEach(([id, value]) => {
       const el = document.getElementById(id);
