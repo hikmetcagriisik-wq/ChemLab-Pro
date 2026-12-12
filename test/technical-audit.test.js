@@ -472,3 +472,31 @@ test('Production-to-Quality sync keeps the Sales project context visible', () =>
   assert.match(html, /project\.batchKg \?\? design\.targetBatchKg \?\? 'Belirtilmedi'/);
   assert.match(html, /project\.productDesign\) \|\| Boolean\(project\.selectedAlternative\)/);
 });
+
+
+test('Design workspace starts without fabricated pH, temperature, batch or shared-project context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /sharedProject: null/);
+  assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
+  for (const id of ['designPh', 'designTemp', 'designBatch']) {
+    assert.match(html, new RegExp('id="' + id + '"[^>]*value=""'));
+  }
+});
+
+test('Sales product designs marked not recommended cannot be transferred', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /state\.lastSalesProductDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(html, /AI bu ürün konseptini önerilmiyor olarak işaretledi/);
+});
+
+test('colorant R&D handoff requires a selected target form and explicit numeric inputs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /d\.form === 'auto'/);
+  assert.match(transfer, /target formu/);
+});
