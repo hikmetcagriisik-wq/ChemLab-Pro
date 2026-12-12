@@ -384,3 +384,12 @@ test('Sales-selected product context is shown in Production and Quality tabs', (
   assert.match(html, /source: 'sales-ai-alternative'/);
   assert.match(html, /selectedAlternative: \{ \.\.\.alt \}/);
 });
+
+
+test('Sales non-colorant alternatives never mutate the pigment recipe', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /if \(family !== 'colorant'\)/);
+  assert.match(html, /pigment reçetesi değiştirilmedi/);
+  assert.match(html, /switchTab\('prod'\);[\s\S]*?return;/);
+});
