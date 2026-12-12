@@ -250,6 +250,7 @@ function extractStructuredResponse(rawText) {
         alternatives: Array.isArray(alternatives) ? alternatives : [],
         productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
         productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
+        productRecipes: Array.isArray(nested.productRecipes) ? nested.productRecipes.slice(0, 5) : [],
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         extractionPlan: nested.extractionPlan && typeof nested.extractionPlan === 'object' && !Array.isArray(nested.extractionPlan) ? nested.extractionPlan : null,
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
@@ -848,10 +849,16 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
   const list = key => Array.isArray(recipe[key])
     ? recipe[key].slice(0, 40).map(value => String(value).trim().slice(0, 500)).filter(Boolean)
     : [];
+  const ingredientAlternatives = Array.isArray(recipe.ingredientAlternatives) ? recipe.ingredientAlternatives.slice(0, 40).map(item => ({
+    ingredient: String(item?.ingredient || '').slice(0, 160),
+    alternatives: Array.isArray(item?.alternatives) ? item.alternatives.slice(0, 8).map(value => String(value).slice(0, 160)) : [],
+    tradeoffs: String(item?.tradeoffs || '').slice(0, 600)
+  })) : [];
   const formulaBalanced = allPercentagesValid && totalPercent !== null && Math.abs(totalPercent - 100) <= 0.2;
   return {
     productFamily: family,
     productName: String(recipe.productName || 'Ürün taslağı').trim().slice(0, 160),
+    variant: String(recipe.variant || '').slice(0, 80),
     batchKg: safeBatchKg,
     ingredients,
     processSteps: list('processSteps'),
@@ -860,6 +867,10 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
     allergenNotes: list('allergenNotes'),
     regulatoryNotes: list('regulatoryNotes'),
     assumptions: list('assumptions'),
+    ingredientAlternatives,
+    sensoryTargets: list('sensoryTargets'),
+    reconstitution: list('reconstitution'),
+    powderPerformance: list('powderPerformance'),
     formulaStatus: formulaBalanced && !issues.length ? 'draft' : 'needs_data',
     validation: {
       status: formulaBalanced && !issues.length ? 'balanced_draft' : 'needs_data',
@@ -923,8 +934,14 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "allergenNotes": ["alerjen ve çapraz bulaşma değerlendirmesi"],
     "regulatoryNotes": ["ülke ve kategoriye bağlı katkı/etiket doğrulaması"],
     "assumptions": ["eksik bilgiler ve doğrulama ihtiyaçları"],
+    "variant": "Ekonomik | Yüksek performans | Temiz etiket",
+    "ingredientAlternatives": [{"ingredient":"ana bileşen","alternatives":["alternatif 1","alternatif 2"],"tradeoffs":"hangi koşulda hangisi seçilir"}],
+    "sensoryTargets": ["duyusal hedef ve ölçüm"],
+    "reconstitution": ["su ilavesi, sıcaklık, karıştırma, hidrasyon ve verim"],
+    "powderPerformance": ["nem, Aw, akış, topaklanma, segregasyon ve ambalaj"],
     "formulaStatus": "draft | needs_data"
   },
+  "productRecipes": [{"productFamily":"seasoning | sauce","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"neden kullanılır ve teknolojik fonksiyonu"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"formulaStatus":"draft | needs_data"}],
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "extractionPlan": {
     "rawMaterial": "botanik hammadde ve kullanılan bitki kısmı",
@@ -973,7 +990,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Satış modunda productDesign alanını doldur; diğer modlarda yalnızca ilgiliyse doldur, değilse null bırak. Toz çeşni veya sos talebinde pigment anahtarı uydurma ve sırf alternatif sayısını artırmak için renklendirici reçetesi üretme.
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
-- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
+- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Ayrıca productRecipes alanında ekonomik, yüksek performans ve temiz etiket olmak üzere 3 ayrı tam reçete alternatifi üret. Her birinde her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Her bileşenin fonksiyonunu ve neden seçildiğini açıkla; ingredientAlternatives alanında en az 1-2 teknik alternatif ve seçim koşulunu belirt. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
 - Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
 - Gıda çeşnisi/sos reçetesindeki yüzdeler nihai ürünün kütle yüzdesidir; renklendirici pigment blendPct veya renklendirici dozuyla karıştırma. Batch kg bilinmiyorsa null bırak; batch kg verildiyse bileşen kg miktarlarını UI hesaplayabilir.
 - Mevzuat, koruyucu, aroma ve katkı kullanımını ürün kategorisi ve hedef pazar doğrulanmadan onaylama. Alerjenleri ve çapraz bulaşma riskini belirt; aw, pH, viskozite, ısıl işlem, dolum ve raf ömrünü doğrulanmış proses verisi olmadan garanti etme.
@@ -1059,17 +1076,23 @@ ${schemaInstruction}`;
       ? (requestedFamily || String(context?.design?.family || ''))
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || requestedFamily);
     const recipeCandidates = successes
-      .map(source => ({
-        source,
-        recipe: validateProductRecipe(
-          source.productRecipe,
-          expectedRecipeFamily,
-          ['design','food'].includes(mode) ? context?.design?.batchKg : source.productDesign?.targetBatchKg
-        )
-      }))
+      .flatMap(source => {
+        const rawRecipes = Array.isArray(source.productRecipes) && source.productRecipes.length
+          ? source.productRecipes.slice(0, 5)
+          : source.productRecipe ? [source.productRecipe] : [];
+        return rawRecipes.map(rawRecipe => ({
+          source,
+          recipe: validateProductRecipe(
+            rawRecipe,
+            expectedRecipeFamily,
+            ['design','food'].includes(mode) ? context?.projectContext?.batchKg ?? context?.design?.batchKg : source.productDesign?.targetBatchKg
+          )
+        }));
+      })
       .filter(item => item.recipe)
       .sort((a, b) => a.recipe.validation.issues.length - b.recipe.validation.issues.length);
-    let productRecipe = recipeCandidates[0]?.recipe || null;
+    let productRecipes = recipeCandidates.slice(0, 3).map(item => item.recipe);
+    let productRecipe = productRecipes[0] || null;
     const originalRecipeTotal = productRecipe?.validation?.totalPercent ?? null;
     let recipeCorrectionProvider = null;
     let recipeCorrectionWarning = null;
@@ -1115,6 +1138,7 @@ ${schemaInstruction}`;
         recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için farklı bir AI sağlayıcısı yapılandırılmamış.';
       }
     }
+    if (productRecipe && productRecipes.length) productRecipes[0] = productRecipe;
     const extractionPlan = mode === 'extraction' ? (successes.find(s => s.extractionPlan && typeof s.extractionPlan === 'object')?.extractionPlan || null) : null;
     const extractionReview = mode === 'extraction' ? validateExtractionPlan(extractionPlan) : null;
     const structuredWarnings = [...(recipeCandidates[0]?.recipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
@@ -1165,6 +1189,7 @@ ${schemaInstruction}`;
       alternatives: combinedAlts,
       productDesign: successes.find(s => s.productDesign)?.productDesign || null,
       productRecipe,
+      productRecipes,
       extractionPlan, extractionReview,
       literatureSources: literatureSources.map(({ abstract, ...source }) => source),
       technicalAudit,
