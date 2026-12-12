@@ -521,3 +521,14 @@ test('Production and Quality sync safely initialize null shared-project context'
   assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
   assert.doesNotMatch(html, /state\.sharedProject\.source \|\| 'rnd'/);
 });
+
+
+test('not-recommended Sales project cannot be handed from Design into Production or R&D', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(transfer, /Üretim veya Ar-Ge aktarımı kapalı/);
+});
