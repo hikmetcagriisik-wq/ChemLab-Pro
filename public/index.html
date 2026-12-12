@@ -2757,8 +2757,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         </div>
       `;
       row.querySelector('[data-load]').onclick = () => {
-        Object.assign(state.rnd, item.data);
+        const savedData = { ...item.data };
+        Object.assign(state.rnd, savedData);
         setRndMode(state.rnd.mode);
+        // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
+        Object.assign(state.rnd, savedData);
         document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
         document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
         document.getElementById('rndBlendPct').value = state.rnd.blendPct;
