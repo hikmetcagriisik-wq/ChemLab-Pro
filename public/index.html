@@ -3461,7 +3461,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
     container.innerHTML = '';
-    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients) || !recipe.ingredients.length) {
+    if (!recipe || !['seasoning','sauce'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
       return;
     }
@@ -3512,6 +3512,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const thead = document.createElement('thead');
     thead.innerHTML = '<tr><th>Bileşen</th><th>%</th><th>Fonksiyon</th><th>kg</th></tr>';
     const tbody = document.createElement('tbody');
+    if (!ingredients.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.textContent = 'AI henüz bileşen listesi üretmedi. Reçete tamamlanmadan üretime aktarmayın.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    }
     const kgCells = [];
     ingredients.forEach(item => {
       const tr = document.createElement('tr');
