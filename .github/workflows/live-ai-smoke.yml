@@ -31,7 +31,7 @@ jobs:
         env:
           CHEMLAB_BASE_URL: https://chemlab-pro-zhxr.onrender.com
         run: |
-          node <<'NODE'
+          node --input-type=module <<'NODE'
           const base = process.env.CHEMLAB_BASE_URL.replace(/\/+$/, '');
           const expectedCommit = process.env.GITHUB_SHA;
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
