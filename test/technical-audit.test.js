@@ -1893,7 +1893,8 @@ test('local Sales fallback routes seasoning and sauce to their own food-recipe f
   assert.match(fallback, /const isSauceBrief/);
   assert.match(fallback, /productFamily: family/);
   assert.match(fallback, /family === 'seasoning' \? 'dry_blend' : 'auto'/);
-  assert.match(fallback, /NİHAİ GIDA ÜRÜNÜ/);
+  assert.match(fallback, /productFamily: family/);
+  assert.match(fallback, /Teknik ön reçete şablonu/);
   assert.match(fallback, /alternatives: \[\]/);
 });
 
