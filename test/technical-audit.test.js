@@ -1311,3 +1311,100 @@ test('live AI smoke script is standalone syntax-checkable and workflow invokes i
   assert.match(workflow, /run: node scripts\/live-ai-smoke\.mjs/);
   assert.match(ci, /node --check scripts\/live-ai-smoke\.mjs/);
 });
+
+test('AI recipe mass-balance repair uses a second configured provider and validates the corrected formula', async () => {
+  const http = require('node:http');
+  const { app } = require('../server');
+  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldGeminiKey = process.env.GEMINI_API_KEY;
+  const oldFetch = global.fetch;
+  process.env.GROQ_API_KEY = 'test-groq-key';
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  const initialRecipe = {
+    productFamily: 'seasoning',
+    productName: 'Sarımsaklı kekik çeşnisi',
+    batchKg: 25,
+    ingredients: [
+      { name: 'Sarımsak tozu', percent: 20, function: 'Aroma' },
+      { name: 'Kekik', percent: 15, function: 'Baharat' },
+      { name: 'Tuz', percent: 10, function: 'Tat' },
+      { name: 'Maltodekstrin', percent: 30, function: 'Taşıyıcı' },
+      { name: 'Şeker', percent: 15, function: 'Tat dengesi' }
+    ],
+    processSteps: ['Kuru karıştırma'],
+    formulaStatus: 'draft'
+  };
+  const repairedRecipe = {
+    ...initialRecipe,
+    ingredients: initialRecipe.ingredients.map(row =>
+      row.name === 'Maltodekstrin' ? { ...row, percent: 40 } : row
+    ),
+    assumptions: ['Maltodekstrin taşıyıcı oranı kütle dengesini tamamlayacak şekilde revize edildi.'],
+    formulaStatus: 'draft'
+  };
+  let geminiCalls = 0;
+  global.fetch = async url => {
+    if (String(url).includes('groq.com')) {
+      return {
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: JSON.stringify({
+          answer: 'İlk çeşni taslağı.',
+          productDesign: { productFamily: 'seasoning', targetBatchKg: 25 },
+          productRecipe: initialRecipe
+        }) } }] })
+      };
+    }
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      geminiCalls++;
+      return {
+        ok: true,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({
+          answer: 'Kütle dengesi düzeltildi.',
+          productRecipe: repairedRecipe
+        }) }] } }] })
+      };
+    }
+    throw new Error('Unexpected provider URL: ' + url);
+  };
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const address = server.address();
+    const body = JSON.stringify({
+      question: '25 kg sarımsaklı kekik çeşnisi reçetesi oluştur.',
+      mode: 'sales',
+      strategy: 'groq',
+      context: {}
+    });
+    const result = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port: address.port,
+        path: '/api/ai',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      }, response => {
+        let data = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { data += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode, body: JSON.parse(data) }));
+      });
+      request.on('error', reject);
+      request.end(body);
+    });
+    assert.equal(result.status, 200);
+    assert.equal(geminiCalls, 1);
+    assert.equal(result.body.recipeCorrectionProvider, 'gemini');
+    assert.ok(result.body.activeProviders.includes('gemini'));
+    assert.equal(result.body.productRecipe.validation.status, 'balanced_draft');
+    assert.equal(result.body.productRecipe.validation.totalPercent, 100);
+    assert.equal(result.body.productRecipe.batchKg, 25);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    global.fetch = oldFetch;
+    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = oldGroqKey;
+    if (oldGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = oldGeminiKey;
+  }
+});
