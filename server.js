@@ -38,26 +38,41 @@ app.get('/api/health', (req, res) => {
 function extractStructuredResponse(rawText) {
   if (!rawText) return { answer: '', alternatives: [] };
   const cleaned = String(rawText).trim();
-  try {
-    const parsed = JSON.parse(cleaned);
-    if (parsed && typeof parsed === 'object') {
-      return {
-        answer: parsed.answer || parsed.summary || cleaned,
-        alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : []
-      };
-    }
-  } catch (_) {}
+  const candidates = [cleaned];
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) candidates.push(fenced[1].trim());
 
-  const jsonBlock = cleaned.match(/```json\s*([\s\S]*?)```/i) || cleaned.match(/```\s*([\s\S]*?)```/);
-  if (jsonBlock) {
-    try {
-      const parsed = JSON.parse(jsonBlock[1].trim());
-      if (parsed && typeof parsed === 'object') {
-        return {
-          answer: parsed.answer || cleaned.replace(jsonBlock[0], '').trim(),
-          alternatives: Array.isArray(parsed.alternatives) ? parsed.alternatives : []
-        };
+  // Recover the first complete JSON object even when a provider adds prose around it.
+  const first = cleaned.indexOf('{');
+  if (first >= 0) {
+    let depth = 0, quoted = false, escaped = false;
+    for (let i = first; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (ch === '\\\\') escaped = true;
+        else if (ch === '"') quoted = false;
+      } else {
+        if (ch === '"') quoted = true;
+        else if (ch === '{') depth++;
+        else if (ch === '}' && --depth === 0) { candidates.push(cleaned.slice(first, i + 1)); break; }
       }
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate);
+      if (!parsed || typeof parsed !== 'object') continue;
+      const root = Array.isArray(parsed) ? { alternatives: parsed } : parsed;
+      const nested = root.result && typeof root.result === 'object' ? root.result
+        : root.data && typeof root.data === 'object' ? root.data : root;
+      const answer = nested.answer ?? nested.summary ?? nested.analysis ?? nested.explanation ?? '';
+      const alternatives = nested.alternatives ?? nested.options ?? nested.recipes ?? nested.formulations ?? nested.recommendations ?? [];
+      return {
+        answer: typeof answer === 'string' ? answer : JSON.stringify(answer),
+        alternatives: Array.isArray(alternatives) ? alternatives : []
+      };
     } catch (_) {}
   }
   return { answer: cleaned, alternatives: [] };
@@ -173,24 +188,45 @@ const ALLOWED_PIGMENTS = new Set([
 ]);
 
 function normalizeAlternative(alt) {
-  if (!alt || typeof alt !== 'object' || !String(alt.title || '').trim()) return null;
-  const primaryKey = ALLOWED_PIGMENTS.has(alt.primaryKey) ? alt.primaryKey : null;
+  if (!alt || typeof alt !== 'object') return null;
+  const read = (...keys) => keys.map(k => alt[k]).find(v => v !== undefined && v !== null && String(v).trim() !== '');
+  const title = read('title','name','label','productName','recipeName');
+  if (!title) return null;
+  const rawKey = String(read('primaryKey','primary','mainPigment','pigment','colorant','colourant','dye') || '').trim();
+  const aliases = {
+    anthocyanin:['anthocyanin','black_carrot','black carrot','siyah havuç','siyah_havuc','e163'],
+    betalain:['betalain','beet','beetroot','red_beet','red beet','pancar','e162'],
+    curcumin:['curcumin','turmeric','zerdeçal','zerdecal','e100'],
+    paprika:['paprika','paprika_extract','paprika extract','e160c'],
+    safflower:['safflower','aspir','safflower_yellow'],
+    phycocyanin:['phycocyanin','spirulina','fikosiyanin'],
+    betaCarotene:['betacarotene','beta_carotene','beta carotene','beta-karoten','e160a'],
+    chlorophyll:['chlorophyll','chlorophyllin','klorofil','e141'],
+    caramel:['caramel','karamel','e150d'],
+    lutein:['lutein','lutein extract','lütein'],
+    annatto:['annatto','bixin','nor-bixin','anato','e160b']
+  };
+  const findKey = value => {
+    const v=String(value||'').toLowerCase().replace(/[ıİ]/g,'i').trim();
+    return Object.entries(aliases).find(([,names])=>names.some(n=>n.toLowerCase().replace(/[ıİ]/g,'i')===v))?.[0] || null;
+  };
+  const primaryKey = findKey(rawKey);
   if (!primaryKey) return null;
-  let secondaryKey = alt.secondaryKey === 'none' || !ALLOWED_PIGMENTS.has(alt.secondaryKey)
-    ? 'none'
-    : alt.secondaryKey;
+  const rawSecondary = read('secondaryKey','secondary','secondPigment','pigment2','colorant2','colourant2');
+  let secondaryKey = !rawSecondary || String(rawSecondary).toLowerCase()==='none' ? 'none' : (findKey(rawSecondary) || 'none');
   if (secondaryKey === primaryKey) secondaryKey = 'none';
-  const blendPct = secondaryKey === 'none'
-    ? 100
-    : Math.max(0, Math.min(100, Number(alt.blendPct) || 50));
+  const pct = Number(read('blendPct','primaryPercent','ratio','mainPercent'));
+  const blendPct = secondaryKey === 'none' ? 100 : Math.max(1, Math.min(99, Number.isFinite(pct) ? pct : 50));
   return {
     ...alt,
-    title: String(alt.title).slice(0, 120),
-    badge: String(alt.badge || 'AI Önerisi').slice(0, 60),
-    primaryKey,
-    secondaryKey,
-    blendPct,
-    reason: String(alt.reason || '').slice(0, 1200)
+    title: String(title).slice(0,120),
+    badge: String(read('badge','tag','type') || 'AI Önerisi').slice(0,60),
+    mode: String(read('mode','form','productForm') || 'liquid'),
+    primaryKey, secondaryKey, blendPct,
+    emulsifier: String(read('emulsifier','emulsifierKey') || 'none'),
+    preservative: String(read('preservative','antioxidant','preservativeKey') || 'none'),
+    equipment: String(read('equipment','machine','processEquipment') || 'rotor_stator'),
+    reason: String(read('reason','rationale','description','technicalReason') || '').slice(0,1200)
   };
 }
 
