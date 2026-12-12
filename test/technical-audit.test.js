@@ -1265,6 +1265,17 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live AI smoke script is a checked module and validates both food recipe families', () => {
+  const fs = require('node:fs');
+  const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
+  const ci = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, /node --check scripts\/live-ai-smoke\.mjs/);
+  assert.match(script, /process\.env\.GITHUB_SHA/);
+  assert.match(script, /recipeCheck\(seasoning, 'seasoning', 500\)/);
+  assert.match(script, /recipeCheck\(sauce, 'sauce', 250\)/);
+  assert.match(script, /Math\.abs\(total - 100\) <= 0\.2/);
+});
+
 test('live smoke workflow waits for the exact commit served by Render', () => {
   const fs = require('node:fs');
   const workflow = fs.readFileSync(require('node:path').join(__dirname, '..', '.github', 'workflows', 'live-ai-smoke.yml'), 'utf8');
