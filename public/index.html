@@ -2565,7 +2565,6 @@
 
   function autoFixRnd() {
     const r = state.rnd;
-    r.aiFormulaOverride = null;
     if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
       r.equipment = 'spray_dryer';
       document.getElementById('rndEquipment').value = r.equipment;
@@ -3628,7 +3627,7 @@
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
         const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
-        if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
+        if (!['rndBatchKg','rndTargetPh','rndProcessTemp'].includes(id)) state.rnd.aiFormulaOverride = null;
         state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         renderRnd();
       };
