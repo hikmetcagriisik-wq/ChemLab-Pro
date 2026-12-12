@@ -976,7 +976,11 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
       "specificForm": "annatto için bixin | norbixin; aspir için safflower_yellow | safflower_red; bilinmiyorsa unknown",
       "phaseSystem": "aqueous | oil | o_w | w_o | powder | unknown",
       "dosePct": null,
-      "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}]
+      "formula": [{"ingredient":"bileşen adı","percent":0,"function":"fonksiyonu"}],
+      "processSteps": ["sıralı proses adımı; bilinmeyen süre/sıcaklık/devir uydurma"],
+      "processParameters": ["kritik proses değişkeni ve nasıl kontrol edileceği"],
+      "criticalParameters": ["pH, sıcaklık, aw, partikül boyutu veya faz oranı; yalnızca dayanağı varsa sayısal hedef"],
+      "qualityChecks": ["ölçülebilir analiz ve kabul kriterinin hangi spesifikasyondan doğrulanacağı"]
     }
   ]
 }`;
@@ -986,6 +990,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Satış modunda ürün ailesini müşteri brief'inden kendin sınıflandır: renklendirici, toz çeşni, sos veya diğer. Önceden seçilmiş satış matrisi brief ile çelişirse brief önceliklidir.
 - Satış modunda productDesign alanını doldur; diğer modlarda yalnızca ilgiliyse doldur, değilse null bırak. Toz çeşni veya sos talebinde pigment anahtarı uydurma ve sırf alternatif sayısını artırmak için renklendirici reçetesi üretme.
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
+- Renklendirici alternatiflerinin her birinde formül bileşenlerini yüzde ve fonksiyonlarıyla ver; toplamı %100 ±0,2 doğrula. Her alternatif için prosesSteps alanında sıralı üretim adımlarını, processParameters alanında kontrol edilecek proses değişkenlerini, criticalParameters alanında kritik kalite/proses risklerini ve qualityChecks alanında ölçülebilir kontrolleri doldur. Müşteri verisi veya literatür dayanağı yoksa süre, sıcaklık, devir, pH, basınç veya doz için kesin sayı uydurma; ölçüm/pilot gereğini açıkla.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
 - Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
 - Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
