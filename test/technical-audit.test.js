@@ -849,8 +849,7 @@ test('enterprise report and Sales-to-R&D transfer preserve unknown process condi
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /pH \$\{s\.phKnown \? s\.ph : 'Belirtilmedi'\}/);
   assert.match(html, /\$\{s\.tempKnown \? s\.temp \+ '°C' : 'Belirtilmedi'\}/);
-  assert.match(html, /state\.rnd\.targetPh = state\.sales\.phKnown \? state\.sales\.ph : null/);
-  assert.match(html, /state\.rnd\.processTemp = state\.sales\.tempKnown \? state\.sales\.temp : null/);
+  assert.match(html, /syncSalesConditionsToRnd\(\s*state\.sales\.phKnown \? state\.sales\.ph : null,\s*state\.sales\.tempKnown \? state\.sales\.temp : null\s*\)/);
 });
 
 
