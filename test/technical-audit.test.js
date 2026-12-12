@@ -1937,3 +1937,18 @@ test('primary navigation follows product recommendation, formulation, process an
   for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(html,/activePanel\.scrollIntoView/);
 });
+
+
+test('universal product desk supports the AI dry-blend form and sales handoff navigation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const universalForm = html.match(/<select id="universalForm"[\s\S]*?<\/select>/);
+  assert.ok(universalForm, 'universal target form selector must exist');
+  assert.match(universalForm[0], /<option value="dry_blend">/);
+  assert.match(html, /function applySalesToProductDesk\(\)[\s\S]*?universalForm: d\.targetForm/);
+  assert.match(html, /function goSalesProjectTo\(tabId\)[\s\S]*?switchTab\(tabId\)/);
+  assert.match(html, /btnSalesToFormulation'[\s\S]*?goSalesProjectTo\('rnd'\)/);
+  assert.match(html, /btnSalesToProcess'[\s\S]*?goSalesProjectTo\('prod'\)/);
+  assert.match(html, /btnSalesToQc'[\s\S]*?goSalesProjectTo\('qc'\)/);
+});
