@@ -1828,7 +1828,7 @@
           badge: 'Yüksek pH / Süt & Tatlı',
           primaryKey: 'betalain', secondaryKey: 'anthocyanin', blendPct: 75,
           mode: isOilMatrix ? 'oil_from_water' : (s.app === 'powder' ? 'powder_sd' : 'liquid'),
-          score: 91, reason: 'Daha yüksek pH'lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH'ında ayrı ayrı doğrulanmalıdır.'
+          score: 91, reason: 'Daha yüksek pH’lı matriksler için deneysel paçal adayıdır; betalain ve antosiyanin tonu/stabilitesi ürün pH’ında ayrı ayrı doğrulanmalıdır.'
         });
         list.push({
           title: 'Paprika + Siyah Havuç Emülsiyon Paçalı',
@@ -2173,7 +2173,7 @@
     const finalHex = adjustHexByDose(rawHex, s.dosePct);
     drawProductMockup(finalHex);
 
-    const priceKnown = Number.isFinite(p1.priceUsd) && (!p2 || Number.isFinite(p2.priceUsd));
+    const priceKnown = Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
     const referencePigmentPrice = priceKnown
       ? (p2 ? p1.priceUsd * (activeSol.blendPct / 100) + p2.priceUsd * (1 - activeSol.blendPct / 100) : p1.priceUsd)
       : null;
