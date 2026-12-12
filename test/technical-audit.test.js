@@ -390,3 +390,43 @@ test('product design keeps colorant family unclassified when target form is auto
   assert.match(html, /value="colorant">Renklendirici — form belirlenecek/);
   assert.match(html, /\? 'colorant_liquid' : 'colorant'/);
 });
+
+
+test('Design AI and pH scenarios do not invent missing pH, temperature, color, or batch inputs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const designStart = html.indexOf("document.getElementById('btnRunDesignAi')");
+  const designEnd = html.indexOf("document.getElementById('btnApplyDesignBrief')", designStart);
+  const designHandler = html.slice(designStart, designEnd);
+  const scenarioStart = html.indexOf("document.getElementById('btnRunPhScenario')");
+  const scenarioEnd = html.indexOf("// R&D inputs", scenarioStart);
+  const scenarioHandler = html.slice(scenarioStart, scenarioEnd);
+  assert.match(designHandler, /d\.ph = .* : null/);
+  assert.match(designHandler, /d\.temp = .* : null/);
+  assert.match(designHandler, /d\.batchKg = .* : null/);
+  assert.match(designHandler, /belirtilmedi/);
+  assert.match(scenarioHandler, /Sıcaklık belirtilmediyse varsayım yapma/);
+  assert.doesNotMatch(designHandler, /\|\| 3\.5|\|\| 85|\|\| 100/);
+});
+
+test('Sales project context is visible in Production and Quality and non-colorant alternatives do not alter pigment recipes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  assert.match(html, /source: 'sales-ai-alternative'/);
+  assert.match(html, /if \(family !== 'colorant'\)/);
+  assert.match(html, /pigment reçetesi değiştirilmedi/);
+  assert.match(html, /switchTab\('prod'\);[\s\S]*?return;/);
+});
+
+test('Design brief routes seasoning, sauce and other families to Production without clearing the current R&D formula', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.match(transfer, /switchTab\('prod'\)/);
+});
