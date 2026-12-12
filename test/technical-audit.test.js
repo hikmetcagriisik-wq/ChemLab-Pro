@@ -526,3 +526,13 @@ test('not-recommended Sales designs cannot bypass review through alternative or 
   assert.match(html, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
   assert.match(html, /Üretim veya Ar-Ge aktarımı kapalı/);
 });
+
+
+test('Production-to-Quality sync is safe when sharedProject is null', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnSyncProdToQc').onclick");
+  const end = html.indexOf("document.getElementById('btnCopyRecipe')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /state\.sharedProject\?\.brief \|\| 'Aktif ürün'/);
+});
