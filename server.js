@@ -837,7 +837,9 @@ ${schemaInstruction}`;
     }));
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
-    const expectedRecipeFamily = mode === 'design' ? String(context?.design?.family || '') : '';
+    const expectedRecipeFamily = mode === 'design'
+      ? String(context?.design?.family || '')
+      : String(successes.find(s => s.productDesign)?.productDesign?.productFamily || '');
     const productRecipe = successes
       .map(s => validateProductRecipe(s.productRecipe, expectedRecipeFamily))
       .filter(Boolean)
