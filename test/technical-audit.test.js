@@ -593,6 +593,12 @@ test('changing R&D pH or temperature preserves the current AI formula until a re
 test('R&D pH and temperature stay null when cleared and AI revision requires valid conditions', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /targetPh: null,\s*processTemp: null/);
+  assert.match(html, /id="rndTargetPh"[^>]*value=""/);
+  assert.match(html, /id="rndProcessTemp"[^>]*min="20" max="145"[^>]*value=""/);
+
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /raw === '' \? null : Number\(raw\)/);
   assert.ok(html.includes("id === 'rndTargetPh' || id === 'rndProcessTemp'"));
   const start = html.indexOf('function reviseRndForConditions()');
