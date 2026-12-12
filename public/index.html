@@ -3323,6 +3323,34 @@
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
             return;
           }
+          if (mode === 'sales') {
+            const design = state.lastSalesProductDesign || {};
+            const family = String(design.productFamily || 'colorant').toLowerCase();
+            if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
+              showToast('AI bu ürün konseptini önerilmiyor olarak işaretledi; alternatif aktarımı kapalı.');
+              return;
+            }
+            const familyMap = { colorant: 'colorant', seasoning: 'seasoning', sauce: 'sauce', other: 'other' };
+            state.sharedProject = {
+              source: 'sales-ai-alternative',
+              brief: [document.getElementById('salesSmartNote')?.value || '', document.getElementById('salesAiQuery')?.value || ''].filter(Boolean).join('\\n'),
+              family: familyMap[family] || 'other',
+              targetPh: design.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
+              processTemp: design.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
+              batchKg: design.targetBatchKg ?? null,
+              selectedAlternative: alt.title || 'AI alternatifi',
+              productDesign: design,
+              qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+              warnings: state.lastSalesProductDesignMeta?.warnings || [],
+              phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+            };
+            updateProjectContextPanels();
+            if (family !== 'colorant') {
+              switchTab('prod');
+              showToast('Bu alternatif pigment reçetesine zorlanmadı; ürün ailesi ve kalite planı Üretim sekmesine aktarıldı.');
+              return;
+            }
+          }
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
           if (alt.secondaryKey && (alt.secondaryKey === 'none' || dyeData[alt.secondaryKey])) state.rnd.secondaryKey = alt.secondaryKey;
