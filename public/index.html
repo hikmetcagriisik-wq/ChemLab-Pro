@@ -3788,9 +3788,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
       dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
       const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
-      const openRouterWarning = data.providerDiagnostics?.openrouter === 'key_format_unrecognized'
-        ? ' · OpenRouter anahtar biçimi geçersiz'
-        : data.providerDiagnostics?.openrouter === 'missing_key' ? ' · OpenRouter anahtarı eksik' : '';
+      const localOpenRouterValid = Boolean(localKeys.openrouter && /^sk-or-v1-[A-Za-z0-9_-]+$/.test(localKeys.openrouter));
+      const openRouterWarning = localKeys.openrouter && !localOpenRouterValid
+        ? ' · Uygulama içindeki OpenRouter anahtarı geçersiz'
+        : !localKeys.openrouter && data.providerDiagnostics?.openrouter === 'key_format_unrecognized'
+          ? ' · Render OpenRouter anahtar biçimi geçersiz'
+          : !localKeys.openrouter && data.providerDiagnostics?.openrouter === 'missing_key' ? ' · OpenRouter anahtarı eksik' : '';
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       const accessWarning = accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '';
       label.textContent = activeCount > 0
