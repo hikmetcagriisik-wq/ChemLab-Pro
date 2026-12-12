@@ -577,7 +577,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "targetApplication": "hedef ürün/matris",
     "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
-    "targetPh": "sayısal pH veya bilinmiyor",
+    "targetPh": 3.5,
     "feasibility": "feasible | conditional | not_recommended",
     "feasibilityReason": "üretilebilirlik gerekçesi ve eksik kabuller",
     "developmentStage": "concept | lab_trial | pilot",
