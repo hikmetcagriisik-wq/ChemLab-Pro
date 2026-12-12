@@ -1038,6 +1038,7 @@
 
   <!-- ==================== TAB 3: PRODUCTION / CCP ==================== -->
   <section id="tab-prod" class="tab-panel hidden">
+    <div id="prodProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
@@ -1117,6 +1118,7 @@
 
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
+    <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="grid-2">
       <!-- Spectro E1% -->
       <div class="card">
@@ -1787,6 +1789,7 @@
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
     if (tabId === 'prod') renderProd();
+    if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
   }
 
@@ -2577,6 +2580,39 @@
     });
   }
 
+  function updateProjectContextPanels() {
+    const project = state.sharedProject || null;
+    const design = project?.productDesign || {};
+    const alt = project?.selectedAlternative || {};
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
+    const lines = [];
+    if (project && (project.source === 'sales-ai' || project.source === 'sales-ai-alternative')) {
+      lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
+      lines.push('Ürün ailesi: ' + (familyNames[design.productFamily || project.family] || design.productFamily || project.family || 'Belirtilmedi'));
+      lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
+      lines.push('Müşteri brief’i: ' + (project.brief || '—'));
+      lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
+      lines.push('Hedef form: ' + (design.targetForm || '—'));
+      lines.push('Uygunluk: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
+      lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
+      lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
+      if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
+      (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
+      (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
+      (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+      (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+      if (['seasoning','sauce','other'].includes(design.productFamily || project.family)) {
+        lines.push('Not: Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi otomatik değiştirilmedi.');
+      }
+    }
+    ['prodProjectContext','qcProjectContext'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = lines.join('\n');
+      el.classList.toggle('hidden', lines.length === 0);
+    });
+  }
+
   // ---------- PRODUCTION & SPRAY DRYER ----------
   function renderProd() {
     const r = state.rnd;
@@ -3284,7 +3320,30 @@
           card.style.cursor = 'not-allowed';
         }
         card.onclick = () => {
-          if (review.status !== 'pass') {
+          const rawSalesFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || '').toLowerCase();
+          const nonColorantSales = mode === 'sales' && !/colorant|renklendirici|pigment/.test(rawSalesFamily);
+          if (mode === 'sales') {
+            state.sharedProject = {
+              ...(state.sharedProject || {}),
+              source: 'sales-ai-alternative',
+              brief: (document.getElementById('salesSmartNote')?.value || '').trim(),
+              family: /colorant|renklendirici|pigment/.test(rawSalesFamily) ? 'colorant' : /seasoning|çeşni/.test(rawSalesFamily) ? 'seasoning' : /sauce|sos/.test(rawSalesFamily) ? 'sauce' : 'other',
+              targetPh: state.lastSalesProductDesign?.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
+              processTemp: state.lastSalesProductDesign?.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
+              productDesign: state.lastSalesProductDesign || null,
+              selectedAlternative: { ...alt },
+              qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
+              warnings: state.lastSalesProductDesignMeta?.warnings || [],
+              phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
+            };
+            if (nonColorantSales) {
+              updateProjectContextPanels();
+              switchTab('prod');
+              showToast('Ürün projesi Proses ve Kalite bağlamına aktarıldı. Pigment reçetesi değiştirilmedi.');
+              return;
+            }
+          }
+          if (review.status !== 'pass' && !nonColorantSales) {
             showToast(review.status === 'blocked'
               ? 'Bu alternatif teknik kontrolde engellendi; reçeteye aktarılamaz.'
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
@@ -3307,7 +3366,8 @@
           document.getElementById('rndEquipment').value = state.rnd.equipment;
           renderRnd();
           switchTab('rnd');
-          showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Pilot doğrulama zorunludur.');
+          updateProjectContextPanels();
+          showToast('Yapısal ön kontrolü geçen AI alternatifi Ar-Ge ekranına aktarıldı. Ürün bağlamı Proses ve Kalite sekmelerinde korunur; pilot doğrulama zorunludur.');
         };
         altsEl.appendChild(card);
       });
@@ -3438,11 +3498,17 @@
       d.brief = document.getElementById('designBrief').value.trim();
       d.family = document.getElementById('designFamily').value;
       d.form = document.getElementById('designForm').value;
-      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      const phRaw = document.getElementById('designPh').value;
+      const tempRaw = document.getElementById('designTemp').value;
+      const batchRaw = document.getElementById('designBatch').value;
+      const phValue = phRaw === '' ? NaN : Number(phRaw);
+      const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+      const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
+      d.ph = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9 ? phValue : null;
+      d.temp = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180 ? tempValue : null;
       d.color = document.getElementById('designColor').value.trim();
-      d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
-      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. pH: ${d.ph}. Proses sıcaklığı: ${d.temp}°C. Renk: ${d.color}. Batch: ${d.batchKg} kg. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
+      d.batchKg = Number.isFinite(batchValue) && batchValue > 0 ? batchValue : null;
+      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. Hedef pH: ${d.ph === null ? 'belirtilmedi' : d.ph}. Proses sıcaklığı: ${d.temp === null ? 'belirtilmedi' : d.temp + '°C'}. Hedef renk: ${d.color || 'belirtilmedi'}. Batch: ${d.batchKg === null ? 'belirtilmedi' : d.batchKg + ' kg'}. Eksik hedefleri varsayılanla doldurma; bilinmeyen alanları null bırak ve varsayımları açıkça belirt. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
       query3AiSystem(question, 'design', document.getElementById('designAiOutput'), document.getElementById('designAiAlts'));
     };
     document.getElementById('btnApplyDesignBrief').onclick = applyDesignBriefToRnd;
@@ -3450,9 +3516,13 @@
       const d = state.design;
       d.brief = document.getElementById('designBrief').value.trim();
       d.family = document.getElementById('designFamily').value;
-      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
-      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
-      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Sıcaklık: ${d.temp}°C. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
+      const phRaw = document.getElementById('designPh').value;
+      const tempRaw = document.getElementById('designTemp').value;
+      const phValue = phRaw === '' ? NaN : Number(phRaw);
+      const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
+      d.ph = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9 ? phValue : null;
+      d.temp = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180 ? tempValue : null;
+      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef pH: ${d.ph === null ? 'belirtilmedi' : d.ph}. Proses sıcaklığı: ${d.temp === null ? 'belirtilmedi' : d.temp + '°C'}. Sıcaklık belirtilmediyse varsayım yapma; sıcaklığa bağlı riskleri koşullu açıkla. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
       query3AiSystem(q, 'design-ph-scenarios', document.getElementById('designPhScenarioOutput'));
     };
 
