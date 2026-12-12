@@ -1782,7 +1782,6 @@
   // ---------- NAVIGATION ----------
   function updateProjectContextPanels() {
     const project = state.sharedProject;
-    const familyNames = { colorant: 'Renklendirici', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', other: 'Diğer' };
     const targets = ['prodProjectContext', 'qcProjectContext'];
     if (!project || typeof project !== 'object') {
       targets.forEach(id => {
@@ -1791,14 +1790,39 @@
       });
       return;
     }
+    const design = project.productDesign && typeof project.productDesign === 'object' ? project.productDesign : {};
+    const familyNames = {
+      colorant: 'Renklendirici',
+      colorant_liquid: 'Sıvı renklendirici',
+      colorant_powder: 'Toz renklendirici',
+      seasoning: 'Toz çeşni',
+      sauce: 'Sos',
+      other: 'Diğer'
+    };
+    const rawFamily = String(design.productFamily || project.family || '').toLowerCase();
+    const family = /seasoning|çeşni/.test(rawFamily) ? 'seasoning'
+      : /sauce|sos/.test(rawFamily) ? 'sauce'
+      : /colorant_liquid/.test(rawFamily) ? 'colorant_liquid'
+      : /colorant_powder/.test(rawFamily) ? 'colorant_powder'
+      : /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant'
+      : /other|diğer/.test(rawFamily) ? 'other' : rawFamily;
+    const selected = typeof project.selectedAlternative === 'string'
+      ? project.selectedAlternative
+      : (project.selectedAlternative && project.selectedAlternative.title) || 'Henüz seçilmedi';
+    const batch = project.batchKg ?? design.targetBatchKg;
     const lines = [
       'AKTİF ÜRÜN PROJESİ',
-      'Ürün ailesi: ' + (familyNames[project.family] || project.family || 'Belirtilmedi'),
+      'Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'),
+      'Ürün: ' + (design.productType || 'Konsept taslağı'),
       'Brief: ' + (project.brief || 'Belirtilmedi'),
+      'Hedef uygulama: ' + (design.targetApplication || 'Belirtilmedi'),
+      'Hedef form: ' + (design.targetForm || 'Belirtilmedi'),
+      'Hedef renk: ' + (design.targetColor || 'Belirtilmedi'),
+      'Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'),
       'Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'),
       'Proses sıcaklığı: ' + (project.processTemp === null || project.processTemp === undefined ? 'Belirtilmedi' : project.processTemp + ' °C'),
-      'Batch: ' + (project.batchKg === null || project.batchKg === undefined ? 'Belirtilmedi' : project.batchKg + ' kg'),
-      'Seçili alternatif: ' + (project.selectedAlternative || 'Henüz seçilmedi')
+      'Batch: ' + (batch === null || batch === undefined ? 'Belirtilmedi' : batch + ' kg'),
+      'Seçili alternatif: ' + selected
     ];
     (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(item => lines.push('pH ' + item.ph + ' senaryosu: ' + (item.expectedImpact || '') + ' / Risk: ' + (item.risk || '—')));
     (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(item => lines.push('Kalite planı: ' + item));
