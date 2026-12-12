@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, validateProductRecipe } = require('../server');
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
@@ -1806,3 +1806,77 @@ test('AI referee and structured recipe/extraction audit are returned by the API 
   assert.match(server,/validateExtractionPlan/);
   assert.match(server,/reviewerProvider/);
 });
+
+
+test('water-reconstituted powder drinks block standard oil-soluble yellow pigments', () => {
+  const result = reviewAlternative({
+    primaryKey: 'curcumin', secondaryKey: 'none',
+    solubilityForm: 'oil_soluble', phaseSystem: 'powder',
+    dosePct: null, formula: [{ ingredient: 'Kurkumin', percent: 100 }]
+  }, { sales: { app: 'powder', reconstitutionMatrix: 'beverage', phKnown: false, tempKnown: false } }, 'Limon aromalı toz içecek karışımı');
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.blockers.some(item => /toz içecekte standart lipofilik/.test(item)));
+});
+
+test('beverage powder is a supported final-food recipe family with mass-balance validation', () => {
+  const valid = validateProductRecipe({
+    productFamily: 'beverage_powder',
+    productName: 'Limonlu toz içecek',
+    ingredients: [
+      { name: 'Şeker', percent: 80, function: 'Tatlılık' },
+      { name: 'Maltodekstrin', percent: 15, function: 'Taşıyıcı' },
+      { name: 'Sitrik asit', percent: 4, function: 'Asitlik' },
+      { name: 'Aroma ve renk premiksi', percent: 1, function: 'Aroma/renk' }
+    ],
+    formulaStatus: 'draft'
+  }, 'beverage_powder');
+  assert.equal(valid.productFamily, 'beverage_powder');
+  assert.equal(valid.validation.status, 'balanced_draft');
+  assert.equal(valid.validation.totalPercent, 100);
+  const invalid = validateProductRecipe({
+    productFamily: 'beverage_powder',
+    ingredients: [{ name: 'Şeker', percent: 70, function: 'Tatlılık' }],
+    formulaStatus: 'draft'
+  }, 'beverage_powder');
+  assert.equal(invalid.validation.status, 'needs_data');
+});
+
+test('sales brief parser identifies powdered beverage form before generic beverage and clears unknown pH/temperature', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function parseSalesSmartNote(sourceText)');
+  const end = html.indexOf('// ---------- R&D ENGINE', start);
+  const parser = html.slice(start, end);
+  assert.match(parser, /const isDryBeverageMix/);
+  assert.match(parser, /if \(isDryBeverageMix\) \{ s\.app = 'powder'/);
+  assert.match(parser, /ph: null, phKnown: false, temp: null, tempKnown: false/);
+  assert.match(html, /reconstitutionMatrix: 'unknown'/);
+});
+
+test('sales local fallback creates a structured powdered beverage project and refuses invented formula percentages', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function buildLocalExpertResponse');
+  const end = html.indexOf('function canonicalSalesFamily', start);
+  const fallback = html.slice(start, end);
+  assert.match(fallback, /productFamily: 'beverage_powder'/);
+  assert.match(fallback, /targetForm: 'dry_blend'/);
+  assert.match(fallback, /productRecipe/);
+  assert.match(fallback, /percent: null/);
+  assert.match(fallback, /Riboflavin \(E101\)/);
+  assert.match(fallback, /Aspir Sarısı/);
+  assert.match(html, /familyIsFood = \['beverage_powder','seasoning','sauce'\]/);
+  assert.match(html, /renderProductRecipe\(state\.sharedProject\.productRecipe, document\.getElementById\('foodProductRecipe'\)/);
+});
+
+test('document root and tab panels allow full-page vertical scrolling on mobile', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const css = html.slice(html.indexOf('/* CHEMLAB PRO — accessible dark laboratory UI'), html.indexOf('</style>'));
+  assert.match(css, /html \{[^}]*overflow-y:auto!important/);
+  assert.match(css, /body \{[^}]*overflow-y:visible!important/);
+  assert.match(css, /\.tab-panel[^}]*overflow:visible!important/);
+  assert.match(css, /touch-action:pan-y/);
+  assert.doesNotMatch(css, /body\s*\{[^}]*overflow-y:hidden/);
+});
+
