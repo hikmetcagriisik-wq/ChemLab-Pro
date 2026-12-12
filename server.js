@@ -14,13 +14,15 @@ function getProviderStatus() {
   return {
     gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
     openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()),
-    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim())
+    claude: Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim()),
+    groq: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
+    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim())
   };
 }
 
 app.get('/api/health', (req, res) => {
   const providers = getProviderStatus();
-  const activeCount = [providers.gemini, providers.openai, providers.claude].filter(Boolean).length;
+  const activeCount = Object.values(providers).filter(Boolean).length;
   res.json({
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
@@ -28,6 +30,7 @@ app.get('/api/health', (req, res) => {
     activeCount,
     providers,
     defaultStrategy: process.env.AI_STRATEGY || 'ensemble',
+    availableProviders: Object.keys(providers).filter(key => providers[key]),
     timestamp: new Date().toISOString()
   });
 });
@@ -104,6 +107,42 @@ async function callOpenAI(systemPrompt, userPrompt) {
   return { provider: 'openai', ...extractStructuredResponse(text) };
 }
 
+async function callCompatibleProvider(provider, systemPrompt, userPrompt) {
+  const isGroq = provider === 'groq';
+  const apiKey = (isGroq ? process.env.GROQ_API_KEY : process.env.OPENROUTER_API_KEY).trim();
+  const model = isGroq
+    ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b')
+    : (process.env.OPENROUTER_MODEL || 'openrouter/free');
+  const endpoint = isGroq
+    ? 'https://api.groq.com/openai/v1/chat/completions'
+    : 'https://openrouter.ai/api/v1/chat/completions';
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`
+  };
+  if (!isGroq) {
+    headers['HTTP-Referer'] = process.env.OPENROUTER_SITE_URL || 'https://chemlab-pro.onrender.com';
+    headers['X-Title'] = 'ChemLab Pro';
+  }
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      temperature: 0.25,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ]
+    })
+  });
+  if (!resp.ok) throw new Error(`${provider} ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
+  const data = await resp.json();
+  const text = data?.choices?.[0]?.message?.content || '';
+  return { provider, ...extractStructuredResponse(text) };
+}
+
 async function callClaude(systemPrompt, userPrompt) {
   const apiKey = process.env.ANTHROPIC_API_KEY.trim();
   const model = process.env.CLAUDE_MODEL || 'claude-3-5-sonnet-latest';
@@ -128,12 +167,43 @@ async function callClaude(systemPrompt, userPrompt) {
   return { provider: 'claude', ...extractStructuredResponse(text) };
 }
 
+const ALLOWED_PIGMENTS = new Set([
+  'anthocyanin', 'betalain', 'curcumin', 'paprika', 'safflower',
+  'phycocyanin', 'betaCarotene', 'chlorophyll', 'caramel', 'lutein', 'annatto'
+]);
+
+function normalizeAlternative(alt) {
+  if (!alt || typeof alt !== 'object' || !String(alt.title || '').trim()) return null;
+  const primaryKey = ALLOWED_PIGMENTS.has(alt.primaryKey) ? alt.primaryKey : null;
+  if (!primaryKey) return null;
+  let secondaryKey = alt.secondaryKey === 'none' || !ALLOWED_PIGMENTS.has(alt.secondaryKey)
+    ? 'none'
+    : alt.secondaryKey;
+  if (secondaryKey === primaryKey) secondaryKey = 'none';
+  const blendPct = secondaryKey === 'none'
+    ? 100
+    : Math.max(0, Math.min(100, Number(alt.blendPct) || 50));
+  return {
+    ...alt,
+    title: String(alt.title).slice(0, 120),
+    badge: String(alt.badge || 'AI Önerisi').slice(0, 60),
+    primaryKey,
+    secondaryKey,
+    blendPct,
+    reason: String(alt.reason || '').slice(0, 1200)
+  };
+}
+
 function deduplicateAlternatives(lists) {
   const seen = new Set();
   const merged = [];
-  for (const alt of lists) {
-    if (!alt || !alt.title) continue;
-    const key = `${(alt.primaryKey || '').toLowerCase()}_${(alt.secondaryKey || 'none').toLowerCase()}_${(alt.mode || '').toLowerCase()}`;
+  for (const candidate of lists) {
+    const alt = normalizeAlternative(candidate);
+    if (!alt) continue;
+    const key = [
+      alt.primaryKey, alt.secondaryKey, alt.mode, alt.emulsifier,
+      alt.preservative, alt.equipment
+    ].map(value => String(value || '').toLowerCase()).join('_');
     if (!seen.has(key)) {
       seen.add(key);
       merged.push(alt);
@@ -152,7 +222,7 @@ app.post('/api/ai', async (req, res) => {
   const status = getProviderStatus();
   const reqStrategy = (strategy || process.env.AI_STRATEGY || 'ensemble').toLowerCase();
 
-  if (!status.gemini && !status.openai && !status.claude) {
+  if (!Object.values(status).some(Boolean)) {
     return res.json({
       ok: true,
       strategy: 'local',
@@ -166,14 +236,14 @@ app.post('/api/ai', async (req, res) => {
   const schemaInstruction = `
 YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
-  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla.",
+  "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. TGK, EFSA, JECFA, FDA mevzuatı, Coloring Food statüsü, pH, sıcaklık, emülgatör/taşıyıcı/antioksidan/şelatör ve Basketmill/Spray Dryer/Homojenizatör proses adımlarını açıkla. Matris uyumsuzluklarını ve deneyle doğrulanması gereken noktaları açıkça yaz.",
   "alternatives": [
     {
       "title": "Alternatif başlığı",
       "badge": "Kısa rozet (örn. Su → Yağ W/O, E-Kodsuz, Ekonomik)",
       "mode": "liquid | powder_sd | oil_emulsion | oil_from_water",
       "primaryKey": "anthocyanin | betalain | curcumin | paprika | safflower | phycocyanin | betaCarotene | chlorophyll | caramel | lutein | annatto",
-      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri",
+      "secondaryKey": "none veya yukarıdaki 11 anahtardan biri; toplam pigment sayısı hiçbir koşulda 2'yi aşmasın",
       "blendPct": 80,
       "emulsifier": "none | pgpr_e476 | pgpr_poly80 | span80_poly80 | span60 | poly60 | lecithin_e322 | sucrose_e473 | quillaja_e999 | osa_e1450 | gum_arabic | mdg_datem",
       "preservative": "sorbate_benzoate | ascorbic | tocobiol_60 | tocobiol_80 | rosemary_e392 | ascorbyl_palmitate | edta_e385 | none",
@@ -183,16 +253,38 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
   ]
 }`;
 
-  const systemPrompt = `Sen CHEMLAB ENTERPRISE ULTIMATE kıdemli gıda renklendiricileri Ar-Ge, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.\n${schemaInstruction}`;
+  const systemPrompt = `Sen CHEMLAB PRO kıdemli gıda renklendiricileri Ar-Ge, toz çeşni/sos, emülsiyon, proses mühendisliği ve mevzuat (TGK/EFSA/FDA) uzmanısın.
+ZORUNLU TEKNİK KURALLAR:
+- Her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
+- Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
+- Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
+- Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
+- Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
+- Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
+- Formülasyon yüzdeleri veriyorsan kütle dengesini %100 yap; dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
+- Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
+${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${JSON.stringify(context || {}, null, 2)}`;
 
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'claude') && status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openrouter') && status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
 
+  if (tasks.length === 0 && reqStrategy !== 'ensemble') {
+    return res.status(400).json({
+      ok: false,
+      error: `${reqStrategy} sağlayıcısı yapılandırılmamış. API anahtarını sunucu ortam değişkenlerine ekleyin veya ortak AI modunu seçin.`,
+      answer: null,
+      alternatives: []
+    });
+  }
   if (tasks.length === 0) {
     if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
+    else if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt));
+    else if (status.openrouter) tasks.push(callCompatibleProvider('openrouter', systemPrompt, userPrompt));
     else if (status.openai) tasks.push(callOpenAI(systemPrompt, userPrompt));
     else if (status.claude) tasks.push(callClaude(systemPrompt, userPrompt));
   }
@@ -213,7 +305,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || []));
     const consensusHeader = successes.length > 1
-      ? `3-AI ORTAK KONSENSÜS (${successes.map(s => s.provider.toUpperCase()).join(' + ')} doğrulandı):\n\n`
+      ? `ÇOKLU AI DEĞERLENDİRMESİ (${successes.length} sağlayıcı: ${successes.map(s => s.provider.toUpperCase()).join(' + ')}):\n\n`
       : `${successes[0].provider.toUpperCase()} UZMAN YANITI:\n\n`;
 
     return res.json({

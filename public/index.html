@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CHEMLAB ENTERPRISE ULTIMATE v10 — Doğal Gıda Renklendiricileri Ar-Ge, Satış, Proses &amp; 3-AI Platformu</title>
+  <title>CHEMLAB ENTERPRISE ULTIMATE v10 — Doğal Gıda Renklendiricileri Ar-Ge, Satış, Proses &amp; AI Platformu</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -439,7 +439,7 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* Floating 3-AI Assistant Drawer */
+    /* Floating AI Assistant Drawer */
     .floating-ai-btn {
       position: fixed;
       right: 18px;
@@ -510,19 +510,23 @@
       <div class="brand-logo">CL</div>
       <div>
         <div class="brand-title">CHEMLAB ENTERPRISE ULTIMATE v10</div>
-        <div class="brand-sub">Doğal Gıda Renklendiricileri — Satış, Ar-Ge, Proses (CCP), KK, Mevzuat &amp; 3-AI Ortak Uzman</div>
+        <div class="brand-sub">Doğal Gıda Renklendiricileri — Satış, Ar-Ge, Proses (CCP), KK, Mevzuat &amp; AI Ortak Uzman</div>
       </div>
     </div>
     <div class="header-actions">
-      <div class="ai-pill-group" title="3-AI API Durumu">
+      <div class="ai-pill-group" title="AI API Durumu">
         <span class="dot" id="dotGemini"></span><span>Gemini</span>
+        <span class="dot" id="dotGroq"></span><span>Groq</span>
+        <span class="dot" id="dotOpenrouter"></span><span>OpenRouter</span>
         <span class="dot" id="dotOpenai"></span><span>OpenAI</span>
         <span class="dot" id="dotClaude"></span><span>Claude</span>
         <span class="badge badge-info" id="aiStatusLabel">Yerel Uzman</span>
       </div>
       <select id="globalAiStrategy" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
-        <option value="ensemble">3-AI Ortak Konsensüs</option>
+        <option value="ensemble">Aktif AI Sağlayıcıları (Ortak Değerlendirme)</option>
         <option value="gemini">Sadece Gemini</option>
+        <option value="groq">Sadece Groq</option>
+        <option value="openrouter">Sadece OpenRouter</option>
         <option value="openai">Sadece OpenAI</option>
         <option value="claude">Sadece Claude</option>
         <option value="local">Yerel Uzman (Offline)</option>
@@ -532,11 +536,12 @@
   </div>
   <nav class="nav-tabs" aria-label="Bölümler">
     <button class="nav-tab active" data-tab="sales" type="button">1. Satış &amp; Müşteri Önerisi</button>
-    <button class="nav-tab" data-tab="rnd" type="button">2. Ar-Ge &amp; Formülasyon</button>
-    <button class="nav-tab" data-tab="prod" type="button">3. Üretim &amp; Proses (CCP)</button>
-    <button class="nav-tab" data-tab="qc" type="button">4. Kalite Kontrol (KK)</button>
-    <button class="nav-tab" data-tab="catalog" type="button">5. 11 Pigment &amp; Mevzuat</button>
-    <button class="nav-tab" data-tab="report" type="button">6. Kurumsal Rapor &amp; ERP</button>
+    <button class="nav-tab" data-tab="design" type="button">2. Yeni Ürün Tasarımı</button>
+    <button class="nav-tab" data-tab="rnd" type="button">3. Ar-Ge &amp; Formülasyon</button>
+    <button class="nav-tab" data-tab="prod" type="button">4. Üretim &amp; Proses (CCP)</button>
+    <button class="nav-tab" data-tab="qc" type="button">5. Kalite Kontrol (KK)</button>
+    <button class="nav-tab" data-tab="catalog" type="button">6. 11 Pigment &amp; Mevzuat</button>
+    <button class="nav-tab" data-tab="report" type="button">7. Kurumsal Rapor &amp; ERP</button>
   </nav>
 </header>
 
@@ -545,7 +550,7 @@
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
     <div class="card-header">
       <div>
-        <h2 class="card-title">3-AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
+        <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
         <div class="card-sub">Render üzerinde çalışırken <code>/api/ai</code> otomatik bağlanır. Farklı bir HTTPS sunucu URL'si kullanmak isterseniz aşağıya girebilirsiniz.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
@@ -689,13 +694,13 @@
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
-              <h2 class="card-title">Satış 3-AI Ortak Danışmanı</h2>
+              <h2 class="card-title">Satış AI Ortak Danışmanı</h2>
               <div class="card-sub">Müşterinin zorlu koşullarını sorun; 3 yapay zeka mevzuat ve ikame alternatifi üretsin.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="salesAiQuery" class="input" type="text" placeholder="Örn: Müşteri pH 4.2 ve 120°C UHT sütlü içecekte E120 yerine vegan kırmızı istiyor" />
-            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunSalesAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="salesAiOutput" class="ai-output hidden"></div>
           <div id="salesAiAlts" class="alt-grid"></div>
@@ -704,7 +709,86 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 2: R&D ==================== -->
+
+  <!-- ==================== TAB 2: NEW PRODUCT DESIGN ==================== -->
+  <section id="tab-design" class="tab-panel hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Yeni Ürün Tasarımı — Serbest Brief</h2>
+            <div class="card-sub">Ürünü kendi cümlelerinle tarif et; AI teknik konseptleri ve uygulanabilir alternatifleri hazırlasın.</div>
+          </div>
+          <span class="badge badge-violet">Konsept → Ar-Ge</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="designBrief">Ürün / müşteri ihtiyacı</label>
+            <textarea id="designBrief" rows="5" placeholder="Örn: Şeftali-limon aromalı, berrak, gazlı soğuk çay. pH 3.1, 90°C kısa pastörizasyon. Doğal, parlak sarı-turuncu renk; tortu ve halka oluşmasın."></textarea>
+          </div>
+          <div class="field">
+            <label for="designFamily">Ürün ailesi</label>
+            <select id="designFamily" class="input">
+              <option value="beverage">İçecek / berrak veya bulanık</option>
+              <option value="dairy">Süt ürünleri</option>
+              <option value="sauce">Sos / emülsiyon sos</option>
+              <option value="seasoning">Toz çeşni / kaplama</option>
+              <option value="colorant_liquid">Sıvı renklendirici</option>
+              <option value="colorant_powder">Toz renklendirici / Spray Dryer</option>
+              <option value="bakery">Fırıncılık / yağlı matriks</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="designForm">Hedef ürün formu</label>
+            <select id="designForm" class="input">
+              <option value="auto">AI belirlesin</option>
+              <option value="liquid">Sıvı — su bazlı</option>
+              <option value="powder_sd">Toz — Spray Dryer</option>
+              <option value="oil_emulsion">O/W emülsiyon</option>
+              <option value="oil_from_water">Su bazlıdan yağ fazına dispersiyon</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="designPh">Hedef pH</label>
+            <input id="designPh" class="input" type="number" min="2" max="9" step="0.1" value="3.5" />
+          </div>
+          <div class="field">
+            <label for="designTemp">Proses sıcaklığı (°C)</label>
+            <input id="designTemp" class="input" type="number" min="5" max="180" value="85" />
+          </div>
+          <div class="field">
+            <label for="designColor">Hedef renk / alt ton</label>
+            <input id="designColor" class="input" type="text" placeholder="Örn: canlı sarı-turuncu, hafif kırmızı alt ton" />
+          </div>
+          <div class="field">
+            <label for="designBatch">Deneme batch (kg)</label>
+            <input id="designBatch" class="input" type="number" min="1" value="100" />
+          </div>
+        </div>
+        <div class="btn-group" style="margin-top:12px;">
+          <button id="btnRunDesignAi" class="btn btn-primary" type="button">AI ile Konsept ve Alternatif Üret</button>
+          <button id="btnApplyDesignBrief" class="btn btn-emerald" type="button">Brief'i Ar-Ge'ye Aktar</button>
+        </div>
+      </div>
+      <div class="card ai-console" style="margin-top:0;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Ürün Tasarım Uzmanı</h2>
+            <div class="card-sub">Renk uyumu, matris, pH, ısıl yük, proses, stabilite ve maliyet kısıtlarını birlikte değerlendirir.</div>
+          </div>
+        </div>
+        <div id="designAiOutput" class="ai-output hidden"></div>
+        <div id="designAiAlts" class="alt-grid"></div>
+          <div class="btn-group" style="margin-top:10px;">
+          <button id="btnRunPhScenario" class="btn btn-violet btn-sm" type="button">pH Senaryolarını Karşılaştır (2.5–6.5)</button>
+        </div>
+        <div id="designPhScenarioOutput" class="ai-output hidden"></div>
+        <div class="callout callout-info">AI alternatif kartına tıklayarak seçilen konsepti Ar-Ge reçetesine aktarabilirsin. Reçete pilot deneme ve analitik doğrulama gerektirir.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: R&D ==================== -->
   <section id="tab-rnd" class="tab-panel hidden">
     <div class="card" style="margin-bottom:14px;">
       <div class="card-header">
@@ -768,6 +852,14 @@
             <div class="field">
               <label for="rndTargetE1">Hedef Potens (E1% 1cm)</label>
               <input id="rndTargetE1" class="input tabular" type="number" min="0.5" max="100" step="0.5" value="8.0" />
+            </div>
+            <div class="field">
+              <label for="rndTargetPh">Hedef Ürün pH</label>
+              <input id="rndTargetPh" class="input tabular" type="number" min="2" max="9" step="0.1" value="3.5" />
+            </div>
+            <div class="field">
+              <label for="rndProcessTemp">Hedef Proses Sıcaklığı (°C)</label>
+              <input id="rndProcessTemp" class="input tabular" type="number" min="5" max="180" step="1" value="85" />
             </div>
             <div class="field">
               <label for="rndCarrier">Ana Taşıyıcı / Çözücü (24+ Seçenek)</label>
@@ -905,11 +997,11 @@
           <div id="savedRecipeList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
-        <!-- R&D 3-AI Alternative Studio -->
+        <!-- R&D AI Alternative Studio -->
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
-              <h2 class="card-title">Ar-Ge 3-AI Alternatif Formülasyon Stüdyosu</h2>
+              <h2 class="card-title">Ar-Ge AI Alternatif Formülasyon Stüdyosu</h2>
               <div class="card-sub">Örn: "Siyah havucu PGPR ve Tocobiol 60 ile yağda çözünür yap" veya "Maliyet %20 düşür"</div>
             </div>
           </div>
@@ -933,7 +1025,10 @@
             <h2 class="card-title">Adım Adım Üretim Akışı &amp; Kritik Kontrol Noktaları (CCP)</h2>
             <div class="card-sub" id="prodSyncSummary">Ar-Ge sekmesinden gelen aktif reçete proses planı</div>
           </div>
-          <span class="badge badge-info" id="prodModeBadge">Sıvı Proses</span>
+          <div class="btn-group">
+            <span class="badge badge-info" id="prodModeBadge">Sıvı Proses</span>
+            <button id="btnSyncProdToQc" class="btn btn-emerald btn-sm" type="button">Kalite Kontrole Aktar →</button>
+          </div>
         </div>
         <div id="prodStepsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -970,37 +1065,28 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Spray Dryer Verim, Toz Kaybı &amp; Renk Koruma Hesaplayıcısı</h2>
-              <div class="card-sub">Kurutma verimi, saatlik toz çıktısı ve termal renk kaybı tahmini</div>
+              <h2 class="card-title">Spray Dryer — Kuru Madde, Renk Potensi ve Gerçek Verim</h2>
+              <div class="card-sub">Besleme kuru maddesi tüm pigment, taşıyıcı ve yardımcı katıları kapsar; teorik renk potensi ile gerçek toz verimi ayrı hesaplanır.</div>
             </div>
-            <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input id="sdIncludeLoss" type="checkbox" checked /> Siklon Kaybını Dahil Et
-            </label>
           </div>
-          <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="field"><label for="sdTin">Giriş T_in (°C)</label><input id="sdTin" class="input tabular" type="number" value="175" /></div>
-            <div class="field"><label for="sdTout">Çıkış T_out (°C)</label><input id="sdTout" class="input tabular" type="number" value="85" /></div>
-            <div class="field"><label for="sdSolids">Besleme Katı (%)</label><input id="sdSolids" class="input tabular" type="number" value="32" /></div>
-            <div class="field"><label for="sdFeedRate">Besleme (kg/sa)</label><input id="sdFeedRate" class="input tabular" type="number" value="120" /></div>
-            <div class="field"><label for="sdPowderLoss">Siklon Kaybı (%)</label><input id="sdPowderLoss" class="input tabular" type="number" step="0.5" value="4.5" /></div>
-            <div class="field"><label for="sdCarrierType">Taşıyıcı Sistemi</label>
-              <select id="sdCarrierType" class="input">
-                <option value="md_de12">Maltodekstrin DE12</option>
-                <option value="gum_arabic">Gam Arabik</option>
-                <option value="osa_starch">OSA Nişasta</option>
-              </select>
-            </div>
+          <div class="form-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="field"><label for="sdWaterKg">Toplam Besleme Suyu (kg)</label><input id="sdWaterKg" class="input tabular" type="number" min="0" step="0.1" value="68" /></div>
+            <div class="field"><label for="sdDryMatterKg">Toplam Besleme Kuru Maddesi (kg)</label><input id="sdDryMatterKg" class="input tabular" type="number" min="0.1" step="0.1" value="32" /></div>
+            <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="4.5" /></div>
+            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="4" /></div>
+            <div class="field"><label for="sdColorRetention">Renk Retansiyonu (%)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="92" /></div>
+            <div class="field"><label for="sdActualYield">Gerçek Toz Toplama Verimi (%)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="95" /></div>
           </div>
           <div id="sdResults" class="callout callout-info"></div>
         </div>
 
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title">Üretim &amp; CIP 3-AI Uzmanı</h2>
+            <h2 class="card-title">Üretim &amp; CIP AI Uzmanı</h2>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="prodAiQuery" class="input" type="text" placeholder="Örn: Basketmill sonrası temizlik CIP protokolü veya Spray Dryer yapışma çözümü" />
-            <button id="btnRunProdAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunProdAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="prodAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1079,13 +1165,13 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Asit / Baz pH Simülatörü (13 Kimyasal + Saflık %)</h2>
+            <h2 class="card-title">Asit / Baz pH Simülatörü (17 Kimyasal + Saflık %)</h2>
             <div class="card-sub">İleri pH tahmini ve hedef pH için gereken dozaj hesabı</div>
           </div>
         </div>
         <div class="form-grid">
           <div class="field">
-            <label for="acidChem">Kimyasal Seçimi (13 Asit/Baz)</label>
+            <label for="acidChem">Kimyasal Seçimi (17 Asit/Baz)</label>
             <select id="acidChem" class="input"></select>
           </div>
           <div class="field"><label for="acidPurity">Saflık / Konsantrasyon (%)</label><input id="acidPurity" class="input tabular" type="number" step="0.5" min="1" max="100" value="100" /></div>
@@ -1117,7 +1203,7 @@
         <div class="ai-console">
           <div style="display:flex;gap:8px;">
             <input id="qcAiQuery" class="input" type="text" placeholder="KK sorusu: Örn. Siyah havuçta kahverengileşme indeksi neden yükselir?" />
-            <button id="btnRunQcAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunQcAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="qcAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1170,11 +1256,11 @@
 
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title">Katalog &amp; Mevzuat 3-AI Uzmanı</h2>
+            <h2 class="card-title">Katalog &amp; Mevzuat AI Uzmanı</h2>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="catAiQuery" class="input" type="text" placeholder="Örn: TGK'ya göre Coloring Food etiketi için ekstraksiyon şartı nedir?" />
-            <button id="btnRunCatAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">3-AI Sor</button>
+            <button id="btnRunCatAi" class="btn btn-primary btn-sm" type="button" style="white-space:nowrap;">AI Sor</button>
           </div>
           <div id="catAiOutput" class="ai-output hidden"></div>
         </div>
@@ -1198,22 +1284,30 @@
       </div>
       <div id="erpReportContent"></div>
     </div>
+    <div class="card ai-console" style="margin-top:14px;">
+      <div class="card-header"><h2 class="card-title">Kurumsal Rapor AI Analisti</h2></div>
+      <div style="display:flex;gap:8px;">
+        <input id="reportAiQuery" class="input" type="text" placeholder="Örn: Aktif reçetedeki kritik riskleri ve pilot üretim öncesi aksiyonları özetle." />
+        <button id="btnRunReportAi" class="btn btn-primary btn-sm" type="button">AI Analiz</button>
+      </div>
+      <div id="reportAiOutput" class="ai-output hidden"></div>
+    </div>
   </section>
 </main>
 
-<!-- Floating 3-AI Expert Panel -->
-<button id="floatingAiToggle" class="floating-ai-btn no-print" type="button">3-AI Ortak Uzman</button>
+<!-- Floating AI Expert Panel -->
+<button id="floatingAiToggle" class="floating-ai-btn no-print" type="button">AI Ortak Uzman</button>
 <div id="floatingAiPanel" class="floating-ai-panel hidden no-print">
   <div class="card-header" style="margin-bottom:8px;">
     <div>
-      <h3 class="card-title">3-AI Ortak Sektör Uzmanı (Gemini + OpenAI + Claude)</h3>
+      <h3 class="card-title">AI Ortak Sektör Uzmanı (Gemini + OpenAI + Claude)</h3>
       <div class="card-sub">Aktif sekme verilerini okuyarak ortak konsensüs üretir</div>
     </div>
     <button id="floatingAiClose" class="btn btn-sm" type="button">✕</button>
   </div>
   <textarea id="floatingAiInput" class="input" placeholder="Herhangi bir satış, formülasyon, proses, HLB veya TGK/EFSA mevzuat sorusu yazın..."></textarea>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-    <span style="font-size:11px;color:var(--subtle);" id="floatingModeInfo">Mod: 3-AI Konsensüs</span>
+    <span style="font-size:11px;color:var(--subtle);" id="floatingModeInfo">Mod: AI Konsensüs</span>
     <button id="floatingAiSend" class="btn btn-primary btn-sm" type="button">Analiz Et</button>
   </div>
   <div id="floatingAiResult" class="ai-output hidden"></div>
@@ -1508,10 +1602,14 @@
     { id: 'lactic', name: 'Laktik Asit (%80)', type: 'acid', mw: 90.08, eq: 1, pka: 3.86 },
     { id: 'acetic', name: 'Asetik Asit (Glasiyal)', type: 'acid', mw: 60.05, eq: 1, pka: 4.76 },
     { id: 'ascorbic', name: 'Askorbik Asit (E300)', type: 'acid', mw: 176.12, eq: 1, pka: 4.10 },
+    { id: 'succinic', name: 'Süksinik Asit', type: 'acid', mw: 118.09, eq: 2, pka: 4.21 },
+    { id: 'gluconic', name: 'Glukonik Asit (%50 çözelti)', type: 'acid', mw: 196.16, eq: 1, pka: 3.86 },
     { id: 'naoh', name: 'Sodyum Hidroksit (NaOH)', type: 'base', mw: 40.00, eq: 1, pka: 13.8 },
     { id: 'koh', name: 'Potasyum Hidroksit (KOH)', type: 'base', mw: 56.11, eq: 1, pka: 13.8 },
     { id: 'nahco3', name: 'Sodyum Bikarbonat (E500ii)', type: 'base', mw: 84.01, eq: 1, pka: 10.3 },
+    { id: 'khco3', name: 'Potasyum Bikarbonat (E501ii)', type: 'base', mw: 100.12, eq: 1, pka: 10.3 },
     { id: 'na2co3', name: 'Sodyum Karbonat (E500i)', type: 'base', mw: 105.99, eq: 2, pka: 10.3 },
+    { id: 'k2co3', name: 'Potasyum Karbonat (E501i)', type: 'base', mw: 138.21, eq: 2, pka: 10.3 },
     { id: 'trisodium_cit', name: 'Trisodyum Sitrat (E331)', type: 'base', mw: 258.07, eq: 1, pka: 6.4 },
     { id: 'caco3', name: 'Kalsiyum Karbonat (E170)', type: 'base', mw: 100.09, eq: 2, pka: 10.3 }
   ];
@@ -1582,13 +1680,17 @@
       batchKg: 500,
       activePct: 18,
       targetE1: 8.0,
+      targetPh: 3.5,
+      processTemp: 85,
       carrier: 'water_glycerin',
       emulsifier: 'none',
       preservative: 'sorbate_benzoate',
       buffer: 'citric_buffer',
       equipment: 'rotor_stator'
     },
-    aiHealth: { gemini: false, openai: false, claude: false, aiConfigured: false },
+    aiHealth: { gemini: false, groq: false, openrouter: false, openai: false, claude: false, aiConfigured: false },
+    design: { brief: '', family: 'beverage', form: 'auto', ph: 3.5, temp: 85, color: '', batchKg: 100 },
+    sharedProject: { source: 'manual', brief: '', family: '', targetPh: 3.5, processTemp: 85, batchKg: 100 },
     lastSalesSolutions: [],
     lastRndRecipeRows: []
   };
@@ -2353,25 +2455,43 @@
   }
 
   function calcSprayDryer() {
-    const tin = parseFloat(document.getElementById('sdTin').value) || 175;
-    const tout = parseFloat(document.getElementById('sdTout').value) || 85;
-    const solids = parseFloat(document.getElementById('sdSolids').value) || 32;
-    const feed = parseFloat(document.getElementById('sdFeedRate').value) || 120;
-    const lossPct = parseFloat(document.getElementById('sdPowderLoss').value) || 4.5;
-    const includeLoss = document.getElementById('sdIncludeLoss').checked;
-
-    const theoreticalDry = feed * (solids / 100) / 0.96;
-    const actualOut = includeLoss ? theoreticalDry * (1 - lossPct / 100) : theoreticalDry;
-    const waterEvap = feed - actualOut;
-    const colorLossEst = Math.max(1.5, ((tout - 75) * 0.25) + ((tin - 165) * 0.1));
-
+    const waterKg = Math.max(0, parseFloat(document.getElementById('sdWaterKg').value) || 0);
+    const dryMatterKg = Math.max(0, parseFloat(document.getElementById('sdDryMatterKg').value) || 0);
+    const liquidStrength = Math.max(0, parseFloat(document.getElementById('sdLiquidColorStrength').value) || 0);
+    const moisturePct = Math.max(0, Math.min(20, parseFloat(document.getElementById('sdTargetMoisture').value) || 0));
+    const retentionPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdColorRetention').value) || 0));
+    const actualYieldPct = Math.max(0, Math.min(100, parseFloat(document.getElementById('sdActualYield').value) || 0));
+    const feedMass = waterKg + dryMatterKg;
+    const moisture = moisturePct / 100;
+    const retention = retentionPct / 100;
+    const yieldFactor = actualYieldPct / 100;
     const el = document.getElementById('sdResults');
-    el.className = 'callout ' + (tout > 95 ? 'callout-warn' : 'callout-ok');
+
+    if (dryMatterKg <= 0 || feedMass <= 0 || moisture >= 1) {
+      el.className = 'callout callout-stop';
+      el.textContent = 'Hesaplama için toplam kuru madde sıfırdan büyük olmalıdır.';
+      return;
+    }
+
+    const theoreticalPowderKg = dryMatterKg / (1 - moisture);
+    const residualWaterKg = theoreticalPowderKg * moisture;
+    const evaporatedWaterKg = Math.max(0, waterKg - residualWaterKg);
+    const actualPowderKg = theoreticalPowderKg * yieldFactor;
+    const powderLossKg = theoreticalPowderKg - actualPowderKg;
+    const theoreticalPowderStrength = liquidStrength * (feedMass / theoreticalPowderKg) * retention;
+
+    el.className = 'callout ' + (moisturePct > 6 || retentionPct < 80 || actualYieldPct < 85 ? 'callout-warn' : 'callout-ok');
     el.innerHTML = `
-      <strong>Saatlik Toz Çıktısı:</strong> <b class="tabular">${actualOut.toFixed(1)} kg/sa</b> |
-      <strong>Buharlaşan Su:</strong> <b class="tabular">${waterEvap.toFixed(1)} kg/sa</b> |
-      <strong>Tahmini Termal Renk Kaybı:</strong> <b class="tabular">%${colorLossEst.toFixed(1)}</b>
-      ${tout > 95 ? '<br>Uyarı: Çıkış sıcaklığı (T_out) > 95°C; antosiyanin ve betalainlerde yanma/renk kaybı riski!' : ''}
+      <strong>Toplam besleme kütlesi:</strong> <b class="tabular">${feedMass.toFixed(2)} kg</b> |
+      <strong>Toplam kuru madde / taşıyıcı yükü:</strong> <b class="tabular">${dryMatterKg.toFixed(2)} kg</b><br>
+      <strong>Teorik toz miktarı:</strong> <b class="tabular">${theoreticalPowderKg.toFixed(2)} kg</b> |
+      <strong>Teorik toz renk potensi:</strong> <b class="tabular">${theoreticalPowderStrength.toFixed(2)} E1%</b><br>
+      <strong>Gerçek toplanan toz:</strong> <b class="tabular">${actualPowderKg.toFixed(2)} kg</b> |
+      <strong>Gerçek toz kaybı:</strong> <b class="tabular">${powderLossKg.toFixed(2)} kg</b><br>
+      <strong>Buharlaştırılan su:</strong> <b class="tabular">${evaporatedWaterKg.toFixed(2)} kg</b> |
+      <strong>Hedef nem:</strong> <b class="tabular">% ${moisturePct.toFixed(1)}</b> |
+      <strong>Renk retansiyonu:</strong> <b class="tabular">% ${retentionPct.toFixed(1)}</b>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme potensi × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. Gerçek toplama verimi toz kütlesini etkiler; homojen toz kaybı varsayımıyla renk potensi hesabına ayrıca çarpılmaz. Toplam kuru madde pigment + taşıyıcı + diğer tüm kuru yardımcıları kapsar.</div>
     `;
   }
 
@@ -2481,7 +2601,7 @@
     box.innerHTML = `
       <strong>Gereken Dozaj:</strong> <b class="tabular">${gramsPerLiter.toFixed(2)} g/L</b> (${(gramsPerLiter/10).toFixed(3)}%) |
       <strong>${vol} L Batch Toplamı:</strong> <b class="tabular">${totalKg.toFixed(2)} kg</b> (${(purity*100).toFixed(0)}% saflık bazlı)<br>
-      <span style="font-size:11.5px;color:var(--muted);">pKa referansı: ${chem.pka}. Laboratuvar ön titrasyonu ile doğrulayınız.</span>
+      <span style="font-size:11.5px;color:var(--muted);">Bu değer tampon kapasitesine dayalı yaklaşık başlangıç tahminidir; gerçek dozajı belirlemez. Sıcaklık, matriks ve tampon sistemi sonucu değiştirir. Kademeli ilave ve laboratuvar titrasyonu ile doğrulayınız. pKa referansı: ${chem.pka}.</span>
     `;
   }
 
@@ -2600,7 +2720,7 @@
     `;
   }
 
-  // ---------- 3-AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
+  // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
     if (custom) return custom;
@@ -2616,9 +2736,12 @@
     const dG = document.getElementById('dotGemini');
     const dO = document.getElementById('dotOpenai');
     const dC = document.getElementById('dotClaude');
+    const dGr = document.getElementById('dotGroq');
+    const dOr = document.getElementById('dotOpenrouter');
     if (!base) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
+      dGr.className = 'dot local'; dOr.className = 'dot local';
       return;
     }
     try {
@@ -2630,16 +2753,21 @@
         gemini: Boolean(providers.gemini),
         openai: Boolean(providers.openai),
         claude: Boolean(providers.claude),
+        groq: Boolean(providers.groq),
+        openrouter: Boolean(providers.openrouter),
         aiConfigured: Boolean(data.aiConfigured)
       };
       dG.className = 'dot ' + (state.aiHealth.gemini ? 'on' : 'local');
       dO.className = 'dot ' + (state.aiHealth.openai ? 'on' : 'local');
       dC.className = 'dot ' + (state.aiHealth.claude ? 'on' : 'local');
-      const activeCount = [state.aiHealth.gemini, state.aiHealth.openai, state.aiHealth.claude].filter(Boolean).length;
-      label.textContent = activeCount > 0 ? `${activeCount}/3 AI Aktif` : 'Yerel Uzman';
+      dGr.className = 'dot ' + (state.aiHealth.groq ? 'on' : 'local');
+      dOr.className = 'dot ' + (state.aiHealth.openrouter ? 'on' : 'local');
+      const activeCount = Object.entries(state.aiHealth).filter(([key, value]) => key !== 'aiConfigured' && value).length;
+      label.textContent = activeCount > 0 ? `${activeCount} AI API Tanımlı` : 'Yerel Uzman';
     } catch (_) {
       label.textContent = 'Yerel Uzman (Offline)';
       dG.className = 'dot local'; dO.className = 'dot local'; dC.className = 'dot local';
+      dGr.className = 'dot local'; dOr.className = 'dot local';
     }
   }
 
@@ -2651,16 +2779,16 @@
 
     if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
       alts.push({
-        title: 'PGPR (E476) + Tocobiol 60 ile W/O Yağ Çözünür Siyah Havuç',
+        title: 'PGPR (E476) + Tocobiol 60 ile W/O Siyah Havuç Dispersiyonu',
         badge: 'Su → Yağ W/O', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'none',
         blendPct: 100, emulsifier: 'pgpr_e476', preservative: 'tocobiol_60', equipment: 'basketmill_homog',
-        reason: 'HLB ~2.0 PGPR ve Basketmill (<5 µm) ile yağlı fazda homojen dağılım ve oksidasyon koruması sağlar.'
+        reason: 'Bu yaklaşım gerçek yağda çözünürlük değil, hidrofilik pigment çözeltisinin W/O su damlacıkları halinde yağ fazında dispersiyonudur. PGPR ve Basketmill ile damlacık dağılımı hedeflenir; su aktivitesi, mikrobiyolojik risk, damlacık stabilitesi ve son ürün matriksi ayrıca doğrulanmalıdır.'
       });
       alts.push({
         title: 'Span 80 + Polysorbate 80 Hibrit Yağ Dispersiyonu',
         badge: 'Alternatif Emülgatör', mode: 'oil_from_water', primaryKey: 'anthocyanin', secondaryKey: 'betalain',
         blendPct: 75, emulsifier: 'span80_poly80', preservative: 'rosemary_e392', equipment: 'basketmill_homog',
-        reason: 'Daha parlak kırmızı ton için pancar paçalı ile Biberiye (E392) antioksidan koruması.'
+        reason: 'Hidrofilik antosiyanin ve betalain W/O damlacık fazında tutulur; bu, pigmentleri moleküler olarak yağda çözünür yapmaz. Faz oranı, su aktivitesi ve depolama stabilitesi pilot denemede ölçülmelidir.'
       });
     } else if (/e120|karmin|helal|vegan/.test(q)) {
       alts.push({
@@ -2704,7 +2832,7 @@
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     outEl.classList.remove('hidden');
-    outEl.textContent = '3-AI Ortak Uzman (Gemini + OpenAI + Claude) analiz ediyor...';
+    outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
     if (altsEl) altsEl.innerHTML = '';
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
@@ -2713,6 +2841,8 @@
     const context = {
       sales: state.sales,
       rnd: state.rnd,
+      design: state.design,
+      sharedProject: state.sharedProject,
       basketmill: calcBasketmillMetrics()
     };
 
@@ -2739,7 +2869,13 @@
       result.providerInsights.forEach(pi => {
         const pCard = document.createElement('div');
         pCard.className = 'provider-card';
-        pCard.innerHTML = `<strong>${pi.provider.toUpperCase()}</strong><div style="margin-top:4px;color:var(--muted);">${pi.summary}</div>`;
+        const providerName = document.createElement('strong');
+        providerName.textContent = String(pi.provider || 'AI').toUpperCase();
+        const providerSummary = document.createElement('div');
+        providerSummary.style.marginTop = '4px';
+        providerSummary.style.color = 'var(--muted)';
+        providerSummary.textContent = String(pi.summary || '');
+        pCard.append(providerName, providerSummary);
         providerGridEl.appendChild(pCard);
       });
     }
@@ -2748,14 +2884,22 @@
       result.alternatives.forEach(alt => {
         const card = document.createElement('div');
         card.className = 'alt-card';
-        card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong style="font-size:12.5px;">${alt.title}</strong>
-            <span class="badge badge-violet">${alt.badge || 'AI Önerisi'}</span>
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${alt.reason || ''}</div>
-          <div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;">Tıkla → Ar-Ge Reçetesine Uygula</div>
-        `;
+        const head = document.createElement('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+        const title = document.createElement('strong');
+        title.style.fontSize = '12.5px';
+        title.textContent = String(alt.title || 'AI Alternatifi');
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-violet';
+        badge.textContent = String(alt.badge || 'AI Önerisi');
+        head.append(title, badge);
+        const reason = document.createElement('div');
+        reason.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:4px;';
+        reason.textContent = String(alt.reason || '');
+        const applyLabel = document.createElement('div');
+        applyLabel.style.cssText = 'font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;';
+        applyLabel.textContent = 'Tıkla → Ar-Ge Reçetesine Uygula';
+        card.append(head, reason, applyLabel);
         card.onclick = () => {
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
@@ -2778,6 +2922,31 @@
         altsEl.appendChild(card);
       });
     }
+  }
+
+  function applyDesignBriefToRnd() {
+    const d = state.design;
+    d.brief = document.getElementById('designBrief').value.trim();
+    d.family = document.getElementById('designFamily').value;
+    d.form = document.getElementById('designForm').value;
+    d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+    d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+    d.color = document.getElementById('designColor').value.trim();
+    d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+    state.sharedProject = {
+      source: 'product-design', brief: d.brief, family: d.family,
+      targetPh: d.ph, processTemp: d.temp, batchKg: d.batchKg
+    };
+    state.rnd.batchKg = d.batchKg;
+    state.rnd.targetPh = d.ph;
+    state.rnd.processTemp = d.temp;
+    if (d.form !== 'auto') setRndMode(d.form);
+    document.getElementById('rndBatchKg').value = d.batchKg;
+    document.getElementById('rndTargetPh').value = d.ph;
+    document.getElementById('rndProcessTemp').value = d.temp;
+    renderRnd();
+    switchTab('rnd');
+    showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
   }
 
   // ---------- EVENT BINDINGS ----------
@@ -2823,9 +2992,21 @@
     document.getElementById('btnTransferToRnd').onclick = () => {
       const sol = state.lastSalesSolutions[state.sales.selectedAltIdx] || state.lastSalesSolutions[0];
       if (!sol) return;
+      state.sharedProject = {
+        source: 'sales',
+        brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
+        family: state.sales.app,
+        targetPh: state.sales.ph,
+        processTemp: state.sales.temp,
+        batchKg: state.rnd.batchKg
+      };
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
+      state.rnd.targetPh = state.sales.ph;
+      state.rnd.processTemp = state.sales.temp;
+      document.getElementById('rndTargetPh').value = state.rnd.targetPh;
+      document.getElementById('rndProcessTemp').value = state.rnd.processTemp;
       setRndMode(sol.mode || 'liquid');
       document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
@@ -2833,6 +3014,30 @@
       renderRnd();
       switchTab('rnd');
       showToast('Satış çözümü Ar-Ge formülasyonuna aktarıldı.');
+    };
+
+    // New product design
+    document.getElementById('btnRunDesignAi').onclick = () => {
+      const d = state.design;
+      d.brief = document.getElementById('designBrief').value.trim();
+      d.family = document.getElementById('designFamily').value;
+      d.form = document.getElementById('designForm').value;
+      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      d.color = document.getElementById('designColor').value.trim();
+      d.batchKg = parseFloat(document.getElementById('designBatch').value) || 100;
+      const question = `Yeni ürün tasarla. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Hedef form: ${d.form}. pH: ${d.ph}. Proses sıcaklığı: ${d.temp}°C. Renk: ${d.color}. Batch: ${d.batchKg} kg. En fazla iki pigment kullan; her alternatifte teknik gerekçe, taşıyıcı/emülgatör, proses ekipmanı ve stabilite risklerini belirt.`;
+      query3AiSystem(question, 'design', document.getElementById('designAiOutput'), document.getElementById('designAiAlts'));
+    };
+    document.getElementById('btnApplyDesignBrief').onclick = applyDesignBriefToRnd;
+    document.getElementById('btnRunPhScenario').onclick = () => {
+      const d = state.design;
+      d.brief = document.getElementById('designBrief').value.trim();
+      d.family = document.getElementById('designFamily').value;
+      d.ph = parseFloat(document.getElementById('designPh').value) || 3.5;
+      d.temp = parseFloat(document.getElementById('designTemp').value) || 85;
+      const q = `Aynı ürün ve reçete konsepti için pH 2.5, 3.5, 4.5, 5.5 ve 6.5 senaryolarını karşılaştır. Brief: ${d.brief}. Ürün ailesi: ${d.family}. Sıcaklık: ${d.temp}°C. Her pH için pigment rengi/tonu, stabilite, çözünürlük veya dispersiyon, bulanıklık/çökelme, aroma ve proses riskini kıyasla. Matris uyumsuzluğunu açıkça belirt; tek bir reçeteyi tüm pH aralıklarına uygunmuş gibi sunma.`;
+      query3AiSystem(q, 'design-ph-scenarios', document.getElementById('designPhScenarioOutput'));
     };
 
     // R&D inputs
@@ -2846,9 +3051,9 @@
         renderRnd();
       };
     });
-    ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1'].forEach(id => {
+    ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
-        const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1' };
+        const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
         state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         renderRnd();
       };
@@ -2862,7 +3067,24 @@
       pulseEl(document.getElementById('rndAiQuery'));
     };
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
-    document.getElementById('btnSyncRndToProd').onclick = () => { switchTab('prod'); showToast('Reçete CCP adımlarına aktarıldı.'); };
+    document.getElementById('btnSyncRndToProd').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: state.sharedProject.source || 'rnd',
+        brief: state.sharedProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      switchTab('prod');
+      showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
+    };
+    document.getElementById('btnSyncProdToQc').onclick = () => {
+      state.sharedProject = {
+        ...state.sharedProject, source: 'production',
+        targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
+      };
+      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
+      switchTab('qc');
+      showToast('Üretim koşulları kalite kontrol analiz planına aktarıldı.');
+    };
     document.getElementById('btnCopyRecipe').onclick = () => {
       const txt = state.lastRndRecipeRows.map(x => `${x.name} (${x.fn}): %${x.pct.toFixed(2)} | ${((state.rnd.batchKg*x.pct)/100).toFixed(2)} kg`).join('\n');
       copyTextSafe(txt);
@@ -2883,7 +3105,7 @@
     };
 
     // Production / Spray Dryer
-    ['sdTin','sdTout','sdSolids','sdFeedRate','sdPowderLoss','sdIncludeLoss','sdCarrierType'].forEach(id => {
+    ['sdWaterKg','sdDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);
       document.getElementById(id).addEventListener('change', calcSprayDryer);
     });
@@ -2918,8 +3140,9 @@
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));
     document.getElementById('btnRunQcAi').onclick = () => query3AiSystem(document.getElementById('qcAiQuery').value, 'qc', document.getElementById('qcAiOutput'));
     document.getElementById('btnRunCatAi').onclick = () => query3AiSystem(document.getElementById('catAiQuery').value, 'catalog', document.getElementById('catAiOutput'));
+    document.getElementById('btnRunReportAi').onclick = () => query3AiSystem(document.getElementById('reportAiQuery').value, 'report', document.getElementById('reportAiOutput'));
 
-    // Floating 3-AI Drawer
+    // Floating AI Drawer
     document.getElementById('floatingAiToggle').onclick = () => document.getElementById('floatingAiPanel').classList.toggle('hidden');
     document.getElementById('floatingAiClose').onclick = () => document.getElementById('floatingAiPanel').classList.add('hidden');
     document.getElementById('floatingAiSend').onclick = () => query3AiSystem(
