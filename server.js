@@ -362,12 +362,12 @@ function auditNarrativeAnswer(answer, question) {
 
   if (/(norbiksin|norbixin|biksin|bixin|annatto|anato)/i.test(text) &&
       /(100\s*%|%\s*100|tamamen|mutlak|kesinlikle)/i.test(text) &&
-      /(suda\s*(%100|100\s*%|tamamen)?\s*(cozun|çözün)|water[- ]soluble|fully soluble)/i.test(text)) {
+      /(suda.{0,60}(cozun|çözün)|water[- ]soluble|fully soluble)/i.test(text)) {
     add('absolute-solubility-claim', 'block', 'Norbiksin/biksin/annatto için mutlak veya %100 suda çözünürlük iddiası doğrulanamaz. Tuz/kimyasal form, pH, preparat ve tedarikçi spesifikasyonu belirtilmeden bu iddia kullanılmamalı.');
   }
 
   const authorities = ['tgk', 'efsa', 'jecfa', 'fda'].filter(name => new RegExp('\\b' + name + '\\b', 'i').test(text));
-  const approvalClaim = /(onayli|onaylı|onaylanmis|onaylanmış|approved|permitted|izin verilmis|izin verilmiş|kullanimi serbest|kullanımı serbest)/i.test(text);
+  const approvalClaim = /(onay|approved|permitted|izin veril|kullanimi serbest|kullanımı serbest)/i.test(text);
   const blanketClaim = /(hepsi|tamami|tamamı|her biri|both|all|her kategoride|tum kategorilerde|tüm kategorilerde|kosulsuz|koşulsuz|universally)/i.test(text);
   if (authorities.length >= 2 && approvalClaim) {
     add('multi-authority-regulatory-claim', 'block', 'Birden fazla otoriteye ilişkin genel onay iddiası tespit edildi. TGK, EFSA, JECFA ve FDA koşulları ülke, renklendirici kimliği, kullanım amacı ve gıda kategorisine göre ayrı ayrı doğrulanmalı.');
