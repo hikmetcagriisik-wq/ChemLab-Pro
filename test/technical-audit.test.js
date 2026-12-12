@@ -647,3 +647,14 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });
+
+
+test('Sales pH and temperature ranges align with R&D supported inputs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /for \(let tick = 20; tick <= 90; tick \+= 1\)/);
+  assert.match(html, /value >= 2 && value <= 9/);
+  assert.match(html, /value >= 20 && value <= 145/);
+  assert.match(html, /Ar-Ge modülünün desteklediği 2–9 aralığının dışında/);
+  assert.match(html, /Ar-Ge modülünün desteklediği 20–145 °C aralığının dışında/);
+});
