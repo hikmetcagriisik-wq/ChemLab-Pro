@@ -765,12 +765,40 @@ function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = nu
   };
 }
 
+
+function rebuildOpenAlexAbstract(index) {
+  if (!index || typeof index !== 'object') return '';
+  const words=[];
+  for(const [word,positions] of Object.entries(index)){if(!Array.isArray(positions))continue;for(const pos of positions){if(Number.isInteger(pos)&&pos>=0&&pos<20000)words[pos]=word;}}
+  return words.filter(Boolean).join(' ').slice(0,2200);
+}
+async function searchOpenLiterature(query) {
+  const clean=String(query||'').trim().slice(0,280);if(!clean)return[];
+  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','5');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
+  const response=await fetch(url,{headers:{'Accept':'application/json','User-Agent':'ChemLab-Pro/10.1 (open literature discovery)'},signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('OpenAlex literature search HTTP '+response.status);
+  const data=await response.json();
+  return(Array.isArray(data.results)?data.results:[]).slice(0,5).map(item=>{
+    const authors=Array.isArray(item.authorships)?item.authorships.slice(0,4).map(a=>a.author?.display_name).filter(Boolean):[];
+    const doi=item.doi?String(item.doi).replace(/^https?:\/\/doi\.org\//i,''):'';
+    return{title:String(item.title||'Untitled').slice(0,300),year:Number.isInteger(item.publication_year)?item.publication_year:null,authors,doi,url:item.open_access?.oa_url||item.primary_location?.landing_page_url||(doi?'https://doi.org/'+doi:''),isOpenAccess:Boolean(item.open_access?.is_oa),abstract:rebuildOpenAlexAbstract(item.abstract_inverted_index)};
+  });
+}
+app.post('/api/research',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+  const query=typeof req.body?.query==='string'?req.body.query.trim():'';
+  if(!query)return res.status(400).json({ok:false,error:'Literatür araması için query zorunludur.'});
+  if(query.length>280)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 280 karakter olabilir.'});
+  try{return res.json({ok:true,provider:'OpenAlex',query,sources:await searchOpenLiterature(query)});}
+  catch(error){return res.status(502).json({ok:false,error:String(error?.message||'Literatür araması başarısız.').slice(0,220),sources:[]});}
+});
+
 app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);
   if (validated.error) {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
-  const { question, context, mode, strategy, contextJson } = validated;
+  const { question, context, strategy, contextJson } = validated;
+  const mode = validated.mode === 'extract' ? 'extraction' : validated.mode;
 
   const status = getProviderStatus();
   const reqStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
@@ -895,6 +923,13 @@ ZORUNLU TEKNİK KURALLAR:
 - Cihaz devrini yalnızca rpm ile tahmin etme; rotor-stator için cihaz çapı, uç hızı (m/s), süre, sıcaklık ve ölçek bilgisi gerekir. Bilinmiyorsa sayısal devir uydurma.
 - Yardımcı maddeleri (EDTA, koruyucu, tampon, antioksidan) otomatik ekleme; ürün kategorisi, hedef pH, mevzuat ve teknik gerekliliğe göre gerekçelendir.
 - Kullanıcı farklı pH senaryoları istediğinde 2.5, 3.5, 4.5, 5.5 ve 6.5 için ayrı riskleri karşılaştır; tek reçeteyi hepsine uygunmuş gibi gösterme.
+- context.workspace ve context.universal alanları aktif ekrandaki kullanıcı girdileridir; ürün adı, matris/baz, istenen çözünürlük, ürün formu, pH, sıcaklık, batch ve pazar bilgilerini bunlardan oku. Açık kullanıcı verisi eski sekme varsayımlarından üstündür.
+- Ürün matrisi ile ürün ailesini ayırt et: matris hedef uygulamadır; ürün ailesi (renklendirici, çeşni, sos, ekstrakt) iş akışını belirler.
+- Aktif mod extraction/extract ise yalnızca ekstraksiyon tasarımına odaklan; productRecipe ve pigment alternatiflerini üretme. Diğer modlarda kullanıcı ekstraksiyon istemedikçe extractionPlan null olsun.
+- Renklendirici çözünürlük formunu gerçek WS, suda dağılabilir, OS veya emülsiyon olarak açıkça ayır; hedef bazla uyumsuzsa uygun alternatifi ve nedenini açıkla. Ticari preparat/TDS doğrulamasını belirt.
+- Çeşni/sos talebinde tam ürün reçetesi, her ham maddenin teknolojik/duyusal fonksiyonu, alternatif hammaddeler, ilave sırası, ekipman, kritik proses penceresi ve QC planı üret. Değiştirilebilir taslak olduğunu belirt.
+- Literatür kaynakları context.researchSources içinde verilmişse yalnızca bunları kaynak olarak kullan; başlık/yıl/DOI uydurma. Kaynak kanıtı üretim validasyonu veya mevzuat onayı değildir.
+- Varsayımları, eksik verileri ve karar öncesi testleri belirt. Reçete yüzdesi %100 kütle dengesi ve birim kontrolünden geçmelidir.
 ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${contextJson}`;
 
@@ -936,8 +971,10 @@ ${schemaInstruction}`;
     }));
 
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
-    const expectedRecipeFamily = ['design','food'].includes(mode)
-      ? String(context?.design?.family || '')
+    const expectedRecipeFamily = mode === 'food'
+      ? String(context?.food?.family || context?.design?.family || '')
+      : mode === 'design'
+        ? String(context?.design?.family || '')
       : String(successes.find(s => s.productDesign?.productFamily)?.productDesign?.productFamily || '');
     const recipeCandidates = successes
       .map(source => ({
@@ -945,7 +982,7 @@ ${schemaInstruction}`;
         recipe: validateProductRecipe(
           source.productRecipe,
           expectedRecipeFamily,
-          ['design','food'].includes(mode) ? context?.design?.batchKg : source.productDesign?.targetBatchKg
+          mode === 'food' ? (context?.food?.batchKg ?? context?.design?.batchKg) : mode === 'design' ? context?.design?.batchKg : source.productDesign?.targetBatchKg
         )
       }))
       .filter(item => item.recipe)
@@ -1014,6 +1051,7 @@ ${schemaInstruction}`;
       qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
       phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
       warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 12),
+      researchSources: Array.isArray(context?.researchSources) ? context.researchSources.slice(0, 5) : []
       technicalReviewVersion: 3,
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
