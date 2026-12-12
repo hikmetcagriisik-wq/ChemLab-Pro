@@ -919,7 +919,7 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   if (validated.error) {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
-  const { question, context, strategy, contextJson } = validated;
+  const { question, context, strategy } = validated;
   const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
   const mode = modeAliases[validated.mode] || validated.mode;
   const providerKeys = getProviderKeysFromRequest(req);
@@ -939,6 +939,13 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
       providerInsights: [],
       alternatives: []
     });
+  }
+
+  const regulatorySources = await fetchOfficialRegulatorySources(question);
+  const aiContext = { ...(context || {}), regulatorySources };
+  const aiContextJson = JSON.stringify(aiContext);
+  if (Buffer.byteLength(aiContextJson, 'utf8') > 100 * 1024) {
+    return res.status(413).json({ ok:false, error:'Kaynaklarla zenginleştirilmiş bağlam 100 KB sınırını aşıyor.' });
   }
 
   const schemaInstruction = `
