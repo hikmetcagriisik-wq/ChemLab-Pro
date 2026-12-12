@@ -726,7 +726,8 @@ test('Sales pH is a selectable value and unknown pH/temperature block recipe tra
   assert.match(html, /<select id="salesPh" class="input tabular">/);
   assert.match(html, /for \(let tick = 20; tick <= 90; tick \+= 1\)/);
   assert.match(html, /if \(!s\.phKnown\)[\s\S]*?Hedef pH belirtilmedi/);
-  assert.match(html, /if \(!s\.tempKnown\)[\s\S]*?Isıl işlem sıcaklığı belirtilmedi/);
+  assert.match(html, /if \(!s\.tempKnown && !powderBeverage\)[\s\S]*?Isıl işlem sıcaklığı belirtilmedi/);
+  assert.match(html, /if \(!s\.tempKnown && powderBeverage\)[\s\S]*?Toz karışımın üretim\/kurutma ısıl yükü belirtilmedi/);
   assert.match(html, /targetPh: state\.sales\.phKnown \? state\.sales\.ph : null/);
   assert.match(html, /processTemp: state\.sales\.tempKnown \? state\.sales\.temp : null/);
 });
