@@ -25,6 +25,7 @@ test('black carrot query retrieves the E163 section excerpt', () => {
 test('official reference pack separates Türkiye, EU and extraction-solvent law', () => {
   const ids = new Set(REGULATORY_REFERENCE_PACK.map(item => item.id));
   assert.ok(ids.has('TR-TGK-FLAVOURS-2026'));
+  assert.ok(ids.has('TR-TGK-EXTRACTION-2013-45-BASE'));
   assert.ok(ids.has('TR-TGK-EXTRACTION-2013-45-2018-11'));
   assert.ok(ids.has('EU-1333-2008-2026-08'));
   assert.ok(ids.has('EU-2009-32-EC'));
