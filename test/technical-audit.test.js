@@ -572,3 +572,36 @@ test('Production-to-Quality sync preserves project source and handles an empty s
   assert.match(handler, /source: currentProject\.source \|\| 'production'/);
   assert.match(handler, /state\.sharedProject\?\.brief \|\| 'Aktif ürün'/);
 });
+
+
+test('R&D pH and temperature inputs remain unknown when blank and do not clear the active AI formula', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /raw === '' \? null : Number\(raw\)/);
+  assert.match(html, /if \(id !== 'rndBatchKg'\) state\.rnd\.aiFormulaOverride = null/);
+  assert.match(html, /id === 'rndTargetPh' \|\| id === 'rndProcessTemp'/);
+  const start = html.indexOf('function autoFixRnd()');
+  const end = html.indexOf('// Saved Recipe Library', start);
+  assert.doesNotMatch(html.slice(start, end), /aiFormulaOverride = null/);
+});
+
+test('R&D AI condition revision requires explicit valid pH and temperature', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function reviseRndForConditions()');
+  const end = html.indexOf('function autoFixRnd()', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /ph < 2 \|\| ph > 9/);
+  assert.match(fn, /temp < 20 \|\| temp > 145/);
+  assert.match(fn, /Eksik değerler varsayılmaz/);
+});
+
+test('Basketmill-to-AI transfer stops when measured metrics are missing', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf("document.getElementById('btnTransferBmToAi').onclick");
+  const end = html.indexOf("document.getElementById('btnReviseRndConditions')", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /if \(!m\)/);
+  assert.match(handler, /return;/);
+});
