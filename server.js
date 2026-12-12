@@ -191,6 +191,7 @@ function extractStructuredResponse(rawText) {
         answer: typeof answer === 'string' ? answer : JSON.stringify(answer),
         alternatives: Array.isArray(alternatives) ? alternatives : [],
         productDesign: nested.productDesign && typeof nested.productDesign === 'object' && !Array.isArray(nested.productDesign) ? nested.productDesign : null,
+        productRecipe: nested.productRecipe && typeof nested.productRecipe === 'object' && !Array.isArray(nested.productRecipe) ? nested.productRecipe : null,
         qualityPlan: Array.isArray(nested.qualityPlan) ? nested.qualityPlan : [],
         phScenarios: Array.isArray(nested.phScenarios) ? nested.phScenarios : [],
         warnings: Array.isArray(nested.warnings) ? nested.warnings : []
@@ -675,6 +676,19 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "developmentStage": "concept | lab_trial | pilot",
     "notes": ["varsayımlar ve eksik müşteri bilgileri"]
   },
+  "productRecipe": {
+    "productFamily": "seasoning | sauce | null",
+    "productName": "çeşni veya sos adı; ilgili aile değilse null",
+    "batchKg": null,
+    "ingredients": [{"name":"bileşen adı","percent":0,"function":"teknolojik/duyusal fonksiyon"}],
+    "processSteps": ["ölçeklenebilir üretim adımları; bilinmeyen devir/süre/sıcaklık uydurma"],
+    "criticalParameters": ["kontrol edilmesi gereken pH, aw, viskozite, sıcaklık veya partikül boyutu; hedef bilinmiyorsa ölçüm gereğini yaz"],
+    "qualityChecks": ["ölçülebilir kalite kontrol"],
+    "allergenNotes": ["alerjen ve çapraz bulaşma değerlendirmesi"],
+    "regulatoryNotes": ["ülke ve kategoriye bağlı katkı/etiket doğrulaması"],
+    "assumptions": ["eksik bilgiler ve doğrulama ihtiyaçları"],
+    "formulaStatus": "draft | needs_data"
+  },
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "phScenarios": [{"ph": 3.0, "expectedImpact": "beklenen etki", "risk": "risk veya doğrulama ihtiyacı"}],
   "warnings": ["mevzuat, etiket, proses veya stabilite uyarısı"],
@@ -705,6 +719,10 @@ ZORUNLU TEKNİK KURALLAR:
 - Satış modunda productDesign alanını doldur; diğer modlarda yalnızca ilgiliyse doldur, değilse null bırak. Toz çeşni veya sos talebinde pigment anahtarı uydurma ve sırf alternatif sayısını artırmak için renklendirici reçetesi üretme.
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
+- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
+- Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
+- Gıda çeşnisi/sos reçetesindeki yüzdeler nihai ürünün kütle yüzdesidir; renklendirici pigment blendPct veya renklendirici dozuyla karıştırma. Batch kg bilinmiyorsa null bırak; batch kg verildiyse bileşen kg miktarlarını UI hesaplayabilir.
+- Mevzuat, koruyucu, aroma ve katkı kullanımını ürün kategorisi ve hedef pazar doğrulanmadan onaylama. Alerjenleri ve çapraz bulaşma riskini belirt; aw, pH, viskozite, ısıl işlem, dolum ve raf ömrünü doğrulanmış proses verisi olmadan garanti etme.
 - Hedef form bilinmiyorsa auto yaz; ekipman veya portföyde bulunmayan bileşenleri mevcut varsayma.
 - Müşteri brief'inde açıkça verilmeyen hedef pH ve proses sıcaklığını uydurma; productDesign.targetPh ve targetTemp alanlarını null bırak, varsayım gerekiyorsa notes/warnings içinde açıkla. Hedef batch miktarını da uydurma; targetBatchKg null kalsın, hedef renk belirtilmemişse targetColor boş olsun.
 - context.sales.phKnown veya tempKnown true değilse context.sales.ph/temp alanları yalnızca uygulama varsayılanıdır; müşteri hedefi gibi kullanma ve productDesign alanlarını null bırak.
