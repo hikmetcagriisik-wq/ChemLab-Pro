@@ -504,3 +504,27 @@ test('new Design workspaces keep targets blank and require an explicit colorant 
   assert.match(transfer, /d\.form === 'auto'/);
   assert.ok(transfer.indexOf("d.form === 'auto'") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
 });
+
+
+test('Design state does not seed unprovided pH, temperature or batch values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /design: \{ brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null \}/);
+});
+
+test('not-recommended Sales design cannot be handed from Design into Production or R&D', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /existingProject\.productDesign\?\.feasibility \|\| ''\)\.toLowerCase\(\) === 'not_recommended'/);
+  assert.match(transfer, /Üretim veya Ar-Ge aktarımı kapalı/);
+});
+
+test('R&D and Production-to-Quality sync handle a null shared project safely', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.doesNotMatch(html, /state\.sharedProject\.brief \|\| document\.getElementById\('rndAiQuery'\)/);
+});
