@@ -182,6 +182,7 @@ app.get('/api/health', (req, res) => {
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
+    authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
     activeCount,
     providers,
