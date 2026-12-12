@@ -511,7 +511,8 @@ const PIGMENT_TECH = {
   betaCarotene: { name: 'Beta-karoten', class: 'lipophilic', phMin: 2.5, phMax: 8.5, heatMax: 135 },
   lutein: { name: 'Lutein', class: 'lipophilic', phMin: 3.0, phMax: 8.0, heatMax: 125 },
   annatto: { name: 'Annatto / biksin-norbiksin', class: 'conditional', phMin: 4.5, phMax: 9.5, heatMax: 125 },
-  safflower: { name: 'Aspir ekstraktı', class: 'conditional', phMin: 2.5, phMax: 8.0, heatMax: 110 },
+  safflower: { name: 'Aspir ekstraktı', class: 'conditional' },
+  riboflavin: { name: 'Riboflavin / E101', class: 'hydrophilic' },
   chlorophyll: { name: 'Klorofil / klorofilin', class: 'conditional', phMin: 4.5, phMax: 9.0, heatMax: 115 }
 };
 
@@ -519,6 +520,7 @@ function reviewAlternative(alt, context, question) {
   const q = String(question || '').toLocaleLowerCase('tr-TR');
   const sales = context && context.sales || {};
   const clearMatrix = sales.app === 'clear_bev' || /berrak|şeffaf|seffaf|clear beverage|clear drink/.test(q);
+  const powderBeverage = sales.app === 'powder' && sales.reconstitutionMatrix === 'beverage';
   const blockers = [];
   const warnings = [];
   const checks = [];
@@ -553,6 +555,13 @@ function reviewAlternative(alt, context, question) {
       blockers.push(key + ': pigment teknik veri tabanında tanımlı değil; form ve çözünürlük doğrulanmadan uygulanamaz.');
       phaseBlocked = true;
       continue;
+    }
+    if (powderBeverage && pigment.class === 'lipophilic' && !isWaterSoluble) {
+      blockers.push(pigment.name + ': suyla hazırlanacak toz içecekte standart lipofilik preparat uygun değildir. Suda dağılabilir form gerçek çözünürlük değildir; bulanıklık/tortu ve ürün görünümü ayrıca doğrulanmalıdır.');
+      phaseBlocked = true;
+    }
+    if (powderBeverage && pigment.class === 'lipophilic' && isWaterDispersible) {
+      warnings.push(pigment.name + ': suda dağılabilir preparat gerçek çözünürlük değildir; bulanıklık, sedimentasyon ve homojenlik pilotta ölçülmeli.');
     }
     if (pigment.class === 'hydrophilic' && phase === 'oil') {
       blockers.push(pigment.name + ': hidrofilik pigment saf yağ fazında çözünmez. W/O sistem hedefleniyorsa su fazı damlacıkları ve faz yapısı açıkça tanımlanmalı.');
@@ -771,10 +780,10 @@ function validateExtractionPlan(plan) {
 function validateProductRecipe(recipe, expectedFamily = '', expectedBatchKg = null) {
   if (!recipe || typeof recipe !== 'object' || Array.isArray(recipe)) return null;
   const family = String(recipe.productFamily || '').toLowerCase();
-  if (!['seasoning', 'sauce'].includes(family)) return null;
+  if (!['seasoning', 'sauce', 'beverage_powder'].includes(family)) return null;
   const issues = [];
   if (String(recipe.formulaStatus || '').toLowerCase() === 'needs_data') issues.push('AI reçeteyi eksik veri gerektiren taslak olarak işaretledi; bu durum korunmuştur.');
-  if (expectedFamily && ['seasoning', 'sauce'].includes(expectedFamily) && family !== expectedFamily) {
+  if (expectedFamily && ['seasoning', 'sauce', 'beverage_powder'].includes(expectedFamily) && family !== expectedFamily) {
     issues.push('Reçete ürün ailesi seçilen ürün ailesiyle uyuşmuyor.');
   }
   const sourceRows = Array.isArray(recipe.ingredients) ? recipe.ingredients.slice(0, 100) : [];
@@ -897,10 +906,10 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
 {
   "answer": "Türkçe, net, teknik gerekçeli uzman yanıtı. Müşteri ihtiyacını, uygulanabilirliği ve doğrulama gerekliliklerini açıkla.",
   "productDesign": {
-    "productFamily": "colorant | seasoning | sauce | other",
+    "productFamily": "colorant | seasoning | sauce | beverage_powder | other",
     "productType": "önerilen ürün tipi",
     "targetApplication": "hedef ürün/matris",
-    "targetForm": "liquid | powder_sd | oil_emulsion | oil_from_water | auto",
+    "targetForm": "dry_blend | liquid | powder_sd | oil_emulsion | oil_from_water | auto",
     "targetColor": "istenen renk veya ton; bilinmiyorsa boş",
     "targetSolubility": "water_soluble | oil_soluble | water_dispersible | clear_solution | emulsion | micellar | suspension | no_preference",
     "targetBase": "water | oil | dairy | protein | dry_blend | other",
@@ -916,7 +925,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "notes": ["varsayımlar ve eksik müşteri bilgileri"]
   },
   "productRecipe": {
-    "productFamily": "seasoning | sauce | null",
+    "productFamily": "seasoning | sauce | beverage_powder | null",
     "productName": "çeşni veya sos adı; ilgili aile değilse null",
     "batchKg": null,
     "variant": "Ekonomik | Yüksek performans | Temiz etiket",
@@ -938,7 +947,7 @@ YANIT FORMATI ZORUNLULUĞU (YALNIZCA GEÇERLİ JSON DÖNDÜR):
     "technicalMetrics": ["metrik, hesaplama dayanağı ve belirsizlik"],
     "formulaStatus": "draft | needs_data"
   },
-  "productRecipes": [{"productFamily":"seasoning | sauce","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"fonksiyon"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["kritik parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"processParameters":["proses parametreleri"],"failureModes":["arıza modları"],"stabilityPlan":["stabilite"],"packagingRecommendations":["ambalaj"],"technicalMetrics":["teknik metrik"],"formulaStatus":"draft | needs_data"}],
+  "productRecipes": [{"productFamily":"seasoning | sauce | beverage_powder","productName":"alternatif adı","variant":"Ekonomik | Yüksek performans | Temiz etiket","batchKg":null,"ingredients":[{"name":"bileşen","percent":0,"function":"fonksiyon"}],"ingredientAlternatives":[{"ingredient":"bileşen","alternatives":["alternatif"],"tradeoffs":"seçim koşulu"}],"processSteps":["proses"],"criticalParameters":["kritik parametre"],"qualityChecks":["QC"],"allergenNotes":["alerjen"],"regulatoryNotes":["mevzuat"],"assumptions":["varsayım"],"sensoryTargets":["duyusal hedef"],"reconstitution":["yeniden hazırlama"],"powderPerformance":["toz performansı"],"processParameters":["proses parametreleri"],"failureModes":["arıza modları"],"stabilityPlan":["stabilite"],"packagingRecommendations":["ambalaj"],"technicalMetrics":["teknik metrik"],"formulaStatus":"draft | needs_data"}],
   "qualityPlan": ["ürün ailesine uygun ölçülebilir analiz/doğrulama adımı"],
   "extractionPlan": {
     "rawMaterial": "botanik hammadde ve kullanılan bitki kısmı",
@@ -992,6 +1001,12 @@ ZORUNLU TEKNİK KURALLAR:
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
 - Renklendirici alternatiflerinin her birinde formül bileşenlerini yüzde ve fonksiyonlarıyla ver; toplamı %100 ±0,2 doğrula. Her alternatif için prosesSteps alanında sıralı üretim adımlarını, processParameters alanında kontrol edilecek proses değişkenlerini, criticalParameters alanında kritik kalite/proses risklerini ve qualityChecks alanında ölçülebilir kontrolleri doldur. Müşteri verisi veya literatür dayanağı yoksa süre, sıcaklık, devir, pH, basınç veya doz için kesin sayı uydurma; ölçüm/pilot gereğini açıkla.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
+- Satış brief'i nihai toz içecek karışımı tarif ediyorsa productDesign.productFamily='beverage_powder', targetForm='dry_blend', targetBase='dry_blend' seç ve productRecipe alanını doldur. Bu ürün bir pigment konsantresi veya spray-dryer renklendirici tozu değildir.
+- Toz içecek reçetesinde tatlandırıcı/şeker sistemi, hacim taşıyıcısı (maltodekstrin/dekstroz vb.), asitlik düzenleyici, toz aroma preparatı, ticari renk preparatı ve yalnızca gerekli/mevzuata uygun ise topaklanma önleyici bileşenleri değerlendir. Her bileşenin fonksiyonunu ve ikamesini belirt.
+- Suyla kolay çözünme istenen toz içecekte standart yağda çözünen kurkumin, beta-karoten veya paprika preparatını doğrudan çözünür gibi önerme. Suda dağılabilir/enkapsüle preparat gerçek çözünürlük değildir; bulanıklık, tortu ve sedimentasyon riski açıkça belirtilmeli. Suda çözünürlük iddiası ticari form/CoA ve pilot çözünme testiyle doğrulanmalı.
+- Sarı toz içecek için aspir sarısı yalnızca ticari sarı fraksiyon ve gerçek suda çözünen preparat doğrulanırsa doğal adaydır. Riboflavin (E101) suda çözünür teknik kıyas adayıdır ancak E-kodlu katkı maddesidir; Coloring Food veya clean-label diye tanımlama. Hedef gıda kategorisi ve TGK kullanım koşulu doğrulanmalı.
+- Toz içecek ürün reçetesi nihai kuru karışımın yüzdesidir. Porsiyon/sulandırma oranı, şekerli-şekersiz hedef, tatlılık, sulandırılmış ürün pH'ı, hedef renk gücü, ticari pigment preparatı/CoA ve batch verisi eksikse renk dozajını veya bileşen yüzdelerini uydurma; productRecipe.formulaStatus='needs_data' olarak işaretle, alanları null bırak ve eksik verileri assumptions içine yaz. Bilinen tüm bileşenler, proses, çözünme, toz performansı ve QC kontrollerini yine yapılandırılmış olarak ver.
+- Toz içecek karışımında düşük dozlu renk/aroma bileşenleri için ön karışım/geometrik seyreltme, kontrollü kuru harmanlama, segregasyon/homojenlik kontrolü, nem/aw ve nem bariyerli ambalajı değerlendir. Karıştırma süresi, elek açıklığı veya pigment dozunu veri olmadan sayısallaştırma.
 - Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
 - Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
 - Gıda çeşnisi/sos reçetesindeki yüzdeler nihai ürünün kütle yüzdesidir; renklendirici pigment blendPct veya renklendirici dozuyla karıştırma. Batch kg bilinmiyorsa null bırak; batch kg verildiyse bileşen kg miktarlarını UI hesaplayabilir.
