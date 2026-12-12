@@ -1,0 +1,115 @@
+name: ChemLab Pro Live AI Smoke Test
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chemlab-live-ai-smoke
+  cancel-in-progress: false
+
+jobs:
+  live-ai-smoke:
+    name: Verify deployed AI providers and food recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Wait for latest Render deployment and test live AI
+        env:
+          CHEMLAB_BASE_URL: https://chemlab-pro-zhxr.onrender.com
+        run: |
+          node <<'NODE'
+          const base = process.env.CHEMLAB_BASE_URL.replace(/\/+$/, '');
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+          async function request(path, options = {}) {
+            const response = await fetch(base + path, {
+              ...options,
+              signal: AbortSignal.timeout(90000),
+              headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+            });
+            const text = await response.text();
+            let data;
+            try { data = JSON.parse(text); } catch { throw new Error(path + ' returned non-JSON HTTP ' + response.status + ': ' + text.slice(0, 180)); }
+            return { response, data };
+          }
+
+          let health;
+          for (let attempt = 1; attempt <= 12; attempt++) {
+            try {
+              const result = await request('/api/health');
+              if (result.response.ok && result.data.ok) { health = result.data; break; }
+            } catch (error) {
+              if (attempt === 12) throw error;
+            }
+            await sleep(10000);
+          }
+          if (!health) throw new Error('Live /api/health did not become ready.');
+          const providers = ['groq', 'gemini', 'openrouter'].filter(name => health.providers?.[name]);
+          if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
+          console.log('Live health OK. Configured providers: ' + providers.join(', '));
+
+          async function aiCall(strategy, question, mode = 'general', context = {}) {
+            const { response, data } = await request('/api/ai', {
+              method: 'POST',
+              body: JSON.stringify({ question, mode, strategy, context })
+            });
+            if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
+              throw new Error(strategy + ' live AI failed (HTTP ' + response.status + '): ' + String(data.error || 'empty answer').slice(0, 260));
+            }
+            if (!Array.isArray(data.activeProviders) || !data.activeProviders.includes(strategy)) {
+              throw new Error(strategy + ' response did not confirm the requested active provider.');
+            }
+            console.log(strategy + ' live completion OK.');
+            return data;
+          }
+
+          for (const provider of providers) {
+            await aiCall(provider, 'Türkçe tek cümleyle gıda Ar-Ge desteği verdiğini doğrula. Sadece kısa yanıt ver.');
+          }
+
+          if (!providers.includes('groq')) {
+            throw new Error('Groq is not configured; cannot run the structured food-recipe integration smoke test.');
+          }
+
+          const seasoning = await aiCall(
+            'groq',
+            'Satış AI: 500 kg sarımsaklı kekik toz çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 500 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Eksik teknik hedefleri uydurma.',
+            'sales',
+            { sales: {}, rnd: {}, design: {}, sharedProject: {} }
+          );
+          if (seasoning.productRecipe?.productFamily !== 'seasoning' ||
+              seasoning.productRecipe?.validation?.status !== 'balanced_draft' ||
+              Math.abs(Number(seasoning.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+              Number(seasoning.productRecipe?.batchKg) !== 500) {
+            throw new Error('Live seasoning recipe failed structured validation: ' + JSON.stringify(seasoning.productRecipe || null).slice(0, 700));
+          }
+          console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
+
+          const sauce = await aiCall(
+            'groq',
+            'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.',
+            'sales',
+            { sales: {}, rnd: {}, design: {}, sharedProject: {} }
+          );
+          if (sauce.productRecipe?.productFamily !== 'sauce' ||
+              sauce.productRecipe?.validation?.status !== 'balanced_draft' ||
+              Math.abs(Number(sauce.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+              Number(sauce.productRecipe?.batchKg) !== 250) {
+            throw new Error('Live sauce recipe failed structured validation: ' + JSON.stringify(sauce.productRecipe || null).slice(0, 700));
+          }
+          console.log('Live sauce recipe OK: 100% mass balance, 250 kg scaling.');
+          console.log('ALL LIVE AI SMOKE TESTS PASSED.');
+          NODE
