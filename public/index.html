@@ -3725,6 +3725,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
     return { ok: true, provider: 'local', answer, providerInsights: [], alternatives: alts };
   }
+  function canonicalSalesFamily(value) {
+    const raw = String(value || '').toLowerCase();
+    if (/colorant|renklendirici|pigment/.test(raw)) return 'colorant';
+    if (/seasoning|çeşni/.test(raw)) return 'seasoning';
+    if (/sauce|sos/.test(raw)) return 'sauce';
+    return raw;
+  }
+
   function renderSalesProductDesign(result) {
     const panel = document.getElementById('salesAiDesign');
     const button = document.getElementById('btnApplySalesDesign');
@@ -3803,13 +3811,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     state.design.temp = temp;
     state.design.color = String(design.targetColor || '');
     state.design.batchKg = batchKg;
-    const canonicalFamily = value => {
-      const raw = String(value || '').toLowerCase();
-      if (/colorant|renklendirici|pigment/.test(raw)) return 'colorant';
-      if (/seasoning|çeşni/.test(raw)) return 'seasoning';
-      if (/sauce|sos/.test(raw)) return 'sauce';
-      return raw;
-    };
+    const canonicalFamily = canonicalSalesFamily;
     const previous = state.sharedProject || {};
     const priorSalesProject = canonicalFamily(previous.family) === canonicalFamily(family) &&
       (previous.brief === state.design.brief || previous.source === 'sales-ai-alternative')
