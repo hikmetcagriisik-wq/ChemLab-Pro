@@ -3355,30 +3355,64 @@
     const phRaw = document.getElementById('designPh').value;
     const tempRaw = document.getElementById('designTemp').value;
     const batchRaw = document.getElementById('designBatch').value;
-    const phValue = phRaw === '' ? NaN : Number(phRaw);
-    const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
-    const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
-    if (!Number.isFinite(phValue) || phValue < 2 || phValue > 9 ||
-        !Number.isFinite(tempValue) || tempValue < 5 || tempValue > 180 ||
-        !Number.isFinite(batchValue) || batchValue <= 0) {
-      showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+    const phNumber = phRaw === '' ? NaN : Number(phRaw);
+    const tempNumber = tempRaw === '' ? NaN : Number(tempRaw);
+    const batchNumber = batchRaw === '' ? NaN : Number(batchRaw);
+    const phValue = Number.isFinite(phNumber) && phNumber >= 2 && phNumber <= 9 ? phNumber : null;
+    const tempValue = Number.isFinite(tempNumber) && tempNumber >= 5 && tempNumber <= 180 ? tempNumber : null;
+    const batchValue = Number.isFinite(batchNumber) && batchNumber > 0 ? batchNumber : null;
+    d.color = document.getElementById('designColor').value.trim();
+
+    const existingProject = state.sharedProject || {};
+    const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
+    const projectBase = preserveSalesDesign ? existingProject : {};
+    const nonColorantFamilies = ['seasoning', 'sauce', 'other'];
+
+    if (nonColorantFamilies.includes(d.family)) {
+      state.sharedProject = {
+        ...projectBase,
+        source: preserveSalesDesign ? 'sales-ai' : 'product-design',
+        brief: d.brief,
+        family: d.family,
+        targetPh: phValue,
+        processTemp: tempValue,
+        batchKg: batchValue,
+        productDesign: projectBase.productDesign || null,
+        qualityPlan: Array.isArray(projectBase.qualityPlan) ? projectBase.qualityPlan : [],
+        warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : []
+      };
+      d.ph = phValue;
+      d.temp = tempValue;
+      d.batchKg = batchValue;
+      updateProjectContextPanels();
+      switchTab('prod');
+      showToast('Bu ürün ailesi pigment Ar-Ge reçetesine zorlanmadı; ortak proje bağlamı Üretim sekmesine aktarıldı.');
       return;
     }
+
+    if (!Number.isFinite(phNumber) || phNumber < 2 || phNumber > 9 ||
+        !Number.isFinite(tempNumber) || tempNumber < 5 || tempNumber > 180 ||
+        !Number.isFinite(batchNumber) || batchNumber <= 0) {
+      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik değerler otomatik varsayılanla doldurulmaz; mevcut reçete korunur.');
+      return;
+    }
+
+    // Clear the previous AI formula only after the new handoff has passed validation.
     state.rnd.aiFormulaOverride = null;
     d.ph = phValue;
     d.temp = tempValue;
-    d.color = document.getElementById('designColor').value.trim();
     d.batchKg = batchValue;
-    const existingProject = state.sharedProject || {};
-    const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
-      ...(preserveSalesDesign ? existingProject : {}),
+      ...projectBase,
       source: preserveSalesDesign ? 'sales-ai' : 'product-design',
       brief: d.brief,
       family: d.family,
       targetPh: d.ph,
       processTemp: d.temp,
-      batchKg: d.batchKg
+      batchKg: d.batchKg,
+      productDesign: projectBase.productDesign || null,
+      qualityPlan: Array.isArray(projectBase.qualityPlan) ? projectBase.qualityPlan : [],
+      warnings: Array.isArray(projectBase.warnings) ? projectBase.warnings : []
     };
     state.rnd.batchKg = d.batchKg;
     state.rnd.targetPh = d.ph;
@@ -3388,8 +3422,9 @@
     document.getElementById('rndTargetPh').value = d.ph;
     document.getElementById('rndProcessTemp').value = d.temp;
     renderRnd();
+    updateProjectContextPanels();
     switchTab('rnd');
-    showToast('Ürün brief’i ortak Ar-Ge projesine aktarıldı.');
+    showToast('Renklendirici ürün brief’i ortak Ar-Ge projesine aktarıldı.');
   }
 
   // ---------- EVENT BINDINGS ----------
