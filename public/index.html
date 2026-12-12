@@ -2200,7 +2200,7 @@
   const state = {
     activeTab: 'sales',
     sales: {
-      mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown',
+      mainColor: 'Bordo / Vişne', colorKnown: false, colorSource: null, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown',
       ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown',
       ascorbic: 'unknown',
       blendRatio: 75,
@@ -2687,6 +2687,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       btn.innerHTML = `<span class="swatch-dot" style="background:${mc.hex}"></span><span>${mc.name}</span>`;
       btn.onclick = () => {
         s.mainColor = mc.name;
+        s.colorKnown = true;
+        s.colorSource = 'manual';
         s.subtone = mc.subtones[0].id;
         s.selectedAltIdx = 0;
         renderSales();
@@ -2783,9 +2785,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const txt = rawText.toLowerCase().trim();
     if (!txt) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
+    const manualColor = s.colorSource === 'manual' ? s.mainColor : null;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
-    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
+    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, colorSource: null, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
     document.getElementById('salesApp').value = s.app;
     document.getElementById('salesPh').value = '';
     document.getElementById('salesTemp').value = '';
@@ -2824,16 +2827,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     else if (/toz/.test(txt)) s.app = 'powder';
     document.getElementById('salesApp').value = s.app;
 
-    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) { s.mainColor = 'Bordo / Vişne'; s.colorKnown = true; }
-    else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) { s.mainColor = 'Kırmızı'; s.colorKnown = true; }
-    else if (/pembe|gül/.test(txt)) { s.mainColor = 'Pembe'; s.colorKnown = true; }
-    else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) { s.mainColor = 'Turuncu'; s.colorKnown = true; }
-    else if (/sarı|sari|limon|ananas/.test(txt)) { s.mainColor = 'Sarı'; s.colorKnown = true; }
-    else if (/yeşil|elma|nane/.test(txt)) { s.mainColor = 'Yeşil'; s.colorKnown = true; }
-    else if (/mavi|turkuaz/.test(txt)) { s.mainColor = 'Mavi'; s.colorKnown = true; }
-    else if (/mor|üzüm/.test(txt)) { s.mainColor = 'Mor'; s.colorKnown = true; }
-    else if (/kahve|karamel|kola|çikolata/.test(txt)) { s.mainColor = 'Kahverengi / Karamel'; s.colorKnown = true; }
+    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) { s.mainColor = 'Bordo / Vişne'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) { s.mainColor = 'Kırmızı'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/pembe|gül/.test(txt)) { s.mainColor = 'Pembe'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) { s.mainColor = 'Turuncu'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/sarı|sari|limon|ananas/.test(txt)) { s.mainColor = 'Sarı'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/yeşil|elma|nane/.test(txt)) { s.mainColor = 'Yeşil'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/mavi|turkuaz/.test(txt)) { s.mainColor = 'Mavi'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/mor|üzüm/.test(txt)) { s.mainColor = 'Mor'; s.colorKnown = true; s.colorSource = 'brief'; }
+    else if (/kahve|karamel|kola|çikolata/.test(txt)) { s.mainColor = 'Kahverengi / Karamel'; s.colorKnown = true; s.colorSource = 'brief'; }
 
+    if (!s.colorKnown && manualColor) { s.mainColor = manualColor; s.colorKnown = true; s.colorSource = 'manual'; }
     if (/e-?kodsuz|coloring food|temiz etiket/.test(txt)) s.priority = 'clean_label';
     else if (/helal|vegan|e120/.test(txt)) s.priority = 'halal_vegan';
     else if (/ucuz|ekonomik|maliyet/.test(txt)) s.priority = 'cost';
