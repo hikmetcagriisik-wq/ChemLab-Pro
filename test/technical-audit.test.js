@@ -1143,6 +1143,27 @@ test('Product Design recipe remains attached when its brief is handed to Product
   assert.match(html, /preserveSalesDesign = \['sales-ai','product-design'\]\.includes\(existingProject\.source\)/);
 });
 
+test('seasoning and sauce recipe card accepts an explicit batch and calculates component kg dynamically', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderProductRecipe(recipe, container, mode =');
+  const end = html.indexOf('async function query3AiSystem', start);
+  const render = html.slice(start, end);
+  assert.match(render, /batchInput\.type = 'number'/);
+  assert.match(render, /batchInput\.addEventListener\('input', refreshKg\)/);
+  assert.match(render, /batch \* pct \/ 100/);
+  assert.match(render, /batchInput\.value = initialBatch === null \? ''/);
+  assert.match(render, /recipe\.batchKg = batch/);
+});
+
+test('missing ingredient percentages remain invalid in the recipe card', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function renderProductRecipe(recipe, container, mode =');
+  const end = html.indexOf('async function query3AiSystem', start);
+  assert.match(html.slice(start, end), /rawPercent === null \|\| rawPercent === undefined/);
+});
+
 test('AI endpoint returns the structured validated food recipe to the browser', async () => {
   const http = require('node:http');
   const { app } = require('../server');
