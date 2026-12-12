@@ -4170,7 +4170,9 @@ function transferUniversalProjectToRnd(){
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
         const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)requestHeaders['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
-        const shouldResearch=universal.research||/literatür|araştır|makale|kaynak|paper|study|bilimsel/i.test(question);
+        const researchModes = new Set(['sales','design','rnd','food','extraction','prod','qc','catalog']);
+        const shouldResearch = universal.research || researchModes.has(mode) ||
+          /literatür|araştır|makale|kaynak|paper|study|bilimsel|stabilite|çözünürlük|renklendirici|pigment|emülsiyon|spray.?dry|çeşni|sos|proses|formülasyon/i.test(question);
         if(shouldResearch){try{const researchQuery=[universal.product,universal.matrix,universal.base,universal.solubility,universal.form,universal.color,universal.undertone,universal.brief,question].filter(Boolean).join(' ').slice(0,280);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.researchWarning='Literatür araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
