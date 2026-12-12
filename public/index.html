@@ -3078,7 +3078,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const projectBatchKg = project.batchKg ?? design.targetBatchKg ?? project.productRecipe?.batchKg ?? null;
       lines.push('Batch: ' + (projectBatchKg ?? 'Belirtilmedi') + (projectBatchKg ? ' kg' : ''));
       if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
+      (Array.isArray(alt.formula) ? alt.formula : []).forEach((row,i) => {
+        const name = String(row.ingredient || row.name || row.rawMaterial || 'Bileşen ' + (i+1));
+        const pct = row.percent ?? row.percentage ?? row.pct;
+        lines.push('Seçilen formül bileşeni: ' + name + (pct !== null && pct !== undefined && pct !== '' ? ' — %' + pct : ' — yüzde doğrulanmalı') + (row.function || row.role ? ' | ' + (row.function || row.role) : ''));
+      });
       (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
+      (Array.isArray(alt.processParameters) ? alt.processParameters : []).forEach(x => lines.push('Proses parametresi: ' + x));
+      (Array.isArray(alt.criticalParameters) ? alt.criticalParameters : []).forEach(x => lines.push('Kritik parametre: ' + x));
+      (Array.isArray(alt.qualityChecks) ? alt.qualityChecks : []).forEach(x => lines.push('Seçilen alternatif QC: ' + x));
       (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
       (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
       (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
