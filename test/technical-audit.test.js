@@ -486,7 +486,7 @@ test('non-colorant Sales alternatives can enter project context without passing 
 test('Production-to-Quality sync keeps the Sales project context visible', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production'\]\.includes\(project\.source\)/);
+  assert.match(html, /\['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'\]\.includes\(project\.source\)/);
   assert.match(html, /batch \* pct \/ 100/);
   assert.match(html, /project\.productDesign\) \|\| Boolean\(project\.selectedAlternative\)/);
 });
