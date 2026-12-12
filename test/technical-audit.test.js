@@ -1265,6 +1265,12 @@ test('incomplete seasoning and sauce recipe payloads remain visible instead of d
   assert.match(html, /Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır/);
 });
 
+test('live health endpoint exposes the Render commit for post-deploy smoke verification', () => {
+  const fs = require('node:fs');
+  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /gitCommit: process\.env\.RENDER_GIT_COMMIT \|\| null/);
+});
+
 test('Gemini uses the currently configured flash-lite model by default', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
