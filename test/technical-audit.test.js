@@ -165,7 +165,25 @@ test('blocks unknown secondary pigment keys instead of silently dropping them', 
     formula: [{ ingredient: 'Pigment preparatı', percent: 100 }]
   });
   assert.equal(normalized.secondaryKey, 'none');
-  assert.deepEqual(normalized.invalidPigmentKeys, ['mystery-blue-extract']);
+  assert.deepEqual(normalized.invalidPigmentKeys, ['ikincil: mystery-blue-extract']);
+  const result = reviewAlternative(normalized, {}, 'Sulu renklendirici');
+  assert.equal(result.status, 'blocked');
+  assert.ok(result.blockers.some(x => x.includes('mystery-blue-extract')));
+});
+
+
+test('blocks unknown primary pigment keys instead of silently discarding the alternative', () => {
+  const normalized = normalizeAlternative({
+    title: 'Bilinmeyen mavi pigment',
+    primaryKey: 'mystery-blue-extract',
+    secondaryKey: 'none',
+    solubilityForm: 'water_soluble',
+    phaseSystem: 'aqueous',
+    dosePct: 0.1,
+    formula: [{ ingredient: 'Pigment preparatı', percent: 100 }]
+  });
+  assert.equal(normalized.primaryKey, null);
+  assert.deepEqual(normalized.invalidPigmentKeys, ['birincil: mystery-blue-extract']);
   const result = reviewAlternative(normalized, {}, 'Sulu renklendirici');
   assert.equal(result.status, 'blocked');
   assert.ok(result.blockers.some(x => x.includes('mystery-blue-extract')));
