@@ -419,3 +419,47 @@ test('Design AI and pH scenarios do not invent missing pH, temperature, color, o
   assert.match(scenarioHandler, /Sıcaklık belirtilmediyse varsayım yapma/);
   assert.doesNotMatch(designHandler, /\|\| 3\.5|\|\| 85|\|\| 100/);
 });
+
+
+test('Sales project context is visible in Production and Quality and non-colorant alternatives do not alter pigment recipes', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="prodProjectContext"/);
+  assert.match(html, /id="qcProjectContext"/);
+  assert.match(html, /function updateProjectContextPanels\(\)/);
+  assert.match(html, /source: 'sales-ai-alternative'/);
+  assert.match(html, /if \(family !== 'colorant'\)/);
+  assert.match(html, /pigment reçetesi değiştirilmedi/);
+});
+
+test('Design brief routes non-colorant families to Production without clearing the existing pigment recipe', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.ok(transfer.indexOf("if (['seasoning','sauce','other'].includes(d.family))") < transfer.indexOf('state.rnd.aiFormulaOverride = null;'));
+  assert.match(transfer, /switchTab\('prod'\)/);
+});
+
+
+test('non-colorant project handoff can preserve unspecified pH, temperature and batch values', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function applyDesignBriefToRnd()');
+  const end = html.indexOf('// ---------- EVENT BINDINGS', start);
+  const transfer = html.slice(start, end);
+  assert.match(transfer, /const isNonColorant = \['seasoning','sauce','other'\]\.includes\(d\.family\)/);
+  assert.match(transfer, /if \(!isNonColorant && \(!phValid \|\| !tempValid \|\| !batchValid\)\)/);
+  assert.match(transfer, /d\.ph = phValid \? phValue : null/);
+  assert.match(transfer, /d\.batchKg = batchValid \? batchValue : null/);
+});
+
+
+test('non-colorant Sales alternatives can enter project context without passing pigment review', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const nonColorantSales = mode === 'sales' && !\/colorant\|renklendirici\|pigment\//);
+  assert.match(html, /review\.status !== 'pass' && !nonColorantSales/);
+  assert.match(html, /if \(family !== 'colorant'\)[\s\S]*?switchTab\('prod'\)[\s\S]*?return;/);
+});
