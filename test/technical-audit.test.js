@@ -291,3 +291,15 @@ test('allows hydrophilic pigment in the internal water phase of a W/O system wit
   assert.notEqual(result.status, 'blocked');
   assert.ok(result.warnings.some(x => x.includes('W/O sistemde pigment yağda çözünmez')));
 });
+
+
+test('anthocyanin QC uses separate A420, A580, A700 channels and avoids unverified reference thresholds', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="qcAbs420"/);
+  assert.match(html, /id="qcAbs580"/);
+  assert.match(html, /id="qcAbs700"/);
+  assert.match(html, /A580\/A520 mavi-kahverengi profil oranı/);
+  assert.match(html, /evrensel limit değildir/);
+  assert.match(html, /A700, A536 değerinden yüksek/);
+});
