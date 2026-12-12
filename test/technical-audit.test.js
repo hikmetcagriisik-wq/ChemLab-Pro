@@ -658,5 +658,7 @@ test('Sales local recommendations avoid universal pigment claims and fabricated 
   assert.doesNotMatch(fn, /en parlak E-kodsuz|suda tam çözünen|bozulmayan stabil|< 68°C|0\.45/);
   assert.match(html, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
   assert.match(html, /referans fiyat varsayımı; tedarikçi teklifi değil/);
+  assert.match(html, /p1\.priceUsd > 0/);
+  assert.match(html, /p2\.priceUsd > 0/);
   assert.match(html, /Ön deneme dozajı/);
 });
