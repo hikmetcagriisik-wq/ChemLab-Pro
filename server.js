@@ -388,6 +388,7 @@ function reviewAlternative(alt, context, question) {
   const targetPh = rawPh === '' || rawPh === null || rawPh === undefined ? NaN : Number(rawPh);
   const processTemp = rawTemp === '' || rawTemp === null || rawTemp === undefined ? NaN : Number(rawTemp);
   const phase = String(alt.phaseSystem || '').toLowerCase();
+  const phaseKnown = ['aqueous', 'oil', 'o_w', 'w_o', 'powder'].includes(phase);
   const form = String(alt.solubilityForm || '').toLowerCase().replace(/[ _-]/g, '');
   const isWaterSoluble = ['watersoluble', 'sudaçözünür', 'ws'].includes(form);
   const isWaterDispersible = ['waterdispersible', 'sudadagilabilir'].includes(form);
@@ -442,7 +443,7 @@ function reviewAlternative(alt, context, question) {
       }
     }
   }
-  checks.push({ name: 'Faz / çözünürlük uyumu', status: phaseBlocked ? 'block' : 'review' });
+  checks.push({ name: 'Faz / çözünürlük uyumu', status: phaseBlocked ? 'block' : phaseKnown ? 'pass' : 'review' });
 
   const formula = Array.isArray(alt.formula) ? alt.formula : [];
   if (!formula.length) {
