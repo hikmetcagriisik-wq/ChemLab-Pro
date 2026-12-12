@@ -33,6 +33,7 @@ jobs:
         run: |
           node <<'NODE'
           const base = process.env.CHEMLAB_BASE_URL.replace(/\/+$/, '');
+          const expectedCommit = process.env.GITHUB_SHA;
           const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
           async function request(path, options = {}) {
             const response = await fetch(base + path, {
