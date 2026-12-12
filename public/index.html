@@ -2253,7 +2253,7 @@
   function readSavedIngredientKnowledge() {
     try {
       const parsed = JSON.parse(safeStorage.get('chemlab_ingredient_knowledge_v1', '[]'));
-      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object' && item.ingredient).slice(0,40) : [];
+      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object' && item.ingredient).slice(0,100) : [];
     } catch (_) { return []; }
   }
 
@@ -5462,8 +5462,18 @@ function transferUniversalProjectToRnd(){
     const intro = document.getElementById('ingredientKnowledgeIntro');
     if (!output) return;
     const incoming = Array.isArray(items) ? items.filter(item => item && typeof item === 'object' && item.ingredient) : [];
-    if (incoming.length) state.ingredientKnowledge = incoming.slice(0,40);
-    const data = incoming.length ? incoming : (Array.isArray(state.ingredientKnowledge) ? state.ingredientKnowledge : []);
+    if (!Array.isArray(state.ingredientKnowledge)) state.ingredientKnowledge = [];
+    if (incoming.length) {
+      const combined = [...incoming, ...state.ingredientKnowledge];
+      const merged = new Map();
+      combined.forEach(item => {
+        const key = [item.category || '', item.ingredient || '', item.function || '', Array.isArray(item.applications) ? item.applications.join('|') : item.applications || '']
+          .map(value => String(value).trim().toLocaleLowerCase('tr-TR')).join('::');
+        if (!merged.has(key)) merged.set(key, item);
+      });
+      state.ingredientKnowledge = [...merged.values()].slice(0,100);
+    }
+    const data = state.ingredientKnowledge;
     if (persist && incoming.length) safeStorage.set('chemlab_ingredient_knowledge_v1', JSON.stringify(data));
     if (count) count.textContent = data.length + ' hammadde';
     output.innerHTML = '';
@@ -5471,7 +5481,7 @@ function transferUniversalProjectToRnd(){
       if (intro) intro.textContent = 'Henüz yapılandırılmış hammadde kaydı yok. AI ile renklendirici, çeşni/sos veya ekstraksiyon analizi yaptığında kayıtlar burada otomatik oluşur.';
       return;
     }
-    if (intro) intro.textContent = 'Son AI analizinden gelen teknik hammadde kayıtları. Mevzuat uygunluğu hedef kategori ve pazarda ayrıca doğrulanmalıdır.';
+    if (intro) intro.textContent = 'Önceki AI analizlerinden biriken teknik hammadde kayıtları. Aynı hammadde farklı uygulama veya işlevle kullanıldığında ayrı kayıt tutulur; mevzuat uygunluğu hedef kategori ve pazarda ayrıca doğrulanmalıdır.';
     data.forEach(item => {
       const card = document.createElement('article');
       card.className = 'card';
