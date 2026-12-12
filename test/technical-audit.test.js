@@ -1965,8 +1965,8 @@ test('Sales AI builds a transferable product design from a structured colorant a
   const start=html.indexOf("if (mode === 'sales' && !result.productDesign)");
   const end=html.indexOf("if (result.productDesign || result.productRecipe",start);
   const fallback=html.slice(start,end);
-  assert.match(fallback,/find\\(item => item && item\\.primaryKey\\)/);
-  assert.match(fallback,/productFamily: \\/seasoning\\|sauce\\|beverage_powder\\/\.test\\(family\\) \\? family : 'colorant'/);
-  assert.match(fallback,/targetSolubility: String\\(candidate\\.solubilityForm \\|\\| 'needs_validation'\\)/);
-  assert.match(fallback,/feasibility: candidate\\.technicalReview\\?\\.status === 'blocked' \\? 'not_recommended' : 'conditional'/);
+  assert.ok(fallback.includes('.find(item => item && item.primaryKey)'));
+  assert.ok(fallback.includes("productFamily: /seasoning|sauce|beverage_powder/.test(family) ? family : 'colorant'"));
+  assert.ok(fallback.includes("targetSolubility: String(candidate.solubilityForm || 'needs_validation')"));
+  assert.ok(fallback.includes("feasibility: candidate.technicalReview?.status === 'blocked' ? 'not_recommended' : 'conditional'"));
 });
