@@ -669,3 +669,61 @@ test('COA draft does not invent lot or customer identifiers', () => {
   assert.match(html, /document\.getElementById\('coaCustomer'\)\.value\.trim\(\) \|\| 'Belirtilmedi'/);
   assert.doesNotMatch(html, /CL-2026-1210-A|CL-2026-01|Standart Kalite Onayı/);
 });
+
+
+test('Sales local recommendations avoid universal pigment claims and fabricated zero/discounted costs', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.doesNotMatch(fn, /en parlak E-kodsuz|suda tam çözünen|bozulmayan stabil|< 68°C|0\.45/);
+  assert.match(html, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
+  assert.match(html, /referans fiyat varsayımı; tedarikçi teklifi değil/);
+  assert.match(html, /p1\.priceUsd > 0/);
+  assert.match(html, /p2\.priceUsd > 0/);
+  assert.match(html, /Ön deneme dozajı/);
+});
+
+
+test('Sales local recommendations do not infer acidic or high-heat conditions when not supplied', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /s\.phKnown === true/);
+  assert.match(fn, /s\.tempKnown === true/);
+  assert.match(fn, /if \(!phKnown\)/);
+  assert.match(fn, /if \(!tempKnown\)/);
+  assert.match(fn, /uygunluk kararı verilemez/);
+  assert.doesNotMatch(fn, /score: \d+/);
+});
+
+
+test('Sales cost estimate is pigment-only, blend-weighted and does not apply an arbitrary discount factor', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('const priceKnown =');
+  const end = html.indexOf('const pitch =', start);
+  const cost = html.slice(start, end);
+  assert.match(cost, /p1\.priceUsd \* \(activeSol\.blendPct \/ 100\)/);
+  assert.match(cost, /p2\.priceUsd \* \(1 - activeSol\.blendPct \/ 100\)/);
+  assert.match(cost, /pigmentCostPerKgProduct/);
+  assert.doesNotMatch(cost, /0\.45|\* 0\.5/);
+  assert.match(cost, /referans pigment maliyeti; teklif değil/);
+});
+
+
+test('unknown Sales pH and temperature return only explicitly conditional local candidates', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function getSalesSolutions()');
+  const end = html.indexOf('function auditSalesGate', start);
+  const fn = html.slice(start, end);
+  assert.match(fn, /if \(!phKnown\)/);
+  assert.match(fn, /pH belirtilmedi — uygunluk kararı verilemez/);
+  assert.match(fn, /if \(!tempKnown\)/);
+  assert.match(fn, /Sıcaklık belirtilmedi — ön tarama/);
+  assert.match(fn, /Sıcaklık belirtilmedi — karşılaştırmalı aday/);
+});
