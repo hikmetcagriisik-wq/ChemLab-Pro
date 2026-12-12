@@ -2462,11 +2462,11 @@
       const rawTemp = r.processTemp;
       const ph = rawPh === null || rawPh === undefined || rawPh === '' ? NaN : Number(rawPh);
       const temp = rawTemp === null || rawTemp === undefined || rawTemp === '' ? NaN : Number(rawTemp);
-      if (Number.isFinite(ph) && Number.isFinite(pigment.phMin) && Number.isFinite(pigment.phMax) &&
+      if (Number.isFinite(ph) && ph >= 2 && ph <= 9 && Number.isFinite(pigment.phMin) && Number.isFinite(pigment.phMax) &&
           (ph < pigment.phMin || ph > pigment.phMax)) {
         issues.push(`${escapeHtml(pigment.name)}: ${role} hedef pH ${ph.toFixed(1)}, uygulama ön tarama aralığı ${pigment.phMin}–${pigment.phMax} dışında. Ton/stabilite gerçek preparat ve matrikste doğrulanmalıdır; bu aralık garanti değildir.`);
       }
-      if (Number.isFinite(temp) && Number.isFinite(pigment.heatMax) && temp > pigment.heatMax) {
+      if (Number.isFinite(temp) && temp >= 20 && temp <= 145 && Number.isFinite(pigment.heatMax) && temp > pigment.heatMax) {
         issues.push(`${escapeHtml(pigment.name)}: ${role} hedef sıcaklığı ${temp.toFixed(0)} °C, uygulama ön tarama eşiği ${pigment.heatMax} °C üzerinde. Bekletme süresi ve gerçek ısıl yük pilotta doğrulanmalıdır.`);
       }
     };
