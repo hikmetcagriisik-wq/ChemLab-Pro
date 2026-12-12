@@ -1389,7 +1389,7 @@ test('Gemini uses the currently configured flash-lite model by default', () => {
 
 test('only Gemini and Groq are supported AI providers', () => {
   const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /new Set\\(\\['ensemble', 'gemini', 'groq'\\]\\)/);
+  assert.ok(server.includes("new Set(['ensemble', 'gemini', 'groq'])"));
   assert.doesNotMatch(server, /OPENROUTER_API_KEY|openrouter/i);
   assert.doesNotMatch(server, /OPENAI_API_KEY|ANTHROPIC_API_KEY/);
   const { validateAiRequestBody } = require('../server');
