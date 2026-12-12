@@ -2667,7 +2667,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return;
     }
     const formula = rows.map(row =>
-      `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
+      Number.isFinite(Number(row.pct))
+        ? `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
+        : `- ${row.name} | ${row.fn} | yüzde belirtilmedi`
     ).join('\n');
     const question = [
       'AKTİF RENKLENDİRİCİ REÇETESİNİ HEDEF KOŞULLARA GÖRE YENİDEN DEĞERLENDİR.',
@@ -2796,7 +2798,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       oil_from_water: 'Su → Yağ W/O Basketmill Proses'
     };
     document.getElementById('prodModeBadge').textContent = modeNames[r.mode];
-    document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${r.batchKg} kg batch, ${escapeHtml(r.equipment)})`;
+    const batchLabel = r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) >= 1 && Number(r.batchKg) <= 50000
+      ? `${Number(r.batchKg)} kg batch` : 'Batch belirtilmedi';
+    document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${batchLabel}, ${escapeHtml(r.equipment)})`;
 
     const steps = [
       { ccp: 'Kontrol 1: Su ve ortam kalitesi', desc: 'Proses suyu sertlik, iyon profili, mikrobiyoloji ve oksidan kalıntıları açısından ürün spesifikasyonuna göre kontrol edilir. RO/aktif karbon yalnızca analiz ve proses gereği varsa seçilir; EDTA veya azot süpürmesi otomatik zorunluluk değildir.' },
@@ -3148,14 +3152,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
         <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -3770,12 +3774,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     ['rndBlendPct','rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].forEach(id => {
       document.getElementById(id).oninput = e => {
         const map = { rndBlendPct:'blendPct', rndBatchKg:'batchKg', rndActivePct:'activePct', rndTargetE1:'targetE1', rndTargetPh:'targetPh', rndProcessTemp:'processTemp' };
-        if (id === 'rndTargetPh' || id === 'rndProcessTemp') {
+        if (['rndBatchKg','rndActivePct','rndTargetE1','rndTargetPh','rndProcessTemp'].includes(id)) {
           const raw = e.target.value;
           const value = raw === '' ? null : Number(raw);
           state.rnd[map[id]] = value !== null && Number.isFinite(value) ? value : null;
+          if (id === 'rndActivePct' || id === 'rndTargetE1') state.rnd.aiFormulaOverride = null;
         } else {
-          if (id !== 'rndBatchKg') state.rnd.aiFormulaOverride = null;
           state.rnd[map[id]] = parseFloat(e.target.value) || 0;
         }
         renderRnd();
@@ -3814,15 +3818,29 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         ...currentProject, source: currentProject.source || 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
       };
-      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject?.brief || 'Aktif ürün'}, hedef pH ${state.rnd.targetPh}, proses sıcaklığı ${state.rnd.processTemp}°C, batch ${state.rnd.batchKg} kg. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
+      const qcPh = state.rnd.targetPh === null || state.rnd.targetPh === undefined ? 'Belirtilmedi' : state.rnd.targetPh;
+      const qcTemp = state.rnd.processTemp === null || state.rnd.processTemp === undefined ? 'Belirtilmedi' : state.rnd.processTemp + ' °C';
+      const qcBatch = state.rnd.batchKg === null || state.rnd.batchKg === undefined ? 'Belirtilmedi' : state.rnd.batchKg + ' kg';
+      document.getElementById('qcAiQuery').value = `Kalite kontrol planı oluştur: ${state.sharedProject?.brief || 'Aktif ürün'}, hedef pH ${qcPh}, proses sıcaklığı ${qcTemp}, batch ${qcBatch}. Pigment ${dyeData[state.rnd.primaryKey].name}. Spektrofotometre, renk, pH, nem/aw, çözünürlük ve stabilite kontrollerini tanımla.`;
       switchTab('qc');
       showToast('Üretim koşulları kalite kontrol analiz planına aktarıldı.');
     };
     document.getElementById('btnCopyRecipe').onclick = () => {
-      const txt = state.lastRndRecipeRows.map(x => `${x.name} (${x.fn}): %${x.pct.toFixed(2)} | ${((state.rnd.batchKg*x.pct)/100).toFixed(2)} kg`).join('\n');
+      const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
+      if (!rows.length || rows.some(row => !Number.isFinite(Number(row.pct)))) {
+        showToast('Reçete yüzdeleri belirlenmeden kopyalanamaz; pigment fazını veya AI reçetesini tamamlayın.');
+        return;
+      }
+      const batchKnown = state.rnd.batchKg !== null && state.rnd.batchKg !== undefined && Number.isFinite(Number(state.rnd.batchKg)) && Number(state.rnd.batchKg) >= 1 && Number(state.rnd.batchKg) <= 50000;
+      const txt = rows.map(row => `${row.name} (${row.fn}): %${Number(row.pct).toFixed(2)} | ${batchKnown ? ((Number(state.rnd.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}`).join('\n');
       copyTextSafe(txt);
     };
     document.getElementById('btnSaveRecipeLib').onclick = () => {
+      const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
+      if (!rows.length || rows.some(row => !Number.isFinite(Number(row.pct)))) {
+        showToast('Eksik yüzdeli reçete kütüphaneye kaydedilmedi. Önce formül yüzdelerini tamamlayın.');
+        return;
+      }
       const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
       list.unshift({
@@ -4520,14 +4538,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
         <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
@@ -5894,14 +5912,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('erpReportContent').innerHTML = `
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg} kg)<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
         <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct.toFixed(2)}%</td><td class="tabular">${((r.batchKg * row.pct) / 100).toFixed(2)} kg</td></tr>`).join('')}
+            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
