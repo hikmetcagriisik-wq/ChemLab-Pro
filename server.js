@@ -52,13 +52,15 @@ function requireAiAccessToken(req, res, next) {
   if (!expected) return next(); // Local development remains usable when no access token is configured.
   const authorization = String(req.get('authorization') || '');
   const supplied = authorization.replace(/^Bearer\s+/i, '').trim();
-  if (!supplied || !safeCompareAccessToken(supplied, expected)) {
-    return res.status(401).json({
-      ok: false,
-      error: 'AI erişim anahtarı gerekli veya geçersiz. API Ayarı bölümüne Render CHEMLAB_ACCESS_TOKEN değerini girin.'
-    });
-  }
-  return next();
+  if (supplied && safeCompareAccessToken(supplied, expected)) return next();
+  // Bring-your-own-key requests may authenticate with a Gemini or Groq key
+  // supplied in the dedicated HTTPS header instead of the server access token.
+  const providerKeys = getProviderKeysFromRequest(req);
+  if (providerKeys.gemini || providerKeys.groq) return next();
+  return res.status(401).json({
+    ok: false,
+    error: 'Render AI erişim anahtarı gerekli. Kişisel Gemini veya Groq anahtarını API Ayarı bölümüne girerek erişim anahtarını kullanmadan da bağlanabilirsiniz.'
+  });
 }
 
 function createFixedWindowRateLimiter({ windowMs, max, now = Date.now }) {
