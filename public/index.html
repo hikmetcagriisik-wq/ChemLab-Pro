@@ -3321,11 +3321,15 @@
             return;
           }
           if (mode === 'sales') {
+            const rawFamily = String(state.lastSalesProductDesign?.productFamily || alt.productFamily || '').toLowerCase();
+            const family = /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant'
+              : /seasoning|çeşni/.test(rawFamily) ? 'seasoning'
+              : /sauce|sos/.test(rawFamily) ? 'sauce' : 'other';
             state.sharedProject = {
               ...(state.sharedProject || {}),
               source: 'sales-ai-alternative',
               brief: (document.getElementById('salesSmartNote')?.value || '').trim(),
-              family: state.lastSalesProductDesign?.productFamily || 'colorant',
+              family,
               targetPh: state.lastSalesProductDesign?.targetPh ?? (state.sales.phKnown ? state.sales.ph : null),
               processTemp: state.lastSalesProductDesign?.targetTemp ?? (state.sales.tempKnown ? state.sales.temp : null),
               productDesign: state.lastSalesProductDesign || null,
@@ -3334,6 +3338,11 @@
               warnings: state.lastSalesProductDesignMeta?.warnings || [],
               phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
             };
+            if (family !== 'colorant') {
+              switchTab('prod');
+              showToast('Ürün projesi Proses/Kalite bağlamına aktarıldı. Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi değiştirilmedi.');
+              return;
+            }
           }
           if (alt.mode) setRndMode(alt.mode);
           if (alt.primaryKey && dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
