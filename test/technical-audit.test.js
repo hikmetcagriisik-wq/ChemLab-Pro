@@ -93,3 +93,22 @@ test('does not present local fallback alternatives as online AI recommendations'
   assert.match(html, /\[YAPILANDIRILMIŞ ALTERNATİF YOK\]/);
   assert.match(html, /\$\{alternativesNotice\}/);
 });
+
+
+test('flags pigment-specific pH and heat screening excursions for AI alternatives', () => {
+  const phResult = reviewAlternative({
+    primaryKey: 'phycocyanin', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Fikosiyanin preparatı', percent: 100 }]
+  }, { sales: { app: 'cloudy_bev', ph: 3.2, temp: 25 } }, 'Mavi içecek');
+  assert.equal(phResult.status, 'review');
+  assert.ok(phResult.warnings.some(x => x.includes('Fikosiyanin') && x.includes('pH')));
+
+  const heatResult = reviewAlternative({
+    primaryKey: 'betalain', secondaryKey: 'none',
+    solubilityForm: 'water_soluble', phaseSystem: 'aqueous',
+    dosePct: 0.1, formula: [{ ingredient: 'Pancar preparatı', percent: 100 }]
+  }, { sales: { app: 'cloudy_bev', ph: 5.0, temp: 90 } }, 'Isıl işlem gören içecek');
+  assert.equal(heatResult.status, 'review');
+  assert.ok(heatResult.warnings.some(x => x.includes('Betalain') && x.includes('sıcaklığı')));
+});
