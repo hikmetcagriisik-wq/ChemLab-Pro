@@ -2715,7 +2715,7 @@
         <div class="kpi-box"><div class="kpi-label">Çözünürlük</div><div class="kpi-val" style="font-size:14px;">${d.solubility === 'water' ? 'Suda Çözünür' : (d.solubility === 'oil' ? 'Yağda Çözünür' : (d.solubility === 'conditional' ? 'Ticari forma bağlı (WS/OS/lake)' : 'Amfifilik (Su/Yağ)'))}</div></div>
         <div class="kpi-box"><div class="kpi-label">İdeal pH / Max Isı</div><div class="kpi-val" style="font-size:14px;">pH ${d.phMin == null ? 'Doğrulanmalı' : d.phMin + '–' + d.phMax} | ${d.heatMax == null ? 'Doğrulanmalı' : d.heatMax + '°C'}</div></div>
         <div class="kpi-box"><div class="kpi-label">Işık Stabilitesi</div><div class="kpi-val" style="font-size:14px;">${d.light}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '</div></div>
+        <div class="kpi-box"><div class="kpi-label">Ref. Maliyet / E1%</div><div class="kpi-val" style="font-size:14px;">${d.priceUsd == null ? 'Fiyat: tedarikçi teklifi gerekli' : '$' + d.priceUsd + '/kg'} | E1%: ${d.e1Max == null ? 'CoA gerekli' : d.e1Max}</div></div>
       </div>
       <div class="callout callout-info" style="margin-top:0;"><strong>Mevzuat Özeti:</strong> ${d.regulation}</div>
     `;
