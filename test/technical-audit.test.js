@@ -1073,6 +1073,8 @@ test('AI prompt does not infer W/O from sauce or bakery family and supports unkn
   assert.match(server, /phaseSystem": "aqueous \| oil \| o_w \| w_o \| powder \| unknown"/);
   assert.match(server, /Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez/);
   assert.match(server, /phaseSystem='unknown'/);
+  assert.match(server, /Sıvı formdaki doğal renklendirici preparatlarında maltodekstrini birincil taşıyıcı adayı olarak kullan/);
+  assert.match(server, /Konsantre renklendirici preparatı ile son tüketici içeceğinin formülünü birbirine karıştırma/);
 });
 
 
