@@ -3388,16 +3388,18 @@
     const phValue = phRaw === '' ? NaN : Number(phRaw);
     const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
     const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
-    if (!Number.isFinite(phValue) || phValue < 2 || phValue > 9 ||
-        !Number.isFinite(tempValue) || tempValue < 5 || tempValue > 180 ||
-        !Number.isFinite(batchValue) || batchValue <= 0) {
-      showToast('Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
+    const isNonColorant = ['seasoning','sauce','other'].includes(d.family);
+    const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
+    const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
+    const batchValid = Number.isFinite(batchValue) && batchValue > 0;
+    if (!isNonColorant && (!phValid || !tempValid || !batchValid)) {
+      showToast('Renklendirici Ar-Ge aktarımı için hedef pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz.');
       return;
     }
-    d.ph = phValue;
-    d.temp = tempValue;
+    d.ph = phValid ? phValue : null;
+    d.temp = tempValid ? tempValue : null;
     d.color = document.getElementById('designColor').value.trim();
-    d.batchKg = batchValue;
+    d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
     const preserveSalesDesign = existingProject.source === 'sales-ai' && existingProject.brief === d.brief;
     state.sharedProject = {
