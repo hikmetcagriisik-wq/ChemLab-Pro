@@ -1436,6 +1436,34 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
   }
 });
 
+test('provider fetch retries transient 429/5xx responses but returns non-retryable errors immediately', async () => {
+  const { createFetchWithProviderRetry } = require('../server');
+  let calls = 0;
+  const waits = [];
+  const fakeFetch = async () => {
+    calls += 1;
+    return {
+      status: calls < 3 ? 503 : 200,
+      headers: { get: () => null },
+      body: { cancel: async () => {} }
+    };
+  };
+  const retryFetch = createFetchWithProviderRetry(fakeFetch, async ms => waits.push(ms));
+  const success = await retryFetch('https://provider.example/test');
+  assert.equal(success.status, 200);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [500, 1000]);
+
+  let unauthorizedCalls = 0;
+  const unauthorizedFetch = createFetchWithProviderRetry(async () => {
+    unauthorizedCalls += 1;
+    return { status: 401, headers: { get: () => null } };
+  }, async () => {});
+  const unauthorized = await unauthorizedFetch('https://provider.example/test');
+  assert.equal(unauthorized.status, 401);
+  assert.equal(unauthorizedCalls, 1);
+});
+
 test('health endpoint exposes safe OpenRouter key readiness without revealing key data', () => {
   const fs = require('node:fs');
   const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
