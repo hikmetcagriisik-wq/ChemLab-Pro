@@ -4166,6 +4166,7 @@ function transferUniversalProjectToRnd(){
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];researchBox.textContent=sources.length?'LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):(universal.research?'Açık erişimli kaynak bulunamadı veya literatür servisi yanıt vermedi. '+String(context.researchWarning||''):'');}
     if (productRecipeEl) {
       const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
+      const recommendedRecipe=result.productRecipe||recipeOptions[0]||null;
       if (recipeOptions.some(recipe=>['seasoning','sauce'].includes(String(recipe.productFamily||'').toLowerCase()))) {
         const isSales = mode === 'sales';
         const isFood = mode === 'food';
@@ -4177,14 +4178,14 @@ function transferUniversalProjectToRnd(){
           : isFood
             ? String(document.getElementById('foodProductBrief')?.value || '').trim()
             : mode === 'design' ? String(state.design.brief || document.getElementById('designBrief')?.value || '').trim() : String(universal.brief || universal.product || state.sharedProject?.brief || '').trim();
-        const family = String(result.productRecipe.productFamily).toLowerCase();
+        const family = String(recommendedRecipe.productFamily).toLowerCase();
         state.sharedProject = {
           ...(state.sharedProject || {}),
           source: isSales ? 'sales-ai' : isFood ? 'food-product' : 'product-design',
           brief, family,
           targetPh: isSales ? (state.sales.phKnown ? state.sales.ph : universal.ph) : isFood ? universal.ph : mode === 'design' ? state.design.ph : universal.ph,
           processTemp: isSales ? (state.sales.tempKnown ? state.sales.temp : universal.temp) : isFood ? universal.temp : mode === 'design' ? state.design.temp : universal.temp,
-          batchKg: result.productRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
+          batchKg: recommendedRecipe.batchKg ?? (isSales ? universal.batchKg : isFood ? (Number(document.getElementById('foodProductBatch')?.value) || universal.batchKg) : mode === 'design' ? state.design.batchKg : universal.batchKg),
           productDesign: result.productDesign || state.sharedProject?.productDesign || null,
           productRecipe: result.productRecipe || recipeOptions[0],
           productRecipes: recipeOptions,
