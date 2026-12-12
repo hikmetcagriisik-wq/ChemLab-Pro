@@ -500,3 +500,11 @@ test('colorant R&D handoff requires a selected target form and explicit numeric 
   assert.match(transfer, /d\.form === 'auto'/);
   assert.match(transfer, /target formu/);
 });
+
+
+test('Production and Quality sync handlers safely initialize a missing shared project', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
+  assert.doesNotMatch(html, /state\.sharedProject\.source \|\| 'rnd'/);
+});
