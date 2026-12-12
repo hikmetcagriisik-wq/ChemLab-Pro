@@ -2643,6 +2643,19 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     calcBasketmillMetrics();
   }
 
+  function normalizeRndConditionValue(value, min, max) {
+    if (value === null || value === undefined || String(value).trim() === '') return null;
+    const parsed = Number(String(value).replace(',', '.'));
+    return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+  }
+
+  function syncSalesConditionsToRnd(phValue, tempValue) {
+    state.rnd.targetPh = normalizeRndConditionValue(phValue, 2, 9);
+    state.rnd.processTemp = normalizeRndConditionValue(tempValue, 20, 145);
+    document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
+    document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
+  }
+
   function reviseRndForConditions() {
     const r = state.rnd;
     const ph = r.targetPh === '' || r.targetPh === null || r.targetPh === undefined ? NaN : Number(r.targetPh);
@@ -3527,6 +3540,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
               warnings: state.lastSalesProductDesignMeta?.warnings || [],
               phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
             };
+            if (family === 'colorant') {
+              // Replace any previous R&D process conditions; unknown Sales values must clear stale inputs.
+              syncSalesConditionsToRnd(state.sharedProject.targetPh, state.sharedProject.processTemp);
+            }
             if (family !== 'colorant') {
               switchTab('prod');
               showToast('Ürün projesi Proses/Kalite bağlamına aktarıldı. Bu ürün ailesi için ayrı reçete motoru henüz etkin değil; pigment reçetesi değiştirilmedi.');
@@ -3684,10 +3701,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
-      state.rnd.targetPh = state.sales.phKnown ? state.sales.ph : null;
-      state.rnd.processTemp = state.sales.tempKnown ? state.sales.temp : null;
-      document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
-      document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
+      syncSalesConditionsToRnd(
+        state.sales.phKnown ? state.sales.ph : null,
+        state.sales.tempKnown ? state.sales.temp : null
+      );
       setRndMode(sol.mode || 'liquid');
       document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
       document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
