@@ -139,13 +139,8 @@ const REGULATORY_REFERENCE_PACK = [
   {id:'EFSA-FOOD-ADDITIVES',jurisdiction:'AB / bilimsel risk değerlendirmesi',title:'EFSA Food Additives topic',publicationDate:'2026-11-30',url:'https://www.efsa.europa.eu/en/topics/topic/food-additives',scope:'Katkı maddelerinin güvenlik değerlendirmesi ve bilimsel yeniden değerlendirme çerçevesi; tek başına kullanım izni veya kategori limiti değildir.'}
 ];
 
-const REGULATORY_HTML_SOURCES = [
-  REGULATORY_REFERENCE_PACK[0],
-  REGULATORY_REFERENCE_PACK[1],
-  REGULATORY_REFERENCE_PACK[2],
-  REGULATORY_REFERENCE_PACK[5],
-  REGULATORY_REFERENCE_PACK[6]
-];
+const REGULATORY_HTML_SOURCE_IDS = new Set(['TR-TGK-ADDITIVES-2023','TR-TGK-FLAVOURS-2026','TR-TGK-ADDITIVE-SPECS-2026','EU-1333-2008-2026-08','EU-2009-32-EC']);
+const REGULATORY_HTML_SOURCES = REGULATORY_REFERENCE_PACK.filter(source => REGULATORY_HTML_SOURCE_IDS.has(source.id));
 let regulatorySourceCache = { expiresAt: 0, rawSources: [] };
 
 function decodeHtmlEntities(value) {
