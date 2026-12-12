@@ -2725,7 +2725,7 @@
 
     const bar = document.getElementById('catColorBar');
     bar.style.background = hex;
-    bar.textContent = d.phResponseKnown === false ? `${d.name} — pH renk davranışı tedarikçi formuna bağlı; ölçüm gerekli (${hex})` : `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
+    bar.textContent = d.phResponseKnown !== true ? `${d.name} — doğrulanmış pH renk eğrisi yok; ticari preparat ve matrikste ölçüm gerekli (${hex})` : `${d.name} @ pH ${ph.toFixed(1)} (${hex})`;
 
     document.getElementById('catEcodeBadge').textContent = d.eCode;
     document.getElementById('catDetailBox').innerHTML = `
