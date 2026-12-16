@@ -275,10 +275,10 @@ test('validates AI request payload types, strategies, and size limits', () => {
   const valid = validateAiRequestBody({
     question: '  Berrak içecek için pigment öner  ',
     context: { sales: { ph: 3.2 } },
-    strategy: 'GROQ'
+    strategy: 'OPENAI'
   });
   assert.equal(valid.question, 'Berrak içecek için pigment öner');
-  assert.equal(valid.strategy, 'groq');
+  assert.equal(valid.strategy, 'openai');
   assert.equal(valid.contextJson, '{"sales":{"ph":3.2}}');
 });
 
@@ -904,7 +904,7 @@ test('CORS allows only GET and POST with JSON content type', () => {
   const { createCorsOptions } = require('../server');
   const options = createCorsOptions(new Set());
   assert.deepEqual(options.methods, ['GET', 'POST']);
-  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys']);
+  assert.deepEqual(options.allowedHeaders, ['Content-Type', 'Authorization']);
   assert.equal(options.maxAge, 600);
 });
 
@@ -1257,9 +1257,9 @@ test('missing ingredient percentages remain invalid in the recipe card', () => {
 test('AI endpoint returns the structured validated food recipe to the browser', async () => {
   const http = require('node:http');
   const { app } = require('../server');
-  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldOpenAIKey = process.env.OPENAI_API_KEY;
   const oldFetch = global.fetch;
-  process.env.GROQ_API_KEY = 'test-only-key';
+  process.env.OPENAI_API_KEY = 'test-only-key';
   const recipePayload = {
     productFamily: 'sauce',
     productName: 'Domates bazlı sos',
@@ -1288,7 +1288,7 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
     const body = JSON.stringify({
       question: 'Domates sosu reçetesi oluştur.',
       mode: 'sales',
-      strategy: 'groq',
+      strategy: 'openai',
       context: {}
     });
     const response = await new Promise((resolve, reject) => {
@@ -1314,8 +1314,8 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
   } finally {
     await new Promise(resolve => server.close(resolve));
     global.fetch = oldFetch;
-    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
-    else process.env.GROQ_API_KEY = oldGroqKey;
+    if (oldOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldOpenAIKey;
   }
 });
 
@@ -1389,11 +1389,11 @@ test('Gemini uses the current high-reasoning Flash model by default', () => {
   assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
 });
 
-test('only Gemini and Groq are supported AI providers', () => {
+test('only Gemini and OpenAI are supported AI providers', () => {
   const server = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.ok(server.includes("new Set(['ensemble', 'gemini', 'groq'])"));
-  assert.doesNotMatch(server, /OPENROUTER_API_KEY|openrouter/i);
-  assert.doesNotMatch(server, /OPENAI_API_KEY|ANTHROPIC_API_KEY/);
+  assert.ok(server.includes("new Set(['ensemble', 'gemini', 'openai'])"));
+  assert.doesNotMatch(server, /OPENROUTER_API_KEY|openrouter|GROQ_API_KEY|groq/i);
+  assert.match(server, /OPENAI_API_KEY/);
   const { validateAiRequestBody } = require('../server');
   assert.equal(validateAiRequestBody({question:'test',strategy:'openrouter'}).error, 'Geçersiz AI sağlayıcı stratejisi.');
 });
@@ -1437,10 +1437,10 @@ test('live AI smoke script is standalone syntax-checkable and workflow invokes i
 test('AI recipe mass-balance repair uses a second configured provider and validates the corrected formula', async () => {
   const http = require('node:http');
   const { app } = require('../server');
-  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldOpenAIKey = process.env.OPENAI_API_KEY;
   const oldGeminiKey = process.env.GEMINI_API_KEY;
   const oldFetch = global.fetch;
-  process.env.GROQ_API_KEY = 'test-groq-key';
+  process.env.OPENAI_API_KEY = 'test-openai-key';
   process.env.GEMINI_API_KEY = 'test-gemini-key';
   const initialRecipe = {
     productFamily: 'seasoning',
@@ -1466,7 +1466,7 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
   };
   let geminiCalls = 0;
   global.fetch = async url => {
-    if (String(url).includes('groq.com')) {
+    if (String(url).includes('openai.com')) {
       return {
         ok: true,
         json: async () => ({ choices: [{ message: { content: JSON.stringify({
@@ -1495,7 +1495,7 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
     const body = JSON.stringify({
       question: '25 kg sarımsaklı kekik çeşnisi reçetesi oluştur.',
       mode: 'sales',
-      strategy: 'groq',
+      strategy: 'openai',
       context: {}
     });
     const result = await new Promise((resolve, reject) => {
@@ -1524,20 +1524,20 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
   } finally {
     await new Promise(resolve => server.close(resolve));
     global.fetch = oldFetch;
-    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
-    else process.env.GROQ_API_KEY = oldGroqKey;
+    if (oldOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldOpenAIKey;
     if (oldGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = oldGeminiKey;
   }
 });
 
-test('live smoke retries transient provider errors and falls back to Groq for sauce', () => {
+test('live smoke retries transient provider errors and falls back to OpenAI for sauce', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
   assert.match(script, /attempt <= 3/);
   assert.match(script, /HTTP \(\?:429\|500\|502\|503\|504\)/);
-  assert.match(script, /Gemini sauce generation unavailable; waiting for Groq rate window before fallback/);
-  assert.match(script, /await aiCall\('groq', sauceQuestion, 'sales', sauceContext\)/);
+  assert.match(script, /Gemini sauce generation unavailable; waiting for OpenAI rate window before fallback/);
+  assert.match(script, /await aiCall\('openai', sauceQuestion, 'sales', sauceContext\)/);
 });
 
 test('constant-time access token comparison rejects missing and incorrect tokens', () => {
@@ -1552,10 +1552,10 @@ test('configured access token protects AI API and accepts a valid Bearer token',
   const http = require('node:http');
   const { app } = require('../server');
   const oldAccessToken = process.env.CHEMLAB_ACCESS_TOKEN;
-  const oldGroqKey = process.env.GROQ_API_KEY;
+  const oldOpenAIKey = process.env.OPENAI_API_KEY;
   const oldFetch = global.fetch;
   process.env.CHEMLAB_ACCESS_TOKEN = 'test-access-token';
-  process.env.GROQ_API_KEY = 'test-groq-key';
+  process.env.OPENAI_API_KEY = 'test-openai-key';
   global.fetch = async () => ({
     ok: true,
     json: async () => ({ choices: [{ message: { content: JSON.stringify({ answer: 'Yetkili test yanıtı.' }) } }] })
@@ -1564,7 +1564,7 @@ test('configured access token protects AI API and accepts a valid Bearer token',
   await new Promise(resolve => server.once('listening', resolve));
   try {
     const address = server.address();
-    const body = JSON.stringify({ question: 'Kısa test', mode: 'general', strategy: 'groq', context: {} });
+    const body = JSON.stringify({ question: 'Kısa test', mode: 'general', strategy: 'openai', context: {} });
     const send = authorization => new Promise((resolve, reject) => {
       const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) };
       if (authorization) headers.Authorization = authorization;
@@ -1587,8 +1587,8 @@ test('configured access token protects AI API and accepts a valid Bearer token',
     global.fetch = oldFetch;
     if (oldAccessToken === undefined) delete process.env.CHEMLAB_ACCESS_TOKEN;
     else process.env.CHEMLAB_ACCESS_TOKEN = oldAccessToken;
-    if (oldGroqKey === undefined) delete process.env.GROQ_API_KEY;
-    else process.env.GROQ_API_KEY = oldGroqKey;
+    if (oldOpenAIKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = oldOpenAIKey;
   }
 });
 
@@ -1728,14 +1728,19 @@ test('AI provider JSON parser preserves the structured botanical extraction plan
 });
 
 
-test('browser provider keys accept only Gemini and Groq and never expose key data', () => {
-  const { getProviderKeysFromRequest, getProviderStatus } = require('../server');
-  const req = { get: name => name === 'x-chemlab-provider-keys' ? JSON.stringify({gemini:'  test-gemini-key  ',groq:'gsk-test',openrouter:'sk-or-v1-test',openai:'sk-test',claude:'sk-ant-test'}) : '' };
-  const keys = getProviderKeysFromRequest(req);
-  assert.deepEqual(keys,{gemini:'test-gemini-key',groq:'gsk-test'});
-  const status = getProviderStatus(keys);
-  assert.deepEqual(status,{gemini:true,groq:true});
-  assert.equal(JSON.stringify(status).includes('test-gemini-key'),false);
+test('only server environment variables configure Gemini and OpenAI providers', () => {
+  const { getProviderStatus } = require('../server');
+  const previous = { gemini: process.env.GEMINI_API_KEY, openai: process.env.OPENAI_API_KEY };
+  process.env.GEMINI_API_KEY = 'test-gemini-key';
+  process.env.OPENAI_API_KEY = 'test-openai-key';
+  try {
+    const status = getProviderStatus();
+    assert.deepEqual(status,{gemini:true,openai:true});
+    assert.equal(JSON.stringify(status).includes('test-gemini-key'),false);
+  } finally {
+    if (previous.gemini === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = previous.gemini;
+    if (previous.openai === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previous.openai;
+  }
 });
 
 test('structured recipe response retains three alternatives and ingredient substitutions', () => {
@@ -1774,12 +1779,11 @@ test('universal workspace supports editable technical constraints, auto-fill and
   assert.match(html,/rollbackWorkspaceRevision/);
 });
 
-test('all workspaces pass provider keys and extraction R&D transfer uses product targets, not raw-material batch', () => {
+test('browser never stores or sends provider keys and extraction R&D transfer uses product targets, not raw-material batch', () => {
   const fs=require('node:fs');
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
-  for(const id of ['apiKeyGemini','apiKeyGroq'])assert.match(html,new RegExp('id="'+id+'"'));
-  for(const id of ['apiKeyOpenrouter','apiKeyOpenai','apiKeyClaude'])assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/X-ChemLab-Provider-Keys/);
+  for(const id of ['apiKeyGemini','apiKeyOpenAI'])assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
+  assert.doesNotMatch(html,/X-ChemLab-Provider-Keys/);
   assert.match(html,/id="btnSalesToProductDesk"/);
   assert.match(html,/id="btnSalesToFormulation"/);
   assert.match(html,/id="btnSalesToProcess"/);
@@ -1922,17 +1926,17 @@ test('universal product desk supports the AI dry-blend form and sales handoff na
 });
 
 
-test('only Gemini and Groq are supported AI providers; OpenRouter is removed', () => {
+test('only Gemini and OpenAI are supported AI providers; Groq and OpenRouter are removed', () => {
   const fs=require('node:fs');
   const server=fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
   const smoke=fs.readFileSync(require('node:path').join(__dirname,'..','scripts','live-ai-smoke.mjs'),'utf8');
-  assert.ok(server.includes("new Set(['ensemble', 'gemini', 'groq'])"));
-  assert.doesNotMatch(server,/openrouter/i);
-  assert.doesNotMatch(html,/openrouter|OpenRouter|apiKeyOpenRouter|dotOpenRouter/i);
-  assert.ok(html.includes("providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq'}"));
-  assert.ok(smoke.includes("const providers = ['groq', 'gemini']"));
-  assert.doesNotMatch(smoke,/openrouter/i);
+  assert.ok(server.includes("new Set(['ensemble', 'gemini', 'openai'])"));
+  assert.doesNotMatch(server,/groq|openrouter/i);
+  assert.doesNotMatch(html,/groq|openrouter|apiKeyGroq|dotGroq/i);
+  assert.match(html,/id="dotOpenAI"/);
+  assert.ok(smoke.includes("const providers = ['openai', 'gemini']"));
+  assert.doesNotMatch(smoke,/groq|openrouter/i);
 });
 
 
@@ -1949,15 +1953,14 @@ test('Sales handoffs preserve the requested destination and show food recipes in
 });
 
 
-test('BYOK Gemini or Groq credentials can pass the server access-token gate', () => {
+test('server AI provider keys never bypass the access-token gate', () => {
   const fs=require('node:fs');
   const server=fs.readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
   const auth=server.slice(server.indexOf('function requireAiAccessToken'),server.indexOf('function createFixedWindowRateLimiter'));
-  assert.ok(auth.includes('getProviderKeysFromRequest(req)'));
-  assert.ok(auth.includes('providerKeys.gemini || providerKeys.groq'));
+  assert.doesNotMatch(auth,/getProviderKeysFromRequest|providerKeys\./);
   assert.ok(auth.includes('safeCompareAccessToken(supplied, expected)'));
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
-  assert.ok(html.includes('Kendi Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir'));
+  assert.match(html,/AI sağlayıcı anahtarları yalnızca sunucunun ortam değişkenlerinde saklanır/);
 });
 
 
