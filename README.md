@@ -13,7 +13,7 @@ ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos 
 - Bitkisel ekstraksiyon: hammadde hazırlama, solvent, ekstraksiyon, ayırma, filtrasyon, konsantrasyon, solvent geri kazanımı, standardizasyon ve kurutma
 - Pigment/yardımcı madde kataloğu, mevzuat kontrol başlıkları ve kurumsal raporlama
 
-Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Düzenlenebilir hammadde kütüphanesi de ticari form, kuru madde, aktif bileşen, renk gücü ve çözünürlük bilgisini ayrı tutarak aynı tarayıcıda saklar. Seçilen hammaddelerin teknik alanları AI bağlamına girer; kullanıcı teknik nota müşteri, tedarikçi, fiyat veya şirket reçetesi bilgisi eklememelidir. Bu kütüphaneler cihazlar arasında otomatik eşitlenmez.
+Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Aynı reçete adı ve moduyla tekrar kayıt yeni bir sürüm oluşturur; önceki anlık görüntü silinmez ve yedekle taşınabilir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Düzenlenebilir hammadde kütüphanesi de ticari form, kuru madde, aktif bileşen, renk gücü ve çözünürlük bilgisini ayrı tutarak aynı tarayıcıda saklar. Seçilen hammaddelerin teknik alanları AI bağlamına girer; kullanıcı teknik nota müşteri, tedarikçi, fiyat veya şirket reçetesi bilgisi eklememelidir. Bu kütüphaneler cihazlar arasında otomatik eşitlenmez.
 
 İlk kurulumda kullanıcı tarafından verilen siyah havuç (sıvı 12, toz 90), pancar (sıvı 5, toz 6) ve paprika oleoresin (100.000 CU) referansları listelenir. Bunlar doğrulanmış spesifikasyon değildir; metot, birim, ticari preparat ve CoA ile kontrol edilmelidir.
 
@@ -23,7 +23,7 @@ Katalogda varsayılan satın alma fiyatı veya E1% gücü yoktur. Ar-Ge maliyet 
 
 Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, çözünürlük, preparat formu, hedef renk/alt ton, pH aralığı, sıcaklık, batch, kullanım dozu, ekipman, müşteri, pazar, diyet/etiket, alerjen, maliyet ve serbest teknik brief'i taşır.
 
-Spektrofotometre alanında Blue/Brown Index için evrensel bir formül varsayılmaz; kullanıcı kendi metot ifadesini girer. Hesaplayıcı yalnız desteklenen absorbans değişkenleri ve temel işlemleri uygular; gerekli okuma yoksa sonuç üretmez. Renk karşılaştırma modülü CIE L*a*b* ile ΔE*ab 1976 hesaplar; Hunter Lab değerlerini aynı sistemmiş gibi karıştırmayın.
+Spektrofotometre alanında numune kütlesi, hazırlama hacmi, çözücü, ek seyreltme, ölçüm dalga boyu, blank absorbansı ve küvet optik yolu girilir. E1% hesabı blank-düzeltilmiş absorbansı, 1 cm yol ve %1 numune konsantrasyonuna normalize eder; cihazın doğrulanmış absorbans doğrusal aralığı ayrıca kontrol edilmelidir. Blue/Brown Index için evrensel bir formül varsayılmaz; kullanıcı kendi metot ifadesini girer. Hesaplayıcı yalnız desteklenen absorbans değişkenleri ve temel işlemleri uygular; gerekli okuma yoksa sonuç üretmez. Renk karşılaştırma modülü CIE L*a*b* ile ΔE*ab 1976 hesaplar; Hunter Lab değerlerini aynı sistemmiş gibi karıştırmayın.
 
 Spray Dryer kütle dengesi, besleme suyu/kuru maddesi ve hedef toz neminden teorik toz miktarını hesaplar. Ekstrakt ve taşıyıcı kuru madde kütleleri birlikte verilirse taşıyıcı/ekstrakt oranı gösterilir; bileşim alanları boşsa oran tahmin edilmez. Renk potensi hesabındaki E1% girdisi, aynı metotla ölçülmüş besleme numunesinin olduğu haliyle değerini ifade etmelidir; aktif pigment veya kuru madde bazıyla karıştırılmamalıdır.
 
@@ -48,7 +48,7 @@ Desteklenen sağlayıcılar:
 
 API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarında tanımlanır. Uygulama tarayıcıya sağlayıcı anahtarı kaydetmez veya istek başlığıyla göndermez. OpenAI, Responses API üzerinden çağrılır. Ücretli OpenAI anahtarı varsayılan olarak yapılandırılmamıştır ve gerçek API isteği yapılmamıştır.
 
-Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir.
+Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir. Yetkili `GET /api/ai/usage` uç noktası servis sürecinde başlayan istekleri ve sağlayıcının döndürdüğü giriş/çıkış token sayılarını raporlar; bu sayaçlar yeniden başlatmada sıfırlanır ve kalan sağlayıcı kotasını göstermez. Sağlayıcı HTTP 429 kota yanıtları tekrar denenmez; AI uç noktaları ayrıca süreç içi istek hızı sınırı uygular.
 
 İsteğe bağlı model değişkenleri:
 - `GEMINI_MODEL` (varsayılan: `gemini-3.8-flash`)
@@ -60,7 +60,7 @@ Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılar�
 2. Build command: `npm install`
 3. Start command: `npm start`
 4. Kullanılacak sağlayıcı anahtarlarını ve `CHEMLAB_ACCESS_TOKEN` değerini Render Environment Variables bölümüne ekleyin.
-5. `/api/health` servis ve sunucu tarafında yapılandırılmış sağlayıcı durumunu gösterir.
+5. `/api/health` servis ve sunucu tarafında yapılandırılmış sağlayıcı durumunu gösterir; yetkili token kullanım sayacı `/api/ai/usage` adresindedir.
 6. Uygulamadaki **AI Bağlantısını Test Et** düğmesi, erişim anahtarı ve seçili sağlayıcılarla gerçek bir kısa istek yapar.
 
 ### Şirket reçete arşivi bağlantısı
@@ -80,3 +80,4 @@ node --check server.js
 AI çıktıları mühendislik taslağıdır. Gerçek hammadde COA/assay, tedarikçi spesifikasyonu, hedef pazar ve gıda kategorisi mevzuatı, ekipman sınırları, pilot üretim, analitik doğrulama, raf ömrü ve yetkili ürün serbest bırakma kontrolünün yerini almaz. Assay/pilot verisi olmadan ekstraksiyon verimi, kapasite veya ticari doz garanti edilmez.
 
 Uygulama PWA olarak kurulabilir. iPhone'da Safari > Paylaş > Ana Ekrana Ekle yolunu kullanın. Çevrimdışı kabuk yalnızca arayüzü önbelleğe alır; AI ve literatür araması internet gerektirir.
+
