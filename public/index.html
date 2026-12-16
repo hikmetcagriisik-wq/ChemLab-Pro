@@ -809,13 +809,13 @@
     <div class="header-actions">
       <div class="ai-pill-group" title="AI API Durumu">
         <span class="dot" id="dotGemini"></span><span>Gemini</span>
-        <span class="dot" id="dotGroq"></span><span>Groq</span>
+        <span class="dot" id="dotOpenAI"></span><span>OpenAI</span>
         <span class="badge badge-info" id="aiStatusLabel">Yerel Uzman</span>
       </div>
       <select id="globalAiStrategy" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
-        <option value="ensemble">Gemini + Groq (aktif olanlar)</option>
+        <option value="ensemble">Gemini + OpenAI (aktif olanlar)</option>
         <option value="gemini">Sadece Gemini</option>
-        <option value="groq">Sadece Groq</option>
+        <option value="openai">Sadece OpenAI</option>
       </select>
       <button class="btn btn-sm" id="pwaInstallButton" type="button" hidden>Uygulamayı Yükle</button>
       <button class="btn btn-sm" id="btnToggleApiConfig" type="button">API Ayarı</button>
@@ -849,7 +849,7 @@
           <div class="card-header" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">AI Ürün Öneri Masası</h2>
-              <div class="card-sub">Ürün ihtiyacını yaz; Gemini ve Groq ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
+              <div class="card-sub">Ürün ihtiyacını yaz; Gemini ve OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -899,7 +899,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
-        <div class="card-sub">Render ortamındaki ortak AI anahtarlarını kullanacaksanız <code>CHEMLAB_ACCESS_TOKEN</code> girin. Kendi Gemini veya Groq anahtarınızı aşağıya girerseniz erişim anahtarı zorunlu değildir.</div>
+        <div class="card-sub">AI sağlayıcı anahtarları yalnızca sunucunun ortam değişkenlerinde saklanır. Paylaşılan AI erişimi için <code>CHEMLAB_ACCESS_TOKEN</code> gerekir.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
     </div>
@@ -911,17 +911,9 @@
       <div class="field">
         <label for="apiAccessToken">Opsiyonel sunucu erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
-        <small class="muted">Yalnızca Render'da tanımlı ortak Gemini/Groq anahtarlarını kullanıyorsanız gereklidir. Kişisel sağlayıcı anahtarı girildiğinde bu alan boş kalabilir. Değer yalnızca bu tarayıcıda saklanır. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
+        <small class="muted">Token yalnızca bu tarayıcıda saklanır. Sunucu anahtarlarını tarayıcıya yapıştırmayın. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
       </div>
-      <div class="field full">
-        <label>İsteğe bağlı kişisel AI sağlayıcı anahtarları</label>
-        <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
-          <div class="field"><label for="apiKeyGemini">Gemini API Key</label><input id="apiKeyGemini" class="input" type="password" autocomplete="off" placeholder="AIza..." /></div>
-          <div class="field"><label for="apiKeyGroq">Groq API Key</label><input id="apiKeyGroq" class="input" type="password" autocomplete="off" placeholder="gsk_..." /></div>
-
-        </div>
-        <small class="muted">Anahtarlar yalnızca bu tarayıcının localStorage alanında saklanır ve AI isteğinde HTTPS üzerinden iletilir; GitHub/Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın.</small>
-      </div>
+      <div class="field full"><small class="muted">Gemini ücretsiz kotası ve OpenAI kullanımı sunucu sağlayıcı ayarlarına bağlıdır. OpenAI anahtarı varsayılan olarak yapılandırılmaz.</small></div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
         <div class="btn-group">
@@ -2289,7 +2281,7 @@
       equipment: 'rotor_stator',
       aiFormulaOverride: null
     },
-    aiHealth: { gemini: false, groq: false, aiConfigured: false },
+    aiHealth: { gemini: false, openai: false, aiConfigured: false },
     design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
     lastSalesSolutions: [],
@@ -3943,11 +3935,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   // ---------- AI COLLABORATIVE CLIENT & LOCAL EXPERT FALLBACK ----------
   function getLocalProviderKeys() {
-    try {
-      const parsed=JSON.parse(safeStorage.get('chemlab_provider_keys_v1','{}')||'{}');
-      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return{};
-      return Object.fromEntries(['gemini','groq'].filter(k=>typeof parsed[k]==='string'&&parsed[k].trim()).map(k=>[k,parsed[k].replace(/\s+/g,'').trim()]));
-    } catch (_) { return {}; }
+    // Remove provider keys saved by older releases; keys belong on the server only.
+    safeStorage.set('chemlab_provider_keys_v1','{}');
+    return {};
   }
 
   function getApiBase() {
@@ -3976,7 +3966,6 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
-      const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)headers['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
       const response = await fetch(base + '/api/ai', {
         method: 'POST',
         headers,
@@ -3996,7 +3985,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const sourceLive = Number(data.officialSourcesLive || 0);
       const sourceTotal = Number(data.officialSourcesTotal || 0);
       output.textContent = 'AI üretim testi başarılı. Aktif sağlayıcı: ' + (providers.join(' + ') || 'Sunucu yanıt verdi') +
-        '. Modeller: Gemini ' + String(models.gemini || 'belirtilmedi') + ' · Groq ' + String(models.groq || 'belirtilmedi') +
+        '. Modeller: Gemini ' + String(models.gemini || 'belirtilmedi') + ' · OpenAI ' + String(models.openai || 'belirtilmedi') +
         '. Resmî mevzuat metni: ' + sourceLive + '/' + sourceTotal + ' kaynak canlı alındı; kalanlar bağlantı/önceden doğrulanmış ek notlarıyla gösterilir. API anahtarı ekranda gösterilmez.';
       showToast('Gerçek AI üretim testi başarılı.');
     } catch (error) {
@@ -4012,10 +4001,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const base = getApiBase();
     const label = document.getElementById('aiStatusLabel');
     const dG = document.getElementById('dotGemini');
-    const dGr = document.getElementById('dotGroq');
-    const setDots = (gemini, groq) => {
+    const dGr = document.getElementById('dotOpenAI');
+    const setDots = (gemini, openai) => {
       dG.className = 'dot ' + (gemini ? 'on' : 'local');
-      dGr.className = 'dot ' + (groq ? 'on' : 'local');
+      dGr.className = 'dot ' + (openai ? 'on' : 'local');
     };
     if (!base) {
       label.textContent = 'Sunucu bağlantısı yok';
@@ -4027,18 +4016,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
       const providers = data.providers || {};
-      const localKeys = getLocalProviderKeys();
       state.aiHealth = {
-        gemini: Boolean(providers.gemini || localKeys.gemini),
-        groq: Boolean(providers.groq || localKeys.groq),
-        aiConfigured: Boolean(data.aiConfigured || localKeys.gemini || localKeys.groq)
+        gemini: Boolean(providers.gemini),
+        openai: Boolean(providers.openai),
+        aiConfigured: Boolean(data.aiConfigured)
       };
-      setDots(state.aiHealth.gemini, state.aiHealth.groq);
-      const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.groq);
-      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim() && !Object.keys(getLocalProviderKeys()).length;
+      setDots(state.aiHealth.gemini, state.aiHealth.openai);
+      const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.openai);
+      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
-        : 'Gemini veya Groq API anahtarı tanımlı değil';
+        : 'Gemini veya OpenAI API anahtarı tanımlı değil';
     } catch (error) {
       label.textContent = 'AI sunucusuna ulaşılamıyor';
       setDots(false, false, false);
@@ -4917,7 +4905,6 @@ function transferUniversalProjectToRnd(){
         const accessToken = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
-        const localKeys=getLocalProviderKeys();if(Object.keys(localKeys).length)requestHeaders['X-ChemLab-Provider-Keys']=JSON.stringify(localKeys);
         const researchModes = new Set(['sales','design','rnd','food','extraction','prod','qc','catalog']);
         const shouldResearch = universal.research || researchModes.has(mode) ||
           /literatür|araştır|makale|kaynak|paper|study|bilimsel|stabilite|çözünürlük|renklendirici|pigment|emülsiyon|spray.?dry|çeşni|sos|proses|formülasyon/i.test(question);
@@ -4957,7 +4944,7 @@ function transferUniversalProjectToRnd(){
 
     if (!result && connectionError) {
       outEl.classList.remove('hidden');
-      outEl.textContent = '[GEMINI / GROQ BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. API Ayarı bölümünde Render CHEMLAB_ACCESS_TOKEN değerini kontrol edin; sunucuda Gemini veya Groq anahtarlarından en az biri etkin olmalıdır.';
+      outEl.textContent = '[GEMINI / OPENAI BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. API Ayarı bölümünde Render CHEMLAB_ACCESS_TOKEN değerini kontrol edin; sunucuda Gemini veya OpenAI anahtarlarından en az biri etkin olmalıdır.';
       if (altsEl) altsEl.innerHTML = '';
       if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
       showToast('Çevrim içi AI bağlantısı kurulamadı; yanlış yerel öneri gösterilmedi.');
@@ -5869,10 +5856,7 @@ function transferUniversalProjectToRnd(){
     });
 
     // API Config Bar
-    const providerKeyFields={gemini:'apiKeyGemini',groq:'apiKeyGroq'};
-    const savedProviderKeys=getLocalProviderKeys();
-    safeStorage.set('chemlab_provider_keys_v1',JSON.stringify(savedProviderKeys));
-    Object.entries(providerKeyFields).forEach(([key,id])=>{document.getElementById(id).value=savedProviderKeys[key]||'';});
+    getLocalProviderKeys();
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
@@ -5880,8 +5864,6 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
       safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
-      const keys=Object.fromEntries(Object.entries(providerKeyFields).map(([key,id])=>[key,document.getElementById(id).value.trim()]).filter(([,value])=>value));
-      safeStorage.set('chemlab_provider_keys_v1',JSON.stringify(keys));
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
@@ -5890,7 +5872,6 @@ function transferUniversalProjectToRnd(){
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
       safeStorage.set('chemlab_provider_keys_v1','{}');
-      Object.values(providerKeyFields).forEach(id=>{document.getElementById(id).value='';});
       document.getElementById('customApiBase').value = '';
       document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
