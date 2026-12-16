@@ -41,9 +41,9 @@ AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; ku
 
 Desteklenen sağlayıcılar:
 - Google Gemini — `GEMINI_API_KEY`
-- OpenAI — `OPENAI_API_KEY`
+- OpenAI Responses API — `OPENAI_API_KEY`
 
-API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarında tanımlanır. Uygulama tarayıcıya sağlayıcı anahtarı kaydetmez veya istek başlığıyla göndermez. Ücretli OpenAI anahtarı varsayılan olarak yapılandırılmamıştır.
+API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarında tanımlanır. Uygulama tarayıcıya sağlayıcı anahtarı kaydetmez veya istek başlığıyla göndermez. OpenAI, Responses API üzerinden çağrılır. Ücretli OpenAI anahtarı varsayılan olarak yapılandırılmamıştır ve gerçek API isteği yapılmamıştır.
 
 Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir.
 
