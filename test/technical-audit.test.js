@@ -2000,3 +2000,16 @@ test('AI source citations are validated against retrieved official and literatur
   assert.match(server, /sourceCitationAudit/);
   assert.match(server, /sourceCitations,/);
 });
+
+test('saved formulation library supports bounded JSON backup and safe merge or confirmed replacement', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['btnExportRecipeBackup', 'btnImportRecipeBackup', 'recipeBackupFile', 'recipeBackupMode']) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(html, /function downloadRecipeBackup\(\)/);
+  assert.match(html, /async function importRecipeBackup\(file\)/);
+  assert.match(html, /file\.size > 5 \* 1024 \* 1024/);
+  assert.match(html, /backup\.schemaVersion !== 1/);
+  assert.match(html, /backup\.recipes\.length > 100/);
+  assert.match(html, /const current = readSavedRecipeList\(\)/);
+  assert.match(html, /if \(mode === 'replace'\)[\s\S]*?confirm\(/);
+  assert.match(html, /tarayıcı depolaması yazma işlemini reddetti/i);
+});
