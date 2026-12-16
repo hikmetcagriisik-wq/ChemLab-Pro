@@ -1724,7 +1724,7 @@ test('browser sends the stored AI access token and exposes a password field in s
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   assert.match(html, /id="apiAccessToken" class="input" type="password"/);
-  assert.match(html, /requestHeaders\.Authorization = 'Bearer ' \+ accessToken/);
+  assert.match(html, /requestHeaders\.Authorization = 'Bearer ' \+ requestAccessToken/);
   assert.match(html, /safeStorage\.set\('chemlab_access_token'/);
 });
 
@@ -2026,6 +2026,7 @@ test('Dashboard loads only access-token-protected server usage and discloses pro
   assert.match(server,/app\.get\('\/api\/ai\/usage', requireAiAccessToken/);
   assert.match(server,/scope:'process_memory'/);
   assert.match(html,/fetch\(base \+ '\/api\/ai\/usage'[\s\S]*?Authorization:'Bearer ' \+ accessToken/);
+  assert.match(html,/if \(base && strategy !== 'local' && requestAccessToken\)[\s\S]*?fetch\(base \+ '\/api\/ai\/usage'/);
   assert.match(html,/Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır/);
   assert.match(html,/kalan sağlayıcı kotası doğrulanamaz/);
   assert.match(html,/if \(!base\) \{[\s\S]*?state\.aiUsage = null/);
