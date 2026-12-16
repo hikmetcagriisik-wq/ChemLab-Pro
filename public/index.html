@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 112284)
-Total output lines: 6694
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -3287,7 +3284,712 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       kgCell.textContent = Number.isFinite(kg) ? kg.toFixed(2) + ' kg' : (batchKnown ? '—' : 'Batch girilmedi');
       const costCell = document.createElement('td');
       costCell.className = 'tabular';
-      const priceInput=document.createElement('input');priceInput.className='input tabular';priceInput.type='number';priceInput.min='0';priceInput.step='0.0001';priceInput.inputMode='decimal';priceInput.value=Number.isFinite(row.price)?String(row.price):'';priceInput.placeholder='$/kg';priceInput.se…12284 tokens truncated…mden, hedef pH değerini ve batch hacmini girin. Varsayılan analiz değeri kullanılmaz.';
+      const priceInput=document.createElement('input');priceInput.className='input tabular';priceInput.type='number';priceInput.min='0';priceInput.step='0.0001';priceInput.inputMode='decimal';priceInput.value=Number.isFinite(row.price)?String(row.price):'';priceInput.placeholder='$/kg';priceInput.setAttribute('aria-label',row.name+' birim fiyatı USD/kg');priceInput.style.cssText='width:110px;display:inline-block;margin-right:6px;';priceInput.addEventListener('change',()=>saveUnitPrice(row,priceInput.value.trim()));
+      const costValue=document.createElement('span');costValue.textContent=cost===null?'—':'$'+cost.toFixed(2);costCell.append(priceInput,costValue);
+      tr.append(nameCell, functionCell, percentCell, kgCell, costCell);
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('rndKpiKgCost').textContent = allPricesKnown && batchKnown
+      ? '$' + (totalCost / batchKg).toFixed(2) + '/kg'
+      : 'Fiyat veya batch eksik';
+    document.getElementById('rndKpiBatchCost').textContent = allPricesKnown && batchKnown
+      ? '$' + totalCost.toFixed(2)
+      : 'Eksik fiyatla hesaplanmadı';
+    document.getElementById('rndKpiTotalPct').textContent = allPercentagesValid
+      ? totalPct.toFixed(2) + '%'
+      : (usingAiFormula ? 'GEÇERSİZ' : 'Pigment fazı belirtilmedi');
+    document.getElementById('rndKpiE1').textContent = targetE1Known ? Number(r.targetE1).toFixed(1) : 'Belirtilmedi';
+
+    // Zero-Error Validation & Integrity Audit
+    const issues = [];
+    if (!batchKnown) issues.push('Batch miktarı 1–50.000 kg aralığında girilmedi; kg ve maliyet hesapları yapılmadı.');
+    if (!activeKnown && !usingAiFormula) issues.push('Toplam pigment fazı belirtilmedi; pigment ve taşıyıcı yüzdeleri varsayılmadı.');
+    if (!targetE1Known) issues.push('Hedef renk potensi (E1% 1 cm) belirtilmedi; referans değer varsayılmadı.');
+    const screenPigmentConditions = (pigment, role) => {
+      if (!pigment) return;
+      const rawPh = r.targetPh;
+      const rawTemp = r.processTemp;
+      const ph = rawPh === null || rawPh === undefined || rawPh === '' ? NaN : Number(rawPh);
+      const temp = rawTemp === null || rawTemp === undefined || rawTemp === '' ? NaN : Number(rawTemp);
+      if (Number.isFinite(ph) && ph >= 2 && ph <= 9 && Number.isFinite(pigment.phMin) && Number.isFinite(pigment.phMax) &&
+          (ph < pigment.phMin || ph > pigment.phMax)) {
+        issues.push(`${escapeHtml(pigment.name)}: ${role} hedef pH ${ph.toFixed(1)}, uygulama ön tarama aralığı ${pigment.phMin}–${pigment.phMax} dışında. Ton/stabilite gerçek preparat ve matrikste doğrulanmalıdır; bu aralık garanti değildir.`);
+      }
+      if (Number.isFinite(temp) && temp >= 20 && temp <= 145 && Number.isFinite(pigment.heatMax) && temp > pigment.heatMax) {
+        issues.push(`${escapeHtml(pigment.name)}: ${role} hedef sıcaklığı ${temp.toFixed(0)} °C, uygulama ön tarama eşiği ${pigment.heatMax} °C üzerinde. Bekletme süresi ve gerçek ısıl yük pilotta doğrulanmalıdır.`);
+      }
+    };
+    const targetPhValue = r.targetPh === null || r.targetPh === undefined || r.targetPh === '' ? NaN : Number(r.targetPh);
+    const processTempValue = r.processTemp === null || r.processTemp === undefined || r.processTemp === '' ? NaN : Number(r.processTemp);
+    if (Number.isFinite(targetPhValue) && (targetPhValue < 2 || targetPhValue > 9)) {
+      issues.push('Hedef pH 2–9 uygulama aralığı dışında; geçerli hedef girilmeden teknik yorum güvenilir değildir.');
+    }
+    if (Number.isFinite(processTempValue) && (processTempValue < 20 || processTempValue > 145)) {
+      issues.push('Proses sıcaklığı 20–145 °C uygulama aralığı dışında; geçerli hedef girilmeden teknik yorum güvenilir değildir.');
+    }
+    screenPigmentConditions(p1, 'Ana pigment');
+    if (p2) screenPigmentConditions(p2, 'İkincil pigment');
+    if (r.mode === 'oil_from_water' && p1.solubility === 'oil') {
+      issues.push(`${escapeHtml(p1.name)} yağ fazında çözünebilir. W/O emülsiyon ancak iç su fazı ürün için gerçekten gerekiyorsa seçilmeli; tek fazlı yağ çözeltisi/dispersiyonu da değerlendirilmelidir.`);
+    }
+    const hasFormulaEmulsifier = rows.some(row => /emülgatör|emulsifier|dispersan/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    const hasFormulaPreservative = rows.some(row => /koruyucu|antioksidan|şelatör|preservative|antioxidant|chelator/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    const hasFormulaBuffer = rows.some(row => /tampon|asitlik düzenleyici|buffer|acidifier/i.test(String(row.fn || '') + ' ' + String(row.name || '')));
+    if ((r.mode === 'oil_from_water' || r.mode === 'oil_emulsion') &&
+        !hasFormulaEmulsifier && (r.emulsifier === 'none' || emulPct <= 0)) {
+      issues.push('Emülsiyon modunda emülgatör veya doğrulanmış AI reçete bileşeni/dozajı bulunmuyor. Uygun emülgatör ve oranı pilotla belirlenmelidir.');
+    }
+    if (r.emulsifier !== 'none' && emulPct <= 0 && !hasFormulaEmulsifier) {
+      issues.push('Emülgatör seçildi ancak dozajı sıfır. Tedarikçi önerisi ve pilot denemeye göre yüzde girin.');
+    }
+    if (r.preservative !== 'none' && presPct <= 0 && !hasFormulaPreservative) {
+      issues.push('Koruyucu/antioksidan/şelatör seçildi ancak dozajı sıfır. Ürün kategorisi, mevzuat ve teknik gerekliliğe göre dozaj girin.');
+    }
+    if (r.buffer !== 'none' && bufPct <= 0 && !hasFormulaBuffer) {
+      issues.push('Tampon/asitlik düzenleyici seçildi ancak dozajı sıfır. pH ve tampon kapasitesi deneyiyle dozaj belirleyin.');
+    }
+
+    if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
+      issues.push('Toz formülasyon için ekipman "Spray Dryer" seçilmelidir.');
+    }
+    if (p1.key === 'anthocyanin' && r.preservative === 'ascorbic') {
+      issues.push('Askorbik asit–antosiyanin etkileşimi oksijen, iz metal, pH ve depolamaya bağlı renk kaybı riski taşır; kombinasyon pilotta doğrulanmalıdır.');
+    }
+    if (usingAiFormula && !recipeAudit.valid) {
+      issues.push('AI reçetesinde geçersiz bileşen/yüzde satırı var: ' + recipeAudit.issues.join(' '));
+    }
+    if (!usingAiFormula && Number.isFinite(carrierRemainder) && carrierRemainder < 0) {
+      issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
+    }
+    if (usingAiFormula && recipeAudit.valid && Math.abs(recipeAudit.total - 100) > 0.2) {
+      issues.push('AI reçetesinin kütle dengesi %' + recipeAudit.total.toFixed(2) + '; toplam %100 olmalı (±0,2 tolerans).');
+    }
+
+    const intBadge = document.getElementById('rndIntegrityBadge');
+    intBadge.textContent = `Kontrol uyarısı: ${issues.length}`;
+    intBadge.className = 'badge ' + (issues.length ? 'badge-warn' : 'badge-info');
+
+    const valBox = document.getElementById('rndValidationBox');
+    valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
+    valBox.innerHTML = issues.length
+      ? `<strong>Ön Teknik Kontrol (${issues.length} Uyarı):</strong><br>• ` + issues.join('<br>• ')
+      : `<strong>Otomatik Ön Kontrol:</strong> Tanımlı uyarı tetiklenmedi. Bu sonuç HLB/faz validasyonu, mevzuat uygunluğu veya üretim onayı değildir; pilot ve laboratuvar doğrulaması gerekir.`;
+
+    // Dual Recipe Grid for Blends
+    const twoBox = document.getElementById('rndTwoRecipesBox');
+    const twoGrid = document.getElementById('rndTwoRecipesGrid');
+    if (p2) {
+      twoBox.classList.remove('hidden');
+      if (!batchKnown || !activeKnown) {
+        twoGrid.textContent = 'Ön hazırlık kg miktarları için gerçek batch ve toplam pigment fazı yüzdesini girin. Varsayılan miktar üretilmez.';
+      } else {
+        const kgA = (batchKg * p1Pct) / 100;
+        const kgB = (batchKg * p2Pct) / 100;
+        twoGrid.innerHTML = `
+          <div class="kpi-box">
+            <div class="kpi-label">Ön Hazırlık A (pilot oran)</div>
+            <div style="font-size:12.5px;margin-top:4px;"><b>${p1.name}:</b> ${kgA.toFixed(2)} kg (%${r.blendPct})<br>Ön çözücü miktarı tedarikçi çözünürlük/proses talimatıyla belirlenmelidir.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Ön Hazırlık B (pilot oran)</div>
+            <div style="font-size:12.5px;margin-top:4px;"><b>${p2.name}:</b> ${kgB.toFixed(2)} kg (%${100 - r.blendPct})<br>Ön çözücü miktarı tedarikçi çözünürlük/proses talimatıyla belirlenmelidir.</div>
+          </div>
+        `;
+      }
+    } else {
+      twoBox.classList.add('hidden');
+    }
+
+    calcBasketmillMetrics();
+  }
+
+  function normalizeRndConditionValue(value, min, max) {
+    if (value === null || value === undefined || String(value).trim() === '') return null;
+    const parsed = Number(String(value).replace(',', '.'));
+    return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+  }
+
+  function syncSalesConditionsToRnd(phValue, tempValue) {
+    state.rnd.targetPh = normalizeRndConditionValue(phValue, 2, 9);
+    state.rnd.processTemp = normalizeRndConditionValue(tempValue, 20, 145);
+    document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
+    document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
+  }
+
+  function reviseRndForConditions() {
+    const r = state.rnd;
+    const ph = r.targetPh === '' || r.targetPh === null || r.targetPh === undefined ? NaN : Number(r.targetPh);
+    const temp = r.processTemp === '' || r.processTemp === null || r.processTemp === undefined ? NaN : Number(r.processTemp);
+    if (!Number.isFinite(ph) || ph < 2 || ph > 9 || !Number.isFinite(temp) || temp < 20 || temp > 145) {
+      showToast('AI revizyonu için hedef pH (2–9) ve proses sıcaklığını (20–145 °C) girin. Eksik değerler varsayılmaz.');
+      return;
+    }
+    const rows = Array.isArray(state.lastRndRecipeRows) ? state.lastRndRecipeRows : [];
+    const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
+    const activeProvided = r.activePct !== null && r.activePct !== undefined && r.activePct !== '';
+    const activeKnown = activeProvided && Number.isFinite(Number(r.activePct)) && Number(r.activePct) >= 1 && Number(r.activePct) <= 80;
+    if (activeProvided && !activeKnown && !usingAiFormula) {
+      showToast('AI revizyonu durduruldu: toplam pigment fazı %1–80 aralığında geçerli bir sayı olmalıdır.');
+      return;
+    }
+    if (usingAiFormula || activeKnown) {
+      const currentAudit = auditRecipeRows(rows);
+      if (!currentAudit.valid) {
+        showToast('AI revizyonu durduruldu: mevcut reçetede eksik bileşen adı veya geçersiz yüzde var. Önce reçeteyi düzeltin.');
+        return;
+      }
+      if (!currentAudit.balanced) {
+        showToast('AI revizyonu durduruldu: mevcut reçetenin kütle dengesi %' + currentAudit.total.toFixed(2) + '. Önce toplamı %100 (±0,2) yapın.');
+        return;
+      }
+    }
+    const formula = rows.map(row =>
+      row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct))
+        ? `- ${row.name} | ${row.fn} | %${Number(row.pct).toFixed(2)}`
+        : `- ${row.name} | ${row.fn} | yüzde belirtilmedi`
+    ).join('\n');
+    const targetE1Known = r.targetE1 !== null && r.targetE1 !== undefined && r.targetE1 !== '' && Number.isFinite(Number(r.targetE1)) && Number(r.targetE1) >= 0.5 && Number(r.targetE1) <= 100;
+    const question = [
+      'AKTİF RENKLENDİRİCİ REÇETESİNİ HEDEF KOŞULLARA GÖRE YENİDEN DEĞERLENDİR.',
+      `Ürün/matris briefi: ${state.sharedProject?.brief || state.design?.brief || 'Belirtilmedi'}`,
+      `Uygulama: ${state.sales?.app || 'Belirtilmedi'}`,
+      `Hedef pH: ${ph}`,
+      `Hedef proses sıcaklığı: ${temp} °C`,
+      `Form/proses modu: ${r.mode}`,
+      `Batch: ${r.batchKg ?? 'Belirtilmedi'} kg`,
+      `Hedef renk potens E1% 1 cm: ${targetE1Known ? Number(r.targetE1).toFixed(1) : 'Belirtilmedi'}`,
+      `Mevcut reçete:\n${usingAiFormula || activeKnown ? (formula || 'Mevcut reçete satırı bulunamadı') : 'Henüz formül yüzdeleri tanımlanmadı; başlangıç reçetesi oluştur ve bilinmeyen değerleri varsayma.'}`,
+      'pH ve sıcaklık değişikliklerinin pigment tonu, stabilitesi, çözünürlüğü/dispersiyonu, faz uyumu ve proses riskine etkisini açıkla.',
+      'Gerekliyse yeni alternatifler üret; her alternatif en fazla iki pigment içersin ve formül toplamı %100 olsun. Taşıyıcı, emülgatör, antioksidan ve koruyucuyu yalnızca teknik gerekçe varsa ekle.',
+      'Bilinmeyen ticari preparat, konsantrasyon, stabilite, mevzuat limiti veya proses parametresini uydurma. Yetersiz veri varsa bunu açıkça belirt ve reçeteyi otomatik onaylama.'
+    ].join(String.fromCharCode(10));
+    document.getElementById('rndAiQuery').value = question;
+    query3AiSystem(question, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
+  }
+
+  function autoFixRnd() {
+    const r = state.rnd;
+    if (r.mode === 'powder_sd' && r.equipment !== 'spray_dryer') {
+      r.equipment = 'spray_dryer';
+      document.getElementById('rndEquipment').value = r.equipment;
+    }
+    renderRnd();
+    showToast('Güvenli yapısal düzeltmeler yapıldı; yardımcı maddeler otomatik eklenmedi.');
+  }
+
+  // Saved Recipe Library (localStorage)
+  function downloadRecipeBackup() {
+    const backup = { schemaVersion: 1, exportedAt: new Date().toISOString(), recipes: readSavedRecipeList() };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'chemlab-formulasyon-yedegi-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Formülasyon yedeği indirildi.');
+  }
+
+  async function importRecipeBackup(file) {
+    if (!file || file.size > 5 * 1024 * 1024) {
+      showToast('Yedek dosyası 5 MB sınırını aşamaz.');
+      return;
+    }
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!backup || backup.schemaVersion !== 1 || !Array.isArray(backup.recipes) || backup.recipes.length > 100) {
+        throw new Error('Yedek biçimi veya kayıt sayısı geçersiz.');
+      }
+      const imported = backup.recipes.filter(item => item && typeof item === 'object' && !Array.isArray(item) && item.data && typeof item.data === 'object' && !Array.isArray(item.data))
+        .map(item => ({ title: String(item.title || 'İsimsiz reçete').slice(0, 160), date: String(item.date || '').slice(0, 80), mode: String(item.mode || '').slice(0, 40), batchKg: Number.isFinite(Number(item.batchKg)) ? Number(item.batchKg) : null, data: item.data }));
+      if (!imported.length) throw new Error('Yedekte içe aktarılabilir reçete bulunamadı.');
+      const mode = document.getElementById('recipeBackupMode').value;
+      let next = imported;
+      if (mode === 'replace') {
+        if (!confirm('Mevcut formülasyon kütüphanesi yedekteki kayıtlarla değiştirilsin mi? Bu işlem geri alınamaz. Önce mevcut yedeği indirin.')) return;
+      } else {
+        const current = readSavedRecipeList();
+        const seen = new Set(current.map(item => JSON.stringify(item)));
+        next = [...current, ...imported.filter(item => !seen.has(JSON.stringify(item)))];
+      }
+      if (next.length > 100) next = next.slice(0, 100);
+      if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(next))) throw new Error('Tarayıcı depolaması yazma işlemini reddetti; mevcut kayıtlar korunmuştur.');
+      renderSavedRecipes();
+      showToast(imported.length + ' yedek reçetesi içe aktarıldı.');
+    } catch (error) {
+      showToast('Yedek içe aktarılamadı: ' + String(error?.message || 'Dosya okunamadı.'));
+    }
+  }
+
+  function renderSavedRecipes() {
+    const list = readSavedRecipeList();
+    document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
+    renderDashboard();
+    const el = document.getElementById('savedRecipeList');
+    if (!list.length) {
+      el.innerHTML = '<div style="font-size:12px;color:var(--subtle);">Henüz kayıtlı reçete yok. Yukarıdan "Kütüphaneye Kaydet"e basabilirsiniz.</div>';
+      return;
+    }
+    el.innerHTML = '';
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'kpi-box';
+      row.style.display = 'flex';
+      row.style.justifyContent = 'space-between';
+      row.style.alignItems = 'center';
+      row.innerHTML = `
+        <div>
+          <strong style="font-size:12.5px;">${escapeHtml(item.title)}</strong>
+          <div style="font-size:11px;color:var(--subtle);">${escapeHtml(item.date)} | ${escapeHtml(item.mode)} | ${item.batchKg !== null && item.batchKg !== undefined ? escapeHtml(item.batchKg) + ' kg' : 'Batch belirtilmedi'}</div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-sm" data-load="${idx}" type="button">Yükle</button>
+          <button class="btn btn-sm" data-del="${idx}" type="button">Sil</button>
+        </div>
+      `;
+      row.querySelector('[data-load]').onclick = () => {
+        const savedData = { ...item.data };
+        Object.assign(state.rnd, savedData);
+        setRndMode(state.rnd.mode);
+        // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
+        Object.assign(state.rnd, savedData);
+        document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
+        document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
+        document.getElementById('rndBlendPct').value = state.rnd.blendPct;
+        document.getElementById('rndBatchKg').value = state.rnd.batchKg ?? '';
+        document.getElementById('rndActivePct').value = state.rnd.activePct ?? '';
+        document.getElementById('rndTargetE1').value = state.rnd.targetE1 ?? '';
+        document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
+        document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
+        document.getElementById('rndEmulsifier').value = state.rnd.emulsifier || 'none';
+        document.getElementById('rndEmulsifierPct').value = state.rnd.emulsifierPct ?? 0;
+        document.getElementById('rndPreservative').value = state.rnd.preservative || 'none';
+        document.getElementById('rndPreservativePct').value = state.rnd.preservativePct ?? 0;
+        document.getElementById('rndBuffer').value = state.rnd.buffer || 'none';
+        document.getElementById('rndBufferPct').value = state.rnd.bufferPct ?? 0;
+        document.getElementById('rndEquipment').value = state.rnd.equipment || 'rotor_stator';
+        document.getElementById('rndCarrier').value = state.rnd.carrier || '';
+        renderRnd();
+        showToast('Reçete yüklendi.');
+      };
+      row.querySelector('[data-del]').onclick = () => {
+        list.splice(idx, 1);
+        safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list));
+        renderSavedRecipes();
+      };
+      el.appendChild(row);
+    });
+  }
+
+  // ---------- PRODUCTION & SPRAY DRYER ----------
+  function updateProjectContextPanels() {
+    const project = state.sharedProject || null;
+    const design = project?.productDesign || {};
+    const alt = project?.selectedAlternative || {};
+    const familyNames = { colorant: 'Renklendirici', seasoning: 'Toz çeşni', sauce: 'Sos', beverage_powder: 'Toz içecek karışımı', other: 'Diğer', colorant_liquid: 'Sıvı renklendirici', colorant_powder: 'Toz renklendirici' };
+    const lines = [];
+    const activeProject = project && (
+      ['sales-ai','sales-ai-alternative','product-design','food-product','production','extraction'].includes(project.source) ||
+      Boolean(project.productDesign) || Boolean(project.selectedAlternative)
+    );
+    if (activeProject) {
+      const rawFamily = String(design.productFamily || project.family || '').toLowerCase();
+      const family = /seasoning|çeşni/.test(rawFamily) ? 'seasoning'
+        : /sauce|sos/.test(rawFamily) ? 'sauce'
+        : /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant' : rawFamily;
+      lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
+      lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
+      lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
+      lines.push('Müşteri brief’i: ' + (project.brief || '—'));
+      lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
+      lines.push('Hedef form: ' + (design.targetForm || '—'));
+      lines.push('Hedef renk: ' + (design.targetColor || 'Belirtilmedi'));
+      lines.push('Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
+      lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));
+      lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
+      const projectBatchKg = project.batchKg ?? design.targetBatchKg ?? project.productRecipe?.batchKg ?? null;
+      lines.push('Batch: ' + (projectBatchKg ?? 'Belirtilmedi') + (projectBatchKg ? ' kg' : ''));
+      if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
+      (Array.isArray(alt.formula) ? alt.formula : []).forEach((row,i) => {
+        const name = String(row.ingredient || row.name || row.rawMaterial || 'Bileşen ' + (i+1));
+        const pct = row.percent ?? row.percentage ?? row.pct;
+        lines.push('Seçilen formül bileşeni: ' + name + (pct !== null && pct !== undefined && pct !== '' ? ' — %' + pct : ' — yüzde doğrulanmalı') + (row.function || row.role ? ' | ' + (row.function || row.role) : ''));
+      });
+      (Array.isArray(alt.processSteps) ? alt.processSteps : []).forEach((x,i) => lines.push('Proses ' + (i+1) + ': ' + x));
+      (Array.isArray(alt.processParameters) ? alt.processParameters : []).forEach(x => lines.push('Proses parametresi: ' + x));
+      (Array.isArray(alt.criticalParameters) ? alt.criticalParameters : []).forEach(x => lines.push('Kritik parametre: ' + x));
+      (Array.isArray(alt.qualityChecks) ? alt.qualityChecks : []).forEach(x => lines.push('Seçilen alternatif QC: ' + x));
+      (Array.isArray(project.qualityPlan) ? project.qualityPlan : []).forEach(x => lines.push('Kalite planı: ' + x));
+      (Array.isArray(project.phScenarios) ? project.phScenarios : []).forEach(x => lines.push('pH ' + x.ph + ': ' + (x.expectedImpact || '') + ' / Risk: ' + (x.risk || '—')));
+      (Array.isArray(project.warnings) ? project.warnings : []).forEach(x => lines.push('Uyarı: ' + x));
+      if (project.extractionPlan && typeof project.extractionPlan === 'object') {
+        const ep = project.extractionPlan;
+        lines.push('EKSTRAKSİYON HATTI TASARIMI');
+        lines.push('Hammadde: ' + (ep.rawMaterial || project.brief || 'Belirtilmedi'));
+        lines.push('Hedef ekstrakt: ' + (ep.targetExtract || 'Belirtilmedi'));
+        lines.push('Solvent sistemi: ' + (ep.solventSystem || 'Belirtilmedi'));
+        (Array.isArray(ep.unitOperations) ? ep.unitOperations : []).forEach((x,i) => lines.push('Ünite operasyonu ' + (i+1) + ': ' + x));
+        (Array.isArray(ep.criticalControls) ? ep.criticalControls : []).forEach(x => lines.push('Kritik kontrol: ' + x));
+        (Array.isArray(ep.qualityTests) ? ep.qualityTests : []).forEach(x => lines.push('QC: ' + x));
+        (Array.isArray(ep.safetyEnvironment) ? ep.safetyEnvironment : []).forEach(x => lines.push('İSG / çevre: ' + x));
+        (Array.isArray(ep.regulatoryNotes) ? ep.regulatoryNotes : []).forEach(x => lines.push('Mevzuat: ' + x));
+        (Array.isArray(ep.assumptions) ? ep.assumptions : []).forEach(x => lines.push('Eksik veri: ' + x));
+      }
+      if (['seasoning','sauce','beverage_powder'].includes(family)) {
+        const foodRecipe = project.productRecipe || null;
+        if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
+          const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
+          lines.push('NİHAİ GIDA ÜRÜNÜ REÇETESİ — ' + String(foodRecipe.productName || 'Ürün taslağı'));
+          lines.push('Reçete durumu: ' + (foodRecipe.formulaStatus === 'needs_data' ? 'Eksik veri / revizyon gerekli' : 'Taslak — pilot doğrulama gerekli'));
+          lines.push('Kütle dengesi: %' + recipeTotal.toFixed(3) + ' (hedef %100 ±0,2)');
+          if (!foodRecipe.ingredients.length) lines.push('Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır.');
+          foodRecipe.ingredients.forEach(row => {
+            const pct = Number.isFinite(Number(row.percent)) ? '%' + Number(row.percent).toFixed(3) : 'Yüzde eksik';
+            const kg = Number.isFinite(Number(foodRecipe.batchKg)) && Number(foodRecipe.batchKg) > 0 && Number.isFinite(Number(row.percent))
+              ? ' | ' + (Number(foodRecipe.batchKg) * Number(row.percent) / 100).toFixed(3) + ' kg' : '';
+            lines.push('Bileşen: ' + String(row.name || 'İsimsiz') + ' — ' + pct + kg + (row.function ? ' | ' + String(row.function) : ''));
+          });
+          (Array.isArray(foodRecipe.processSteps) ? foodRecipe.processSteps : []).forEach((x,i) => lines.push('Üretim adımı ' + (i + 1) + ': ' + x));
+          (Array.isArray(foodRecipe.criticalParameters) ? foodRecipe.criticalParameters : []).forEach(x => lines.push('Kritik parametre: ' + x));
+          (Array.isArray(foodRecipe.qualityChecks) ? foodRecipe.qualityChecks : []).forEach(x => lines.push('Kalite kontrol: ' + x));
+          (Array.isArray(foodRecipe.allergenNotes) ? foodRecipe.allergenNotes : []).forEach(x => lines.push('Alerjen: ' + x));
+          (Array.isArray(foodRecipe.regulatoryNotes) ? foodRecipe.regulatoryNotes : []).forEach(x => lines.push('Mevzuat / etiket: ' + x));
+          (Array.isArray(foodRecipe.assumptions) ? foodRecipe.assumptions : []).forEach(x => lines.push('Varsayım / eksik: ' + x));
+          (Array.isArray(foodRecipe.validation?.issues) ? foodRecipe.validation.issues : []).forEach(x => lines.push('Reçete doğrulama uyarısı: ' + x));
+        } else {
+          lines.push('Nihai çeşni/sos reçetesi henüz oluşturulmadı. Ürün Tasarımı veya Satış AI sekmesinden reçete üretin.');
+        }
+        lines.push('Not: Bu nihai gıda ürünü reçetesidir; pigment konsantresi reçetesiyle karıştırılmaz. Taslak, pilot ve mevzuat doğrulaması gerektirir.');
+      } else if (family === 'other') {
+        lines.push('Diğer ürün ailesi: pigment reçetesi otomatik değiştirilmedi; ürün ailesine özgü reçete/validasyon tanımlanmalı.');
+      }
+    }
+    ['prodProjectContext','qcProjectContext'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = lines.join('\n');
+      el.classList.toggle('hidden', lines.length === 0);
+    });
+  }
+
+  function renderProd() {
+    const r = state.rnd;
+    const p1 = dyeData[r.primaryKey];
+    const modeNames = {
+      liquid: 'Sıvı (Su Bazlı) Proses',
+      powder_sd: 'Spray Dryer Toz Proses',
+      oil_emulsion: 'O/W Emülsiyon Proses',
+      oil_from_water: 'Su → Yağ W/O Basketmill Proses'
+    };
+    document.getElementById('prodModeBadge').textContent = modeNames[r.mode];
+    const batchLabel = r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) >= 1 && Number(r.batchKg) <= 50000
+      ? `${Number(r.batchKg)} kg batch` : 'Batch belirtilmedi';
+    document.getElementById('prodSyncSummary').textContent = `Aktif Reçete: ${p1.name} (${batchLabel}, ${escapeHtml(r.equipment)})`;
+
+    const steps = [
+      { ccp: 'Kontrol 1: Su ve ortam kalitesi', desc: 'Proses suyu sertlik, iyon profili, mikrobiyoloji ve oksidan kalıntıları açısından ürün spesifikasyonuna göre kontrol edilir. RO/aktif karbon yalnızca analiz ve proses gereği varsa seçilir; EDTA veya azot süpürmesi otomatik zorunluluk değildir.' },
+      { ccp: 'Kontrol 2: Ön çözündürme ve pH', desc: `${p1.name} için çözündürme sırası, pH, sıcaklık ve süre preparat tedarikçi spesifikasyonu ile pilot denemeye göre belirlenir. Tampon, şelatör ve koruyucu yalnızca formülde gerekçelendirilmiş ve mevzuat/kategori açısından uygun ise kullanılır.` },
+      { ccp: 'Kontrol 3: Mekanik işlem ve emülsifikasyon', desc: r.mode === 'oil_from_water'
+        ? 'PGPR ile W/O yapı hedefleniyorsa faz oranı, ekleme sırası ve kesme enerjisi pilotta optimize edilir. Damlacık boyutu ve dağılımı ölçülür; sabit D90 veya sıcaklık hedefi ekipman ve ürün doğrulaması olmadan varsayılmaz.'
+        : (r.mode === 'oil_emulsion' ? 'O/W emülsiyonda homojenizasyon basıncı, kademe sayısı ve geçiş sayısı ekipman limitleri ve pilot damlacık boyutu/raf stabilitesi sonuçlarına göre belirlenir; ölçülmeyen partikül boyutu garanti edilmez.' : 'Rotor-stator kesme hızı ve süresi, hava sürüklenmesi ve ürün sıcaklığı izlenerek pilotta belirlenir.') },
+      { ccp: 'Kontrol 4: Isıl işlem ve kurutma', desc: r.mode === 'powder_sd'
+        ? 'Spray Dryer giriş/çıkış sıcaklıkları; besleme kuru maddesi, viskozite, taşıyıcı, hava debisi ve pigmentin ısı hassasiyetine göre pilotta belirlenir. Toz nemi, aw, renk retansiyonu ve yapışma birlikte ölçülür; tek bir evrensel sıcaklık/nem reçetesi yoktur.'
+        : `Pigment için katalogdaki ${p1.heatMax}°C tarama değeri doğrulanmış pastörizasyon limiti değildir. Gerçek zaman-sıcaklık profili, pH, oksijen ve matris etkisiyle pilotta doğrulanır; soğutma hedefi proses ve mikrobiyolojik plana göre seçilir.` },
+      { ccp: 'Kontrol 5: Filtrasyon ve ambalaj', desc: 'Filtre gözenek boyutu; hedef partikül/damlacık dağılımı, viskozite, basınç kaybı ve renk/aktif madde filtrasyon kaybı ölçülerek seçilir. Emülsiyon bütünlüğü kontrol edilmeden ince filtrasyon uygulanmaz; ambalaj ışık/oksijen bariyeri ve ürün uyumluluğuna göre belirlenir.' }
+    ];
+
+    const cont = document.getElementById('prodStepsContainer');
+    cont.innerHTML = '';
+    steps.forEach((st, i) => {
+      const div = document.createElement('div');
+      div.className = 'kpi-box';
+      div.innerHTML = `<strong style="color:var(--primary);font-size:13px;">${i + 1}. ${st.ccp}</strong><div style="font-size:12.5px;color:var(--muted);margin-top:3px;">${st.desc}</div>`;
+      cont.appendChild(div);
+    });
+    calcSprayDryer();
+  }
+
+  function calcSprayDryer() {
+    const read = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : NaN;
+    };
+    const waterKg = read('sdWaterKg');
+    const dryMatterKg = read('sdDryMatterKg');
+    const extractDryMatterKg = read('sdExtractDryMatterKg');
+    const carrierDryMatterKg = read('sdCarrierDryMatterKg');
+    const liquidStrength = read('sdLiquidColorStrength');
+    const moisturePct = read('sdTargetMoisture');
+    const retentionPct = read('sdColorRetention');
+    const actualYieldPct = read('sdActualYield');
+    const feedMass = waterKg + dryMatterKg;
+    const moisture = moisturePct / 100;
+    const retention = retentionPct / 100;
+    const yieldFactor = actualYieldPct / 100;
+    const el = document.getElementById('sdResults');
+
+    if (![waterKg, dryMatterKg, liquidStrength, moisturePct, retentionPct, actualYieldPct].every(Number.isFinite) ||
+        waterKg < 0 || dryMatterKg <= 0 || liquidStrength < 0 ||
+        moisturePct < 0 || moisturePct > 20 ||
+        retentionPct < 0 || retentionPct > 100 ||
+        actualYieldPct < 0 || actualYieldPct > 100 ||
+        feedMass <= 0) {
+      el.className = 'callout callout-warn';
+      el.textContent = 'Hesaplama için besleme suyu, toplam kuru madde, sıvı renk potensi, hedef nem, renk retansiyonu ve gerçek toplama verimi alanlarına geçerli ölçüm/hedef değerleri girin.';
+      return;
+    }
+
+    const theoreticalPowderKg = dryMatterKg / (1 - moisture);
+    const residualWaterKg = theoreticalPowderKg * moisture;
+    if (residualWaterKg > waterKg + 0.0001) {
+      el.className = 'callout callout-stop';
+      el.textContent = 'Hedef toz nemi, beslemedeki mevcut sudan fazla artık su gerektiriyor. Su/kuru madde miktarını veya hedef nemi düzeltin; bu kütle dengesi fiziksel olarak mümkün değil.';
+      return;
+    }
+    const evaporatedWaterKg = Math.max(0, waterKg - residualWaterKg);
+    const actualPowderKg = theoreticalPowderKg * yieldFactor;
+    const powderLossKg = theoreticalPowderKg - actualPowderKg;
+    const theoreticalPowderStrength = liquidStrength * (feedMass / theoreticalPowderKg) * retention;
+    const composition = evaluateSprayDryerComposition(dryMatterKg, extractDryMatterKg, carrierDryMatterKg);
+    if (composition.error) {
+      el.className = 'callout callout-stop';
+      el.textContent = composition.error;
+      return;
+    }
+
+    el.className = 'callout callout-info';
+    el.innerHTML = `
+      <strong>Toplam besleme kütlesi:</strong> <b class="tabular">${feedMass.toFixed(2)} kg</b> |
+      <strong>Toplam kuru madde / taşıyıcı yükü:</strong> <b class="tabular">${dryMatterKg.toFixed(2)} kg</b><br>
+      <strong>Teorik toz miktarı:</strong> <b class="tabular">${theoreticalPowderKg.toFixed(2)} kg</b> |
+      <strong>Teorik toz renk potensi:</strong> <b class="tabular">${theoreticalPowderStrength.toFixed(2)} E1%</b><br>
+      <strong>Gerçek toplanan toz:</strong> <b class="tabular">${actualPowderKg.toFixed(2)} kg</b> |
+      <strong>Gerçek toz kaybı:</strong> <b class="tabular">${powderLossKg.toFixed(2)} kg</b><br>
+      <strong>Buharlaştırılan su:</strong> <b class="tabular">${evaporatedWaterKg.toFixed(2)} kg</b> |
+      <strong>Hedef nem:</strong> <b class="tabular">% ${moisturePct.toFixed(1)}</b> |
+      <strong>Renk retansiyonu:</strong> <b class="tabular">% ${retentionPct.toFixed(1)}</b>
+      ${composition.specified ? `<br><strong>Taşıyıcı / ekstrakt kuru madde oranı:</strong> <b class="tabular">${composition.extractKg > 0 ? (composition.carrierKg / composition.extractKg * 100).toFixed(1) + '%' : 'hesaplanamadı (ekstrakt kuru maddesi 0)'}</b> | <strong>Taşıyıcı / toplam kuru madde:</strong> <b class="tabular">${(composition.carrierKg / dryMatterKg * 100).toFixed(1)}%</b> | <strong>Diğer kuru maddeler:</strong> <b class="tabular">${composition.otherKg.toFixed(2)} kg</b>` : ''}
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme E1% × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. E1% aynı ölçüm metodu ve numune bazında beslemenin olduğu haliyle belirlenmelidir; aktif pigment veya kuru madde bazlı sonuçla karıştırmayın. Gerçek toplama verimi toz kütlesini etkiler; homojen kayıp varsayımıyla potensi ayrıca değiştirmez. Taşıyıcı oranı yalnız ekstrakt ve taşıyıcının kuru madde kütleleri girildiğinde hesaplanır; bilinmeyen bileşim tahmin edilmez. Hedef nem, retansiyon ve verim ürün/pilot verisiyle doğrulanmalıdır.</div>
+    `;
+  }
+
+  function evaluateSprayDryerComposition(totalDryMatterKg, extractDryMatterKg, carrierDryMatterKg) {
+    const hasExtract = Number.isFinite(extractDryMatterKg);
+    const hasCarrier = Number.isFinite(carrierDryMatterKg);
+    if (!hasExtract && !hasCarrier) return { specified: false };
+    if (!hasExtract || !hasCarrier) return { error: 'Taşıyıcı/ekstrakt oranı için iki kuru madde değerini de girin veya ikisini de boş bırakın.' };
+    if (extractDryMatterKg < 0 || carrierDryMatterKg < 0 || extractDryMatterKg + carrierDryMatterKg > totalDryMatterKg + 0.0001) {
+      return { error: 'Ekstrakt ve taşıyıcı kuru maddeleri negatif olamaz ve toplam besleme kuru maddesini aşamaz.' };
+    }
+    return { specified: true, extractKg: extractDryMatterKg, carrierKg: carrierDryMatterKg, otherKg: Math.max(0, totalDryMatterKg - extractDryMatterKg - carrierDryMatterKg) };
+  }
+
+  // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
+  function calculateSpecificAbsorbance({ absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm }) {
+    if (![absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm].every(Number.isFinite) ||
+        absorbance < 0 || blank < 0 || absorbance < blank || dilution < 1 || sampleMassG <= 0 || prepVolumeMl <= 0 || pathLengthCm <= 0) return null;
+    const correctedAbsorbance = absorbance - blank;
+    const concentrationGPer100Ml = sampleMassG * 100 / prepVolumeMl;
+    return {
+      correctedAbsorbance,
+      concentrationGPer100Ml,
+      e1Percent1Cm: correctedAbsorbance * dilution / (concentrationGPer100Ml * pathLengthCm)
+    };
+  }
+
+  function validateSpectroReadings({ weight, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance, extraAbsorbances = [] }) {
+    return Number.isFinite(weight) && weight > 0 && Number.isFinite(prepVolume) && prepVolume > 0 &&
+      Number.isFinite(pathLength) && pathLength > 0 && Number.isFinite(wavelength) && wavelength > 0 && wavelength <= 2500 &&
+      typeof solvent === 'string' && solvent.trim().length > 0 && Number.isFinite(blank) && blank >= 0 &&
+      Number.isFinite(dilution) && dilution >= 1 &&
+      Number.isFinite(absorbance) && absorbance >= 0 &&
+      Array.isArray(extraAbsorbances) &&
+      extraAbsorbances.every(value => Number.isFinite(value) && value >= 0);
+  }
+
+  function evaluateBbiFormula(expression, readings) {
+    const source=String(expression||'').replace(/\s+/g,'');
+    if(!source||source.length>120)return null;
+    const tokens=source.match(/A420|A520|A580|A700|(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/]/gi)||[];
+    if(tokens.join('').toUpperCase()!==source.toUpperCase())return null;
+    let index=0;
+    function primary(){
+      const token=tokens[index++];if(token===undefined)throw new Error('incomplete');
+      if(token==='+')return primary();if(token==='-')return -primary();
+      if(token==='('){const value=expressionValue();if(tokens[index++]!==')')throw new Error('parenthesis');return value;}
+      if(/^A\d+$/i.test(token)){const value=readings[token.toUpperCase()];if(!Number.isFinite(value))throw new Error('measurement');return value;}
+      const number=Number(token);if(!Number.isFinite(number))throw new Error('number');return number;
+    }
+    function term(){let value=primary();while(tokens[index]==='*'||tokens[index]==='/'){const op=tokens[index++],next=primary();if(op==='/'&&next===0)throw new Error('divide');value=op==='*'?value*next:value/next;}return value;}
+    function expressionValue(){let value=term();while(tokens[index]==='+'||tokens[index]==='-'){const op=tokens[index++],next=term();value=op==='+'?value+next:value-next;}return value;}
+    try{const result=expressionValue();return index===tokens.length&&Number.isFinite(result)?result:null;}catch(_){return null;}
+  }
+
+  function calcSpectro() {
+    const pig = document.getElementById('qcPigment').value;
+    const read = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : NaN;
+    };
+    const w = read('qcWeight');
+    const prepVolume = read('qcPrepVolume');
+    const pathLength = read('qcPathLength');
+    const wavelength = read('qcMeasuredNm');
+    const blank = read('qcBlank');
+    const solvent = document.getElementById('qcSolvent').value;
+    const dfRaw = read('qcDilution');
+    const df = Number.isFinite(dfRaw) ? dfRaw : 1;
+    const abs = read('qcAbs');
+    const a420Raw = read('qcAbs420');
+    const a580Raw = read('qcAbs580');
+    const a700Raw = read('qcAbs700');
+    const has420 = Number.isFinite(a420Raw);
+    const has580 = Number.isFinite(a580Raw);
+    const has700 = Number.isFinite(a700Raw);
+    const a420 = has420 ? a420Raw - blank : 0;
+    const a580 = has580 ? a580Raw - blank : 0;
+    const a700 = has700 ? a700Raw - blank : 0;
+    const bbiFormula=String(document.getElementById('qcBbiFormula')?.value||'').trim();
+    safeStorage.set('chemlab_bbi_formula_v1',bbiFormula.slice(0,120));
+    const bbiValue=bbiFormula?evaluateBbiFormula(bbiFormula,{A420:has420?a420:NaN,A520:pig==='anthocyanin'&&Number.isFinite(blank)?abs-blank:NaN,A580:has580?a580:NaN,A700:has700?a700:NaN}):null;
+    const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
+    const box = document.getElementById('qcSpectroResult');
+
+    if (!validateSpectroReadings({
+      weight: w, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance: abs,
+      extraAbsorbances: [a420, a580, a700]
+    })) {
+      box.className = 'callout callout-stop';
+      box.textContent = 'Numune kütlesi, hazırlama hacmi, çözücü, küvet yolu, ölçüm dalga boyu, blank, ana absorbans ve ek seyreltme faktörünü girin. Absorbans blank değerinden düşük olamaz.';
+      return null;
+    }
+
+    const sampleMeasurement = calculateSpecificAbsorbance({ absorbance: abs, blank, dilution: df, sampleMassG: w, prepVolumeMl: prepVolume, pathLengthCm: pathLength });
+    if (!sampleMeasurement) {
+      box.className = 'callout callout-stop';
+      box.textContent = 'Blank düzeltilmiş absorbans negatif olamaz; numune, blank, tartım ve hacim değerlerini kontrol edin.';
+      return null;
+    }
+    const effectiveAbs = pig === 'betalain' && has700 ? (abs - blank) - a700 : abs - blank;
+    if (pig === 'betalain' && has700 && effectiveAbs < 0) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'A700, A536 değerinden yüksek. Net absorbans negatif çıktı; blank, küvet, numune bulanıklığı ve cihaz sıfırlamasını kontrol edin.';
+      return null;
+    }
+    const e1 = pig === 'betalain' && has700 ? effectiveAbs * df / (w * 100 / prepVolume * pathLength) : sampleMeasurement.e1Percent1Cm;
+    const ratioBrown = has420 && abs > 0 ? a420 / abs : null;
+    const blueToMainRatio = has580 && abs > 0 ? a580 / abs : null;
+    const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
+
+    box.className = 'callout callout-info';
+    box.innerHTML = `
+      <strong>Hesaplanan E1%1cm (${wavelength} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> ${Number(wavelength)===meta.nm?'':'<span class="badge badge-warn">Referans dalga boyundan farklı</span>'}<br>
+      <strong>Blank düzeltilmiş absorbans:</strong> <b class="tabular">${(abs-blank).toFixed(3)}</b> | <strong>Numune konsantrasyonu:</strong> <b class="tabular">${(w*100/prepVolume).toFixed(4)} g/100 mL</b> | <strong>Optik yol:</strong> <b class="tabular">${pathLength} cm</b><br>
+      ${pig === 'betalain' ? `<strong>Pancar net absorbansı ${has700 ? '(A536 − A700)' : '(A536 ham; A700 ölçülmedi)'}:</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
+      ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${has420 ? a420.toFixed(3) : 'ölçülmedi'} | <strong>A580:</strong> ${has580 ? a580.toFixed(3) : 'ölçülmedi'} | <strong>A700:</strong> ${has700 ? a700.toFixed(3) : 'ölçülmedi'}<br>` : ''}
+      ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
+      ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
+      ${bbiFormula ? `<strong>Blue/Brown Index (${escapeHtml(bbiFormula)}):</strong> <b class="tabular">${bbiValue===null?'hesaplanamadı; formülü/ölçümleri kontrol edin':bbiValue.toFixed(4)}</b> (kullanıcı tanımlı metot; evrensel limit değildir)<br>` : '<strong>Blue/Brown Index:</strong> formül girilmedi; metot tanımlanana kadar hesaplanmaz.<br>'}
+      ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
+      <span style="font-size:11.5px;color:var(--muted);">${meta.note} Hesap: (numune absorbansı − blank) × seyreltme / [numune konsantrasyonu (g/100 mL) × optik yol (cm)]. Dalga boyu, çözücü ve numune hazırlığı yöntem kaydıdır; referans koşulları evrensel metot değildir. Absorbans doğrusallığını cihazınızın doğrulanmış aralığında kontrol edin.</span>
+    `;
+    return { e1, meta, wavelength, solvent: solvent.trim(), blank, prepVolume, pathLength };
+  }
+
+  function labToRgb(L, a, b) {
+    let y = (L + 16) / 116;
+    let x = a / 500 + y;
+    let z = y - b / 200;
+    const f = t => t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787;
+    x = 0.95047 * f(x); y = 1.00000 * f(y); z = 1.08883 * f(z);
+    let r = x * 3.2406 + y * -1.5372 + z * -0.4986;
+    let g = x * -0.9689 + y * 1.8758 + z * 0.0415;
+    let bl = x * 0.0557 + y * -0.2040 + z * 1.0570;
+    const gmm = c => {
+      c = c > 0.0031308 ? 1.055 * Math.pow(c, 1 / 2.4) - 0.055 : 12.92 * c;
+      return Math.max(0, Math.min(255, Math.round(c * 255)));
+    };
+    return `rgb(${gmm(r)}, ${gmm(g)}, ${gmm(bl)})`;
+  }
+
+  function calcHunter() {
+    const ids = ['labL1', 'labA1', 'labB1', 'labL2', 'labA2', 'labB2'];
+    const values = ids.map(id => {
+      const raw = document.getElementById(id).value;
+      return raw === '' ? NaN : Number(raw);
+    });
+    const badge = document.getElementById('qcDeBadge');
+    const box = document.getElementById('qcHunterResult');
+    if (!values.every(Number.isFinite) || values[0] < 0 || values[0] > 100 || values[3] < 0 || values[3] > 100) {
+      badge.textContent = 'ÖLÇÜM GEREKLİ';
+      badge.className = 'badge badge-warn';
+      box.className = 'callout callout-warn';
+      box.textContent = 'ΔE*ab için standart ve numuneye ait altı L*, a*, b* değerini girin. L* 0–100 aralığında olmalı; a* ve b* negatif olabilir.';
+      return NaN;
+    }
+    const [L1, a1, b1, L2, a2, b2] = values;
+    const dE = Math.sqrt((L2 - L1) ** 2 + (a2 - a1) ** 2 + (b2 - b1) ** 2);
+    const C2 = Math.sqrt(a2 * a2 + b2 * b2);
+    const h2 = (Math.atan2(b2, a2) * 180 / Math.PI + 360) % 360;
+    document.getElementById('swatchStd').style.background = labToRgb(L1, a1, b1);
+    document.getElementById('swatchSample').style.background = labToRgb(L2, a2, b2);
+    badge.textContent = 'ΔE*ab ' + dE.toFixed(2) + ' — limit girilmedi';
+    badge.className = 'badge badge-info';
+    box.className = 'callout callout-info';
+    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span>Ürün/müşteri spesifikasyon toleransı girilmediği için geçer/kalır kararı verilmez.</span>`;
+    return dE;
+  }
+
+  function populateAcidChems() {
+    const sel = document.getElementById('acidChem');
+    sel.innerHTML = '';
+    phChemicals.forEach(c => sel.add(new Option(`${c.name} (${c.type === 'acid' ? 'Asit' : 'Baz'})`, c.id)));
+  }
+
+  function calculateAcidBaseDose({ deltaPh, titrationFactor, assayPercent, batchVolumeL, densityGPerMl = NaN }) {
+    if (![deltaPh, titrationFactor, assayPercent, batchVolumeL].every(Number.isFinite) || deltaPh <= 0 || titrationFactor <= 0 || assayPercent <= 0 || assayPercent > 100 || batchVolumeL <= 0) return null;
+    if (Number.isFinite(densityGPerMl) && densityGPerMl <= 0) return null;
+    const activeGramsPerLiter = deltaPh * titrationFactor;
+    const productGramsPerLiter = activeGramsPerLiter / (assayPercent / 100);
+    const batchMassGrams = productGramsPerLiter * batchVolumeL;
+    return {
+      activeGramsPerLiter,
+      productGramsPerLiter,
+      batchMassGrams,
+      batchMassKg: batchMassGrams / 1000,
+      batchVolumeMl: Number.isFinite(densityGPerMl) ? batchMassGrams / densityGPerMl : null
+    };
+  }
+
+  function calcAcid() {
+    const chem = phChemicals.find(c => c.id === document.getElementById('acidChem').value) || phChemicals[0];
+    const read = id => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return NaN;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : NaN;
+    };
+    const purityRaw = read('acidPurity');
+    const p0 = read('acidInitPh');
+    const pt = read('acidTargetPh');
+    const vol = read('acidVolume');
+    const titrationFactor = read('acidBufferCap');
+    const density = read('acidDensity');
+    const box = document.getElementById('acidSimResult');
+
+    if (!Number.isFinite(purityRaw) || purityRaw < 1 || purityRaw > 100 ||
+        !Number.isFinite(p0) || p0 < 0 || p0 > 14 ||
+        !Number.isFinite(pt) || pt < 0 || pt > 14 ||
+        !Number.isFinite(vol) || vol <= 0) {
+      box.className = 'callout callout-warn';
+      box.textContent = 'Hesaplama için reaktif saflığını tedarikçi CoA üzerinden, başlangıç pH değerini ölçümden, hedef pH değerini ve batch hacmini girin. Varsayılan analiz değeri kullanılmaz.';
       return;
     }
     const directionOk = (chem.type === 'acid' && pt < p0) || (chem.type === 'base' && pt > p0);
@@ -5989,4 +6691,3 @@ function transferUniversalProjectToRnd(){
 </script>
 </body>
 </html>
-
