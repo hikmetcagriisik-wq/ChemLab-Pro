@@ -1,6 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, validateProductRecipe } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
+
+test('archive endpoint validates queries and caps requested rows', () => {
+  assert.deepEqual(validateArchiveRequest({ action: 'status' }), { action: 'status' });
+  assert.deepEqual(validateArchiveRequest({ query: '   ' }), { error: 'Arşiv araması için sorgu zorunludur.', status: 400 });
+  assert.equal(validateArchiveRequest({ query: 'x'.repeat(501) }).status, 413);
+  assert.deepEqual(validateArchiveRequest({ query: 'siyah havuç', limit: 999 }), { action: 'search', query: 'siyah havuç', limit: 10 });
+});
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
