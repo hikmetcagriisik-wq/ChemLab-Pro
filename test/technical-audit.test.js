@@ -789,17 +789,20 @@ test('Sales local recommendations do not infer acidic or high-heat conditions wh
 });
 
 
-test('Sales cost estimate is pigment-only, blend-weighted and does not apply an arbitrary discount factor', () => {
+test('Sales and R&D costs stay unknown until the user enters real purchase prices', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
   const start = html.indexOf('const priceKnown =');
   const end = html.indexOf('const pitch =', start);
   const cost = html.slice(start, end);
-  assert.match(cost, /p1\.priceUsd \* \(activeSol\.blendPct \/ 100\)/);
-  assert.match(cost, /p2\.priceUsd \* \(1 - activeSol\.blendPct \/ 100\)/);
-  assert.match(cost, /pigmentCostPerKgProduct/);
-  assert.doesNotMatch(cost, /0\.45|\* 0\.5/);
-  assert.match(cost, /referans pigment maliyeti; teklif değil/);
+  assert.match(html, /priceUsd: null/);
+  assert.doesNotMatch(html, /priceUsd:\s*\d/);
+  assert.doesNotMatch(html, /price:\s*\d+(?:\.\d+)?/);
+  assert.match(html, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
+  assert.match(html, /chemlab_private_unit_prices_v1/);
+  assert.match(html, /Fiyatlar yalnızca bu tarayıcıda saklanır ve AI bağlamına gönderilmez/);
+  assert.match(html, /Fiyat veya batch eksik/);
+  assert.match(cost, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
 });
 
 
@@ -1071,7 +1074,7 @@ test('R&D calculations keep kg, cost and pigment percentages unknown until input
   assert.match(fn, /const batchKnown =/);
   assert.match(fn, /const activeKnown =/);
   assert.match(fn, /const targetE1Known =/);
-  assert.match(fn, /Batch\/fiyat verisi eksik/);
+  assert.match(fn, /Fiyat veya batch eksik/);
   assert.match(fn, /Pigment fazı belirtilmedi/);
   assert.match(fn, /targetE1Known \? Number\(r\.targetE1\)\.toFixed\(1\) : 'Belirtilmedi'/);
   assert.match(fn, /usingAiFormula && !recipeAudit\.valid/);
@@ -2040,4 +2043,16 @@ test('raw-material records reject invalid percentages and pH ranges before savin
   assert.match(save, /phMax<0\|\|phMax>14/);
   assert.match(save, /phMin>phMax/);
   assert.match(save, /state\.rawMaterials\.length>=500/);
+});
+
+test('local purchase prices are private and never copied into AI request context', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('const context={', html.indexOf('async function query3AiSystem'));
+  const end = html.indexOf('\n    };', start);
+  const context = html.slice(start, end);
+  assert.match(html, /function saveUnitPrice\(row,rawValue\)/);
+  assert.match(html, /chemlab_private_unit_prices_v1/);
+  assert.doesNotMatch(context, /unitPrices|private_unit_prices/);
+  assert.match(html, /price: null\s*\n\s*\}\)\);/);
 });
