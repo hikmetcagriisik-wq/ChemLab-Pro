@@ -298,6 +298,17 @@ test('retries transient provider 503 responses with bounded backoff', async () =
   assert.equal(calls, 2);
 });
 
+test('does not retry provider quota responses', async () => {
+  let calls = 0;
+  const fetchWithRetry = createFetchWithTimeout(async () => {
+    calls++;
+    return { status: 429, headers: { get: () => '1' }, body: { cancel: async () => {} } };
+  }, 50, { maxRetries: 2, retryDelayMs: 0 });
+  const response = await fetchWithRetry('https://provider.invalid');
+  assert.equal(response.status, 429);
+  assert.equal(calls, 1);
+});
+
 test('keeps provider timeout active while the response body is being read', async () => {
   const fetchStub = async (_url, options) => ({
     text: () => new Promise((_resolve, reject) => {
@@ -1612,7 +1623,7 @@ test('live smoke retries transient provider errors and falls back to OpenAI for 
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
   assert.match(script, /attempt <= 3/);
-  assert.match(script, /HTTP \(\?:429\|500\|502\|503\|504\)/);
+  assert.match(script, /HTTP \(\?:500\|502\|503\|504\)/);
   assert.match(script, /Gemini sauce generation unavailable; waiting for OpenAI rate window before fallback/);
   assert.match(script, /await aiCall\('openai', sauceQuestion, 'sales', sauceContext\)/);
 });
@@ -2134,4 +2145,3 @@ test('local purchase prices are private and never copied into AI request context
   assert.doesNotMatch(context, /unitPrices|private_unit_prices/);
   assert.match(html, /price: null\s*\n\s*\}\)\);/);
 });
-
