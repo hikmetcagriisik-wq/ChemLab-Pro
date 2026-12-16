@@ -38,6 +38,23 @@ test('pH titration converts mass to liquid volume only when measured stock densi
   assert.equal(calculate({ deltaPh: 3, titrationFactor: 2, assayPercent: 80, batchVolumeL: 100, densityGPerMl: 0 }), null);
 });
 
+test('spectrophotometer E1% calculation corrects blank, preparation volume, dilution and optical path', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function calculateSpecificAbsorbance\([\s\S]*?\n  \}/);
+  assert.ok(match, 'specific absorbance calculation must exist');
+  const calculate = new Function('return (' + match[0] + ');')();
+  const result = calculate({ absorbance: 0.8, blank: 0.1, dilution: 5, sampleMassG: 0.5, prepVolumeMl: 100, pathLengthCm: 0.5 });
+  assert.equal(result.correctedAbsorbance, 0.7000000000000001);
+  assert.equal(result.concentrationGPer100Ml, 0.5);
+  assert.ok(Math.abs(result.e1Percent1Cm - 14) < 1e-10);
+  assert.equal(calculate({ absorbance: 0.08, blank: 0.1, dilution: 1, sampleMassG: 0.5, prepVolumeMl: 100, pathLengthCm: 1 }), null);
+  assert.equal(calculate({ absorbance: 0.8, blank: 0, dilution: 1, sampleMassG: 0.5, prepVolumeMl: 100, pathLengthCm: 0 }), null);
+  for (const id of ['qcPrepVolume', 'qcSolvent', 'qcPathLength', 'qcMeasuredNm', 'qcBlank']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(html, /function validateSpectroReadings\(\{ weight, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance/);
+});
+
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
     primaryKey: 'betaCarotene', secondaryKey: 'none',
@@ -1005,12 +1022,15 @@ test('spectrophotometer validation accepts zero but rejects negative main absorb
   const match = html.match(/function validateSpectroReadings\(\{[\s\S]*?\n  \}/);
   assert.ok(match, 'Spectrophotometer input validation must exist');
   const validate = new Function('return (' + match[0] + ');')();
-  const base = { weight: 0.1, dilution: 1, absorbance: 0, extraAbsorbances: [0, 0, 0] };
+  const base = { weight: 0.1, prepVolume: 100, pathLength: 1, wavelength: 520, solvent: 'su', blank: 0, dilution: 1, absorbance: 0, extraAbsorbances: [0, 0, 0] };
   assert.equal(validate(base), true);
   assert.equal(validate({ ...base, absorbance: -0.001 }), false);
   assert.equal(validate({ ...base, extraAbsorbances: [0, -0.001, 0] }), false);
   assert.equal(validate({ ...base, dilution: 0.5 }), false);
   assert.equal(validate({ ...base, weight: 0 }), false);
+  assert.equal(validate({ ...base, wavelength: 0 }), false);
+  assert.equal(validate({ ...base, solvent: '   ' }), false);
+  assert.equal(validate({ ...base, blank: -0.001 }), false);
 });
 
 
@@ -2114,3 +2134,4 @@ test('local purchase prices are private and never copied into AI request context
   assert.doesNotMatch(context, /unitPrices|private_unit_prices/);
   assert.match(html, /price: null\s*\n\s*\}\)\);/);
 });
+
