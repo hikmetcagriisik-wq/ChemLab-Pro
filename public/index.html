@@ -1419,7 +1419,13 @@
         <!-- LocalStorage Saved Recipes -->
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">Kayıtlı Formülasyon Kütüphanesi</h2>
+            <div><h2 class="card-title">Kayıtlı Formülasyon Kütüphanesi</h2><div class="card-sub">Bu tarayıcıda saklanır. Düzenli olarak dışa aktarıp yedekleyin.</div></div>
+            <div class="btn-group" style="align-items:center;">
+              <button class="btn btn-sm" id="btnExportRecipeBackup" type="button">Yedeği İndir</button>
+              <select id="recipeBackupMode" class="input" aria-label="Yedek içe aktarma yöntemi" style="width:auto;padding:5px 8px;font-size:12px;"><option value="merge">Yedekle birleştir</option><option value="replace">Kütüphaneyi yedekle değiştir</option></select>
+              <button class="btn btn-sm" id="btnImportRecipeBackup" type="button">Yedek Yükle</button>
+              <input id="recipeBackupFile" type="file" accept="application/json,.json" hidden />
+            </div>
             <span class="badge badge-info" id="savedRecipeCount">0 Kayıt</span>
           </div>
           <div id="savedRecipeList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1885,7 +1891,7 @@
       return Array.isArray(parsed) ? parsed.filter(item =>
         item && typeof item === 'object' && !Array.isArray(item) &&
         item.data && typeof item.data === 'object' && !Array.isArray(item.data)
-      ).slice(0, 20) : [];
+      ).slice(0, 100) : [];
     } catch (_) {
       return [];
     }
@@ -1895,7 +1901,7 @@
       try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (_) { return fallback; }
     },
     set(key, val) {
-      try { localStorage.setItem(key, val); } catch (_) {}
+      try { localStorage.setItem(key, val); return true; } catch (_) { return false; }
     }
   };
 
@@ -3356,6 +3362,51 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // Saved Recipe Library (localStorage)
+  function downloadRecipeBackup() {
+    const backup = { schemaVersion: 1, exportedAt: new Date().toISOString(), recipes: readSavedRecipeList() };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'chemlab-formulasyon-yedegi-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Formülasyon yedeği indirildi.');
+  }
+
+  async function importRecipeBackup(file) {
+    if (!file || file.size > 5 * 1024 * 1024) {
+      showToast('Yedek dosyası 5 MB sınırını aşamaz.');
+      return;
+    }
+    try {
+      const backup = JSON.parse(await file.text());
+      if (!backup || backup.schemaVersion !== 1 || !Array.isArray(backup.recipes) || backup.recipes.length > 100) {
+        throw new Error('Yedek biçimi veya kayıt sayısı geçersiz.');
+      }
+      const imported = backup.recipes.filter(item => item && typeof item === 'object' && !Array.isArray(item) && item.data && typeof item.data === 'object' && !Array.isArray(item.data))
+        .map(item => ({ title: String(item.title || 'İsimsiz reçete').slice(0, 160), date: String(item.date || '').slice(0, 80), mode: String(item.mode || '').slice(0, 40), batchKg: Number.isFinite(Number(item.batchKg)) ? Number(item.batchKg) : null, data: item.data }));
+      if (!imported.length) throw new Error('Yedekte içe aktarılabilir reçete bulunamadı.');
+      const mode = document.getElementById('recipeBackupMode').value;
+      let next = imported;
+      if (mode === 'replace') {
+        if (!confirm('Mevcut formülasyon kütüphanesi yedekteki kayıtlarla değiştirilsin mi? Bu işlem geri alınamaz. Önce mevcut yedeği indirin.')) return;
+      } else {
+        const current = readSavedRecipeList();
+        const seen = new Set(current.map(item => JSON.stringify(item)));
+        next = [...current, ...imported.filter(item => !seen.has(JSON.stringify(item)))];
+      }
+      if (next.length > 100) next = next.slice(0, 100);
+      if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(next))) throw new Error('Tarayıcı depolaması yazma işlemini reddetti; mevcut kayıtlar korunmuştur.');
+      renderSavedRecipes();
+      showToast(imported.length + ' yedek reçetesi içe aktarıldı.');
+    } catch (error) {
+      showToast('Yedek içe aktarılamadı: ' + String(error?.message || 'Dosya okunamadı.'));
+    }
+  }
+
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
     document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
@@ -5855,6 +5906,14 @@ function transferUniversalProjectToRnd(){
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    document.getElementById('btnExportRecipeBackup').onclick = downloadRecipeBackup;
+    document.getElementById('btnImportRecipeBackup').onclick = () => document.getElementById('recipeBackupFile').click();
+    document.getElementById('recipeBackupFile').onchange = async event => {
+      const input = event.currentTarget;
+      await importRecipeBackup(input.files?.[0]);
+      input.value = '';
+    };
+
     // API Config Bar
     getLocalProviderKeys();
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
@@ -6101,7 +6160,7 @@ function transferUniversalProjectToRnd(){
         batchKg: state.rnd.batchKg,
         data: { ...state.rnd }
       });
-      safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list.slice(0, 20)));
+      safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list.slice(0, 100)));
       renderSavedRecipes();
       showToast('Reçete kütüphaneye kaydedildi.');
     };
