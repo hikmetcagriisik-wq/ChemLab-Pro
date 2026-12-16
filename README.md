@@ -58,6 +58,10 @@ Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılar�
 5. `/api/health` servis ve sunucu tarafında yapılandırılmış sağlayıcı durumunu gösterir.
 6. Uygulamadaki **AI Bağlantısını Test Et** düğmesi, erişim anahtarı ve seçili sağlayıcılarla gerçek bir kısa istek yapar.
 
+### Şirket reçete arşivi bağlantısı
+
+Reçete Arşivi sekmesi mevcut Supabase Edge Function'ına salt okunur arama yapar. `CHEMLAB_ARCHIVE_TOKEN` yalnız Render sunucu ortamında tutulur; tarayıcıya verilmez. Uygulama isteği ayrıca `CHEMLAB_ACCESS_TOKEN` ile doğrular. Arşiv bağlantısı yapılandırılmamışsa AI ve yerel formül araçları çalışmayı sürdürür, arşiv araması açıkça kullanılamaz olarak bildirilir. Arama sonuçları AI'a otomatik gönderilmez. Mevcut `SUPABASE_URL` değişkeni tanımlı değilse ChemLab Pro arşiv projesi URL'si kullanılır.
+
 ## Geliştirme ve test
 
 ```bash
