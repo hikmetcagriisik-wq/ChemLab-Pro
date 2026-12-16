@@ -8,7 +8,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 - GitHub API `main` başını `20c441031b6640718610d4ebe2bdb2ced4d74bad` olarak bildirdi; açık PR listesi boş.
 - API depo erişimi veriyor, ancak `get_repo` yanıtı hâlâ `visibility: private` diyor. Anonim codeload isteği 404 döndü. Yerel Git istemcisiyle `ls-remote`/clone tamamlanamadı; bu nedenle geçici arşivin söz konusu commit ile tam eşleştiği kanıtlanmış değil.
 - Arşivde `server.js`, `public/index.html`, statik ikon/PWA dosyaları, iki test dosyası, CI workflow'ları ve Render tanımı bulunuyor. Arşivde `package.json` içindeki `express`, `cors`, `dotenv` bağımlılıkları var.
-- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve güncel dal testleri çalıştırıldı; hammadde kütüphanesi eklemesinden sonra son yerel sonuç 155/155.
+- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve güncel dal testleri çalıştırıldı; hammadde ve kullanıcı fiyatı doğrulamasından sonra son yerel sonuç 156/156.
 
 ## Mevcut mimari
 
@@ -22,12 +22,12 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 
 ## Öncelikli eksikler ve riskler
 
-1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları GitHub billing/spending-limit hatası nedeniyle reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; son yerel çalıştırmada 155 test geçti.
+1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları GitHub billing/spending-limit hatası nedeniyle reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; son yerel çalıştırmada 156 test geçti.
 2. **Veri sürekliliği:** kayıtlı formül kütüphanesine 100 kayda ve 5 MB yedek dosyasına sınırlı JSON yedek/geri yükleme eklendi. Bu hâlâ yerel tarayıcı kapsamındadır. Supabase arşivi var ama policy yok ve app erişimi yok. Ham özel verileri anonimleştirme ve authorization tasarımından önce uygulamaya taşımamak gerekir.
 3. **AI şartnamesi:** OpenAI sağlayıcı kabuğu eklendi; gerçek API anahtarı/çağrısı yok. OpenAI ücretini varsayılan etkinleştirmiyor. Server-side key + production access-token gate var; ortak karar/hakem ve kota kontrolleri açık iş.
 4. **Bakım ve doğrulama:** tek dosyalı istemci/sunucu mimarisi değişiklik ve test kapsamını zorlaştırıyor. Mevcut yerel test paketi çalıştı; mühendislik hesap modüllerinin bağımsız saf fonksiyonları ve birim test kapsamı daha da genişletilmeli.
 5. **Şirket formül verisi:** masaüstü klasörlerinde 364 Excel çalışma kitabı (renklendirici 246, aroma 96, çeşni 1, diğer 8, parlatıcı 13) bulunuyor; Supabase metadata 352 workbook bildiriyor. Bu iki arşiv eşleştirilmedi. Yinelenen kayıt, ticari form, kaynak ve gizli alan denetimi yapılmadan toplu import/export yapılmamalı. Reçete dosyaları GitHub’a yüklenmedi.
-6. **Hammadde kütüphanesi:** geliştirme dalında yerel tarayıcıya kayıtlı, düzenlenebilir hammadde kataloğu eklendi. Sıvı konsantre, ekstrakt, ekstrakt tozu, standart toz, oleoresin ve emülsiyon formları ayrı tutuluyor; kuru madde, aktif oran, renk gücü, çözünürlük ve pH aralığı kaydedilebiliyor. Kullanıcının verdiği beş başlangıç referansı doğrulanmış ürün spesifikasyonu olarak sunulmuyor. Yalnız kullanıcı seçtiği teknik alanlar AI ortak bağlamına ekleniyor. Cihazlar arası senkronizasyon ve otomatik Excel içe aktarma hâlâ yok.
+6. **Hammadde kütüphanesi:** geliştirme dalında yerel tarayıcıya kayıtlı, düzenlenebilir hammadde kataloğu eklendi. Sıvı konsantre, ekstrakt, ekstrakt tozu, standart toz, oleoresin ve emülsiyon formları ayrı tutuluyor; kuru madde, aktif oran, renk gücü, çözünürlük ve pH aralığı kaydedilebiliyor. Kullanıcının verdiği beş başlangıç referansı doğrulanmış ürün spesifikasyonu olarak sunulmuyor. Varsayılan fiyat ve E1% referansları kaldırıldı; Ar-Ge satırlarında kullanıcı fiyat girebiliyor. Girilen fiyatlar tarayıcıda kalıyor ve AI bağlamına gönderilmiyor. Yalnız kullanıcı seçtiği teknik hammadde alanları AI ortak bağlamına ekleniyor. Cihazlar arası senkronizasyon ve otomatik Excel içe aktarma hâlâ yok.
 7. **Uygulama iş akışı:** arayüzde paylaşılan proje bağlamı ve satıştan Ar-Ge/proses sekmelerine aktarım var; ancak tek bir doğrulanmış ortak kayıt deposu ve güvenli onayla uygulama/sürüm geçmişi mevcut kopyada kanıtlanmadı.
 
 ## Geliştirme sırası
