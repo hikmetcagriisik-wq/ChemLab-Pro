@@ -934,7 +934,7 @@
       <div class="card-header"><div><h2 class="card-title">ChemLab Pro Dashboard</h2><div class="card-sub">Aktif proje, yerel kayıtlar ve servis durumu. Servis anahtarı durumu gerçek API isteği yapıldığı anlamına gelmez.</div></div></div>
       <div class="grid-2">
         <div class="kpi-box"><div class="muted">Aktif proje</div><strong id="dashboardProjectName">Henüz proje yok</strong><div id="dashboardProjectDetails" class="card-sub">Başlamak için bir iş akışı seçin.</div></div>
-        <div class="kpi-box"><div class="muted">AI yapılandırması</div><strong id="dashboardAiStatus">Kontrol bekleniyor</strong><div id="dashboardAiDetails" class="card-sub">Sağlayıcı anahtarlarının varlığı gösterilir; kota veya gerçek yanıt doğrulaması değildir.</div></div>
+        <div class="kpi-box"><div class="muted">AI yapılandırması ve kullanım</div><strong id="dashboardAiStatus">Kontrol bekleniyor</strong><div id="dashboardAiDetails" class="card-sub">Sağlayıcı anahtarları, gerçek çağrı veya kalan kota anlamına gelmez. Yetkili kullanım sayaçları servis belleğinde tutulur.</div></div>
         <div class="kpi-box"><div class="muted">Bu tarayıcıdaki formül kayıtları</div><strong id="dashboardRecipeCount">0</strong><div class="card-sub">Diğer cihazlarla otomatik eşitlenmez.</div></div>
         <div class="kpi-box"><div class="muted">Hammadde kayıtları</div><strong id="dashboardMaterialCount">0</strong><div class="card-sub">Düzenlenebilir yerel kütüphane.</div></div>
       </div>
@@ -2370,6 +2370,7 @@
       aiFormulaOverride: null
     },
     aiHealth: { gemini: false, openai: false, aiConfigured: false },
+    aiUsage: null,
     design: { brief: '', family: 'beverage', form: 'auto', ph: null, temp: null, color: '', batchKg: null },
     sharedProject: null,
     lastSalesSolutions: [],
@@ -2515,7 +2516,9 @@
     projectDetails.textContent = project ? `${family || 'Ürün ailesi belirtilmedi'} | ${batch} | ${recipe ? 'Reçete taslağı mevcut' : 'Reçete henüz oluşturulmadı'}` : 'Satış talebi veya formülasyon akışı ile proje başlatın.';
     const providers = Object.entries(state.aiHealth || {}).filter(([key, active]) => ['gemini','openai'].includes(key) && active).map(([key]) => key === 'gemini' ? 'Gemini' : 'OpenAI');
     aiStatus.textContent = providers.length ? `${providers.length} sağlayıcı tanımlı` : 'Yerel mühendislik modu';
-    aiDetails.textContent = providers.length ? `Sunucuda yapılandırılmış: ${providers.join(' + ')}. Gerçek çağrı veya kota doğrulanmış sayılmaz.` : 'AI anahtarı yok veya sunucu denetlenmedi. Yerel hesaplamalar kullanılabilir.';
+    const usageProviders = state.aiUsage?.providers || {};
+    const usageText = state.aiUsage ? Object.entries(usageProviders).filter(([,u]) => Number(u.requests)>0).map(([provider,u]) => `${provider==='gemini'?'Gemini':'OpenAI'} ${u.requests} istek · ${Number(u.inputTokens||0).toLocaleString('tr-TR')}/${Number(u.outputTokens||0).toLocaleString('tr-TR')} giriş/çıkış token`).join('; ') : '';
+    aiDetails.textContent = (providers.length ? `Sunucuda yapılandırılmış: ${providers.join(' + ')}. ` : 'AI anahtarı yok veya sunucu denetlenmedi. ') + (usageText ? `Sunucu başlangıcından beri: ${usageText}.` : 'Yetkili token kullanımı yüklenmedi; kalan sağlayıcı kotası doğrulanamaz.') + ' Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır.';
     recipeCount.textContent = String(readSavedRecipeList().length);
     materialCount.textContent = String(Array.isArray(state.rawMaterials) ? state.rawMaterials.length : 0);
   }
@@ -4294,6 +4297,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       setDots(state.aiHealth.gemini, state.aiHealth.openai);
       const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.openai);
       const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
+      const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
+      state.aiUsage = null;
+      if (accessToken) {
+        try {
+          const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:{ Authorization:'Bearer ' + accessToken } });
+          if (usageResp.ok) { const usageData = await usageResp.json(); if (usageData?.ok && usageData?.providers) state.aiUsage = usageData; }
+        } catch (_) {}
+      }
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : 'Gemini veya OpenAI API anahtarı tanımlı değil';
