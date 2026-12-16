@@ -109,6 +109,21 @@ const researchRateLimit = createFixedWindowRateLimiter({
   max: 20
 });
 
+const archiveRateLimit = createFixedWindowRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30
+});
+
+function validateArchiveRequest(body) {
+  const action = body?.action === 'status' ? 'status' : 'search';
+  if (action === 'status') return { action };
+  const query = typeof body?.query === 'string' ? body.query.trim() : '';
+  if (!query) return { error: 'Arşiv araması için sorgu zorunludur.', status: 400 };
+  if (query.length > 500) return { error: 'Arşiv sorgusu en fazla 500 karakter olabilir.', status: 413 };
+  const limit = Number.isInteger(Number(body?.limit)) ? Math.max(1, Math.min(10, Number(body.limit))) : 8;
+  return { action: 'search', query, limit };
+}
+
 function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {}) {
   const maxRetries = Math.max(0, Number(retryOptions.maxRetries ?? 2));
   const baseDelayMs = Math.max(0, Number(retryOptions.retryDelayMs ?? 1000));
@@ -315,6 +330,7 @@ app.get('/api/health', (req, res) => {
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
     authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
+    archiveConfigured: Boolean(String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim()),
     activeCount,
     providers,
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'ensemble').toLowerCase()) ? String(process.env.AI_STRATEGY || 'ensemble').toLowerCase() : 'ensemble',
@@ -324,6 +340,31 @@ app.get('/api/health', (req, res) => {
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
   });
+});
+
+app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
+  const validated = validateArchiveRequest(req.body);
+  if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
+  const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
+  if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
+  const projectUrl = String(process.env.SUPABASE_URL || 'https://kpfavcpqlpukbtcmjafo.supabase.co').replace(/\/+$/, '');
+  const endpoint = `${projectUrl}/functions/v1/chemlab-archive-search`;
+  try {
+    const upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-chemlab-archive-token': archiveToken },
+      body: JSON.stringify(validated),
+      signal: AbortSignal.timeout(12000)
+    });
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      const status = upstream.status === 401 ? 503 : upstream.status === 429 ? 429 : 502;
+      return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
+    }
+    return res.json({ ok: true, ...payload });
+  } catch (error) {
+    return res.status(502).json({ ok: false, error: 'Arşiv hizmetine ulaşılamadı. Yerel arşiv yedeği kullanılabilir.' });
+  }
 });
 
 function extractStructuredResponse(rawText) {
@@ -1347,4 +1388,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
