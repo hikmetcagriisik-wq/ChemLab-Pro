@@ -8,37 +8,38 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 - GitHub API `main` başını `20c441031b6640718610d4ebe2bdb2ced4d74bad` olarak bildirdi; açık PR listesi boş.
 - API depo erişimi veriyor, ancak `get_repo` yanıtı hâlâ `visibility: private` diyor. Anonim codeload isteği 404 döndü. Yerel Git istemcisiyle `ls-remote`/clone tamamlanamadı; bu nedenle geçici arşivin söz konusu commit ile tam eşleştiği kanıtlanmış değil.
 - Arşivde `server.js`, `public/index.html`, statik ikon/PWA dosyaları, iki test dosyası, CI workflow'ları ve Render tanımı bulunuyor. Arşivde `package.json` içindeki `express`, `cors`, `dotenv` bağımlılıkları var.
-- Var olan testler `node --test` ile denendi; iki test dosyası da `dotenv` eksikliği yüzünden yüklenemedi. `npm` komutu bu ortamda bulunmadığından bağımlılıklar henüz kurulamadı. Bu sonuç test başarısı/başarısızlığı değil, testlerin başlatılamama durumudur.
+- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve güncel dal testleri çalıştırıldı; son yerel sonuç bu rapor güncellemesinde 153/153.
 
 ## Mevcut mimari
 
 - **Ön yüz:** yaklaşık 409 KB tek `public/index.html`; stiller, sekmeler, form alanları ve büyük JavaScript uygulama mantığı aynı dosyada.
 - **Arka uç:** yaklaşık 114 KB tek `server.js`; Express API, AI sağlayıcı çağrıları, yanıt normalizasyonu, reçete denetimi, mevzuat referansları ve statik dosya sunumu aynı modülde.
-- **Kalıcı veri:** arayüzde reçete listeleri, proje bağlamı ve anahtarlar için `localStorage` kullanımı tespit edildi. Kaynak kopyasında sunucu veritabanı/kimlik doğrulama entegrasyonu görünmüyor. Bu nedenle cihazlar arası senkronizasyon ve merkezi şirket arşivi doğrulanmış değil.
-- **AI sağlayıcıları:** sunucu ve arayüz `Gemini` ve `Groq`/`ensemble` stratejilerini içeriyor. Kullanıcı şartnamesindeki `Gemini`, `OpenAI` ve iki modelin ortak değerlendirmesi henüz mevcut mimaride karşılanmıyor. Groq/OpenRouter etkin sağlayıcı olmayacak şartı ile mevcut kodun davranışı ayrıca düzeltilmeli.
-- **Render:** `render.yaml` Node web servisi ve `npm install`/`npm start` komutlarını tanımlıyor; AI anahtarları ortam değişkenleri olarak işaretli. Canlı servis veya üretim verisi üzerinde değişiklik yapılmadı.
+- **Kalıcı veri:** kayıtlı formüller ve proje bağlamı `localStorage` kullanıyor; cihazlar arası senkronizasyon yok. Kodda Supabase istemcisi/servis bağlantısı bulunmuyor.
+- **Mevcut Supabase arşivi:** `chemlab-pro-production` projesinde `recipe_archive_sheets` (592 satır), `recipe_archive_metadata` ve `recipe_archive_import_issues` tabloları var. Metadata 352 çalışma kitabı, 592 sayfa, 17.823 kaynak satırı ve 12 okunamayan dosya bildiriyor. Üç tabloda RLS açık; `pg_policies` sorgusu politika döndürmedi. Ham reçete verisi PR/Git’e alınmadı. Uygulamadan arşive güvenli bağlantı hâlâ kurulmamış.
+- **AI sağlayıcıları:** `main` üzerinde sunucu ve arayüz başlangıçta Gemini + Groq kullanıyordu. Geliştirme dalında Groq çıkarılıp OpenAI uyumlu adaptör eklendi; OpenAI anahtarı yapılandırılmadı ve gerçek OpenAI çağrısı yapılmadı. Ortak karar/hakem akışı ve kota kontrolleri ayrıca doğrulanmalı.
+- **Canlı Render servisi:** `ChemLab-Pro` servisi `main` dalını izliyor, otomatik deploy açık ve Frankfurt’ta. Mevcut env-var adları `CHEMLAB_ACCESS_TOKEN`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`; OpenAI/Supabase anahtarları listelenmedi. Eski Groq/OpenRouter env-var’ları koddan çıkarıldı, Render’da henüz temizlenmedi.
 - **Mevcut mühendislik korumaları:** reçete yüzde-kütle dengesi, bileşen formu/çözünürlük ve bazı pH/pigment uyum kontrolleri; yanıt iddiaları için denetimler; laboratuvar ve süreç araçları; ürün bağlamını sekmeler arasında aktarma; `technical-audit` ve `regulatory` Node testleri mevcut.
 
 ## Öncelikli eksikler ve riskler
 
-1. **Kaynak doğruluğu ve Git iş akışı — engelleyici:** özel depoya API okuması çalışıyor fakat doğrudan Git klonlama ve push kimlik doğrulaması yok. Kullanıcının herkese açma talebi GitHub API görünürlük yanıtına henüz yansımadı. Güvenli branch ve PR için gerçek Git geçmişi gerekir; şu an yerel arşivden oluşturulmuş çalışma kopyası gerçek GitHub dalı değildir.
-2. **Veri sürekliliği ve mahremiyet:** `localStorage` tek cihaz/tarayıcı kapsamındadır; güvenli şirket arşivi, rol tabanlı erişim, cihazlar arası senkronizasyon, sürümleme/yedek/geri yükleme sağlayan bir backend deposu görünmüyor. Mevcut reçeteler incelenip korunmadan veri katmanı değiştirilmeyecek.
-3. **AI şartnamesi uyumsuzluğu:** OpenAI sağlayıcı arayüzü, Gemini+OpenAI ortak karar/çelişki raporu, kota kontrolü ve sağlayıcı kapalıyken yerel işlevlerin garantisi doğrulanmalı. Mevcut kodda Groq yapılandırması var; şartnameyle hizalanmalı.
+1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları başlamadan önce GitHub billing/spending-limit hatasıyla reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; yerel 153 test geçti.
+2. **Veri sürekliliği:** kayıtlı formül kütüphanesine 100 kayda ve 5 MB yedek dosyasına sınırlı JSON yedek/geri yükleme eklendi. Bu hâlâ yerel tarayıcı kapsamındadır. Supabase arşivi var ama policy yok ve app erişimi yok. Ham özel verileri anonimleştirme ve authorization tasarımından önce uygulamaya taşımamak gerekir.
+3. **AI şartnamesi:** OpenAI sağlayıcı kabuğu eklendi; gerçek API anahtarı/çağrısı yok. OpenAI ücretini varsayılan etkinleştirmiyor. Server-side key + production access-token gate var; ortak karar/hakem ve kota kontrolleri açık iş.
 4. **Bakım ve doğrulama:** tek dosyalı istemci/sunucu mimarisi değişiklik ve test kapsamını zorlaştırıyor. Mevcut testler çalıştırılamadı; mühendislik hesap modüllerinin bağımsız saf fonksiyonları ve birim test kapsamı çıkarılmalı.
-5. **Şirket formül verisi:** kullanıcının verdiği klasörlerde çok sayıda Excel dosyası var. Dosyalar reçete/ürün özel verisi içeriyor olabilir; envanter, yinelenen kayıt, form/ürün tipi ve kaynak alanı çıkarılmadan uygulama içine topluca gömülmemeli. Bu aşamada dosyalara yazılmadı veya Git'e eklenmedi.
+5. **Şirket formül verisi:** yerel klasör ve Supabase’teki 352 workbook eşleştirilmedi. Yinelenen kayıt, ticari form, kaynak ve gizli alan denetimi yapılmadan toplu import/export yapılmamalı.
 6. **Uygulama iş akışı:** arayüzde paylaşılan proje bağlamı ve satıştan Ar-Ge/proses sekmelerine aktarım var; ancak tek bir doğrulanmış ortak kayıt deposu ve güvenli onayla uygulama/sürüm geçmişi mevcut kopyada kanıtlanmadı.
 
 ## Geliştirme sırası
 
-1. GitHub `main` ile arşiv dosyalarını doğrula; gerçek Git checkout ve güvenli feature branch elde et.
+1. GitHub `main` kaynaklarını GitHub API ile doğrula; Git CLI kimlik doğrulaması olmadığı için branch commitleri GitHub API ile gönderiliyor.
 2. Bağımlılık kurulumunu ve mevcut testleri tekrarlanabilir hâle getir; tüm test ve statik analiz sonuçlarını baz çizgisi olarak kaydet.
 3. Reçete, hammadde, AI sağlayıcı ve laboratuvar hesaplama yollarını mevcut kod/testlerden çıkar; hesaplamaları ayrı modüllere bölüp testlerle koru.
-4. Güvenli, sürümlü reçete/arşiv veri modelini ve içe/dışa aktarma/yedek akışını tasarla; 413 reçete kaynağı ile klasör verilerini önce salt okunur envanterle.
+4. Supabase schema/RLS davranışını doğrula; mevcut arşiv için read-only server API ve güvenli auth tasarla. Yerel formül yedekleme eklendi; Excel klasörlerini arşivle eşleştir.
 5. Gemini ve OpenAI adaptörlerini, kullanıcı onaylı ortak çalışma akışını ve istek/kota kayıtlarını uygula; ücretli sağlayıcı varsayılan kapalı kalsın.
 6. Ortak ürün bağlamını koruyarak sekmeler arası iş akışını ve mobil erişilebilir arayüzü iyileştir.
 7. İstenen modüllerin otomatik testlerini, mobil kontrolü ve güvenlik kontrollerini çalıştır; yerel test ile gerçek API testini ayrı raporla.
 
 ## Bu incelemede yapılmayanlar
 
-Depo ana dalı, üretim Render servisi, üretim veritabanı, ücretli API veya GitHub PR değiştirilmedi. Excel kaynakları içe aktarılmadı. Bu rapor ilk denetimdir; kapsamın tamamlandığını iddia etmez.
+Depo ana dalı, Render servisi ve üretim Supabase verisi değiştirilmedi. OpenAI anahtarı yapılandırılmadı ve ücretli çağrı yapılmadı. Excel kaynakları içe aktarılmadı. Açık draft PR var; Actions job’ları billing limit nedeniyle başlayamadı. Bu rapor kapsamın tamamlandığını iddia etmez.
 
