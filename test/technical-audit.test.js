@@ -51,8 +51,15 @@ test('spectrophotometer E1% calculation corrects blank, preparation volume, dilu
   assert.ok(Math.abs(result.e1Percent1Cm - 14) < 1e-10);
   assert.equal(calculate({ absorbance: 0.08, blank: 0.1, dilution: 1, sampleMassG: 0.5, prepVolumeMl: 100, pathLengthCm: 1 }), null);
   assert.equal(calculate({ absorbance: 0.8, blank: 0, dilution: 1, sampleMassG: 0.5, prepVolumeMl: 100, pathLengthCm: 0 }), null);
+  const astaMatch=html.match(/function calculateAstaEstimate\([\s\S]*?\n  \}/);
+  assert.ok(astaMatch,'method-based ASTA estimate must exist');
+  const asta=new Function('calculateSpecificAbsorbance','return ('+astaMatch[0]+');')(calculate);
+  assert.ok(Math.abs(asta({ absorbance:0.8, blank:0.1, dilution:5, sampleMassG:0.5, prepVolumeMl:100, pathLengthCm:0.5 })-229.6)<1e-10);
+  assert.equal(asta({ absorbance:0.08, blank:0.1, dilution:1, sampleMassG:0.5, prepVolumeMl:100, pathLengthCm:1 }),null);
   for (const id of ['qcPrepVolume', 'qcSolvent', 'qcPathLength', 'qcMeasuredNm', 'qcBlank']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /function validateSpectroReadings\(\{ weight, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance/);
+  assert.match(html, /ASTA metot-temelli tahmin/);
+  assert.match(html,/520 nm referans; yöntemi doğrula/);
 });
 
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
