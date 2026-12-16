@@ -4280,6 +4280,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
     if (!base) {
       label.textContent = 'Sunucu bağlantısı yok';
+      state.aiUsage = null;
       setDots(false, false, false);
       renderDashboard();
       return;
@@ -4313,6 +4314,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       label.textContent = 'AI sunucusuna ulaşılamıyor';
       setDots(false, false, false);
       state.aiHealth = { gemini:false, openai:false, aiConfigured:false };
+      state.aiUsage = null;
       renderDashboard();
     }
   }
