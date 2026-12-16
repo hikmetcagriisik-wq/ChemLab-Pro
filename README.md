@@ -16,6 +16,8 @@ Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon 
 
 İlk kurulumda kullanıcı tarafından verilen siyah havuç (sıvı 12, toz 90), pancar (sıvı 5, toz 6) ve paprika oleoresin (100.000 CU) referansları listelenir. Bunlar doğrulanmış spesifikasyon değildir; metot, birim, ticari preparat ve CoA ile kontrol edilmelidir.
 
+Katalogda varsayılan satın alma fiyatı veya E1% gücü yoktur. Ar-Ge maliyet tablosuna girilen USD/kg fiyatlar sadece bu tarayıcıda tutulur ve AI istek bağlamına eklenmez. Satış maliyeti tedarikçi fiyatı sağlanmadıkça hesaplanamaz.
+
 ## Evrensel ürün brief'i
 
 Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, çözünürlük, preparat formu, hedef renk/alt ton, pH aralığı, sıcaklık, batch, kullanım dozu, ekipman, müşteri, pazar, diyet/etiket, alerjen, maliyet ve serbest teknik brief'i taşır.
