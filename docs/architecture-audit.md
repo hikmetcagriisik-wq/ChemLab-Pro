@@ -12,7 +12,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 
 ## Mevcut mimari
 
-- **Ön yüz:** yaklaşık 409 KB tek `public/index.html`; stiller, sekmeler, form alanları ve büyük JavaScript uygulama mantığı aynı dosyada.
+- **Ön yüz:** yaklaşık 409 KB tek `public/index.html`; stiller, sekmeler, form alanları ve büyük JavaScript uygulama mantığı aynı dosyada. Dashboard hızlı akış kısayolları, yerel formül/hammadde sayısı ve yapılandırılmış AI anahtar durumunu gösterir; canlı model çağrısı veya kota kontrolü iddia etmez.
 - **Arka uç:** yaklaşık 114 KB tek `server.js`; Express API, AI sağlayıcı çağrıları, yanıt normalizasyonu, reçete denetimi, mevzuat referansları ve statik dosya sunumu aynı modülde.
 - **Kalıcı veri:** kayıtlı formüller ve proje bağlamı `localStorage` kullanıyor; cihazlar arası senkronizasyon yok. Kodda Supabase istemcisi/servis bağlantısı bulunmuyor.
 - **Mevcut Supabase arşivi:** `chemlab-pro-production` projesinde `recipe_archive_sheets` (592 satır), `recipe_archive_metadata` ve `recipe_archive_import_issues` tabloları var. Metadata 352 çalışma kitabı, 592 sayfa, 17.823 kaynak satırı ve 12 okunamayan dosya bildiriyor. Üç tabloda RLS açık; `pg_policies` sorgusu politika döndürmedi. Ayrıca JWT doğrulaması kapalı, özel SHA-256 erişim belirteciyle korunan `chemlab-archive-search` Edge Function mevcut; bu sürüm şirket arşivinde salt okunur durum ve arama sağlıyor. Yeni arayüz bağlantısı sunucu tarafı token ve mevcut uygulama erişim token'ı gerektirir. Ham reçete verisi PR/Git'e alınmaz.
