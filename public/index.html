@@ -840,7 +840,8 @@
 <button class="nav-tab" data-tab="extract" type="button">7. Bitkisel Ekstraksiyon</button>
 <button class="nav-tab" data-tab="catalog" type="button">8. Pigment &amp; Mevzuat</button>
 <button class="nav-tab" data-tab="knowledge" type="button">9. Hammadde &amp; Teknoloji</button>
-<button class="nav-tab" data-tab="report" type="button">10. Kurumsal Rapor</button>
+<button class="nav-tab" data-tab="archive" type="button">10. Reçete Arşivi</button>
+<button class="nav-tab" data-tab="report" type="button">11. Kurumsal Rapor</button>
 </nav>
 </header>
 
@@ -1841,6 +1842,16 @@
       <div class="card-header"><div><h2 class="card-title">Hammadde &amp; Teknoloji Kütüphanesi</h2><div class="card-sub">AI tarafından önerilen hammaddelerin teknik kimliği, kullanım amacı, proses içindeki yeri, alternatifleri ve riskleri.</div></div><span class="badge badge-violet" id="ingredientKnowledgeCount">0 hammadde</span></div>
       <div id="ingredientKnowledgeIntro" class="callout callout-info">Ürün Önerisi, Formülasyon, Çeşni &amp; Sos veya Ekstraksiyon sekmesinde AI analizi yaptığında kayıtlar burada otomatik listelenir.</div>
       <div id="ingredientKnowledgeOutput" class="grid-2"></div>
+    </div>
+  </section>
+
+  <section id="tab-archive" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Eşleşen arşiv sayfalarını salt okunur görüntüler. Arşiv kayıtları AI’a gönderilmez; müşteri, tedarikçi ve maliyet içeren kayıtları dışa aktarmayın.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
+      <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
+      <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 10 eşleşen çalışma kitabı sayfası döndürür. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
+      <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
+      <div id="archiveSearchResults" class="grid-2" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -6046,9 +6057,67 @@ function transferUniversalProjectToRnd(){
   }
 
   // ---------- EVENT BINDINGS ----------
+  async function callRecipeArchive(action, query = '') {
+    const base = getApiBase();
+    if (!base) throw new Error('Arşiv sunucusu adresi bulunamadı.');
+    const token = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const response = await fetch(base + '/api/archive', {
+      method: 'POST', headers,
+      body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8 })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) throw new Error(data.error || ('Arşiv isteği HTTP ' + response.status));
+    return data;
+  }
+
+  async function checkRecipeArchiveStatus() {
+    const badge = document.getElementById('archiveConnectionBadge');
+    const output = document.getElementById('archiveStatusText');
+    badge.textContent = 'Kontrol ediliyor…';
+    try {
+      const data = await callRecipeArchive('status');
+      badge.textContent = 'Arşiv erişilebilir'; badge.className = 'badge badge-ok';
+      output.textContent = `${Number(data.workbookCount || 0)} çalışma kitabı · ${Number(data.sheetCount || 0)} sayfa · ${Number(data.rowCount || 0)} kaynak satırı · ${Number(data.unreadableCount || 0)} okunamayan dosya`;
+    } catch (error) {
+      badge.textContent = 'Bağlantı yok'; badge.className = 'badge badge-warn';
+      output.textContent = String(error?.message || 'Arşiv durumu alınamadı.');
+    }
+  }
+
+  async function searchRecipeArchive() {
+    const query = document.getElementById('archiveSearchQuery').value.trim();
+    const status = document.getElementById('archiveSearchStatus');
+    const results = document.getElementById('archiveSearchResults');
+    if (!query) { status.textContent = 'Aramak için bir ifade girin.'; return; }
+    status.textContent = 'Arşiv sayfaları aranıyor…'; results.replaceChildren();
+    try {
+      const data = await callRecipeArchive('search', query);
+      const records = Array.isArray(data.results) ? data.results.slice(0, 10) : [];
+      status.textContent = records.length ? `${records.length} arşiv eşleşmesi. Benzerlik tek başına reçete uygunluğu anlamına gelmez.` : 'Eşleşen kayıt bulunamadı.';
+      results.innerHTML = records.map((record, index) => {
+        const title = [record.workbook_name, record.file_name, record.sheet_name, record.title].filter(Boolean).join(' · ') || `Arşiv kaydı ${index + 1}`;
+        const safeRecord = { ...record }; delete safeRecord.search_text; delete safeRecord.rows;
+        const meta = JSON.stringify(safeRecord, null, 2).slice(0, 6000);
+        const rows = Array.isArray(record.rows) ? JSON.stringify(record.rows, null, 2).slice(0, 12000) : '';
+        return `<article class="card" style="margin:0"><h3 style="font-size:14px">${escapeHtml(title)}</h3><div class="card-sub">Eşleşen terimler: ${escapeHtml((record.matchedTerms || []).join(', ') || 'bilgi yok')}</div><details style="margin-top:8px"><summary>Arşiv kaydını görüntüle</summary><pre style="white-space:pre-wrap;overflow:auto;max-height:420px;font-size:11px">${escapeHtml(meta)}${rows ? '\n\nSatırlar:\n' + escapeHtml(rows) : ''}</pre></details></article>`;
+      }).join('');
+    } catch (error) {
+      status.textContent = String(error?.message || 'Arşiv araması tamamlanamadı.');
+    }
+  }
+
+  // ---------- EVENT BINDINGS ----------
   function initBindings() {
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btnArchiveStatus').addEventListener('click', checkRecipeArchiveStatus);
+    document.getElementById('btnSearchArchive').addEventListener('click', searchRecipeArchive);
+    document.getElementById('archiveSearchQuery').addEventListener('keydown', event => {
+      if (event.key === 'Enter') searchRecipeArchive();
     });
 
     document.getElementById('btnExportRecipeBackup').onclick = downloadRecipeBackup;
