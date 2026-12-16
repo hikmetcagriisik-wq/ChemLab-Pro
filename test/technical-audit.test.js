@@ -9,6 +9,19 @@ test('archive endpoint validates queries and caps requested rows', () => {
   assert.deepEqual(validateArchiveRequest({ query: 'siyah havuç', limit: 999 }), { action: 'search', query: 'siyah havuç', limit: 10 });
 });
 
+test('spray dryer reports carrier ratio only from a valid measured dry-matter composition', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function evaluateSprayDryerComposition\([\s\S]*?\n  \}/);
+  assert.ok(match, 'spray dryer composition function must exist');
+  const evaluate = new Function('return (' + match[0] + ');')();
+  assert.deepEqual(evaluate(10, 2, 6), { specified: true, extractKg: 2, carrierKg: 6, otherKg: 2 });
+  assert.equal(evaluate(10, 2, NaN).error.includes('iki kuru madde'), true);
+  assert.equal(evaluate(10, 6, 5).error.includes('toplam besleme kuru maddesini aşamaz'), true);
+  assert.deepEqual(evaluate(10, NaN, NaN), { specified: false });
+});
+
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
     primaryKey: 'betaCarotene', secondaryKey: 'none',
