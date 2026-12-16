@@ -127,7 +127,9 @@ function validateArchiveRequest(body) {
 function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {}) {
   const maxRetries = Math.max(0, Number(retryOptions.maxRetries ?? 2));
   const baseDelayMs = Math.max(0, Number(retryOptions.retryDelayMs ?? 1000));
-  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  // A provider 429 commonly means quota exhaustion; repeating it can waste
+  // quota or trigger an unintended billable fallback. Retry only transient 5xx.
+  const retryableStatuses = new Set([500, 502, 503, 504]);
   return async function fetchWithTimeout(url, options = {}) {
     for (let attempt = 0; ; attempt++) {
       const response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
