@@ -21,7 +21,7 @@ function createCorsOptions(allowedOrigins) {
       return callback(null, false);
     },
     methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-ChemLab-Provider-Keys'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600
   };
 }
@@ -49,17 +49,19 @@ function safeCompareAccessToken(supplied, expected) {
 
 function requireAiAccessToken(req, res, next) {
   const expected = String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim();
-  if (!expected) return next(); // Local development remains usable when no access token is configured.
+  if (!expected) {
+    const hasServerProvider = Object.values(getProviderStatus()).some(Boolean);
+    if (process.env.NODE_ENV === 'production' && hasServerProvider) {
+      return res.status(503).json({ ok: false, error: 'AI sağlayıcıları etkin ancak CHEMLAB_ACCESS_TOKEN yapılandırılmamış.' });
+    }
+    return next(); // Local development and provider-free deployments remain usable.
+  }
   const authorization = String(req.get('authorization') || '');
   const supplied = authorization.replace(/^Bearer\s+/i, '').trim();
   if (supplied && safeCompareAccessToken(supplied, expected)) return next();
-  // Bring-your-own-key requests may authenticate with a Gemini or Groq key
-  // supplied in the dedicated HTTPS header instead of the server access token.
-  const providerKeys = getProviderKeysFromRequest(req);
-  if (providerKeys.gemini || providerKeys.groq) return next();
   return res.status(401).json({
     ok: false,
-    error: 'Render AI erişim anahtarı gerekli. Kişisel Gemini veya Groq anahtarını API Ayarı bölümüne girerek erişim anahtarını kullanmadan da bağlanabilirsiniz.'
+    error: 'AI kullanımı için CHEMLAB_ACCESS_TOKEN gerekli. API anahtarları yalnızca sunucu ortamında tutulur.'
   });
 }
 
@@ -255,7 +257,7 @@ async function fetchOfficialRegulatorySources(query) {
   });
 }
 
-const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'groq']);
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai']);
 
 function validateAiRequestBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -296,24 +298,11 @@ function validateAiRequestBody(body) {
   };
 }
 
-function getProviderKeysFromRequest(req) {
-  const raw = String(req.get('x-chemlab-provider-keys') || '');
-  if (!raw || raw.length > 8000) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(['gemini','groq']
-      .filter(name => typeof parsed[name] === 'string')
-      .map(name => [name, normalizeProviderApiKey(parsed[name])])
-      .filter(([, value]) => value));
-  } catch (_) { return {}; }
-}
-
-function getProviderStatus(apiKeys = {}) {
-  const key = (name, envName) => normalizeProviderApiKey(apiKeys[name] || process.env[envName]);
+function getProviderStatus() {
+  const key = envName => normalizeProviderApiKey(process.env[envName]);
   return {
-    gemini: Boolean(key('gemini', 'GEMINI_API_KEY')),
-    groq: Boolean(key('groq', 'GROQ_API_KEY')),
+    gemini: Boolean(key('GEMINI_API_KEY')),
+    openai: Boolean(key('OPENAI_API_KEY')),
   };
 }
 
@@ -330,7 +319,7 @@ app.get('/api/health', (req, res) => {
     providers,
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'ensemble').toLowerCase()) ? String(process.env.AI_STRATEGY || 'ensemble').toLowerCase() : 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
-    models: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b' },
+    models: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', openai: process.env.OPENAI_MODEL || 'gpt-6.3-astra' },
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
@@ -391,7 +380,7 @@ function extractStructuredResponse(rawText) {
 }
 
 async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
-  const apiKey = normalizeProviderApiKey(apiKeys.gemini || process.env.GEMINI_API_KEY);
+  const apiKey = normalizeProviderApiKey(process.env.GEMINI_API_KEY);
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -422,17 +411,17 @@ function normalizeProviderApiKey(value) {
 
 async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys = {}) {
   const configurations = {
-    groq: {
-      label: 'Groq',
-      envKey: 'GROQ_API_KEY',
-      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
-      endpoint: 'https://api.groq.com/openai/v1/chat/completions'
+    openai: {
+      label: 'OpenAI',
+      envKey: 'OPENAI_API_KEY',
+      model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
+      endpoint: 'https://api.openai.com/v1/chat/completions'
     },
 
   };
   const config = configurations[provider];
-  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya Groq kullanılabilir.');
-  const apiKey = normalizeProviderApiKey(apiKeys[provider] || process.env[config.envKey]);
+  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
+  const apiKey = normalizeProviderApiKey(process.env[config.envKey]);
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
   const payload = {
@@ -440,14 +429,13 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
     temperature: 0.5,
     max_completion_tokens: 16384,
     reasoning_effort: 'high',
-    include_reasoning: false,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt }
     ]
   };
-  // Groq supports JSON mode consistently.
-  if (provider === 'groq') payload.response_format = { type: 'json_object' };
+  // OpenAI supports JSON mode consistently.
+  if (provider === 'openai') payload.response_format = { type: 'json_object' };
   const resp = await fetchWithTimeout(config.endpoint, {
     method: 'POST',
     headers,
@@ -461,8 +449,8 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
 
 async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
   if (provider === 'gemini') return callGemini(systemPrompt, userPrompt, apiKeys);
-  if (provider === 'groq') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
-  throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya Groq kullanılabilir.');
+  if (provider === 'openai') return callCompatibleProvider(provider, systemPrompt, userPrompt, apiKeys);
+  throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
 }
 
 const ALLOWED_PIGMENTS = new Set([
@@ -950,8 +938,7 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const { question, context, strategy } = validated;
   const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
   const mode = modeAliases[validated.mode] || validated.mode;
-  const providerKeys = getProviderKeysFromRequest(req);
-  const status = getProviderStatus(providerKeys);
+  const status = getProviderStatus();
   const requestedStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
   const reqStrategy = ALLOWED_AI_STRATEGIES.has(requestedStrategy) ? requestedStrategy : 'ensemble';
   if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
@@ -1149,8 +1136,8 @@ ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${aiContextJson}`;
 
   const tasks = [];
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'groq') && status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callCompatibleProvider('openai', systemPrompt, userPrompt));
 
   if (tasks.length === 0 && reqStrategy !== 'ensemble') {
     return res.status(400).json({
@@ -1161,8 +1148,8 @@ ${schemaInstruction}`;
     });
   }
   if (tasks.length === 0) {
-    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt, providerKeys));
-    if (status.groq) tasks.push(callCompatibleProvider('groq', systemPrompt, userPrompt, providerKeys));
+    if (status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
+    if (status.openai) tasks.push(callCompatibleProvider('openai', systemPrompt, userPrompt));
   }
 
   try {
@@ -1211,7 +1198,7 @@ ${schemaInstruction}`;
     if (productRecipe && recipeRowsCanBeBalanced && productRecipe.validation.status === 'needs_data' &&
         Number.isFinite(originalRecipeTotal) && Math.abs(originalRecipeTotal - 100) > 0.2) {
       const sourceProvider = recipeCandidates[0].source.provider;
-      const repairProvider = ['gemini', 'groq'].find(name =>
+      const repairProvider = ['gemini', 'openai'].find(name =>
         status[name] && name !== sourceProvider
       );
       if (repairProvider) {
@@ -1227,8 +1214,8 @@ ${schemaInstruction}`;
         try {
           const repairSystemPrompt = systemPrompt + '\n\nReçete düzeltmesinde yalnızca kütle dengesi sorununu çöz; doğrulanmamış proses ve raf ömrü iddiası ekleme.';
           const repaired = repairProvider === 'gemini'
-            ? await callGemini(repairSystemPrompt, correctionPrompt, providerKeys)
-            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt, providerKeys);
+            ? await callGemini(repairSystemPrompt, correctionPrompt)
+            : await callCompatibleProvider(repairProvider, repairSystemPrompt, correctionPrompt);
           const checkedRepair = validateProductRecipe(
             repaired.productRecipe || repaired.productRecipes?.[0],
             expectedRecipeFamily,
@@ -1278,7 +1265,7 @@ ${schemaInstruction}`;
       try {
         const reviewed = await callProviderByName(reviewerProvider,
           'Sen ChemLab PRO bağımsız teknik denetçisisin. Gıda mühendisliği mantığı ve kanıta göre eleştirel inceleme yap; Türkçe, kısa ve JSON yanıt ver.',
-          reviewPrompt, providerKeys);
+          reviewPrompt);
         const verification = reviewed.verification || {};
         aiReviewer = {
           status:['pass','review','block'].includes(String(verification.status || '').toLowerCase()) ? String(verification.status).toLowerCase() : 'review',
@@ -1315,7 +1302,7 @@ ${schemaInstruction}`;
       ok: true,
       strategy: reqStrategy,
       activeProviders: [...new Set([...successes.map(s => s.provider), ...(reviewerProvider ? [reviewerProvider + '-hakem'] : []), ...(recipeCorrectionProvider ? [recipeCorrectionProvider] : [])])],
-      providerModels: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b' },
+      providerModels: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', openai: process.env.OPENAI_MODEL || 'gpt-6.3-astra' },
       officialSourcesLive: regulatorySources.filter(source => source.liveStatus === 'fetched').length,
       officialSourcesTotal: regulatorySources.length,
       answer: consensusHeader + successes[0].answer + (recipeCorrectionProvider ? '\n\nREÇETE KÜTLE DENGESİ: İlk taslak %' + Number(originalRecipeTotal).toFixed(3) + ' bulundu; ' + recipeCorrectionProvider.toUpperCase() + ' düzeltmesi sonrası %' + Number(productRecipe.validation.totalPercent).toFixed(3) + ' doğrulandı.' : ''),
@@ -1360,4 +1347,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderKeysFromRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
