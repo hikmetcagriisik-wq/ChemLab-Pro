@@ -1563,7 +1563,7 @@
       </div>
       <div class="form-grid" style="margin-bottom:10px;">
         <div class="field"><label for="qualityEvidenceStandard">Referans çerçeve</label><select id="qualityEvidenceStandard" class="input"><option value="brcgs_issue9">BRCGS Food Safety Issue 9</option><option value="iso22000_2018">ISO 22000:2018 + Amd 1:2024</option><option value="internal">İç gıda güvenliği sistemi</option></select></div>
-        <div class="field"><label>Güncel kaynaklar</label><div class="card-sub"><a href="https://www.brcgs.com/our-standards/food-safety" target="_blank" rel="noopener noreferrer">BRCGS Food Safety</a> · <a href="https://www.iso.org/standard/22000" target="_blank" rel="noopener noreferrer">ISO 22000</a><br>Resmî standart kopyası ve yürürlükteki yayın/pozisyon notlarıyla doğrulayın.</div></div>
+        <div class="field"><label>Güncel kaynaklar</label><div class="card-sub"><a href="https://www.brcgs.com/our-standards/food-safety" target="_blank" rel="noopener noreferrer">BRCGS Food Safety</a> · <a href="https://www.brcgs.com/document-resources/position-statements/" target="_blank" rel="noopener noreferrer">BRCGS pozisyon notları</a> · <a href="https://www.iso.org/standard/22000" target="_blank" rel="noopener noreferrer">ISO 22000</a><br>Resmî standart kopyası ve yürürlükteki yayın/pozisyon notlarıyla doğrulayın.</div></div>
       </div>
       <div id="qualityEvidenceSummary" class="callout callout-info" style="margin-bottom:10px;">Kontrol kayıtları bu tarayıcıda saklanır; AI bağlamına veya şirket arşivine gönderilmez.</div>
       <div id="qualityEvidenceList" class="grid-2"></div>
@@ -3843,7 +3843,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const records={};
       qualityEvidencePrompts.forEach(([id])=>{
         const row=data?.records?.[id]||{};
-        records[id]={status:Object.hasOwn(qualityEvidenceStatuses,row.status)?row.status:'not_reviewed',owner:String(row.owner||'').slice(0,100),dueDate:isValidQualityEvidenceDate(row.dueDate)?String(row.dueDate):'',note:String(row.note||'').slice(0,600)};
+        records[id]={status:Object.prototype.hasOwnProperty.call(qualityEvidenceStatuses,row.status)?row.status:'not_reviewed',owner:String(row.owner||'').slice(0,100),dueDate:isValidQualityEvidenceDate(row.dueDate)?String(row.dueDate):'',note:String(row.note||'').slice(0,600)};
       });
       return { schemaVersion:1,standard:['brcgs_issue9','iso22000_2018','internal'].includes(data.standard)?data.standard:'brcgs_issue9',records };
     } catch (_) { return {schemaVersion:1,standard:'brcgs_issue9',records:{}}; }
@@ -3852,7 +3852,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const prompt=qualityEvidencePrompts.find(item=>item[0]===id);
     if(!prompt||!['status','owner','dueDate','note'].includes(field))return false;
     const board=readQualityEvidenceBoard();
-    if(field==='status'&&!Object.hasOwn(qualityEvidenceStatuses,value))return false;
+    if(field==='status'&&!Object.prototype.hasOwnProperty.call(qualityEvidenceStatuses,value))return false;
     if(field==='dueDate'&&value&&!isValidQualityEvidenceDate(value))return false;
     board.records[id][field]=field==='owner'?String(value).slice(0,100):field==='note'?String(value).slice(0,600):String(value);
     return safeStorage.set('chemlab_quality_evidence_v1',JSON.stringify(board));
