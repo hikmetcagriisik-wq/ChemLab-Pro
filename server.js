@@ -456,7 +456,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
       label: 'OpenAI',
       envKey: 'OPENAI_API_KEY',
       model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
-      endpoint: 'https://api.openai.com/v1/chat/completions'
+      endpoint: 'https://api.openai.com/v1/responses'
     },
 
   };
@@ -467,16 +467,14 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
   const payload = {
     model: config.model,
-    temperature: 0.5,
-    max_completion_tokens: 16384,
-    reasoning_effort: 'high',
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt }
-    ]
+    input: [
+      { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
+      { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
+    ],
+    max_output_tokens: 16384,
+    reasoning: { effort: 'high' },
+    text: { format: { type: 'json_object' } }
   };
-  // OpenAI supports JSON mode consistently.
-  if (provider === 'openai') payload.response_format = { type: 'json_object' };
   const resp = await fetchWithTimeout(config.endpoint, {
     method: 'POST',
     headers,
@@ -484,8 +482,22 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   });
   if (!resp.ok) throw new Error(config.label + ' ' + resp.status + ': ' + (await resp.text()).slice(0, 180));
   const data = await resp.json();
-  const responseText = data?.choices?.[0]?.message?.content || '';
+  if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
+  const responseText = extractOpenAiResponseText(data);
+  if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
   return { provider, ...extractStructuredResponse(responseText) };
+}
+
+function extractOpenAiResponseText(data) {
+  if (typeof data?.output_text === 'string') return data.output_text;
+  const items = Array.isArray(data?.output) ? data.output : [];
+  const responseText = items.flatMap(item => Array.isArray(item?.content) ? item.content : [])
+    .filter(part => part?.type === 'output_text' && typeof part.text === 'string')
+    .map(part => part.text).join('\n');
+  if (responseText) return responseText;
+  // Preserve compatibility with legacy/mock OpenAI-shaped payloads during adapter migrations.
+  const legacyText = data?.choices?.[0]?.message?.content;
+  return typeof legacyText === 'string' ? legacyText : '';
 }
 
 async function callProviderByName(provider, systemPrompt, userPrompt, apiKeys = {}) {
@@ -1388,4 +1400,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
