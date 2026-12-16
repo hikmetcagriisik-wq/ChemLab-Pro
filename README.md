@@ -24,6 +24,8 @@ Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, �
 
 Spektrofotometre alanında Blue/Brown Index için evrensel bir formül varsayılmaz; kullanıcı kendi metot ifadesini girer. Hesaplayıcı yalnız desteklenen absorbans değişkenleri ve temel işlemleri uygular; gerekli okuma yoksa sonuç üretmez. Renk karşılaştırma modülü CIE L*a*b* ile ΔE*ab 1976 hesaplar; Hunter Lab değerlerini aynı sistemmiş gibi karıştırmayın.
 
+Spray Dryer kütle dengesi, besleme suyu/kuru maddesi ve hedef toz neminden teorik toz miktarını hesaplar. Ekstrakt ve taşıyıcı kuru madde kütleleri birlikte verilirse taşıyıcı/ekstrakt oranı gösterilir; bileşim alanları boşsa oran tahmin edilmez. Renk potensi hesabındaki E1% girdisi, aynı metotla ölçülmüş besleme numunesinin olduğu haliyle değerini ifade etmelidir; aktif pigment veya kuru madde bazıyla karıştırılmamalıdır.
+
 AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; kullanıcının girdiği değerleri ezmez. Tüm alanlar düzenlenebilir. Bağlam tarayıcıda saklanır; kullanıcı bağlam revizyonu oluşturabilir ve önceki revizyona dönebilir. Sekmeler arası proje aktarımı da sürümlenir ve geri alınabilir.
 
 ## AI, literatür ve teknik denetim
