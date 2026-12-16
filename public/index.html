@@ -1636,11 +1636,12 @@
             <label for="acidChem">Kimyasal Seçimi (17 Asit/Baz)</label>
             <select id="acidChem" class="input"></select>
           </div>
-          <div class="field"><label for="acidPurity">Saflık / Konsantrasyon (%)</label><input id="acidPurity" class="input tabular" type="number" step="0.1" min="1" max="100" placeholder="Tedarikçi CoA" value="" /></div>
+          <div class="field"><label for="acidPurity">Saflık veya stok konsantrasyonu (%)</label><input id="acidPurity" class="input tabular" type="number" step="0.1" min="1" max="100" placeholder="Tedarikçi CoA" value="" /></div>
           <div class="field"><label for="acidInitPh">Başlangıç pH</label><input id="acidInitPh" class="input tabular" type="number" step="0.1" min="0" max="14" placeholder="Ölçülen başlangıç pH" value="" /></div>
           <div class="field"><label for="acidTargetPh">Hedef pH</label><input id="acidTargetPh" class="input tabular" type="number" step="0.1" min="0" max="14" placeholder="Hedef pH" value="" /></div>
           <div class="field"><label for="acidVolume">Çözelti Hacmi / Batch (L)</label><input id="acidVolume" class="input tabular" type="number" step="10" min="0.01" placeholder="Batch hacmi (L)" value="" /></div>
           <div class="field"><label for="acidBufferCap">Laboratuvar titrasyon katsayısı (g aktif madde/L/pH)</label><input id="acidBufferCap" class="input tabular" type="number" step="0.01" min="0" placeholder="Aynı matrikste ölçülen değer" value="" /></div>
+          <div class="field"><label for="acidDensity">Sıvı stok yoğunluğu (g/mL, opsiyonel)</label><input id="acidDensity" class="input tabular" type="number" step="0.001" min="0.001" placeholder="CoA / sıcaklık belirtilmiş veri" value="" /></div>
         </div>
         <div id="acidSimResult" class="callout callout-info"></div>
       </div>
@@ -3921,6 +3922,21 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     phChemicals.forEach(c => sel.add(new Option(`${c.name} (${c.type === 'acid' ? 'Asit' : 'Baz'})`, c.id)));
   }
 
+  function calculateAcidBaseDose({ deltaPh, titrationFactor, assayPercent, batchVolumeL, densityGPerMl = NaN }) {
+    if (![deltaPh, titrationFactor, assayPercent, batchVolumeL].every(Number.isFinite) || deltaPh <= 0 || titrationFactor <= 0 || assayPercent <= 0 || assayPercent > 100 || batchVolumeL <= 0) return null;
+    if (Number.isFinite(densityGPerMl) && densityGPerMl <= 0) return null;
+    const activeGramsPerLiter = deltaPh * titrationFactor;
+    const productGramsPerLiter = activeGramsPerLiter / (assayPercent / 100);
+    const batchMassGrams = productGramsPerLiter * batchVolumeL;
+    return {
+      activeGramsPerLiter,
+      productGramsPerLiter,
+      batchMassGrams,
+      batchMassKg: batchMassGrams / 1000,
+      batchVolumeMl: Number.isFinite(densityGPerMl) ? batchMassGrams / densityGPerMl : null
+    };
+  }
+
   function calcAcid() {
     const chem = phChemicals.find(c => c.id === document.getElementById('acidChem').value) || phChemicals[0];
     const read = id => {
@@ -3930,11 +3946,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return Number.isFinite(value) ? value : NaN;
     };
     const purityRaw = read('acidPurity');
-    const purity = purityRaw / 100;
     const p0 = read('acidInitPh');
     const pt = read('acidTargetPh');
     const vol = read('acidVolume');
     const titrationFactor = read('acidBufferCap');
+    const density = read('acidDensity');
     const box = document.getElementById('acidSimResult');
 
     if (!Number.isFinite(purityRaw) || purityRaw < 1 || purityRaw > 100 ||
@@ -3957,13 +3973,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return;
     }
     const deltaPh = Math.abs(p0 - pt);
-    const gramsPerLiter = (deltaPh * titrationFactor) / purity;
-    const totalKg = (gramsPerLiter * vol) / 1000;
+    const dose = calculateAcidBaseDose({ deltaPh, titrationFactor, assayPercent: purityRaw, batchVolumeL: vol, densityGPerMl: density });
+    if (!dose) {
+      box.className = 'callout callout-stop';
+      box.textContent = 'Dozaj girdileri geçersiz. Yoğunluk girildiyse 0’dan büyük olmalıdır.';
+      return;
+    }
     box.className = 'callout callout-info';
     box.innerHTML = `
-      <strong>Laboratuvar titrasyonuna dayalı tahmini dozaj:</strong> <b class="tabular">${gramsPerLiter.toFixed(3)} g/L</b> (${(gramsPerLiter/10).toFixed(4)}%) |
-      <strong>${vol} L Batch toplamı:</strong> <b class="tabular">${totalKg.toFixed(3)} kg</b> (${purityRaw.toFixed(1)}% CoA saflığı)<br>
-      <span style="font-size:11.5px;color:var(--muted);">Katsayı aktif madde bazında ve aynı matrikste ölçülmüş olmalıdır. Hesap, girilen pH aralığında ortalama doğrusal yaklaşım kullanır; büyük pH değişimlerinde doğrusal varsayım güvenilir olmayabilir. Üretimde kademeli dozaj, karıştırma/denge süresi ve kalibre edilmiş pH ölçümüyle doğrulayın. pKa tek başına gramajı belirlemez.</span>
+      <strong>Tahmini ürün dozajı:</strong> <b class="tabular">${dose.productGramsPerLiter.toFixed(3)} g/L</b> (${(dose.productGramsPerLiter/10).toFixed(4)}% w/v) |
+      <strong>Batch toplamı:</strong> <b class="tabular">${dose.batchMassGrams.toFixed(1)} g</b> (${dose.batchMassKg.toFixed(3)} kg) |
+      <strong>Sıvı stok hacmi:</strong> <b class="tabular">${dose.batchVolumeMl === null ? 'yoğunluk girilmedi' : dose.batchVolumeMl.toFixed(1) + ' mL'}</b> (${purityRaw.toFixed(1)}% CoA assay/konsantrasyonu)<br>
+      <span style="font-size:11.5px;color:var(--muted);">Titrasyon katsayısı aynı matrikste ölçülmüş aktif madde bazında olmalıdır. Girilen yoğunluk, CoA’daki aynı stok çözeltisine ve belirtilen sıcaklığa ait olmalıdır; hacim sonucu yaklaşık dozajdır. Hesap girilen pH aralığında doğrusal yaklaşım kullanır; üretimde kademeli dozaj, karıştırma/denge süresi ve kalibre edilmiş pH ölçümüyle doğrulayın. pKa tek başına tüketimi belirlemez.</span>
     `;
   }
 
@@ -6467,7 +6488,7 @@ function transferUniversalProjectToRnd(){
     ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcHunter(); generateCoa(); });
     });
-    ['acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap'].forEach(id => {
+    ['acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap','acidDensity'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcAcid);
       document.getElementById(id).addEventListener('change', calcAcid);
     });
