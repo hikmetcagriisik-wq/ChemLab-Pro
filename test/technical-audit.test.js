@@ -2106,6 +2106,23 @@ test('saved formulation library supports bounded JSON backup and safe merge or c
   assert.match(html, /tarayıcı depolaması yazma işlemini reddetti/i);
 });
 
+test('recipe saves form a visible revision chain without overwriting prior snapshots', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const match = html.match(/function createRecipeRevision\([\s\S]*?\n  \}/);
+  assert.ok(match, 'recipe revision helper must exist');
+  const create = new Function('return (' + match[0] + ');')();
+  const first = create([], { title:'Siyah havuç (improve_existing)', mode:'improve_existing', data:{ dose:1 } }, () => 'rev-1');
+  const second = create(first.list, { title:'Siyah havuç (improve_existing)', mode:'improve_existing', data:{ dose:2 } }, () => 'rev-2');
+  assert.equal(first.record.version, 1);
+  assert.equal(second.record.version, 2);
+  assert.equal(second.record.previousRevisionId, 'rev-1');
+  assert.equal(second.list.length, 2);
+  assert.equal(second.list[1].data.dose, 1);
+  assert.match(html, /Rev\. v\$\{Number\.isInteger\(item\.version\)\?item\.version:1\}/);
+  assert.match(html, /Tarayıcı depolaması reçete revizyonunu kaydedemedi/);
+});
+
 test('editable raw-material library keeps commercial forms distinct and sends only selected technical fields', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
