@@ -29,6 +29,8 @@ Spray Dryer kütle dengesi, besleme suyu/kuru maddesi ve hedef toz neminden teor
 
 pH dozaj aracı yalnızca aynı ürün matriksinde ölçülen titrasyon katsayısını kullanır. Batch gramı hesaplanır; stok yoğunluğu CoA’dan girildiğinde mL tahmini gösterilir. Teorik doz laboratuvar titrasyonu ve kademeli pilot doğrulamasının yerini almaz.
 
+Kalite Kontrol sekmesindeki gıda güvenliği hazırlık panosu; tehlike analizi, tedarikçi, izlenebilirlik, alerjen, kalibrasyon ve benzeri iç kanıt başlıklarını sorumlu/tarih/not alanlarıyla izler. Kayıtlar tarayıcıda saklanır ve JSON dışa aktarılır; AI bağlamına veya şirket arşivine gönderilmez. Bu genel pano BRCGS/ISO madde eşlemesi, mevzuat uygunluğu veya sertifika kararı değildir. Güncel resmî yayın ve pozisyon notlarını [BRCGS Food Safety](https://www.brcgs.com/our-standards/food-safety) ve [ISO 22000](https://www.iso.org/standard/22000) kaynaklarından kontrol edin.
+
 AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; kullanıcının girdiği değerleri ezmez. Tüm alanlar düzenlenebilir. Bağlam tarayıcıda saklanır; kullanıcı bağlam revizyonu oluşturabilir ve önceki revizyona dönebilir. Sekmeler arası proje aktarımı da sürümlenir ve geri alınabilir.
 
 ## AI, literatür ve teknik denetim
