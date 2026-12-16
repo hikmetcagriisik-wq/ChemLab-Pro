@@ -1569,17 +1569,17 @@
           <div class="field">
             <label for="qcPigment">Pigment / Metot</label>
             <select id="qcPigment" class="input">
-              <option value="anthocyanin">Antosiyanin (520 nm — pH 3.0 Tampon)</option>
-              <option value="betalain">Betalain / Pancar (536 nm - 700 nm)</option>
-              <option value="curcumin">Kurkumin (425 nm — Etanol/Aseton)</option>
-              <option value="paprika">Paprika (460 nm — Aseton ASTA)</option>
-              <option value="safflower">Aspir Sarısı (403 nm — Su)</option>
-              <option value="phycocyanin">Fikosiyanin (618 nm — Fosfat Tampon)</option>
-              <option value="betaCarotene">Beta Karoten (453 nm — Siklohekzan)</option>
-              <option value="chlorophyll">Klorofilin E141ii (405 nm — Su)</option>
-              <option value="caramel">Karamel E150d (610 nm — Su)</option>
-              <option value="lutein">Lutein E161b (445 nm — Etanol)</option>
-              <option value="annatto">Annatto E160b (453 nm — KOH/Aseton)</option>
+              <option value="anthocyanin">Antosiyanin (520 nm referans; yöntemi doğrula)</option>
+              <option value="betalain">Betalain / Pancar (536/700 nm referans; yöntemi doğrula)</option>
+              <option value="curcumin">Kurkumin (425 nm referans; yöntemi doğrula)</option>
+              <option value="paprika">Paprika (460 nm referans; ASTA yöntemi doğrula)</option>
+              <option value="safflower">Aspir (403 nm referans; yöntemi doğrula)</option>
+              <option value="phycocyanin">Fikosiyanin (618 nm referans; yöntemi doğrula)</option>
+              <option value="betaCarotene">Beta Karoten (453 nm referans; yöntemi doğrula)</option>
+              <option value="chlorophyll">Klorofil (405 nm referans; yöntemi doğrula)</option>
+              <option value="caramel">Karamel (610 nm referans; E150 tip/metot doğrula)</option>
+              <option value="lutein">Lutein (445 nm referans; yöntemi doğrula)</option>
+              <option value="annatto">Annatto (453 nm referans; biksin/norbiksin metodunu doğrula)</option>
             </select>
           </div>
           <div class="field"><label for="qcWeight">Numune tartımı (g)</label><input id="qcWeight" class="input tabular" type="number" min="0.0001" step="0.001" placeholder="Ölçülen numune" value="" /></div>
@@ -2288,17 +2288,17 @@
   ];
 
   const spectroMeta = {
-    anthocyanin: { nm: 520, note: 'A520 ana pik; A420 kahverengileşme, A700 bulanıklık/saçılma referansı olarak izlenebilir. A580/A520 mavi-kahverengi profil için yalnızca aynı preparat ve doğrulanmış metotla karşılaştırmalı izleme indeksidir; evrensel kabul limiti değildir.' },
-    betalain: { nm: 536, note: 'A700 aynı numune ve aynı optik koşullarda ölçülürse net absorbans A536 - A700 olarak hesaplanır. A700 girilmediyse yalnızca ham A536 raporlanır; düzeltme yapılmış gibi gösterilmez.' },
-    curcumin: { nm: 425, note: 'Etanol/aseton ortamında ölçüm; 425 nm piki toplam kurkuminoidi verir.' },
-    paprika: { nm: 460, note: 'Aseton içinde ölçüm; ASTA renk değeri ≈ A460 × 16.4 / tartım(g) olarak hesaplanır.' },
-    safflower: { nm: 403, note: 'Saf suda 403 nm maksimum absorbans verir.' },
-    phycocyanin: { nm: 618, note: 'pH 6.8 fosfat tamponunda 618 nm ölçülür; 280 nm saflık oranına bakılır.' },
-    betaCarotene: { nm: 453, note: 'Siklohekzan veya hekzan içinde 453 nm ölçüm.' },
-    chlorophyll: { nm: 405, note: 'pH 7.5 tamponunda Soret bandı (405 nm) okunur.' },
-    caramel: { nm: 610, note: 'EBC renk şiddeti için 610 nm veya 560 nm absorbans baz alınır.' },
-    lutein: { nm: 445, note: 'Etanol içinde 445 nm maksimum pik.' },
-    annatto: { nm: 453, note: 'Norbiksin %0.5 KOH, biksin aseton içinde ölçülür.' }
+    anthocyanin: { nm: 520, note: '520 nm bazı antosiyanin analizlerinde kullanılan bir referanstır. A420/A700 ve diğer indeksleri yalnız aynı preparat ve doğrulanmış metot içinde karşılaştırın; evrensel kabul limiti değildir.' },
+    betalain: { nm: 536, note: '536 nm betalain için yöntem-bağımlı referanstır. Bazı metotlarda aynı numune/optik koşullardaki A700 saçılma düzeltmesinde kullanılır; seçilen protokolü doğrulayın.' },
+    curcumin: { nm: 425, note: '425 nm kurkuminoid ölçümünde kullanılabilen referanslardan biridir; solvent, numune hazırlığı, spektrum ve cihaz metoduyla doğrulanmalıdır.' },
+    paprika: { nm: 460, note: '460 nm ve ASTA dönüşümü tanımlı ekstraksiyon, konsantrasyon, optik yol ve cihaz koşullarına bağlıdır; gösterilen değer metot-temelli tahmindir, resmi sonuç değildir.' },
+    safflower: { nm: 403, note: '403 nm bazı aspir fraksiyonları için referans olabilir; pigment formu, ortam ve metot spektrumla doğrulanmalıdır.' },
+    phycocyanin: { nm: 618, note: '618 nm ve A280 saflık oranı belirli fikosiyanin preparat/metotlarında kullanılır; tampon, blank ve cihazla doğrulayın.' },
+    betaCarotene: { nm: 453, note: '453 nm bir beta-karoten analiz referansıdır; solvent sistemi, ekstraksiyon ve spektral taramayla doğrulanmalıdır.' },
+    chlorophyll: { nm: 405, note: '405 nm olası bir klorofil/klorofilin referansıdır; kimyasal form, solvent, pH ve cihaz metoduna göre doğrulayın.' },
+    caramel: { nm: 610, note: '610 nm bazı karamel renk şiddeti metotlarında kullanılır; E150 sınıfı, seyreltme ve standardı doğrulayın. Evrensel metot varsayılmaz.' },
+    lutein: { nm: 445, note: '445 nm lutein için yöntem-bağımlı bir referanstır; solvent, esterleşme durumu ve cihaz spektrumu ile doğrulayın.' },
+    annatto: { nm: 453, note: '453 nm referansı biksin/norbiksin için aynı metot değildir; kimyasal form, solvent/pH ve hazırlığı doğrulayın.' }
   };
 
   // Regulatory & Technical Knowledge Base (v5.3 + Expanded)
@@ -3817,6 +3817,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
   }
 
+  function calculateAstaEstimate(measurement) {
+    const specific = calculateSpecificAbsorbance(measurement);
+    return specific ? specific.e1Percent1Cm * 16.4 : null;
+  }
+
   function validateSpectroReadings({ weight, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance, extraAbsorbances = [] }) {
     return Number.isFinite(weight) && weight > 0 && Number.isFinite(prepVolume) && prepVolume > 0 &&
       Number.isFinite(pathLength) && pathLength > 0 && Number.isFinite(wavelength) && wavelength > 0 && wavelength <= 2500 &&
@@ -3901,7 +3906,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const e1 = pig === 'betalain' && has700 ? effectiveAbs * df / (w * 100 / prepVolume * pathLength) : sampleMeasurement.e1Percent1Cm;
     const ratioBrown = has420 && abs > 0 ? a420 / abs : null;
     const blueToMainRatio = has580 && abs > 0 ? a580 / abs : null;
-    const asta = pig === 'paprika' ? ((abs * 16.4 * df) / w) : null;
+    const asta = pig === 'paprika' ? calculateAstaEstimate({ absorbance:abs, blank, dilution:df, sampleMassG:w, prepVolumeMl:prepVolume, pathLengthCm:pathLength }) : null;
 
     box.className = 'callout callout-info';
     box.innerHTML = `
@@ -3912,7 +3917,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
       ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
       ${bbiFormula ? `<strong>Blue/Brown Index (${escapeHtml(bbiFormula)}):</strong> <b class="tabular">${bbiValue===null?'hesaplanamadı; formülü/ölçümleri kontrol edin':bbiValue.toFixed(4)}</b> (kullanıcı tanımlı metot; evrensel limit değildir)<br>` : '<strong>Blue/Brown Index:</strong> formül girilmedi; metot tanımlanana kadar hesaplanmaz.<br>'}
-      ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
+      ${asta !== null ? `<strong>ASTA metot-temelli tahmin:</strong> <b class="tabular">${asta.toFixed(1)}</b> (ekstraksiyon standardı ve cihazla doğrulanmalıdır)<br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note} Hesap: (numune absorbansı − blank) × seyreltme / [numune konsantrasyonu (g/100 mL) × optik yol (cm)]. Dalga boyu, çözücü ve numune hazırlığı yöntem kaydıdır; referans koşulları evrensel metot değildir. Absorbans doğrusallığını cihazınızın doğrulanmış aralığında kontrol edin.</span>
     `;
     return { e1, meta, wavelength, solvent: solvent.trim(), blank, prepVolume, pathLength };
