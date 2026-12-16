@@ -1556,6 +1556,18 @@
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
     <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-header">
+        <div><h2 class="card-title">Gıda Güvenliği Sistem Hazırlık Panosu</h2><div class="card-sub">İç kanıt hazırlığı için genel kontrol başlıkları; standart madde eşlemesi, denetim uygunluğu veya belgelendirme kararı değildir.</div></div>
+        <button id="btnExportQualityEvidence" class="btn btn-sm" type="button">Kontrol kayıtlarını JSON indir</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="field"><label for="qualityEvidenceStandard">Referans çerçeve</label><select id="qualityEvidenceStandard" class="input"><option value="brcgs_issue9">BRCGS Food Safety Issue 9</option><option value="iso22000_2018">ISO 22000:2018 + Amd 1:2024</option><option value="internal">İç gıda güvenliği sistemi</option></select></div>
+        <div class="field"><label>Güncel kaynaklar</label><div class="card-sub"><a href="https://www.brcgs.com/our-standards/food-safety" target="_blank" rel="noopener noreferrer">BRCGS Food Safety</a> · <a href="https://www.iso.org/standard/22000" target="_blank" rel="noopener noreferrer">ISO 22000</a><br>Resmî standart kopyası ve yürürlükteki yayın/pozisyon notlarıyla doğrulayın.</div></div>
+      </div>
+      <div id="qualityEvidenceSummary" class="callout callout-info" style="margin-bottom:10px;">Kontrol kayıtları bu tarayıcıda saklanır; AI bağlamına veya şirket arşivine gönderilmez.</div>
+      <div id="qualityEvidenceList" class="grid-2"></div>
+    </div>
     <div class="grid-2">
       <!-- Spectro E1% -->
       <div class="card">
@@ -3805,6 +3817,65 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
+  const qualityEvidencePrompts = [
+    ['scope','Sistem kapsamı ve sorumluluklar','Ürün, tesis, proses ve görevli rollerinin güncel kapsam kaydı mevcut mu?'],
+    ['hazard','Tehlike analizi ve kontrol planı','Hammadde, proses ve son ürün tehlikeleri yetkin ekipçe değerlendirilmiş; kontrol ve izleme kayıtları doğrulanmış mı?'],
+    ['supplier','Tedarikçi ve hammadde güvencesi','Onaylı tedarikçi, güncel spesifikasyon, CoA/uygunluk ve değişiklik bildirimi kayıtları var mı?'],
+    ['traceability','İzlenebilirlik ve geri çekme','Lot ilişkisi ileri/geri izlenebiliyor ve tatbikat sonuçları belgeleniyor mu? Kütle dengesi sınırları tanımlı mı?'],
+    ['allergen','Alerjen ve çapraz bulaşma','Alerjen beyanları, hat geçişi/temizlik doğrulaması ve etiket kontrolü risk bazında belgeli mi?'],
+    ['sanitation','Temizlik ve çevresel kontroller','Temizlik etkinliği ve gerekli çevresel/mikrobiyolojik izleme planı risk ve ürün kategorisine göre doğrulanıyor mu?'],
+    ['process','Proses validasyonu ve değişiklik','Kritik proses adımları ölçümle doğrulanmış; reçete, ekipman veya tedarikçi değişiklikleri gözden geçiriliyor mu?'],
+    ['calibration','Ölçüm cihazı ve kalibrasyon','pH metre, terazi, termometre, spektrofotometre ve diğer cihazların kalibrasyon/ara kontrol kayıtları güncel mi?'],
+    ['deviation','Uygunsuzluk ve düzeltici faaliyet','Sapma, karantina, kök neden, düzeltici faaliyet ve etkinlik kontrolü izlenebilir biçimde kapatılıyor mu?'],
+    ['training','Yetkinlik ve kayıt kontrolü','Görev eğitimleri, doküman sürümleri, kayıt saklama ve erişim yetkileri tanımlı mı?'],
+    ['market','Mevzuat, etiket ve pazar','Hedef ülke, gıda kategorisi, katkı/aroma statüsü, etiket ve müşteri şartları güncel resmî kaynaklarla doğrulandı mı?'],
+    ['climate','Kuruluş bağlamı ve iklim konusu','Gıda güvenliği yönetim sistemi bağlamında ilgili iklim değişikliği konuları kuruluş tarafından değerlendirildi ve kayıt altına alındı mı?']
+  ];
+  const qualityEvidenceStatuses = { not_reviewed:'İncelenmedi', in_progress:'Çalışılıyor', evidence_ready:'Kanıt hazır; iç doğrulama bekliyor', follow_up:'Takip gerekli' };
+  function isValidQualityEvidenceDate(value) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return false;
+    const date=new Date(String(value)+'T00:00:00Z');
+    return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+  }
+  function readQualityEvidenceBoard() {
+    try {
+      const data=JSON.parse(safeStorage.get('chemlab_quality_evidence_v1','{}')||'{}');
+      const records={};
+      qualityEvidencePrompts.forEach(([id])=>{
+        const row=data?.records?.[id]||{};
+        records[id]={status:Object.hasOwn(qualityEvidenceStatuses,row.status)?row.status:'not_reviewed',owner:String(row.owner||'').slice(0,100),dueDate:isValidQualityEvidenceDate(row.dueDate)?String(row.dueDate):'',note:String(row.note||'').slice(0,600)};
+      });
+      return { schemaVersion:1,standard:['brcgs_issue9','iso22000_2018','internal'].includes(data.standard)?data.standard:'brcgs_issue9',records };
+    } catch (_) { return {schemaVersion:1,standard:'brcgs_issue9',records:{}}; }
+  }
+  function saveQualityEvidenceField(id, field, value) {
+    const prompt=qualityEvidencePrompts.find(item=>item[0]===id);
+    if(!prompt||!['status','owner','dueDate','note'].includes(field))return false;
+    const board=readQualityEvidenceBoard();
+    if(field==='status'&&!Object.hasOwn(qualityEvidenceStatuses,value))return false;
+    if(field==='dueDate'&&value&&!isValidQualityEvidenceDate(value))return false;
+    board.records[id][field]=field==='owner'?String(value).slice(0,100):field==='note'?String(value).slice(0,600):String(value);
+    return safeStorage.set('chemlab_quality_evidence_v1',JSON.stringify(board));
+  }
+  function renderQualityEvidenceBoard() {
+    const board=readQualityEvidenceBoard(), standard=document.getElementById('qualityEvidenceStandard'), list=document.getElementById('qualityEvidenceList');
+    if(!standard||!list)return;
+    standard.value=board.standard;
+    const complete=Object.values(board.records).filter(row=>row.status==='evidence_ready').length;
+    const follow=Object.values(board.records).filter(row=>row.status==='follow_up').length;
+    const summary=document.getElementById('qualityEvidenceSummary');
+    summary.textContent=`${complete}/${qualityEvidencePrompts.length} başlık kanıt hazır olarak işaretlendi · ${follow} takip gerekli. Kayıtlar bu tarayıcıda kalır; standart uygunluğu veya belgelendirme onayı anlamına gelmez.`;
+    list.innerHTML=qualityEvidencePrompts.map(([id,title,description])=>{
+      const row=board.records[id];
+      const options=Object.entries(qualityEvidenceStatuses).map(([key,label])=>`<option value="${key}" ${row.status===key?'selected':''}>${label}</option>`).join('');
+      return `<article class="kpi-box"><strong>${escapeHtml(title)}</strong><div class="card-sub" style="margin:5px 0 8px;">${escapeHtml(description)}</div><div class="form-grid"><div class="field"><label>İç durum</label><select class="input" data-quality-id="${id}" data-quality-field="status">${options}</select></div><div class="field"><label>Sorumlu (opsiyonel)</label><input class="input" maxlength="100" data-quality-id="${id}" data-quality-field="owner" value="${escapeHtml(row.owner)}" placeholder="Rol / ekip" /></div><div class="field"><label>Hedef tarih</label><input class="input" type="date" data-quality-id="${id}" data-quality-field="dueDate" value="${escapeHtml(row.dueDate)}" /></div><div class="field"><label>İç kanıt özeti (gizli veri yazmayın)</label><input class="input" maxlength="600" data-quality-id="${id}" data-quality-field="note" value="${escapeHtml(row.note)}" placeholder="Doküman kodu veya yapılacak doğrulama" /></div></div></article>`;
+    }).join('');
+  }
+  function downloadQualityEvidenceBoard() {
+    const board={...readQualityEvidenceBoard(),exportedAt:new Date().toISOString()};
+    const blob=new Blob([JSON.stringify(board,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download='chemlab-gida-guvenligi-hazirlik-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   function calculateSpecificAbsorbance({ absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm }) {
     if (![absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm].every(Number.isFinite) ||
         absorbance < 0 || blank < 0 || absorbance < blank || dilution < 1 || sampleMassG <= 0 || prepVolumeMl <= 0 || pathLengthCm <= 0) return null;
@@ -6556,6 +6627,18 @@ function transferUniversalProjectToRnd(){
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });
+    document.getElementById('qualityEvidenceStandard').addEventListener('change', event => {
+      const board=readQualityEvidenceBoard();board.standard=event.target.value;
+      if(!safeStorage.set('chemlab_quality_evidence_v1',JSON.stringify(board)))showToast('Gıda güvenliği hazırlık kaydı bu tarayıcıya kaydedilemedi.');
+      renderQualityEvidenceBoard();
+    });
+    document.getElementById('qualityEvidenceList').addEventListener('change', event => {
+      const field=event.target?.dataset?.qualityField,id=event.target?.dataset?.qualityId;
+      if(!field||!id)return;
+      if(!saveQualityEvidenceField(id,field,event.target.value))showToast('Kontrol kaydı doğrulanamadı veya tarayıcı depolaması yazmayı reddetti.');
+      renderQualityEvidenceBoard();
+    });
+    document.getElementById('btnExportQualityEvidence').addEventListener('click',downloadQualityEvidenceBoard);
     ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcHunter(); generateCoa(); });
     });
@@ -6720,6 +6803,7 @@ function transferUniversalProjectToRnd(){
   renderSales();
   renderRnd();
   renderSavedRecipes();
+  renderQualityEvidenceBoard();
   calcSprayDryer();
   calcSpectro();
   calcHunter();
