@@ -12,6 +12,8 @@ ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos 
 - Bitkisel ekstraksiyon: hammadde hazırlama, solvent, ekstraksiyon, ayırma, filtrasyon, konsantrasyon, solvent geri kazanımı, standardizasyon ve kurutma
 - Pigment/yardımcı madde kataloğu, mevzuat kontrol başlıkları ve kurumsal raporlama
 
+Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Bu dosyalar cihazlar arasında otomatik eşitlenmez.
+
 ## Evrensel ürün brief'i
 
 Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, çözünürlük, preparat formu, hedef renk/alt ton, pH aralığı, sıcaklık, batch, kullanım dozu, ekipman, müşteri, pazar, diyet/etiket, alerjen, maliyet ve serbest teknik brief'i taşır.
