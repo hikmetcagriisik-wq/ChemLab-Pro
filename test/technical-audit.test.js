@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
 
 test('archive endpoint validates queries and caps requested rows', () => {
   assert.deepEqual(validateArchiveRequest({ action: 'status' }), { action: 'status' });
@@ -307,6 +307,25 @@ test('does not retry provider quota responses', async () => {
   const response = await fetchWithRetry('https://provider.invalid');
   assert.equal(response.status, 429);
   assert.equal(calls, 1);
+});
+
+test('AI usage tracker reports provider token usage and flags unreported requests', () => {
+  const tracker = createAiUsageTracker();
+  tracker.recordRequest('gemini');
+  tracker.recordUsage('gemini', { inputTokens:1200, outputTokens:350 });
+  tracker.recordRequest('openai');
+  tracker.recordRequest('unknown');
+  tracker.recordUsage('openai', { inputTokens:NaN, outputTokens:20 });
+  const snapshot = tracker.snapshot();
+  assert.equal(snapshot.scope, 'process_memory');
+  assert.equal(snapshot.providers.gemini.requests, 1);
+  assert.equal(snapshot.providers.gemini.responsesWithUsage, 1);
+  assert.equal(snapshot.providers.gemini.inputTokens, 1200);
+  assert.equal(snapshot.providers.gemini.outputTokens, 350);
+  assert.equal(snapshot.providers.gemini.requestsWithoutUsage, 0);
+  assert.equal(snapshot.providers.openai.requests, 1);
+  assert.equal(snapshot.providers.openai.requestsWithoutUsage, 1);
+  assert.equal(snapshot.providers.unknown, undefined);
 });
 
 test('keeps provider timeout active while the response body is being read', async () => {
@@ -1999,6 +2018,16 @@ test('primary navigation follows product recommendation, formulation, process an
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('class="grid-sales"'));
   for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(html,/activePanel\.scrollIntoView/);
+});
+
+test('Dashboard loads only access-token-protected server usage and discloses process-memory limits', () => {
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  const server=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','server.js'),'utf8');
+  assert.match(server,/app\.get\('\/api\/ai\/usage', requireAiAccessToken/);
+  assert.match(server,/scope:'process_memory'/);
+  assert.match(html,/fetch\(base \+ '\/api\/ai\/usage'[\s\S]*?Authorization:'Bearer ' \+ accessToken/);
+  assert.match(html,/Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır/);
+  assert.match(html,/kalan sağlayıcı kotası doğrulanamaz/);
 });
 
 
