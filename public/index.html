@@ -1540,7 +1540,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Spektrofotometre E1%1cm &amp; İndeks Hesaplayıcısı</h2>
-            <div class="card-sub">10 pigment dalga boyu, Siyah Havuç Mavi/Kahve indeksi &amp; Pancar Net A536-A700</div>
+            <div class="card-sub">Pigment absorbansı, kullanıcı tanımlı Blue/Brown Index ve pancar A536−A700 referansı</div>
           </div>
         </div>
         <div class="form-grid">
@@ -1566,6 +1566,7 @@
           <div class="field"><label for="qcAbs420">A420 (Kahverengileşme izleme)</label><input id="qcAbs420" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
           <div class="field"><label for="qcAbs580">A580 (Mavi-kahverengi profil izleme)</label><input id="qcAbs580" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
           <div class="field"><label for="qcAbs700">A700 (Bulanıklık / saçılma referansı)</label><input id="qcAbs700" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
+          <div class="field full"><label for="qcBbiFormula">Blue/Brown Index formülü (metodunuza göre düzenleyin)</label><input id="qcBbiFormula" class="input tabular" type="text" maxlength="120" placeholder="Formül girilmedi; örn. A580/A420" aria-describedby="qcBbiHelp"/><small id="qcBbiHelp" class="muted">Desteklenen değişkenler: A420, A520 (yalnız antosiyanin yöntemi), A580, A700. + − × ÷ ve parantez desteklenir. Evrensel bir formül varsayılmaz; seçilen ifade bu tarayıcıda saklanır.</small></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
       </div>
@@ -1574,8 +1575,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">HunterLab CIELAB (L* a* b*, ΔE*ab, C*, h°)</h2>
-            <div class="card-sub">Standart vs Numune renk farkı ve canlı sRGB karşılaştırması</div>
+            <h2 class="card-title">CIE L*a*b* (ΔE*ab 1976, C*, h°)</h2>
+            <div class="card-sub">CIE L*a*b* koordinatlarını girin. Cihaz Hunter Lab raporluyorsa bunlarla karıştırmayın; ölçüm modu, illuminant ve gözlemci aynı olmalı.</div>
           </div>
           <span id="qcDeBadge" class="badge badge-warn">ÖLÇÜM GEREKLİ</span>
         </div>
@@ -3714,6 +3715,24 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       extraAbsorbances.every(value => Number.isFinite(value) && value >= 0);
   }
 
+  function evaluateBbiFormula(expression, readings) {
+    const source=String(expression||'').replace(/\s+/g,'');
+    if(!source||source.length>120)return null;
+    const tokens=source.match(/A420|A520|A580|A700|(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/]/gi)||[];
+    if(tokens.join('').toUpperCase()!==source.toUpperCase())return null;
+    let index=0;
+    function primary(){
+      const token=tokens[index++];if(token===undefined)throw new Error('incomplete');
+      if(token==='+')return primary();if(token==='-')return -primary();
+      if(token==='('){const value=expressionValue();if(tokens[index++]!==')')throw new Error('parenthesis');return value;}
+      if(/^A\d+$/i.test(token)){const value=readings[token.toUpperCase()];if(!Number.isFinite(value))throw new Error('measurement');return value;}
+      const number=Number(token);if(!Number.isFinite(number))throw new Error('number');return number;
+    }
+    function term(){let value=primary();while(tokens[index]==='*'||tokens[index]==='/'){const op=tokens[index++],next=primary();if(op==='/'&&next===0)throw new Error('divide');value=op==='*'?value*next:value/next;}return value;}
+    function expressionValue(){let value=term();while(tokens[index]==='+'||tokens[index]==='-'){const op=tokens[index++],next=term();value=op==='+'?value+next:value-next;}return value;}
+    try{const result=expressionValue();return index===tokens.length&&Number.isFinite(result)?result:null;}catch(_){return null;}
+  }
+
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
     const read = id => {
@@ -3735,6 +3754,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const a420 = has420 ? a420Raw : 0;
     const a580 = has580 ? a580Raw : 0;
     const a700 = has700 ? a700Raw : 0;
+    const bbiFormula=String(document.getElementById('qcBbiFormula')?.value||'').trim();
+    safeStorage.set('chemlab_bbi_formula_v1',bbiFormula.slice(0,120));
+    const bbiValue=bbiFormula?evaluateBbiFormula(bbiFormula,{A420:has420?a420Raw:NaN,A520:pig==='anthocyanin'?abs:NaN,A580:has580?a580Raw:NaN,A700:has700?a700Raw:NaN}):null;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
     const box = document.getElementById('qcSpectroResult');
 
@@ -3765,6 +3787,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${has420 ? a420.toFixed(3) : 'ölçülmedi'} | <strong>A580:</strong> ${has580 ? a580.toFixed(3) : 'ölçülmedi'} | <strong>A700:</strong> ${has700 ? a700.toFixed(3) : 'ölçülmedi'}<br>` : ''}
       ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
       ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
+      ${bbiFormula ? `<strong>Blue/Brown Index (${escapeHtml(bbiFormula)}):</strong> <b class="tabular">${bbiValue===null?'hesaplanamadı; formülü/ölçümleri kontrol edin':bbiValue.toFixed(4)}</b> (kullanıcı tanımlı metot; evrensel limit değildir)<br>` : '<strong>Blue/Brown Index:</strong> formül girilmedi; metot tanımlanana kadar hesaplanmaz.<br>'}
       ${asta !== null ? `<strong>ASTA Değeri:</strong> <b class="tabular">${asta.toFixed(0)} ASTA</b><br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note}</span>
     `;
@@ -6294,7 +6317,7 @@ function transferUniversalProjectToRnd(){
     });
 
     // QC
-    ['qcPigment','qcWeight','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700'].forEach(id => {
+    ['qcPigment','qcWeight','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBbiFormula'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });
@@ -6439,6 +6462,7 @@ function transferUniversalProjectToRnd(){
   populateRndCarriers();
   populateAcidChems();
   initKnowledgeBase();
+  document.getElementById('qcBbiFormula').value=safeStorage.get('chemlab_bbi_formula_v1','');
   initBindings();
   renderRawMaterialLibrary();
   document.getElementById('btnSaveRawMaterial').addEventListener('click',saveRawMaterial);
