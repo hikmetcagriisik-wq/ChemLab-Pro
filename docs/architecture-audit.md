@@ -8,7 +8,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 - GitHub API `main` başını `20c441031b6640718610d4ebe2bdb2ced4d74bad` olarak bildirdi; açık PR listesi boş.
 - API depo erişimi veriyor, ancak `get_repo` yanıtı hâlâ `visibility: private` diyor. Anonim codeload isteği 404 döndü. Yerel Git istemcisiyle `ls-remote`/clone tamamlanamadı; bu nedenle geçici arşivin söz konusu commit ile tam eşleştiği kanıtlanmış değil.
 - Arşivde `server.js`, `public/index.html`, statik ikon/PWA dosyaları, iki test dosyası, CI workflow'ları ve Render tanımı bulunuyor. Arşivde `package.json` içindeki `express`, `cors`, `dotenv` bağımlılıkları var.
-- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi ve OpenAI Responses API mock testleri dâhil son yerel sonuç 162/162.
+- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi, pH titrasyon dozu ve OpenAI Responses API mock testleri dâhil son yerel sonuç 163/163.
 
 ## Mevcut mimari
 
@@ -31,6 +31,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 7. **Uygulama iş akışı:** arayüzde paylaşılan proje bağlamı ve satıştan Ar-Ge/proses sekmelerine aktarım var; ancak tek bir doğrulanmış ortak kayıt deposu ve güvenli onayla uygulama/sürüm geçmişi mevcut kopyada kanıtlanmadı.
 8. **Spektrofotometre/renk metriği:** Blue/Brown Index formülü kullanıcı tarafından düzenlenebilir, güvenli bir ifade ayrıştırıcısı kullanır ve eksik okumada sonuç vermez. CIE L*a*b* ΔE76 ekranı Hunter Lab çıktılarından ayrı etiketlendi. Cihaz, numune hazırlığı, blank ve metot doğrulaması hâlâ operatörün sorumluluğunda.
 9. **Spray Dryer:** Teorik toz miktarı su/kuru madde kütle dengesinden hesaplanır. Kullanıcı ekstrakt ve taşıyıcı kuru maddelerini ayrı verdiğinde oran gösterilir; eksik bileşim tahmin edilmez. Renk gücü hesabı için E1% numune bazının açıkça belirtilmesi eklendi. Pilot verim ve retansiyon ölçümü hâlâ gerekir.
+10. **pH dozajı:** Doz yalnız aynı matrikste ölçülen laboratuvar titrasyon katsayısından çıkarılır. Batch gramı verilir, mL yalnız kullanıcı stok yoğunluğu girdiğinde hesaplanır. Gerçek titrasyon/pilot doğrulaması hâlâ gerekir.
 
 ## Geliştirme sırası
 
