@@ -2040,6 +2040,40 @@ test('Dashboard loads only access-token-protected server usage and discloses pro
   assert.match(html,/catch \(error\) \{[\s\S]*?state\.aiUsage = null/);
 });
 
+test('food safety evidence board saves locally, validates fields and stays out of AI context', () => {
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
+  const promptBlock=html.match(/const qualityEvidencePrompts = (\[[\s\S]*?\n  \]);/);
+  const statusBlock=html.match(/const qualityEvidenceStatuses = (\{[^\n]+\});/);
+  const dateBlock=html.match(/function isValidQualityEvidenceDate\(value\) \{[\s\S]*?\n  \}/);
+  const readBlock=html.match(/function readQualityEvidenceBoard\(\) \{[\s\S]*?\n  \}/);
+  const saveBlock=html.match(/function saveQualityEvidenceField\(id, field, value\) \{[\s\S]*?\n  \}/);
+  assert.ok(promptBlock&&statusBlock&&dateBlock&&readBlock&&saveBlock);
+  const prompts=new Function('return '+promptBlock[1])();
+  const statuses=new Function('return '+statusBlock[1])();
+  const validDate=new Function(dateBlock[0]+'; return isValidQualityEvidenceDate;')();
+  const storage={value:JSON.stringify({standard:'invalid',records:{hazard:{status:'forged',owner:'A'.repeat(120),dueDate:'not-a-date',note:'N'.repeat(900)}}}),get(){return this.value;},set(_key,value){this.value=value;return true;}};
+  const read=new Function('safeStorage','qualityEvidencePrompts','qualityEvidenceStatuses','isValidQualityEvidenceDate',readBlock[0]+'; return readQualityEvidenceBoard;')(storage,prompts,statuses,validDate);
+  const save=new Function('safeStorage','qualityEvidencePrompts','qualityEvidenceStatuses','readQualityEvidenceBoard','isValidQualityEvidenceDate',saveBlock[0]+'; return saveQualityEvidenceField;')(storage,prompts,statuses,read,validDate);
+  const sanitized=read();
+  assert.equal(prompts.length,12);
+  assert.equal(sanitized.standard,'brcgs_issue9');
+  assert.equal(sanitized.records.hazard.status,'not_reviewed');
+  assert.equal(sanitized.records.hazard.owner.length,100);
+  assert.equal(sanitized.records.hazard.dueDate,'');
+  assert.equal(sanitized.records.hazard.note.length,600);
+  assert.equal(save('hazard','status','evidence_ready'),true);
+  assert.equal(save('unknown','status','evidence_ready'),false);
+  assert.equal(save('hazard','status','approved'),false);
+  assert.equal(save('hazard','dueDate','2026-02-31'),false);
+  assert.equal(save('hazard','dueDate','2026-02-28'),true);
+  assert.match(html,/BRCGS Food Safety Issue 9/);
+  assert.match(html,/ISO 22000:2018 \+ Amd 1:2024/);
+  assert.match(html,/standart uygunluğu veya belgelendirme onayı anlamına gelmez/);
+  const context=html.slice(html.indexOf('const context={',html.indexOf('async function query3AiSystem')),html.indexOf('\n    };',html.indexOf('const context={',html.indexOf('async function query3AiSystem'))));
+  assert.doesNotMatch(context,/qualityEvidence/);
+  assert.match(html,/function downloadQualityEvidenceBoard\(\)/);
+});
+
 
 test('universal product desk supports the AI dry-blend form and sales handoff navigation', () => {
   const fs = require('node:fs');
