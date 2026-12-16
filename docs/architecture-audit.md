@@ -8,7 +8,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 - GitHub API `main` başını `20c441031b6640718610d4ebe2bdb2ced4d74bad` olarak bildirdi; açık PR listesi boş.
 - API depo erişimi veriyor, ancak `get_repo` yanıtı hâlâ `visibility: private` diyor. Anonim codeload isteği 404 döndü. Yerel Git istemcisiyle `ls-remote`/clone tamamlanamadı; bu nedenle geçici arşivin söz konusu commit ile tam eşleştiği kanıtlanmış değil.
 - Arşivde `server.js`, `public/index.html`, statik ikon/PWA dosyaları, iki test dosyası, CI workflow'ları ve Render tanımı bulunuyor. Arşivde `package.json` içindeki `express`, `cors`, `dotenv` bağımlılıkları var.
-- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi, pH titrasyon dozu, spektrofotometre numune hazırlama hesabı ve OpenAI Responses API mock testleri dâhil son yerel sonuç 164/164.
+- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi, pH titrasyon dozu, spektrofotometre numune hazırlama hesabı, kota yanıtında tekrar denememe ve OpenAI Responses API mock testleri dâhil son yerel sonuç 165/165.
 
 ## Mevcut mimari
 
@@ -24,7 +24,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 
 1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları GitHub billing/spending-limit hatası nedeniyle reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; son yerel çalıştırmada 157 test geçti.
 2. **Veri sürekliliği:** kayıtlı formül kütüphanesine 100 kayda ve 5 MB yedek dosyasına sınırlı JSON yedek/geri yükleme eklendi. Bu hâlâ yerel tarayıcı kapsamındadır. Şirket arşivi için mevcut Edge Function'a erişim sunucuya taşınan ayrı bir sırla proxy edilir ve uygulama erişim token'ı ile korunur. Arama salt okunur; arşiv satırları AI bağlamına otomatik eklenmez.
-3. **AI şartnamesi:** OpenAI sağlayıcı kabuğu eklendi; gerçek API anahtarı/çağrısı yok. OpenAI ücretini varsayılan etkinleştirmiyor. Server-side key + production access-token gate var; ortak karar/hakem ve kota kontrolleri açık iş.
+3. **AI şartnamesi:** OpenAI sağlayıcı kabuğu eklendi; gerçek API anahtarı/çağrısı yok. OpenAI ücretini varsayılan etkinleştirmiyor. Server-side key + production access-token gate ve süreç içi istek hızı sınırı var; sağlayıcı 429 kota yanıtı tekrar denenmiyor. Kalıcı kullanıcı/sağlayıcı token kotası, tüketim görünürlüğü ve ortak karar/hakem derinleştirmesi açık iş.
 4. **Bakım ve doğrulama:** tek dosyalı istemci/sunucu mimarisi değişiklik ve test kapsamını zorlaştırıyor. Mevcut yerel test paketi çalıştı; mühendislik hesap modüllerinin bağımsız saf fonksiyonları ve birim test kapsamı daha da genişletilmeli.
 5. **Şirket formül verisi:** verilen beş masaüstü klasöründe 377 `.xlsx` dosyası ve bir `.tmp` dosyası var; 376 benzersiz dosya gövdesinden 350 tanesi Supabase'teki 352 kayıtla dosya adı gövdesi üzerinden eşleşti. Yerelde 26 dosya adı arşivde bulunmadı; arşivdeki bir dosya adı yerel klasörlerde yok. Bu yalnız dosya adı karşılaştırmasıdır; aynı başlıklı farklı içerikler, revizyonlar ve içerik eşdeğerliği kontrol edilmedi. Bir tekrar eden yerel dosya adı saptandı. Ham dosyalar GitHub’a alınmadı; içerik karşılaştırması, doğrulama ve güvenli import hâlâ açık.
 6. **Hammadde kütüphanesi:** geliştirme dalında yerel tarayıcıya kayıtlı, düzenlenebilir hammadde kataloğu eklendi. Sıvı konsantre, ekstrakt, ekstrakt tozu, standart toz, oleoresin ve emülsiyon formları ayrı tutuluyor; kuru madde, aktif oran, renk gücü, çözünürlük ve pH aralığı kaydedilebiliyor. Kullanıcının verdiği beş başlangıç referansı doğrulanmış ürün spesifikasyonu olarak sunulmuyor. Varsayılan fiyat ve E1% referansları kaldırıldı; Ar-Ge satırlarında kullanıcı fiyat girebiliyor. Girilen fiyatlar tarayıcıda kalıyor ve AI bağlamına gönderilmiyor. Yalnız kullanıcı seçtiği teknik hammadde alanları AI ortak bağlamına ekleniyor. Cihazlar arası senkronizasyon ve otomatik Excel içe aktarma hâlâ yok.
@@ -46,5 +46,4 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 ## Bu incelemede yapılmayanlar
 
 Depo ana dalı ve üretim veritabanı değiştirilmedi. Arşiv Edge Function'ı yalnızca erişim katmanı olarak kullanılır; tabloya yazma veya ham arşiv satırı importu yoktur. OpenAI anahtarı yapılandırılmadı ve ücretli çağrı yapılmadı. Excel kaynakları içe aktarılmadı. Açık draft PR var; Actions job’ları billing limit nedeniyle başlayamadı. Bu rapor kapsamın tamamlandığını iddia etmez.
-
 
