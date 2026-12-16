@@ -27,6 +27,8 @@ Spektrofotometre alanında Blue/Brown Index için evrensel bir formül varsayıl
 
 Spray Dryer kütle dengesi, besleme suyu/kuru maddesi ve hedef toz neminden teorik toz miktarını hesaplar. Ekstrakt ve taşıyıcı kuru madde kütleleri birlikte verilirse taşıyıcı/ekstrakt oranı gösterilir; bileşim alanları boşsa oran tahmin edilmez. Renk potensi hesabındaki E1% girdisi, aynı metotla ölçülmüş besleme numunesinin olduğu haliyle değerini ifade etmelidir; aktif pigment veya kuru madde bazıyla karıştırılmamalıdır.
 
+pH dozaj aracı yalnızca aynı ürün matriksinde ölçülen titrasyon katsayısını kullanır. Batch gramı hesaplanır; stok yoğunluğu CoA’dan girildiğinde mL tahmini gösterilir. Teorik doz laboratuvar titrasyonu ve kademeli pilot doğrulamasının yerini almaz.
+
 AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; kullanıcının girdiği değerleri ezmez. Tüm alanlar düzenlenebilir. Bağlam tarayıcıda saklanır; kullanıcı bağlam revizyonu oluşturabilir ve önceki revizyona dönebilir. Sekmeler arası proje aktarımı da sürümlenir ve geri alınabilir.
 
 ## AI, literatür ve teknik denetim
