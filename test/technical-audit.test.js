@@ -2025,6 +2025,8 @@ test('editable raw-material library keeps commercial forms distinct and sends on
   assert.match(html, /materials:selectedRawMaterialContext\(\)/);
   assert.match(html, /Kayıtlar bu tarayıcıda kalır/);
   assert.match(html, /Teknik notlara müşteri, tedarikçi, fiyat veya gizli reçete bilgisi yazmayın/);
+  assert.match(html, /Siyah havuç sıvı konsantresi/);
+  assert.match(html, /100000 CU \(başlangıç referansı; metot doğrulanmalı\)/);
 });
 
 test('raw-material records reject invalid percentages and pH ranges before saving', () => {
