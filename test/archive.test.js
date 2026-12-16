@@ -22,6 +22,20 @@ function postJson(port, body, token) {
   });
 }
 
+function getJson(port, path, token) {
+  return new Promise((resolve, reject) => {
+    const request = http.request({
+      host:'127.0.0.1', port, path, method:'GET',
+      headers: token ? { Authorization:`Bearer ${token}` } : {}
+    }, response => {
+      let text=''; response.setEncoding('utf8');
+      response.on('data', chunk => { text += chunk; });
+      response.on('end', () => resolve({ status:response.statusCode, body:JSON.parse(text) }));
+    });
+    request.on('error', reject); request.end();
+  });
+}
+
 test('archive proxy enforces app auth and keeps its upstream token server-side', async () => {
   const previousAppToken = process.env.CHEMLAB_ACCESS_TOKEN;
   const previousArchiveToken = process.env.CHEMLAB_ARCHIVE_TOKEN;
@@ -57,5 +71,24 @@ test('archive proxy enforces app auth and keeps its upstream token server-side',
     else process.env.CHEMLAB_ACCESS_TOKEN = previousAppToken;
     if (previousArchiveToken === undefined) delete process.env.CHEMLAB_ARCHIVE_TOKEN;
     else process.env.CHEMLAB_ARCHIVE_TOKEN = previousArchiveToken;
+  }
+});
+
+test('AI usage report is access-token protected and labels its in-memory scope', async () => {
+  const previous = process.env.CHEMLAB_ACCESS_TOKEN;
+  process.env.CHEMLAB_ACCESS_TOKEN='usage-test-token';
+  const server=app.listen(0,'127.0.0.1');
+  try {
+    await new Promise(resolve => server.once('listening',resolve));
+    const port=server.address().port;
+    assert.equal((await getJson(port,'/api/ai/usage')).status,401);
+    const response=await getJson(port,'/api/ai/usage','usage-test-token');
+    assert.equal(response.status,200);
+    assert.equal(response.body.scope,'process_memory');
+    assert.ok(response.body.startedAt);
+    assert.equal(typeof response.body.providers.gemini.requests,'number');
+  } finally {
+    server.close();
+    if(previous===undefined)delete process.env.CHEMLAB_ACCESS_TOKEN;else process.env.CHEMLAB_ACCESS_TOKEN=previous;
   }
 });
