@@ -31,15 +31,15 @@ AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; ku
 
 Desteklenen sağlayıcılar:
 - Google Gemini — `GEMINI_API_KEY`
-- Groq — `GROQ_API_KEY`
+- OpenAI — `OPENAI_API_KEY`
 
-Anahtarlar Render Environment Variables bölümünde sunucu tarafında tanımlanabilir. Ayrıca uygulamanın **API Ayarı** bölümünden kişisel anahtar girilebilir. Tarayıcıya girilen anahtarlar yalnızca o tarayıcının localStorage alanında tutulur ve AI isteğinde HTTPS üzerinden iletilir; GitHub'a veya Render'a yazılmaz. Şifrelenmiş kasa değildir; ortak cihazlarda kullanmayın. Uygulama içinden girilen anahtar ilgili sağlayıcının sunucu anahtarını o istek için geçersiz kılar.
+API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarında tanımlanır. Uygulama tarayıcıya sağlayıcı anahtarı kaydetmez veya istek başlığıyla göndermez. Ücretli OpenAI anahtarı varsayılan olarak yapılandırılmamıştır.
 
-Render ortamındaki ortak Gemini/Groq anahtarlarını kullanırken `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Kişisel Gemini veya Groq anahtarı uygulamanın API Ayarı bölümünden girildiğinde sunucu erişim anahtarı zorunlu değildir. Hiçbir anahtar kaynak koda veya GitHub'a eklenmemelidir.
+Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir.
 
 İsteğe bağlı model değişkenleri:
 - `GEMINI_MODEL` (varsayılan: `gemini-3.5-flash-lite`)
-- `GROQ_MODEL` (varsayılan: `openai/gpt-oss-120b`)
+- `OPENAI_MODEL` (varsayılan: `gpt-6.3-astra`)
 
 ## Render kurulumu
 
