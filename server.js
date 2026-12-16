@@ -145,6 +145,28 @@ function createFetchWithTimeout(fetchImpl, timeoutMs = 45000, retryOptions = {})
 }
 const fetchWithTimeout = createFetchWithTimeout((...args) => fetch(...args), 45000);
 
+function createAiUsageTracker() {
+  const startedAt = new Date().toISOString();
+  const usage = Object.fromEntries(['gemini','openai'].map(provider => [provider, {
+    requests:0, responsesWithUsage:0, requestsWithoutUsage:0, inputTokens:0, outputTokens:0, lastRequestAt:null
+  }]));
+  return {
+    recordRequest(provider) {
+      const item=usage[provider]; if(!item)return;
+      item.requests+=1; item.requestsWithoutUsage+=1; item.lastRequestAt=new Date().toISOString();
+    },
+    recordUsage(provider, counts={}) {
+      const item=usage[provider]; if(!item)return;
+      const input=Number(counts.inputTokens), output=Number(counts.outputTokens);
+      if(!Number.isFinite(input)||input<0||!Number.isFinite(output)||output<0)return;
+      item.responsesWithUsage+=1; item.requestsWithoutUsage=Math.max(0,item.requestsWithoutUsage-1);
+      item.inputTokens+=Math.floor(input); item.outputTokens+=Math.floor(output);
+    },
+    snapshot() { return { scope:'process_memory', startedAt, providers:JSON.parse(JSON.stringify(usage)) }; }
+  };
+}
+const aiUsageTracker = createAiUsageTracker();
+
 
 const REGULATORY_REFERENCE_PACK = [
   {id:'TR-TGK-ADDITIVES-2023',jurisdiction:'Türkiye',title:'Türk Gıda Kodeksi Gıda Katkı Maddeleri Yönetmeliği',publicationDate:'2023-10-13',url:'https://www.resmigazete.gov.tr/eskiler/2023/10/20231013M1-1.htm',scope:'Gıda katkı maddelerinin pozitif listeleri, gıda kategorisi bazlı kullanım koşulları, maksimum seviyeler ve etiketleme.'},
@@ -344,6 +366,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
+  res.json({ ok:true, ...aiUsageTracker.snapshot() });
+});
+
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
   const validated = validateArchiveRequest(req.body);
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
@@ -427,6 +453,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  aiUsageTracker.recordRequest('gemini');
   const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -438,6 +465,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
   });
   if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
   const data = await resp.json();
+  aiUsageTracker.recordUsage('gemini', { inputTokens:data?.usageMetadata?.promptTokenCount, outputTokens:data?.usageMetadata?.candidatesTokenCount });
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
@@ -477,6 +505,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
     reasoning: { effort: 'high' },
     text: { format: { type: 'json_object' } }
   };
+  aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {
     method: 'POST',
     headers,
@@ -484,6 +513,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
   });
   if (!resp.ok) throw new Error(config.label + ' ' + resp.status + ': ' + (await resp.text()).slice(0, 180));
   const data = await resp.json();
+  aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
   if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
   const responseText = extractOpenAiResponseText(data);
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
@@ -1402,4 +1432,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
