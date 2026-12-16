@@ -1914,8 +1914,21 @@
     }
   }
   function readSavedRawMaterials() {
+    const key = 'chemlab_raw_materials_v1';
+    const existing = safeStorage.get(key, null);
+    if (existing === null) {
+      const starter = [
+        { id:'starter_black_carrot_liquid', name:'Siyah havuç sıvı konsantresi', commercialForm:'liquid_concentrate', dryMatterPercent:null, activePercent:null, strength:'12 (başlangıç referansı; birim/metot doğrulanmalı)', solubility:'unspecified', phMin:null, phMax:null, technicalNotes:'Kullanıcı tarafından verilen başlangıç renk gücü referansı. Ticari ürün, ölçüm metodu ve CoA ile doğrulanmalı.' },
+        { id:'starter_black_carrot_powder', name:'Siyah havuç ekstrakt tozu', commercialForm:'extract_powder', dryMatterPercent:null, activePercent:null, strength:'90 (başlangıç referansı; birim/metot doğrulanmalı)', solubility:'unspecified', phMin:null, phMax:null, technicalNotes:'Kullanıcı tarafından verilen başlangıç renk gücü referansı. Ticari ürün, ölçüm metodu ve CoA ile doğrulanmalı.' },
+        { id:'starter_beet_liquid', name:'Kırmızı pancar sıvı konsantresi', commercialForm:'liquid_concentrate', dryMatterPercent:null, activePercent:null, strength:'5 (başlangıç referansı; birim/metot doğrulanmalı)', solubility:'unspecified', phMin:null, phMax:null, technicalNotes:'Kullanıcı tarafından verilen başlangıç renk gücü referansı. Ticari ürün, ölçüm metodu ve CoA ile doğrulanmalı.' },
+        { id:'starter_beet_powder', name:'Kırmızı pancar tozu', commercialForm:'standard_powder', dryMatterPercent:null, activePercent:null, strength:'6 (başlangıç referansı; birim/metot doğrulanmalı)', solubility:'unspecified', phMin:null, phMax:null, technicalNotes:'Kullanıcı tarafından verilen başlangıç renk gücü referansı. Ticari ürün, ölçüm metodu ve CoA ile doğrulanmalı.' },
+        { id:'starter_paprika_oleoresin', name:'Paprika oleoresin', commercialForm:'oleoresin', dryMatterPercent:null, activePercent:null, strength:'100000 CU (başlangıç referansı; metot doğrulanmalı)', solubility:'unspecified', phMin:null, phMax:null, technicalNotes:'Kullanıcı tarafından verilen başlangıç renk gücü referansı. Ticari ürün, ölçüm metodu ve CoA ile doğrulanmalı.' }
+      ];
+      safeStorage.set(key, JSON.stringify(starter));
+      return starter;
+    }
     try {
-      const parsed = JSON.parse(safeStorage.get('chemlab_raw_materials_v1', '[]'));
+      const parsed = JSON.parse(existing);
       return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.id === 'string' && typeof item.name === 'string').slice(0, 500) : [];
     } catch (_) { return []; }
   }
