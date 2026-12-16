@@ -3504,7 +3504,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         throw new Error('Yedek biçimi veya kayıt sayısı geçersiz.');
       }
       const imported = backup.recipes.filter(item => item && typeof item === 'object' && !Array.isArray(item) && item.data && typeof item.data === 'object' && !Array.isArray(item.data))
-        .map(item => ({ title: String(item.title || 'İsimsiz reçete').slice(0, 160), date: String(item.date || '').slice(0, 80), mode: String(item.mode || '').slice(0, 40), batchKg: Number.isFinite(Number(item.batchKg)) ? Number(item.batchKg) : null, data: item.data }));
+        .map(item => ({ id:String(item.id||'').slice(0,100), revisionKey:String(item.revisionKey||'').slice(0,240), version:Number.isInteger(Number(item.version))&&Number(item.version)>0?Math.min(10000,Number(item.version)):1, previousRevisionId:String(item.previousRevisionId||'').slice(0,100)||null, title: String(item.title || 'İsimsiz reçete').slice(0, 160), date: String(item.date || '').slice(0, 80), mode: String(item.mode || '').slice(0, 40), batchKg: Number.isFinite(Number(item.batchKg)) ? Number(item.batchKg) : null, data: item.data }));
       if (!imported.length) throw new Error('Yedekte içe aktarılabilir reçete bulunamadı.');
       const mode = document.getElementById('recipeBackupMode').value;
       let next = imported;
@@ -3543,7 +3543,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       row.innerHTML = `
         <div>
           <strong style="font-size:12.5px;">${escapeHtml(item.title)}</strong>
-          <div style="font-size:11px;color:var(--subtle);">${escapeHtml(item.date)} | ${escapeHtml(item.mode)} | ${item.batchKg !== null && item.batchKg !== undefined ? escapeHtml(item.batchKg) + ' kg' : 'Batch belirtilmedi'}</div>
+          <div style="font-size:11px;color:var(--subtle);">Rev. v${Number.isInteger(item.version)?item.version:1} | ${escapeHtml(item.date)} | ${escapeHtml(item.mode)} | ${item.batchKg !== null && item.batchKg !== undefined ? escapeHtml(item.batchKg) + ' kg' : 'Batch belirtilmedi'}</div>
         </div>
         <div class="btn-group">
           <button class="btn btn-sm" data-load="${idx}" type="button">Yükle</button>
@@ -3582,6 +3582,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       };
       el.appendChild(row);
     });
+  }
+
+  function createRecipeRevision(list, entry, idFactory = () => (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2)))) {
+    const current = Array.isArray(list) ? list : [];
+    const key = String(entry.revisionKey || (String(entry.title || '').trim() + '|' + String(entry.mode || '').trim())).trim().toLocaleLowerCase('tr-TR');
+    const versions = current.filter(item => {
+      const itemKey = String(item.revisionKey || (String(item.title || '').trim() + '|' + String(item.mode || '').trim())).trim().toLocaleLowerCase('tr-TR');
+      return itemKey === key;
+    });
+    const previous = versions.reduce((latest,item) => !latest || (Number(item.version)||1) > (Number(latest.version)||1) ? item : latest, null);
+    const record = { ...entry, id:idFactory(), revisionKey:key, version:(Number(previous?.version)||0)+1, previousRevisionId:previous?.id || null };
+    return { record, list:[record, ...current] };
   }
 
   // ---------- PRODUCTION & SPRAY DRYER ----------
@@ -6493,14 +6505,17 @@ function transferUniversalProjectToRnd(){
       }
       const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
-      list.unshift({
+      const revision = createRecipeRevision(list, {
         title: `${p1.name} (${state.rnd.mode})`,
         date: new Date().toLocaleString('tr-TR'),
         mode: state.rnd.mode,
         batchKg: state.rnd.batchKg,
         data: { ...state.rnd }
       });
-      safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list.slice(0, 100)));
+      if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(revision.list.slice(0, 100)))) {
+        showToast('Tarayıcı depolaması reçete revizyonunu kaydedemedi; önceki sürümler korundu.');
+        return;
+      }
       renderSavedRecipes();
       showToast('Reçete kütüphaneye kaydedildi.');
     };
