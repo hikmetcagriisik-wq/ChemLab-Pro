@@ -14,6 +14,8 @@ ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos 
 
 Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Düzenlenebilir hammadde kütüphanesi de ticari form, kuru madde, aktif bileşen, renk gücü ve çözünürlük bilgisini ayrı tutarak aynı tarayıcıda saklar. Seçilen hammaddelerin teknik alanları AI bağlamına girer; kullanıcı teknik nota müşteri, tedarikçi, fiyat veya şirket reçetesi bilgisi eklememelidir. Bu kütüphaneler cihazlar arasında otomatik eşitlenmez.
 
+İlk kurulumda kullanıcı tarafından verilen siyah havuç (sıvı 12, toz 90), pancar (sıvı 5, toz 6) ve paprika oleoresin (100.000 CU) referansları listelenir. Bunlar doğrulanmış spesifikasyon değildir; metot, birim, ticari preparat ve CoA ile kontrol edilmelidir.
+
 ## Evrensel ürün brief'i
 
 Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, çözünürlük, preparat formu, hedef renk/alt ton, pH aralığı, sıcaklık, batch, kullanım dozu, ekipman, müşteri, pazar, diyet/etiket, alerjen, maliyet ve serbest teknik brief'i taşır.
