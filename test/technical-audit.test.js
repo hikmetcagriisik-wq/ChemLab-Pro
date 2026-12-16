@@ -22,6 +22,22 @@ test('spray dryer reports carrier ratio only from a valid measured dry-matter co
   assert.deepEqual(evaluate(10, NaN, NaN), { specified: false });
 });
 
+test('pH titration converts mass to liquid volume only when measured stock density is provided', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const match = html.match(/function calculateAcidBaseDose\([\s\S]*?\n  \}/);
+  assert.ok(match, 'pH dose calculation must exist');
+  const calculate = new Function('return (' + match[0] + ');')();
+  const withDensity = calculate({ deltaPh: 3, titrationFactor: 2, assayPercent: 80, batchVolumeL: 100, densityGPerMl: 0.8 });
+  assert.equal(withDensity.productGramsPerLiter, 7.5);
+  assert.equal(withDensity.batchMassGrams, 750);
+  assert.equal(withDensity.batchVolumeMl, 937.5);
+  const withoutDensity = calculate({ deltaPh: 3, titrationFactor: 2, assayPercent: 80, batchVolumeL: 100 });
+  assert.equal(withoutDensity.batchVolumeMl, null);
+  assert.equal(calculate({ deltaPh: 3, titrationFactor: 2, assayPercent: 80, batchVolumeL: 100, densityGPerMl: 0 }), null);
+});
+
 test('blocks oil-soluble beta-carotene in a clear aqueous beverage', () => {
   const result = reviewAlternative({
     primaryKey: 'betaCarotene', secondaryKey: 'none',
