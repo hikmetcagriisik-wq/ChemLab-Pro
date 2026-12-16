@@ -78,7 +78,7 @@ async function main() {
       return data;
     } catch (error) {
       lastError = error;
-      const retryable = /HTTP (?:429|500|502|503|504)/.test(String(error.message || ''));
+      const retryable = /HTTP (?:500|502|503|504)/.test(String(error.message || ''));
       if (!retryable || attempt === 3) break;
       const delayMs = attempt * 6000;
       console.warn(strategy + ' transient provider error; retry ' + (attempt + 1) + '/3 after ' + delayMs + ' ms: ' + error.message);
