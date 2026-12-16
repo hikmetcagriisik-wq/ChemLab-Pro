@@ -1712,7 +1712,7 @@ test('enterprise report includes active food product recipes and botanical extra
   assert.match(report, /Nihai çeşni \/ sos ürün reçetesi/);
   assert.match(report, /Bitkisel ekstraksiyon hattı tasarımı/);
   assert.match(report, /extractionPlan\.unitOperations/);
-  assert.match(html, /8\. Pigment &amp; Mevzuat/);
+  assert.match(html, /9\. Pigment &amp; Mevzuat/);
 });
 
 test('botanical extraction workspace is wired to AI, mass balance, process and QC handoff', () => {
@@ -1944,7 +1944,10 @@ test('primary navigation follows product recommendation, formulation, process an
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
   const nav=html.slice(html.indexOf('<nav class="nav-tabs"'),html.indexOf('</nav>'));
   const order=[...nav.matchAll(/data-tab="([^"]+)"/g)].map(x=>x[1]);
-  assert.deepEqual(order.slice(0,4),['sales','rnd','prod','qc']);
+  assert.deepEqual(order.slice(0,5),['dashboard','sales','rnd','prod','qc']);
+  assert.match(html,/id="tab-dashboard"/);
+  assert.match(html,/function renderDashboard\(\)/);
+  assert.match(html,/data-dashboard-tab="sales"/);
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('id="universalWorkspace"'));
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('class="grid-sales"'));
   for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
@@ -1975,6 +1978,7 @@ test('only Gemini and OpenAI are supported AI providers; Groq and OpenRouter are
   assert.ok(server.includes("new Set(['ensemble', 'gemini', 'openai'])"));
   assert.doesNotMatch(server,/groq|openrouter/i);
   assert.doesNotMatch(html,/groq|openrouter|apiKeyGroq|dotGroq/i);
+  assert.doesNotMatch(html,/claude/i);
   assert.match(html,/id="dotOpenAI"/);
   assert.ok(smoke.includes("const providers = ['openai', 'gemini']"));
   assert.doesNotMatch(smoke,/groq|openrouter/i);
