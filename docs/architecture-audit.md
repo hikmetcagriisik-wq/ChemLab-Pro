@@ -8,7 +8,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 - GitHub API `main` başını `20c441031b6640718610d4ebe2bdb2ced4d74bad` olarak bildirdi; açık PR listesi boş.
 - API depo erişimi veriyor, ancak `get_repo` yanıtı hâlâ `visibility: private` diyor. Anonim codeload isteği 404 döndü. Yerel Git istemcisiyle `ls-remote`/clone tamamlanamadı; bu nedenle geçici arşivin söz konusu commit ile tam eşleştiği kanıtlanmış değil.
 - Arşivde `server.js`, `public/index.html`, statik ikon/PWA dosyaları, iki test dosyası, CI workflow'ları ve Render tanımı bulunuyor. Arşivde `package.json` içindeki `express`, `cors`, `dotenv` bağımlılıkları var.
-- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi, pH titrasyon dozu, spektrofotometre numune hazırlama hesabı, kota yanıtında tekrar denememe, reçete revizyon zinciri, korumalı AI kullanım raporu ve OpenAI Responses API mock testleri dâhil son yerel sonuç 169/169.
+- Yerel testler ilk denemede eksik `dotenv` nedeniyle başlayamadı. `pnpm` ile bağımlılıklar kuruldu ve geliştirme dalı testleri çalıştırıldı; arşiv erişimi, sprey kurutma bileşimi, pH titrasyon dozu, spektrofotometre numune hazırlama hesabı, kota yanıtında tekrar denememe, reçete revizyon zinciri, korumalı AI kullanım raporu, yerel gıda güvenliği kanıt panosu ve OpenAI Responses API mock testleri dâhil son yerel sonuç 170/170.
 
 ## Mevcut mimari
 
@@ -22,7 +22,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 
 ## Öncelikli eksikler ve riskler
 
-1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları GitHub billing/spending-limit hatası nedeniyle reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; güncel yerel testlerin sonucu 166/166.
+1. **GitHub/CI:** branch/PR API üzerinden oluşturuldu. GitHub Actions test job’ları GitHub billing/spending-limit hatası nedeniyle reddedildi. CI doğrulaması hesap billing’i çözülmeden sağlanamıyor; güncel yerel testlerin sonucu 170/170.
 2. **Veri sürekliliği:** kayıtlı formül kütüphanesine 100 kayda ve 5 MB yedek dosyasına sınırlı JSON yedek/geri yükleme eklendi. Bu hâlâ yerel tarayıcı kapsamındadır. Şirket arşivi için mevcut Edge Function'a erişim sunucuya taşınan ayrı bir sırla proxy edilir ve uygulama erişim token'ı ile korunur. Arama salt okunur; arşiv satırları AI bağlamına otomatik eklenmez.
 3. **AI şartnamesi:** OpenAI sağlayıcı kabuğu eklendi; gerçek API anahtarı/çağrısı yok. OpenAI ücretini varsayılan etkinleştirmiyor. Server-side key + access-token gate, süreç içi istek hızı sınırı ve `GET /api/ai/usage` ile token varsa görülen sunucu-belleği istek/token sayacı var; sağlayıcı 429 kota yanıtı tekrar denenmiyor. Sayaç yeniden başlatma/çoklu instance arasında kalıcı değildir ve sağlayıcıdan kalan ücretsiz kotayı göstermez. Kalıcı kullanıcı/sağlayıcı kota politikası ve ortak karar/hakem derinleştirmesi açık iş.
 4. **Bakım ve doğrulama:** tek dosyalı istemci/sunucu mimarisi değişiklik ve test kapsamını zorlaştırıyor. Mevcut yerel test paketi çalıştı; mühendislik hesap modüllerinin bağımsız saf fonksiyonları ve birim test kapsamı daha da genişletilmeli.
@@ -32,6 +32,7 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 8. **Spektrofotometre/renk metriği:** Blue/Brown Index formülü kullanıcı tarafından düzenlenebilir, güvenli bir ifade ayrıştırıcısı kullanır ve eksik okumada sonuç vermez. CIE L*a*b* ΔE76 ekranı Hunter Lab çıktılarından ayrı etiketlendi. E1% hesabı açık numune kütlesi, hazırlama hacmi, ek seyreltme, ölçülen blank ve küvet optik yolu değerleriyle blank-düzeltilmiş absorbansı 1 cm yol ve %1 konsantrasyona normalize eder; kullanılan çözücü ve dalga boyunu ölçüm kaydı olarak ister. Pigment dalga boyları yöntem-bağımlı referanslardır, evrensel metot olarak sunulmaz. Paprika ASTA yalnız metot-temelli tahmin olarak hesaplanır. Absorbans doğrusallığı cihaz/metot doğrulamasına bağlıdır; kullanıcı doğrulanmış aralığı ve standart protokolü kontrol etmelidir.
 9. **Spray Dryer:** Teorik toz miktarı su/kuru madde kütle dengesinden hesaplanır. Kullanıcı ekstrakt ve taşıyıcı kuru maddelerini ayrı verdiğinde oran gösterilir; eksik bileşim tahmin edilmez. Renk gücü hesabı için E1% numune bazının açıkça belirtilmesi eklendi. Pilot verim ve retansiyon ölçümü hâlâ gerekir.
 10. **pH dozajı:** Doz yalnız aynı matrikste ölçülen laboratuvar titrasyon katsayısından çıkarılır. Batch gramı verilir, mL yalnız kullanıcı stok yoğunluğu girdiğinde hesaplanır. Gerçek titrasyon/pilot doğrulaması hâlâ gerekir.
+11. **Gıda güvenliği sistemi hazırlığı:** kalite sekmesine yerel kayıtlı, JSON dışa aktarılabilir iç kanıt başlıkları panosu eklendi. BRCGS Issue 9 ve ISO 22000:2018/Amd 1:2024 referans çerçevelerini seçer; genel risk/kanıt temalarını izler, madde eşlemesi veya uygunluk kararı vermez. Resmî standart kopyası ve güncel pozisyon/yayın notları kurum tarafından doğrulanmalıdır.
 
 ## Geliştirme sırası
 
@@ -46,5 +47,4 @@ Kaynak: kullanıcının sağladığı `ChemLab-Pro-main` arşivi ve GitHub API.
 ## Bu incelemede yapılmayanlar
 
 Depo ana dalı ve üretim veritabanı değiştirilmedi. Arşiv Edge Function'ı yalnızca erişim katmanı olarak kullanılır; tabloya yazma veya ham arşiv satırı importu yoktur. OpenAI anahtarı yapılandırılmadı ve ücretli çağrı yapılmadı. Excel kaynakları içe aktarılmadı. Açık draft PR var; Actions job’ları billing limit nedeniyle başlayamadı. Bu rapor kapsamın tamamlandığını iddia etmez.
-
 
