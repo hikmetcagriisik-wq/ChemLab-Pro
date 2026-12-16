@@ -5254,12 +5254,12 @@ function transferUniversalProjectToRnd(){
     let result = null;
     let connectionError = '';
     let responseSource = strategy === 'local' ? 'local' : 'online';
+    const requestAccessToken = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
 
     if (base && strategy !== 'local') {
       try {
-        const accessToken = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
         const requestHeaders = { 'Content-Type': 'application/json' };
-        if (accessToken) requestHeaders.Authorization = 'Bearer ' + accessToken;
+        if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
         const researchModes = new Set(['sales','design','rnd','food','extraction','prod','qc','catalog']);
         const shouldResearch = universal.research || researchModes.has(mode) ||
           /literatür|araştır|makale|kaynak|paper|study|bilimsel|stabilite|çözünürlük|renklendirici|pigment|emülsiyon|spray.?dry|çeşni|sos|proses|formülasyon/i.test(question);
@@ -5295,6 +5295,13 @@ function transferUniversalProjectToRnd(){
       connectionError = 'AI sunucu adresi bulunamadı.';
       responseSource = 'connection-error';
       result = null;
+    }
+
+    if (base && strategy !== 'local' && requestAccessToken) {
+      try {
+        const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:{ Authorization:'Bearer ' + requestAccessToken } });
+        if (usageResp.ok) { const usageData = await usageResp.json(); if (usageData?.ok && usageData?.providers) { state.aiUsage = usageData; renderDashboard(); } }
+      } catch (_) {}
     }
 
     if (!result && connectionError) {
