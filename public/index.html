@@ -883,6 +883,7 @@
 <div class="field"><label for="universalBatch">Hedef batch (kg)</label><input id="universalBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Opsiyonel"/></div>
 <div class="field"><label for="universalDose">Hedef kullanım dozu (%)</label><input id="universalDose" class="input" type="number" min="0" max="100" step="any" placeholder="Müşteri hedefi varsa"/></div>
 <div class="field"><label for="universalEquipment">Mevcut ekipman</label><input id="universalEquipment" class="input" placeholder="Basket mill, rotor-stator, HPH, Fryma, spray dryer..."/></div>
+<div class="field full"><label for="universalMaterialSelection">Bu proje için kütüphaneden seçilen hammaddeler</label><select id="universalMaterialSelection" class="input" multiple size="4" aria-describedby="universalMaterialHelp"></select><small id="universalMaterialHelp" class="muted">Seçilen maddelerin teknik özellikleri proje AI bağlamına eklenir. Tedarikçi, maliyet ve şirket reçeteleri gönderilmez.</small></div>
 <div class="field"><label for="universalCustomer">Müşteri / uygulama şartnamesi</label><input id="universalCustomer" class="input" placeholder="Müşteri, marka veya teknik şartname"/></div>
 <div class="field"><label for="universalDietary">Etiket / diyet şartı</label><select id="universalDietary" class="input"><option value="">Belirtilmedi</option><option value="halal">Helal</option><option value="vegan">Vegan</option><option value="halal_vegan">Helal + vegan</option><option value="clean_label">Temiz etiket</option><option value="organic">Organik</option></select></div>
 <div class="field"><label for="universalAllergens">Alerjen / çapraz bulaşma kısıtları</label><input id="universalAllergens" class="input" placeholder="Süt, soya, gluten, hardal yok..."/></div>
@@ -1820,6 +1821,22 @@
   <!-- ==================== TAB 6: ENTERPRISE REPORT & ERP ==================== -->
   <section id="tab-knowledge" class="tab-panel hidden">
     <div class="card">
+<div class="card-header"><div><h2 class="card-title">Düzenlenebilir Hammadde Kütüphanesi</h2><div class="card-sub">Ticari form ve teknik özellikler ayrı saklanır. Kayıtlar bu tarayıcıda kalır; AI’a yalnız seçtiğiniz kayıtların teknik alanları gider. Teknik notlara müşteri, tedarikçi, fiyat veya gizli reçete bilgisi yazmayın.</div></div><span class="badge badge-info" id="rawMaterialCount">0 kayıt</span></div>
+      <div class="form-grid">
+        <div class="field"><label for="rawMaterialName">Hammadde adı</label><input id="rawMaterialName" class="input" maxlength="160" placeholder="Örn. Siyah havuç konsantresi"/></div>
+        <div class="field"><label for="rawMaterialForm">Ticari form</label><select id="rawMaterialForm" class="input"><option value="liquid_concentrate">Sıvı konsantre</option><option value="extract">Ekstrakt</option><option value="extract_powder">Ekstrakt tozu</option><option value="standard_powder">Standart toz</option><option value="oleoresin">Oleoresin</option><option value="emulsion">Emülsiyon</option><option value="other">Diğer / belirtilmemiş</option></select></div>
+        <div class="field"><label for="rawMaterialDryMatter">Kuru madde (%)</label><input id="rawMaterialDryMatter" class="input" type="number" min="0" max="100" step="0.01" placeholder="CoA / analiz"/></div>
+        <div class="field"><label for="rawMaterialActive">Aktif bileşen (%)</label><input id="rawMaterialActive" class="input" type="number" min="0" max="100" step="0.01" placeholder="Ölçülmediyse boş bırakın"/></div>
+        <div class="field"><label for="rawMaterialStrength">Renk gücü / standardizasyon</label><input id="rawMaterialStrength" class="input" maxlength="80" placeholder="Örn. 100.000 CU veya 5% betanin"/></div>
+        <div class="field"><label for="rawMaterialSolubility">Çözünürlük / dispersiyon</label><select id="rawMaterialSolubility" class="input"><option value="unspecified">Belirtilmemiş</option><option value="water_soluble">Suda çözünür</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür</option><option value="emulsion">Emülsiyon</option><option value="insoluble">Çözünmez / süspansiyon</option></select></div>
+        <div class="field"><label for="rawMaterialPhMin">pH çalışma alt sınırı</label><input id="rawMaterialPhMin" class="input" type="number" min="0" max="14" step="0.1" placeholder="Biliniyorsa"/></div>
+        <div class="field"><label for="rawMaterialPhMax">pH çalışma üst sınırı</label><input id="rawMaterialPhMax" class="input" type="number" min="0" max="14" step="0.1" placeholder="Biliniyorsa"/></div>
+        <div class="field full"><label for="rawMaterialNotes">Teknik not / doğrulama koşulu</label><textarea id="rawMaterialNotes" class="input" rows="2" maxlength="600" placeholder="Metot, CoA gereği veya proses sınırlaması; gizli bilgi girmeyin"></textarea></div>
+      </div>
+      <div class="btn-group" style="margin-top:10px"><button id="btnSaveRawMaterial" class="btn btn-primary btn-sm" type="button">Hammaddeyi kaydet</button><button id="btnCancelRawMaterialEdit" class="btn btn-sm hidden" type="button">Düzenlemeyi iptal et</button><span class="muted" id="rawMaterialStatus" role="status" aria-live="polite"></span></div>
+      <div id="rawMaterialList" class="grid-2" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
       <div class="card-header"><div><h2 class="card-title">Hammadde &amp; Teknoloji Kütüphanesi</h2><div class="card-sub">AI tarafından önerilen hammaddelerin teknik kimliği, kullanım amacı, proses içindeki yeri, alternatifleri ve riskleri.</div></div><span class="badge badge-violet" id="ingredientKnowledgeCount">0 hammadde</span></div>
       <div id="ingredientKnowledgeIntro" class="callout callout-info">Ürün Önerisi, Formülasyon, Çeşni &amp; Sos veya Ekstraksiyon sekmesinde AI analizi yaptığında kayıtlar burada otomatik listelenir.</div>
       <div id="ingredientKnowledgeOutput" class="grid-2"></div>
@@ -1895,6 +1912,12 @@
     } catch (_) {
       return [];
     }
+  }
+  function readSavedRawMaterials() {
+    try {
+      const parsed = JSON.parse(safeStorage.get('chemlab_raw_materials_v1', '[]'));
+      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.id === 'string' && typeof item.name === 'string').slice(0, 500) : [];
+    } catch (_) { return []; }
   }
   const safeStorage = {
     get(key, fallback) {
@@ -2294,7 +2317,8 @@
     lastRndRecipeRows: [],
     lastSalesProductDesign: null,
     lastSalesProductDesignMeta: null,
-    ingredientKnowledge: readSavedIngredientKnowledge()
+    ingredientKnowledge: readSavedIngredientKnowledge(),
+    rawMaterials: readSavedRawMaterials()
   };
 
   // ---------- COLOR MATH ----------
@@ -4806,9 +4830,75 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
 
+const rawMaterialFormLabels={liquid_concentrate:'Sıvı konsantre',extract:'Ekstrakt',extract_powder:'Ekstrakt tozu',standard_powder:'Standart toz',oleoresin:'Oleoresin',emulsion:'Emülsiyon',other:'Diğer / belirtilmemiş'};
+const rawMaterialSolubilityLabels={unspecified:'Belirtilmemiş',water_soluble:'Suda çözünür',water_dispersible:'Suda dağılabilir',oil_soluble:'Yağda çözünür',emulsion:'Emülsiyon',insoluble:'Çözünmez / süspansiyon'};
+function selectedRawMaterialIds(){return Array.from(document.getElementById('universalMaterialSelection')?.selectedOptions||[]).map(option=>option.value).slice(0,8);}
+function selectedRawMaterialContext(){
+ const selected=new Set(selectedRawMaterialIds());
+ return (Array.isArray(state.rawMaterials)?state.rawMaterials:[]).filter(item=>selected.has(item.id)).slice(0,8).map(item=>({
+  name:String(item.name).slice(0,160),commercialForm:rawMaterialFormLabels[item.commercialForm]||'Diğer / belirtilmemiş',
+  dryMatterPercent:Number.isFinite(item.dryMatterPercent)?item.dryMatterPercent:null,
+  activePercent:Number.isFinite(item.activePercent)?item.activePercent:null,
+  strength:String(item.strength||'').slice(0,80),solubility:rawMaterialSolubilityLabels[item.solubility]||'Belirtilmemiş',
+  phRange:item.phMin!==null&&item.phMax!==null?[item.phMin,item.phMax]:null,
+  technicalNotes:String(item.technicalNotes||'').slice(0,600)
+ }));
+}
+function renderRawMaterialLibrary(){
+ const list=document.getElementById('rawMaterialList'),select=document.getElementById('universalMaterialSelection'),count=document.getElementById('rawMaterialCount');
+ if(!list||!select)return;
+ const selected=new Set(selectedRawMaterialIds()),materials=Array.isArray(state.rawMaterials)?state.rawMaterials:[];
+ select.replaceChildren();
+ materials.forEach(item=>{const option=document.createElement('option');option.value=item.id;option.textContent=item.name+' · '+(rawMaterialFormLabels[item.commercialForm]||'Diğer');option.selected=selected.has(item.id);select.appendChild(option);});
+ if(count)count.textContent=materials.length+' kayıt';
+ list.replaceChildren();
+ if(!materials.length){const empty=document.createElement('div');empty.className='callout callout-info';empty.textContent='Henüz hammadde eklenmedi. Kuru madde, aktif bileşen ve renk gücü yalnız analiz/CoA verisi varsa girilmelidir.';list.appendChild(empty);return;}
+ materials.forEach(item=>{
+  const card=document.createElement('article');card.className='card';
+  const title=document.createElement('h3');title.className='card-title';title.textContent=item.name;
+  const badge=document.createElement('span');badge.className='badge badge-info';badge.textContent=rawMaterialFormLabels[item.commercialForm]||'Diğer';card.append(title,badge);
+  const lines=[['Kuru madde',item.dryMatterPercent==null?'Belirtilmedi':item.dryMatterPercent+'%'],['Aktif bileşen',item.activePercent==null?'Belirtilmedi':item.activePercent+'%'],['Renk gücü',item.strength||'Belirtilmedi'],['Çözünürlük',rawMaterialSolubilityLabels[item.solubility]||'Belirtilmemiş'],['pH aralığı',item.phMin==null||item.phMax==null?'Belirtilmedi':item.phMin+'–'+item.phMax],['Teknik not',item.technicalNotes||'—']];
+  lines.forEach(([label,value])=>{const row=document.createElement('p');row.style.cssText='font-size:12px;margin:7px 0;color:var(--muted);';const strong=document.createElement('strong');strong.textContent=label+': ';row.append(strong,document.createTextNode(value));card.appendChild(row);});
+  const actions=document.createElement('div');actions.className='btn-group';
+  const edit=document.createElement('button');edit.type='button';edit.className='btn btn-sm';edit.textContent='Düzenle';edit.addEventListener('click',()=>editRawMaterial(item.id));
+  const remove=document.createElement('button');remove.type='button';remove.className='btn btn-sm';remove.textContent='Sil';remove.addEventListener('click',()=>deleteRawMaterial(item.id));actions.append(edit,remove);card.appendChild(actions);list.appendChild(card);
+ });
+}
+function resetRawMaterialForm(){
+ ['rawMaterialName','rawMaterialDryMatter','rawMaterialActive','rawMaterialStrength','rawMaterialPhMin','rawMaterialPhMax','rawMaterialNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+ const form=document.getElementById('rawMaterialForm'),sol=document.getElementById('rawMaterialSolubility'),save=document.getElementById('btnSaveRawMaterial'),cancel=document.getElementById('btnCancelRawMaterialEdit');
+ if(form)form.value='liquid_concentrate';if(sol)sol.value='unspecified';if(save){save.dataset.editId='';save.textContent='Hammaddeyi kaydet';}if(cancel)cancel.classList.add('hidden');
+}
+function editRawMaterial(id){
+ const item=state.rawMaterials.find(row=>row.id===id);if(!item)return;
+ const fields={rawMaterialName:item.name,rawMaterialForm:item.commercialForm,rawMaterialDryMatter:item.dryMatterPercent,rawMaterialActive:item.activePercent,rawMaterialStrength:item.strength,rawMaterialSolubility:item.solubility,rawMaterialPhMin:item.phMin,rawMaterialPhMax:item.phMax,rawMaterialNotes:item.technicalNotes};
+ Object.entries(fields).forEach(([key,value])=>{const el=document.getElementById(key);if(el)el.value=value==null?'':String(value);});
+ const save=document.getElementById('btnSaveRawMaterial');save.dataset.editId=id;save.textContent='Değişiklikleri kaydet';document.getElementById('btnCancelRawMaterialEdit').classList.remove('hidden');document.getElementById('rawMaterialName').focus();
+}
+function saveRawMaterial(){
+ const value=id=>String(document.getElementById(id)?.value||'').trim();
+ const percent=id=>{const raw=value(id);if(!raw)return null;const n=Number(raw);return Number.isFinite(n)&&n>=0&&n<=100?n:NaN;};
+ const name=value('rawMaterialName');if(!name){showToast('Hammadde adını girin.');return;}
+ const dryMatterPercent=percent('rawMaterialDryMatter'),activePercent=percent('rawMaterialActive');
+ const phMinRaw=value('rawMaterialPhMin'),phMaxRaw=value('rawMaterialPhMax'),phMin=phMinRaw?Number(phMinRaw):null,phMax=phMaxRaw?Number(phMaxRaw):null;
+ if(Number.isNaN(dryMatterPercent)||Number.isNaN(activePercent)||((phMinRaw&&!Number.isFinite(phMin))||(phMaxRaw&&!Number.isFinite(phMax)))||(phMin!==null&&(phMin<0||phMin>14))||(phMax!==null&&(phMax<0||phMax>14))||(phMin!==null&&phMax!==null&&phMin>phMax)){showToast('Yüzdeler 0–100, pH 0–14 aralığında olmalı; alt sınır üst sınırı geçemez.');return;}
+ const save=document.getElementById('btnSaveRawMaterial'),editId=save.dataset.editId||'';
+ if(!editId&&state.rawMaterials.length>=500){showToast('Kütüphane 500 kayıt sınırına ulaştı.');return;}
+ const item={id:editId||('rm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)),name:name.slice(0,160),commercialForm:value('rawMaterialForm'),dryMatterPercent,activePercent,strength:value('rawMaterialStrength').slice(0,80),solubility:value('rawMaterialSolubility'),phMin,phMax,technicalNotes:value('rawMaterialNotes').slice(0,600),updatedAt:new Date().toISOString()};
+ const next=editId?state.rawMaterials.map(row=>row.id===editId?item:row):[item,...state.rawMaterials];
+ if(!safeStorage.set('chemlab_raw_materials_v1',JSON.stringify(next))){showToast('Tarayıcı depolaması yazmayı reddetti; kayıt değişmedi.');return;}
+ state.rawMaterials=next;const status=document.getElementById('rawMaterialStatus');if(status)status.textContent='Kayıt bu tarayıcıya kaydedildi.';renderRawMaterialLibrary();resetRawMaterialForm();
+}
+function deleteRawMaterial(id){
+ const item=state.rawMaterials.find(row=>row.id===id);if(!item||!window.confirm('“'+item.name+'” hammadde kaydı silinsin mi?'))return;
+ const next=state.rawMaterials.filter(row=>row.id!==id);if(!safeStorage.set('chemlab_raw_materials_v1',JSON.stringify(next))){showToast('Kayıt silinemedi; mevcut kayıtlar korundu.');return;}
+ state.rawMaterials=next;renderRawMaterialLibrary();
+}
+
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
- const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ safeStorage.set('chemlab_selected_raw_materials_v1',JSON.stringify(selectedRawMaterialIds()));
  try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
  return data;
 }
@@ -4818,6 +4908,8 @@ function loadUniversalWorkspace(){
  Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el&&saved[key]!==undefined&&saved[key]!==null)el.value=String(saved[key]);});
  if(typeof saved.research==='boolean')document.getElementById('universalResearch').checked=saved.research;
  Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el&&!el.dataset.universalBound){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());el.dataset.universalBound='1';}});
+ const materials=document.getElementById('universalMaterialSelection');if(materials&&!materials.dataset.universalBound){materials.addEventListener('change',()=>readUniversalWorkspace());materials.dataset.universalBound='1';}
+ try{const ids=JSON.parse(safeStorage.get('chemlab_selected_raw_materials_v1','[]')||'[]');if(Array.isArray(ids)&&materials)Array.from(materials.options).forEach(option=>option.selected=ids.includes(option.value));}catch(_){}
  const research=document.getElementById('universalResearch');if(research&&!research.dataset.universalBound){research.addEventListener('change',readUniversalWorkspace);research.dataset.universalBound='1';}
 }
 function commitUniversalWorkspaceRevision(source='Kullanıcı'){
@@ -4894,7 +4986,7 @@ function runUniversalAi(){
  query3AiSystem(q,m,document.getElementById('universalAiOutput'),document.getElementById('universalAiAlternatives'),document.getElementById('universalProviderGrid'));
 }
 function buildUniversalBrief(u){
- return [u.product&&'Ürün: '+u.product,u.family&&u.family!=='auto'&&'Ürün ailesi: '+u.family,u.matrix&&'Matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'Çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form&&'Form: '+u.form,u.color&&'Hedef renk: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'Hedef pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Proses sıcaklığı: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet: '+u.costTarget,u.labelConstraints&&'Etiket: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n');
+ return [u.product&&'Ürün: '+u.product,u.family&&u.family!=='auto'&&'Ürün ailesi: '+u.family,u.matrix&&'Matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'Çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form&&'Form: '+u.form,u.color&&'Hedef renk: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'Hedef pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Proses sıcaklığı: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,Array.isArray(u.materials)&&u.materials.length&&'Seçilen kütüphane hammaddeleri: '+u.materials.map(item=>[item.name,item.commercialForm,item.dryMatterPercent==null?'':('KM %'+item.dryMatterPercent),item.activePercent==null?'':('aktif %'+item.activePercent),item.strength,item.solubility,item.phRange?'pH '+item.phRange.join('–'):'',item.technicalNotes].filter(Boolean).join(' | ')).join('\n'),u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet: '+u.costTarget,u.labelConstraints&&'Etiket: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n');
 }
 function transferUniversalProjectToProcess(){
  const u=readUniversalWorkspace();state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'other'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
@@ -6318,6 +6410,9 @@ function transferUniversalProjectToRnd(){
   populateAcidChems();
   initKnowledgeBase();
   initBindings();
+  renderRawMaterialLibrary();
+  document.getElementById('btnSaveRawMaterial').addEventListener('click',saveRawMaterial);
+  document.getElementById('btnCancelRawMaterialEdit').addEventListener('click',resetRawMaterialForm);
   loadUniversalWorkspace();
   document.getElementById('btnUniversalSave').addEventListener('click',()=>commitUniversalWorkspaceRevision('Kullanıcı'));
   document.getElementById('btnUniversalRollback').addEventListener('click',rollbackUniversalWorkspaceRevision);
