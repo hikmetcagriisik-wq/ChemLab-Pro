@@ -325,6 +325,24 @@ test('anthocyanin QC uses separate A420, A580, A700 channels and avoids unverifi
   assert.match(html, /A700, A536 değerinden yüksek/);
 });
 
+test('Blue/Brown Index formula is user-defined, editable and parsed without dynamic code execution', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="qcBbiFormula"/);
+  assert.match(html, /Evrensel bir formül varsayılmaz/i);
+  assert.match(html, /CIE L\*a\*b\* koordinatlarını/);
+  const start = html.indexOf('function evaluateBbiFormula');
+  const end = html.indexOf('function calcSpectro', start);
+  const evaluate = new Function(html.slice(start, end) + ';return evaluateBbiFormula;')();
+  const readings = {A420:0.2,A520:0.4,A580:0.6,A700:0.1};
+  assert.ok(Math.abs(evaluate('A580 / A420',readings)-3)<1e-12);
+  assert.ok(Math.abs(evaluate('(A580 + A420) / A520',readings)-2)<1e-12);
+  assert.ok(Math.abs(evaluate('A580 / A700',readings)-6)<1e-12);
+  assert.equal(evaluate('A580 / 0',readings),null);
+  assert.equal(evaluate('A580 / A520',{...readings,A520:NaN}),null);
+  assert.equal(evaluate('globalThis.process.exit()',readings),null);
+});
+
 
 test('sales customer-note parser validates pH, temperature and ascorbic-acid concentration', () => {
   const fs = require('node:fs');
