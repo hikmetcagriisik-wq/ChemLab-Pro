@@ -44,7 +44,7 @@ async function main() {
   if (!process.env.CHEMLAB_ACCESS_TOKEN) {
     const authProbe = await request('/api/ai', {
       method: 'POST',
-      body: JSON.stringify({ question: 'auth probe', mode: 'general', strategy: 'groq', context: {} })
+      body: JSON.stringify({ question: 'auth probe', mode: 'general', strategy: 'openai', context: {} })
     });
     if (authProbe.response.status !== 401) {
       throw new Error('Expected unauthenticated AI request to return HTTP 401; received HTTP ' + authProbe.response.status + '. Configure CHEMLAB_ACCESS_TOKEN on Render before enabling live provider calls.');
@@ -53,7 +53,7 @@ async function main() {
     return;
   }
 
-  const providers = ['groq', 'gemini'].filter(name => health.providers?.[name]);
+  const providers = ['openai', 'gemini'].filter(name => health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
@@ -98,8 +98,8 @@ const providerResults = {};
     );
   }
 
-  if (!providers.includes('groq')) {
-    failures.push('Groq is not configured; structured food-recipe integration cannot be tested.');
+  if (!providers.includes('openai')) {
+    failures.push('OpenAI is not configured; structured food-recipe integration cannot be tested.');
   }
 
   const moduleSmokeCases = [
@@ -113,11 +113,11 @@ const providerResults = {};
     ['design-ph-scenarios', 'pH senaryoları: 2,5 / 3,5 / 4,5 / 5,5 / 6,5 koşullarında antosiyanin için beklenen riskleri karşılaştır.']
   ];
   for (const [mode, question] of moduleSmokeCases) {
-    await aiCall('groq', question, mode);
+    await aiCall('openai', question, mode);
   }
 
-  const seasoning = providerResults.groq ? await aiCall(
-    'groq',
+  const seasoning = providerResults.openai ? await aiCall(
+    'openai',
     'Satış AI: 500 kg sarımsaklı kekik toz çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 500 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Eksik teknik hedefleri uydurma.',
     'sales',
     { sales: {}, rnd: {}, design: {}, sharedProject: {} }
@@ -144,7 +144,7 @@ const providerResults = {};
 
   const foodTabQuestion = 'Gıda Ürünleri sekmesi: 100 kg baharatlı patates çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm bileşenleri nihai ürün kütlesine göre yüzdeyle ver; toplam %100 olsun. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat notları ekle. Eksik hedefleri uydurma.';
   const foodTab = await aiCall(
-    'groq',
+    'openai',
     foodTabQuestion,
     'food',
     { sales: {}, rnd: {}, design: { family: 'seasoning', batchKg: 100 }, sharedProject: {} }
@@ -166,7 +166,7 @@ const providerResults = {};
   }
 
   const extraction = await aiCall(
-    'groq',
+    'openai',
     'Bitkisel ekstraksiyon hattı tasarla: 100 kg kuru siyah havuç kökü, gıda sınıfı etanol-su sistemi, 1:8 kg/kg oran, 2 çevrim. Hedef marker antosiyanin. Ünite operasyonları, solvent geri kazanımı, QC, güvenlik ve eksik verileri belirt. Ekstraksiyon verimi veya marker geri kazanımı uydurma.',
     'extraction',
     { sales: {}, rnd: {}, design: {}, sharedProject: {} }
@@ -188,10 +188,10 @@ const sauceContext = { sales: {}, rnd: {}, design: {}, sharedProject: {} };
 let sauce = providerResults.gemini
   ? await aiCall('gemini', sauceQuestion, 'sales', sauceContext, false)
   : null;
-if (!sauce && providerResults.groq) {
-  console.warn('Gemini sauce generation unavailable; waiting for Groq rate window before fallback.');
+if (!sauce && providerResults.openai) {
+  console.warn('Gemini sauce generation unavailable; waiting for OpenAI rate window before fallback.');
   await sleep(65000);
-  sauce = await aiCall('groq', sauceQuestion, 'sales', sauceContext);
+  sauce = await aiCall('openai', sauceQuestion, 'sales', sauceContext);
 }
 
 if (sauce && (
