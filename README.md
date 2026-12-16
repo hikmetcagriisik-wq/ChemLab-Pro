@@ -12,7 +12,7 @@ ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos 
 - Bitkisel ekstraksiyon: hammadde hazırlama, solvent, ekstraksiyon, ayırma, filtrasyon, konsantrasyon, solvent geri kazanımı, standardizasyon ve kurutma
 - Pigment/yardımcı madde kataloğu, mevzuat kontrol başlıkları ve kurumsal raporlama
 
-Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Bu dosyalar cihazlar arasında otomatik eşitlenmez.
+Kayıtlı Ar-Ge formülleri mevcut aşamada tarayıcıya özeldir. Formülasyon kütüphanesinden 100 kayda kadar JSON yedeği indirilebilir; yedekler birleştirilebilir veya açık kullanıcı onayıyla mevcut yerel kütüphanenin yerini alabilir. Düzenlenebilir hammadde kütüphanesi de ticari form, kuru madde, aktif bileşen, renk gücü ve çözünürlük bilgisini ayrı tutarak aynı tarayıcıda saklar. Seçilen hammaddelerin teknik alanları AI bağlamına girer; kullanıcı teknik nota müşteri, tedarikçi, fiyat veya şirket reçetesi bilgisi eklememelidir. Bu kütüphaneler cihazlar arasında otomatik eşitlenmez.
 
 ## Evrensel ürün brief'i
 
@@ -40,7 +40,7 @@ API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarınd
 Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir.
 
 İsteğe bağlı model değişkenleri:
-- `GEMINI_MODEL` (varsayılan: `gemini-3.5-flash-lite`)
+- `GEMINI_MODEL` (varsayılan: `gemini-3.8-flash`)
 - `OPENAI_MODEL` (varsayılan: `gpt-6.3-astra`)
 
 ## Render kurulumu
