@@ -22,6 +22,8 @@ Katalogda varsayılan satın alma fiyatı veya E1% gücü yoktur. Ar-Ge maliyet 
 
 Her sekmede erişilen **Ortak Ürün Bağlamı** ürün adı, matris, baz/faz, çözünürlük, preparat formu, hedef renk/alt ton, pH aralığı, sıcaklık, batch, kullanım dozu, ekipman, müşteri, pazar, diyet/etiket, alerjen, maliyet ve serbest teknik brief'i taşır.
 
+Spektrofotometre alanında Blue/Brown Index için evrensel bir formül varsayılmaz; kullanıcı kendi metot ifadesini girer. Hesaplayıcı yalnız desteklenen absorbans değişkenleri ve temel işlemleri uygular; gerekli okuma yoksa sonuç üretmez. Renk karşılaştırma modülü CIE L*a*b* ile ΔE*ab 1976 hesaplar; Hunter Lab değerlerini aynı sistemmiş gibi karıştırmayın.
+
 AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; kullanıcının girdiği değerleri ezmez. Tüm alanlar düzenlenebilir. Bağlam tarayıcıda saklanır; kullanıcı bağlam revizyonu oluşturabilir ve önceki revizyona dönebilir. Sekmeler arası proje aktarımı da sürümlenir ve geri alınabilir.
 
 ## AI, literatür ve teknik denetim
