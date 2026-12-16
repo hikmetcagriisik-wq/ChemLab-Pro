@@ -2013,3 +2013,29 @@ test('saved formulation library supports bounded JSON backup and safe merge or c
   assert.match(html, /if \(mode === 'replace'\)[\s\S]*?confirm\(/);
   assert.match(html, /tarayıcı depolaması yazma işlemini reddetti/i);
 });
+
+test('editable raw-material library keeps commercial forms distinct and sends only selected technical fields', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  for (const id of ['rawMaterialName', 'rawMaterialForm', 'rawMaterialDryMatter', 'rawMaterialActive', 'rawMaterialStrength', 'rawMaterialSolubility', 'rawMaterialPhMin', 'rawMaterialPhMax']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /commercialForm:rawMaterialFormLabels\[item\.commercialForm\]/);
+  assert.match(html, /selectedRawMaterialIds\(\).*slice\(0,8\)/);
+  assert.match(html, /materials:selectedRawMaterialContext\(\)/);
+  assert.match(html, /Kayıtlar bu tarayıcıda kalır/);
+  assert.match(html, /Teknik notlara müşteri, tedarikçi, fiyat veya gizli reçete bilgisi yazmayın/);
+});
+
+test('raw-material records reject invalid percentages and pH ranges before saving', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const start = html.indexOf('function saveRawMaterial()');
+  const end = html.indexOf('function deleteRawMaterial', start);
+  const save = html.slice(start, end);
+  assert.match(save, /n>=0&&n<=100/);
+  assert.match(save, /phMin<0\|\|phMin>14/);
+  assert.match(save, /phMax<0\|\|phMax>14/);
+  assert.match(save, /phMin>phMax/);
+  assert.match(save, /state\.rawMaterials\.length>=500/);
+});
