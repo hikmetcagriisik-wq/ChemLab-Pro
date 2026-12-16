@@ -2028,6 +2028,8 @@ test('Dashboard loads only access-token-protected server usage and discloses pro
   assert.match(html,/fetch\(base \+ '\/api\/ai\/usage'[\s\S]*?Authorization:'Bearer ' \+ accessToken/);
   assert.match(html,/Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır/);
   assert.match(html,/kalan sağlayıcı kotası doğrulanamaz/);
+  assert.match(html,/if \(!base\) \{[\s\S]*?state\.aiUsage = null/);
+  assert.match(html,/catch \(error\) \{[\s\S]*?state\.aiUsage = null/);
 });
 
 
