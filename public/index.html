@@ -831,17 +831,18 @@
     
     
     
-  <button class="nav-tab active" data-tab="sales" type="button">1. Ürün Önerisi &amp; Müşteri</button>
-<button class="nav-tab" data-tab="rnd" type="button">2. Formülasyon &amp; Ar-Ge</button>
-<button class="nav-tab" data-tab="prod" type="button">3. Proses &amp; Üretim</button>
-<button class="nav-tab" data-tab="qc" type="button">4. Kalite Kontrol</button>
-<button class="nav-tab" data-tab="design" type="button">5. Yeni Ürün Tasarımı</button>
-<button class="nav-tab" data-tab="food" type="button">6. Çeşni &amp; Sos Reçeteleri</button>
-<button class="nav-tab" data-tab="extract" type="button">7. Bitkisel Ekstraksiyon</button>
-<button class="nav-tab" data-tab="catalog" type="button">8. Pigment &amp; Mevzuat</button>
-<button class="nav-tab" data-tab="knowledge" type="button">9. Hammadde &amp; Teknoloji</button>
-<button class="nav-tab" data-tab="archive" type="button">10. Reçete Arşivi</button>
-<button class="nav-tab" data-tab="report" type="button">11. Kurumsal Rapor</button>
+  <button class="nav-tab active" data-tab="dashboard" type="button">1. Dashboard</button>
+<button class="nav-tab" data-tab="sales" type="button">2. Ürün Önerisi &amp; Müşteri</button>
+<button class="nav-tab" data-tab="rnd" type="button">3. Formülasyon &amp; Ar-Ge</button>
+<button class="nav-tab" data-tab="prod" type="button">4. Proses &amp; Üretim</button>
+<button class="nav-tab" data-tab="qc" type="button">5. Kalite Kontrol</button>
+<button class="nav-tab" data-tab="design" type="button">6. Yeni Ürün Tasarımı</button>
+<button class="nav-tab" data-tab="food" type="button">7. Çeşni &amp; Sos Reçeteleri</button>
+<button class="nav-tab" data-tab="extract" type="button">8. Bitkisel Ekstraksiyon</button>
+<button class="nav-tab" data-tab="catalog" type="button">9. Pigment &amp; Mevzuat</button>
+<button class="nav-tab" data-tab="knowledge" type="button">10. Hammadde &amp; Teknoloji</button>
+<button class="nav-tab" data-tab="archive" type="button">11. Reçete Arşivi</button>
+<button class="nav-tab" data-tab="report" type="button">12. Kurumsal Rapor</button>
 </nav>
 </header>
 
@@ -928,7 +929,25 @@
     </div>
   </section>
 
-  <!-- ==================== TAB 1: SALES ==================== -->
+  <section id="tab-dashboard" class="tab-panel">
+    <div class="card">
+      <div class="card-header"><div><h2 class="card-title">ChemLab Pro Dashboard</h2><div class="card-sub">Aktif proje, yerel kayıtlar ve servis durumu. Servis anahtarı durumu gerçek API isteği yapıldığı anlamına gelmez.</div></div></div>
+      <div class="grid-2">
+        <div class="kpi-box"><div class="muted">Aktif proje</div><strong id="dashboardProjectName">Henüz proje yok</strong><div id="dashboardProjectDetails" class="card-sub">Başlamak için bir iş akışı seçin.</div></div>
+        <div class="kpi-box"><div class="muted">AI yapılandırması</div><strong id="dashboardAiStatus">Kontrol bekleniyor</strong><div id="dashboardAiDetails" class="card-sub">Sağlayıcı anahtarlarının varlığı gösterilir; kota veya gerçek yanıt doğrulaması değildir.</div></div>
+        <div class="kpi-box"><div class="muted">Bu tarayıcıdaki formül kayıtları</div><strong id="dashboardRecipeCount">0</strong><div class="card-sub">Diğer cihazlarla otomatik eşitlenmez.</div></div>
+        <div class="kpi-box"><div class="muted">Hammadde kayıtları</div><strong id="dashboardMaterialCount">0</strong><div class="card-sub">Düzenlenebilir yerel kütüphane.</div></div>
+      </div>
+      <div class="grid-2" style="margin-top:12px">
+        <button class="btn btn-primary" type="button" data-dashboard-tab="sales">Yeni müşteri / ürün talebi</button>
+        <button class="btn" type="button" data-dashboard-tab="rnd">Formülasyon çalışması aç</button>
+        <button class="btn" type="button" data-dashboard-tab="archive">Şirket reçete arşivinde ara</button>
+        <button class="btn" type="button" data-dashboard-tab="report">Kurumsal raporu görüntüle</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SALES ==================== -->
   <section id="tab-sales" class="tab-panel">
 
 
@@ -1888,7 +1907,7 @@
 <div id="floatingAiPanel" class="floating-ai-panel hidden no-print">
   <div class="card-header" style="margin-bottom:8px;">
     <div>
-      <h3 class="card-title">AI Ortak Sektör Uzmanı (Gemini + OpenAI + Claude)</h3>
+      <h3 class="card-title">AI Ortak Sektör Uzmanı (Gemini + OpenAI)</h3>
       <div class="card-sub">Aktif sekme verilerini okuyarak ortak konsensüs üretir</div>
     </div>
     <button id="floatingAiClose" class="btn btn-sm" type="button">✕</button>
@@ -2314,7 +2333,7 @@
 
   // ---------- APPLICATION STATE ----------
   const state = {
-    activeTab: 'sales',
+    activeTab: 'dashboard',
     sales: {
       mainColor: 'Bordo / Vişne', colorKnown: false, colorSource: null, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown',
       ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown',
@@ -2467,8 +2486,32 @@
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
+    if (tabId === 'dashboard') renderDashboard();
     const activePanel = document.getElementById('tab-' + tabId);
     if (activePanel) activePanel.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }
+
+  function renderDashboard() {
+    const project = state.sharedProject || null;
+    const design = project?.productDesign || {};
+    const recipe = project?.productRecipe || null;
+    const name = project?.productName || design.productType || project?.brief?.split(/[\n.]/)[0] || 'Henüz proje yok';
+    const family = project?.family || design.productFamily || '';
+    const batch = project?.batchKg !== null && project?.batchKg !== undefined && Number.isFinite(Number(project.batchKg)) ? `${Number(project.batchKg)} kg` : 'Batch belirtilmedi';
+    const projectName = document.getElementById('dashboardProjectName');
+    const projectDetails = document.getElementById('dashboardProjectDetails');
+    const aiStatus = document.getElementById('dashboardAiStatus');
+    const aiDetails = document.getElementById('dashboardAiDetails');
+    const recipeCount = document.getElementById('dashboardRecipeCount');
+    const materialCount = document.getElementById('dashboardMaterialCount');
+    if (!projectName) return;
+    projectName.textContent = String(name).slice(0, 160);
+    projectDetails.textContent = project ? `${family || 'Ürün ailesi belirtilmedi'} | ${batch} | ${recipe ? 'Reçete taslağı mevcut' : 'Reçete henüz oluşturulmadı'}` : 'Satış talebi veya formülasyon akışı ile proje başlatın.';
+    const providers = Object.entries(state.aiHealth || {}).filter(([key, active]) => ['gemini','openai'].includes(key) && active).map(([key]) => key === 'gemini' ? 'Gemini' : 'OpenAI');
+    aiStatus.textContent = providers.length ? `${providers.length} sağlayıcı tanımlı` : 'Yerel mühendislik modu';
+    aiDetails.textContent = providers.length ? `Sunucuda yapılandırılmış: ${providers.join(' + ')}. Gerçek çağrı veya kota doğrulanmış sayılmaz.` : 'AI anahtarı yok veya sunucu denetlenmedi. Yerel hesaplamalar kullanılabilir.';
+    recipeCount.textContent = String(readSavedRecipeList().length);
+    materialCount.textContent = String(Array.isArray(state.rawMaterials) ? state.rawMaterials.length : 0);
   }
 
   // ---------- SALES ENGINE & RISK GATE ----------
@@ -3478,6 +3521,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
     document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
+    renderDashboard();
     const el = document.getElementById('savedRecipeList');
     if (!list.length) {
       el.innerHTML = '<div style="font-size:12px;color:var(--subtle);">Henüz kayıtlı reçete yok. Yukarıdan "Kütüphaneye Kaydet"e basabilirsiniz.</div>';
@@ -4170,6 +4214,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (!base) {
       label.textContent = 'Sunucu bağlantısı yok';
       setDots(false, false, false);
+      renderDashboard();
       return;
     }
     try {
@@ -4188,9 +4233,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : 'Gemini veya OpenAI API anahtarı tanımlı değil';
+      renderDashboard();
     } catch (error) {
       label.textContent = 'AI sunucusuna ulaşılamıyor';
       setDots(false, false, false);
+      state.aiHealth = { gemini:false, openai:false, aiConfigured:false };
+      renderDashboard();
     }
   }
 
@@ -4934,6 +4982,7 @@ function renderRawMaterialLibrary(){
  const list=document.getElementById('rawMaterialList'),select=document.getElementById('universalMaterialSelection'),count=document.getElementById('rawMaterialCount');
  if(!list||!select)return;
  const selected=new Set(selectedRawMaterialIds()),materials=Array.isArray(state.rawMaterials)?state.rawMaterials:[];
+ const dashboardCount=document.getElementById('dashboardMaterialCount');if(dashboardCount)dashboardCount.textContent=String(materials.length);
  select.replaceChildren();
  materials.forEach(item=>{const option=document.createElement('option');option.value=item.id;option.textContent=item.name+' · '+(rawMaterialFormLabels[item.commercialForm]||'Diğer');option.selected=selected.has(item.id);select.appendChild(option);});
  if(count)count.textContent=materials.length+' kayıt';
@@ -6135,6 +6184,9 @@ function transferUniversalProjectToRnd(){
     document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+    document.querySelectorAll('[data-dashboard-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.dashboardTab));
+    });
 
     document.getElementById('btnArchiveStatus').addEventListener('click', checkRecipeArchiveStatus);
     document.getElementById('btnSearchArchive').addEventListener('click', searchRecipeArchive);
@@ -6556,6 +6608,7 @@ function transferUniversalProjectToRnd(){
   document.getElementById('qcBbiFormula').value=safeStorage.get('chemlab_bbi_formula_v1','');
   initBindings();
   renderRawMaterialLibrary();
+  renderDashboard();
   document.getElementById('btnSaveRawMaterial').addEventListener('click',saveRawMaterial);
   document.getElementById('btnCancelRawMaterialEdit').addEventListener('click',resetRawMaterialForm);
   loadUniversalWorkspace();
