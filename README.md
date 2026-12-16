@@ -4,6 +4,7 @@ ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos 
 
 ## Entegre çalışma alanları
 
+- Dashboard: aktif proje, yerel kayıt ve yapılandırılmış AI sağlayıcı özeti; canlı API çağrısı/ kota kanıtı olarak sunulmaz.
 - Satış ve müşteri uygulama eşleştirme
 - Yeni ürün tasarımı ve pH senaryoları
 - Ar-Ge formülasyon: gerçek WS/OS, suda dağılabilir, misel, O/W, W/O, sıvı ve toz preparatlar
