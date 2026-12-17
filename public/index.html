@@ -1534,8 +1534,11 @@
             <div class="field"><label for="sdCarrierDryMatterKg">Taşıyıcı Kuru Maddesi (kg, opsiyonel)</label><input id="sdCarrierDryMatterKg" class="input tabular" type="number" min="0" step="0.1" placeholder="Bilinmiyorsa boş bırakın" /></div>
             <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="" /></div>
             <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="" /></div>
-            <div class="field"><label for="sdColorRetention">Renk Retansiyonu (%)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
-            <div class="field"><label for="sdActualYield">Gerçek Toz Toplama Verimi (%)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
+            <div class="field"><label for="sdColorRetention">Senaryo · renk retansiyonu (%, isteğe bağlı)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
+            <div class="field"><label for="sdActualYield">Senaryo · toplama verimi (%, isteğe bağlı)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
+            <div class="field"><label for="sdMeasured0">Toplanan toz (kg)</label><input id="sdMeasured0" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
+            <div class="field"><label for="sdMeasured1">Ölçülen toz nemi (%)</label><input id="sdMeasured1" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
+            <div class="field"><label for="sdMeasured2">Ölçülen toz potensi (E1% / 1 cm)</label><input id="sdMeasured2" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
           </div>
           <div id="sdResults" class="callout callout-info"></div>
         </div>
@@ -1603,6 +1606,7 @@
           <div class="field"><label for="qcMeasuredNm">Ölçüm dalga boyu (nm)</label><input id="qcMeasuredNm" class="input tabular" type="number" min="1" max="2500" step="1" placeholder="Cihazda kullanılan" value="" /></div>
           <div class="field"><label for="qcBlank">Blank absorbansı</label><input id="qcBlank" class="input tabular" type="number" min="0" step="0.001" placeholder="Aynı çözücü / blank" value="" /></div>
           <div class="field"><label for="qcAbs">Ana Pik Absorbans (A_max; ham)</label><input id="qcAbs" class="input tabular" type="number" min="0" step="0.001" placeholder="Blank öncesi cihaz değeri" value="" /></div>
+          <div class="field full muted">A420, A580 ve A700 alanlarına her dalga boyu için kendi blank değeri çıkarılmış net absorbansı girin. Ana blank yalnız ana ölçümden çıkarılır.</div>
           <div class="field"><label for="qcAbs420">A420 (Kahverengileşme izleme)</label><input id="qcAbs420" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
           <div class="field"><label for="qcAbs580">A580 (Mavi-kahverengi profil izleme)</label><input id="qcAbs580" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
           <div class="field"><label for="qcAbs700">A700 (Bulanıklık / saçılma referansı)</label><input id="qcAbs700" class="input tabular" type="number" min="0" step="0.001" placeholder="İsteğe bağlı" value="" /></div>
@@ -1615,12 +1619,13 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">CIE L*a*b* (ΔE*ab 1976, C*, h°)</h2>
+            <h2 class="card-title">Renk farkı · CIELAB ve Hunter Lab</h2>
             <div class="card-sub">CIE L*a*b* koordinatlarını girin. Cihaz Hunter Lab raporluyorsa bunlarla karıştırmayın; ölçüm modu, illuminant ve gözlemci aynı olmalı.</div>
           </div>
           <span id="qcDeBadge" class="badge badge-warn">ÖLÇÜM GEREKLİ</span>
         </div>
         <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="field full"><label for="qcSpace">Ölçüm uzayı</label><select class="input" id="qcSpace"><option value="cie">CIELAB · ΔE76 ve ΔE00</option><option value="hunter">Hunter Lab · ΔL, Δa, Δb ve Öklid uzaklığı</option></select></div>
           <div class="field"><label for="labL1">Std L*</label><input id="labL1" class="input tabular" type="number" min="0" max="100" step="0.1" placeholder="Ölçülen değer" value="" /></div>
           <div class="field"><label for="labA1">Std a*</label><input id="labA1" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
           <div class="field"><label for="labB1">Std b*</label><input id="labB1" class="input tabular" type="number" step="0.1" placeholder="Ölçülen değer" value="" /></div>
@@ -1943,6 +1948,7 @@
 
 <div id="toast" class="toast"></div>
 
+<script src="/engineering.js"></script>
 <script>
 (function() {
   'use strict';
@@ -3752,38 +3758,21 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const dryMatterKg = read('sdDryMatterKg');
     const extractDryMatterKg = read('sdExtractDryMatterKg');
     const carrierDryMatterKg = read('sdCarrierDryMatterKg');
-    const liquidStrength = read('sdLiquidColorStrength');
-    const moisturePct = read('sdTargetMoisture');
-    const retentionPct = read('sdColorRetention');
-    const actualYieldPct = read('sdActualYield');
-    const feedMass = waterKg + dryMatterKg;
-    const moisture = moisturePct / 100;
-    const retention = retentionPct / 100;
-    const yieldFactor = actualYieldPct / 100;
+    const optional=id=>document.getElementById(id).value===''?null:read(id);
+    const moisturePct=read('sdTargetMoisture');
     const el = document.getElementById('sdResults');
-
-    if (![waterKg, dryMatterKg, liquidStrength, moisturePct, retentionPct, actualYieldPct].every(Number.isFinite) ||
-        waterKg < 0 || dryMatterKg <= 0 || liquidStrength < 0 ||
-        moisturePct < 0 || moisturePct > 20 ||
-        retentionPct < 0 || retentionPct > 100 ||
-        actualYieldPct < 0 || actualYieldPct > 100 ||
-        feedMass <= 0) {
-      el.className = 'callout callout-warn';
-      el.textContent = 'Hesaplama için besleme suyu, toplam kuru madde, sıvı renk potensi, hedef nem, renk retansiyonu ve gerçek toplama verimi alanlarına geçerli ölçüm/hedef değerleri girin.';
+    let result;
+    try{
+      result=ChemEngineering.spray({water:waterKg,dry:dryMatterKg,moisture:moisturePct,
+        feedStrength:optional('sdLiquidColorStrength'),retention:optional('sdColorRetention'),
+        collection:optional('sdActualYield'),powder:optional('sdMeasured0'),
+        powderMoisture:optional('sdMeasured1'),powderStrength:optional('sdMeasured2')});
+    }catch(error){
+      el.className='callout callout-warn';
+      el.textContent=error.message;
       return;
     }
-
-    const theoreticalPowderKg = dryMatterKg / (1 - moisture);
-    const residualWaterKg = theoreticalPowderKg * moisture;
-    if (residualWaterKg > waterKg + 0.0001) {
-      el.className = 'callout callout-stop';
-      el.textContent = 'Hedef toz nemi, beslemedeki mevcut sudan fazla artık su gerektiriyor. Su/kuru madde miktarını veya hedef nemi düzeltin; bu kütle dengesi fiziksel olarak mümkün değil.';
-      return;
-    }
-    const evaporatedWaterKg = Math.max(0, waterKg - residualWaterKg);
-    const actualPowderKg = theoreticalPowderKg * yieldFactor;
-    const powderLossKg = theoreticalPowderKg - actualPowderKg;
-    const theoreticalPowderStrength = liquidStrength * (feedMass / theoreticalPowderKg) * retention;
+    const format=(value,unit)=>value==null?'veri eksik':value.toFixed(2)+' '+unit;
     const composition = evaluateSprayDryerComposition(dryMatterKg, extractDryMatterKg, carrierDryMatterKg);
     if (composition.error) {
       el.className = 'callout callout-stop';
@@ -3793,17 +3782,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
     el.className = 'callout callout-info';
     el.innerHTML = `
-      <strong>Toplam besleme kütlesi:</strong> <b class="tabular">${feedMass.toFixed(2)} kg</b> |
-      <strong>Toplam kuru madde / taşıyıcı yükü:</strong> <b class="tabular">${dryMatterKg.toFixed(2)} kg</b><br>
-      <strong>Teorik toz miktarı:</strong> <b class="tabular">${theoreticalPowderKg.toFixed(2)} kg</b> |
-      <strong>Teorik toz renk potensi:</strong> <b class="tabular">${theoreticalPowderStrength.toFixed(2)} E1%</b><br>
-      <strong>Gerçek toplanan toz:</strong> <b class="tabular">${actualPowderKg.toFixed(2)} kg</b> |
-      <strong>Gerçek toz kaybı:</strong> <b class="tabular">${powderLossKg.toFixed(2)} kg</b><br>
-      <strong>Buharlaştırılan su:</strong> <b class="tabular">${evaporatedWaterKg.toFixed(2)} kg</b> |
-      <strong>Hedef nem:</strong> <b class="tabular">% ${moisturePct.toFixed(1)}</b> |
-      <strong>Renk retansiyonu:</strong> <b class="tabular">% ${retentionPct.toFixed(1)}</b>
+      <strong>Besleme</strong> ${format(result.feed,'kg')} · Kuru madde ${format(result.solids,'%')}<br>
+      <strong>Teorik toz miktarı</strong> ${format(result.theoretical,'kg')} · Uzaklaştırılacak su ${format(result.evaporated,'kg')}<br>
+      <strong>Senaryo</strong> · Toplanacak toz ${format(result.estimate,'kg')} · Toz potensi ${format(result.potency,'E1%')}<br>
+      <strong>Ölçümlerden hesaplanan</strong> · Kuru madde geri kazanımı ${format(result.dryRecovery,'%')} · Kuru bazda renk retansiyonu ${format(result.retained,'%')} · Toplanan toplam renk payı ${format(result.colourRecovery,'%')}
+      ${result.retained>100.00001||result.colourRecovery>100.00001?'<br><strong>Renk hesabı %100 üzerinde. Numune bazını, homojenliği ve metodu doğrulayın.</strong>':''}
       ${composition.specified ? `<br><strong>Taşıyıcı / ekstrakt kuru madde oranı:</strong> <b class="tabular">${composition.extractKg > 0 ? (composition.carrierKg / composition.extractKg * 100).toFixed(1) + '%' : 'hesaplanamadı (ekstrakt kuru maddesi 0)'}</b> | <strong>Taşıyıcı / toplam kuru madde:</strong> <b class="tabular">${(composition.carrierKg / dryMatterKg * 100).toFixed(1)}%</b> | <strong>Diğer kuru maddeler:</strong> <b class="tabular">${composition.otherKg.toFixed(2)} kg</b>` : ''}
-      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme E1% × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. E1% aynı ölçüm metodu ve numune bazında beslemenin olduğu haliyle belirlenmelidir; aktif pigment veya kuru madde bazlı sonuçla karıştırmayın. Gerçek toplama verimi toz kütlesini etkiler; homojen kayıp varsayımıyla potensi ayrıca değiştirmez. Taşıyıcı oranı yalnız ekstrakt ve taşıyıcının kuru madde kütleleri girildiğinde hesaplanır; bilinmeyen bileşim tahmin edilmez. Hedef nem, retansiyon ve verim ürün/pilot verisiyle doğrulanmalıdır.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme E1% × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. E1% aynı ölçüm metodu ve numune bazında beslemenin olduğu haliyle belirlenmelidir; aktif pigment veya kuru madde bazlı sonuçla karıştırmayın. Gerçek toplama verimi toz kütlesini etkiler; homojen kayıp varsayımıyla potensi ayrıca değiştirmez. Renk retansiyonu, aynı yöntemle ölçülen toz ve beslemenin kuru bazdaki potens oranıdır. Toplam renk payı kütle kaybını da içerir. Taşıyıcı oranı yalnız ekstrakt ve taşıyıcının kuru madde kütleleri girildiğinde hesaplanır; bilinmeyen bileşim tahmin edilmez. Hedef nem, retansiyon ve verim ürün/pilot verisiyle doğrulanmalıdır.</div>
     `;
   }
 
@@ -3938,8 +3923,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const wavelength = read('qcMeasuredNm');
     const blank = read('qcBlank');
     const solvent = document.getElementById('qcSolvent').value;
-    const dfRaw = read('qcDilution');
-    const df = Number.isFinite(dfRaw) ? dfRaw : 1;
+    const df = read('qcDilution');
     const abs = read('qcAbs');
     const a420Raw = read('qcAbs420');
     const a580Raw = read('qcAbs580');
@@ -3947,12 +3931,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const has420 = Number.isFinite(a420Raw);
     const has580 = Number.isFinite(a580Raw);
     const has700 = Number.isFinite(a700Raw);
-    const a420 = has420 ? a420Raw - blank : 0;
-    const a580 = has580 ? a580Raw - blank : 0;
-    const a700 = has700 ? a700Raw - blank : 0;
+    const a420 = has420 ? a420Raw : 0;
+    const a580 = has580 ? a580Raw : 0;
+    const a700 = has700 ? a700Raw : 0;
     const bbiFormula=String(document.getElementById('qcBbiFormula')?.value||'').trim();
     safeStorage.set('chemlab_bbi_formula_v1',bbiFormula.slice(0,120));
-    const bbiValue=bbiFormula?evaluateBbiFormula(bbiFormula,{A420:has420?a420:NaN,A520:pig==='anthocyanin'&&Number.isFinite(blank)?abs-blank:NaN,A580:has580?a580:NaN,A700:has700?a700:NaN}):null;
+    const bbiValue=bbiFormula?evaluateBbiFormula(bbiFormula,{A420:has420?a420:NaN,A520:pig==='anthocyanin'&&wavelength===520&&Number.isFinite(blank)?abs-blank:NaN,A580:has580?a580:NaN,A700:has700?a700:NaN}):null;
     const meta = spectroMeta[pig] || spectroMeta.anthocyanin;
     const box = document.getElementById('qcSpectroResult');
 
@@ -3971,22 +3955,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       box.textContent = 'Blank düzeltilmiş absorbans negatif olamaz; numune, blank, tartım ve hacim değerlerini kontrol edin.';
       return null;
     }
-    const effectiveAbs = pig === 'betalain' && has700 ? (abs - blank) - a700 : abs - blank;
-    if (pig === 'betalain' && has700 && effectiveAbs < 0) {
+    const correctBeet=pig==='betalain'&&wavelength===536&&has700;
+    const effectiveAbs = correctBeet ? (abs - blank) - a700 : abs - blank;
+    if (correctBeet && effectiveAbs < 0) {
       box.className = 'callout callout-warn';
       box.textContent = 'A700, A536 değerinden yüksek. Net absorbans negatif çıktı; blank, küvet, numune bulanıklığı ve cihaz sıfırlamasını kontrol edin.';
       return null;
     }
-    const e1 = pig === 'betalain' && has700 ? effectiveAbs * df / (w * 100 / prepVolume * pathLength) : sampleMeasurement.e1Percent1Cm;
-    const ratioBrown = has420 && abs > 0 ? a420 / abs : null;
-    const blueToMainRatio = has580 && abs > 0 ? a580 / abs : null;
-    const asta = pig === 'paprika' ? calculateAstaEstimate({ absorbance:abs, blank, dilution:df, sampleMassG:w, prepVolumeMl:prepVolume, pathLengthCm:pathLength }) : null;
+    const e1 = correctBeet ? effectiveAbs * df / (w * 100 / prepVolume * pathLength) : sampleMeasurement.e1Percent1Cm;
+    const ratioBrown = has420 && wavelength===520 && effectiveAbs > 0 ? a420 / effectiveAbs : null;
+    const blueToMainRatio = has580 && wavelength===520 && effectiveAbs > 0 ? a580 / effectiveAbs : null;
+    const asta = pig === 'paprika' && wavelength===460 ? calculateAstaEstimate({ absorbance:abs, blank, dilution:df, sampleMassG:w, prepVolumeMl:prepVolume, pathLengthCm:pathLength }) : null;
 
     box.className = 'callout callout-info';
     box.innerHTML = `
       <strong>Hesaplanan E1%1cm (${wavelength} nm):</strong> <b class="tabular">${e1.toFixed(2)}</b> ${Number(wavelength)===meta.nm?'':'<span class="badge badge-warn">Referans dalga boyundan farklı</span>'}<br>
       <strong>Blank düzeltilmiş absorbans:</strong> <b class="tabular">${(abs-blank).toFixed(3)}</b> | <strong>Numune konsantrasyonu:</strong> <b class="tabular">${(w*100/prepVolume).toFixed(4)} g/100 mL</b> | <strong>Optik yol:</strong> <b class="tabular">${pathLength} cm</b><br>
-      ${pig === 'betalain' ? `<strong>Pancar net absorbansı ${has700 ? '(A536 − A700)' : '(A536 ham; A700 ölçülmedi)'}:</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
+      ${pig === 'betalain' && wavelength===536 ? `<strong>Pancar net absorbansı ${has700 ? '(A536 − A700)' : '(A536 net, A700 ölçülmedi)'}:</strong> <b class="tabular">${effectiveAbs.toFixed(3)}</b><br>` : ''}
       ${pig === 'anthocyanin' ? `<strong>A420:</strong> ${has420 ? a420.toFixed(3) : 'ölçülmedi'} | <strong>A580:</strong> ${has580 ? a580.toFixed(3) : 'ölçülmedi'} | <strong>A700:</strong> ${has700 ? a700.toFixed(3) : 'ölçülmedi'}<br>` : ''}
       ${pig === 'anthocyanin' && ratioBrown !== null ? `<strong>A420/A520 kahverengileşme izleme oranı:</strong> <b class="tabular">${ratioBrown.toFixed(3)}</b> (aynı metot/preparat içinde karşılaştırın; evrensel limit değildir)<br>` : ''}
       ${pig === 'anthocyanin' && blueToMainRatio !== null ? `<strong>A580/A520 mavi-kahverengi izleme oranı:</strong> <b class="tabular">${blueToMainRatio.toFixed(3)}</b> (pilot metotla doğrulanmalı; evrensel limit değildir)<br>` : ''}
@@ -3994,7 +3979,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${asta !== null ? `<strong>ASTA metot-temelli tahmin:</strong> <b class="tabular">${asta.toFixed(1)}</b> (ekstraksiyon standardı ve cihazla doğrulanmalıdır)<br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note} Hesap: (numune absorbansı − blank) × seyreltme / [numune konsantrasyonu (g/100 mL) × optik yol (cm)]. Dalga boyu, çözücü ve numune hazırlığı yöntem kaydıdır; referans koşulları evrensel metot değildir. Absorbans doğrusallığını cihazınızın doğrulanmış aralığında kontrol edin.</span>
     `;
-    return { e1, meta, wavelength, solvent: solvent.trim(), blank, prepVolume, pathLength };
+    return { e1, meta, wavelength, df, solvent: solvent.trim(), blank, prepVolume, pathLength };
   }
 
   function labToRgb(L, a, b) {
@@ -4019,17 +4004,33 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const raw = document.getElementById(id).value;
       return raw === '' ? NaN : Number(raw);
     });
+    const hunter=document.getElementById('qcSpace').value==='hunter';
     const badge = document.getElementById('qcDeBadge');
+    for(const id of ids){
+      const label=document.querySelector('label[for="'+id+'"]');
+      label.textContent=label.textContent.replace(/\*$/,'')+(hunter?'':'*');
+    }
+    for(const id of ['swatchStd','swatchSample'])document.getElementById(id).style.background='transparent';
+    delete badge.dataset.de00;
     const box = document.getElementById('qcHunterResult');
     if (!values.every(Number.isFinite) || values[0] < 0 || values[0] > 100 || values[3] < 0 || values[3] > 100) {
       badge.textContent = 'ÖLÇÜM GEREKLİ';
       badge.className = 'badge badge-warn';
       box.className = 'callout callout-warn';
-      box.textContent = 'ΔE*ab için standart ve numuneye ait altı L*, a*, b* değerini girin. L* 0–100 aralığında olmalı; a* ve b* negatif olabilir.';
+      box.textContent = 'Standart ve numunenin altı koordinatını girin. L 0–100 aralığında olmalı. a ve b negatif olabilir.';
       return NaN;
     }
     const [L1, a1, b1, L2, a2, b2] = values;
     const dE = Math.sqrt((L2 - L1) ** 2 + (a2 - a1) ** 2 + (b2 - b1) ** 2);
+    badge.className='badge badge-info';
+    box.className='callout callout-info';
+    if(hunter){
+      badge.textContent='Hunter Lab · '+dE.toFixed(2);
+      box.textContent='ΔL '+(L2-L1).toFixed(2)+' · Δa '+(a2-a1).toFixed(2)+' · Δb '+(b2-b1).toFixed(2)+' · Öklid uzaklığı '+dE.toFixed(2)+'. CIELAB dönüşümü ve ekran rengi uygulanmadı.';
+      return dE;
+    }
+    const de00=ChemEngineering.deltaE00([L1,a1,b1],[L2,a2,b2]);
+    badge.dataset.de00=de00.toFixed(4);
     const C2 = Math.sqrt(a2 * a2 + b2 * b2);
     const h2 = (Math.atan2(b2, a2) * 180 / Math.PI + 360) % 360;
     document.getElementById('swatchStd').style.background = labToRgb(L1, a1, b1);
@@ -4037,7 +4038,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     badge.textContent = 'ΔE*ab ' + dE.toFixed(2) + ' — limit girilmedi';
     badge.className = 'badge badge-info';
     box.className = 'callout callout-info';
-    box.innerHTML = `<strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${h2.toFixed(1)}°</b><br><span>Ürün/müşteri spesifikasyon toleransı girilmediği için geçer/kalır kararı verilmez.</span>`;
+    box.innerHTML = `<strong>ΔE00 (1:1:1)</strong> <b class="tabular">${de00.toFixed(4)}</b> | <strong>ΔE*ab:</strong> <b class="tabular">${dE.toFixed(2)}</b> | <strong>Kroma (C*):</strong> <b class="tabular">${C2.toFixed(2)}</b> | <strong>Hue (h°):</strong> <b class="tabular">${C2?h2.toFixed(1)+"°":"tanımsız"}</b><br><span>Ürün/müşteri spesifikasyon toleransı girilmediği için geçer/kalır kararı verilmez.</span>`;
     return dE;
   }
 
@@ -4116,21 +4117,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function generateCoa() {
     const sp = calcSpectro();
     const dE = calcHunter();
-    const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && sp.meta && Number.isFinite(sp.meta.nm));
+    const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && Number.isFinite(sp.wavelength));
     const deltaEValid = Number.isFinite(dE);
     const lot = document.getElementById('coaLot').value.trim() || 'Belirtilmedi';
     const cust = document.getElementById('coaCustomer').value.trim() || 'Belirtilmedi';
-    const r = state.rnd;
-    const p1 = dyeData[r.primaryKey];
+    const pigment=document.getElementById('qcPigment').selectedOptions[0].textContent.split(' (')[0];
+    const colourMetric=document.getElementById('qcSpace').value==='hunter'?'Hunter Lab Öklid uzaklığı':'CIELAB ΔE*ab';
     const coa = [
       `CHEMLAB ENTERPRISE — ANALİZ SERTİFİKASI TASLAĞI`,
       `==================================================`,
-      `Ürün / Pigment : ${p1.name} (${p1.eCode})`,
+      `Ölçüm pigmenti : ${pigment}`,
       `Lot Numarası   : ${lot}   |   Müşteri: ${cust}`,
       `Tarih          : ${new Date().toISOString().slice(0, 10)}`,
       `--------------------------------------------------`,
-      `Renk Şiddeti (E1% 1cm @ ${spectralValid ? sp.meta.nm : '—'} nm) : ${spectralValid ? sp.e1.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${spectralValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
-      `HunterLab Renk Farkı (ΔE*ab)             : ${deltaEValid ? dE.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${deltaEValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      `Renk Şiddeti (E1% 1cm @ ${spectralValid ? sp.wavelength : '—'} nm) : ${spectralValid ? sp.e1.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${spectralValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      `Ölçüm koşulları : ${sp ? sp.solvent+" · "+sp.pathLength+" cm · DF "+sp.df+" · blank "+sp.blank : "eksik"}`,
+      `${colourMetric} : ${deltaEValid ? dE.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${deltaEValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      ...(document.getElementById('qcDeBadge').dataset.de00?['CIELAB ΔE00 (1:1:1) · '+document.getElementById('qcDeBadge').dataset.de00]:[]),
       `Ağır Metaller                             : Analiz sonucu girilmedi — değerlendirilemedi`,
       `Mikrobiyoloji                             : Analiz sonucu girilmedi — değerlendirilemedi`,
       `==================================================`,
@@ -4270,7 +4273,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       <div class="grid-3" style="margin-bottom:14px;">
         <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
-        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>ΔE*ab:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
+        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>${document.getElementById('qcSpace').value==='hunter'?'Hunter Lab uzaklığı':'ΔE*ab'}:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
       </div>
       <div class="table-wrap">
         <table>
@@ -6615,7 +6618,7 @@ function transferUniversalProjectToRnd(){
     };
 
     // Production / Spray Dryer
-    ['sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield'].forEach(id => {
+    ['sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield','sdMeasured0','sdMeasured1','sdMeasured2'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);
       document.getElementById(id).addEventListener('change', calcSprayDryer);
     });
@@ -6637,6 +6640,10 @@ function transferUniversalProjectToRnd(){
       if(field==='status')renderQualityEvidenceBoard();
     });
     document.getElementById('btnExportQualityEvidence').addEventListener('click',downloadQualityEvidenceBoard);
+    document.getElementById('qcSpace').addEventListener('change',()=>{
+      for(const id of ['labL1','labA1','labB1','labL2','labA2','labB2'])document.getElementById(id).value='';
+      generateCoa();
+    });
     ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcHunter(); generateCoa(); });
     });

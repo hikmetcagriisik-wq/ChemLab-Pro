@@ -13,3 +13,5 @@
 | Gerçek Gemini, OpenAI ve ortak çalışma | erişim ve kota ayrı doğrulanmalı | çalıştırılmadı |
 
 Node paketi statik denetimler de içerir. Tüm senaryoların saha doğrulaması ayrıca gerekir.
+
+Renk ve kurutma fazında 179/179 Node testi geçti. Edge üç boyutta CIEDE2000 ve Hunter ayrımını, negatif koordinatları, COA aktarımını, blank düzeltmesini, eksik DF ve yanlış dalga boyu durumunu, kurutma teorisi ve gerçek ölçüm ayrımını doğruladı.

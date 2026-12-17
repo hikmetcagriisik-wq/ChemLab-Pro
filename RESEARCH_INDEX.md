@@ -6,3 +6,5 @@
 - [BRCGS Food Safety](https://www.brcgs.com/our-standards/food-safety) ve [pozisyon belgeleri](https://www.brcgs.com/document-resources-position-statements/). Kalite panosunda güncel yayına yönlendirme sağlar.
 
 Bu bağlantılar lisanslı standart metninin incelendiğini veya tesis uygunluğunu göstermez. Yeni yöntemlerde kaynak, tarih, geçerlilik sınırı ve test verisi ilişkilendirilmeli.
+
+10 Aralık 2026 · [Sharma, Wu ve Dalal, 2005, CIEDE2000](https://www.hajim.rochester.edu/ece/sites/gsharma/ciede2000/). CIELAB ve birim parametrik katsayılar için 34 referans çiftinin tümü 0,00005 mutlak hata sınırında doğrulandı. Temsilî çiftler regresyon paketinde. Hunter Lab değerlerine uygulanmaz.

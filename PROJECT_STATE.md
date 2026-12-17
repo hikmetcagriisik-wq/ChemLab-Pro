@@ -4,4 +4,5 @@
 - PR #176 taslak. GitHub ve Render önizleme bağlantısı doğrulandı. Bu fazda canlı sürüm ve üretim verileri değiştirilmedi.
 - Arşiv özetleme, model bağlamı izin listesi, 429 beklemesi, tek sağlayıcı ayrımı, yerel mod ve tarayıcıdaki seyreltme hatası ele alındı. 175 Node testi ve Edge üzerinde 12 panelin üç boyutta açılışı denetlendi.
 - Açık konular arasında özel arşiv tamlığı, cihazlar arası eşitleme, gerçek sağlayıcı kotası, CI faturalandırma sorunu ve üretim ortamının ayrı arşiv erişim ayarı var. Gerçek model testi yapılmadı.
-- Sonraki adım QC dalga boyu ve blank kontrollerini düzeltmek, CIEDE2000 referans testlerini ve sprey kurutmada ölçülen verimi eklemek.
+- Ölçülen dalga boyu, blank, DF ve rapor aktarımı düzeltildi. CIEDE2000 ve Hunter Lab ayrıldı. Kurutmada teorik ve ölçülen sonuçlar ayrıldı. 179 Node testi ve üç Edge görünümü geçti.
+- Sonraki adım ortak projede çevrimdışı teknik talep değerlendirmesi ve örnek vaka kontrolleri.

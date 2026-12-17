@@ -90,3 +90,9 @@ node --check server.js
 AI çıktıları mühendislik taslağıdır. Gerçek hammadde COA/assay, tedarikçi spesifikasyonu, hedef pazar ve gıda kategorisi mevzuatı, ekipman sınırları, pilot üretim, analitik doğrulama, raf ömrü ve yetkili ürün serbest bırakma kontrolünün yerini almaz. Assay/pilot verisi olmadan ekstraksiyon verimi, kapasite veya ticari doz garanti edilmez.
 
 Uygulama PWA olarak kurulabilir. iPhone'da Safari > Paylaş > Ana Ekrana Ekle yolunu kullanın. Çevrimdışı kabuk yalnızca arayüzü önbelleğe alır; AI ve literatür araması internet gerektirir.
+
+## Ölçüm ve kurutma
+
+Kalite Kontrol ekranında ölçüm uzayını önce seçin. Değiştirdiğinizde farklı koordinatların karışmaması için altı alan temizlenir. Ana absorbansı ve blank değerini ayrı girin. Yardımcı kanallarda her dalga boyunun kendi blank değeri çıkarılmış olmalıdır. Ek seyreltme yoksa DF alanına 1 yazın. COA bir taslaktır.
+
+Proses ekranında su ve toplam kuru maddeyi kg, hedef nemi yaş bazda yüzde olarak girin. Senaryo tahminleri ile toplanan tozdan hesaplanan sonuçlar ayrıdır. Besleme ve ürün potensi aynı yöntem ve olduğu haliyle kütle bazında verilmelidir. Kuru bazda potens oranı ile toplanan toplam renk oranı farklı sonuçlardır.
