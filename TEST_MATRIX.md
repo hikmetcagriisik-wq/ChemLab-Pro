@@ -51,3 +51,5 @@ Araştırma · Yerel HTTP ve sahte OpenAlex/Gemini ile izinli sorgu, kapalı mod
 Kalite ölçümü aktarımı · Edge üç genişlikte eksik seyreltmeyi reddetti. Geçerli örnek için 520 nm, 600 mg/kg referans eşdeğeri taslağa geldi. Kayda eklenmeden geçmişte görünmedi. Kayıt sonrası teknik rapor ile ayrı tarayıcı profilindeki şifreli geri yükleme doğrulandı.
 
 Proje eşitleme · Yerel özel dizinde iki eşzamanlı yazmadan biri 201 ve diğeri 409 döndü. Ayrı yetki alanları, salt okuma, yanlış parola, anahtar çakışması, sürüm indirme ve CAPA çatışması denetlendi. İki bağımsız Edge profilinde şifreli gönderme, alma, ayrı ölçümleri birleştirme ve otomatik kaydetme geçti. Harici sunucuya bağlanılmadı.
+
+Supabase seçeneği · PGlite 0.6.3 ile PostgreSQL 19 üzerinde yeni şema, RLS bayrağı, rol izinleri, sürüm uyuşmazlığı, alan ayrımı ve eski şifreli kaydı geri okuma geçti. PostgREST taşıması taklit edildi. Yerel Supabase hizmeti çalışmadığından CLI danışman ve migration listesi doğrulanamadı. Kurulu bir Supabase ortamına değişiklik uygulanmadı.

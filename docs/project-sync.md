@@ -22,3 +22,15 @@
 ## Doğrulama
 
 `node --test test/project-sync.test.js` ile eşzamanlı yazma, rol ayrımı, geçmiş ve çakışmaları denetleyin. Playwright Core ve Edge bulunan test ortamında `node scripts/browser-sync.cjs` iki yalıtılmış profil ile geçici bir yerel sunucuyu sınar. Sunucu yalnız yerel testte oluşturulan rastgele erişim kodlarını kullanır.
+
+## İsteğe bağlı Supabase PostgreSQL deposu
+
+Bu seçenek, dosya deposunun yerine kullanılabilir. Varsayılan olarak kurulmaz. Mevcut arşiv bağlantısını ve ortam anahtarlarını kullanmaz. Uygulamanın bağlı bulunduğu bir veritabanına otomatik şema değişikliği yapmaz.
+
+1. Yetkili, yedeği alınmış ve tercihen ayrı bir deneme projesi seçin. Depolama, trafik, kesinti ve maliyet koşullarını teyit edin. Üretimde uygulama için ayrıca onay gerekir.
+2. `supabase/migrations/20261210105300_encrypted_project_snapshots.sql` şemasını inceleyin. Yeni bir özel şema ve şifreli sürüm tablosu, herkese açık şemada yalnız hizmet rolünün çalıştırabildiği iki SECURITY INVOKER işlevi ekler. Aynı adlı nesne varsa işlem geri alınmalıdır. Yetki kontrolleri tamamlanmadan dağıtmayın.
+3. Sunucuda `CHEMLAB_SYNC_DIRECTORY` değerini tanımlamayın. `CHEMLAB_SYNC_SUPABASE_URL` yalnız standart HTTPS proje adresidir. `CHEMLAB_SYNC_SUPABASE_SECRET` yalnız sunucuda tutulan ayrı bir Supabase gizli anahtarıdır. `CHEMLAB_SYNC_ACCOUNTS` aynı biçimde gerekir. İki depoyu birlikte tanımlamak eşitlemeyi kapatır. Anahtar veya çalışma alanı bilgilerini tarayıcıya eklemeyin.
+4. Ayrı test hesaplarıyla yetki, RLS, sayısal sürüm, eşzamanlı yazma ve yedek geri alma kontrollerini yeniden çalıştırın. Hizmet rolü RLS'yi aşabildiğinden çalışma alanı ve kullanıcı yetkisini sunucu uygular. Sadece şifreli içeriğe ayrılmış bir proje kullanmak olası anahtar sızıntısının etkisini sınırlar.
+5. Eşitlemeyi durdurmak için yapılandırmayı kaldırın. Şemayı veya eski sürümleri silmeyin. Depo değişimi eski sürümleri kendiliğinden taşımaz.
+
+Yerel doğrulama için `@electric-sql/pglite@0.6.3` içeren ayrı test ortamında `node scripts/check-project-db.cjs` çalıştırılabilir. Şema bellek içi PostgreSQL üzerinde sınanır. PostgREST istekleri yerel test aracılığıyla SQL işlevlerine bağlanır. Gerçek Supabase bağlantısı ve Supabase danışman kontrolleri ayrı kabul adımlarıdır.

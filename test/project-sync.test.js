@@ -83,3 +83,14 @@ test('server disabled without valid config, authorizes isolated spaces and canno
   assert.equal((await get()).status,503);
 });
 
+test('database storage requires dedicated settings and cannot silently select another backend',()=>{
+  const env={CHEMLAB_SYNC_ACCOUNTS:JSON.stringify([{space:'qa',mode:'write',sha256:'a'.repeat(64)}]),
+    CHEMLAB_SYNC_SUPABASE_SECRET:'sb_secret_'+crypto.randomBytes(24).toString('hex'),
+    CHEMLAB_SYNC_SUPABASE_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co'};
+  assert.ok(vaultSettings(env).database);
+  for(const extra of [{CHEMLAB_SYNC_DIRECTORY:os.tmpdir()},{CHEMLAB_SYNC_SUPABASE_SECRET:''},
+    {CHEMLAB_SYNC_SUPABASE_URL:'https://aaaaaaaaaaaaaaaaaaaa.supabase.co.example.invalid'},
+    {CHEMLAB_SYNC_SUPABASE_URL:'https://example.invalid',SUPABASE_URL:env.CHEMLAB_SYNC_SUPABASE_URL}]){
+    assert.equal(vaultSettings({...env,...extra}),null);
+  }
+});

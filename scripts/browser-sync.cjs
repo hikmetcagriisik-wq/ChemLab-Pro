@@ -107,7 +107,15 @@ async function main(){
     const file=await download;
     const saved=await require('../public/projects').decrypt(new Uint8Array(await fs.readFile(await file.path())),password);
     assert.equal(saved.version,2);
-    assert.equal(traffic.length,4);assert.ok(traffic.every(Boolean));
+    for(const p of [a,b]){
+      await p.locator('#projectOp').selectOption('sample');
+      await write(p,{code:'duplicate',lot:'lot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},6);
+    }
+    await sync(a,'Sunucu sürümü 5');
+    await sync(b,'daha önce kullanılmış');
+    assert.equal(await b.locator('#syncDownload').isVisible(),true);
+    assert.equal(await b.locator('#projectHistory').locator('text=duplicate').count()>0,true);
+    assert.equal(traffic.length,5);assert.ok(traffic.every(Boolean));
     assert.deepEqual(errors,[]);
     console.log('Two isolated Edge profiles · encrypted push, pull, conflict merge, auto-save and v1 download OK');
   }finally{

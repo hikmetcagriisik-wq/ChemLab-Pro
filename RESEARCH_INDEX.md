@@ -22,3 +22,5 @@ Gıda pilotu için [mayonezde bileşenlerin emülsiyon yapısına etkisi](https:
 [OpenAlex erişim koşulları](https://help.openalex.org/api/authentication/) · Uygulama anahtarsız erişim dener. Başarı varsayılmaz. Kota uyarısında yeni aramalar sunucuda bekletilir. Kaynak kayıtlarında açık erişim, geri çekilme beyanı, DOI veya OpenAlex tanımlayıcısı denetlenir. Tam metin incelemesi yapılmış sayılmaz.
 
 Özel eşitleme için [Render disk kalıcılığı](https://render.com/docs/disks), [Node dosya bağlantıları](https://nodejs.org/api/fs.html#fspromiseslinkexistingpath-newpath) ve [OWASP REST güvenliği](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) incelendi. Üretimde kalıcı depolama ve ayrı erişim denetimi gerekir.
+
+PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com/docs/guides/getting-started/api-keys), [erişim denetimleri](https://supabase.com/docs/guides/database/secure-data) ve [değişiklikler](https://supabase.com/changelog) incelendi. Hizmet anahtarları yalnız sunucuda tutulur. Çalışma alanı izinlerini sunucu doğrular.

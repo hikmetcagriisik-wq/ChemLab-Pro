@@ -18,4 +18,5 @@
 - 16 kabul senaryosunun yazılım ve saha durumu ayrıldı. Kaynak taraması sunucuya taşındı. 226 Node testi ve Edge üç boyutta geçti. Önceki SHA üzerinde iki GitHub Actions işi adım göstermeden başarısız oldu.
 - Kalibre ölçümden numune geçmişine kullanıcı onaylı metin aktarımı ve proje raporu eklendi. 226 Node testi, Edge üç genişlik, çevrimdışı kabuk ve şifreli geri yükleme geçti.
 - İsteğe bağlı şifreli proje eşitlemesi ve sürüm çatışma denetimi eklendi. 229 Node testi ve iki ayrı Edge profiliyle yerel eşitleme geçti. Kalıcı sunucu yapılandırılmadı.
-- Sonraki adım isteğe bağlı PostgreSQL depolama adaptörünü sentetik veride sınamak. Şirket arşivi tamlığı, gerçek sağlayıcılar, CI ve saha kabulü açık.
+- PostgreSQL deposu isteğe bağlı eklendi. PGlite üzerinde şema ve SQL izin denetimleri, sahte PostgREST taşıması, 230 Node testi, çevrimdışı arayüz ve iki Edge profili geçti. Supabase yerel hizmeti yok. Üretime uygulanmadı.
+- Sonraki adım özel arşiv kaynak güvenilirliği ve raporlama boşluklarını incelemek. Sunucu kurulumu, hesap erişimleri, gerçek API, CI ve saha kabulü açık.
