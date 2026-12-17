@@ -7,4 +7,5 @@
 - Ölçülen dalga boyu, blank, DF ve rapor aktarımı düzeltildi. CIEDE2000 ve Hunter Lab ayrıldı. Kurutmada teorik ve ölçülen sonuçlar ayrıldı. 179 Node testi ve üç Edge görünümü geçti.
 - Proje masasında yerel inceleme ve onaylı aktarım, sekme oturumuyla sınırlı erişim anahtarı ve isteğe bağlı araştırma eklendi. 197 Node testi ve üç yerel Edge görünümü geçti. Üretim doğrulaması bekliyor.
 - Ana pigment ticari form kaydı, açık taşıyıcı seçimi, yerel sürüm harmanı ve yükleme öncesi yedekleme eklendi. 202 Node testi ve üç Edge boyutu geçti. Özel arşiv satırları harman aracına açılmadı.
-- Sonraki adım özel arşiv kapsamını salt okunur şekilde doğrulamak ve uyumlu anonim eşleşmeleri ölçmek. Ardından sağlayıcı doğrulaması ve saha kabulü gerekiyor.
+- Özel ortamda dosya yapısı ve veritabanı özetleri salt okunur kontrol edildi. Kopyalar ve okuma hataları var. Çalışma kitabı, sayfa ve tekil reçete sayıları ayrılmalı. Otomatik veri yüklenmedi. TR/EN arama ve tekrar filtresi eklendi. 203 Node testi ve yerel Edge çevrimdışı denemesi geçti.
+- Sonraki adım aktarım öncesinde okunamayan kaynakları yetkili ortamda sınıflandırmak, özel arşivde oran ve işlev benzerliğini doğrulamak. Ardından proje bazlı kalıcılık, gerçek sağlayıcı kontrolleri ve saha kabulü bekliyor.

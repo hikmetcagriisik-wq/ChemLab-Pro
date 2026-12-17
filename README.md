@@ -108,3 +108,11 @@ API Ayarı üzerinden uygulama erişim anahtarını her yeni sekme oturumunda gi
 Formülasyon ekranında A pigmentinin ticari formunu seçin. Başlangıç referanslarında siyah havuç ve pancar formları ayrıdır. Kullanıcının eklediği kayıtların pigment kimliğini ayrıca doğrulayın. Toz modunda taşıyıcıyı açıkça seçin. Sadece hesap yapmak için Proses bölümündeki kurutma aracını kullanabilirsiniz.
 
 Kütüphanede iki yerel sürümü ve A kütle payını seçin. Bu sürümde kaydedilmiş satırlar gerekir. Aynı ana pigment, ticari özellik, taşıyıcı, yardımcı seçimleri ve ekipman koşullarını kontrol edin. Harman ayrı bir sürüm olarak kaydedilir. pH, sıcaklık, renk gücü ve parti büyüklüğü yeniden belirlenmelidir. Yedek yüklerken tüm dosya doğrulanır. Değiştirme işleminde onaydan sonra önceki yerel kayıtların bir kopyası saklanır. Geri getirme düğmesi bu kayıtları birleştirir. İndirilen JSON şifrelenmemiştir, erişimi kısıtlı ortamda saklayın.
+
+## Arşiv ve bağlantısız kullanım
+
+Arşivde “Etkin taleple eşleştir” proje masası alanlarını kullanır. Arama için yalnız sözlükteki genel kavramlar ve eş anlamlıları özel arama işlevine iletilir. Dönen sınırlı örnekler içinde aynı satır içeriği tek sayılır. Sonuçlar bütün arşivin kapsamını göstermez. Benzerlik yüzdesi veya reçete eşdeğerliği hesaplanmaz.
+
+Yerel klasörlerin yapısını denetlemek için PowerShell'de `& .\scripts\archive-audit.ps1 -Folders @('D:\YetkiliKlasor')` çalıştırın. Araç XLSX dosyalarını salt okunur tarar, Excel kilit dosyalarını ayırır ve SHA-256 ile birebir kopyaları sayar. Yalnız yapısal toplamları yazdırır. Formülleri çalıştırmaz ve hücrelerin teknik geçerliliğini denetlemez. Okuma hatası varsa içe aktarmadan önce kaynağı özel ortamda inceleyin.
+
+İlk çevrimiçi açılış sonrasında servis çalışanı kurulduğunda aynı adresteki kök sayfayı bağlantısız kullanabilirsiniz. Sunucu arşivi, literatür ve AI için bağlantı gerekir.

@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('node:crypto');
 
-const {publicBrief,archiveSummary,memoizeSearch}=require('./technical-context');
+const {publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./technical-context');
 const app = express();
 const quotaUntil = new Map();
 function providerReady(name) {
@@ -394,6 +394,8 @@ app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
   const validated = validateArchiveRequest(req.body);
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
+  const safeQuery=validated.action==='search'?archiveQuery(validated.query):'';
+  if(validated.action==='search'&&!safeQuery)return res.status(422).json({ok:false,error:'Arama için tanınan bir teknik terim veya hammadde girin.'});
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
   if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
   const projectUrl = String(process.env.SUPABASE_URL || 'https://kpfavcpqlpukbtcmjafo.supabase.co').replace(/\/+$/, '');
@@ -402,7 +404,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
     const upstream = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-chemlab-archive-token': archiveToken },
-      body: JSON.stringify(validated),
+      body: JSON.stringify(safeQuery?{...validated,query:safeQuery}:validated),
       signal: AbortSignal.timeout(12000)
     });
     const payload = await upstream.json().catch(() => ({}));
@@ -410,7 +412,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       const status = upstream.status === 401 ? 503 : upstream.status === 429 ? 429 : 502;
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
-    return res.json(archiveSummary(payload,validated.action));
+    return res.json(archiveSummary(payload,validated.action,validated.query));
   } catch (error) {
     return res.status(502).json({ ok: false, error: 'Arşiv hizmetine ulaşılamadı. Yerel arşiv yedeği kullanılabilir.' });
   }

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {publicBrief,archiveSummary,memoizeSearch}=require('../technical-context');
 
 test('summaries suppress rare terms, file names, raw rows, ratios and identifiers',()=>{
-  const results=[1,2,3].map(i=>({name:'PRIVATE',rows:[['siyah havuç',98.76],['PRIVATE',i===1?'paprika':'MCT']]}));
+  const results=[1,2,3].map(i=>({name:'PRIVATE',rows:[['siyah havuç',98.76,i],['PRIVATE',i===1?'paprika':'MCT']]}));
   assert.deepEqual(archiveSummary({results},'search'),{ok:true,count:3,terms:['black carrot']});
   assert.deepEqual(archiveSummary({rowCount:'PRIVATE',owner:5},'status'),
     {ok:true,workbookCount:null,rowCount:null,sheetCount:null,unreadableCount:null});
@@ -57,4 +57,19 @@ test('HTTP proxy redacts prompt, blocks partial ensemble and pauses after quota'
   assert.equal(await post('gemini'),429);
   assert.equal(bodies.length,1);
   assert.doesNotMatch(bodies[0],/PRIVATE/);
+});
+
+test('archive shares only repeated, distinct, technically relevant matches',()=>{
+  const {archiveQuery}=require('../technical-context');
+  assert.equal(archiveQuery('PRIVATE 42 siyah havuç'),'siyah havuç black carrot');
+  assert.equal(archiveQuery('black carrot'),'siyah havuç black carrot');
+  assert.equal(archiveQuery('PRIVATE 42'),'');
+  const a={rows:[['black carrot','sugar',1]]};
+  const b={rows:[['siyah havuç','şeker',2]]};
+  const c={rows:[['black carrot','şeker',3]]};
+  const unrelated={rows:[['PRIVATE','paprika']]};
+  const search=results=>archiveSummary({results},'search','black carrot sugar');
+  assert.deepEqual(search([a,a,b,unrelated]),{ok:true,count:2,terms:[],shared:[],multi:false});
+  assert.deepEqual(search([a,b,c]).shared,['siyah havuç','şeker']);
+  assert.equal(search([a,b,c]).multi,true);
 });

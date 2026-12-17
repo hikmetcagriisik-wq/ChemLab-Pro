@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'chemlab-pro-shell-v5';
+const CACHE_NAME = 'chemlab-pro-shell-v6';
 const SHELL = ['/', '/engineering.js', '/brief.js', '/formulation.js', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -12,21 +12,10 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => {
-      if (response && response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put('/', copy));
-      }
-      return response;
-    }).catch(() => caches.match('/')));
-    return;
-  }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-    }
-    return response;
-  })));
+  // Only serve the installed public shell offline. No arbitrary paths or query strings.
+  if (url.search || !SHELL.includes(url.pathname)) return;
+  event.respondWith(fetch(request).then(async response => {
+    if (response.ok) return response;
+    return (await caches.match(url.pathname)) || response;
+  }).catch(() => caches.match(url.pathname)));
 });

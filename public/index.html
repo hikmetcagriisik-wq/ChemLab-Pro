@@ -1942,10 +1942,10 @@
 
   <section id="tab-archive" class="tab-panel hidden">
     <div class="card">
-      <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. En az üç sayfada geçen genel teknik kavramlar listelenir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
+      <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. Türkçe ve İngilizce teknik terimler birlikte aranır. Aynı içeriğin tekrarları elenir. En az üç farklı içerikte geçen kavramlar gösterilir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
       <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
       <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 8 sayfayı değerlendirir. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
-      <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
+      <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><button id="archiveProject" class="btn btn-sm" type="button">Etkin taleple eşleştir</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
       <div id="archiveSearchResults" class="grid-2" style="margin-top:12px"></div>
     </div>
   </section>
@@ -6543,8 +6543,9 @@ function transferUniversalProjectToRnd(){
     }
   }
 
-  async function searchRecipeArchive() {
-    const query = document.getElementById('archiveSearchQuery').value.trim();
+  async function searchRecipeArchive(fromProject=false) {
+    const u=fromProject===true?readUniversalWorkspace():null;
+    const query=u?[u.product,u.matrix,u.brief,u.color,u.solubility].filter(Boolean).join(' ').slice(0,500).trim():document.getElementById('archiveSearchQuery').value.trim();
     const status = document.getElementById('archiveSearchStatus');
     const results = document.getElementById('archiveSearchResults');
     if (!query) { status.textContent = 'Aramak için bir ifade girin.'; return; }
@@ -6552,7 +6553,14 @@ function transferUniversalProjectToRnd(){
     try {
       const data = await callRecipeArchive('search', query);
       status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
-      results.textContent = data.terms?.length ? 'Ortak teknik kavramlar · '+data.terms.join(' · ') : 'Paylaşılabilir ortak terim yok.';
+      results.replaceChildren();
+      const lines=[
+        data.shared?.length?'Talebinizle ortak kavramlar · '+data.shared.join(' · '):'Yeterli ortak kavram yok.',
+        data.multi?'En az üç içerik, aranan kavramlardan birden fazlasını içeriyor.':'',
+        data.terms?.length?'Teknik tarama · '+data.terms.join(' · '):'',
+        'Benzerlik kavram düzeyindedir. Oran ve işlev uyumu ayrıca doğrulanmalıdır.'
+      ];
+      for(const text of lines.filter(Boolean)){const p=document.createElement('p');p.textContent=text;results.append(p)}
     } catch (error) {
       status.textContent = String(error?.message || 'Arşiv araması tamamlanamadı.');
     }
@@ -6568,7 +6576,8 @@ function transferUniversalProjectToRnd(){
     });
 
     document.getElementById('btnArchiveStatus').addEventListener('click', checkRecipeArchiveStatus);
-    document.getElementById('btnSearchArchive').addEventListener('click', searchRecipeArchive);
+    document.getElementById('btnSearchArchive').addEventListener('click',()=>searchRecipeArchive());
+    document.getElementById('archiveProject').addEventListener('click',()=>searchRecipeArchive(true));
     document.getElementById('archiveSearchQuery').addEventListener('keydown', event => {
       if (event.key === 'Enter') searchRecipeArchive();
     });
@@ -7007,7 +7016,7 @@ function transferUniversalProjectToRnd(){
     pwaInstallButton.hidden = true;
     showToast('ChemLab PRO cihazınıza yüklendi.');
   });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {
         // Offline support is optional; the online application remains available.

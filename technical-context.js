@@ -56,7 +56,22 @@ function publicBrief(question, context) {
   }
   return {question:topics(question).join(', '),context:safe};
 }
-function archiveSummary(payload, action) {
+const trTerms={
+  'black carrot':'siyah havuç',anthocyanin:'antosiyanin', 'red beet':'kırmızı pancar betanin',
+  'beta carotene':'beta karoten',curcumin:'kurkumin',chlorophyll:'klorofil',safflower:'aspir',
+  'gum arabic':'gam arabik',maltodextrin:'maltodekstrin','ascorbic acid':'askorbik asit',
+  'citric acid':'sitrik asit',caramel:'karamel',sugar:'şeker',coffee:'kahve',cocoa:'kakao',
+  garlic:'sarımsak',thyme:'kekik',tomato:'domates',seasoning:'çeşni',sauce:'sos',mayonnaise:'mayonez',
+  ketchup:'ketçap',beverage:'içecek',dairy:'süt',pistachio:'fıstık',barbecue:'barbekü',
+  flavour:'aroma',emulsion:'emülsiyon',powder:'toz',extract:'ekstrakt',oil:'yağ',clear:'berrak',
+  green:'yeşil',yellow:'sarı',red:'kırmızı',purple:'mor',blue:'mavi',orange:'turuncu'
+};
+function archiveQuery(query) {
+  const keys=topics(query);
+  const words=keys.flatMap(k=>[trTerms[k]||'',k]).join(' ').split(/\s+/).filter(w=>w.length>2);
+  return [...new Set(words)].slice(0,18).join(' ');
+}
+function archiveSummary(payload, action, query='') {
   if(action==='status') {
     const out={ok:true};
     for(const key of ['workbookCount','sheetCount','rowCount','unreadableCount'])
@@ -65,14 +80,25 @@ function archiveSummary(payload, action) {
   }
   if(!Array.isArray(payload.results))throw Error('invalid archive response');
   const counts=new Map();
-  const rows=payload.results.slice(0,10);
-  for(const result of rows) {
-    for(const term of topics(JSON.stringify(result?.rows||[]).slice(0,80000)))
-      counts.set(term,(counts.get(term)||0)+1);
+  const wanted=topics(query);
+  const unique=new Map();
+  for(const result of payload.results.slice(0,10)){
+    if(!Array.isArray(result?.rows)||!result.rows.length)continue;
+    const raw=JSON.stringify(result.rows.map(r=>Array.isArray(r?.row)?r.row:r)).slice(0,80000);
+    const terms=topics(raw);
+    unique.set(raw,{terms,hits:wanted.filter(t=>terms.includes(t)).length});
   }
+  const rows=[...unique.values()].filter(r=>!wanted.length||r.hits>0);
+  for(const {terms} of rows)for(const term of terms)counts.set(term,(counts.get(term)||0)+1);
   // Suppress single-record matches and break links between terms and individual sheets.
   const terms=[...counts].filter(([,n])=>n>=3).map(([name])=>name).slice(0,12);
-  return {ok:true,count:rows.length,terms};
+  const out={ok:true,count:rows.length,terms};
+  if(wanted.length){
+    out.terms=terms.map(t=>trTerms[t]||t);
+    out.shared=wanted.filter(t=>counts.get(t)>=3).map(t=>trTerms[t]||t);
+    out.multi=rows.filter(row=>row.hits>=2).length>=3;
+  }
+  return out;
 }
 function memoizeSearch(search, now=Date.now) {
   const cache=new Map();
@@ -87,4 +113,4 @@ function memoizeSearch(search, now=Date.now) {
     try{return await result;}catch(e){cache.delete(key);throw e;}
   };
 }
-module.exports={topics,publicBrief,archiveSummary,memoizeSearch};
+module.exports={topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch};

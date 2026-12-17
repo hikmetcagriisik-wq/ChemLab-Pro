@@ -125,6 +125,29 @@ async function run() {
       console.log(width+'px OK, '+tabs.length+' panels');
       await page.close();
     }
+    const pwa=await browser.newContext({viewport:{width:390,height:844}});
+    await pwa.route('**/*',route=>{
+      const u=new URL(route.request().url());
+      return u.origin!==origin?route.abort():route.continue();
+    });
+    const page=await pwa.newPage();
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(origin);
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:6000});
+    const cached=await page.evaluate(async()=>{
+      const keys=await caches.keys();
+      return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
+    });
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest']);
+    await pwa.setOffline(true);
+    await page.reload({timeout:6000});
+    await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');
+    assert.match(await page.locator('#briefReview').textContent(),/kırmızıya kayma/);
+    assert.equal(await page.evaluate(()=>fetch('/api/health').then(()=>true,()=>false)),false);
+    assert.deepEqual(errors,[]);
+    console.log('Offline shell OK, local triage available and API excluded');
+    await pwa.close();
   } finally {
     await browser?.close();
     server.close();
