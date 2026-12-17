@@ -52,6 +52,47 @@ async function run() {
             assert.equal(await page.locator('#'+id).inputValue(),v);
           await page.locator('.nav-tab[data-tab="dashboard"]').click();
         }
+        if(tab==='rnd'){
+          await page.locator('#rndModePills [data-mode="powder_sd"]').click();
+          await fill({rndActivePct:10});
+          assert.equal(await page.locator('#rndCarrier').inputValue(),'');
+          const save=page.locator('#btnSaveRecipeLib');
+          await save.click();
+          assert.match(await content('savedRecipeCount'),/^0 /);
+          await page.locator('#rndCarrier').selectOption('gum_arabic');
+          await page.locator('#rndGrade').selectOption('starter_black_carrot_powder');
+          assert.match(await content('gradeInfo'),/90 /);
+          assert.doesNotMatch(await content('rndGrade'),/pancar/);
+          await save.click();
+          await fill({rndActivePct:20});
+          await save.click();
+          assert.match(await content('savedRecipeCount'),/^2 /);
+          await page.locator('#blendDesk summary').click();
+          await page.locator('#blendA').selectOption({index:1});
+          await page.locator('#blendB').selectOption({index:2});
+          await fill({blendShare:25});
+          assert.match(await content('blendPreview'),/12\.5000/);
+          await page.locator('#saveBlend').click();
+          const recipes=await page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_saved_recipes_v10')));
+          assert.equal(recipes.length,3);
+          assert.equal(recipes[0].rows[0].pct,12.5);
+          const upload=items=>page.locator('#recipeBackupFile').setInputFiles({
+            name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,recipes:items}))});
+          await upload([{...recipes[0],id:'bad',data:{...recipes[0].data,primaryKey:'invalid'}}]);
+          await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('aktarılamadı'));
+          assert.match(await content('savedRecipeCount'),/^3 /);
+          await upload(recipes);
+          await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('içe aktarıldı'));
+          assert.match(await content('savedRecipeCount'),/^3 /);
+          await page.locator('#recipeBackupMode').selectOption('replace');
+          page.once('dialog',dialog=>dialog.accept());
+          await upload(recipes.slice(1));
+          await page.waitForFunction(()=>document.getElementById('savedRecipeCount').textContent.startsWith('2 '));
+          await page.locator('#undoRestore').click();
+          assert.match(await content('savedRecipeCount'),/^3 /);
+          await page.locator('#savedRecipeList [data-load]').last().click();
+          assert.match(await content('rndRecipeBody'),/12\.50%/);
+        }
         if(tab==='prod'){
           await fill({sdDryMatterKg:40,sdWaterKg:60,sdTargetMoisture:5});
           assert.match(await content('sdResults'),/42\.11 kg/);

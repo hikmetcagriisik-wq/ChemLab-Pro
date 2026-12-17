@@ -102,3 +102,9 @@ Proses ekranında su ve toplam kuru maddeyi kg, hedef nemi yaş bazda yüzde ola
 Örnek talep olarak “Berrak mor içecek pH 3,4 · 85 °C · 30 sn · parti 250 kg” yazın. Hammadde miktarlarının parti sanılmasını önlemek için toplamın başına parti, batch, üretim veya toplam yazın. Çakışan ölçümleri ayrıntılarda netleştirin. Yerel inceleme yapılırken model çağrısı yapılmaz. Aktarım düğmesi hedef modülü hazırlar. Otomatik inceleme bir pilot kontrol listesi sağlar. Ürün güvenliği ve nihai formül onayı kullanıcıdadır.
 
 API Ayarı üzerinden uygulama erişim anahtarını her yeni sekme oturumunda girin. Önceki kalıcı anahtar temizlenir. Proje, geçmiş ve reçete kayıtları bu cihazdaki tarayıcı profilinde kalır. Paylaşılan profillerde ticari sır girmeyin. Açık literatür sorgusunu proje ayrıntılarından seçebilirsiniz.
+
+## Ticari form ve sürüm karşılaştırma
+
+Formülasyon ekranında A pigmentinin ticari formunu seçin. Başlangıç referanslarında siyah havuç ve pancar formları ayrıdır. Kullanıcının eklediği kayıtların pigment kimliğini ayrıca doğrulayın. Toz modunda taşıyıcıyı açıkça seçin. Sadece hesap yapmak için Proses bölümündeki kurutma aracını kullanabilirsiniz.
+
+Kütüphanede iki yerel sürümü ve A kütle payını seçin. Bu sürümde kaydedilmiş satırlar gerekir. Aynı ana pigment, ticari özellik, taşıyıcı, yardımcı seçimleri ve ekipman koşullarını kontrol edin. Harman ayrı bir sürüm olarak kaydedilir. pH, sıcaklık, renk gücü ve parti büyüklüğü yeniden belirlenmelidir. Yedek yüklerken tüm dosya doğrulanır. Değiştirme işleminde onaydan sonra önceki yerel kayıtların bir kopyası saklanır. Geri getirme düğmesi bu kayıtları birleştirir. İndirilen JSON şifrelenmemiştir, erişimi kısıtlı ortamda saklayın.

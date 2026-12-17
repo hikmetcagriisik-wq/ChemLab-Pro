@@ -17,3 +17,5 @@ Node paketi statik denetimler de içerir. Tüm senaryoların saha doğrulaması 
 Renk ve kurutma fazında 179/179 Node testi geçti. Edge üç boyutta CIEDE2000 ve Hunter ayrımını, negatif koordinatları, COA aktarımını, blank düzeltmesini, eksik DF ve yanlış dalga boyu durumunu, kurutma teorisi ve gerçek ölçüm ayrımını doğruladı.
 
 Yerel talep incelemesi için 18 yeni kural testiyle 197/197 Node testi geçti. Örnek vakalarda yönlendirme ve teknik kontrol metni sınandı. Reçete veya üretim validasyonu bekliyor. Üç Edge görünümünde sekmeye özel erişim anahtarı, pH engeli ve yeni ürün formuna pH, sıcaklık, parti aktarımı geçti.
+
+Formülasyon fazı · 202/202 Node testi. Edge 1440, 390 ve 320 pikselde taşıyıcı seçmeden kaydetme engeli, ticari form filtresi, iki sürümden harman, hatalı yedek reddi, tekrar yükleme, onaylı değiştirme, önceki kayıtları geri getirme ve harmanı yükleme geçti. Yalnız sentetik yerel veriler kullanıldı.

@@ -1263,7 +1263,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">Formülasyon Teknolojisi &amp; Mod Seçimi (4 Mod)</h2>
-          <div class="card-sub">Su bazlı, Spray Dryer toz, O/W emülsiyon veya PGPR/Basketmill ile su bazlı pigmentten yağda çözünür ürün tasarımı</div>
+          <div class="card-sub">Su bazlı, Spray Dryer toz, O/W emülsiyon veya W/O dispersiyon tasarımı. Dispersiyon, yağda moleküler çözünürlük sağlamaz.</div>
         </div>
         <div class="btn-group">
           <button id="btnReviseRndConditions" class="btn btn-primary btn-sm" type="button">pH / Sıcaklığa Göre AI Revizyonu</button>
@@ -1285,7 +1285,7 @@
           <span>OSA Nişasta / Polysorbate / Homojenizatör</span>
         </button>
         <button class="mode-pill" data-mode="oil_from_water" type="button">
-          <strong>4. Su Bazlı → Yağ Çözünür</strong>
+          <strong>4. Yağda dispersiyon / W/O</strong>
           <span>PGPR E476 + Span 80 + Basketmill</span>
         </button>
       </div>
@@ -1306,6 +1306,11 @@
             <div class="field">
               <label for="rndSecondaryDye">İkincil Pigment / Paçal (B)</label>
               <select id="rndSecondaryDye" class="input"></select>
+            </div>
+            <div class="field">
+              <label for="rndGrade">A · Kütüphanedeki ticari form</label>
+              <select id="rndGrade" class="input"></select>
+              <small id="gradeInfo" class="muted"></small>
             </div>
             <div class="field">
               <label for="rndBlendPct">Paçal Oranı (A %)</label>
@@ -1483,6 +1488,18 @@
             </div>
             <span class="badge badge-info" id="savedRecipeCount">0 Kayıt</span>
           </div>
+          <details id="blendDesk" style="margin-bottom:12px">
+            <summary>İki yerel sürümü karşılaştır ve harmanla</summary>
+            <p class="card-sub">Yalnız satırları saklanmış yerel sürümler listelenir. Şirket arşivinden ham veri alınmaz. Ticari formu, fazı ve koşulları karşılaştırın.</p>
+            <div class="form-grid">
+              <div class="field"><label for="blendA">Kaynak A</label><select id="blendA" class="input"></select></div>
+              <div class="field"><label for="blendB">Kaynak B</label><select id="blendB" class="input"></select></div>
+              <div class="field"><label for="blendShare">A kütle payı (%)</label><input type="number" min="0" max="100" step="any" id="blendShare" class="input"></div>
+            </div>
+            <div class="callout callout-info" id="blendPreview" aria-live="polite"></div>
+            <button id="saveBlend" type="button" class="btn btn-primary" disabled>Harmanı yeni sürüm olarak kaydet</button>
+          </details>
+          <button type="button" class="btn btn-sm" id="undoRestore" hidden>Son değişimden önceki kayıtları birleştir</button>
           <div id="savedRecipeList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
@@ -1983,6 +2000,7 @@
 
 <script src="/engineering.js"></script>
 <script src="/brief.js"></script>
+<script src="/formulation.js"></script>
 <script>
 (function() {
   'use strict';
@@ -3150,11 +3168,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const sel = document.getElementById('rndCarrier');
     const list = carrierOptionsByMode[state.rnd.mode] || carrierOptionsByMode.liquid;
     sel.innerHTML = '';
+    if(state.rnd.mode==='powder_sd')sel.add(new Option('Pilot değerlendirme sonrası taşıyıcı seçin',''));
     list.forEach(c => {
       sel.add(new Option(c.name, c.id));
     });
     if (list.some(c => c.id === state.rnd.carrier)) sel.value = state.rnd.carrier;
-    else state.rnd.carrier = list[0].id;
+    else state.rnd.carrier = state.rnd.mode==='powder_sd'?'':list[0].id;
   }
 
   function setRndMode(mode) {
@@ -3256,6 +3275,24 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if(!safeStorage.set('chemlab_private_unit_prices_v1',JSON.stringify(next))){showToast('Fiyat kaydedilemedi; mevcut maliyetler korundu.');return;}
     state.unitPrices=next;renderRnd();
   }
+  function renderGradeSelector(r){
+    const select=document.getElementById('rndGrade');
+    const grade=r.primaryGrade?.pigment===r.primaryKey?r.primaryGrade:null;
+    const starters={starter_black_carrot_liquid:'anthocyanin',starter_black_carrot_powder:'anthocyanin',starter_beet_liquid:'betalain',starter_beet_powder:'betalain',starter_paprika_oleoresin:'paprika'};
+    select.replaceChildren(new Option('Ticari form belirtilmedi',''));
+    if(grade)select.add(new Option(grade.name+' · kayıtlı özellikler','snapshot'));
+    for(const material of state.rawMaterials){
+      if(starters[material.id]&&starters[material.id]!==r.primaryKey)continue;
+      select.add(new Option(material.name+' · '+(rawMaterialFormLabels[material.commercialForm]||'Diğer'),material.id));
+    }
+    select.value=grade?'snapshot':'';
+    select.disabled=Boolean(r.aiFormulaOverride?.length);
+    document.getElementById('gradeInfo').textContent=select.disabled?'Özel formülün kendi satırları geçerlidir.':grade?
+      [rawMaterialFormLabels[grade.commercialForm],grade.strength||'Güç eksik',
+      'KM '+(grade.dryMatterPercent??'—')+' %','Aktif '+(grade.activePercent??'—')+' %',
+      rawMaterialSolubilityLabels[grade.solubility]].join(' · '):'Pigment fazı ticari preparat yüzdesidir. Saf aktif oranıyla karıştırmayın.';
+    return grade;
+  }
   function renderRnd() {
     const r = state.rnd;
     const p1 = dyeData[r.primaryKey];
@@ -3266,6 +3303,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const activeTotal = activeKnown ? Number(r.activePct) : null;
     const targetE1Known = r.targetE1 !== null && r.targetE1 !== undefined && r.targetE1 !== '' && Number.isFinite(Number(r.targetE1)) && Number(r.targetE1) >= 0.5 && Number(r.targetE1) <= 100;
 
+    const grade=renderGradeSelector(r);
     // Component percentages are not estimated until the pigment phase is explicitly supplied.
     const p1Pct = activeKnown ? (p2 ? +(activeTotal * (r.blendPct / 100)).toFixed(2) : activeTotal) : NaN;
     const p2Pct = p2 ? (activeKnown ? +(activeTotal - p1Pct).toFixed(2) : NaN) : 0;
@@ -3278,10 +3316,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ? 100 - p1Pct - p2Pct - emulPct - presPct - bufPct : NaN;
     const carrierPct = Number.isFinite(carrierRemainder) ? Math.max(0, +carrierRemainder.toFixed(2)) : NaN;
 
-    const carrierObj = (carrierOptionsByMode[r.mode] || carrierOptionsByMode.liquid).find(c => c.id === r.carrier) || carrierOptionsByMode.liquid[0];
+    const carrierObj = (carrierOptionsByMode[r.mode] || carrierOptionsByMode.liquid).find(c => c.id === r.carrier);
 
     let rows = [
-      { name: p1.name, fn: 'Ana Pigment (A)', pct: p1Pct, price: p1.priceUsd },
+      { name: grade?grade.name+' · '+(rawMaterialFormLabels[grade.commercialForm]||'Diğer'):p1.name, fn: 'Ana Pigment (A)', pct: p1Pct, price: p1.priceUsd },
     ];
     if (p2) rows.push({ name: p2.name, fn: 'İkincil Pigment (B)', pct: p2Pct, price: p2.priceUsd });
     if (emulPct > 0) {
@@ -3296,7 +3334,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const bufText = document.getElementById('rndBuffer').selectedOptions[0]?.textContent || r.buffer;
       rows.push({ name: bufText, fn: 'pH Tamponu', pct: bufPct, price: null });
     }
-    rows.push({ name: carrierObj.name, fn: 'Ana Taşıyıcı / Baz', pct: carrierPct, price: carrierObj.price });
+    if(carrierObj||carrierPct!==0)rows.push({ name: carrierObj?.name||'Taşıyıcı seçilmedi', fn: 'Ana Taşıyıcı / Baz', pct: carrierObj?carrierPct:NaN, price:null });
 
     const usingAiFormula = Array.isArray(r.aiFormulaOverride) && r.aiFormulaOverride.length > 0;
     if (usingAiFormula) {
@@ -3356,12 +3394,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       : 'Eksik fiyatla hesaplanmadı';
     document.getElementById('rndKpiTotalPct').textContent = allPercentagesValid
       ? totalPct.toFixed(2) + '%'
-      : (usingAiFormula ? 'GEÇERSİZ' : 'Pigment fazı belirtilmedi');
+      : (usingAiFormula ? 'GEÇERSİZ' : !carrierObj?'Taşıyıcı eksik':'Pigment fazı belirtilmedi');
     document.getElementById('rndKpiE1').textContent = targetE1Known ? Number(r.targetE1).toFixed(1) : 'Belirtilmedi';
 
     // Zero-Error Validation & Integrity Audit
     const issues = [];
     if (!batchKnown) issues.push('Batch miktarı 1–50.000 kg aralığında girilmedi; kg ve maliyet hesapları yapılmadı.');
+    if(!usingAiFormula){
+      if(!grade)issues.push('Ana pigmentin ticari formu ve gücü teyit edilmedi.');
+      else {
+        if(grade.solubility==='unspecified')issues.push('Ticari preparatın çözünürlüğü için TDS gerekli.');
+        if(grade.solubility==='oil_soluble'&&r.mode==='liquid')issues.push('Yağda çözünür form sulu bazda doğrudan çözünmez. O/W sistemini değerlendirin.');
+        if(grade.solubility==='water_soluble'&&r.mode==='oil_from_water')issues.push('Suda çözünür form W/O sisteminde iç fazda kalır. Yağda çözünürlük iddiası doğrulanmadı.');
+        if(Number.isFinite(r.targetPh)&&((grade.phMin!=null&&r.targetPh<grade.phMin)||(grade.phMax!=null&&r.targetPh>grade.phMax)))
+          issues.push('Hedef pH kayıtlı ticari preparat aralığı dışında. Farklı bir formu doğrulayın.');
+      }
+    }
+    if(!carrierObj&&!usingAiFormula&&carrierPct!==0)issues.push('Taşıyıcı belirlenmedi. Kuru madde, yapışma ve viskoziteyi inceleyin. Taşıyıcısız kütle dengesi için Proses ekranını kullanın.');
     if (!activeKnown && !usingAiFormula) issues.push('Toplam pigment fazı belirtilmedi; pigment ve taşıyıcı yüzdeleri varsayılmadı.');
     if (!targetE1Known) issues.push('Hedef renk potensi (E1% 1 cm) belirtilmedi; referans değer varsayılmadı.');
     const screenPigmentConditions = (pigment, role) => {
@@ -3439,7 +3488,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const twoGrid = document.getElementById('rndTwoRecipesGrid');
     if (p2) {
       twoBox.classList.remove('hidden');
-      if (!batchKnown || !activeKnown) {
+      if(usingAiFormula){
+        twoGrid.textContent='Özel formülde ön hazırlık için kayıtlı satırların kütlelerini kullanın.';
+      } else if (!batchKnown || !activeKnown) {
         twoGrid.textContent = 'Ön hazırlık kg miktarları için gerçek batch ve toplam pigment fazı yüzdesini girin. Varsayılan miktar üretilmez.';
       } else {
         const kgA = (batchKg * p1Pct) / 100;
@@ -3561,18 +3612,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (!backup || backup.schemaVersion !== 1 || !Array.isArray(backup.recipes) || backup.recipes.length > 100) {
         throw new Error('Yedek biçimi veya kayıt sayısı geçersiz.');
       }
-      const imported = backup.recipes.filter(item => item && typeof item === 'object' && !Array.isArray(item) && item.data && typeof item.data === 'object' && !Array.isArray(item.data))
-        .map(item => ({ id:String(item.id||'').slice(0,100), revisionKey:String(item.revisionKey||'').slice(0,240), version:Number.isInteger(Number(item.version))&&Number(item.version)>0?Math.min(10000,Number(item.version)):1, previousRevisionId:String(item.previousRevisionId||'').slice(0,100)||null, title: String(item.title || 'İsimsiz reçete').slice(0, 160), date: String(item.date || '').slice(0, 80), mode: String(item.mode || '').slice(0, 40), batchKg: Number.isFinite(Number(item.batchKg)) ? Number(item.batchKg) : null, data: item.data }));
-      if (!imported.length) throw new Error('Yedekte içe aktarılabilir reçete bulunamadı.');
+      const options=id=>Array.from(document.getElementById(id).options,o=>o.value);
+      const imported = ChemForm.validateImport(backup.recipes,{
+        mode:Object.keys(carrierOptionsByMode),primaryKey:Object.keys(dyeData),secondaryKey:['none',...Object.keys(dyeData)],
+        equipment:options('rndEquipment'),emulsifier:options('rndEmulsifier'),buffer:options('rndBuffer'),preservative:options('rndPreservative')
+      });
+      for(const {data} of imported){
+        if(!carrierOptionsByMode[data.mode].some(c=>c.id===data.carrier)&&!(data.aiFormulaOverride&&data.carrier===''))
+          throw Error('Proses ile taşıyıcı eşleşmiyor.');
+      }
       const mode = document.getElementById('recipeBackupMode').value;
+      const current = readSavedRecipeList();
       let next = imported;
       if (mode === 'replace') {
-        if (!confirm('Mevcut formülasyon kütüphanesi yedekteki kayıtlarla değiştirilsin mi? Bu işlem geri alınamaz. Önce mevcut yedeği indirin.')) return;
-      } else {
-        const current = readSavedRecipeList();
-        const seen = new Set(current.map(item => JSON.stringify(item)));
-        next = [...current, ...imported.filter(item => !seen.has(JSON.stringify(item)))];
-      }
+        if (!confirm('Önce mevcut kayıtların bir kopyası bu cihazda saklanacak. Kütüphane doğrulanan yedekle değiştirilsin mi?')) return;
+        const raw=safeStorage.get('chemlab_saved_recipes_v10','[]');
+        if(!safeStorage.set('chemlab_before_restore_v1',raw))throw Error('Önceki kayıtlar yedeklenemedi. Değiştirme iptal edildi.');
+      } else next=ChemForm.merge(current,imported);
       if (next.length > 100) throw Error('100 kayıt sınırı aşıldı. Kayıtlar korunuyor.');
       if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(next))) throw new Error('Tarayıcı depolaması yazma işlemini reddetti; mevcut kayıtlar korunmuştur.');
       renderSavedRecipes();
@@ -3582,8 +3638,58 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
   }
 
+  function setupBlendDesk(list){
+    const by=id=>document.getElementById(id);
+    const left=by('blendA'),right=by('blendB'),input=by('blendShare'),box=by('blendPreview'),save=by('saveBlend');
+    const undo=by('undoRestore');
+    undo.hidden=!safeStorage.get('chemlab_before_restore_v1','');
+    undo.onclick=()=>{
+      try{
+        const prior=JSON.parse(safeStorage.get('chemlab_before_restore_v1','[]'));
+        const merged=ChemForm.merge(readSavedRecipeList(),prior);
+        if(!safeStorage.set('chemlab_saved_recipes_v10',JSON.stringify(merged)))throw Error();
+        renderSavedRecipes();showToast('Değişim öncesi kayıtlar birleştirildi.');
+      }catch(_){showToast('Birleştirme yapılamadı. Kimlikleri ve kayıt sınırını kontrol edin.')}
+    };
+    for(const select of [left,right]){
+      select.replaceChildren(new Option('Sürüm seçin',''));
+      list.filter(r=>r.id&&r.rows).forEach(r=>select.add(new Option(r.title+' · v'+r.version,r.id)));
+    }
+    function preview(){
+      save.disabled=true;
+      try{
+        const a=list.find(r=>r.id===left.value),b=list.find(r=>r.id===right.value);
+        const share=Number(input.value);
+        const rows=ChemForm.compare(a,b,share);
+        const detail=r=>'pH '+(r.data.targetPh??'—')+' · '+(r.data.processTemp??'—')+' °C';
+        box.style.whiteSpace='pre-line';
+        box.textContent=['A · '+detail(a)+' / B · '+detail(b),
+          ...rows.map(r=>r.name+' · '+r.fn+' · %'+r.a.toFixed(3)+' / %'+r.b.toFixed(3)+' → %'+r.pct.toFixed(4)),
+          'Toplam %100 · pH, proses, güç ve parti miktarı aktarılmaz. Pilot doğrulama gerekir.'].join('\n');
+        save.disabled=false;
+        return {a,b,share,rows};
+      }catch(error){box.textContent=error.message}
+    }
+    left.onchange=right.onchange=input.oninput=preview;
+    preview();
+    save.onclick=()=>{
+      const plan=preview();if(!plan)return;
+      if(JSON.stringify(readSavedRecipeList())!==JSON.stringify(list))return renderSavedRecipes();
+      if(list.length>=100)return showToast('100 kayıt sınırı dolu.');
+      const {a,b,share,rows}=plan;
+      const data={...a.data,activePct:null,targetE1:null,batchKg:null,targetPh:null,processTemp:null,
+        aiFormulaOverride:rows.map(row=>({ingredient:row.name,function:row.fn,percent:row.pct})),
+        blendSources:[{id:a.id,share},{id:b.id,share:100-share}]};
+      const revision=createRecipeRevision(list,{title:'Yerel harman · '+dyeData[data.primaryKey].name,
+        mode:data.mode,date:new Date().toLocaleString('tr-TR'),batchKg:null,rows:rows.map(({name,fn,pct})=>({name,fn,pct})),data});
+      if(!safeStorage.set('chemlab_saved_recipes_v10',JSON.stringify(revision.list)))return showToast('Harman kaydedilemedi.');
+      renderSavedRecipes();showToast('Kaynak sürümler korundu. Harman ayrı kaydedildi.');
+    };
+  }
+
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
+    setupBlendDesk(list);
     document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
     renderDashboard();
     const el = document.getElementById('savedRecipeList');
@@ -3609,7 +3715,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         </div>
       `;
       row.querySelector('[data-load]').onclick = () => {
-        const savedData = { ...item.data };
+        const savedData = { primaryGrade:null,blendSources:null,...item.data };
         Object.assign(state.rnd, savedData);
         setRndMode(state.rnd.mode);
         // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
@@ -5177,6 +5283,7 @@ function selectedRawMaterialContext(){
  }));
 }
 function renderRawMaterialLibrary(){
+ renderGradeSelector(state.rnd);
  const list=document.getElementById('rawMaterialList'),select=document.getElementById('universalMaterialSelection'),count=document.getElementById('rawMaterialCount');
  if(!list||!select)return;
  const selected=new Set(selectedRawMaterialIds()),materials=Array.isArray(state.rawMaterials)?state.rawMaterials:[];
@@ -6623,11 +6730,20 @@ function transferUniversalProjectToRnd(){
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
       p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
     });
+    document.getElementById('rndGrade').onchange=e=>{
+      if(e.target.value==='snapshot')return;
+      const m=state.rawMaterials.find(row=>row.id===e.target.value);
+      state.rnd.primaryGrade=m?{id:m.id,pigment:state.rnd.primaryKey,name:m.name,commercialForm:m.commercialForm,
+        dryMatterPercent:m.dryMatterPercent,activePercent:m.activePercent,strength:m.strength,solubility:m.solubility,phMin:m.phMin,phMax:m.phMax}:null;
+      renderRnd();
+    };
     ['rndPrimaryDye','rndSecondaryDye','rndCarrier','rndEmulsifier','rndEmulsifierPct','rndPreservative','rndPreservativePct','rndBuffer','rndBufferPct','rndEquipment'].forEach(id => {
       const update = e => {
         const map = { rndPrimaryDye:'primaryKey', rndSecondaryDye:'secondaryKey', rndCarrier:'carrier', rndEmulsifier:'emulsifier', rndEmulsifierPct:'emulsifierPct', rndPreservative:'preservative', rndPreservativePct:'preservativePct', rndBuffer:'buffer', rndBufferPct:'bufferPct', rndEquipment:'equipment' };
         state.rnd.aiFormulaOverride = null;
-        state.rnd[map[id]] = e.target.value;
+        if(id==='rndPrimaryDye')state.rnd.primaryGrade=null;
+        state.rnd.blendSources=null;
+        state.rnd[map[id]] = id.endsWith('Pct')?Number(e.target.value):e.target.value;
         const resetPct = {
           rndEmulsifier: ['emulsifierPct', 'rndEmulsifierPct'],
           rndPreservative: ['preservativePct', 'rndPreservativePct'],
@@ -6716,14 +6832,16 @@ function transferUniversalProjectToRnd(){
         showToast('Eksik veya %100 dengelenmemiş reçete kütüphaneye kaydedilmedi. Önce formül yüzdelerini tamamlayın.');
         return;
       }
+      try{ChemForm.validateRows(rows)}catch(error){return showToast(error.message)}
       const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
       if(list.length>=100)return showToast('100 kayıt sınırı dolu. Önce yedek alın.');
       const revision = createRecipeRevision(list, {
-        title: `${p1.name} (${state.rnd.mode})`,
+        title: `${state.rnd.primaryGrade?.pigment===state.rnd.primaryKey?state.rnd.primaryGrade.name:p1.name} (${state.rnd.mode})`,
         date: new Date().toLocaleString('tr-TR'),
         mode: state.rnd.mode,
         batchKg: state.rnd.batchKg,
+        rows: rows.map(({name,fn,pct})=>({name,fn,pct})),
         data: { ...state.rnd }
       });
       if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(revision.list.slice(0, 100)))) {

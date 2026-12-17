@@ -4,3 +4,5 @@
 - Pigmenti uygulama, çözünürlük, pH, sıcaklık ve süre, ambalaj ve stabiliteyle incele. Birimleri veya tedarikçi metotları farklı güç değerlerini eşitleme.
 - Ölçülen, hesaplanan ve varsayılan değerleri ayır. Spektrumda dalga boyu, blank, optik yol ve seyreltmeyi kaydet. Titrasyon eğrisi olmadan kesin doz verme.
 - Yasal uygunluk, raf ömrü ve ürün serbest bırakma için geçerli yöntem, kanıt ve yetkili inceleme gerekir. Model çıktısı bir taslaktır.
+
+Ticari preparat kütlesi, saf aktif kütlesi ve renk gücü farklı niceliklerdir. İki uyumlu kaynağın yüzdeleri kütle paylarıyla ağırlıklandırılır. pH, proses ve güç doğrudan ortalanmaz. Taşıyıcı ilavesi açıkça seçilir.

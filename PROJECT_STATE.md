@@ -6,4 +6,5 @@
 - Açık konular arasında özel arşiv tamlığı, cihazlar arası eşitleme, gerçek sağlayıcı kotası, CI faturalandırma sorunu ve üretim ortamının ayrı arşiv erişim ayarı var. Gerçek model testi yapılmadı.
 - Ölçülen dalga boyu, blank, DF ve rapor aktarımı düzeltildi. CIEDE2000 ve Hunter Lab ayrıldı. Kurutmada teorik ve ölçülen sonuçlar ayrıldı. 179 Node testi ve üç Edge görünümü geçti.
 - Proje masasında yerel inceleme ve onaylı aktarım, sekme oturumuyla sınırlı erişim anahtarı ve isteğe bağlı araştırma eklendi. 197 Node testi ve üç yerel Edge görünümü geçti. Üretim doğrulaması bekliyor.
-- Sonraki adım formülasyon için kaynak ve ticari form uyumu, sürüm karşılaştırması ve kütle dengesinin kullanıcı arayüzünde doğrulanması.
+- Ana pigment ticari form kaydı, açık taşıyıcı seçimi, yerel sürüm harmanı ve yükleme öncesi yedekleme eklendi. 202 Node testi ve üç Edge boyutu geçti. Özel arşiv satırları harman aracına açılmadı.
+- Sonraki adım özel arşiv kapsamını salt okunur şekilde doğrulamak ve uyumlu anonim eşleşmeleri ölçmek. Ardından sağlayıcı doğrulaması ve saha kabulü gerekiyor.
