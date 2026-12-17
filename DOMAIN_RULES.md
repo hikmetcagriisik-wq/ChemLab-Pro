@@ -14,3 +14,5 @@ Ticari preparat kütlesi, saf aktif kütlesi ve renk gücü farklı niceliklerdi
 Kalibrasyon için A = m × c + b uyumu kullanılır. Numune çözeltisi derişimi (A − b) / m, hazırlanan çözelti derişimi bu değerin ek seyreltme faktörüyle çarpımıdır. mg/kg referans eşdeğeri için hazırlanan derişim (mg/L) hacimle (mL) çarpılır ve numune kütlesine (g) bölünür. Eşlenmeyen yöntemler, aralık dışı okumalar ve eksik ölçümler rapora girmez.
 
 Teknik satışta kg başına fiyat, kullanım maliyetinden ayrı tutulur. Preparat kaybı, pigment bozunması ve proses verimi birbirine eşitlenmez. Maliyet karşılaştırması için performansın aynı uygulamada kullanıcı tarafından doğrulanması gerekir.
+
+Ekstraksiyon · Kuru madde verimi, üründeki kuru kütlenin beslemedeki kuru kütleye oranıdır. Belirteç geri kazanımı için yaş ekstrakt kg × yaş üründe mg/kg değeri kuru besleme kg × kuru bazda mg/kg değerine bölünür. Şarj ve distilat saflıkları aynı çözücüye ait kütle kesirleri olmalıdır. Kapanış, ölçülen dış çıkışlar toplamının dış girişler toplamına oranıdır. Tartım farkı kendiliğinden solvent kaybı sayılmaz.

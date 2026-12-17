@@ -14,4 +14,5 @@
 - Teknik satış için üç aday, doz dönüşümü, isteğe bağlı kayıp ve fiyat içermeyen talep aktarımı eklendi. 218 Node testi ve 13 bölümün üç Edge boyutu geçti.
 - Açık OpenAI etkinleştirme anahtarı, yerel iki yanıt karşılaştırması, kısa bağlantı testi ve kesin yüzde denetimi eklendi. 219 Node testi ve üç Edge görünümü geçti. Gerçek model çağrısı yapılmadı.
 - Beş yerel pilot şablonu, ölçülen kütle farkı, onaylı aktarım ve düzenlenebilir geçmiş kopyası eklendi. 222 Node testi ve 13 bölümün üç Edge görünümü geçti. Ham ortak proje AI gövdesinden çıkarıldı.
-- Sonraki adım ekstraksiyonda ölçülmüş akış ve pilot ölçek kontrolleri. CI, otomatik eşitleme, gerçek sağlayıcılar ve saha kabulü açık.
+- Ekstraksiyon pilot ölçümleri, akış kapanışı, kuru madde, belirteç ve çözücü geri kazanımı, girdi ölçekleme ve kalite aktarımı eklendi. 225 Node testi ve üç Edge görünümü geçti.
+- Sonraki adım saha senaryolarının eksiklerini kabul matrisinde eşlemek ve kaynak denetimi ile ölçüm geçmişini tamamlamak. CI, otomatik eşitleme, gerçek sağlayıcılar ve saha kabulü açık.

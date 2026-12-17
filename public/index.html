@@ -1979,6 +1979,15 @@
       </div>
       <div id="exMassBalance" class="callout callout-info" style="margin-top:12px;">Kuru hammadde ve solvent oranı girildiğinde teorik solvent şarjı hesaplanır. Ekstraksiyon verimi, marker geri kazanımı ve konsantre miktarı analiz olmadan tahmin edilmez.</div>
     </div>
+    <div class="card" style="margin-top:14px">
+      <h2 class="card-title">Pilot ölçümleri ve kütle kapanışı</h2>
+      <p class="card-sub">Aynı partinin dış giriş ve çıkışlarını yalnız bir kez girin. İç devridaimi ve ara filtratı tekrar saymayın. Çözücü dışında ilave kuru madde bulunmayan, taşıyıcısız işlemler içindir. Teorik şarj yukarıda ayrı tutulur.</p>
+      <p class="card-sub">Olmayan akışa doğrulandıysa 0 yazın. Ölçülmeyen alanları boş bırakın. Aynı belirteci aynı yöntemle karşılaştırın. İzlenen çözücü yalnızca harici şarjdan gelmelidir.</p>
+      <div class="form-grid" id="exMeasurements"></div>
+      <label>Ülke, ürün kategorisi, çözücü ve belge sürümü<input id="exReference" class="input" maxlength="240"></label>
+      <div role="status" id="exObserved" style="white-space:pre-line"></div>
+      <p class="card-sub">Proje kaydında ölçümler de saklanır. Hesaplar pilot değerlendirmesi içindir. Serbest bırakma kararı kalite yetkilisine aittir.</p>
+    </div>
     <div class="card" style="margin-top:14px;">
       <div class="card-header">
         <div>
@@ -2130,6 +2139,7 @@
 <script src="/project-panel.js"></script>
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>
+<script src="/extraction-balance.js"></script>
 <script>
 (function() {
   'use strict';
@@ -3913,7 +3923,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       lines.push('AKTİF SATIŞ / ÜRÜN PROJESİ');
       lines.push('Ürün ailesi: ' + (familyNames[family] || family || 'Belirtilmedi'));
       lines.push('Ürün: ' + (design.productType || alt.title || 'Konsept taslağı'));
-      lines.push('Müşteri brief’i: ' + (project.brief || '—'));
+      lines.push((project.source==='extraction'?'Ekstraksiyon özeti · ':'Müşteri brief’i · ') + (project.brief || '—'));
       lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
       lines.push('Hedef form: ' + (design.targetForm || '—'));
       lines.push('Hedef renk: ' + (design.targetColor || 'Belirtilmedi'));
@@ -5696,7 +5706,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk')||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -5721,7 +5731,7 @@ function applyAiSuggestionsToUniversal(result){
 function syncUniversalBriefToActiveTab(){
  const u=readUniversalWorkspace(),set=(id,val)=>{const e=document.getElementById(id);if(e&&val!==null&&val!==undefined&&val!==''){if(e.tagName==='SELECT'&&!Array.from(e.options).some(o=>o.value===String(val)))return;e.value=String(val);e.dispatchEvent(new Event('change',{bubbles:true}));}};
  const b=[u.product&&'Ürün: '+u.product,u.matrix&&'Hedef matris: '+u.matrix,u.base&&'Baz/faz: '+u.base,u.baseNotes&&'Baz/faz ayrıntısı: '+u.baseNotes,u.solubility&&'İstenen çözünürlük: '+u.solubility,u.solubilityNotes&&'Çözünürlük ayrıntısı: '+u.solubilityNotes,u.form!=='auto'&&'Hedef form: '+u.form,u.color&&'Hedef renk/profil: '+u.color,u.undertone&&'Alt ton: '+u.undertone,u.ph!==null&&'pH: '+u.ph,(u.phMin!==null||u.phMax!==null)&&'pH aralığı: '+(u.phMin??'—')+'–'+(u.phMax??'—'),u.temp!==null&&'Sıcaklık: '+u.temp+' °C',u.batchKg!==null&&'Batch: '+u.batchKg+' kg',u.dosePct!==null&&'Hedef doz: '+u.dosePct+'%',u.equipment&&'Ekipman: '+u.equipment,u.customer&&'Müşteri: '+u.customer,u.dietary&&'Diyet/etiket: '+u.dietary,u.allergens&&'Alerjen kısıtları: '+u.allergens,u.costTarget&&'Maliyet hedefi: '+u.costTarget,u.labelConstraints&&'Etiket kısıtları: '+u.labelConstraints,u.market&&'Pazar: '+u.market,u.brief].filter(Boolean).join('\n'),m=normalizeWorkspaceMode(state.activeTab);
- if(m==='sales'){set('salesProduct',u.product);set('salesQuestion',b);set('salesSmartNote',b);}else if(m==='design'){set('designBrief',b);if(u.family!=='auto')set('designFamily',u.family==='extraction'?'other':u.family);set('designForm',u.form);set('designPh',u.ph);set('designTemp',u.temp);set('designColor',u.color);set('designBatch',u.batchKg);}else if(m==='food'){if(['seasoning','sauce'].includes(u.family))set('foodProductFamily',u.family);set('foodProductBrief',b);set('foodProductBatch',u.batchKg);}else if(m==='extraction'){set('exRawMaterial',u.product);set('exTarget',u.brief||u.matrix);set('exSpecification',u.color);set('exPh',u.ph);set('exTemp',u.temp);set('exRawKg',u.batchKg);}else if(m==='rnd')set('rndAiQuery',b);else if(m==='prod')set('prodAiQuery',b);else if(m==='qc')set('qcAiQuery',b);else if(m==='catalog')set('catAiQuery',b);else if(m==='report')set('reportAiQuery',b);
+ if(m==='sales'){set('salesProduct',u.product);set('salesQuestion',b);set('salesSmartNote',b);}else if(m==='design'){set('designBrief',b);if(u.family!=='auto')set('designFamily',u.family==='extraction'?'other':u.family);set('designForm',u.form);set('designPh',u.ph);set('designTemp',u.temp);set('designColor',u.color);set('designBatch',u.batchKg);}else if(m==='food'){if(['seasoning','sauce'].includes(u.family))set('foodProductFamily',u.family);set('foodProductBrief',b);set('foodProductBatch',u.batchKg);}else if(m==='extraction'){set('exRawMaterial',u.product);set('exTarget',u.brief||u.matrix);set('exSpecification',u.color);set('exPh',u.ph);set('exTemp',u.temp);}else if(m==='rnd')set('rndAiQuery',b);else if(m==='prod')set('prodAiQuery',b);else if(m==='qc')set('qcAiQuery',b);else if(m==='catalog')set('catAiQuery',b);else if(m==='report')set('reportAiQuery',b);
  showToast('Ortak brief aktif sekmeye aktarıldı.');
 }
 function runUniversalAi(){
@@ -5751,6 +5761,7 @@ function transferUniversalProjectToRnd(){
 }
 
   async function query3AiSystem(question, mode, outEl, altsEl, providerGridEl) {
+    const extractionKey=mode==='extraction'?JSON.stringify(readExtractionInputs()):null;
     if (!question || !question.trim()) { showToast('Lütfen bir soru yazın.'); return; }
     const modeAliases={extract:'extraction','design-ph-scenarios':'design',seasoning:'food',sauce:'food',formulation:'rnd',process:'prod',quality:'qc'};mode=modeAliases[mode]||mode;
     // Satış AI isteği çalışmadan önce aynı brief'i yerel satış motorunun alanlarına aktar.
@@ -5777,7 +5788,7 @@ function transferUniversalProjectToRnd(){
       rnd:mode==='rnd'?state.rnd:null,
       design:mode==='design'?state.design:null,
       food:mode==='food'?foodContext:null,
-      extraction:mode==='extraction'&&typeof readExtractionInputs==='function'?readExtractionInputs():null,
+      extraction:mode==='extraction'?{ph:readExtractionInputs().ph,temp:readExtractionInputs().temperatureC}:null,
       workspace:activeFields,
       universal:mode==='food'?foodContext:universal,
       basketmill:mode==='rnd'?calcBasketmillMetrics():null
@@ -5885,7 +5896,7 @@ function transferUniversalProjectToRnd(){
         };
       }
     }
-    const previewOnly=mode==='food'||Boolean(state.sharedProject?.productRecipe);
+    const previewOnly=mode==='food'||mode==='extraction'||Boolean(state.sharedProject?.productRecipe);
     if (!previewOnly&&(result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length))) {
       applyAiSuggestionsToUniversal(result);
     }
@@ -5911,13 +5922,20 @@ function transferUniversalProjectToRnd(){
     const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\n'+result.sourceCitations.map(x=>'• '+String(x.sourceId||'Kaynak')+': '+String(x.claim||'')).join('\n'):'';
     const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'bu istekte canlı metin alındı':'bağlantı listelendi; metin alınamadı')+' · '+String(x.url||'')).join('\n'):'';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${citedSourceNotice}${officialSourceNotice}${alternativesNotice}${errorNotice}`;
+    if(mode==='extraction'){
+      if(extractionKey!==JSON.stringify(readExtractionInputs())){
+        outEl.textContent='İstek sırasında girdiler değişti. Eski sonuç kullanılmadı.';return;
+      }
+      extractionPreview={key:extractionKey,plan:result.extractionPlan||null};
+      renderExtractionPlan(result.extractionPlan || null);
+      return;
+    }
     if(previewOnly||technicalAudit?.aiReviewer?.status==='block'){
       const drafts=result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[];
       if(technicalAudit?.aiReviewer?.status!=='block'&&drafts.length)renderProductRecipe(drafts,productRecipeEl,mode);
       outEl.textContent+='\n\nOrtak proje değiştirilmedi. Uygun bir taslağı kart üzerinden seçebilirsiniz.';
       return;
     }
-    if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionInputs:readExtractionInputs(),extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};recordWorkspaceRevision('AI ekstraksiyon planı');renderExtractionPlan(result.extractionPlan || null);}
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];const regs=Array.isArray(result.regulatorySources)?result.regulatorySources:[];const literatureText=sources.length?'BİLİMSEL LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):'Bilimsel makale kaydı bulunamadı veya servis yanıt vermedi.';const regulationText=regs.length?'RESMÎ MEVZUAT: '+regs.map(x=>'['+x.id+'] '+x.title+' · '+x.publicationDate+' · '+(x.liveStatus==='fetched'?'canlı metin alındı':'yalnız bağlantı')+' · '+x.url).join(' | '):'Resmî mevzuat kaynakları bu yanıtta listelenmedi.';researchBox.textContent=literatureText+'\n\n'+regulationText+(context.researchWarning?'\n'+context.researchWarning:'')+(context.regulatoryWarning?'\n'+context.regulatoryWarning:'');}
     if (productRecipeEl) {
@@ -6260,6 +6278,17 @@ function transferUniversalProjectToRnd(){
   }
 
   // ---------- BOTANICAL EXTRACTION LINE ----------
+  const measuredExtraction=ExtractionBalance.mount();
+  let extractionPreview=null;
+  function currentPlan(x){
+    const match=JSON.stringify(x);
+    if(extractionPreview&&extractionPreview.key===match)return extractionPreview.plan;
+    return JSON.stringify(state.sharedProject?.extractionInputs)===match?state.sharedProject?.extractionPlan??null:null;
+  }
+  document.getElementById('tab-extract').addEventListener('input',()=>{
+    renderExtractionPlan(currentPlan(readExtractionInputs()));
+    document.getElementById('exAiOutput').classList.add('hidden');
+  });
   function readExtractionInputs() {
     const value = id => {
       const raw = document.getElementById(id).value;
@@ -6268,6 +6297,7 @@ function transferUniversalProjectToRnd(){
       return Number.isFinite(n) ? n : null;
     };
     return {
+      measurements:measuredExtraction.read(),
       rawMaterial: document.getElementById('exRawMaterial').value.trim(),
       targetExtract: document.getElementById('exTarget').value.trim(),
       solvent: document.getElementById('exSolvent').value,
@@ -6331,6 +6361,10 @@ function transferUniversalProjectToRnd(){
       'Solvent geri kazanım hedefi: ' + (x.recoveryTargetPct ?? 'Belirtilmedi') + ' %',
       'Hedef pazar: ' + x.market,
       'Spesifikasyon: ' + (x.specification || 'Belirtilmedi'),
+      ...(Object.keys(x.measurements).length?[
+        'Ölçüm kaydı · '+Object.entries(x.measurements).map(([key,value])=>(ExtractionBalance.fields[key]||'Belge')+' '+value).join(' / '),
+        measuredExtraction.refresh().summary
+      ]:[]),
       'Not: Ekstraksiyon verimi, marker geri kazanımı, konsantre miktarı ve solvent kalıntısı analiz/pilot verisi olmadan tahmin edilmez.'
     ];
     return lines.join('\n');
@@ -6551,17 +6585,8 @@ function transferUniversalProjectToRnd(){
       'İstenen çıktı: hammaddenin kabulü/ön hazırlığı, yıkama-kıyma-öğütme, ekstraksiyon tankı ve karıştırma, katı-sıvı ayırma (pres/dekanter/filtre), berraklaştırma/filtrasyon, vakum konsantrasyon, solvent distilasyonu ve geri kazanımı, solvent değişimi gerekiyorsa güvenli ara adımlar, standardizasyon, taşıyıcı ekleme, spray drying veya sıvı ürün bitirme, paketleme, CIP, ekipman ve enstrümantasyon, kütle/solvent dengesi, proses kontrol planı, QC/marker analizi, solvent kalıntısı, mikrobiyoloji, İSG/ATEX/yangın/atık-su ve hedef pazar mevzuatı.',
       'Eksik bilgi varsa açıkça işaretle. Kaynak, solvent saflığı, hammadde nemi, marker başlangıç seviyesi, pH/sıcaklık/süre, pilot ekstraksiyon kinetiği ve analiz olmadan ekstraksiyon verimi, marker geri kazanımı, kapasite, kesin ekipman boyutu veya raf ömrü uydurma. Gıda sınıfı solvent ve mevzuat uyumunu doğrula. Yalnızca gerekli parametreler için önerilen deneme aralıklarını koşullu ve gerekçeli sun; bunları doğrulanmış üretim reçetesi gibi yazma.'
     ].join('\n');
-    state.sharedProject = {
-      ...(state.sharedProject || {}),
-      source: 'extraction',
-      brief: buildExtractionSummary(),
-      family: 'other',
-      targetPh: x.ph,
-      processTemp: x.temperatureC,
-      batchKg: x.rawKg,
-      productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', targetApplication: x.productForm, targetForm: x.productForm, feasibility: 'conditional' },
-      extractionInputs: x
-    };
+    extractionPreview={key:JSON.stringify(x),plan:null};
+    renderExtractionPlan(null);
     query3AiSystem(question, 'extraction', document.getElementById('exAiOutput'), null);
   }
 
@@ -6574,13 +6599,16 @@ function transferUniversalProjectToRnd(){
     let items = [];
     try {
       const parsed = JSON.parse(safeStorage.get('chemlab_extraction_projects_v1','[]'));
-      if (Array.isArray(parsed)) items = parsed;
-    } catch (_) {}
+      if (!Array.isArray(parsed))throw Error();
+      items=parsed;
+    } catch (_) {showToast('Önceki kayıt okunamadı. Üzerine yazılmadı.');return;}
     items.unshift({
       id: Date.now(), savedAt: new Date().toISOString(), inputs: x, summary: buildExtractionSummary(),
-      extractionPlan: state.sharedProject?.source === 'extraction' ? (state.sharedProject.extractionPlan || null) : null
+      extractionPlan: currentPlan(x)
     });
-    safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items.slice(0,20)));
+    if(!safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items))){
+      showToast('Ekstraksiyon projesi kaydedilemedi. Depolama alanını kontrol edin.');return;
+    }
     renderSavedExtractionProjects();
     showToast('Ekstraksiyon projesi bu tarayıcıya kaydedildi.');
   }
@@ -6597,7 +6625,7 @@ function transferUniversalProjectToRnd(){
     const heading = document.createElement('strong');
     heading.textContent = items.length ? 'Kaydedilmiş ekstraksiyon projeleri' : 'Henüz kaydedilmiş ekstraksiyon projesi yok.';
     el.appendChild(heading);
-    items.slice(0,10).forEach(item => {
+    items.forEach(item => {
       const row = document.createElement('div');
       row.className = 'kpi-box';
       row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;';
@@ -6626,6 +6654,10 @@ function transferUniversalProjectToRnd(){
     } catch (_) {}
     const item = items.find(x => String(x.id) === String(id));
     if (!item || !item.inputs) return;
+    if(recordWorkspaceRevision('Ekstraksiyon yükleme öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
+    extractionPreview=null;
+    document.getElementById('exAiOutput').classList.add('hidden');
+    measuredExtraction.restore(item.inputs.measurements);
     const map = {
       exRawMaterial:'rawMaterial', exTarget:'targetExtract', exSolvent:'solvent',
       exProductForm:'productForm', exRawKg:'rawKg', exRatio:'ratio', exCycles:'cycles',
@@ -6644,7 +6676,7 @@ function transferUniversalProjectToRnd(){
       productDesign: { productFamily:'other', productType:(item.inputs.targetExtract || 'Ekstrakt') + ' ekstrakt hattı', feasibility:'conditional' },
       extractionInputs: item.inputs, extractionPlan: item.extractionPlan || null
     };
-    if (item.extractionPlan) renderExtractionPlan(item.extractionPlan);
+    renderExtractionPlan(item.extractionPlan||null);
     calcExtractionMassBalance();
     updateProjectContextPanels();
     showToast('Kaydedilmiş ekstraksiyon projesi yüklendi.');
@@ -6667,11 +6699,10 @@ function transferUniversalProjectToRnd(){
       showToast('Önce ekstraksiyon projesini tanımlayın.');
       return;
     }
-    const storedExtractionInputs=state.sharedProject?.extractionInputs;
-    const extractionPlanMatches=Boolean(state.sharedProject?.extractionPlan&&storedExtractionInputs&&JSON.stringify(storedExtractionInputs)===JSON.stringify(x));
-    const matchingExtractionPlan=extractionPlanMatches?state.sharedProject.extractionPlan:null;
+    if(measuredExtraction.refresh().issues.length){showToast('Ölçüm uyuşmazlığı var. Önce kalite incelemesine aktarın.');return;}
+    const matchingExtractionPlan=currentPlan(x);
+    if(recordWorkspaceRevision('Ekstraksiyon aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
     state.sharedProject = {
-      ...(state.sharedProject || {}),
       source: 'extraction',
       brief: buildExtractionSummary(),
       family: 'other',
@@ -6697,12 +6728,13 @@ function transferUniversalProjectToRnd(){
   function applyExtractionToRnd() {
     const x=readExtractionInputs(),u=readUniversalWorkspace();
     if(!x.rawMaterial||!x.targetExtract){showToast('Önce ekstraksiyon hammadde ve hedef ekstraktını tanımlayın.');return;}
+    if(measuredExtraction.refresh().issues.length){showToast('Ölçüm uyuşmazlığı var. Önce kalite incelemesine aktarın.');return;}
     const targetForm=u.form&&u.form!=='auto'?u.form:(x.productForm==='powder'?'powder_sd':'liquid');
-    const storedExtractionInputs=state.sharedProject?.extractionInputs;
-    const extractionPlanMatches=Boolean(state.sharedProject?.extractionPlan&&storedExtractionInputs&&JSON.stringify(storedExtractionInputs)===JSON.stringify(x));
-    state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:buildExtractionSummary(),family:'colorant',
+    const matchingPlan=currentPlan(x),extractionPlanMatches=Boolean(matchingPlan);
+    if(recordWorkspaceRevision('Ekstraksiyon aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
+    state.sharedProject={source:'extraction',brief:buildExtractionSummary(),family:'colorant',
       targetPh:u.ph,targetBatchKg:u.batchKg,processTemp:u.temp,batchKg:u.batchKg,
-      extractionInputs:x,extractionPlan:extractionPlanMatches?state.sharedProject?.extractionPlan||null:null,
+      extractionInputs:x,extractionPlan:matchingPlan,
       productDesign:{productFamily:'colorant',productType:x.targetExtract+' ekstrakt bazlı renklendirici',targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
     state.rnd.aiFormulaOverride=null;
     if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
@@ -6726,13 +6758,13 @@ function transferUniversalProjectToRnd(){
       showToast('Önce ekstraksiyon projesini tanımlayın.');
       return;
     }
+    if(recordWorkspaceRevision('Ekstraksiyon aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
     document.getElementById('qcAiQuery').value = [
       'Botanik ekstrakt için hammadde, proses ara numunesi ve nihai ürün kalite kontrol / COA planı oluştur.',
       buildExtractionSummary(),
       'Kimlik, marker/aktif bileşen, renk gücü, nem, aw, pH, kül, mikrobiyoloji, ağır metal/pestisit ihtiyacı, solvent kalıntısı, saflık, taşıyıcı ve stabilite kontrollerini hedef pazar ve ürün statüsüne göre değerlendir. Ölçüm metodu ve spesifikasyon yoksa limit uydurma.'
     ].join('\n');
     state.sharedProject = {
-      ...(state.sharedProject || {}),
       source: 'extraction',
       brief: buildExtractionSummary(),
       family: 'other',
@@ -6740,7 +6772,7 @@ function transferUniversalProjectToRnd(){
       processTemp: x.temperatureC,
       batchKg: x.rawKg,
       productDesign: { productFamily: 'other', productType: x.targetExtract + ' ekstrakt hattı', feasibility: 'conditional' },
-      extractionInputs: x
+      extractionInputs: x,extractionPlan:currentPlan(x)
     };
     recordWorkspaceRevision('Ekstraksiyon → Kalite');
     updateProjectContextPanels();

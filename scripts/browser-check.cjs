@@ -147,6 +147,26 @@ async function run() {
           assert.equal(await page.locator('#pilotApply').isDisabled(),false);
           assert.deepEqual(await saved(),prior);
         }
+        if(tab==='extract'){
+          await fill({exRawMaterial:'Siyah havuç',exTarget:'Antosiyanin',exRawKg:10,exRatio:3,exCycles:2,
+            measure_feedKg:50,measure_feedSolids:20,measure_productKg:10,measure_productSolids:40,
+            measure_feedMarker:500,measure_productMarker:400,measure_liquidKg:60,measure_cakeKg:35,measure_recycleKg:65});
+          assert.match(await content('exObserved'),/kapanışı · veri bekliyor/);
+          await fill({measure_otherKg:0});
+          assert.match(await content('exObserved'),/kapanışı · 100 %/);
+          await page.locator('#btnSaveExtraction').click();
+          await fill({measure_productMarker:600});
+          await page.locator('#btnExtractionToProcess').click();
+          assert.equal(await page.locator('#tab-extract').isVisible(),true);
+          await page.locator('#btnExtractionToQc').click();
+          assert.match(await content('qcProjectContext'),/Belirteç %100 üzerinde/);
+          await page.locator('[data-tab="extract"]').click();
+          await page.locator('#exSavedProjects button').first().click();
+          assert.equal(await page.locator('#measure_productMarker').inputValue(),'400');
+          await page.locator('#btnExtractionToProcess').click();
+          assert.match(await content('prodProjectContext'),/Belirteç geri kazanımı · 80 %/);
+          await page.locator('[data-tab="extract"]').click();
+        }
         if(tab==='archive'){
           await page.locator('#compareRoles').check();
           await fill({archiveSearchQuery:'siyah havuç'});
@@ -309,7 +329,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');
