@@ -1,0 +1,86 @@
+'use strict';
+
+const {createHash}=require('node:crypto');
+const roles=require('./public/role-profile');
+
+function numeric(cell){
+  if(typeof cell==='number')return Number.isFinite(cell)?cell:NaN;
+  const s=typeof cell==='string'?cell.trim():'';
+  return /^-?\d+(?:[.,]\d+)?(?:e[+-]?\d{1,3})?$/i.test(s)?Number(s.replace(',','.')):NaN;
+}
+
+const normalize=v=>String(v??'').trim().toLowerCase().replace(/\u0307/g,'');
+function percentHeader(cell){
+  const v=normalize(cell);
+  return v.length<=32&&v.includes('%')&&!/[\d]|price|cost|fiyat|maliyet|kdv|vat|kayıp|purity|saflık|loss|nem|moisture|kuru|dry|brix|ash|kül|active|aktif/.test(v);
+}
+
+// Accept only an unambiguous tabular section. The label column must contain
+// a total marker and correspond to ingredient names in the data rows.
+function readSection(rows,start,end,col,label,base){
+  const amounts=[];
+  for(let r=start+1;r<end;r++){
+    const cell=rows[r][col],name=normalize(rows[r][label]);
+    if(!normalize(cell)&&!name)continue;
+    const v=numeric(cell);
+    if(!name&&v===0)continue;
+    if(!name||/toplam|total/.test(name))return null;
+    if(!Number.isFinite(v)||v<0||v>base)return null;
+    if(v>0)amounts.push({name,pct:v*100/base});
+  }
+  const bins=roles.profile(amounts);
+  if(!bins)return null;
+  // Count a repeated ratio pattern once, including translated or reordered copies.
+  const pattern=amounts.map(r=>[roles.role(r.name),r.pct.toFixed(4)]).sort();
+  const key=createHash('sha256').update(JSON.stringify(pattern)).digest('hex');
+  return {bins,key};
+}
+function parseSheet(item){
+  if(!Array.isArray(item?.rows)||item.rows_truncated||item.rows.length>120)return null;
+  const rows=item.rows.map(v=>Array.isArray(v)?v:v?.row);
+  if(rows.some(r=>!Array.isArray(r)||r.length>128))return null;
+  const headers=[];
+  let section;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    const label=row.findIndex(v=>/^(?:toplam|total)(?:\s|:|$)/.test(normalize(v)));
+    if(label>=0){
+      for(const [start,col] of headers){
+        if(col<=label)continue;
+        const base=numeric(row[col]);
+        if(base!==1&&base!==100)continue;
+        const candidate=readSection(rows,start,i,col,label,base);
+        if(!candidate)continue;
+        if(section)return null;
+        section=candidate;
+      }
+      headers.length=0;
+    }else{
+      row.forEach((cell,col)=>{if(percentHeader(cell))headers.push([i,col])});
+      if(headers.length>16)return null;
+    }
+  }
+  return section||null;
+}
+
+function compareProfiles(target,results){
+  if(!roles.valid(target))return null;
+  const distinct=new Map();
+  for(const item of results){
+    const parsed=parseSheet(item);
+    if(parsed)distinct.set(parsed.key,parsed.bins);
+  }
+  let functions=0,proportions=0;
+  for(const bins of distinct.values()){
+    const keys=new Set([...Object.keys(target),...Object.keys(bins)]);
+    const common=[...keys].filter(k=>target[k]&&bins[k]);
+    if(common.length<2||common.length/keys.size<0.75)continue;
+    functions++;
+    if(common.length===keys.size&&common.every(k=>target[k]===bins[k]))proportions++;
+  }
+  if(distinct.size<3)return 'insufficient';
+  if(proportions>=3)return 'bands';
+  if(functions>=3)return 'functions';
+  return 'inconclusive';
+}
+module.exports={parseSheet,compareProfiles};

@@ -13,9 +13,14 @@ async function run() {
     for(const [width,height] of [[1440,900],[390,844],[320,680]]) {
       const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
       const errors=[];
+      let archiveRequest;
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',route=>{
         const u=new URL(route.request().url());
+        if(u.origin===origin&&u.pathname==='/api/archive'){
+          archiveRequest=route.request().postDataJSON();
+          return route.fulfill({json:{ok:true,count:3,similarity:'bands',terms:['siyah havuç']}});
+        }
         if(u.origin!==origin||u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
         return route.continue();
       });
@@ -92,6 +97,17 @@ async function run() {
           assert.match(await content('savedRecipeCount'),/^3 /);
           await page.locator('#savedRecipeList [data-load]').last().click();
           assert.match(await content('rndRecipeBody'),/12\.50%/);
+          await page.locator('#rndModePills [data-mode="liquid"]').click();
+          await page.locator('#rndCarrier').selectOption('ro_water');
+          await fill({rndActivePct:20});
+        }
+        if(tab==='archive'){
+          await page.locator('#compareRoles').check();
+          await fill({archiveSearchQuery:'siyah havuç'});
+          await page.locator('#btnSearchArchive').click();
+          await page.locator('#archiveSearchResults p').first().waitFor();
+          assert.deepEqual(archiveRequest.profile,{carrier:4,pigment:3});
+          assert.match(await content('archiveSearchResults'),/kütle payı aralıkları eşleşiyor/);
         }
         if(tab==='prod'){
           await fill({sdDryMatterKg:40,sdWaterKg:60,sdTargetMoisture:5});
@@ -139,7 +155,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

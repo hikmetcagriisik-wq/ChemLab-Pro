@@ -92,3 +92,33 @@ test('AI usage report is access-token protected and labels its in-memory scope',
     if(previous===undefined)delete process.env.CHEMLAB_ACCESS_TOKEN;else process.env.CHEMLAB_ACCESS_TOKEN=previous;
   }
 });
+
+test('profile comparison is authenticated and never forwards profile or arbitrary input upstream',async t=>{
+  const old=global.fetch;
+  const prev={...process.env};
+  process.env.CHEMLAB_ACCESS_TOKEN='app-test';
+  process.env.CHEMLAB_ARCHIVE_TOKEN='test-only';
+  const sent=[];
+  global.fetch=async(url,options)=>{
+    sent.push(JSON.parse(options.body));
+    return Response.json({results:[12,15,23].map(a=>({name:'PRIVATE',rows:[
+      ['Ingredient','%'],['Water',100-a],['Black carrot',a],['Total',100]
+    ]}))});
+  };
+  const server=app.listen(0,'127.0.0.1');
+  t.after(()=>{
+    server.close();global.fetch=old;
+    for(const k of ['CHEMLAB_ARCHIVE_TOKEN','CHEMLAB_ACCESS_TOKEN'])if(prev[k]===undefined)delete process.env[k];else process.env[k]=prev[k];
+  });
+  await new Promise(resolve=>server.once('listening',resolve));
+  const port=server.address().port;
+  const query='siyah havuç PRIVATE';
+  const profile={carrier:4,pigment:3};
+  assert.equal((await postJson(port,{query,profile})).status,401);
+  assert.equal((await postJson(port,{query,profile:{...profile,PRIVATE:3}},'app-test')).status,400);
+  const result=await postJson(port,{query,profile},'app-test');
+  assert.equal(result.status,200);
+  assert.equal(result.body.similarity,'bands');
+  assert.doesNotMatch(JSON.stringify(result.body),/PRIVATE|rows|12|15|23|carrier/);
+  assert.deepEqual(sent,[{action:'search',query:'siyah havuç black carrot',limit:8}]);
+});

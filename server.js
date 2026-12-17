@@ -4,7 +4,9 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('node:crypto');
 
-const {publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./technical-context');
+const {topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./technical-context');
+const {compareProfiles}=require('./archive-profile');
+const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
 const quotaUntil = new Map();
 function providerReady(name) {
@@ -394,6 +396,8 @@ app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
   const validated = validateArchiveRequest(req.body);
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
+  const profile=validated.action==='search'?req.body.profile:null;
+  if(profile!=null&&!validRoleProfile(profile))return res.status(400).json({ok:false,error:'İşlev profili geçersiz.'});
   const safeQuery=validated.action==='search'?archiveQuery(validated.query):'';
   if(validated.action==='search'&&!safeQuery)return res.status(422).json({ok:false,error:'Arama için tanınan bir teknik terim veya hammadde girin.'});
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
@@ -412,7 +416,16 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       const status = upstream.status === 401 ? 503 : upstream.status === 429 ? 429 : 502;
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
-    return res.json(archiveSummary(payload,validated.action,validated.query));
+    const summary=archiveSummary(payload,validated.action,validated.query);
+    if(profile){
+      const wanted=topics(validated.query);
+      const related=payload.results.slice(0,validated.limit).filter(item=>{
+        const hits=topics(JSON.stringify(item?.rows??[]).slice(0,80000));
+        return wanted.some(t=>hits.includes(t));
+      });
+      summary.similarity=compareProfiles(profile,related);
+    }
+    return res.json(summary);
   } catch (error) {
     return res.status(502).json({ ok: false, error: 'Arşiv hizmetine ulaşılamadı. Yerel arşiv yedeği kullanılabilir.' });
   }

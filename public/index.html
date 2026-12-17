@@ -1946,6 +1946,10 @@
       <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
       <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 8 sayfayı değerlendirir. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
       <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><button id="archiveProject" class="btn btn-sm" type="button">Etkin taleple eşleştir</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
+      <div class="field" style="margin-top:12px">
+        <label><input id="compareRoles" type="checkbox" style="width:auto"> Formülasyon ekranındaki güncel karışımla işlev ve oran karşılaştırması yap</label>
+        <small class="muted">Etkin reçetenin genel işlev grupları ve geniş oran aralıkları uygulama sunucusuna gider. Özel arşivde yalnız ortak teknik terimler aranır. İşlevler hammadde adından tahmin edilir.</small>
+      </div>
       <div id="archiveSearchResults" class="grid-2" style="margin-top:12px"></div>
     </div>
   </section>
@@ -2001,6 +2005,7 @@
 <script src="/engineering.js"></script>
 <script src="/brief.js"></script>
 <script src="/formulation.js"></script>
+<script src="/role-profile.js"></script>
 <script>
 (function() {
   'use strict';
@@ -6514,7 +6519,7 @@ function transferUniversalProjectToRnd(){
   }
 
   // ---------- EVENT BINDINGS ----------
-  async function callRecipeArchive(action, query = '') {
+  async function callRecipeArchive(action, query = '', profile=null) {
     const base = getApiBase();
     if (!base) throw new Error('Arşiv sunucusu adresi bulunamadı.');
     const token = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
@@ -6522,7 +6527,7 @@ function transferUniversalProjectToRnd(){
     if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(base + '/api/archive', {
       method: 'POST', headers,
-      body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8 })
+      body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8, profile })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || ('Arşiv isteği HTTP ' + response.status));
@@ -6549,16 +6554,28 @@ function transferUniversalProjectToRnd(){
     const status = document.getElementById('archiveSearchStatus');
     const results = document.getElementById('archiveSearchResults');
     if (!query) { status.textContent = 'Aramak için bir ifade girin.'; return; }
+    const profile=document.getElementById('compareRoles').checked?ChemRoles.profile(state.lastRndRecipeRows):null;
+    if(document.getElementById('compareRoles').checked&&!profile){
+      results.replaceChildren();
+      status.textContent='Karşılaştırma için %100 dengeli bir formül, en az iki işlev grubu ve kütlece en az %80 sınıflandırılabilir içerik gerekli.';
+      return;
+    }
     status.textContent = 'Arşiv sayfaları aranıyor…'; results.replaceChildren();
     try {
-      const data = await callRecipeArchive('search', query);
+      const data = await callRecipeArchive('search', query, profile);
       status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
       results.replaceChildren();
       const lines=[
         data.shared?.length?'Talebinizle ortak kavramlar · '+data.shared.join(' · '):'Yeterli ortak kavram yok.',
         data.multi?'En az üç içerik, aranan kavramlardan birden fazlasını içeriyor.':'',
         data.terms?.length?'Teknik tarama · '+data.terms.join(' · '):'',
-        'Benzerlik kavram düzeyindedir. Oran ve işlev uyumu ayrıca doğrulanmalıdır.'
+        profile?({
+          insufficient:'Doğrulanabilen farklı bileşim sayısı karşılaştırma için yetersiz.',
+          bands:'En az üç farklı bileşimde işlev grupları ve geniş kütle payı aralıkları eşleşiyor.',
+          functions:'En az üç farklı bileşimde işlev grupları benziyor. Oran eşleşmesi için yeterli kanıt yok.',
+          inconclusive:'İşlev benzerliği için yeterli ortak kanıt bulunamadı.'
+        }[data.similarity]||'Karşılaştırma sonucu alınamadı.'):'Benzerlik kavram düzeyindedir.',
+        profile?'Tarama aralıkları %1 altı, %1–10 altı, %10–50 altı ve %50 veya üzeridir. Sonuç reçete eşdeğerliği veya üretim onayı sağlamaz.':''
       ];
       for(const text of lines.filter(Boolean)){const p=document.createElement('p');p.textContent=text;results.append(p)}
     } catch (error) {

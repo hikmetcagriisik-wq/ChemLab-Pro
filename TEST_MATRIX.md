@@ -21,3 +21,5 @@ Yerel talep incelemesi için 18 yeni kural testiyle 197/197 Node testi geçti. �
 Formülasyon fazı · 202/202 Node testi. Edge 1440, 390 ve 320 pikselde taşıyıcı seçmeden kaydetme engeli, ticari form filtresi, iki sürümden harman, hatalı yedek reddi, tekrar yükleme, onaylı değiştirme, önceki kayıtları geri getirme ve harmanı yükleme geçti. Yalnız sentetik yerel veriler kullanıldı.
 
 Arşiv ve PWA · 203/203 Node testi. Özel arşiv sorguları için sentetik TR/EN, eşik ve tekrar kontrolü yapıldı. Edge 390 px çevrimdışı yeniden yüklemede yerel talep incelemesi çalıştı. API erişilemedi ve yalnız altı statik yol önbellekteydi. Yerel dosya taraması gerçek klasörlerde salt okunur çalıştırıldı. İçerik ve sayımlar kamusal depoya alınmadı.
+
+İşlev taraması · 208 Node testi geçti. Edge üç boyutta profil hazırlama ve sentetik arşiv yanıtını, ayrıca çevrimdışı kabuğu doğruladı. Özel dosyalarda salt okunur kapsam ölçüldü. Eşleşmelerin uzman onayı ve gerçek sunucu üzerinden uçtan uca deneme bekliyor.

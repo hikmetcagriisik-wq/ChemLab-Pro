@@ -116,3 +116,11 @@ Arşivde “Etkin taleple eşleştir” proje masası alanlarını kullanır. Ar
 Yerel klasörlerin yapısını denetlemek için PowerShell'de `& .\scripts\archive-audit.ps1 -Folders @('D:\YetkiliKlasor')` çalıştırın. Araç XLSX dosyalarını salt okunur tarar, Excel kilit dosyalarını ayırır ve SHA-256 ile birebir kopyaları sayar. Yalnız yapısal toplamları yazdırır. Formülleri çalıştırmaz ve hücrelerin teknik geçerliliğini denetlemez. Okuma hatası varsa içe aktarmadan önce kaynağı özel ortamda inceleyin.
 
 İlk çevrimiçi açılış sonrasında servis çalışanı kurulduğunda aynı adresteki kök sayfayı bağlantısız kullanabilirsiniz. Sunucu arşivi, literatür ve AI için bağlantı gerekir.
+
+## İşlev ve oran karşılaştırması
+
+Formülasyonda dengeli bir karışım hazırlayın. Reçete Arşivi ekranında karşılaştırmayı işaretleyin ve ürünü arayın. Tarayıcı, adlardan tahmin edilen genel işlevlerin geniş kütle payı aralıklarını uygulama sunucusuna gönderir. Bu profil özel arama işlevine veya model sağlayıcısına iletilmez. Ayrı arama metninde yalnız genel teknik terimler kullanın.
+
+Karşılaştırma eksik veya belirsiz tablolarda sonuç vermez. En az üç bağımsız oran düzeninde işlev kümeleri en az %75 örtüşüyorsa işlev benzerliği gösterilir. Oran eşleşmesi için tüm işlev ve pay aralıkları aynı olmalıdır. Kesin oranlar ve kaynak isimleri paylaşılmaz.
+
+PowerShell 7 ve Node ile `& .\scripts\archive-coverage.ps1 -Folders @('D:\YetkiliKlasor')` yalnız yerel kapsam sayılarını verir. Şema sınırlarını aşan, okunamayan veya uzun sayfalara sahip dosyalar ayrı sayılır. Dosyalar yüklenmez. Formüller çalıştırılmaz.
