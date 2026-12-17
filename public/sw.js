@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'chemlab-pro-shell-v8';
+const CACHE_NAME = 'chemlab-pro-shell-v9';
 const SHELL = ['/', '/engineering.js', '/brief.js', '/formulation.js', '/role-profile.js', '/projects.js', '/project-panel.js', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

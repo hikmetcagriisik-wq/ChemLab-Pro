@@ -1683,6 +1683,19 @@
           <div class="field full"><label for="qcBbiFormula">Blue/Brown Index formülü (metodunuza göre düzenleyin)</label><input id="qcBbiFormula" class="input tabular" type="text" maxlength="120" placeholder="Formül girilmedi; örn. A580/A420" aria-describedby="qcBbiHelp"/><small id="qcBbiHelp" class="muted">Desteklenen değişkenler: A420, A520 (yalnız antosiyanin yöntemi), A580, A700. + − × ÷ ve parantez desteklenir. Evrensel bir formül varsayılmaz; seçilen ifade bu tarayıcıda saklanır.</small></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
+        <details id="qcCalibration" style="margin-top:14px">
+          <summary>Kalibrasyon eğrisi ve pigment derişimi</summary>
+          <p class="card-sub">Her satıra standart derişimi (mg/L) ve net absorbansı noktalı virgül veya sekmeyle ayırarak yazın. Örneğin 2,5 ; 0,38. En az üç düzey girin. Ana ölçümün çözücü, dalga boyu, küvet ve düzeltme yöntemiyle eşleştirin.</p>
+          <div class="field"><label for="qcStandards">Standartlar · mg/L ve net absorbans</label>
+            <textarea id="qcStandards" rows="4" maxlength="3000" placeholder="Standart verilerini yapıştırın"></textarea>
+          </div>
+          <div class="field"><label for="qcStandardMethod">Referans madde ve metot kaydı</label><input id="qcStandardMethod" class="input" maxlength="100"></div>
+          <label><input type="checkbox" id="qcMatched" style="width:auto"> Aynı ölçüm koşullarını ve düzeltme yöntemini doğruladım</label>
+          <div id="qcCalibrationFit" style="white-space:pre-line" class="card-sub"></div>
+          <div id="qcPlot"></div>
+          <div id="qcConcentration" role="status" class="callout callout-info"></div>
+          <small class="muted">Ağırlıksız doğrusal uyum kullanılır. R² tek başına yöntem doğrulaması sağlamaz. Derişim sonucu referans madde eşdeğeridir. Ekstraksiyon kaybı ve saflık düzeltmesi yapılmaz.</small>
+        </details>
       </div>
 
       <!-- HunterLab CIELAB -->
@@ -1690,7 +1703,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Renk farkı · CIELAB ve Hunter Lab</h2>
-            <div class="card-sub">CIE L*a*b* koordinatlarını girin. Cihaz Hunter Lab raporluyorsa bunlarla karıştırmayın; ölçüm modu, illuminant ve gözlemci aynı olmalı.</div>
+            <div class="card-sub">CIE L*a*b* koordinatlarını girin. Ekran rengi yaklaşık bir önizlemedir. Karar için cihaz ölçümünü kullanın. Cihaz Hunter Lab raporluyorsa bunlarla karıştırmayın; ölçüm modu, illuminant ve gözlemci aynı olmalı.</div>
           </div>
           <span id="qcDeBadge" class="badge badge-warn">ÖLÇÜM GEREKLİ</span>
         </div>
@@ -2009,7 +2022,7 @@
         <p id="projectFeedback" role="status" aria-live="polite"></p>
         <p class="card-sub">Kalite önerileri inceleme içindir. Yetkili ekip, risk değerlendirmesini ve ürün kararını tesis prosedürüne göre verir. <a href="https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/" target="_blank" rel="noopener">Codex uygulama kılavuzları</a></p>
       </form>
-      <div class="card"><h3 class="card-title">Proje geçmişi</h3><div id="projectHistory"></div></div>
+      <div class="card"><div id="projectTrends" style="display:grid;gap:10px;margin-bottom:14px"></div><h3 class="card-title">Proje geçmişi</h3><div id="projectHistory"></div></div>
     </div>
   </section>
   <section id="tab-report" class="tab-panel hidden">
@@ -4208,7 +4221,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${asta !== null ? `<strong>ASTA metot-temelli tahmin:</strong> <b class="tabular">${asta.toFixed(1)}</b> (ekstraksiyon standardı ve cihazla doğrulanmalıdır)<br>` : ''}
       <span style="font-size:11.5px;color:var(--muted);">${meta.note} Hesap: (numune absorbansı − blank) × seyreltme / [numune konsantrasyonu (g/100 mL) × optik yol (cm)]. Dalga boyu, çözücü ve numune hazırlığı yöntem kaydıdır; referans koşulları evrensel metot değildir. Absorbans doğrusallığını cihazınızın doğrulanmış aralığında kontrol edin.</span>
     `;
-    return { e1, meta, wavelength, df, solvent: solvent.trim(), blank, prepVolume, pathLength };
+    return { e1, meta, wavelength, df, effectiveAbs, massG:w, solvent: solvent.trim(), blank, prepVolume, pathLength };
   }
 
   function labToRgb(L, a, b) {
@@ -4343,9 +4356,51 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     `;
   }
 
+  function renderCalibration(sp){
+    const read=id=>document.getElementById(id);
+    const fit=read('qcCalibrationFit'),plot=read('qcPlot'),result=read('qcConcentration');
+    fit.textContent='';plot.replaceChildren();result.textContent='';
+    const raw=read('qcStandards').value.trim();
+    if(!raw)return null;
+    try{
+      const points=ChemEngineering.parseStandards(raw);
+      const model=ChemEngineering.calibrate(points);
+      const {slope,intercept,r2,sy,low,high,minY,maxY}=model;
+      fit.textContent='A = '+slope.toPrecision(5)+' × c '+(intercept<0?'− ':'+ ')+Math.abs(intercept).toPrecision(4)+
+        ' · R² '+r2.toFixed(5)+' · Artık standart sapması '+sy.toPrecision(3)+'\n'+points.length+' ölçüm · '+low+'–'+high+' mg/L';
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 360 188');
+      svg.setAttribute('role','img');svg.setAttribute('aria-label','Kalibrasyon grafiği. '+fit.textContent);
+      svg.style.cssText='width:100%;max-width:580px;display:block';
+      const x=v=>54+276*(v-low)/(high-low);
+      const lo=Math.min(minY,slope*low+intercept),hi=Math.max(maxY,slope*high+intercept);
+      const y=v=>147-122*(v-lo)/(hi-lo);
+      function add(tag,attrs,label){
+        const n=document.createElementNS(ns,tag);
+        for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+        if(label!==undefined)n.textContent=label;
+        svg.append(n);
+      }
+      add('path',{d:'M54 18V147H335',fill:'none',stroke:'#718ea8'});
+      add('line',{x1:x(low),x2:x(high),y1:y(slope*low+intercept),y2:y(slope*high+intercept),stroke:'#52d6bf','stroke-width':2});
+      points.forEach(([a,b])=>add('circle',{cx:x(a),cy:y(b),r:4,fill:'#edf3ff',stroke:'#13263a'}));
+      for(const [tx,ty,label] of [[53,164,low],[330,164,high],[25,29,hi.toPrecision(3)],[25,148,lo.toPrecision(3)],[194,180,'Derişim (mg/L)'],[75,13,'Net A']]){
+        add('text',{x:tx,y:ty,'text-anchor':'middle',fill:'#c8dbeb','font-size':11},label);
+      }
+      plot.append(svg);
+      const method=read('qcStandardMethod').value.trim();
+      if(!method||!read('qcMatched').checked)throw Error('Referans maddeyi belirtin ve ölçüm koşullarını doğrulayın.');
+      if(!sp)throw Error('Geçerli bir spektrofotometre ölçümü girin.');
+      const {measured,prepared,mgKg}=ChemEngineering.concentration(model,sp.effectiveAbs,sp.df,sp.massG,sp.prepVolume);
+      add('circle',{cx:x(measured),cy:y(sp.effectiveAbs),r:6,fill:'none',stroke:'#ffc35e','stroke-width':2});
+      result.textContent='Küvette '+measured.toPrecision(5)+' mg/L · Hazırlanan çözeltide '+prepared.toPrecision(5)+' mg/L · Numunede '+mgKg.toPrecision(5)+' mg/kg referans eşdeğeri.';
+      return method+' · '+result.textContent+' R² '+r2.toFixed(5);
+    }catch(e){result.textContent=e.message;return null}
+  }
   function generateCoa() {
     const sp = calcSpectro();
     const dE = calcHunter();
+    const concentration=renderCalibration(sp);
     const spectralValid = Boolean(sp && Number.isFinite(sp.e1) && Number.isFinite(sp.wavelength));
     const deltaEValid = Number.isFinite(dE);
     const lot = document.getElementById('coaLot').value.trim() || 'Belirtilmedi';
@@ -4360,6 +4415,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `Tarih          : ${new Date().toISOString().slice(0, 10)}`,
       `--------------------------------------------------`,
       `Renk Şiddeti (E1% 1cm @ ${spectralValid ? sp.wavelength : '—'} nm) : ${spectralValid ? sp.e1.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${spectralValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
+      ...(concentration?['Kalibrasyon · '+concentration]:[]),
       `Ölçüm koşulları : ${sp ? sp.solvent+" · "+sp.pathLength+" cm · DF "+sp.df+" · blank "+sp.blank : "eksik"}`,
       `${colourMetric} : ${deltaEValid ? dE.toFixed(2) : 'ÖLÇÜM GEREKLİ'} [${deltaEValid ? 'GİRİLEN VERİ' : 'DEĞERLENDİRİLMEDİ'}]`,
       ...(document.getElementById('qcDeBadge').dataset.de00?['CIELAB ΔE00 (1:1:1) · '+document.getElementById('qcDeBadge').dataset.de00]:[]),
@@ -6971,6 +7027,13 @@ function transferUniversalProjectToRnd(){
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });
+    for(const id of ['qcStandards','qcStandardMethod','qcPigment','qcSolvent','qcMeasuredNm','qcPathLength','qcBlank','qcAbs700']){
+      document.getElementById(id).addEventListener('input',()=>{
+        document.getElementById('qcMatched').checked=false;
+        generateCoa();
+      });
+    }
+    document.getElementById('qcMatched').addEventListener('change',generateCoa);
     document.getElementById('qualityEvidenceStandard').addEventListener('change', event => {
       if(!safeStorage.set('chemlab_quality_selected',event.target.value))showToast('Gıda güvenliği hazırlık kaydı bu tarayıcıya kaydedilemedi.');
       renderQualityEvidenceBoard();

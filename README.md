@@ -135,3 +135,9 @@ PowerShell 7 ve Node ile `& .\scripts\archive-coverage.ps1 -Folders @('D:\Yetkil
 6. Şifreleme yalnız .clp dosyasına uygulanır. Proje özeti ve reçete sürümü kimliği taşınır. Ayrıntılı formül kütüphanesi ayrıca yedeklenir. Tarayıcıdaki yerel kayıtlar ve diğer JSON dışa aktarımları bu parolayla korunmaz.
 
 Kalite panosundaki BRCGS, ISO, FSSC, HACCP, GMP ve GHP seçenekleri ayrı iç kanıt kayıtları tutar. Önceki ortak pano kendi son kayıtlı çerçevesinde kalır. İlgili güncel yayın ve tesis kapsamı doğrulanmalıdır.
+
+## Ölçüm ve stabilite
+
+Kalite Kontrol bölümünde kalibrasyon paneline her satırda bir derişim (mg/L) ve net absorbans çifti girin. Ayırıcı olarak sekme veya noktalı virgül, ondalıkta virgül veya nokta kullanabilirsiniz. Üç veya daha fazla ayrı standart düzeyi gerekir. Referans maddeyi belirtin. Ölçüm koşullarını karşılaştırıp doğruladığınızda aralık içi numune sonucu COA taslağında görünür. R² ve artık standart sapmasını inceleyin. Referans eşdeğerini saf aktif ölçümü olarak kullanmayın.
+
+Projeler ve Numuneler → Stabilite ve renk takibi altında bir numuneye metot, saklama koşulu, 0. gün CIELAB ve isteğe bağlı E1% ölçümü ekleyin. Sonraki günleri aynı yöntem ve koşulla girin. CIELAB koordinatları kalite ekranından alınabilir. Her seri kendi başlangıcına göre ΔE00 ve varsa E1% oranını gösterir. Hızlandırılmış çalışmadan raf ömrü tahmin edilmez.

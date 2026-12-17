@@ -63,3 +63,20 @@ test('encrypted project backup round trips without raw names and rejects tamperi
   await assert.rejects(()=>decrypt(backup,pass));
   await assert.rejects(()=>encrypt(e,'short'));
 });
+
+test('stability trends isolate sample, method and storage without inventing shelf life',()=>{
+  const {stability,replay}=require('../public/projects');
+  const base={type:'stability',sampleId:'b',day:0,lab:[50,2.6772,-79.7751],method:'D65',storage:'Karanlık',strength:100,owner:'KK'};
+  const start=append(c,base,'d');
+  const next={...base,day:10,lab:[50,0,-82.7485],strength:90};
+  for(const change of [{method:'D50'},{storage:'Işık'},{sampleId:'other'},{strength:-1},{lab:[-1,2,3]},{day:0}]){
+    assert.throws(()=>append(start,{...next,...change},'e'));
+  }
+  const p=append(append(start,next,'e'),{...next,day:5,strength:null},'f');
+  const trend=stability(replay(p),'b','D65','Karanlık');
+  assert.deepEqual(trend.map(x=>x.day),[0,5,10]);
+  assert.equal(trend[1].retention,null);
+  assert.equal(trend[2].retention,90);
+  assert.equal(trend[2].delta.toFixed(4),'2.0425');
+  assert.equal(stability(append(c,{...base,strength:0},'d'),'b','D65','Karanlık')[0].retention,null);
+});

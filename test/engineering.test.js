@@ -48,3 +48,23 @@ test('spray rejects impossible mass or percentages and preserves zero',()=>{
     assert.throws(()=>spray({...base,...bad}));
   assert.equal(spray({...base,powder:0,powderMoisture:4}).dryRecovery,0);
 });
+
+const {calibrate,concentration,parseStandards}=require('../public/engineering');
+test('inverse calibration fits the intercept and scales the measured concentration once',()=>{
+  const fit=calibrate(parseStandards('0;0,1\n2,5;0,35\n5\t0.6'));
+  close(fit.slope,0.1);close(fit.intercept,0.1);close(fit.r2,1);close(fit.sy,0);
+  const x=concentration(fit,0.4,2,0.5,100);
+  close(x.measured,3);close(x.prepared,6);close(x.mgKg,1200);
+  assert.throws(()=>concentration(fit,0.61,2,0.5,100));
+  assert.throws(()=>concentration(fit,0.09,2,0.5,100));
+  assert.throws(()=>concentration(fit,0.35,0,0.5,100));
+});
+test('no fit on insufficient, ambiguous or nonmonotonic standards',()=>{
+  for(const pairs of [[[0,0],[1,0.1],[1,0.2]],[[0,1],[1,1],[2,1]],[[0,0],[1,0.6],[2,0.4]],[[0,0],[1,0.3],[2,Infinity]]])
+    assert.throws(()=>calibrate(pairs));
+  for(const text of ['1;','1;0.2;0.3','1,2,3','1 mg 0.2','2;NaN'])
+    assert.throws(()=>parseStandards(text));
+  const fit=calibrate([[0,0],[1,0.21],[1,0.19],[2,0.4]]);
+  assert.ok(fit.r2<1&&fit.sy>0);
+  close(fit.slope,0.2);
+});

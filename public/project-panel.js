@@ -9,7 +9,7 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',sample:'Numune planı',observation:'Ölçüm / bulgu',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',sample:'Numune planı',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -51,6 +51,10 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
     if(event.briefId)lines.push('Talep #'+project.events.find(e=>e.id===event.briefId).seq);
     if(event.test)lines.push(tests[event.test]);
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
+    if(event.type==='stability'){
+      lines.push(event.storage+' · gün '+event.day+' · CIELAB '+event.lab.join(' / '));
+      if(event.strength!=null)lines.push('E1% · '+event.strength);
+    }
     if(event.kind)lines.push(guidance[event.kind][0]);
     if(event.issueId)lines.push('Uygunsuzluk #'+project.events.find(e=>e.id===event.issueId).seq);
     for(const [k,label] of Object.entries(names))if(event[k])lines.push(label+' · '+event[k]);
@@ -85,9 +89,37 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
       field('code','Numune kodu');field('lot','Parti rumuzu');field('test','Deneme','select',Object.entries(tests));
       field('acceptance','Deneme koşulu ve kabul ölçütü','area');
     }
-    if(type==='observation'||type==='issue'){
+    if(type==='observation'||type==='issue'||type==='stability'){
       field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
       if(!samples.length)el('projectHint').textContent='Önce bir numune planı ekleyin.';
+    }
+    if(type==='stability'){
+      const selection=el('project_sampleId');
+      const method=field('method','Metot, ışık kaynağı, gözlemci ve dalga boyu');
+      const storage=field('storage','Sıcaklık, ambalaj ve saklama koşulu');
+      const day=field('day','Deneme günü (başlangıç 0)','number');
+      day.min=0;day.max=36500;
+      for(const [key,label] of [['L','Numune L*'],['A','Numune a*'],['B','Numune b*'],['strength','E1% 1 cm (isteğe bağlı)']]){
+        const input=field(key,label,'number');input.step='any';
+        if(key==='strength'){input.required=false;input.min=0}
+      }
+      const copy=node('button','Kalite ekranından CIELAB değerlerini al','btn btn-sm');
+      copy.type='button';copy.onclick=()=>{
+        if(el('qcSpace').value!=='cie'){status.textContent='Bu seri yalnız CIELAB ölçümleri içindir.';return}
+        const keys=['L','A','B'];
+        const values=keys.map(k=>el('lab'+k+'2').value);
+        if(values.some(v=>v==='')){status.textContent='Kalite ekranında numune ölçümü eksik.';return}
+        keys.forEach((k,i)=>el('project_'+k).value=values[i]);
+        status.textContent='Numune ve cihaz koşullarının seriyle aynı olduğunu doğrulayın.';
+      };
+      fields.append(copy);
+      selection.onchange=()=>{
+        const last=current.events.filter(e=>e.type==='stability'&&e.sampleId===selection.value).at(-1);
+        method.value=last?.method||'';storage.value=last?.storage||'';
+        day.value=last?'':'0';
+        for(const key of ['L','A','B','strength'])el('project_'+key).value='';
+      };
+      el('projectHint').textContent='Aynı numune, yöntem ve saklama koşulunda 0. güne göre ΔE00 ve renk retansiyonu hesaplanır. Farklı bir koşul ayrı bir seri başlatır. Ölçümler raf ömrü garantisi sağlamaz.';
     }
     if(type==='observation'){
       field('date','Ölçüm tarihi','date').value=today();
@@ -125,6 +157,8 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
     options(operation,current?Object.entries(labels):[['brief','Yeni talep']],saved);
     const history=el('projectHistory');
     history.replaceChildren();
+    const trends=el('projectTrends');
+    trends.replaceChildren();
     el('exportProject').disabled=!current;
     const counts=list.map(summarize);
     const open=counts.flatMap(p=>p.open);
@@ -145,6 +179,18 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
     report.textContent='';
     if(current){
       const {latest,samples,open}=summarize(current);
+      for(const ref of current.events.filter(e=>e.type==='stability'&&e.day===0)){
+        const series=ChemProjects.stability(current,ref.sampleId,ref.method,ref.storage);
+        const box=node('div',null,'kpi-box');
+        const sample=samples.find(s=>s.id===ref.sampleId);
+        box.append(node('strong',sample.code+' · '+ref.storage),node('p',ref.method,'muted'));
+        for(const point of series){
+          const ratio=point.retention===null?'ölçüm eksik veya başlangıç sıfır':point.retention.toFixed(1)+' %';
+          box.append(node('p','Gün '+point.day+' · ΔE00 '+point.delta.toFixed(3)+' · Retansiyon '+ratio+
+            (point.retention>100.00001?' · Numune ve yöntemi doğrulayın':'')));
+        }
+        trends.append(box);
+      }
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
         entry.append(node('div',eventText(event,current)));
@@ -188,6 +234,11 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
       if(action.type==='sample'&&action.recipeId){
         action.recipe=recipes().find(r=>r.id===action.recipeId);
         if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');
+      }
+      if(action.type==='stability'){
+        action.lab=[action.L,action.A,action.B].map(v=>v===''?NaN:Number(v));
+        action.strength=action.strength===''?null:Number(action.strength);
+        action.day=action.day===''?NaN:Number(action.day);
       }
       if(action.type==='verify'){
         if(!['yes','no'].includes(action.effective))throw Error('Etkinlik kararı seçin.');

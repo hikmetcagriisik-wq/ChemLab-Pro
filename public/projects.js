@@ -61,6 +61,22 @@
       if(!find('sample',action.sampleId))throw Error('Numune seçin.');
       Object.assign(event,{sampleId:action.sampleId,method:text(action.method,'Yöntem'),result:text(action.result,'Ölçüm veya bulgu'),
         owner:text(action.owner,'Kaydı yapan',80),date:date(action.date)});
+    }else if(action.type==='stability'){
+      if(!find('sample',action.sampleId))throw Error('Numune seçin.');
+      const method=text(action.method,'Ölçüm yöntemi',150);
+      const storage=text(action.storage,'Saklama koşulu',150);
+      const day=action.day;
+      if(!Number.isSafeInteger(day)||day<0||day>36500)throw Error('Geçerli bir deneme günü girin.');
+      const matches=events.filter(e=>e.type==='stability'&&e.sampleId===action.sampleId&&e.method===method&&e.storage===storage);
+      if(matches.some(e=>e.day===day))throw Error('Bu gün için ölçüm mevcut. Ayrı seri için numune veya koşul tanımlayın.');
+      if(day>0&&!matches.some(e=>e.day===0))throw Error('Aynı numune, yöntem ve saklama koşulunda önce 0. gün ölçümü gerekir.');
+      const lab=action.lab;
+      if(!Array.isArray(lab)||lab.length!==3||!lab.every(v=>Number.isFinite(v)&&Math.abs(v)<=1000)||lab[0]<0||lab[0]>100)
+        throw Error('L* 0–100 arasında olmalı, a* ve b* gereklidir.');
+      if(action.strength!=null&&(!Number.isFinite(action.strength)||action.strength<0))
+        throw Error('E1% değeri negatif olamaz.');
+      Object.assign(event,{sampleId:action.sampleId,method,storage,day,lab:lab.slice(),strength:action.strength??null,
+        owner:text(action.owner,'Sorumlu',80)});
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
@@ -90,6 +106,16 @@
     const open=p.events.filter(e=>e.type==='issue'&&!p.events.some(v=>v.issueId===e.id&&v.type==='verify'&&v.effective));
     const briefs=p.events.filter(e=>e.type==='brief');
     return {samples,open,briefs,latest:briefs.at(-1)};
+  }
+
+  function stability(project,sampleId,method,storage){
+    const series=project.events.filter(e=>e.type==='stability'&&e.sampleId===sampleId&&e.method===method&&e.storage===storage)
+      .sort((a,b)=>a.day-b.day);
+    if(!series.length||series[0].day!==0)return [];
+    const ref=series[0];
+    const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+    return series.map(e=>({day:e.day,lab:e.lab,strength:e.strength,delta:engine.deltaE00(ref.lab,e.lab),
+      retention:e.strength!=null&&ref.strength>0?100*e.strength/ref.strength:null}));
   }
 
   // Replay all events through the same domain checks. Do not hydrate arbitrary objects.
@@ -201,7 +227,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,append,summarize,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

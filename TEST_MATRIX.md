@@ -25,3 +25,5 @@ Arşiv ve PWA · 203/203 Node testi. Özel arşiv sorguları için sentetik TR/E
 İşlev taraması · 208 Node testi geçti. Edge üç boyutta profil hazırlama ve sentetik arşiv yanıtını, ayrıca çevrimdışı kabuğu doğruladı. Özel dosyalarda salt okunur kapsam ölçüldü. Eşleşmelerin uzman onayı ve gerçek sunucu üzerinden uçtan uca deneme bekliyor.
 
 Proje takibi · 213 Node testi. Edge 13 bölümde 1440/390/320 pikselde talep, numune, bulgu, uygunsuzluk, plan, etkinlik, sayfa yenileme ve kalite çerçevesi ayrımını geçti. 1440 pikselde eski sekme yazma engeli, şifreli dışa aktarma, ayrı profil geri yükleme ve yinelenen sürüm engeli geçti. Yanlış parola ve kurcalama Node ortamında sınandı.
+
+Kalibrasyon ve stabilite · 216 Node testi. Edge üç boyutta standart girişi, grafik, rapora derişim aktarımı, ekstrapolasyon engeli, ölçüm koşulu değişimi ve 0–10. gün renk takibi geçti. Gerçek cihaz bağlantısı denenmedi.

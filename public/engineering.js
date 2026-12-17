@@ -59,7 +59,57 @@
     return result;
   }
 
-  const api={deltaE00,spray};
+  // Unweighted least squares. x = standard concentration (mg/L), y = net absorbance.
+  function calibrate(pairs){
+    if(!Array.isArray(pairs)||pairs.length<3||pairs.length>100||pairs.some(p=>
+      !Array.isArray(p)||p.length!==2||!p.every(n=>Number.isFinite(n)&&n>=0)))
+      throw Error('3–100 adet geçerli standart ve net absorbans çifti girin.');
+    const n=pairs.length;
+    const concentrations=pairs.map(p=>p[0]);
+    if(new Set(concentrations).size<3)throw Error('En az üç ayrı derişim düzeyi gerekir.');
+    const xMean=pairs.reduce((s,p)=>s+p[0],0)/n;
+    const yMean=pairs.reduce((s,p)=>s+p[1],0)/n;
+    let xx=0,xy=0,yy=0;
+    for(const [x,y] of pairs){
+      xx+=(x-xMean)**2;xy+=(x-xMean)*(y-yMean);yy+=(y-yMean)**2;
+    }
+    const slope=xy/xx;
+    const intercept=yMean-slope*xMean;
+    if(!(slope>0&&Number.isFinite(slope)&&Number.isFinite(intercept)&&yy>0))throw Error('Pozitif eğimli kalibrasyon doğrusu kurulamadı.');
+    const sorted=pairs.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    for(let i=1;i<n;i++){
+      if(sorted[i][0]!==sorted[i-1][0]&&sorted[i][1]<=sorted[i-1][1])
+        throw Error('Artan derişimlerde yanıt artmıyor. Standartları ve doğrusal aralığı inceleyin.');
+    }
+    const residuals=pairs.map(([x,y])=>y-(slope*x+intercept));
+    const ss=residuals.reduce((v,r)=>v+r*r,0);
+    const r2=1-ss/yy;
+    const sy=Math.sqrt(ss/(n-2));
+    if(![r2,sy].every(Number.isFinite))throw Error('Ölçüm büyüklüklerini doğrulayın.');
+    return {slope,intercept,r2,sy,residuals,low:sorted[0][0],high:sorted.at(-1)[0],
+      minY:Math.min(...pairs.map(p=>p[1])),maxY:Math.max(...pairs.map(p=>p[1]))};
+  }
+  function concentration(curve,abs,df,massG,volumeMl){
+    if(![abs,df,massG,volumeMl].every(Number.isFinite)||abs<0||df<1||massG<=0||volumeMl<=0)
+      throw Error('Ölçüm, seyreltme, tartım ve hacmi doğrulayın.');
+    const x=(abs-curve.intercept)/curve.slope;
+    const eps=Number.EPSILON*16*Math.max(curve.high,1);
+    if(abs<curve.minY||abs>curve.maxY||x<curve.low-eps||x>curve.high+eps)
+      throw Error('Numune kalibrasyon aralığı dışında. Ekstrapolasyon yapılmadı.');
+    const measured=Math.max(curve.low,Math.min(curve.high,x));
+    const prepared=measured*df,mgKg=prepared*volumeMl/massG;
+    if(![measured,prepared,mgKg].every(Number.isFinite))throw Error('Derişim hesaplanamadı.');
+    return {measured,prepared,mgKg};
+  }
+  function parseStandards(raw){
+    const lines=raw.trim().split(/\r?\n/).filter(s=>s.trim());
+    return lines.map((s,i)=>{
+      const p=s.trim().split(/\s*;\s*|\s+/);
+      if(p.length!==2||!p.every(v=>/^(?:\d+([.,]\d+)?|[.,]\d+)$/.test(v)))throw Error((i+1)+'. satırda iki sayı olmalı.');
+      return p.map(v=>Number(v.replace(',','.')));
+    });
+  }
+  const api={deltaE00,spray,calibrate,concentration,parseStandards};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

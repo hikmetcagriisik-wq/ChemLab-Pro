@@ -10,3 +10,5 @@ Ticari preparat kütlesi, saf aktif kütlesi ve renk gücü farklı niceliklerdi
 İşlev ve oran karşılaştırması, bir ön tarama varsayımıdır. İki farklı işlev, en az %80 sınıflandırılabilen kütle, tam toplam ve açık yüzde başlığı gerekir. Kütle payı sınırları %1, %10 ve %50 olarak seçildi. En az üç farklı oran düzeni olmadan ortak sonuç üretilmez. Sınırlar doz veya yasal limit değildir.
 
 İlk önlem, neden hipotezi, doğrulanmış kök neden, düzeltici faaliyet ve etkinlik kanıtı ayrı tutulur. Olumsuz etkinlik kontrolü yeni bir plan gerektirir. Takip kaydını kapatmak ürün güvenliğini onaylamaz.
+
+Kalibrasyon için A = m × c + b uyumu kullanılır. Numune çözeltisi derişimi (A − b) / m, hazırlanan çözelti derişimi bu değerin ek seyreltme faktörüyle çarpımıdır. mg/kg referans eşdeğeri için hazırlanan derişim (mg/L) hacimle (mL) çarpılır ve numune kütlesine (g) bölünür. Eşlenmeyen yöntemler, aralık dışı okumalar ve eksik ölçümler rapora girmez.

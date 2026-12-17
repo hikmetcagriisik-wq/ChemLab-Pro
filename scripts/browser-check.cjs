@@ -139,7 +139,16 @@ async function run() {
             qcBlank:0.1,qcDilution:2,qcAbs:0.5,qcAbs420:0.2,qcBbiFormula:'A420/A520'});
           assert.match(await content('qcSpectroResult'),/0\.5000/);
           assert.match(await content('coaOutput'),/520 nm.*0\.80/);
-          await fill({qcMeasuredNm:515});
+          await page.locator('#qcCalibration summary').click();
+          await fill({qcStandards:'0;0,1\n2,5;0,35\n5;0,6',qcStandardMethod:'Referans A'});
+          await page.locator('#qcMatched').check();
+          assert.match(await content('coaOutput'),/600\.00 mg\/kg/);
+          assert.equal(await page.locator('#qcPlot circle').count(),4);
+          await fill({qcAbs:0.9});
+          assert.match(await content('qcConcentration'),/aralığı dışında/);
+          assert.doesNotMatch(await content('coaOutput'),/600\.00 mg\/kg/);
+          await fill({qcAbs:0.5,qcMeasuredNm:515});
+          assert.equal(await page.locator('#qcMatched').isChecked(),false);
           assert.match(await content('coaOutput'),/515 nm/);
           assert.doesNotMatch(await content('qcSpectroResult'),/0\.5000/);
           await fill({qcDilution:''});
@@ -191,6 +200,13 @@ async function run() {
           await page.locator('#project_effective').selectOption('yes');
           await fill({project_owner:'Kalite',project_evidence:'Doğrulama'});
           await submit(6);
+          await op('stability');await first('sampleId');
+          await fill({project_method:'D65',project_storage:'Karanlık',project_L:50,project_A:2.6772,project_B:-79.7751,project_strength:100,project_owner:'KK'});
+          await submit(7);
+          await first('sampleId');
+          await fill({project_day:10,project_L:50,project_A:0,project_B:-82.7485,project_strength:90,project_owner:'KK'});
+          await submit(8);
+          assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %/);
           if(width===1440){
             await page.locator('#tab-projects details summary').click();
             await fill({projectPassword:'synthetic-project-test'});
