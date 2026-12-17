@@ -4,12 +4,22 @@
 |---|---|---|
 | Gizlilik ve kota | sentetik veri sızıntısı, arşiv eşiği, 429, eksik ortak sağlayıcı | yerel HTTP ve mock geçti |
 | Arayüz | 1440, 390 ve 320 px, panel geçişi, sayfa taşması ve JS hataları | Edge geçti |
-| Fıstık yeşili, susuz yağ, berrak mor, UHT sarı | ticari form, faz ve stabilite gerekçesi | uçtan uca bekliyor |
-| Paprika emülsiyonu, yüksek kuru madde, siyah havuç ekstraksiyonu | proses sırası ve kütle dengesi | bekliyor |
-| Tiramisu ve BBQ | karakteristik bileşenler ve yüzde toplamı | bekliyor |
-| E150 ve pancar | metot ve stabilite | bekliyor |
-| Sos ayrışması, mikrobiyolojik uygunsuzluk, şikâyet | kök neden, kanıt, aksiyon | bekliyor |
-| Ülke ve maliyet | kategori, kaynak, birim ve karşılaştırma | bekliyor |
+| Antep fıstığı yeşili | sarı ve yeşil adaylar, faz uyuşmazlığı | kural testi geçti, numune bekliyor |
+| Susuz yağ | çözünürlük ve ticari form | ön inceleme geçti, gerçek yağda çözünme bekliyor |
+| Berrak mor | asidik pH riski ve koşul aktarımı | Edge geçti, bulanıklık ölçümü bekliyor |
+| UHT sarı süt | protein ve ısı kontrolü | kural testi geçti, UHT doğrulaması bekliyor |
+| Paprika emülsiyonu | yağ fazı ve O/W yönü | kural testi geçti, damlacık ölçümü bekliyor |
+| Yüksek kuru madde | taşıyıcısız kütle dengesi ve retansiyon | hesap testi geçti, gerçek kurutucu bekliyor |
+| Tiramisu | kuru karışımda kahve, şeker ve eksik miktarlar | şablon geçti, aroma konsantresi açık |
+| Barbekü | işlevler ve %100 giriş toplamı | sentetik geçti, duyusal panel bekliyor |
+| Siyah havuç | kuru baz, belirteç ve proses engeli | Edge geçti, gerçek assay bekliyor |
+| Karamel E150D | dalga boyu ve seyreltme | ön kontrol geçti, cihaz metodu bekliyor |
+| Pancar | oksijen ve stabilite | kural testi geçti, zaman serisi bekliyor |
+| Sos faz ayrışması | O/W taslağı ve şikâyet | Edge geçti, proses tekrarı bekliyor |
+| Mikrobiyolojik uygunsuzluk | kaliteye yönlendirme | kural testi geçti, tesis prosedürü bekliyor |
+| Müşteri şikâyeti | kök neden ve etkinlik kaydı | sentetik CAPA akışı geçti |
+| Ülke mevzuatı | Türkiye, AB, atıf ve kaynak ayrımı | sentetik geçti, yetkili inceleme bekliyor |
+| Maliyet | eşdeğer doz, kayıp ve karşılaştırma | sentetik geçti, ticari doğrulama bekliyor |
 | Gerçek Gemini, OpenAI ve ortak çalışma | erişim ve kota ayrı doğrulanmalı | çalıştırılmadı |
 
 Node paketi statik denetimler de içerir. Tüm senaryoların saha doğrulaması ayrıca gerekir.
@@ -35,3 +45,5 @@ Ortak AI incelemesi · `test/ensemble.test.js` yerel HTTP sunucusu ve sahte sağ
 Yerel gıda pilotları · Beş profil üzerinde eksik ve hatalı miktar, %/kg/g dönüşümü, yinelenen hammadde, faz farkı, ölçülen çıkış ve bilinmeyen verim denetlendi. Edge üzerinde gram girişi, hatalı toplam, onay, proses ve kalite görünümü, sürüm kopyalama ile kayıt değişmezliği sınandı. Tam ortak projenin AI istek gövdesinde bulunmasını isteyen eski kaynak kontrolü, gizlilik için bu alanın gönderilmemesini denetleyecek şekilde güncellendi. Gıda üretimi veya duyusal sonuçlar doğrulanmadı.
 
 Ekstraksiyon · Sentetik kuru madde, yaş ürün, belirteç, çözücü saflığı, eksik çıkış, ölçek katsayısı, çelişkili ölçüm ve belge karşılaştırması sınandı. Tarayıcıda siyah havuç için kayıt, çelişkili sonuçta proses engeli, kalite aktarımı, sürüm yükleme ve düzeltilmiş ölçümün aktarımı test edildi. Gerçek tesis verimi doğrulanmadı.
+
+Araştırma · Yerel HTTP ve sahte OpenAlex/Gemini ile izinli sorgu, kapalı mod, önbellek, 429, sahte ve tekrarlı kaynaklar, DOI eşleştirmesi sınandı. Gerçek arama ve model erişimi bu testlere dahil değildir.

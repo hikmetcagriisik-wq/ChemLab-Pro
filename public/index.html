@@ -954,7 +954,7 @@
 <div class="field"><label for="universalCost">Maliyet hedefi</label><input id="universalCost" class="input" placeholder="TL/kg veya düşük/orta maliyet"/></div>
 <div class="field"><label for="universalLabel">Etiket / temiz içerik kısıtları</label><input id="universalLabel" class="input" placeholder="E-kodu istemiyor, taşıyıcı kısıtı..."/></div>
 <div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="">Pazar seçin</option><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
-<div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
+<div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" style="width:auto;"/> Çevrim içi AI değerlendirmesinde açık erişimli literatürü tara ve kaynakları göster</label></div>
 </div>
 <div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Proses sekmesine git</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Formülasyon sekmesine git</button><button id="btnUniversalToQc" class="btn btn-sm" type="button">Kalite Kontrol sekmesine git</button></div>
 <div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></details></details>
@@ -5803,8 +5803,7 @@ function transferUniversalProjectToRnd(){
       try {
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
-        const shouldResearch = universal.research;
-        if(shouldResearch){try{const researchQuery=[question,universal.product,universal.matrix,universal.base,universal.solubility,universal.form,universal.color,universal.undertone,universal.brief].filter(Boolean).join(' ').slice(0,500);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];context.regulatorySources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.regulatorySources)?researchData.regulatorySources:[];if(researchData.researchWarning)context.researchWarning=researchData.researchWarning;if(researchData.regulatoryWarning)context.regulatoryWarning=researchData.regulatoryWarning;if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür ve mevzuat servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.regulatorySources=[];context.researchWarning='Literatür/mevzuat araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
+        context.researchRequested=universal.research===true;
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
@@ -5919,9 +5918,21 @@ function transferUniversalProjectToRnd(){
     const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nYerel teknik kontrol ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
     if (Array.isArray(result.ingredientKnowledge) && result.ingredientKnowledge.length) { renderIngredientKnowledge(result.ingredientKnowledge); renderInlineIngredientKnowledge(outEl, result.ingredientKnowledge); }
     const warningNotice=Array.isArray(result.warnings)&&result.warnings.length?'\n\n[TEKNİK UYARILAR]\n'+result.warnings.join('\n'):'';
-    const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\n'+result.sourceCitations.map(x=>'• '+String(x.sourceId||'Kaynak')+': '+String(x.claim||'')).join('\n'):'';
-    const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'bu istekte canlı metin alındı':'bağlantı listelendi; metin alınamadı')+' · '+String(x.url||'')).join('\n'):'';
+    const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\nYalnız kaynak kimliği eşleşti. İddiayı asıl metinde doğrulayın.\n'+result.sourceCitations.map(x=>'• '+String(x.provider||'')+' · '+String(x.sourceId||'Kaynak')+' · '+String(x.claim||'')).join('\n'):'';
+    const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'metin alındı · '+String(x.checkedAt||'zaman bilinmiyor'):'yalnız bağlantı')+' · '+String(x.url||'')).join('\n'):'';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${citedSourceNotice}${officialSourceNotice}${alternativesNotice}${errorNotice}`;
+    if(context.researchRequested){
+      const articles=Array.isArray(result.researchSources)?result.researchSources:[];
+      outEl.textContent+='\n\n'+(result.researchWarning||(articles.length?'Açık erişimli kaynaklar · '+articles.length+' kayıt':'Eşleşen literatür kaydı yok.'));
+      for(const item of articles){
+        const link=document.createElement('a');
+        if(!/^https:\/\/(doi\.org\/10\.|openalex\.org\/W)/i.test(item.url))continue;
+        link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent=item.title+' · '+(item.year||'Yıl yok')+(item.abstract?' · Özet mevcut':' · Yalnız künye');
+        link.style.cssText='display:block;overflow-wrap:anywhere;margin-top:8px';
+        outEl.append(link);
+      }
+    }
     if(mode==='extraction'){
       if(extractionKey!==JSON.stringify(readExtractionInputs())){
         outEl.textContent='İstek sırasında girdiler değişti. Eski sonuç kullanılmadı.';return;
@@ -5937,7 +5948,6 @@ function transferUniversalProjectToRnd(){
       return;
     }
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
-    const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];const regs=Array.isArray(result.regulatorySources)?result.regulatorySources:[];const literatureText=sources.length?'BİLİMSEL LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):'Bilimsel makale kaydı bulunamadı veya servis yanıt vermedi.';const regulationText=regs.length?'RESMÎ MEVZUAT: '+regs.map(x=>'['+x.id+'] '+x.title+' · '+x.publicationDate+' · '+(x.liveStatus==='fetched'?'canlı metin alındı':'yalnız bağlantı')+' · '+x.url).join(' | '):'Resmî mevzuat kaynakları bu yanıtta listelenmedi.';researchBox.textContent=literatureText+'\n\n'+regulationText+(context.researchWarning?'\n'+context.researchWarning:'')+(context.regulatoryWarning?'\n'+context.regulatoryWarning:'');}
     if (productRecipeEl) {
       const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
       const recommendedRecipe=result.productRecipe||recipeOptions[0]||null;

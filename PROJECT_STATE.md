@@ -15,4 +15,5 @@
 - Açık OpenAI etkinleştirme anahtarı, yerel iki yanıt karşılaştırması, kısa bağlantı testi ve kesin yüzde denetimi eklendi. 219 Node testi ve üç Edge görünümü geçti. Gerçek model çağrısı yapılmadı.
 - Beş yerel pilot şablonu, ölçülen kütle farkı, onaylı aktarım ve düzenlenebilir geçmiş kopyası eklendi. 222 Node testi ve 13 bölümün üç Edge görünümü geçti. Ham ortak proje AI gövdesinden çıkarıldı.
 - Ekstraksiyon pilot ölçümleri, akış kapanışı, kuru madde, belirteç ve çözücü geri kazanımı, girdi ölçekleme ve kalite aktarımı eklendi. 225 Node testi ve üç Edge görünümü geçti.
-- Sonraki adım saha senaryolarının eksiklerini kabul matrisinde eşlemek ve kaynak denetimi ile ölçüm geçmişini tamamlamak. CI, otomatik eşitleme, gerçek sağlayıcılar ve saha kabulü açık.
+- 16 kabul senaryosunun yazılım ve saha durumu ayrıldı. Kaynak taraması sunucuya taşındı. 226 Node testi ve Edge üç boyutta geçti. Önceki SHA üzerinde iki GitHub Actions işi adım göstermeden başarısız oldu.
+- Sonraki adım numune ölçüm geçmişini renklendirici, kalibrasyon ve raporla eşleştirmek. CI, cihazlar arası otomatik eşitleme, gerçek sağlayıcılar, özel arşiv tamlığı ve saha kabulü açık.

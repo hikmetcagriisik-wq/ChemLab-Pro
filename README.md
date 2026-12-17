@@ -161,3 +161,7 @@ Proses planını inceleyin. %100 koşulu ve giriş kontrolleri tamamlanınca ona
 Bitkisel Ekstraksiyon bölümünde teorik şarj ve pilot ölçümleri ayrı hesaplanır. Aynı parti sınırında yaş besleme ve çözücü karışımı giriş, ekstrakt, yaş posa, distilat ve diğer çıkışlar olarak tanımlanır. İç devridaim ve ara akışları iki kez saymayın. Ölçülmemiş kalemleri boş bırakın. Aynı belirteci kuru giriş ve yaş ürün bazında, aynı çözücüyü şarj ve distilat kütle kesirleriyle karşılaştırın. Harici kuru madde veya başka bir çözücü kaynağı olan proseslerde bu sade model uygun olmayabilir.
 
 Proje kaydı ve yeniden yükleme ölçümleri de kapsar. Geçersiz değerler ve %100 üstündeki geri kazanımlar için kalite aktarımı açık kalır. Pilot ölçek katsayısı yalnızca girdi miktarlarını ölçekler. Akışlar, verim, solvent kalıntısı ve ekipman performansı yeni ölçüm gerektirir.
+
+## Bilimsel kaynak incelemesi
+
+Ürün Masası içindeki literatür seçimi çevrim içi AI değerlendirmelerinde isteğe bağlıdır. Sunucu izin verilen genel kavramları OpenAlex'te arar. Başlık, yıl, DOI veya kayıt bağlantısı ile mevcut özetin sınırlı bölümü sağlayıcıya iletilir. Uygulama aynı aramayı bir saat boyunca süreç içinde yeniden kullanır. Özel arşiv bu taramanın dışındadır. Model atfı ancak sunucunun getirdiği kaynak kimliğiyle eşleştiğinde yapılandırılmış listede görünür. Kaynak kimliğinin eşleşmesi teknik iddiayı kanıtlamaz. Asıl yayını ve yürürlükteki metni inceleyin.
