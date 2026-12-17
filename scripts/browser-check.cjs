@@ -286,7 +286,7 @@ async function run() {
           await fill({project_owner:'KK'});await submit(9);
           assert.match(await content('trackedProjectReport'),/Ölçüm #9 .*600\.00 mg\/kg/);
           if(width===1440){
-            await page.locator('#tab-projects details summary').click();
+            await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
             const download=page.waitForEvent('download');
             await page.locator('#exportProject').click();
@@ -301,7 +301,7 @@ async function run() {
             });
             await other.goto(origin);
             await other.locator('[data-tab="projects"]').click();
-            await other.locator('#tab-projects details summary').click();
+            await other.locator('#tab-projects details:has(#projectPassword) summary').click();
             other.on('dialog',dialog=>dialog.accept());
             await other.locator('#projectPassword').fill('synthetic-project-test');
             await other.locator('#projectFile').setInputFiles(await file.path());
@@ -343,7 +343,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

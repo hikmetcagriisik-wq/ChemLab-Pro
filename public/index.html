@@ -823,6 +823,9 @@
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
 #projectHistory .btn {margin-top:10px}
 #projectHistory,#trackedProjectReport,#projectHint {overflow-wrap:anywhere}
+#syncDownload[hidden]{display:none}
+#projectSync .btn {white-space:normal;overflow-wrap:anywhere}
+#projectSync .field {min-width:0}
 #trackedProjectReport {font:inherit;line-height:1.55}
 #trackedProjectReport:empty {display:none}
 #tab-projects .btn-group {flex-wrap:wrap}
@@ -2065,6 +2068,28 @@
         </div>
         <p id="projectBackupStatus" role="status"></p>
       </details>
+      <details class="no-print" id="projectSync" style="margin:14px 0">
+        <summary>Cihazlar arası şifreli eşitleme</summary>
+        <p class="card-sub">Özel sunucu kurulumu gerektirir. Projeyi aşağıdan seçin. İkinci cihazda Yeni proje seçiliyken aynı proje kodunu ve parolayı girin. Yalnızca bu projenin geçmişi paylaşılır. Şirket arşivi ve reçete içerikleri aktarılmaz.</p>
+        <div class="form-grid">
+          <div class="field full"><label for="syncId">Proje kodu</label><input id="syncId" class="input" maxlength="36" autocomplete="off"></div>
+          <div class="field"><label for="syncToken">Kişisel eşitleme erişim kodu</label><input id="syncToken" class="input" type="password" maxlength="192" autocomplete="off"></div>
+          <div class="field"><label for="syncPass">Proje parolası · en az 12 karakter</label><input id="syncPass" class="input" type="password" maxlength="256" autocomplete="new-password"></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="syncAuto" style="width:auto">Bu sekme açıkken kayıttan sonra ve dakikada bir eşitle</label>
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary btn-sm" id="syncNow">Karşılaştır ve eşitle</button>
+          <button type="button" class="btn btn-sm" id="syncStop" disabled>Durdur</button>
+        </div>
+        <div class="field" style="margin:12px 0">
+          <label for="syncRevision">Önceki sunucu sürümü (isteğe bağlı)</label>
+          <input id="syncRevision" class="input" inputmode="numeric" maxlength="7">
+          <button type="button" class="btn btn-sm" id="syncHistory">İndirmek için doğrula</button>
+        </div>
+        <button type="button" class="btn btn-sm" id="syncDownload" hidden>Şifreli indir</button>
+        <p id="syncStatus" role="status" style="overflow-wrap:anywhere"></p>
+        <p class="card-sub">Parola kurtarılamaz. Erişim kodu ile parolayı ayrı saklayın. Yerel sıra numaraları cihazlar arasında değişebilir. Eşleştirme kalıcı kayıt kimliğini kullanır.</p>
+      </details>
       <div class="form-grid">
         <div class="field"><label for="projectPick">Takip projesi</label><select class="input" id="projectPick"></select></div>
         <div class="field"><label for="projectOp">İşlem</label><select class="input" id="projectOp"></select></div>
@@ -2136,6 +2161,7 @@
 <script src="/formulation.js"></script>
 <script src="/role-profile.js"></script>
 <script src="/projects.js"></script>
+<script src="/project-sync.js"></script>
 <script src="/project-panel.js"></script>
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>

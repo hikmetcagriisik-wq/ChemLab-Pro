@@ -49,3 +49,5 @@ Ekstraksiyon · Sentetik kuru madde, yaş ürün, belirteç, çözücü saflığ
 Araştırma · Yerel HTTP ve sahte OpenAlex/Gemini ile izinli sorgu, kapalı mod, önbellek, 429, sahte ve tekrarlı kaynaklar, DOI eşleştirmesi sınandı. Gerçek arama ve model erişimi bu testlere dahil değildir.
 
 Kalite ölçümü aktarımı · Edge üç genişlikte eksik seyreltmeyi reddetti. Geçerli örnek için 520 nm, 600 mg/kg referans eşdeğeri taslağa geldi. Kayda eklenmeden geçmişte görünmedi. Kayıt sonrası teknik rapor ile ayrı tarayıcı profilindeki şifreli geri yükleme doğrulandı.
+
+Proje eşitleme · Yerel özel dizinde iki eşzamanlı yazmadan biri 201 ve diğeri 409 döndü. Ayrı yetki alanları, salt okuma, yanlış parola, anahtar çakışması, sürüm indirme ve CAPA çatışması denetlendi. İki bağımsız Edge profilinde şifreli gönderme, alma, ayrı ölçümleri birleştirme ve otomatik kaydetme geçti. Harici sunucuya bağlanılmadı.

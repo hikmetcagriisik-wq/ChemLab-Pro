@@ -41,6 +41,7 @@ function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
   }
   function eventText(event,project){
     const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
+    lines.push('Kayıt kimliği · '+event.id);
     const sample=project.events.find(s=>s.id===event.sampleId);
     if(sample)lines.push('Numune '+sample.code+' · Parti '+sample.lot);
     if(event.type==='brief'){
@@ -172,7 +173,9 @@ function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
     field('owner','Sorumlu rol / rumuz');
     if(['sample','plan','issue'].includes(type))field('due','Termin','date');
   }
+  const sync=ChemSync.mount({selected:()=>current,store:db,reload:load,form});
   function render(){
+    sync.changed();
     options(select,[['','Yeni proje'],...list.map(p=>[p.id,p.title+' · '+(p.account||'İç çalışma')])],current?.id||'');
     const saved=operation.value;
     options(operation,current?Object.entries(labels):[['brief','Yeni talep']],saved);
@@ -271,6 +274,7 @@ function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
       }
       const updated=await db.save(current,action);
       await load(updated.id);
+      sync.saved();
       status.textContent='Kayıt #'+updated.version+' eklendi.';
     }catch(e){status.textContent=e.message}
     finally{submit.disabled=false}

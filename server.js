@@ -56,6 +56,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 app.use(cors(createCorsOptions(allowedOrigins)));
 app.use('/api', (req,res,next)=>{ res.set('Cache-Control','no-store'); next(); });
+app.use('/api/project-sync',require('./project-sync').syncRouter());
 app.use(express.json({ limit: '2mb' }));
 app.use((err,req,res,next)=>res.status(err.status===413?413:400).json({ok:false,error:'Geçersiz istek gövdesi.'}));
 app.use(express.static(path.join(__dirname, 'public')));

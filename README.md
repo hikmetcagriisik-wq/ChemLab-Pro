@@ -169,3 +169,7 @@ Proje kaydı ve yeniden yükleme ölçümleri de kapsar. Geçersiz değerler ve 
 ## Ölçümü numuneye bağlama
 
 Kalite Kontrol bölümünde spektrofotometre ölçümünü ve varsa referans eğrisini girin. Projeler ve Numuneler içinde ilgili proje ve numuneyi seçin. Ölçüm / bulgu işleminde **Son spektrofotometre ölçümünü getir** düğmesi mevcut ekran değerlerini düzenlenebilir taslağa kopyalar. Cihazdan doğrudan veri okumaz. Numune, tarih, yöntem, birimler ve sorumluyu doğrulayarak kayda ekleyin. Bu metin kaydı seçili proje raporunda ve şifreli proje yedeğinde tutulur. Asıl cihaz çıktısını ayrıca saklayın.
+
+## Cihazlar arası takip projesi
+
+[Şifreli eşitleme kurulumu, yetkiler ve çakışma yönetimi](docs/project-sync.md). Otomatik eşitleme isteğe bağlıdır. Sunucu depolaması ve kullanıcı yetkileri yapılandırılmadan kapalı kalır.
