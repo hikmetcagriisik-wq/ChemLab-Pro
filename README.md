@@ -181,3 +181,9 @@ Metin araması genel sayfa eşleşmelerini gösterir. İşlev ve oran kıyası i
 Arşiv bölümünden kontrol cümlelerini iç rapora ekleyebilir veya bir sonraki ilgili çevrim içi AI değerlendirmesinde kullanabilirsiniz. İki seçim de varsayılan kapalıdır. Sunucu 15 dakika geçerli tek kullanımlık izinle yalnız sabit teknik kontrol cümlelerini ekler. Kaynak ham verileri, tarama kodu ve oranlar modele aktarılmaz. Sunucunun yeniden başlatılması veya isteğin farklı çalışan sürece gitmesi durumunda yeniden tarama gerekir.
 
 Yerel `scripts/archive-coverage.ps1` yalnız toplu sayıları üretir. Görünür sayfalar çalışma kitabı ilişkileriyle eşleştirilir. Eksik formül önbelleği, hücre hatası, tablo sınırları ve okunamayan dosyalar ayrı sayılır. Yüzde satırlarının toplamı bağımsız hesaplanır. Analiz Excel formüllerini çalıştırmaz ve çalışma kitabını değiştirmez. Uygun sayfa ve örüntü sayıları doğrulanmış ticari reçete adedi olarak yorumlanmamalıdır.
+
+## Üretime aktarım ve rapor kapsamı
+
+Renklendirici formülünü prosese aktarırken bileşenler, işlevler, oranlar, ticari form ve girilen koşullar o andaki değerleriyle kaydedilir. Sonraki ekran düzenlemeleri aktarılan partiyi değiştirmez. Güncel revizyonu göndermek için yeniden aktarın. Satır fiyatları bu kopyaya girmez.
+
+Gıda pilotu ile ekstraksiyon kendi proses ve kalite adımlarını kullanır. Kurumsal raporda **Etkin çalışma**, **Seçilen numune takip projesi** veya **Renklendirici çalışma alanı** seçilebilir. Takip projesini kayıttan seçtikten sonra rapor kapsamını belirleyin. Kopyalama ve yazdırmada seçimi kontrol edin. Açık laboratuvar ekranı verileri sadece açıkça bağlandığı numunede o numuneye ait ölçüm olarak yorumlanmalıdır.

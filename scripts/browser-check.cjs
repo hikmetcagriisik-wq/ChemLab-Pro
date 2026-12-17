@@ -121,7 +121,19 @@ async function run() {
           assert.match(await content('rndRecipeBody'),/12\.50%/);
           await page.locator('#rndModePills [data-mode="liquid"]').click();
           await page.locator('#rndCarrier').selectOption('ro_water');
-          await fill({rndActivePct:20});
+          await fill({rndActivePct:20,rndBatchKg:40,rndTargetPh:3.3,rndProcessTemp:81});
+          await page.locator('#btnSyncRndToProd').click();
+          assert.match(await content('prodSyncSummary'),/40 kg/);
+          await page.locator('[data-tab="rnd"]').click();
+          await fill({rndBatchKg:100,rndTargetPh:5.1});
+          await page.locator('[data-tab="prod"]').click();
+          assert.match(await content('prodSyncSummary'),/40 kg/);
+          await page.locator('#btnSyncProdToQc').click();
+          assert.match(await page.locator('#qcAiQuery').inputValue(),/40 kg.*3\.3/);
+          await page.locator('[data-tab="report"]').click();
+          assert.match(await content('erpReportContent'),/Prosese aktarılan formül/);
+          assert.doesNotMatch(await content('erpReportContent'),/Satış Hedefi/);
+          await page.locator('[data-tab="rnd"]').click();
         }
         if(tab==='food'){
           await page.locator('#pilotProfile').selectOption('mayo');
@@ -136,9 +148,21 @@ async function run() {
           await page.locator('#tab-prod').waitFor({state:'visible'});
           assert.match(await content('prodProjectContext'),/Mayonez tipi sos/);
           assert.match(await content('qcProjectContext'),/Damlacık|damlacık/);
+          assert.match(await content('prodSyncSummary'),/Mayonez tipi sos.*1 kg/);
+          assert.match(await content('prodStepsContainer'),/rotor-stator/);
+          await page.locator('#btnSyncProdToQc').click();
+          assert.match(await page.locator('#qcAiQuery').inputValue(),/Mayonez tipi sos.*1 kg/);
+          assert.doesNotMatch(await page.locator('#qcAiQuery').inputValue(),/Pigment/);
+          await page.locator('[data-tab="report"]').click();
+          assert.match(await content('erpReportContent'),/Mayonez tipi sos/);
+          assert.doesNotMatch(await content('erpReportContent'),/Satış Hedefi/);
+          await page.locator('#reportScope').selectOption('pigment');
+          assert.doesNotMatch(await content('erpReportContent'),/Mayonez tipi sos/);
+          assert.match(await content('erpReportContent'),/Satış Hedefi/);
           const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_workspace_revisions_v1')));
           const prior=await saved();
           assert.equal(prior[0].snapshot.sharedProject.productRecipe.ingredients[2].percent,73);
+          assert.equal(prior[0].snapshot.sharedProject.batchKg,1);
           await page.locator('[data-tab="food"]').click();
           await amounts.nth(2).fill('');
           assert.equal(await page.locator('#pilotApply').isDisabled(),true);
@@ -167,6 +191,10 @@ async function run() {
           assert.equal(await page.locator('#measure_productMarker').inputValue(),'400');
           await page.locator('#btnExtractionToProcess').click();
           assert.match(await content('prodProjectContext'),/Belirteç geri kazanımı · 80 %/);
+          assert.match(await content('prodSyncSummary'),/Kuru hammadde · 10 kg/);
+          await page.locator('[data-tab="report"]').click();
+          assert.match(await content('erpReportContent'),/Belirteç geri kazanımı · 80 %/);
+          assert.doesNotMatch(await content('erpReportContent'),/Satış Hedefi|Mayonez tipi sos/);
           await page.locator('[data-tab="extract"]').click();
         }
         if(tab==='archive'){
@@ -331,6 +359,9 @@ async function run() {
           assert.match(await content('projectHistory'),/Etkinlik doğrulandı/);
           assert.match(await content('projectHistory'),/Reçete v/);
           await page.locator('[data-tab="report"]').click();
+          await page.locator('#reportScope').selectOption('tracking');
+          assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
+          assert.equal(await content('erpReportContent'),'');
           assert.match(await content('trackedProjectReport'),/1 numune · 0 açık uygunsuzluk/);
           await page.locator('[data-tab="projects"]').click();
         }
@@ -355,7 +386,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

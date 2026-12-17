@@ -830,16 +830,16 @@ function reviewAlternative(alt, context, question) {
     const rowsValid = formula.every(row =>
       row && typeof row === 'object' &&
       String(row.ingredient || '').trim() &&
-      row.percent !== undefined && row.percent !== null && String(row.percent).trim() !== '' &&
+      (typeof row.percent==='number'||typeof row.percent==='string'&&/^\d+(?:\.\d+)?$/.test(row.percent.trim())) &&
       Number.isFinite(Number(row.percent)) &&
-      Number(row.percent) >= 0
+      Number(row.percent) >= 0 && Number(row.percent)<=100
     );
     const total = rowsValid ? formula.reduce((sum, row) => sum + Number(row.percent), 0) : NaN;
     if (!rowsValid) {
       blockers.push('Reçete satırlarında bileşen adı veya geçerli yüzde eksik.');
       checks.push({ name: 'Reçete bileşimi', status: 'block' });
-    } else if (Math.abs(total - 100) > 0.2) {
-      blockers.push('Reçete kütle dengesi %' + total.toFixed(2) + '; toplam %100 olmalı (±0,2 tolerans).');
+    } else if (Math.abs(total - 100) > 1e-7) {
+      blockers.push('Reçete kütle dengesi %' + total.toFixed(2) + '; toplam %100 olmalı.');
       checks.push({ name: 'Kütle dengesi', status: 'block', totalPercent: Number(total.toFixed(3)) });
     } else {
       checks.push({ name: 'Kütle dengesi', status: 'pass', totalPercent: Number(total.toFixed(3)) });
@@ -1252,7 +1252,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Satış modunda ürün ailesini müşteri brief'inden kendin sınıflandır: nihai toz içecek karışımı (beverage_powder), renklendirici, toz çeşni, sos veya diğer. Önceden seçilmiş satış matrisi brief ile çelişirse brief önceliklidir.
 - Satış modunda productDesign alanını doldur; diğer modlarda yalnızca ilgiliyse doldur, değilse null bırak. Toz çeşni veya sos talebinde pigment anahtarı uydurma ve sırf alternatif sayısını artırmak için renklendirici reçetesi üretme.
 - Renklendirici ailesinde her alternatifte en fazla iki pigment kullan; üçüncü pigment önerme.
-- Renklendirici alternatiflerinin her birinde formül bileşenlerini yüzde ve fonksiyonlarıyla ver; toplamı %100 ±0,2 doğrula. Her alternatif için prosesSteps alanında sıralı üretim adımlarını, processParameters alanında kontrol edilecek proses değişkenlerini, criticalParameters alanında kritik kalite/proses risklerini ve qualityChecks alanında ölçülebilir kontrolleri doldur. Müşteri verisi veya literatür dayanağı yoksa süre, sıcaklık, devir, pH, basınç veya doz için kesin sayı uydurma; ölçüm/pilot gereğini açıkla.
+- Renklendirici alternatiflerinin her birinde formül bileşenlerini yüzde ve fonksiyonlarıyla ver; toplamı %100 doğrula. Her alternatif için prosesSteps alanında sıralı üretim adımlarını, processParameters alanında kontrol edilecek proses değişkenlerini, criticalParameters alanında kritik kalite/proses risklerini ve qualityChecks alanında ölçülebilir kontrolleri doldur. Müşteri verisi veya literatür dayanağı yoksa süre, sıcaklık, devir, pH, basınç veya doz için kesin sayı uydurma; ölçüm/pilot gereğini açıkla.
 - Ürün ailesi seasoning/sauce ise reçete mantığını ürün ailesine göre anlat; spray-dryer renklendirici tozu ile çeşni tozunu karıştırma.
 - Satış brief'i nihai toz içecek karışımı tarif ediyorsa productDesign.productFamily='beverage_powder', targetForm='dry_blend', targetBase='dry_blend' seç ve productRecipe alanını doldur. Bu ürün bir pigment konsantresi veya spray-dryer renklendirici tozu değildir.
 - Toz içecek reçetesinde tatlandırıcı/şeker sistemi, hacim taşıyıcısı (maltodekstrin/dekstroz vb.), asitlik düzenleyici, toz aroma preparatı, ticari renk preparatı ve yalnızca gerekli/mevzuata uygun ise topaklanma önleyici bileşenleri değerlendir. Her bileşenin fonksiyonunu ve ikamesini belirt.
@@ -1260,7 +1260,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Sarı toz içecek için aspir sarısı yalnızca ticari sarı fraksiyon ve gerçek suda çözünen preparat doğrulanırsa doğal adaydır. Riboflavin (E101) suda çözünür teknik kıyas adayıdır ancak E-kodlu katkı maddesidir; Coloring Food veya clean-label diye tanımlama. Hedef gıda kategorisi ve TGK kullanım koşulu doğrulanmalı.
 - Toz içecek ürün reçetesi nihai kuru karışımın yüzdesidir. Porsiyon/sulandırma oranı, şekerli-şekersiz hedef, tatlılık, sulandırılmış ürün pH'ı, hedef renk gücü, ticari pigment preparatı/CoA ve batch verisi eksikse renk dozajını veya bileşen yüzdelerini uydurma; productRecipe.formulaStatus='needs_data' olarak işaretle, alanları null bırak ve eksik verileri assumptions içine yaz. Bilinen tüm bileşenler, proses, çözünme, toz performansı ve QC kontrollerini yine yapılandırılmış olarak ver.
 - Toz içecek karışımında düşük dozlu renk/aroma bileşenleri için ön karışım/geometrik seyreltme, kontrollü kuru harmanlama, segregasyon/homojenlik kontrolü, nem/aw ve nem bariyerli ambalajı değerlendir. Karıştırma süresi, elek açıklığı veya pigment dozunu veri olmadan sayısallaştırma.
-- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ±0,2 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
+- Ürün ailesi seasoning veya sauce olduğunda productRecipe alanını mutlaka doldur; bu, pigment/renklendirici reçetesi değil nihai gıda ürününün tam reçetesidir. Her bileşeni (ana hammadde, su/yağ, baharat, tuz, şeker, taşıyıcı, kıvam verici, asitlik düzenleyici ve gerekli diğer bileşenler) yüzdeyle listele; toplamı tam %100 olacak şekilde hesapla ve toplamı yanıtlamadan önce yeniden kontrol et. Tüm bileşen adları ve yüzdeleri mevcut, toplam %100 ise formulaStatus='draft' kullan; pH, raf ömrü veya proses verisi gibi ayrıca doğrulanması gereken parametreleri assumptions/criticalParameters içine yaz ve sırf bu eksikler nedeniyle formulaStatus='needs_data' seçme. Bileşen veya yüzde gerçekten eksik/geçersizse needs_data kullan. Ürün ailesi seasoning/sauce değilse productRecipe null olsun.
 - Toz çeşnide ürün tipine göre tuz, baharat/ot, aroma, asitlik düzenleyici, taşıyıcı/topaklanma kontrolü ve akış özelliklerini değerlendir; kaplama çeşnisinde yağ/kaplama taşıyıcısını ancak brief gerektiriyorsa kullan. Soslarda su/yağ sürekli fazını ürün tanımından belirle; mayonez tipi soslar genellikle O/W, yağda sürekli faz ancak brief bunu açıkça söylüyorsa W/O. Sos reçetesinde su, yağ, ana karakter bileşenleri, kıvam/stabilite sistemi ve asitlik/tuz/şeker dengesini gerekçelendir.
 - Gıda çeşnisi/sos reçetesindeki yüzdeler nihai ürünün kütle yüzdesidir; renklendirici pigment blendPct veya renklendirici dozuyla karıştırma. Batch kg bilinmiyorsa null bırak; batch kg verildiyse bileşen kg miktarlarını UI hesaplayabilir.
 - Mevzuat, koruyucu, aroma ve katkı kullanımını ürün kategorisi ve hedef pazar doğrulanmadan onaylama. Alerjenleri ve çapraz bulaşma riskini belirt; aw, pH, viskozite, ısıl işlem, dolum ve raf ömrünü doğrulanmış proses verisi olmadan garanti etme.

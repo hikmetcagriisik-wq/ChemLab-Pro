@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {describe,capture}=require('../public/production');
+
+test('pilot conditions and steps come from the matching document only',()=>{
+  const draft={family:'sauce',targetPh:null,processTemp:0,batchKg:999,productRecipe:{
+    productFamily:'sauce',productName:'Test',batchKg:3,pilotInput:{},processSteps:['step'],qualityChecks:['check']}};
+  const p=describe(draft);
+  assert.equal(p.kg,3);
+  assert.match(p.conditions,/Toplam giriş · 3 kg · pH belirtilmedi · 0 °C/);
+  assert.deepEqual(p.steps,['step']);
+  assert.deepEqual(p.checks,['check']);
+  assert.equal(describe({...draft,family:'seasoning'}).food,null);
+  assert.equal(describe({...draft,family:'colorant'}),null);
+});
+test('dry feed never becomes final batch, extracted ingredients do not inherit sauce steps',()=>{
+  const x=describe({source:'extraction',family:'other',batchKg:90,extractionInputs:{
+    rawKg:11,ph:5,targetExtract:'Test'},productRecipe:{batchKg:100,processSteps:['wrong']}});
+  assert.equal(x.kg,11);assert.equal(x.context.batchKg,null);
+  assert.equal(x.ph,5);
+  assert.doesNotMatch(x.steps.join(' '),/wrong/);
+});
+test('frozen transfer preserves proportions and excludes prices and unrelated state',()=>{
+  const rows=[{name:'Test',pct:10,fn:'A',price:990},{name:'Water',pct:90,fn:'B'}];
+  const r={batchKg:4,targetPh:4.2,processTemp:85,mode:'liquid',cost:'private'};
+  const snap=capture(r,rows,'demo','powder');
+  rows[0].pct=9.95;r.batchKg=5;
+  assert.equal(snap.rows[0].pct,10);
+  assert.equal(snap.batchKg,4);
+  assert.doesNotMatch(JSON.stringify(snap),/price|private|cost/);
+  assert.throws(()=>capture(r,rows),/100/);
+  assert.throws(()=>capture({...r,targetPh:16},snap.rows),/pH/);
+});
+
+test('server-side colour proposals reject partial totals, booleans and array coercion',()=>{
+  const {reviewAlternative}=require('../server');
+  for(const percent of [89.99,[90],true,'90 kg']){
+    const check=reviewAlternative({primaryKey:'anthocyanin',secondaryKey:'none',dosePct:0.1,
+      solubilityForm:'water_soluble',phaseSystem:'aqueous',
+      formula:[{ingredient:'Pigment',percent:10},{ingredient:'Su',percent}]},{},'Sulu renklendirici');
+    assert.equal(check.status,'blocked');
+    assert.match(check.blockers.join(' '),/kütle dengesi|geçerli yüzde/);
+  }
+});

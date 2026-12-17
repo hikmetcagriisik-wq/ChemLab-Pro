@@ -712,8 +712,10 @@ test('switching workspace tabs hydrates the active shared project into Design, F
 test('R&D-to-Production sync safely handles an empty shared project', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /const currentProject = state\.sharedProject \|\| \{\}/);
-  assert.match(html, /brief: currentProject\.brief \|\| document\.getElementById\('rndAiQuery'\)/);
+  const action=html.slice(html.indexOf("document.getElementById('btnSyncRndToProd').onclick"),html.indexOf("document.getElementById('btnSyncProdToQc').onclick"));
+  assert.match(action,/Production\.capture\(state\.rnd,state\.lastRndRecipeRows/);
+  assert.match(action,/previous\?\.family==='colorant'/);
+  assert.match(action,/brief:brief\|\|snapshot\.pigment/);
 });
 
 test('not-recommended Sales designs cannot bypass review through alternative or Design handoff', () => {
@@ -1292,7 +1294,7 @@ test('product design UI renders seasoning and sauce recipes separately from pigm
   assert.match(html, /function renderProductRecipe\(recipe, container, mode = 'design'\)/);
   assert.match(html, /TOZ ÇEŞNİ REÇETESİ/);
   assert.match(html, /SOS REÇETESİ/);
-  assert.match(html, /Math\.abs\(total - 100\) <= 0\.2/);
+  assert.match(html, /Math\.abs\(total - 100\) <= 1e-7/);
   assert.match(html, /batch \* pct \/ 100/);
 });
 

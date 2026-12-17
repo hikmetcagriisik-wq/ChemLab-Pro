@@ -2116,12 +2116,20 @@
     </div>
   </section>
   <section id="tab-report" class="tab-panel hidden">
-    <pre class="card" style="white-space:pre-wrap;margin:0 0 14px" id="trackedProjectReport"></pre>
+    <div class="field no-print" style="margin-bottom:12px">
+      <label for="reportScope">Rapor kapsamı</label>
+      <select class="input" id="reportScope">
+        <option value="active">Etkin çalışma</option>
+        <option value="tracking">Seçilen numune takip projesi</option>
+        <option value="pigment">Renklendirici çalışma alanı</option>
+      </select>
+    </div>
+    <pre class="card hidden" style="white-space:pre-wrap;margin:0 0 14px" id="trackedProjectReport"></pre>
     <div class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Kurumsal Rapor &amp; Çapraz Departman ERP Özeti</h2>
-          <div class="card-sub">Satış + Ar-Ge + Üretim (CCP) + KK + Mevzuat verilerinin birleşik raporu</div>
+          <h2 class="card-title">Kurumsal rapor</h2>
+          <div class="card-sub">Seçili kapsamı inceleyin. Yazdırma ve kopyalama bu kapsamı kullanır.</div>
         </div>
         <div class="btn-group no-print">
           <button id="btnRefreshReport" class="btn btn-sm" type="button">Raporu Yenile</button>
@@ -2173,6 +2181,7 @@
 <script src="/project-panel.js"></script>
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>
+<script src="/production.js"></script>
 <script src="/extraction-balance.js"></script>
 <script>
 (function() {
@@ -2695,6 +2704,7 @@
     }
 
     if (tabId === 'rnd' && family === 'colorant') {
+      if(project.source==='rnd'&&project.rndSnapshot)return;
       const alt = project.selectedAlternative || {};
       const validModes = ['liquid','powder_sd','oil_emulsion','oil_from_water'];
       const mode = validModes.includes(alt.mode) ? alt.mode : (validModes.includes(targetForm) ? targetForm : state.rnd.mode);
@@ -2737,7 +2747,10 @@
     if (tabId === 'prod') renderProd();
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
-    if (tabId === 'report') renderFullReport();
+    if (tabId === 'report'){
+      document.getElementById('reportScope').value='active';
+      renderFullReport();
+    }
     if (tabId === 'food'){foodPilot?.refresh();refreshPilotVersions();}
     if (tabId === 'projects') projectPanel?.refresh();
     if (tabId === 'sales') offers?.refresh();
@@ -3441,7 +3454,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       }
     });
     const valid = issues.length === 0;
-    return { valid, total: valid ? total : NaN, balanced: valid && Math.abs(total - 100) <= 0.2, issues };
+    return { valid, total: valid ? total : NaN, balanced: valid && Math.abs(total - 100) <= 1e-7, issues };
   }
 
   function unitPriceKey(row){return String(row.name||'').trim().toLocaleLowerCase('tr-TR')+'::'+String(row.fn||'').trim().toLocaleLowerCase('tr-TR');}
@@ -3646,8 +3659,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (!usingAiFormula && Number.isFinite(carrierRemainder) && carrierRemainder < 0) {
       issues.push('Pigment ve yardımcı madde yüzdeleri %100 kütle dengesini aşıyor; taşıyıcı negatif olamaz. Oranları azaltın.');
     }
-    if (usingAiFormula && recipeAudit.valid && Math.abs(recipeAudit.total - 100) > 0.2) {
-      issues.push('AI reçetesinin kütle dengesi %' + recipeAudit.total.toFixed(2) + '; toplam %100 olmalı (±0,2 tolerans).');
+    if (usingAiFormula && recipeAudit.valid && Math.abs(recipeAudit.total - 100) > 1e-7) {
+      issues.push('AI reçetesinin kütle dengesi %' + recipeAudit.total.toFixed(2) + '; toplam %100 olmalı.');
     }
 
     const intBadge = document.getElementById('rndIntegrityBadge');
@@ -3726,7 +3739,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         return;
       }
       if (!currentAudit.balanced) {
-        showToast('AI revizyonu durduruldu: mevcut reçetenin kütle dengesi %' + currentAudit.total.toFixed(2) + '. Önce toplamı %100 (±0,2) yapın.');
+        showToast('AI revizyonu durduruldu: mevcut reçetenin kütle dengesi %' + currentAudit.total.toFixed(2) + '. Önce toplamı %100 yapın.');
         return;
       }
     }
@@ -3966,6 +3979,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       lines.push('Proses sıcaklığı: ' + (project.processTemp ?? 'Belirtilmedi'));
       const projectBatchKg = project.batchKg ?? design.targetBatchKg ?? project.productRecipe?.batchKg ?? null;
       lines.push('Batch: ' + (projectBatchKg ?? 'Belirtilmedi') + (projectBatchKg ? ' kg' : ''));
+      if(project.source==='rnd'&&project.rndSnapshot){
+        const fixed=project.rndSnapshot;
+        lines.push('Aktarım · '+fixed.at+' · '+fixed.mode+' · '+(fixed.grade||'Ticari form belirtilmedi'));
+        fixed.rows.forEach(row=>lines.push(row.name+' · %'+row.pct+' · '+row.fn));
+      }
       if (alt.title) lines.push('Seçilen alternatif: ' + alt.title);
       (Array.isArray(alt.formula) ? alt.formula : []).forEach((row,i) => {
         const name = String(row.ingredient || row.name || row.rawMaterial || 'Bileşen ' + (i+1));
@@ -3993,7 +4011,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         (Array.isArray(ep.assumptions) ? ep.assumptions : []).forEach(x => lines.push('Eksik veri: ' + x));
       }
       if (['seasoning','sauce','beverage_powder'].includes(family)) {
-        const foodRecipe = project.productRecipe || null;
+        const foodRecipe = Production.describe(project)?.food||null;
         if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
           const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
           lines.push((foodRecipe.pilotInput?'PİLOT GİRDİLERİ — ':'NİHAİ GIDA ÜRÜNÜ REÇETESİ — ') + String(foodRecipe.productName || 'Ürün taslağı'));
@@ -4031,7 +4049,26 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   function renderProd() {
-    const r = state.rnd;
+    const work=Production.describe(state.sharedProject);
+    if(work){
+      document.getElementById('prodModeBadge').textContent=work.kind+' · Pilot';
+      document.getElementById('prodSyncSummary').textContent=work.title+' · '+work.conditions;
+      const cont=document.getElementById('prodStepsContainer');
+      cont.replaceChildren();
+      for(const [label,items] of [['Adım',work.steps],['Kontrol',work.checks]]){
+        items.forEach((text,i)=>{
+          const card=document.createElement('div');
+          card.className='kpi-box';
+          const heading=document.createElement('strong');
+          heading.textContent=label+' '+(i+1);
+          const desc=document.createElement('div');
+          desc.textContent=text;
+          card.append(heading,desc);cont.append(card);
+        });
+      }
+      calcSprayDryer();return;
+    }
+    const r=state.sharedProject?.source==='rnd'?state.sharedProject.rndSnapshot||state.rnd:state.rnd;
     const p1 = dyeData[r.primaryKey];
     const modeNames = {
       liquid: 'Sıvı (Su Bazlı) Proses',
@@ -4593,8 +4630,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   // ---------- ENTERPRISE REPORT ----------
   function renderFullReport() {
+    const scope=document.getElementById('reportScope').value;
+    const tracked=document.getElementById('trackedProjectReport');
+    const erp=document.getElementById('erpReportContent');
+    tracked.classList.toggle('hidden',scope!=='tracking');
+    document.querySelector('#tab-report .ai-console').classList.toggle('hidden',scope!=='active');
+    if(scope==='tracking'){
+      erp.textContent=tracked.textContent?'':'Projeler ve Numuneler bölümünde bir takip projesi seçin.';
+      return;
+    }
     const s = state.sales;
-    const r = state.rnd;
+    const snapshot=scope==='active'&&state.sharedProject?.source==='rnd'?state.sharedProject.rndSnapshot:null;
+    const r=snapshot||state.rnd;
     const sol = state.lastSalesSolutions[s.selectedAltIdx] || state.lastSalesSolutions[0];
     const p1 = dyeData[r.primaryKey];
     const p2 = r.secondaryKey !== 'none' ? dyeData[r.secondaryKey] : null;
@@ -4602,11 +4649,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const dE = calcHunter();
     const e1Label = sp && Number.isFinite(sp.e1) ? sp.e1.toFixed(2) : 'Ölçüm yok';
     const dELabel = Number.isFinite(dE) ? dE.toFixed(2) : 'Ölçüm yok';
-    const project = state.sharedProject || null;
-    const projectRecipe = project?.productRecipe && Array.isArray(project.productRecipe.ingredients)
-      ? project.productRecipe : null;
-    const extractionPlan = project?.extractionPlan && typeof project.extractionPlan === 'object'
-      ? project.extractionPlan : null;
+    const project = scope==='active'?state.sharedProject:null;
+    const work=Production.describe(project);
+    const projectRecipe = work?.food&&Array.isArray(work.food.ingredients)?work.food:null;
+    const extractionPlan = work?.plan||null;
+    const showPigment=scope==='pigment'||!project||(!work&&project.source==='rnd');
+    const reportSteps=work?[...work.steps,...work.checks].map(text=>'<li>'+escapeHtml(text)+'</li>').join(''):'';
     const projectRows = projectRecipe ? projectRecipe.ingredients.map(row => {
       const pct = row.percent!=null && row.percent!=='' && Number.isFinite(Number(row.percent)) ? Number(row.percent) : null;
       const kg = pct !== null && Number.isFinite(Number(projectRecipe.batchKg)) && Number(projectRecipe.batchKg) > 0
@@ -4630,19 +4678,20 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         }).join('') : '';
     const projectReport = project ? `
       <div class="card" style="margin-top:14px;">
-        <h3 class="card-title">4. Aktif Proje / Departmanlar Arası Aktarım</h3>
+        <h3 class="card-title">${escapeHtml(work?.title||project.productDesign?.productType||'Etkin proje')}</h3>
         <div class="card-sub">Kaynak: ${escapeHtml(project.source || 'Belirtilmedi')} | Ürün ailesi: ${escapeHtml(project.family || 'Belirtilmedi')}</div>
         <div style="font-size:12px;margin:8px 0;"><strong>Brief:</strong> ${escapeHtml(project.brief || '—')}</div>
         <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
-          <div class="kpi-box"><div class="kpi-label">Hedef pH</div><div class="kpi-val">${project.targetPh ?? 'Belirtilmedi'}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Proses sıcaklığı</div><div class="kpi-val">${project.processTemp == null ? 'Belirtilmedi' : escapeHtml(project.processTemp + ' °C')}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Batch</div><div class="kpi-val">${project.batchKg == null ? 'Belirtilmedi' : escapeHtml(project.batchKg + ' kg')}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Hedef pH</div><div class="kpi-val">${escapeHtml((work?work.ph:project.targetPh) ?? 'Belirtilmedi')}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Proses sıcaklığı</div><div class="kpi-val">${(work?work.temp:project.processTemp)==null?'Belirtilmedi':escapeHtml((work?work.temp:project.processTemp)+' °C')}</div></div>
+          <div class="kpi-box"><div class="kpi-label">${work?.kind==='Ekstraksiyon'?'Kuru hammadde':'Parti'}</div><div class="kpi-val">${(work?work.kg:project.batchKg)==null?'Belirtilmedi':escapeHtml((work?work.kg:project.batchKg)+' kg')}</div></div>
         </div>
         ${projectRecipe ? `
-          <h4 style="margin:12px 0 6px;">Nihai çeşni / sos ürün reçetesi</h4>
-          <div class="card-sub">Kütle dengesi: ${projectRecipe.validation?.totalPercent ?? 'Belirtilmedi'}% | Durum: ${escapeHtml(projectRecipe.validation?.status || 'needs_data')} — pilot doğrulama gerekli.</div>
+          <h4 style="margin:12px 0 6px;">${projectRecipe.pilotInput?'Pilot giriş bileşimi':'Nihai çeşni / sos ürün reçetesi'}</h4>
+          <div class="card-sub">Kütle dengesi: ${escapeHtml(projectRecipe.validation?.totalPercent ?? 'Belirtilmedi')}% | Durum: ${escapeHtml(projectRecipe.validation?.status || 'needs_data')} — pilot doğrulama gerekli.</div>
           <div class="table-wrap"><table><thead><tr><th>Bileşen</th><th>Fonksiyon</th><th>Oran</th><th>Miktar</th></tr></thead><tbody>${projectRows}</tbody></table></div>
         ` : ''}
+        ${work?'<h4>Proses ve pilot kontrolleri</h4><ol>'+reportSteps+'</ol>':''}
         ${extractionPlan ? `
           <h4 style="margin:12px 0 6px;">Bitkisel ekstraksiyon hattı tasarımı</h4>
           <div class="grid-2">${extractionRows}</div>
@@ -4651,22 +4700,26 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       </div>
     ` : '';
 
-    document.getElementById('erpReportContent').innerHTML = `
+    const pigmentReport=showPigment?`
+      ${snapshot?'<div class="card-sub">Prosese aktarılan formül · '+escapeHtml(snapshot.at)+' · '+escapeHtml(snapshot.grade||'Ticari form belirtilmedi')+'</div>':'<div class="card-sub">Renklendirici çalışma alanı · Laboratuvar ekranındaki sonuçlar numune bağlantısı kurulana kadar bağımsızdır.</div>'}
       <div class="grid-3" style="margin-bottom:14px;">
-        <div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${s.mainColor}</b> (${s.app})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${r.equipment}</div></div>
-        <div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>${document.getElementById('qcSpace').value==='hunter'?'Hunter Lab uzaklığı':'ΔE*ab'}:</b> ${dELabel}<br><b>Etiket:</b> ${p1.eCode}</div></div>
+        ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${escapeHtml(s.mainColor)}</b> (${escapeHtml(s.app)})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>`}
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${escapeHtml(r.equipment)}</div></div>
+        ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>${document.getElementById('qcSpace').value==='hunter'?'Hunter Lab uzaklığı':'ΔE*ab'}:</b> ${dELabel}<br><b>Etiket:</b> ${escapeHtml(p1.eCode)}</div></div>`}
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Reçete Bileşeni</th><th>Fonksiyon</th><th>Oran (%)</th><th>Miktar (kg)</th></tr></thead>
           <tbody>
-            ${state.lastRndRecipeRows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
+            ${(snapshot?.rows||state.lastRndRecipeRows).map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.fn)}</td><td class="tabular">${row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? Number(row.pct).toFixed(2) + '%' : 'Belirtilmedi'}</td><td class="tabular">${r.batchKg !== null && r.batchKg !== undefined && Number.isFinite(Number(r.batchKg)) && Number(r.batchKg) > 0 && row.pct !== null && row.pct !== undefined && Number.isFinite(Number(row.pct)) ? ((Number(r.batchKg) * Number(row.pct)) / 100).toFixed(2) + ' kg' : 'Batch belirtilmedi'}</td></tr>`).join('')}
           </tbody>
         </table>
       </div>
+    `:'';
+    erp.innerHTML=`
       ${projectReport}
-      ${archiveEvidence&&document.getElementById('archiveIncludeReport').checked?
+      ${pigmentReport}
+      ${scope==='active'&&archiveEvidence&&document.getElementById('archiveIncludeReport').checked?
         '<section id="archiveReportEvidence" class="card"><h3>Bağımsız arşiv taraması · '+escapeHtml(archiveEvidence.ref)+'</h3><p>En az üç dengeli işlev ve oran düzeninden türetilen genel kontroller. Ürün eşdeğerliği veya onay sağlamaz.</p>'+
         archiveEvidence.checks.map(c=>'<p>'+escapeHtml(c)+'</p>').join('')+'</section>':''}
     `;
@@ -5827,7 +5880,12 @@ function transferUniversalProjectToRnd(){
       food:mode==='food'?foodContext:null,
       extraction:mode==='extraction'?{ph:readExtractionInputs().ph,temp:readExtractionInputs().temperatureC}:null,
       workspace:activeFields,
-      universal:mode==='food'?foodContext:universal,
+      universal:mode==='food'?foodContext:['prod','qc','report'].includes(mode)?
+        (Production.describe(state.sharedProject)?.context||
+          (state.sharedProject?.source==='rnd'&&state.sharedProject.rndSnapshot?{
+            product:state.sharedProject.rndSnapshot.pigment,ph:state.sharedProject.targetPh,
+            temp:state.sharedProject.processTemp,batchKg:state.sharedProject.batchKg,family:'colorant'
+          }:universal)):universal,
       basketmill:mode==='rnd'?calcBasketmillMetrics():null
     };
 
@@ -7166,21 +7224,48 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnReviseRndConditions').onclick = reviseRndForConditions;
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
-      const currentProject = state.sharedProject || {};
+      let snapshot;
+      const grade=document.getElementById('rndGrade');
+      try{
+        snapshot=Production.capture(state.rnd,state.lastRndRecipeRows,dyeData[state.rnd.primaryKey].name,
+          grade.value?grade.selectedOptions[0]?.textContent:'');
+      }catch(e){showToast(e.message);return;}
+      const previous=state.sharedProject;
+      const separating=Boolean(Production.describe(previous));
+      if(separating&&!confirm('Etkin projeyi geçmişe kaydedip renklendirici formülünü prosese taşımak istiyor musunuz?'))return;
+      if(recordWorkspaceRevision('Renklendirici aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
+      const brief=!separating&&previous?.family==='colorant'?previous.brief:null;
       state.sharedProject = {
-        ...currentProject,
-        source: currentProject.source || 'rnd',
-        brief: currentProject.brief || document.getElementById('rndAiQuery').value || 'Ar-Ge reçetesi',
-        targetPh: state.rnd.targetPh,
-        processTemp: state.rnd.processTemp,
-        batchKg: state.rnd.batchKg
+        source:'rnd',family:'colorant',rndSnapshot:snapshot,
+        brief:brief||snapshot.pigment+' · '+snapshot.mode,
+        targetPh:snapshot.targetPh,processTemp:snapshot.processTemp,batchKg:snapshot.batchKg,
+        productDesign:{productFamily:'colorant',productType:snapshot.pigment,targetForm:snapshot.mode,
+          targetPh:snapshot.targetPh,targetTemp:snapshot.processTemp,targetBatchKg:snapshot.batchKg}
       };
-      recordWorkspaceRevision('Ar-Ge → Proses');
+      if(recordWorkspaceRevision('Ar-Ge → Proses')===false){
+        state.sharedProject=previous;showToast('Yeni sürüm kaydedilemedi. Önceki proje korundu.');return;
+      }
       switchTab('prod');
       showToast('Reçete, pH ve proses sıcaklığı üretim planına aktarıldı.');
     };
     document.getElementById('btnSyncProdToQc').onclick = () => {
+      const work=Production.describe(state.sharedProject);
+      if(work){
+        if(recordWorkspaceRevision('Etkin proses → Kalite')===false){showToast('Geçmiş kaydedilemedi. Aktarım durdu.');return;}
+        document.getElementById('qcAiQuery').value='Kalite planını incele · '+work.question;
+        switchTab('qc');showToast('Etkin pilot koşulları kalite kontrolüne aktarıldı.');return;
+      }
       const currentProject = state.sharedProject || {};
+      if(currentProject.source==='rnd'&&currentProject.rndSnapshot){
+        const saved=currentProject.rndSnapshot;
+        if(recordWorkspaceRevision('Renklendirici prosesi → Kalite')===false){showToast('Sürüm kaydedilemedi.');return;}
+        document.getElementById('qcAiQuery').value=[saved.pigment,saved.grade,saved.mode,
+          saved.batchKg!=null?'Parti '+saved.batchKg+' kg':'Parti belirtilmedi',
+          saved.targetPh!=null?'pH '+saved.targetPh:'pH belirtilmedi',
+          saved.processTemp!=null?saved.processTemp+' °C':'Sıcaklık belirtilmedi',
+          'Pilot kalite doğrulama planını incele.'].filter(Boolean).join(' · ');
+        switchTab('qc');return;
+      }
       state.sharedProject = {
         ...currentProject, source: currentProject.source || 'production',
         targetPh: state.rnd.targetPh, processTemp: state.rnd.processTemp, batchKg: state.rnd.batchKg
@@ -7283,9 +7368,16 @@ function transferUniversalProjectToRnd(){
     document.getElementById('catPhSlider').oninput = renderCatalog;
 
     // Report
+    document.getElementById('reportScope').onchange=renderFullReport;
     document.getElementById('btnRefreshReport').onclick = () => { renderFullReport(); showToast('ERP Raporu yenilendi.'); };
-    document.getElementById('btnCopyReport').onclick = () => copyTextSafe(document.getElementById('erpReportContent').innerText);
-    document.getElementById('btnPrintReport').onclick = () => window.print();
+    document.getElementById('btnCopyReport').onclick = () => {
+      renderFullReport();
+      const tracking=document.getElementById('reportScope').value==='tracking';
+      const report=document.getElementById(tracking?'trackedProjectReport':'erpReportContent').innerText;
+      if(!report.trim()){showToast('Kopyalamak için bir proje seçin.');return;}
+      copyTextSafe(report);
+    };
+    document.getElementById('btnPrintReport').onclick = () => {renderFullReport();window.print()};
 
     // Botanical extraction line
     ['exRawKg','exRatio','exCycles','exSolventRecovery'].forEach(id => {

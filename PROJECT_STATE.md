@@ -20,4 +20,5 @@
 - İsteğe bağlı şifreli proje eşitlemesi ve sürüm çatışma denetimi eklendi. 229 Node testi ve iki ayrı Edge profiliyle yerel eşitleme geçti. Kalıcı sunucu yapılandırılmadı.
 - PostgreSQL deposu isteğe bağlı eklendi. PGlite üzerinde şema ve SQL izin denetimleri, sahte PostgREST taşıması, 230 Node testi, çevrimdışı arayüz ve iki Edge profili geçti. Supabase yerel hizmeti yok. Üretime uygulanmadı.
 - Arşiv metin ve bileşen kanıtı ayrıldı. Genel pilot kontrol listesi, iç rapor seçimi ve bir defalık AI onayı eklendi. Salt okunur kapsam taraması hücre önbelleği ve çalışma kitabı ilişkilerini ayırıyor. 233 Node testi ve üç Edge görünümü geçti.
-- Sonraki adım üretim ve kalite raporlarındaki ilgisiz formül kalıntılarını gidermek. Arşiv tekil reçete sayısı, kalıcı sunucu kurulumu, gerçek API, CI ve saha kabulü açık.
+- Üretim ve kalite aktarımında parti değerleri ve proses türü sabitlendi. Üç rapor kapsamı ayrıldı. 237 Node testi, üç Edge genişliği ve iki profilli eşitleme geçti.
+- Sonraki adım ticari form ve hammadde seçiminde pigment uyumu, emülsiyon kontrolü ve pilot deney kapsamını genişletmek. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
