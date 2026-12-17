@@ -464,7 +464,7 @@ test('Sales local fallback uses active sales alternatives and does not leak stal
   const dispatcherEnd = html.indexOf('function ', dispatcherStart + 40);
   const dispatcher = html.slice(dispatcherStart, dispatcherEnd);
   assert.match(dispatcher, /sales:mode==='sales'\?\{\.\.\.state\.sales,brief:/);
-  assert.match(dispatcher, /sharedProject:state\.sharedProject/);
+  assert.doesNotMatch(dispatcher, /sharedProject:state\.sharedProject/);
   assert.match(dispatcher, /universal,/);
 });
 

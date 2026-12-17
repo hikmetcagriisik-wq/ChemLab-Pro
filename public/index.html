@@ -829,6 +829,15 @@
 #projectFeedback {color:#86ddca}
 @media(max-width:720px){#projectMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-projects .grid-2{display:block}#projectAction{margin-bottom:14px}}
 </style>
+<style>
+#pilotDesk{margin-top:16px;background:var(--surface,#fff)}
+#pilotDesk .input{width:100%;min-width:0;margin-top:4px}
+#pilotDesk label{display:block;min-width:0;font-size:13px}
+#pilotDesk .form-grid,#pilotDesk details,#pilotDesk .card-sub{margin:12px 0}
+.pilotRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10px;padding:12px 0;border-top:1px solid var(--border,#dae4ec)}
+.pilotRow output{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-bottom:8px}
+@media(max-width:620px){.pilotRow{grid-template-columns:1fr 1fr}.pilotRow label:first-child{grid-column:1/-1}#pilotDesk{padding:12px}}
+</style>
 </head>
 <body>
 
@@ -1266,11 +1275,33 @@
           <div class="field full">
             <div class="btn-group">
               <button id="btnRunFoodProductAi" class="btn btn-primary" type="button">AI ile reçete oluştur</button>
-              <button id="btnFoodProductToProcess" class="btn btn-emerald" type="button">Proses &amp; Kalite sekmesine aktar →</button>
+              <button id="btnFoodProductToProcess" class="btn btn-emerald" type="button">Son onaylı taslağı aç →</button>
             </div>
-            <div class="card-sub">AI, tüm bileşenleri nihai ürünün kütle yüzdesiyle vermeli; yüzde toplamı %100 ±0,2 kontrol edilir. Batch kg girilirse bileşen kg miktarları hesaplanır.</div>
+            <div class="card-sub">AI, tüm bileşenleri nihai ürünün kütle yüzdesiyle vermeli; yüzde toplamı %100 kontrol edilir. Batch kg girilirse bileşen kg miktarları hesaplanır.</div>
           </div>
         </div>
+        <section id="pilotDesk" class="card">
+          <h3 class="card-title">Yerel pilot reçetesi</h3>
+          <p class="card-sub">Girişteki toplam kütleyi yukarıdaki parti alanına girin. Bileşenleri ve ticari formları doğrulayın. Miktarlar boş başlar.</p>
+          <div class="form-grid">
+            <label>Önceki pilotlar<select class="input" id="pilotVersions"></select></label>
+            <button class="btn btn-sm" type="button" id="pilotRestore">Sürümü çalışma alanına kopyala</button>
+          </div>
+          <label for="pilotProfile">Pilot tipi</label>
+          <select class="input" id="pilotProfile"><option value="">Ürün seçin</option></select>
+          <div hidden id="pilotBody">
+            <div class="form-grid">
+              <label>Giriş birimi<select class="input" id="pilotUnit"><option>%</option><option>kg</option><option>g</option></select></label>
+              <label>Ölçülen çıkış (kg, isteğe bağlı)<input class="input" inputmode="decimal" id="pilotOutput"></label>
+            </div>
+            <div id="pilotRows"></div>
+            <button class="btn btn-sm" id="pilotAdd" type="button">+ Bileşen ekle</button>
+            <div role="status" class="callout callout-info" id="pilotSummary"></div>
+            <details><summary>Proses, riskler ve alternatifler</summary><p style="white-space:pre-line" id="pilotPlan"></p></details>
+            <p class="card-sub">Aktarım, önceki proje sürümünü bu tarayıcıda saklar. Taslak üretim onayı sağlamaz.</p>
+            <button class="btn btn-primary" id="pilotApply" type="button" disabled>Taslağı onayla ve prosese aktar</button>
+          </div>
+        </section>
         <div id="foodProductAiOutput" class="ai-output hidden"></div>
         <div id="foodProductRecipe" class="hidden" style="margin-top:10px;"></div>
       </div>
@@ -2098,6 +2129,7 @@
 <script src="/projects.js"></script>
 <script src="/project-panel.js"></script>
 <script src="/offers.js"></script>
+<script src="/food-lab.js"></script>
 <script>
 (function() {
   'use strict';
@@ -2645,7 +2677,7 @@
     }
   }
 
-  let projectPanel,offers;
+  let projectPanel,offers,foodPilot;
   function switchTab(tabId) {
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
@@ -2662,6 +2694,7 @@
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
+    if (tabId === 'food'){foodPilot?.refresh();refreshPilotVersions();}
     if (tabId === 'projects') projectPanel?.refresh();
     if (tabId === 'sales') offers?.refresh();
     if (tabId === 'dashboard') renderDashboard();
@@ -3919,13 +3952,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const foodRecipe = project.productRecipe || null;
         if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
           const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
-          lines.push('NİHAİ GIDA ÜRÜNÜ REÇETESİ — ' + String(foodRecipe.productName || 'Ürün taslağı'));
+          lines.push((foodRecipe.pilotInput?'PİLOT GİRDİLERİ — ':'NİHAİ GIDA ÜRÜNÜ REÇETESİ — ') + String(foodRecipe.productName || 'Ürün taslağı'));
           lines.push('Reçete durumu: ' + (foodRecipe.formulaStatus === 'needs_data' ? 'Eksik veri / revizyon gerekli' : 'Taslak — pilot doğrulama gerekli'));
-          lines.push('Kütle dengesi: %' + recipeTotal.toFixed(3) + ' (hedef %100 ±0,2)');
+          lines.push('Kütle dengesi: %' + recipeTotal.toFixed(3) + ' (hedef %100)');
           if (!foodRecipe.ingredients.length) lines.push('Bileşen listesi henüz üretilmedi; reçete needs_data durumundadır.');
           foodRecipe.ingredients.forEach(row => {
-            const pct = Number.isFinite(Number(row.percent)) ? '%' + Number(row.percent).toFixed(3) : 'Yüzde eksik';
-            const kg = Number.isFinite(Number(foodRecipe.batchKg)) && Number(foodRecipe.batchKg) > 0 && Number.isFinite(Number(row.percent))
+            const hasPct=row.percent!=null&&row.percent!==''&&Number.isFinite(Number(row.percent));
+            const pct = hasPct ? '%' + Number(row.percent).toFixed(3) : 'Yüzde eksik';
+            const kg = Number.isFinite(Number(foodRecipe.batchKg)) && Number(foodRecipe.batchKg) > 0 && hasPct
               ? ' | ' + (Number(foodRecipe.batchKg) * Number(row.percent) / 100).toFixed(3) + ' kg' : '';
             lines.push('Bileşen: ' + String(row.name || 'İsimsiz') + ' — ' + pct + kg + (row.function ? ' | ' + String(row.function) : ''));
           });
@@ -4530,7 +4564,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const extractionPlan = project?.extractionPlan && typeof project.extractionPlan === 'object'
       ? project.extractionPlan : null;
     const projectRows = projectRecipe ? projectRecipe.ingredients.map(row => {
-      const pct = Number.isFinite(Number(row.percent)) ? Number(row.percent) : null;
+      const pct = row.percent!=null && row.percent!=='' && Number.isFinite(Number(row.percent)) ? Number(row.percent) : null;
       const kg = pct !== null && Number.isFinite(Number(projectRecipe.batchKg)) && Number(projectRecipe.batchKg) > 0
         ? (Number(projectRecipe.batchKg) * pct / 100).toFixed(3) + ' kg' : 'Batch belirtilmedi';
       return '<tr><td>' + escapeHtml(row.name || 'Bileşen') + '</td><td>' +
@@ -5227,12 +5261,51 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       tabId === 'prod' ? 'Proje Proses sekmesine aktarıldı.' : 'Proje Kalite Kontrol sekmesine aktarıldı.');
   }
 
+  function pilotHistory(){
+    try{
+      const list=JSON.parse(safeStorage.get('chemlab_workspace_revisions_v1','[]'));
+      return list.filter(r=>r?.source==='Çeşni/Sos → Proses'&&r.snapshot?.sharedProject?.productRecipe?.pilotInput);
+    }catch(_){return []}
+  }
+  function refreshPilotVersions(){
+    const list=pilotHistory(),select=document.getElementById('pilotVersions');
+    select.replaceChildren();
+    for(const entry of list)select.add(new Option('v'+entry.version+' · '+entry.snapshot.sharedProject.productRecipe.productName,entry.version));
+    if(!list.length)select.add(new Option('Pilot sürümü yok',''));
+    document.getElementById('pilotRestore').disabled=!list.length;
+  }
+  function applyFoodDraft(recipe,brief){
+    const rows=recipe?.ingredients||[];
+    if(!rows.length||rows.some(r=>!r.name?.trim()||!r.function?.trim()||!Number.isFinite(r.percent)||r.percent<=0||r.percent>100)||
+       Math.abs(rows.reduce((sum,r)=>sum+r.percent,0)-100)>1e-7||
+       recipe.formulaStatus==='needs_data'||recipe.validation?.status==='needs_data'){
+      showToast('Adları, işlevleri, yüzdeleri ve eksik teknik verileri doğrulayın. Aktarım durduruldu.');return;
+    }
+    const previous=state.sharedProject;
+    if(recordWorkspaceRevision('Gıda aktarımı öncesi')===false){showToast('Önceki sürüm saklanamadı. Aktarım durduruldu.');return;}
+    const copy=JSON.parse(JSON.stringify(recipe));
+    copy.validation={status:'balanced_draft',totalPercent:100,issues:[]};
+    const family=copy.productFamily;
+    const match=previous?.family===family&&previous?.brief===brief&&
+      (!copy.targetBase||!previous.productDesign?.targetBase||['auto',copy.targetBase].includes(previous.productDesign.targetBase));
+    const inherited=match?previous.productDesign||{}:{};
+    state.sharedProject={
+      targetPh:match?previous.targetPh??inherited.targetPh??null:null,
+      processTemp:match?previous.processTemp??inherited.targetTemp??null:null,
+      source: 'food-product',brief:brief||copy.productName,family,batchKg:copy.batchKg??null,
+      productRecipe:copy,productRecipes:[copy],
+      productDesign:{...inherited,productFamily:family,productType:copy.productName,targetBase:copy.targetBase||inherited.targetBase||null,targetBatchKg:copy.batchKg??null}
+    };
+    if(recordWorkspaceRevision('Çeşni/Sos → Proses')===false){
+      state.sharedProject=previous;showToast('Yeni sürüm kaydedilemedi. Önceki proje korundu.');return;
+    }
+    updateProjectContextPanels();switchTab('prod');showToast('Pilot taslağı Proses ve Kalite bölümlerine aktarıldı.');
+  }
   function renderProductRecipe(recipe, container, mode = 'design') {
     if (!container) return;
     if (Array.isArray(recipe)) {
       container.innerHTML='';
       recipe.slice(0,3).forEach((option,index)=>{const holder=document.createElement('div');holder.dataset.recipeOption=String(index);container.appendChild(holder);renderProductRecipe(option,holder,mode);});
-      if(state.sharedProject&&recipe.length){state.sharedProject.productRecipe=JSON.parse(JSON.stringify(recipe[0]));state.sharedProject.productRecipes=JSON.parse(JSON.stringify(recipe.slice(0,3)));updateProjectContextPanels();}
       container.classList.toggle('hidden',recipe.length===0);return;
     }
     container.innerHTML = '';
@@ -5240,13 +5313,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       container.classList.add('hidden');
       return;
     }
+    recipe=JSON.parse(JSON.stringify(recipe));
     const ingredients = recipe.ingredients.map(item => {
       const rawPercent = item?.percent;
       const percent = rawPercent === null || rawPercent === undefined || String(rawPercent).trim() === '' ? NaN : Number(rawPercent);
       return { name: String(item?.name || '').trim(), percent, fn: String(item?.function || '') };
     });
     const total = ingredients.reduce((sum, item) => sum + (Number.isFinite(item.percent) ? item.percent : 0), 0);
-    const valid = ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0 && item.percent <= 100) && Math.abs(total - 100) <= 0.2;
+    const valid = ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0 && item.percent <= 100) && Math.abs(total - 100) <= 1e-7;
     const card = document.createElement('div');
     card.className = 'card';
     card.style.marginTop = '10px';
@@ -5303,14 +5377,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const updateRecipeAudit = () => {
       const sum = ingredients.reduce((total, item) => total + (Number.isFinite(item.percent) ? item.percent : 0), 0);
       const validRows = ingredients.length > 0 && ingredients.every(item => item.name && Number.isFinite(item.percent) && item.percent >= 0 && item.percent <= 100);
-      const balanced = validRows && Math.abs(sum - 100) <= 0.2;
+      const balanced = validRows && Math.abs(sum - 100) <= 1e-7;
       status.className = 'callout ' + (balanced ? 'callout-info' : 'callout-warning');
       const missing = ingredients.filter(item => !Number.isFinite(item.percent)).length;
       status.textContent = balanced
         ? 'Düzenlenebilir taslak · Kütle dengesi %' + sum.toFixed(2) + '. Pilot, alerjen ve mevzuat kontrolü gerekir.'
         : missing > 0
           ? 'Yüzdesi eksik ' + missing + ' bileşen var. Eksik veri tamamlanmadan reçete üretime hazır sayılmaz.'
-          : 'Düzenleme sonrası reçete henüz dengeli değil (toplam %' + sum.toFixed(2) + '). Bileşen yüzdelerini %100 ±0,2 yapın.';
+          : 'Düzenleme sonrası reçete henüz dengeli değil (toplam %' + sum.toFixed(2) + '). Bileşen yüzdelerini %100 yapın.';
     };
     ingredients.forEach((item, index) => {
       const tr = document.createElement('tr');
@@ -5325,7 +5399,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const commit = () => {
           if (field === 'percent') {
             const raw = input.value.trim(), pct = raw === '' ? NaN : Number(raw);
-            if (!Number.isFinite(pct) || pct < 0 || pct > 100) { input.setCustomValidity('Yüzde 0–100 arasında geçerli bir sayı olmalıdır.'); return; }
+            if (!Number.isFinite(pct) || pct <= 0 || pct > 100) { input.setCustomValidity('Yüzde 0–100 arasında geçerli bir sayı olmalıdır.'); return; }
             input.setCustomValidity(''); item.percent = pct;
             if (recipe.ingredients[index]) recipe.ingredients[index].percent = pct;
           } else {
@@ -5335,7 +5409,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           }
           updateRecipeAudit();
           refreshKg();
-          if (state.sharedProject) { state.sharedProject.productRecipe = recipe; updateProjectContextPanels(); }
+
         };
         input.addEventListener('input', () => {
           if (field === 'percent') { const pct = Number(input.value); if (input.value.trim() && Number.isFinite(pct) && pct >= 0 && pct <= 100) { item.percent = pct; if (recipe.ingredients[index]) recipe.ingredients[index].percent = pct; updateRecipeAudit(); refreshKg(); } }
@@ -5372,11 +5446,6 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       }
       batchInput.setCustomValidity('');
       recipe.batchKg = batch;
-      if (state.sharedProject) {
-        state.sharedProject.batchKg = batch;
-        if (state.sharedProject.productRecipe) state.sharedProject.productRecipe.batchKg = batch;
-        updateProjectContextPanels();
-      }
       refreshKg();
     });
     table.append(thead, tbody);
@@ -5413,15 +5482,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       card.append(heading, list);
     });
     const applyButton=document.createElement('button');applyButton.type='button';applyButton.className='btn btn-emerald btn-sm';applyButton.style.marginTop='12px';applyButton.textContent='Bu reçeteyi seç → Proses / Kalite';
-    applyButton.onclick=()=>{state.sharedProject={...(state.sharedProject||{}),source:'food-product',family:recipe.productFamily,productRecipe:JSON.parse(JSON.stringify(recipe)),batchKg:recipe.batchKg??state.sharedProject?.batchKg??null};recordWorkspaceRevision('Çeşni/Sos → Proses');updateProjectContextPanels();switchTab('prod');showToast('Seçilen reçete Proses/Kalite sekmesine aktarıldı.');};
+    applyButton.onclick=()=>{
+      if(!Array.from(card.querySelectorAll('input')).every(input=>input.reportValidity()))return;
+      if(recipe.pilotInput){switchTab('food');foodPilot.restore(recipe.pilotInput,state.sharedProject?.brief);document.getElementById('pilotDesk').scrollIntoView();return;}
+      applyFoodDraft(recipe,recipe.productName);
+    };
+    if(recipe.pilotInput){
+      card.querySelectorAll('input').forEach(input=>input.readOnly=true);
+      applyButton.textContent='Yerel pilot atölyesine dön';
+    }
     card.appendChild(applyButton);
     container.appendChild(card);
     container.classList.remove('hidden');
-    if (state.sharedProject) {
-      state.sharedProject.productRecipe = JSON.parse(JSON.stringify(recipe));
-      if (initialBatch !== null) state.sharedProject.batchKg = initialBatch;
-      updateProjectContextPanels();
-    }
   }
 
 
@@ -5624,7 +5696,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk')||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk')||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -5698,7 +5770,7 @@ function transferUniversalProjectToRnd(){
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
     const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
-    const foodContext={family:universal.family!=='auto'&&['seasoning','sauce','beverage_powder'].includes(universal.family)?universal.family:(document.getElementById('foodProductFamily')?.value||''),brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||universal.batchKg||null};
+    const foodContext={family:document.getElementById('foodProductFamily')?.value||'',brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||null};
     const context={
       activeTab:mode,
       sales:mode==='sales'?{...state.sales,brief:String(document.getElementById('salesSmartNote')?.value||''),question:String(document.getElementById('salesAiQuery')?.value||'')}:null,
@@ -5707,8 +5779,7 @@ function transferUniversalProjectToRnd(){
       food:mode==='food'?foodContext:null,
       extraction:mode==='extraction'&&typeof readExtractionInputs==='function'?readExtractionInputs():null,
       workspace:activeFields,
-      universal,
-      sharedProject:state.sharedProject,
+      universal:mode==='food'?foodContext:universal,
       basketmill:mode==='rnd'?calcBasketmillMetrics():null
     };
 
@@ -5814,7 +5885,8 @@ function transferUniversalProjectToRnd(){
         };
       }
     }
-    if (result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length)) {
+    const previewOnly=mode==='food'||Boolean(state.sharedProject?.productRecipe);
+    if (!previewOnly&&(result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length))) {
       applyAiSuggestionsToUniversal(result);
     }
     const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
@@ -5839,6 +5911,12 @@ function transferUniversalProjectToRnd(){
     const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\n'+result.sourceCitations.map(x=>'• '+String(x.sourceId||'Kaynak')+': '+String(x.claim||'')).join('\n'):'';
     const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'bu istekte canlı metin alındı':'bağlantı listelendi; metin alınamadı')+' · '+String(x.url||'')).join('\n'):'';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${citedSourceNotice}${officialSourceNotice}${alternativesNotice}${errorNotice}`;
+    if(previewOnly||technicalAudit?.aiReviewer?.status==='block'){
+      const drafts=result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[];
+      if(technicalAudit?.aiReviewer?.status!=='block'&&drafts.length)renderProductRecipe(drafts,productRecipeEl,mode);
+      outEl.textContent+='\n\nOrtak proje değiştirilmedi. Uygun bir taslağı kart üzerinden seçebilirsiniz.';
+      return;
+    }
     if(mode==='extraction'){state.sharedProject={...(state.sharedProject||{}),source:'extraction',brief:universal.brief||question,family:'other',extractionInputs:readExtractionInputs(),extractionPlan:result.extractionPlan||null,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};recordWorkspaceRevision('AI ekstraksiyon planı');renderExtractionPlan(result.extractionPlan || null);}
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     const researchBox=document.getElementById('universalResearchSources');if(researchBox){const sources=Array.isArray(result.researchSources)?result.researchSources:[];const regs=Array.isArray(result.regulatorySources)?result.regulatorySources:[];const literatureText=sources.length?'BİLİMSEL LİTERATÜR: '+sources.map((x,i)=>'['+(i+1)+'] '+x.title+(x.year?' ('+x.year+')':'')+(x.doi?' · DOI '+x.doi:'')+(x.url?' · '+x.url:'')).join(' | '):'Bilimsel makale kaydı bulunamadı veya servis yanıt vermedi.';const regulationText=regs.length?'RESMÎ MEVZUAT: '+regs.map(x=>'['+x.id+'] '+x.title+' · '+x.publicationDate+' · '+(x.liveStatus==='fetched'?'canlı metin alındı':'yalnız bağlantı')+' · '+x.url).join(' | '):'Resmî mevzuat kaynakları bu yanıtta listelenmedi.';researchBox.textContent=literatureText+'\n\n'+regulationText+(context.researchWarning?'\n'+context.researchWarning:'')+(context.regulatoryWarning?'\n'+context.regulatoryWarning:'');}
@@ -7116,6 +7194,15 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnSalesToFormulation').onclick = () => transferSalesAiToTab('rnd');
     document.getElementById('btnSalesToProcess').onclick = () => transferSalesAiToTab('prod');
     document.getElementById('btnSalesToQc').onclick = () => transferSalesAiToTab('qc');
+    foodPilot=FoodLab.mount(applyFoodDraft);
+    document.getElementById('pilotRestore').onclick=()=>{
+      const entry=pilotHistory().find(r=>String(r.version)===document.getElementById('pilotVersions').value);
+      if(!entry){showToast('Sürüm bulunamadı.');refreshPilotVersions();return;}
+      try{
+        const project=entry.snapshot.sharedProject;
+        foodPilot.restore(project.productRecipe.pilotInput,project.brief);
+      }catch(_){showToast('Sürüm doğrulanamadı.');}
+    };
     document.getElementById('btnRunFoodProductAi').onclick = () => {
       const brief = String(document.getElementById('foodProductBrief').value || '').trim();
       const family = document.getElementById('foodProductFamily').value;
@@ -7125,35 +7212,20 @@ function transferUniversalProjectToRnd(){
       if (batch !== null && (!Number.isFinite(batch) || batch <= 0 || batch > 50000)) {
         showToast('Batch miktarı 0–50.000 kg arasında olmalıdır.'); return;
       }
-      state.design.family = family;
-      state.design.brief = brief;
-      state.design.batchKg = batch;
-      state.sharedProject = {
-        ...(state.sharedProject || {}),
-        source: 'food-product',
-        brief,
-        family,
-        batchKg: batch,
-        productDesign: { productFamily: family, productType: family === 'seasoning' ? 'Toz çeşni' : family === 'beverage_powder' ? 'Nihai toz içecek karışımı' : 'Sos' }
-      };
       const question = [
         'GIDA ÜRÜNLERİ REÇETE ATÖLYESİ.',
         'Ürün ailesi kesin olarak: ' + (family === 'seasoning' ? 'seasoning (toz çeşni)' : family === 'beverage_powder' ? 'beverage_powder (nihai toz içecek karışımı)' : 'sauce (sos)') + '.',
         'Kullanıcı briefi: ' + brief,
         batch === null ? 'Batch miktarı belirtilmedi; null bırak.' : 'Hedef batch: ' + batch + ' kg.',
-        'productRecipe alanında bu ürün ailesine ait tam nihai ürün reçetesini oluştur. Bütün bileşenleri yüzdeyle yaz ve toplamı %100 ±0,2 doğrula. Toz çeşni ile spray-dryer renklendirici tozunu karıştırma. Toz içeceği nihai kuru ürün olarak ele al; sulandırılmış içeceğin pH, porsiyon/su oranı, tatlılık ve renk gücü bilinmiyorsa bunları uydurma, doz/yüzdeleri needs_data olarak işaretle. Sosun sürekli fazını ürün tarifinden belirle; belirsizse varsayma. Proses, kalite kontrolleri, alerjenler, mevzuat notları ve eksik verileri ekle. Sayısal proses değerleri uydurma.'
+        'productRecipe alanında bu ürün ailesine ait tam nihai ürün reçetesini oluştur. Bütün bileşenleri yüzdeyle yaz ve toplamı %100 doğrula. Toz çeşni ile spray-dryer renklendirici tozunu karıştırma. Toz içeceği nihai kuru ürün olarak ele al; sulandırılmış içeceğin pH, porsiyon/su oranı, tatlılık ve renk gücü bilinmiyorsa bunları uydurma, doz/yüzdeleri needs_data olarak işaretle. Sosun sürekli fazını ürün tarifinden belirle; belirsizse varsayma. Proses, kalite kontrolleri, alerjenler, mevzuat notları ve eksik verileri ekle. Sayısal proses değerleri uydurma.'
       ].join(String.fromCharCode(10));
       query3AiSystem(question, 'food', document.getElementById('foodProductAiOutput'), null);
     };
     document.getElementById('btnFoodProductToProcess').onclick = () => {
-      if (!state.sharedProject || !['seasoning','sauce','beverage_powder'].includes(state.sharedProject.family) || !state.sharedProject.productRecipe) {
-        showToast('Önce bu sekmede AI ile ürün reçetesi oluşturun.');
-        return;
+      if(state.sharedProject?.source!=='food-product'||!state.sharedProject.productRecipe){
+        showToast('Önce bir pilot taslağını onaylayın.');return;
       }
-      recordWorkspaceRevision('Çeşni/Sos → Proses');
       switchTab('prod');
-      updateProjectContextPanels();
-      showToast('Gıda ürünü reçetesi Proses ve Kalite proje bağlamına aktarıldı.');
     };
     document.getElementById('btnRunRndAi').onclick = () => query3AiSystem(document.getElementById('rndAiQuery').value, 'rnd', document.getElementById('rndAiOutput'), document.getElementById('rndAiAlts'));
     document.getElementById('btnRunProdAi').onclick = () => query3AiSystem(document.getElementById('prodAiQuery').value, 'prod', document.getElementById('prodAiOutput'));

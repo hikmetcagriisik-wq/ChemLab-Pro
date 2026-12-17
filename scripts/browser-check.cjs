@@ -121,6 +121,32 @@ async function run() {
           await page.locator('#rndCarrier').selectOption('ro_water');
           await fill({rndActivePct:20});
         }
+        if(tab==='food'){
+          await page.locator('#pilotProfile').selectOption('mayo');
+          await page.locator('#pilotUnit').selectOption('g');
+          await fill({foodProductBrief:'Pilot sos',foodProductBatch:1,pilotOutput:'0,96'});
+          const amounts=page.locator('#pilotRows [data-field=value]');
+          for(const [i,v] of ['150','80','730','39'].entries())await amounts.nth(i).fill(v);
+          assert.equal(await page.locator('#pilotApply').isDisabled(),true);
+          await amounts.nth(3).fill('40');
+          assert.match(await content('pilotSummary'),/96.00/);
+          await page.locator('#pilotApply').click();
+          await page.locator('#tab-prod').waitFor({state:'visible'});
+          assert.match(await content('prodProjectContext'),/Mayonez tipi sos/);
+          assert.match(await content('qcProjectContext'),/Damlacık|damlacık/);
+          const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_workspace_revisions_v1')));
+          const prior=await saved();
+          assert.equal(prior[0].snapshot.sharedProject.productRecipe.ingredients[2].percent,73);
+          await page.locator('[data-tab="food"]').click();
+          await amounts.nth(2).fill('');
+          assert.equal(await page.locator('#pilotApply').isDisabled(),true);
+          assert.deepEqual(await saved(),prior);
+          page.once('dialog',dialog=>dialog.accept());
+          await page.locator('#pilotRestore').click();
+          assert.equal(await amounts.nth(2).inputValue(),'730');
+          assert.equal(await page.locator('#pilotApply').isDisabled(),false);
+          assert.deepEqual(await saved(),prior);
+        }
         if(tab==='archive'){
           await page.locator('#compareRoles').check();
           await fill({archiveSearchQuery:'siyah havuç'});
@@ -283,7 +309,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

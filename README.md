@@ -147,3 +147,11 @@ Projeler ve Numuneler → Stabilite ve renk takibi altında bir numuneye metot, 
 ## Teknik satış maliyeti
 
 Ürün Önerisi bölümünde teknik teklif kartını açın. En fazla üç ticari formu aynı para biriminde karşılaştırın. Doz nihai üründe hedeflenen kütle payıdır. Gerekli preparat = nihai ürün kütlesi × doz kesri / (1 − hazırlama kaybı kesri). Kayıp bilinmiyorsa alanı boş bırakın. Karşılaştırma her aday için kullanıcı aynı uygulamada eşdeğer performansı doğruladığında etkinleşir. Birim fiyatlar teklif ekranından aktarılmaz. Seçim onayıyla proje masasındaki hammadde seçimi, hedef doz ve girilmiş parti miktarı güncellenir.
+
+## Çevrimdışı gıda pilotu
+
+Çeşni ve Sos Reçeteleri bölümünde pilot tipini seçin. Barbekü çeşnisi, tiramisu aromalı kuru karışım, mayonez tipi sos, ketçap tipi sos ve toz içecek için örnek bileşen işlevleri gelir. Ticari formları teknik belgelerle karşılaştırın. Bunlar önerilen başlangıç listeleridir. Yazılım adından ürünün kimyasal bileşimini doğrulayamaz.
+
+Toplam giriş kütlesini kg olarak yazın. Bileşenlerin tümünü aynı birimle girin. Yüzde modunda parti bilinmiyorsa yalnızca oranlar hesaplanır. Ölçülen çıkış isteğe bağlıdır. Toplam farkı bileşen kaybına veya su kaybına otomatik atanmaz.
+
+Proses planını inceleyin. %100 koşulu ve giriş kontrolleri tamamlanınca onay düğmesi ile aktarın. Pilotlar bu tarayıcıdaki son 30 ortak proje hareketi içinde tutulur. Önceki pilotu yeniden düzenlemek için sürümü çalışma alanına kopyalayın. Bu yerel geçmiş proje takip dosyasından ayrıdır, kalıcı tesis kayıt sistemi veya üretim onayı sağlamaz.
