@@ -16,3 +16,5 @@ Kalibrasyon için A = m × c + b uyumu kullanılır. Numune çözeltisi derişim
 Teknik satışta kg başına fiyat, kullanım maliyetinden ayrı tutulur. Preparat kaybı, pigment bozunması ve proses verimi birbirine eşitlenmez. Maliyet karşılaştırması için performansın aynı uygulamada kullanıcı tarafından doğrulanması gerekir.
 
 Ekstraksiyon · Kuru madde verimi, üründeki kuru kütlenin beslemedeki kuru kütleye oranıdır. Belirteç geri kazanımı için yaş ekstrakt kg × yaş üründe mg/kg değeri kuru besleme kg × kuru bazda mg/kg değerine bölünür. Şarj ve distilat saflıkları aynı çözücüye ait kütle kesirleri olmalıdır. Kapanış, ölçülen dış çıkışlar toplamının dış girişler toplamına oranıdır. Tartım farkı kendiliğinden solvent kaybı sayılmaz.
+
+Sözcük eşleşmesi ile bileşen tablosu kanıtı ayrıdır. İşlev eşleşmesinin deney kontrolü önermesi için sorgudaki tanınan bileşenler aynı yüzde tablosunda yer almalı, sınıflanabilen oran en az %80 olmalı ve ilgili işlev çifti üç farklı dengeli örüntüde geçmelidir. Bunlar teknik tarama eşikleridir. Kaynak miktarları kopyalanmaz.

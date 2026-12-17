@@ -173,3 +173,11 @@ Kalite Kontrol bölümünde spektrofotometre ölçümünü ve varsa referans eğ
 ## Cihazlar arası takip projesi
 
 [Şifreli eşitleme kurulumu, yetkiler ve çakışma yönetimi](docs/project-sync.md). Otomatik eşitleme isteğe bağlıdır. Sunucu depolaması ve kullanıcı yetkileri yapılandırılmadan kapalı kalır.
+
+## Arşiv taraması ve kontrol listesi
+
+Metin araması genel sayfa eşleşmelerini gösterir. İşlev ve oran kıyası için adı tanınan hammadde terimlerinin tamamı yüzde tablosunda bulunmalıdır. Özet pilot kontrolleri, ilgili işlevlerin aynı tabloda yer aldığı en az üç farklı dengeli örüntüye dayanır. Tarama kodu bir sonuç grubunu tanımlar. Tekil formülün kimliğini, dosya adını veya oranını göstermez. Aynı örüntülerin tekrarı eşiği yükseltmez.
+
+Arşiv bölümünden kontrol cümlelerini iç rapora ekleyebilir veya bir sonraki ilgili çevrim içi AI değerlendirmesinde kullanabilirsiniz. İki seçim de varsayılan kapalıdır. Sunucu 15 dakika geçerli tek kullanımlık izinle yalnız sabit teknik kontrol cümlelerini ekler. Kaynak ham verileri, tarama kodu ve oranlar modele aktarılmaz. Sunucunun yeniden başlatılması veya isteğin farklı çalışan sürece gitmesi durumunda yeniden tarama gerekir.
+
+Yerel `scripts/archive-coverage.ps1` yalnız toplu sayıları üretir. Görünür sayfalar çalışma kitabı ilişkileriyle eşleştirilir. Eksik formül önbelleği, hücre hatası, tablo sınırları ve okunamayan dosyalar ayrı sayılır. Yüzde satırlarının toplamı bağımsız hesaplanır. Analiz Excel formüllerini çalıştırmaz ve çalışma kitabını değiştirmez. Uygun sayfa ve örüntü sayıları doğrulanmış ticari reçete adedi olarak yorumlanmamalıdır.

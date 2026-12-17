@@ -2044,6 +2044,14 @@
         <small class="muted">Etkin reçetenin genel işlev grupları ve geniş oran aralıkları uygulama sunucusuna gider. Özel arşivde yalnız ortak teknik terimler aranır. İşlevler hammadde adından tahmin edilir.</small>
       </div>
       <div id="archiveSearchResults" class="grid-2" style="margin-top:12px"></div>
+      <div id="archiveEvidenceBox" hidden>
+        <h3>Kütle dengesi kontrol edilen tablolardan pilot önerileri</h3>
+        <p class="card-sub">Her kontrol için aranan hammaddeleri içeren en az üç farklı, %100 dengeli işlev ve oran düzeni bulunur. İşlev sınıflandırması bir ön değerlendirmedir. Excel formüllerinin güncelliği ayrıca doğrulanmalıdır. Bu liste doz, başarı veya onay kanıtı sağlamaz.</p>
+        <div id="archiveEvidence" class="callout callout-info" style="white-space:pre-line;overflow-wrap:anywhere"></div>
+        <label><input id="archiveIncludeReport" type="checkbox" style="width:auto"> Bu tarama özetini iç rapora ekle</label>
+        <label style="display:block;margin-top:10px"><input id="archiveApprove" type="checkbox" style="width:auto"> Yalnız yukarıdaki genel kontrol cümlelerini bir sonraki ilgili çevrim içi AI isteğine ekle</label>
+        <small class="muted">Tek kullanım için 15 dakika geçerlidir. Sayfa adları, özgün veriler, tarama kodu ve şirket oranları modele gönderilmez.</small>
+      </div>
     </div>
   </section>
 
@@ -4658,6 +4666,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         </table>
       </div>
       ${projectReport}
+      ${archiveEvidence&&document.getElementById('archiveIncludeReport').checked?
+        '<section id="archiveReportEvidence" class="card"><h3>Bağımsız arşiv taraması · '+escapeHtml(archiveEvidence.ref)+'</h3><p>En az üç dengeli işlev ve oran düzeninden türetilen genel kontroller. Ürün eşdeğerliği veya onay sağlamaz.</p>'+
+        archiveEvidence.checks.map(c=>'<p>'+escapeHtml(c)+'</p>').join('')+'</section>':''}
     `;
   }
 
@@ -5820,6 +5831,7 @@ function transferUniversalProjectToRnd(){
       basketmill:mode==='rnd'?calcBasketmillMetrics():null
     };
 
+    let archiveRef='';
     let result = null;
     let connectionError = '';
     let responseSource = strategy === 'local' ? 'local' : 'online';
@@ -5830,6 +5842,13 @@ function transferUniversalProjectToRnd(){
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
         context.researchRequested=universal.research===true;
+        const approve=document.getElementById('archiveApprove');
+        if(approve.checked&&archiveEvidence){
+          approve.checked=false;
+          archiveRef=archiveEvidence.ref;
+          context.approvedArchiveRef=archiveEvidence.ticket;
+          approve.disabled=true;
+        }
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
@@ -5947,6 +5966,7 @@ function transferUniversalProjectToRnd(){
     const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\nYalnız kaynak kimliği eşleşti. İddiayı asıl metinde doğrulayın.\n'+result.sourceCitations.map(x=>'• '+String(x.provider||'')+' · '+String(x.sourceId||'Kaynak')+' · '+String(x.claim||'')).join('\n'):'';
     const officialSourceNotice=Array.isArray(result.regulatorySources)&&result.regulatorySources.length?'\n\n[RESMÎ MEVZUAT KAYNAKLARI]\n'+result.regulatorySources.map(x=>'• '+String(x.title||x.id)+' ('+String(x.publicationDate||'tarih belirtilmemiş')+') · '+String(x.liveStatus==='fetched'?'metin alındı · '+String(x.checkedAt||'zaman bilinmiyor'):'yalnız bağlantı')+' · '+String(x.url||'')).join('\n'):'';
     outEl.textContent = `[${sourceLabel}]\n\n${result.answer || 'AI yanıtı boş döndü; alternatif öneriler aşağıda.'}${auditNotice}${technicalAuditNotice}${warningNotice}${citedSourceNotice}${officialSourceNotice}${alternativesNotice}${errorNotice}`;
+    if(result.archiveChecksApplied)outEl.textContent+='\nGenel pilot kontrol listesi kullanıldı · '+archiveRef;
     if(context.researchRequested){
       const articles=Array.isArray(result.researchSources)?result.researchSources:[];
       outEl.textContent+='\n\n'+(result.researchWarning||(articles.length?'Açık erişimli kaynaklar · '+articles.length+' kayıt':'Eşleşen literatür kaydı yok.'));
@@ -6824,7 +6844,7 @@ function transferUniversalProjectToRnd(){
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(base + '/api/archive', {
-      method: 'POST', headers,
+      method: 'POST', headers,redirect:'error',
       body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8, profile })
     });
     const data = await response.json().catch(() => ({}));
@@ -6832,6 +6852,31 @@ function transferUniversalProjectToRnd(){
     return data;
   }
 
+  let archiveEvidence=null,archiveSearchGeneration=0;
+  function discardEvidence(){
+    archiveEvidence=null;
+    document.getElementById('archiveEvidenceBox').hidden=true;
+    document.getElementById('archiveApprove').checked=false;
+    document.getElementById('archiveIncludeReport').checked=false;
+    document.getElementById('archiveEvidence').textContent='';
+    document.getElementById('archiveSearchResults').replaceChildren();
+    document.getElementById('archiveSearchStatus').textContent='';
+    document.getElementById('archiveReportEvidence')?.remove();
+    archiveSearchGeneration++;
+  }
+  function displayEvidence(record){
+    if(!record?.checks?.length)return;
+    archiveEvidence=record;
+    document.getElementById('archiveApprove').disabled=false;
+    document.getElementById('archiveEvidenceBox').hidden=false;
+    document.getElementById('archiveEvidence').textContent='Tarama kodu · '+record.ref+'\n'+record.checks.map(s=>'• '+s).join('\n');
+  }
+  document.getElementById('archiveSearchQuery').addEventListener('input',()=>{
+    discardEvidence();
+    document.getElementById('archiveSearchResults').replaceChildren();
+    document.getElementById('archiveSearchStatus').textContent='';
+  });
+  document.getElementById('compareRoles').addEventListener('change',discardEvidence);
   async function checkRecipeArchiveStatus() {
     const badge = document.getElementById('archiveConnectionBadge');
     const output = document.getElementById('archiveStatusText');
@@ -6839,7 +6884,10 @@ function transferUniversalProjectToRnd(){
     try {
       const data = await callRecipeArchive('status');
       badge.textContent = 'Arşiv erişilebilir'; badge.className = 'badge badge-ok';
-      output.textContent = `${Number(data.workbookCount || 0)} çalışma kitabı · ${Number(data.sheetCount || 0)} sayfa · ${Number(data.rowCount || 0)} kaynak satırı · ${Number(data.unreadableCount || 0)} okunamayan dosya`;
+      const fmt=n=>Number.isSafeInteger(n)&&n>=0?String(n):'bildirilmedi';
+      output.textContent='Çalışma kitabı · '+fmt(data.workbookCount)+' | Sayfa · '+fmt(data.sheetCount)+
+        ' | Kaynak satırı · '+fmt(data.rowCount)+' | Okunamayan · '+fmt(data.unreadableCount)+
+        '. Bu sayaçlar tekil reçete sayısını doğrulamaz.';
     } catch (error) {
       badge.textContent = 'Bağlantı yok'; badge.className = 'badge badge-warn';
       output.textContent = String(error?.message || 'Arşiv durumu alınamadı.');
@@ -6847,6 +6895,8 @@ function transferUniversalProjectToRnd(){
   }
 
   async function searchRecipeArchive(fromProject=false) {
+    discardEvidence();
+    const generation=archiveSearchGeneration;
     const u=fromProject===true?readUniversalWorkspace():null;
     const query=u?[u.product,u.matrix,u.brief,u.color,u.solubility].filter(Boolean).join(' ').slice(0,500).trim():document.getElementById('archiveSearchQuery').value.trim();
     const status = document.getElementById('archiveSearchStatus');
@@ -6861,6 +6911,8 @@ function transferUniversalProjectToRnd(){
     status.textContent = 'Arşiv sayfaları aranıyor…'; results.replaceChildren();
     try {
       const data = await callRecipeArchive('search', query, profile);
+      if(generation!==archiveSearchGeneration)return;
+      displayEvidence(data.evidence);
       status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
       results.replaceChildren();
       const lines=[
@@ -6877,6 +6929,7 @@ function transferUniversalProjectToRnd(){
       ];
       for(const text of lines.filter(Boolean)){const p=document.createElement('p');p.textContent=text;results.append(p)}
     } catch (error) {
+      if(generation!==archiveSearchGeneration)return;
       status.textContent = String(error?.message || 'Arşiv araması tamamlanamadı.');
     }
   }
@@ -6923,7 +6976,9 @@ function transferUniversalProjectToRnd(){
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
     document.getElementById('btnTestAiConnection').onclick = testAiConnection;
+    document.getElementById('apiAccessToken').addEventListener('input',discardEvidence);
     document.getElementById('btnResetApiBase').onclick = () => {
+      discardEvidence();
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
       safeStorage.set('chemlab_provider_keys_v1','{}');

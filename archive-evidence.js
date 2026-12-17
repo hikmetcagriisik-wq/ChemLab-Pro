@@ -1,0 +1,63 @@
+'use strict';
+const {createHmac,randomBytes}=require('node:crypto');
+const {parseSheet}=require('./archive-profile');
+const {topics}=require('./technical-context');
+
+// Only this public, static checklist can enter a provider prompt. An archive match
+// prioritizes checks, not an ingredient, recipe, process setting or dose.
+const rules=[
+  ['pigment','emulsifier','Faz yönü, pigmentin ticari formu, damlacık dağılımı ve ayrışmayı pilotta doğrulayın.'],
+  ['pigment','acid','pH değişiminde renk tonunu ve bekleme sonrası renk kaybını ölçün.'],
+  ['pigment','antioxidant','Işık ve oksijen etkisini kontrol numunesiyle karşılaştırın.'],
+  ['pigment','carrier','Taşıyıcı ile pigmentin çözünürlük veya dispersiyon davranışını hedef matriste karşılaştırın.'],
+  ['stabilizer','carrier','Hidrasyon sırası, topaklanma ve bekleme sonrası viskoziteyi izleyin.'],
+  ['flavour','sweetener','Tatlılık ve aroma dengesini son üründe kör karşılaştırmayla inceleyin.'],
+  ['seasoning','flavour','Aroma dağılımı ve karışım homojenliğini farklı numune noktalarında kontrol edin.'],
+  ['acid','preservative','pH, yasal kullanım koşulları ve etkinlik için ayrı doğrulama planlayın.']
+];
+const anchors=new Set(['black carrot','anthocyanin','red beet','paprika','beta carotene','curcumin',
+  'spirulina','chlorophyll','annatto','safflower','lutein','caramel','E150a','E150c','E150d','riboflavin',
+  'lycopene','maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
+  'cocoa','garlic','thyme','flavour']);
+function matching(query,results){
+  const wanted=topics(query).filter(t=>anchors.has(t));
+  if(!wanted.length)return [];
+  const found=[];
+  for(const item of results){
+    const parsed=parseSheet(item);
+    if(parsed&&wanted.every(t=>parsed.ingredients.includes(t)))found.push({item,parsed});
+  }
+  return found;
+}
+function createEvidenceStore(now=Date.now){
+  const records=new Map();
+  function describe(query,results,secret){
+    const matches=matching(query,results);
+    const checks=[];
+    for(const [a,b,text] of rules){
+      const patterns=new Set(matches.filter(({parsed:p})=>p.bins[a]&&p.bins[b]).map(({parsed:p})=>p.key));
+      if(patterns.size>=3)checks.push(text);
+    }
+    if(!checks.length)return null;
+    const required=topics(query).filter(t=>anchors.has(t));
+    const keys=[...new Set(matches.map(({parsed})=>parsed.key))].sort();
+    const digest=createHmac('sha256',secret).update(JSON.stringify([required,keys,checks])).digest('hex');
+    const ref='AG-'+[...digest.slice(0,20)].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
+    const expires=now()+900000;
+    if(records.size>=128)records.delete(records.keys().next().value);
+    const ticket=[...randomBytes(16).toString('hex')].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
+    records.set(ticket,{required,checks,expires});
+    return {ref,checks,ticket};
+  }
+  function resolve(ticket,question,context){
+    const record=records.get(ticket);
+    records.delete(ticket);
+    if(!record||record.expires<=now())return null;
+    const selected=topics(question).filter(t=>anchors.has(t));
+    const available=new Set(selected.length?selected:Object.values(context).flatMap(s=>s?.terms||[]));
+    return record.required.every(t=>available.has(t))?record.checks.slice():null;
+  }
+  return {describe,resolve};
+}
+module.exports={matching,createEvidenceStore};
+

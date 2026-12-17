@@ -47,3 +47,13 @@ test('spreadsheet scientific notation and zero placeholders keep the same profil
   x.rows[2][1]=0.0001;
   assert.equal(parseSheet(x),null);
 });
+
+test('coverage separates cached totals and ingredient input formulas from unrelated cells',()=>{
+  const item=make(19);
+  assert.equal(parseSheet(item).cacheDependency,undefined);
+  assert.equal(parseSheet({...item,formulaCells:[[2,4]]}).cacheDependency,'none');
+  assert.equal(parseSheet({...item,formulaCells:[[3,1]]}).cacheDependency,'total');
+  for(const cell of [[1,0],[1,1],[0,1],[2,1]]){
+    assert.equal(parseSheet({...item,formulaCells:[[3,1],cell]}).cacheDependency,'inputs');
+  }
+});

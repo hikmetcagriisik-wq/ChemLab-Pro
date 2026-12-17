@@ -2,6 +2,7 @@
 
 const {createHash}=require('node:crypto');
 const roles=require('./public/role-profile');
+const {topics}=require('./technical-context');
 
 function numeric(cell){
   if(typeof cell==='number')return Number.isFinite(cell)?cell:NaN;
@@ -33,7 +34,8 @@ function readSection(rows,start,end,col,label,base){
   // Count a repeated ratio pattern once, including translated or reordered copies.
   const pattern=amounts.map(r=>[roles.role(r.name),r.pct.toFixed(4)]).sort();
   const key=createHash('sha256').update(JSON.stringify(pattern)).digest('hex');
-  return {bins,key};
+  const ingredients=[...new Set(amounts.flatMap(r=>roles.role(r.name)?topics(r.name):[]))];
+  return {bins,key,ingredients};
 }
 function parseSheet(item){
   if(!Array.isArray(item?.rows)||item.rows_truncated||item.rows.length>120)return null;
@@ -53,6 +55,11 @@ function parseSheet(item){
         if(!candidate)continue;
         if(section)return null;
         section=candidate;
+        if(Array.isArray(item.formulaCells)){
+          const relevant=item.formulaCells.filter(([r,c])=>r>=start&&r<=i&&(c===col||c===label));
+          section.cacheDependency=relevant.some(([r,c])=>r!==i||c!==col)?'inputs':
+            relevant.length?'total':'none';
+        }
       }
       headers.length=0;
     }else{
