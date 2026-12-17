@@ -27,3 +27,5 @@ Arşiv ve PWA · 203/203 Node testi. Özel arşiv sorguları için sentetik TR/E
 Proje takibi · 213 Node testi. Edge 13 bölümde 1440/390/320 pikselde talep, numune, bulgu, uygunsuzluk, plan, etkinlik, sayfa yenileme ve kalite çerçevesi ayrımını geçti. 1440 pikselde eski sekme yazma engeli, şifreli dışa aktarma, ayrı profil geri yükleme ve yinelenen sürüm engeli geçti. Yanlış parola ve kurcalama Node ortamında sınandı.
 
 Kalibrasyon ve stabilite · 216 Node testi. Edge üç boyutta standart girişi, grafik, rapora derişim aktarımı, ekstrapolasyon engeli, ölçüm koşulu değişimi ve 0–10. gün renk takibi geçti. Gerçek cihaz bağlantısı denenmedi.
+
+Satış karşılaştırması · 218 Node testi. Üç Edge boyutunda proje miktarı, iki aday, para birimi değişikliği, fiyat içermeyen onaylı aktarım ve çevrimdışı kabuk doğrulandı. Doz birim dönüşümleri ve hazırlama kaybı sentetik verilerle sınandı.

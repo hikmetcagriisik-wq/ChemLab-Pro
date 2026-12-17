@@ -109,7 +109,38 @@
       return p.map(v=>Number(v.replace(',','.')));
     });
   }
-  const api={deltaE00,spray,calibrate,concentration,parseStandards};
+  // Dose is the mass fraction retained in finished product. Loss applies to
+  // the preparate alone, not batch yield or pigment degradation.
+  function evaluateOffers(offers,batchKg){
+    if(!Array.isArray(offers)||offers.length<1||offers.length>3)throw Error('En fazla üç aday seçin.');
+    if(batchKg!=null&&(!Number.isFinite(batchKg)||batchKg<=0||batchKg>50000))throw Error('Parti miktarı 0–50.000 kg aralığında ve pozitif olmalı.');
+    const ids=new Set();
+    const rows=offers.map(o=>{
+      if(!o?.id||ids.has(o.id))throw Error('Her satırda farklı bir ticari form seçin.');
+      ids.add(o.id);
+      if(!['pct','ppm','g100'].includes(o.unit)||!Number.isFinite(o.dose)||o.dose<=0)throw Error('Pozitif doz ve geçerli kütle birimi girin.');
+      const fraction=o.dose/({pct:100,ppm:1000000,g100:100000})[o.unit];
+      if(fraction>1)throw Error('Nihai ürün kütlesini aşan doz girildi.');
+      if(o.price!=null&&(!Number.isFinite(o.price)||o.price<=0))throw Error('Birim fiyatı kontrol edin.');
+      if(o.loss!=null&&(!Number.isFinite(o.loss)||o.loss<0||o.loss>=100))throw Error('Hazırlama kaybı %0 ile %100 arasında olmalı (%100 hariç).');
+      const netCost=o.price==null?null:fraction*o.price;
+      const gross=o.loss==null?null:fraction/(1-o.loss/100);
+      const cost=gross==null||o.price==null?null:gross*o.price;
+      const r={id:o.id,pct:fraction*100,ppm:fraction*1000000,netCost,cost,
+        retainedKg:batchKg==null?null:batchKg*fraction,
+        requiredKg:batchKg==null||gross==null?null:batchKg*gross,
+        batchCost:batchKg==null||cost==null?null:batchKg*cost};
+      if(Object.entries(r).some(([k,v])=>k!=='id'&&v!=null&&!Number.isFinite(v)))throw Error('Büyüklükleri ve birimleri kontrol edin.');
+      return r;
+    });
+    const comparable=rows.length>=2&&rows.every(r=>r.cost!=null)&&offers.every(o=>o.equivalent===true);
+    if(comparable){
+      const base=rows[0].cost;
+      for(const row of rows)row.changePct=(row.cost/base-1)*100;
+    }
+    return {rows,comparable};
+  }
+  const api={deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

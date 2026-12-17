@@ -58,6 +58,25 @@ async function run() {
             assert.equal(await page.locator('#'+id).inputValue(),v);
           await page.locator('.nav-tab[data-tab="dashboard"]').click();
         }
+        if(tab==='sales'){
+          await page.locator('#offerDesk summary').click();
+          await page.locator('#offerAMaterial').selectOption('starter_black_carrot_liquid');
+          await page.locator('#offerBMaterial').selectOption('starter_black_carrot_powder');
+          await page.locator('#offerSync').click();
+          assert.equal(await page.locator('#offerBatch').inputValue(),'250');
+          await page.locator('#offerBUnit').selectOption('ppm');
+          await fill({offerADose:0.1,offerAPrice:12.34,offerALoss:0,offerBDose:1000,offerBPrice:10,offerBLoss:0});
+          await page.locator('#offerAEquivalent').check();await page.locator('#offerBEquivalent').check();
+          assert.match(await content('offerResult'),/kullanıcıya/);
+          page.once('dialog',d=>d.accept());
+          await page.locator('#offerCandidates button').first().click();
+          assert.equal(await page.locator('#universalDose').inputValue(),'0.1');
+          assert.doesNotMatch(await page.locator('#universalBrief').inputValue(),/12[,.]34/);
+          assert.equal(await page.locator('#universalMaterialSelection').inputValue(),'starter_black_carrot_liquid');
+          await page.locator('[data-tab="sales"]').click();
+          await page.locator('#offerCurrency').selectOption('EUR');
+          assert.equal(await page.locator('#offerAPrice').inputValue(),'');
+        }
         if(tab==='rnd'){
           await page.locator('#rndModePills [data-mode="powder_sd"]').click();
           await fill({rndActivePct:10});
@@ -264,7 +283,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/project-panel.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/project-panel.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

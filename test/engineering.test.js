@@ -68,3 +68,26 @@ test('no fit on insufficient, ambiguous or nonmonotonic standards',()=>{
   assert.ok(fit.r2<1&&fit.sy>0);
   close(fit.slope,0.2);
 });
+
+const {evaluateOffers}=require('../public/engineering');
+test('equal retained dose in ppm, mass percent and g per 100 kg; loss applied once',()=>{
+  const offers=[['pct',0.1],['ppm',1000],['g100',100]].map(([unit,dose],i)=>({id:String(i),unit,dose,price:10,loss:20,equivalent:true}));
+  offers[1].price=8;
+  const result=evaluateOffers(offers,200);
+  assert.equal(result.comparable,true);
+  for(const row of result.rows){close(row.retainedKg,0.2);close(row.requiredKg,0.25);close(row.ppm,1000)}
+  close(result.rows[0].batchCost,2.5);
+  close(result.rows[1].changePct,-20);
+});
+test('sales comparison cannot invent missing prices, equivalence, process loss or batch',()=>{
+  const a={id:'a',unit:'pct',dose:0.3,price:6,loss:0,equivalent:true};
+  const b={...a,id:'b'};
+  const result=evaluateOffers([a,{...b,loss:null}]);
+  assert.equal(result.comparable,false);
+  assert.equal(result.rows[0].batchCost,null);
+  assert.equal(result.rows[1].cost,null);
+  assert.equal(evaluateOffers([a,{...b,equivalent:false}]).comparable,false);
+  assert.equal(evaluateOffers([{...a,price:null}]).rows[0].netCost,null);
+  for(const x of [{id:'a'},{dose:0},{unit:'mL'},{dose:101},{loss:100},{price:-1}])
+    assert.throws(()=>evaluateOffers([a,{...b,...x}]));
+});

@@ -813,6 +813,11 @@
 @media(max-width:800px){.brief-grid{grid-template-columns:1fr;gap:12px}#universalWorkspace summary span {display:block;margin-left:0}#universalWorkspace .btn{white-space:normal;min-height:44px}#universalWorkspace .btn-group{flex-wrap:wrap}}
 </style>
 <style>
+#offerCandidates {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+#offerCandidates .kpi-box {display:grid;gap:10px;min-width:0;align-content:start}
+#offerCandidates .btn {white-space:normal}
+#offerCandidates label {font-size:13px}
+#offerDesk summary {font-size:16px;cursor:pointer;font-weight:600}
 #projectMetrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #projectMetrics .kpi-val {font-size:24px;margin-top:4px}
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
@@ -1003,6 +1008,18 @@
     <button data-projects class="btn" style="margin-bottom:14px" type="button">Numune ve pilot deneme takibi</button>
 
 
+    <details id="offerDesk" class="card" style="margin-bottom:14px">
+      <summary>Teknik teklif · Doz, performans ve maliyet karşılaştırması</summary>
+      <p class="card-sub">Hazır üründe kalması hedeflenen ticari preparat miktarını girin. Kayıp yalnız hazırlama ve aktarım sırasında kaybedilen preparat payıdır. Pigment bozunmasını buraya girmeyin. Kayıp yoksa 0 yazın. Para birimini değiştirince fiyatlar temizlenir.</p>
+      <div class="form-grid">
+        <div class="field"><label for="offerBatch">Nihai parti (kg)</label><input id="offerBatch" type="number" min="0.001" max="50000" step="any" class="input"></div>
+        <div class="field"><label for="offerCurrency">Fiyat birimi</label><select id="offerCurrency" class="input"><option>TRY</option><option>USD</option><option>EUR</option></select></div>
+      </div>
+      <button type="button" id="offerSync" class="btn btn-sm" style="margin-top:10px">Proje partisinden ve dozundan A adayını hazırla</button>
+      <div class="grid-3" id="offerCandidates"></div>
+      <div class="callout callout-info" id="offerResult" role="status"></div>
+      <div class="card-sub" id="offerDraft" style="white-space:pre-line"></div>
+    </details>
     <div class="grid-sales">
       <div class="card">
         <div class="card-header">
@@ -2080,6 +2097,7 @@
 <script src="/role-profile.js"></script>
 <script src="/projects.js"></script>
 <script src="/project-panel.js"></script>
+<script src="/offers.js"></script>
 <script>
 (function() {
   'use strict';
@@ -2627,7 +2645,7 @@
     }
   }
 
-  let projectPanel;
+  let projectPanel,offers;
   function switchTab(tabId) {
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
@@ -2645,6 +2663,7 @@
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
     if (tabId === 'projects') projectPanel?.refresh();
+    if (tabId === 'sales') offers?.refresh();
     if (tabId === 'dashboard') renderDashboard();
     document.getElementById('universalWorkspace').open=tabId==='dashboard';
     const activePanel = document.getElementById('tab-' + tabId);
@@ -5610,7 +5629,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk')||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7202,6 +7221,32 @@ function transferUniversalProjectToRnd(){
   document.getElementById('btnCancelRawMaterialEdit').addEventListener('click',resetRawMaterialForm);
   loadUniversalWorkspace();
   initBriefReview();
+  offers=initOffers({
+    materials:()=>state.rawMaterials,
+    workspace:()=>{
+      const u=readUniversalWorkspace();
+      const analysis=ChemBrief.analyse(u);
+      return {...u,batchKg:analysis.batchKg};
+    },
+    apply(material,dose,batch,proposal){
+      const u=readUniversalWorkspace();
+      if(!safeStorage.set('chemlab_before_offer_v1',JSON.stringify(u)))return showToast('Önceki proje kaydedilemedi.');
+      const brief=document.getElementById('universalBrief');
+      const prior=safeStorage.get('chemlab_last_offer_text_v1','');
+      const prefix=prior&&u.brief.endsWith(prior)?u.brief.slice(0,-prior.length).trim():u.brief;
+      if((prefix+'\n'+proposal).length>brief.maxLength)return showToast('Talep metnini kısaltın.');
+      brief.value=[prefix,proposal].filter(Boolean).join('\n');
+      safeStorage.set('chemlab_last_offer_text_v1',proposal);
+      document.getElementById('universalDose').value=Number(dose.toPrecision(12));
+      if(batch!=null)document.getElementById('universalBatch').value=batch;
+      const options=document.getElementById('universalMaterialSelection').options;
+      for(const option of options)option.selected=option.value===material.id;
+      brief.dispatchEvent(new Event('input',{bubbles:true}));
+      switchTab('dashboard');
+      document.getElementById('projectFields').open=true;
+      showToast('Deneme adayı proje masasında. Aktarmadan önce koşulları gözden geçirin.');
+    }
+  });
   projectPanel=initProjectPanel({
     capture(){
       const u=readUniversalWorkspace();

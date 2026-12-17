@@ -141,3 +141,7 @@ Kalite panosundaki BRCGS, ISO, FSSC, HACCP, GMP ve GHP seçenekleri ayrı iç ka
 Kalite Kontrol bölümünde kalibrasyon paneline her satırda bir derişim (mg/L) ve net absorbans çifti girin. Ayırıcı olarak sekme veya noktalı virgül, ondalıkta virgül veya nokta kullanabilirsiniz. Üç veya daha fazla ayrı standart düzeyi gerekir. Referans maddeyi belirtin. Ölçüm koşullarını karşılaştırıp doğruladığınızda aralık içi numune sonucu COA taslağında görünür. R² ve artık standart sapmasını inceleyin. Referans eşdeğerini saf aktif ölçümü olarak kullanmayın.
 
 Projeler ve Numuneler → Stabilite ve renk takibi altında bir numuneye metot, saklama koşulu, 0. gün CIELAB ve isteğe bağlı E1% ölçümü ekleyin. Sonraki günleri aynı yöntem ve koşulla girin. CIELAB koordinatları kalite ekranından alınabilir. Her seri kendi başlangıcına göre ΔE00 ve varsa E1% oranını gösterir. Hızlandırılmış çalışmadan raf ömrü tahmin edilmez.
+
+## Teknik satış maliyeti
+
+Ürün Önerisi bölümünde teknik teklif kartını açın. En fazla üç ticari formu aynı para biriminde karşılaştırın. Doz nihai üründe hedeflenen kütle payıdır. Gerekli preparat = nihai ürün kütlesi × doz kesri / (1 − hazırlama kaybı kesri). Kayıp bilinmiyorsa alanı boş bırakın. Karşılaştırma her aday için kullanıcı aynı uygulamada eşdeğer performansı doğruladığında etkinleşir. Birim fiyatlar teklif ekranından aktarılmaz. Seçim onayıyla proje masasındaki hammadde seçimi, hedef doz ve girilmiş parti miktarı güncellenir.

@@ -12,3 +12,5 @@ Ticari preparat kütlesi, saf aktif kütlesi ve renk gücü farklı niceliklerdi
 İlk önlem, neden hipotezi, doğrulanmış kök neden, düzeltici faaliyet ve etkinlik kanıtı ayrı tutulur. Olumsuz etkinlik kontrolü yeni bir plan gerektirir. Takip kaydını kapatmak ürün güvenliğini onaylamaz.
 
 Kalibrasyon için A = m × c + b uyumu kullanılır. Numune çözeltisi derişimi (A − b) / m, hazırlanan çözelti derişimi bu değerin ek seyreltme faktörüyle çarpımıdır. mg/kg referans eşdeğeri için hazırlanan derişim (mg/L) hacimle (mL) çarpılır ve numune kütlesine (g) bölünür. Eşlenmeyen yöntemler, aralık dışı okumalar ve eksik ölçümler rapora girmez.
+
+Teknik satışta kg başına fiyat, kullanım maliyetinden ayrı tutulur. Preparat kaybı, pigment bozunması ve proses verimi birbirine eşitlenmez. Maliyet karşılaştırması için performansın aynı uygulamada kullanıcı tarafından doğrulanması gerekir.

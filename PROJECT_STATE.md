@@ -11,4 +11,5 @@
 - Özel kaynaklar paket, çalışma kitabı ve sayfa okuma hatalarına ayrıldı. İşlev ve oran aralıkları için isteğe bağlı karşılaştırma eklendi. Kapsam özel ortamda ölçüldü. 208 Node testi ve yerel Edge kontrolleri geçti.
 - Proje, numune, ölçüm, şikâyet ve CAPA geçmişi IndexedDB üzerinde sürümlendi. Kalite çerçeveleri ayrıldı. Şifreli proje aktarımı ayrı profilde sınandı. 213 Node testi, 13 bölüm ve çevrimdışı kontrol geçti.
 - Kalibrasyon, numune derişimi ve başlangıç ölçümüne bağlı renk takibi eklendi. 216 Node testi ve üç Edge boyutu geçti.
-- Sonraki adım teknik satış ile doz ve maliyet karşılaştırması. Gerçek sağlayıcı erişimi, CI, otomatik eşitleme ve saha kabulü açık.
+- Teknik satış için üç aday, doz dönüşümü, isteğe bağlı kayıp ve fiyat içermeyen talep aktarımı eklendi. 218 Node testi ve 13 bölümün üç Edge boyutu geçti.
+- Sonraki adım sağlayıcı ve kota kontrolleri, eksik formülasyon senaryoları ve pilot doğrulama. CI, otomatik eşitleme ve saha kabulü açık.
