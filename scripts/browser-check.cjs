@@ -20,7 +20,17 @@ async function run() {
         return route.continue();
       });
       page.setDefaultTimeout(4000);
+      await page.addInitScript(()=>localStorage.setItem('chemlab_access_token','synthetic-expired'));
       await page.goto(origin);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
+      await page.locator('#btnToggleApiConfig').click();
+      await page.locator('#apiAccessToken').fill('synthetic-session');
+      await page.locator('#btnSaveApiBase').click();
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('chemlab_access_token')),'synthetic-session');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
+      await page.locator('#btnResetApiBase').click();
+      await page.locator('#btnCloseApiConfig').click();
+      if(process.env.CHEMLAB_CHECK_IMAGE==='1')await page.screenshot({path:'../local-'+width+'.png'});
       const nav=page.locator('.nav-tab[data-tab]');
       const tabs=await nav.evaluateAll(nodes=>nodes.map(n=>n.dataset.tab));
       assert.ok(tabs.length>=12);
@@ -31,6 +41,17 @@ async function run() {
       for(const tab of tabs) {
         await page.locator('.nav-tab[data-tab="'+tab+'"]').click();
         await page.locator('#tab-'+tab).waitFor({state:'visible'});
+        if(tab==='dashboard'){
+          await fill({universalBrief:'Berrak mor içecek, pH 23'});
+          assert.equal(await page.locator('#acceptBrief').isDisabled(),true);
+          await fill({universalBrief:'Berrak mor içecek pH 3,4 · 85 °C · 30 sn · parti 250 kg'});
+          assert.match(await content('briefReview'),/kırmızıya kayma/);
+          await page.locator('#acceptBrief').click();
+          await page.locator('#tab-design').waitFor({state:'visible'});
+          for(const [id,v] of Object.entries({designPh:'3.4',designTemp:'85',designBatch:'250'}))
+            assert.equal(await page.locator('#'+id).inputValue(),v);
+          await page.locator('.nav-tab[data-tab="dashboard"]').click();
+        }
         if(tab==='prod'){
           await fill({sdDryMatterKg:40,sdWaterKg:60,sdTargetMoisture:5});
           assert.match(await content('sdResults'),/42\.11 kg/);

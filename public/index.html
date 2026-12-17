@@ -794,6 +794,24 @@
     }
 
 </style>
+<style>
+[hidden]{display:none!important}
+@media(min-width:980px){.nav-tabs{flex-wrap:wrap}.nav-tab{padding:8px 11px}}
+@media(max-width:979px){.nav-tabs{scroll-snap-type:x proximity}.nav-tab{scroll-snap-align:start;min-height:44px}.header-actions{gap:6px}.header-actions .btn{min-height:40px}}
+#acceptBrief:disabled {opacity:.55;cursor:default}
+#universalWorkspace {margin-bottom:16px;border:1px solid #306060;background:linear-gradient(120deg,#122c36,#112035 70%)}
+#universalWorkspace summary {cursor:pointer;font-size:17px;font-weight:650;line-height:1.65}
+#universalWorkspace summary span {color:#82dcca;font-size:12px;margin-left:12px;font-weight:500}
+#projectFields {margin-top:14px;border-top:1px solid #315064;padding-top:10px}
+#projectFields summary {font-size:14px;color:#b4d7e2}
+.brief-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px}
+#briefReview {background:#0d1c2c;border-radius:12px;padding:14px;color:#d6e3ef;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#briefReview strong {color:#85e2ce}
+#briefReview p {margin:6px 0 0}
+#briefReview .review-warn {color:#ffcf89}
+#universalBrief {min-height:106px;font-size:16px}
+@media(max-width:800px){.brief-grid{grid-template-columns:1fr;gap:12px}#universalWorkspace summary span {display:block;margin-left:0}#universalWorkspace .btn{white-space:normal;min-height:44px}#universalWorkspace .btn-group{flex-wrap:wrap}}
+</style>
 </head>
 <body>
 
@@ -802,8 +820,8 @@
     <div class="brand">
       <div class="brand-logo">CL</div>
       <div>
-        <div class="brand-title">CHEMLAB ENTERPRISE ULTIMATE v10</div>
-        <div class="brand-sub">Doğal Gıda Renklendiricileri — Satış, Ar-Ge, Proses (CCP), KK, Mevzuat &amp; AI Ortak Uzman</div>
+        <div class="brand-title">ChemLab Pro</div>
+        <div class="brand-sub">Gıda Ar-Ge ve formülasyon laboratuvarı</div>
       </div>
     </div>
     <div class="header-actions">
@@ -818,6 +836,7 @@
         <option value="gemini" selected>Sadece Gemini</option>
         <option value="openai">Sadece OpenAI</option>
       </select>
+      <button id="floatingAiToggle" class="btn btn-sm no-print" type="button" aria-controls="floatingAiPanel">Ar-Ge asistanı</button>
       <button class="btn btn-sm" id="pwaInstallButton" type="button" hidden>Uygulamayı Yükle</button>
       <button class="btn btn-sm" id="btnToggleApiConfig" type="button">API Ayarı</button>
     </div>
@@ -848,7 +867,7 @@
 </header>
 
 <main class="container">
-<div class="card ai-console" style="margin-top:0;">
+<div id="salesConsult" class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">AI Ürün Öneri Masası</h2>
@@ -866,8 +885,23 @@
           <div id="salesAiAlts" class="alt-grid"></div>
         </div>
 
-<section id="universalWorkspace" class="card" style="margin-bottom:14px;border:1px solid var(--primary);">
-<div class="card-header"><div><h2 class="card-title">✦ AI Ürün Tasarım Masası</h2><div class="card-sub">Ortak proje brief'i tüm sekmelerde kullanılır. Ürün, matris, baz, çözünürlük ve proses bilgileri AI bağlamına eklenir; önerileri değiştirebilirsin.</div></div><span class="badge badge-violet">ORTAK PROJE BAĞLAMI</span></div>
+<details id="universalWorkspace" class="card" open>
+<summary>Proje masası <span>Yerel teknik inceleme</span></summary>
+<div class="brief-grid">
+  <div class="field">
+    <label for="universalBrief">Ürün talebi veya teknik sorun</label>
+    <textarea id="universalBrief" rows="4" maxlength="4000" placeholder="Örn. Berrak mor içecek, pH 3,4 · 85 °C · 30 sn · parti 250 kg"></textarea>
+    <small class="muted">Bu tarayıcıya kaydedilir. Müşteri adı, özel reçete ve ticari kod girmeyin.</small>
+  </div>
+  <div id="briefReview" aria-live="polite"></div>
+</div>
+<div class="btn-group" style="margin-top:14px">
+  <button id="acceptBrief" type="button" class="btn btn-primary" disabled>Talebi aktar</button>
+  <button id="editConditions" type="button" class="btn">Proje ayrıntılarını düzenle</button>
+</div>
+<details id="projectFields">
+<summary>Matris, proses, hammaddeler ve model seçenekleri</summary>
+<div class="card-sub">Model isteğinde tanınan teknik terimler ve sınırlı sayısal alanlar kullanılır. Özel arşiv sonuçları modele gönderilmez.</div>
 <div class="form-grid">
 <div class="field"><label for="universalFamily">Ürün ailesi</label><select id="universalFamily" class="input"><option value="auto">AI belirlesin</option><option value="colorant">Renklendirici</option><option value="beverage_powder">Toz içecek karışımı</option><option value="seasoning">Toz çeşni</option><option value="sauce">Sos</option><option value="extraction">Bitkisel ekstrakt</option><option value="other">Diğer</option></select></div>
 <div class="field"><label for="universalProduct">Ürün / proje adı</label><input id="universalProduct" class="input" placeholder="Örn. berrak limonlu soğuk çay renklendiricisi"/></div>
@@ -893,11 +927,10 @@
 <div class="field"><label for="universalCost">Maliyet hedefi</label><input id="universalCost" class="input" placeholder="TL/kg veya düşük/orta maliyet"/></div>
 <div class="field"><label for="universalLabel">Etiket / temiz içerik kısıtları</label><input id="universalLabel" class="input" placeholder="E-kodu istemiyor, taşıyıcı kısıtı..."/></div>
 <div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
-<div class="field full"><label for="universalBrief">Serbest teknik brief / ekstra aksiyon</label><textarea id="universalBrief" rows="4" placeholder="Ürünü, hedefini, ham maddeleri, bazını, çözünürlük beklentini ve istediğin analizi serbestçe yaz. Eksik bilgileri AI işaretlesin."></textarea></div>
-<div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" checked style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
+<div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
 </div>
 <div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Proses sekmesine git</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Formülasyon sekmesine git</button><button id="btnUniversalToQc" class="btn btn-sm" type="button">Kalite Kontrol sekmesine git</button></div>
-<div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></section>
+<div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></details></details>
   <!-- API Config Bar (Collapsible) -->
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
     <div class="card-header">
@@ -913,9 +946,9 @@
         <input id="customApiBase" class="input" type="url" readonly />
       </div>
       <div class="field">
-        <label for="apiAccessToken">Opsiyonel sunucu erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
+        <label for="apiAccessToken">Uygulama erişim anahtarı (CHEMLAB_ACCESS_TOKEN)</label>
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
-        <small class="muted">Token yalnızca bu tarayıcıda saklanır. Sunucu anahtarlarını tarayıcıya yapıştırmayın. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
+        <small class="muted">Erişim anahtarı yalnızca bu sekmenin oturumunda saklanır. Sunucu anahtarlarını tarayıcıya yapıştırmayın. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
       </div>
       <div class="field full"><small class="muted">Gemini ücretsiz kotası ve OpenAI kullanımı sunucu sağlayıcı ayarlarına bağlıdır. OpenAI anahtarı varsayılan olarak yapılandırılmaz.</small></div>
       <div class="field" style="justify-content:flex-end;">
@@ -1927,7 +1960,7 @@
 </main>
 
 <!-- Floating AI Expert Panel -->
-<button id="floatingAiToggle" class="floating-ai-btn no-print" type="button">AI Ortak Uzman</button>
+
 <div id="floatingAiPanel" class="floating-ai-panel hidden no-print">
   <div class="card-header" style="margin-bottom:8px;">
     <div>
@@ -1949,6 +1982,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="/engineering.js"></script>
+<script src="/brief.js"></script>
 <script>
 (function() {
   'use strict';
@@ -1999,10 +2033,10 @@
   }
   const safeStorage = {
     get(key, fallback) {
-      try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (_) { return fallback; }
+      try { const v = (key==='chemlab_access_token'?sessionStorage:localStorage).getItem(key); return v !== null ? v : fallback; } catch (_) { return fallback; }
     },
     set(key, val) {
-      try { localStorage.setItem(key, val); return true; } catch (_) { return false; }
+      try { (key==='chemlab_access_token'?sessionStorage:localStorage).setItem(key, val); return true; } catch (_) { return false; }
     }
   };
 
@@ -2513,8 +2547,10 @@
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
     if (tabId === 'dashboard') renderDashboard();
+    document.getElementById('universalWorkspace').open=tabId==='dashboard';
     const activePanel = document.getElementById('tab-' + tabId);
-    if (activePanel) activePanel.scrollIntoView({ behavior: 'auto', block: 'start' });
+    if(tabId==='dashboard')window.scrollTo({top:0,behavior:'instant'});
+    else if(activePanel)activePanel.scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
   function renderDashboard() {
@@ -4910,6 +4946,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     });
     readUniversalWorkspace();
     commitUniversalWorkspaceRevision('Satış AI → Ürün Masası');
+    document.getElementById('universalWorkspace').open=true;
+    document.getElementById('projectFields').open=true;
     document.getElementById('universalWorkspace')?.scrollIntoView({behavior:'auto',block:'start'});
     showToast('AI ürün taslağı ortak Ürün Masasına aktarıldı.');
   }
@@ -5190,6 +5228,82 @@ function deleteRawMaterial(id){
  state.rawMaterials=next;renderRawMaterialLibrary();
 }
 
+function initBriefReview(){
+  const el=id=>document.getElementById(id);
+  el('tab-sales').prepend(el('salesConsult'));
+  const workspace=el('universalWorkspace'),review=el('briefReview'),apply=el('acceptBrief');
+  const routes={qc:'Kalite kontrol',prod:'Proses',food:'Reçete atölyesi',design:'Yeni ürün tasarımı',extract:'Ekstraksiyon'};
+  function refresh(){
+    const u=readUniversalWorkspace();
+    const plan=ChemBrief.analyse(u);
+    const invalid=Array.from(workspace.querySelectorAll('input[type=number]')).some(n=>n.validity.badInput||n.validity.rangeOverflow||n.validity.rangeUnderflow);
+    if(invalid)plan.errors.push('Proje ayrıntılarındaki sayısal alanları kontrol edin.');
+    const ready=Boolean(u.brief||u.product||u.matrix);
+    apply.disabled=!ready||plan.errors.length>0;
+    apply.textContent=ready?routes[plan.route]+' için talebi aktar':'Talebi aktar';
+    review.replaceChildren();
+    const line=(text,tag='p',warn=false)=>{
+      const node=document.createElement(tag);node.textContent=text;
+      if(warn)node.className='review-warn';
+      review.append(node);
+    };
+    if(!ready){
+      line('Teknik inceleme','strong');
+      line('Talebinizi yazdığınızda ürün matrisi, işlem koşulları ve eksik ölçümler burada görünür.');
+      line('Yerel kurallar kullanılır. Bu adım model çağırmaz ve kayıtlı reçeteyi değiştirmez.');
+      return;
+    }
+    line([plan.matrix||'Matris açık',plan.ph!=null?'pH '+plan.ph:'',plan.temp!=null?plan.temp+' °C':'',
+      plan.seconds!=null?plan.seconds+' sn':'',plan.batchKg!=null?plan.batchKg+' kg':''].filter(Boolean).join(' · '),'strong');
+    for(const item of [...plan.errors,...plan.warnings])line(item,'p',true);
+    if(plan.missing.length)line('Eksik bilgiler · '+plan.missing.join(' · '),'p',true);
+    plan.checks.forEach(item=>line(item));
+    return {u,plan};
+  }
+  workspace.addEventListener('input',refresh);
+  workspace.addEventListener('change',refresh);
+  workspace.addEventListener('toggle',()=>{if(workspace.open)refresh()});
+  el('editConditions').onclick=()=>{
+    el('projectFields').open=true;
+    el('projectFields').scrollIntoView({block:'start'});
+  };
+  apply.onclick=()=>{
+    const current=refresh();
+    if(!current||apply.disabled)return;
+    const {u,plan}=current;
+    if((state.sharedProject?.brief||state.rnd.aiFormulaOverride?.length)&&!confirm('Bu talep etkin proje bağlamını değiştirecek. Önceki bağlam geçmişe kaydedilsin ve yeni talep aktarılsın mı?'))return;
+    if(recordWorkspaceRevision('Talep öncesi')===false){
+      showToast('Yerel geçmiş kaydedilemedi. Aktarım durduruldu.');return;
+    }
+    const productDesign={productFamily:plan.family,productType:u.product||plan.matrix,targetApplication:plan.matrix,
+      targetPh:plan.ph,targetTemp:plan.temp,targetBatchKg:plan.batchKg,targetColor:u.color,targetBase:u.base,
+      targetSolubility:u.solubility,targetForm:u.form,targetDosePct:u.dosePct,recommendedEquipment:u.equipment};
+    const brief=buildUniversalBrief({...u,customer:'',costTarget:'',materials:[],batchKg:plan.batchKg,temp:plan.temp,ph:plan.ph,matrix:plan.matrix});
+    state.sharedProject={source:'local-brief',brief,family:plan.family,productDesign,
+      targetPh:plan.ph,processTemp:plan.temp,batchKg:plan.batchKg,review:plan};
+    state.lastSalesProductDesign=null;
+    state.lastSalesProductDesignMeta=null;
+    if(plan.family==='colorant'){
+      state.rnd.aiFormulaOverride=null;
+      state.rnd.batchKg=plan.batchKg;
+      syncSalesConditionsToRnd(plan.ph,plan.temp);
+      el('rndBatchKg').value=plan.batchKg??'';
+    }
+    if(plan.route==='extract'){
+      el('exRawMaterial').value=u.product;
+      el('exTarget').value=u.brief;
+      el('exPh').value=plan.ph??'';
+      el('exTemp').value=plan.temp??'';
+    }
+    if(plan.route==='qc'||plan.route==='prod')el(plan.route+'AiQuery').value=u.brief;
+    switchTab(plan.route);
+    updateProjectContextPanels();
+    renderDashboard();
+    recordWorkspaceRevision('Yerel teknik inceleme');
+    showToast('Talep aktarıldı. Pilot doğrulama ve eksik bilgiler için incelemeyi açabilirsiniz.');
+  };
+  refresh();
+}
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
  const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
@@ -5234,7 +5348,7 @@ function recordWorkspaceRevision(source){
  const previous=history[0]?.snapshot||{};const keys=[...new Set([...Object.keys(previous),...Object.keys(snapshot)])];
  const changes=keys.filter(key=>JSON.stringify(previous[key])!==JSON.stringify(snapshot[key]));
  const version=(history[0]?.version||0)+1;history.unshift({version,source:String(source||state.activeTab||'apply'),savedAt:new Date().toISOString(),snapshot,changes});
- safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30)));
+ if(!safeStorage.set('chemlab_workspace_revisions_v1',JSON.stringify(history.slice(0,30))))return false;
  const status=document.getElementById('universalRevisionStatus');if(status)status.textContent='Proje aktarımı v'+version+' · '+source+' · '+changes.length+' alan';
 }
 function rollbackWorkspaceRevision(){
@@ -5343,9 +5457,7 @@ function transferUniversalProjectToRnd(){
       try {
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
-        const researchModes = new Set(['sales','design','rnd','food','extraction','prod','qc','catalog']);
-        const shouldResearch = universal.research || researchModes.has(mode) ||
-          /literatür|araştır|makale|kaynak|paper|study|bilimsel|stabilite|çözünürlük|renklendirici|pigment|emülsiyon|spray.?dry|çeşni|sos|proses|formülasyon/i.test(question);
+        const shouldResearch = universal.research;
         if(shouldResearch){try{const researchQuery=[question,universal.product,universal.matrix,universal.base,universal.solubility,universal.form,universal.color,universal.undertone,universal.brief].filter(Boolean).join(' ').slice(0,500);const researchResp=await fetch(`${base}/api/research`,{method:'POST',headers:requestHeaders,body:JSON.stringify({query:researchQuery})});const researchData=await researchResp.json().catch(()=>({}));context.researchSources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.sources)?researchData.sources:[];context.regulatorySources=researchResp.ok&&researchData.ok&&Array.isArray(researchData.regulatorySources)?researchData.regulatorySources:[];if(researchData.researchWarning)context.researchWarning=researchData.researchWarning;if(researchData.regulatoryWarning)context.regulatoryWarning=researchData.regulatoryWarning;if(!researchResp.ok||!researchData.ok)context.researchWarning=researchData.error||'Literatür ve mevzuat servisi yanıt vermedi.';}catch(e){context.researchSources=[];context.regulatorySources=[];context.researchWarning='Literatür/mevzuat araması tamamlanamadı: '+String(e?.message||'bağlantı hatası').slice(0,160);}}
         const resp = await fetch(`${base}/api/ai`, {
           method: 'POST',
@@ -6367,10 +6479,15 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = getApiBase();
+    // Discard the legacy persistent access credential. Sign in again in each new session.
+    try{localStorage.removeItem('chemlab_access_token')}catch(_){}
     document.getElementById('apiAccessToken').value = safeStorage.get('chemlab_access_token', '');
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
-      safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim());
+      if(!safeStorage.set('chemlab_access_token', document.getElementById('apiAccessToken').value.trim())){
+        showToast('Oturum depolaması kapalı. Erişim anahtarı kaydedilmedi.');
+        return;
+      }
       checkServerHealth();
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
@@ -6792,6 +6909,7 @@ function transferUniversalProjectToRnd(){
   document.getElementById('btnSaveRawMaterial').addEventListener('click',saveRawMaterial);
   document.getElementById('btnCancelRawMaterialEdit').addEventListener('click',resetRawMaterialForm);
   loadUniversalWorkspace();
+  initBriefReview();
   document.getElementById('btnUniversalSave').addEventListener('click',()=>commitUniversalWorkspaceRevision('Kullanıcı'));
   document.getElementById('btnUniversalRollback').addEventListener('click',rollbackUniversalWorkspaceRevision);
   document.getElementById('btnUniversalRollbackTransfer').addEventListener('click',rollbackWorkspaceRevision);

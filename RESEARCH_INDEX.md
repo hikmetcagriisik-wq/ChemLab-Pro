@@ -8,3 +8,5 @@
 Bu bağlantılar lisanslı standart metninin incelendiğini veya tesis uygunluğunu göstermez. Yeni yöntemlerde kaynak, tarih, geçerlilik sınırı ve test verisi ilişkilendirilmeli.
 
 10 Aralık 2026 · [Sharma, Wu ve Dalal, 2005, CIEDE2000](https://www.hajim.rochester.edu/ece/sites/gsharma/ciede2000/). CIELAB ve birim parametrik katsayılar için 34 referans çiftinin tümü 0,00005 mutlak hata sınırında doğrulandı. Temsilî çiftler regresyon paketinde. Hunter Lab değerlerine uygulanmaz.
+
+[Doğal renklerin stabilitesi](https://pmc.ncbi.nlm.nih.gov/articles/PMC12469493/) ve [mayonez emülsiyon yapısı](https://pmc.ncbi.nlm.nih.gov/articles/PMC9114219/) · 10 Aralık 2026. Bilimsel yayınlar, ön taramada pH, ışık, ısı ve faz yapısını değerlendirmek için genel dayanak sağlar. Belirli ürünlerde eşik, proses süresi veya izin kanıtı oluşturmaz.

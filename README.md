@@ -96,3 +96,9 @@ Uygulama PWA olarak kurulabilir. iPhone'da Safari > Paylaş > Ana Ekrana Ekle yo
 Kalite Kontrol ekranında ölçüm uzayını önce seçin. Değiştirdiğinizde farklı koordinatların karışmaması için altı alan temizlenir. Ana absorbansı ve blank değerini ayrı girin. Yardımcı kanallarda her dalga boyunun kendi blank değeri çıkarılmış olmalıdır. Ek seyreltme yoksa DF alanına 1 yazın. COA bir taslaktır.
 
 Proses ekranında su ve toplam kuru maddeyi kg, hedef nemi yaş bazda yüzde olarak girin. Senaryo tahminleri ile toplanan tozdan hesaplanan sonuçlar ayrıdır. Besleme ve ürün potensi aynı yöntem ve olduğu haliyle kütle bazında verilmelidir. Kuru bazda potens oranı ile toplanan toplam renk oranı farklı sonuçlardır.
+
+## Proje masası
+
+Örnek talep olarak “Berrak mor içecek pH 3,4 · 85 °C · 30 sn · parti 250 kg” yazın. Hammadde miktarlarının parti sanılmasını önlemek için toplamın başına parti, batch, üretim veya toplam yazın. Çakışan ölçümleri ayrıntılarda netleştirin. Yerel inceleme yapılırken model çağrısı yapılmaz. Aktarım düğmesi hedef modülü hazırlar. Otomatik inceleme bir pilot kontrol listesi sağlar. Ürün güvenliği ve nihai formül onayı kullanıcıdadır.
+
+API Ayarı üzerinden uygulama erişim anahtarını her yeni sekme oturumunda girin. Önceki kalıcı anahtar temizlenir. Proje, geçmiş ve reçete kayıtları bu cihazdaki tarayıcı profilinde kalır. Paylaşılan profillerde ticari sır girmeyin. Açık literatür sorgusunu proje ayrıntılarından seçebilirsiniz.
