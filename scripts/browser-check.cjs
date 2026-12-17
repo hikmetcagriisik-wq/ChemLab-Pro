@@ -272,6 +272,19 @@ async function run() {
           await fill({project_day:10,project_L:50,project_A:0,project_B:-82.7485,project_strength:90,project_owner:'KK'});
           await submit(8);
           assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %/);
+          await op('observation');await first('sampleId');
+          await page.locator('#projectSpectro').click();
+          assert.match(await content('projectFeedback'),/geçerli bir spektrofotometre/);
+          await page.locator('[data-tab="qc"]').click();
+          await fill({qcDilution:2,qcMeasuredNm:520,qcAbs:0.5});
+          await page.locator('#qcMatched').check();
+          await page.locator('[data-tab="projects"]').click();
+          await page.locator('#projectSpectro').click();
+          assert.match(await page.locator('#project_method').inputValue(),/520 nm/);
+          assert.match(await page.locator('#project_result').inputValue(),/600\.00 mg\/kg/);
+          assert.doesNotMatch(await content('projectHistory'),/600\.00 mg\/kg/);
+          await fill({project_owner:'KK'});await submit(9);
+          assert.match(await content('trackedProjectReport'),/Ölçüm #9 .*600\.00 mg\/kg/);
           if(width===1440){
             await page.locator('#tab-projects details summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -294,6 +307,7 @@ async function run() {
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/600\.00 mg\/kg/);
             await other.locator('#projectPassword').fill('synthetic-project-test');
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('korundu'),null,{timeout:5000});

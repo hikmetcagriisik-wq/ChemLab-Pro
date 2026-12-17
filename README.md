@@ -165,3 +165,7 @@ Proje kaydı ve yeniden yükleme ölçümleri de kapsar. Geçersiz değerler ve 
 ## Bilimsel kaynak incelemesi
 
 Ürün Masası içindeki literatür seçimi çevrim içi AI değerlendirmelerinde isteğe bağlıdır. Sunucu izin verilen genel kavramları OpenAlex'te arar. Başlık, yıl, DOI veya kayıt bağlantısı ile mevcut özetin sınırlı bölümü sağlayıcıya iletilir. Uygulama aynı aramayı bir saat boyunca süreç içinde yeniden kullanır. Özel arşiv bu taramanın dışındadır. Model atfı ancak sunucunun getirdiği kaynak kimliğiyle eşleştiğinde yapılandırılmış listede görünür. Kaynak kimliğinin eşleşmesi teknik iddiayı kanıtlamaz. Asıl yayını ve yürürlükteki metni inceleyin.
+
+## Ölçümü numuneye bağlama
+
+Kalite Kontrol bölümünde spektrofotometre ölçümünü ve varsa referans eğrisini girin. Projeler ve Numuneler içinde ilgili proje ve numuneyi seçin. Ölçüm / bulgu işleminde **Son spektrofotometre ölçümünü getir** düğmesi mevcut ekran değerlerini düzenlenebilir taslağa kopyalar. Cihazdan doğrudan veri okumaz. Numune, tarih, yöntem, birimler ve sorumluyu doğrulayarak kayda ekleyin. Bu metin kaydı seçili proje raporunda ve şifreli proje yedeğinde tutulur. Asıl cihaz çıktısını ayrıca saklayın.

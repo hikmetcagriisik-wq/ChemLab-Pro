@@ -16,4 +16,5 @@
 - Beş yerel pilot şablonu, ölçülen kütle farkı, onaylı aktarım ve düzenlenebilir geçmiş kopyası eklendi. 222 Node testi ve 13 bölümün üç Edge görünümü geçti. Ham ortak proje AI gövdesinden çıkarıldı.
 - Ekstraksiyon pilot ölçümleri, akış kapanışı, kuru madde, belirteç ve çözücü geri kazanımı, girdi ölçekleme ve kalite aktarımı eklendi. 225 Node testi ve üç Edge görünümü geçti.
 - 16 kabul senaryosunun yazılım ve saha durumu ayrıldı. Kaynak taraması sunucuya taşındı. 226 Node testi ve Edge üç boyutta geçti. Önceki SHA üzerinde iki GitHub Actions işi adım göstermeden başarısız oldu.
-- Sonraki adım numune ölçüm geçmişini renklendirici, kalibrasyon ve raporla eşleştirmek. CI, cihazlar arası otomatik eşitleme, gerçek sağlayıcılar, özel arşiv tamlığı ve saha kabulü açık.
+- Kalibre ölçümden numune geçmişine kullanıcı onaylı metin aktarımı ve proje raporu eklendi. 226 Node testi, Edge üç genişlik, çevrimdışı kabuk ve şifreli geri yükleme geçti.
+- Sonraki adım şirket arşivi kaynak güvenilirliği ile cihazlar arası sürüm çakışmalarını denetlemek. Otomatik eşitleme, CI, gerçek API, özel arşiv tamlığı, üretim ölçeği ve saha kabulü açık.

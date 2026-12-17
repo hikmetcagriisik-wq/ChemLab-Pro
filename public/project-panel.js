@@ -1,6 +1,6 @@
 'use strict';
 
-function initProjectPanel({capture,restore,recipes,navigate}) {
+function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
   const {repository,summarize,guidance,tests}=ChemProjects;
   const db=repository(window.indexedDB);
   const el=id=>document.getElementById(id);
@@ -123,8 +123,29 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
     }
     if(type==='observation'){
       field('date','Ölçüm tarihi','date').value=today();
-      field('method','Yöntem ve ölçüm koşulları');
-      field('result','Sonuç, birim ve bulgu','area');
+      const method=field('method','Yöntem ve ölçüm koşulları','area');
+      const result=field('result','Sonuç, birim ve bulgu','area');
+      const copy=node('button','Son spektrofotometre ölçümünü getir','btn btn-sm');
+      copy.type='button';copy.id='projectSpectro';
+      copy.onclick=()=>{
+        const sample=el('project_sampleId');
+        try{
+          if(!sample.value)throw Error('Önce ölçümün ait olduğu numuneyi seçin.');
+          const data=captureSpectro();
+          if((method.value||result.value)&&!confirm('Düzenlenen ölçüm alanları cihaz verileriyle değiştirilsin mi?'))return;
+          method.value=data.method;result.value=data.result;
+          status.textContent='Ölçüm taslağı · '+sample.selectedOptions[0].textContent+' · Tarih, yöntem ve numune kimliğini kontrol edip kayda ekleyin.';
+        }catch(e){status.textContent=e.message}
+      };
+      fields.append(copy);
+      const pick=el('project_sampleId');
+      let previous=pick.value;
+      pick.onchange=()=>{
+        if((method.value||result.value)&&!confirm('Numune değiştiğinde ölçüm taslağı temizlenir. Devam edilsin mi?')){
+          pick.value=previous;return;
+        }
+        previous=pick.value;method.value='';result.value='';status.textContent='';
+      };
     }
     if(type==='issue'){
       const kind=field('kind','Bulgu türü','select',Object.entries(guidance).map(([id,v])=>[id,v[0]]));
@@ -212,6 +233,10 @@ function initProjectPanel({capture,restore,recipes,navigate}) {
         'Pazar · '+(d.market||'açık')+' · kategori ve izinler doğrulanmalı',
         samples.length+' numune · '+open.length+' açık uygunsuzluk',
         ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance),
+        ...current.events.filter(e=>e.type==='observation').map(e=>{
+          const sample=samples.find(s=>s.id===e.sampleId);
+          return 'Ölçüm #'+e.seq+' · '+sample.code+' · Talep #'+current.events.find(b=>b.id===sample.briefId).seq+' · '+e.date+' · '+e.method+' · '+e.result;
+        }),
         'Performans, raf ömrü ve uygunluk için onaylı TDS, COA ve pilot kanıtı gerekir.'].join('\n');
     }
     renderForm();

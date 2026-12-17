@@ -47,3 +47,5 @@ Yerel gıda pilotları · Beş profil üzerinde eksik ve hatalı miktar, %/kg/g 
 Ekstraksiyon · Sentetik kuru madde, yaş ürün, belirteç, çözücü saflığı, eksik çıkış, ölçek katsayısı, çelişkili ölçüm ve belge karşılaştırması sınandı. Tarayıcıda siyah havuç için kayıt, çelişkili sonuçta proses engeli, kalite aktarımı, sürüm yükleme ve düzeltilmiş ölçümün aktarımı test edildi. Gerçek tesis verimi doğrulanmadı.
 
 Araştırma · Yerel HTTP ve sahte OpenAlex/Gemini ile izinli sorgu, kapalı mod, önbellek, 429, sahte ve tekrarlı kaynaklar, DOI eşleştirmesi sınandı. Gerçek arama ve model erişimi bu testlere dahil değildir.
+
+Kalite ölçümü aktarımı · Edge üç genişlikte eksik seyreltmeyi reddetti. Geçerli örnek için 520 nm, 600 mg/kg referans eşdeğeri taslağa geldi. Kayda eklenmeden geçmişte görünmedi. Kayıt sonrası teknik rapor ile ayrı tarayıcı profilindeki şifreli geri yükleme doğrulandı.

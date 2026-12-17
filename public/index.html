@@ -7357,6 +7357,23 @@ function transferUniversalProjectToRnd(){
     }
   });
   projectPanel=initProjectPanel({
+    captureSpectro(){
+      const sp=calcSpectro();
+      if(!sp||!Number.isFinite(sp.e1))throw Error('Kalite Kontrol bölümünde geçerli bir spektrofotometre ölçümü girin.');
+      const get=id=>document.getElementById(id);
+      const standards=get('qcStandards').value.trim();
+      const fit=renderCalibration(sp);
+      if(standards&&!fit)throw Error('Kalibrasyonu kontrol edin. '+get('qcConcentration').textContent);
+      const pigment=get('qcPigment');
+      const method=[pigment.selectedOptions[0].textContent,sp.wavelength+' nm',sp.solvent,sp.pathLength+' cm',
+        sp.massG+' g / '+sp.prepVolume+' mL','DF '+sp.df,
+        standards?'Referans düzeyleri (mg/L ve net A) '+standards.replace(/\r?\n/g,' | '):'Kalibrasyon girilmedi'].join(' · ');
+      const result=['A '+get('qcAbs').value,'Blank '+sp.blank,
+        pigment.value==='betalain'&&sp.wavelength===536&&get('qcAbs700').value!==''?'A700 '+get('qcAbs700').value:'',
+        'Net A '+Number(sp.effectiveAbs.toPrecision(9)),'E1% '+Number(sp.e1.toPrecision(9)),fit].filter(Boolean).join(' · ');
+      if(method.length>500||result.length>500)throw Error('Ölçüm metni kayıt sınırını aşıyor. Yöntem ve standart listesini kontrol edin.');
+      return {method,result};
+    },
     capture(){
       const u=readUniversalWorkspace();
       const plan=ChemBrief.analyse(u);
