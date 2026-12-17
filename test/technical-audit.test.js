@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, chooseRecipeCorrectionProvider, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
 
 test('archive endpoint validates queries and caps requested rows', () => {
   assert.deepEqual(validateArchiveRequest({ action: 'status' }), { action: 'status' });
@@ -333,6 +333,15 @@ test('AI usage tracker reports provider token usage and flags unreported request
   assert.equal(snapshot.providers.openai.requests, 1);
   assert.equal(snapshot.providers.openai.requestsWithoutUsage, 1);
   assert.equal(snapshot.providers.unknown, undefined);
+});
+
+test('recipe repair never calls a provider excluded by the selected AI strategy', () => {
+  const available={gemini:true,openai:true};
+  assert.equal(chooseRecipeCorrectionProvider('gemini','gemini',available),null);
+  assert.equal(chooseRecipeCorrectionProvider('openai','openai',available),null);
+  assert.equal(chooseRecipeCorrectionProvider('ensemble','gemini',available),'openai');
+  assert.equal(chooseRecipeCorrectionProvider('ensemble','openai',available),'gemini');
+  assert.equal(chooseRecipeCorrectionProvider('ensemble','gemini',{gemini:true,openai:false}),null);
 });
 
 test('keeps provider timeout active while the response body is being read', async () => {
@@ -1548,7 +1557,7 @@ test('live AI smoke script is standalone syntax-checkable and workflow invokes i
   assert.match(ci, /node --check scripts\/live-ai-smoke\.mjs/);
 });
 
-test('AI recipe mass-balance repair uses a second configured provider and validates the corrected formula', async () => {
+test('single-provider invalid recipe remains incomplete without a second provider call', async () => {
   const http = require('node:http');
   const { app } = require('../server');
   const oldOpenAIKey = process.env.OPENAI_API_KEY;
@@ -1629,11 +1638,11 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
       request.end(body);
     });
     assert.equal(result.status, 200);
-    assert.equal(geminiCalls, 1);
-    assert.equal(result.body.recipeCorrectionProvider, 'gemini');
-    assert.ok(result.body.activeProviders.includes('gemini'));
-    assert.equal(result.body.productRecipe.validation.status, 'balanced_draft');
-    assert.equal(result.body.productRecipe.validation.totalPercent, 100);
+    assert.equal(geminiCalls, 0);
+    assert.equal(result.body.recipeCorrectionProvider, null);
+    assert.deepEqual(result.body.activeProviders,['openai']);
+    assert.equal(result.body.productRecipe.validation.status,'needs_data');
+    assert.notEqual(result.body.productRecipe.validation.totalPercent,100);
     assert.equal(result.body.productRecipe.batchKg, 25);
   } finally {
     await new Promise(resolve => server.close(resolve));
@@ -1645,13 +1654,14 @@ test('AI recipe mass-balance repair uses a second configured provider and valida
   }
 });
 
-test('live smoke retries transient provider errors and falls back to OpenAI for sauce', () => {
+test('live smoke has no paid fallback and aborts on quota', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
   assert.match(script, /attempt <= 3/);
   assert.match(script, /HTTP \(\?:500\|502\|503\|504\)/);
-  assert.match(script, /Gemini sauce generation unavailable; waiting for OpenAI rate window before fallback/);
-  assert.match(script, /await aiCall\('openai', sauceQuestion, 'sales', sauceContext\)/);
+  assert.match(script, /CHEMLAB_SMOKE_PROVIDER/);
+  assert.match(script, /response.status===429/);
+  assert.doesNotMatch(script, /await aiCall\('openai', sauceQuestion/);
 });
 
 test('constant-time access token comparison rejects missing and incorrect tokens', () => {

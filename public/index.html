@@ -813,8 +813,9 @@
         <span class="badge badge-info" id="aiStatusLabel">Yerel Uzman</span>
       </div>
       <select id="globalAiStrategy" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
-        <option value="ensemble">Gemini + OpenAI (aktif olanlar)</option>
-        <option value="gemini">Sadece Gemini</option>
+        <option value="local">Yerel mühendislik</option>
+        <option value="ensemble">Gemini + OpenAI · ortak inceleme</option>
+        <option value="gemini" selected>Sadece Gemini</option>
         <option value="openai">Sadece OpenAI</option>
       </select>
       <button class="btn btn-sm" id="pwaInstallButton" type="button" hidden>Uygulamayı Yükle</button>
@@ -908,8 +909,8 @@
     </div>
     <div class="form-grid">
       <div class="field">
-        <label for="customApiBase">Opsiyonel HTTPS Backend URL (boş bırakılırsa aynı origin / yerel mod)</label>
-        <input id="customApiBase" class="input" type="url" placeholder="https://chemlab-enterprise.onrender.com" />
+        <label for="customApiBase">Sunucu adresi · Güvenlik için yalnızca bu uygulamanın adresi kullanılır</label>
+        <input id="customApiBase" class="input" type="url" readonly />
       </div>
       <div class="field">
         <label for="apiAccessToken">Opsiyonel sunucu erişim anahtarı (Render CHEMLAB_ACCESS_TOKEN)</label>
@@ -1886,9 +1887,9 @@
 
   <section id="tab-archive" class="tab-panel hidden">
     <div class="card">
-      <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Eşleşen arşiv sayfalarını salt okunur görüntüler. Arşiv kayıtları AI’a gönderilmez; müşteri, tedarikçi ve maliyet içeren kayıtları dışa aktarmayın.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
+      <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. En az üç sayfada geçen genel teknik kavramlar listelenir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
       <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
-      <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 10 eşleşen çalışma kitabı sayfası döndürür. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
+      <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 8 sayfayı değerlendirir. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
       <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
       <div id="archiveSearchResults" class="grid-2" style="margin-top:12px"></div>
     </div>
@@ -3530,7 +3531,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         const seen = new Set(current.map(item => JSON.stringify(item)));
         next = [...current, ...imported.filter(item => !seen.has(JSON.stringify(item)))];
       }
-      if (next.length > 100) next = next.slice(0, 100);
+      if (next.length > 100) throw Error('100 kayıt sınırı aşıldı. Kayıtlar korunuyor.');
       if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(next))) throw new Error('Tarayıcı depolaması yazma işlemini reddetti; mevcut kayıtlar korunmuştur.');
       renderSavedRecipes();
       showToast(imported.length + ' yedek reçetesi içe aktarıldı.');
@@ -3591,8 +3592,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         showToast('Reçete yüklendi.');
       };
       row.querySelector('[data-del]').onclick = () => {
+        if(!confirm('Seçili sürüm silinsin mi?'))return;
         list.splice(idx, 1);
-        safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list));
+        if(!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list)))return showToast('Kayıt silinemedi.');
         renderSavedRecipes();
       };
       el.appendChild(row);
@@ -3838,15 +3840,16 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
   }
   function readQualityEvidenceBoard() {
-    try {
-      const data=JSON.parse(safeStorage.get('chemlab_quality_evidence_v1','{}')||'{}');
+    let data={};
+    try {data=JSON.parse(safeStorage.get('chemlab_quality_evidence_v1','{}')||'{}')||{};} catch {}
+    {
       const records={};
       qualityEvidencePrompts.forEach(([id])=>{
         const row=data?.records?.[id]||{};
         records[id]={status:Object.prototype.hasOwnProperty.call(qualityEvidenceStatuses,row.status)?row.status:'not_reviewed',owner:String(row.owner||'').slice(0,100),dueDate:isValidQualityEvidenceDate(row.dueDate)?String(row.dueDate):'',note:String(row.note||'').slice(0,600)};
       });
       return { schemaVersion:1,standard:['brcgs_issue9','iso22000_2018','internal'].includes(data.standard)?data.standard:'brcgs_issue9',records };
-    } catch (_) { return {schemaVersion:1,standard:'brcgs_issue9',records:{}}; }
+    }
   }
   function saveQualityEvidenceField(id, field, value) {
     const prompt=qualityEvidencePrompts.find(item=>item[0]===id);
@@ -3954,7 +3957,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const box = document.getElementById('qcSpectroResult');
 
     if (!validateSpectroReadings({
-      weight: w, prepVolume, pathLength, wavelength, solvent, blank, dilution, absorbance: abs,
+      weight: w, prepVolume, pathLength, wavelength, solvent, blank, dilution: df, absorbance: abs,
       extraAbsorbances: [a420, a580, a700]
     })) {
       box.className = 'callout callout-stop';
@@ -4290,7 +4293,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   function getApiBase() {
     const custom = (safeStorage.get('chemlab_custom_api_base', '') || '').trim().replace(/\/+$/, '');
-    if (custom) return custom;
+    if (custom && custom===window.location.origin) return custom;
     if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
       return window.location.origin;
     }
@@ -4302,7 +4305,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const output = document.getElementById('apiConnectionTestResult');
     const base = getApiBase();
     const strategyValue = document.getElementById('globalAiStrategy').value;
-    const strategy = strategyValue === 'local' ? 'ensemble' : strategyValue;
+    if(strategyValue==='local'){output.textContent='Yerel modda dış istek yapılmaz.';return;}
+    const strategy = strategyValue;
     const token = String(document.getElementById('apiAccessToken').value || safeStorage.get('chemlab_access_token', '') || '').trim();
     if (!base) {
       output.textContent = 'Backend adresi bulunamadı. HTTPS Render adresini kontrol edin.';
@@ -5238,8 +5242,8 @@ function rollbackWorkspaceRevision(){
  renderRnd();renderSales();renderSalesProductDesign(state.lastSalesProductDesign?{productDesign:state.lastSalesProductDesign}:null);updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
 }
 function collectActiveTabFields(){
- const p=document.getElementById('tab-'+state.activeTab);if(!p)return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file')return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};const o={};
+ Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -6325,15 +6329,8 @@ function transferUniversalProjectToRnd(){
     status.textContent = 'Arşiv sayfaları aranıyor…'; results.replaceChildren();
     try {
       const data = await callRecipeArchive('search', query);
-      const records = Array.isArray(data.results) ? data.results.slice(0, 10) : [];
-      status.textContent = records.length ? `${records.length} arşiv eşleşmesi. Benzerlik tek başına reçete uygunluğu anlamına gelmez.` : 'Eşleşen kayıt bulunamadı.';
-      results.innerHTML = records.map((record, index) => {
-        const title = [record.workbook_name, record.file_name, record.sheet_name, record.title].filter(Boolean).join(' · ') || `Arşiv kaydı ${index + 1}`;
-        const safeRecord = { ...record }; delete safeRecord.search_text; delete safeRecord.rows;
-        const meta = JSON.stringify(safeRecord, null, 2).slice(0, 6000);
-        const rows = Array.isArray(record.rows) ? JSON.stringify(record.rows, null, 2).slice(0, 12000) : '';
-        return `<article class="card" style="margin:0"><h3 style="font-size:14px">${escapeHtml(title)}</h3><div class="card-sub">Eşleşen terimler: ${escapeHtml((record.matchedTerms || []).join(', ') || 'bilgi yok')}</div><details style="margin-top:8px"><summary>Arşiv kaydını görüntüle</summary><pre style="white-space:pre-wrap;overflow:auto;max-height:420px;font-size:11px">${escapeHtml(meta)}${rows ? '\n\nSatırlar:\n' + escapeHtml(rows) : ''}</pre></details></article>`;
-      }).join('');
+      status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
+      results.textContent = data.terms?.length ? 'Ortak teknik kavramlar · '+data.terms.join(' · ') : 'Paylaşılabilir ortak terim yok.';
     } catch (error) {
       status.textContent = String(error?.message || 'Arşiv araması tamamlanamadı.');
     }
@@ -6366,7 +6363,7 @@ function transferUniversalProjectToRnd(){
     getLocalProviderKeys();
     document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
-    document.getElementById('customApiBase').value = safeStorage.get('chemlab_custom_api_base', '');
+    document.getElementById('customApiBase').value = getApiBase();
     document.getElementById('apiAccessToken').value = safeStorage.get('chemlab_access_token', '');
     document.getElementById('btnSaveApiBase').onclick = () => {
       safeStorage.set('chemlab_custom_api_base', document.getElementById('customApiBase').value.trim());
@@ -6379,7 +6376,7 @@ function transferUniversalProjectToRnd(){
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');
       safeStorage.set('chemlab_provider_keys_v1','{}');
-      document.getElementById('customApiBase').value = '';
+      document.getElementById('customApiBase').value = getApiBase();
       document.getElementById('apiAccessToken').value = '';
       checkServerHealth();
       showToast('Varsayılan bağlantı geri yüklendi.');
@@ -6601,6 +6598,7 @@ function transferUniversalProjectToRnd(){
       }
       const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
+      if(list.length>=100)return showToast('100 kayıt sınırı dolu. Önce yedek alın.');
       const revision = createRecipeRevision(list, {
         title: `${p1.name} (${state.rnd.mode})`,
         date: new Date().toLocaleString('tr-TR'),
@@ -6636,7 +6634,7 @@ function transferUniversalProjectToRnd(){
       const field=event.target?.dataset?.qualityField,id=event.target?.dataset?.qualityId;
       if(!field||!id)return;
       if(!saveQualityEvidenceField(id,field,event.target.value))showToast('Kontrol kaydı doğrulanamadı veya tarayıcı depolaması yazmayı reddetti.');
-      renderQualityEvidenceBoard();
+      if(field==='status')renderQualityEvidenceBoard();
     });
     document.getElementById('btnExportQualityEvidence').addEventListener('click',downloadQualityEvidenceBoard);
     ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {

@@ -42,6 +42,14 @@ AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; ku
 - Çeşni/sos için ekonomik, yüksek performans ve temiz etiket odaklı üç tam reçete alternatifi; hammadde fonksiyonu, ikame seçenekleri, proses parametreleri, stabilite ve ambalaj önerileri üretilir.
 - Ekstraksiyon planında proses alternatifleri, kütle dengesi, ekipman seçim temeli ve pilot doğrulama planı bulunur.
 
+## Yerel doğrulama ve gizlilik
+
+Node 18+ ile npm install, ardından npm test ve npm start çalıştırın. İsteğe bağlı tarayıcı kontrolü için playwright-core paketini npm install --no-save playwright-core ile yerel olarak kurun. Edge yüklüyken node scripts/browser-check.cjs çalıştırın. Başka bir Chromium yürütülebilir dosyası için BROWSER_PATH belirleyin. Bu kontrol dış istekleri engeller.
+
+Arşiv yalnız sayımları ve en az üç sonuçta ortak genel terimleri gösterir. AI tarafına yalnız tanınan teknik kavramlar ve izin verilen sayısal proje alanları iletilir. Serbest metindeki özel ayrıntılar kaybolabilir. Yerel mühendislik seçeneği model çağırmaz. Varsayılan sağlayıcı Gemini'dir. Ücretsiz kullanım hesap ve kota doğrulaması gerektirir. Canlı deneme betiği için CHEMLAB_SMOKE_PROVIDER açıkça seçilmelidir. Ek senaryolar CHEMLAB_EXTENDED_SMOKE ayarına bağlıdır.
+
+[Proje durumu](PROJECT_STATE.md) · [Kabul kontrolü](TEST_MATRIX.md)
+
 ## AI sağlayıcıları ve API anahtarları
 
 Desteklenen sağlayıcılar:

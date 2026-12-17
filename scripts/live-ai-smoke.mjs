@@ -53,7 +53,12 @@ async function main() {
     return;
   }
 
-  const providers = ['openai', 'gemini'].filter(name => health.providers?.[name]);
+  const selected = process.env.CHEMLAB_SMOKE_PROVIDER;
+  if (!['gemini','openai'].includes(selected)) {
+    console.log('Health verified. Live model calls require explicit CHEMLAB_SMOKE_PROVIDER.');
+    return;
+  }
+  const providers = ['openai', 'gemini'].filter(name => name===selected && health.providers?.[name]);
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
@@ -67,6 +72,7 @@ async function main() {
         body: JSON.stringify({ question, mode, strategy, context }),
         headers: process.env.CHEMLAB_ACCESS_TOKEN ? { Authorization: 'Bearer ' + process.env.CHEMLAB_ACCESS_TOKEN } : {}
       });
+      if (response.status===429) throw Error('Quota exhausted');
       if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
         throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
       }
@@ -77,6 +83,7 @@ async function main() {
       console.log(strategy + ' live completion OK.');
       return data;
     } catch (error) {
+      if(error.message==='Quota exhausted')throw error;
       lastError = error;
       const retryable = /HTTP (?:500|502|503|504)/.test(String(error.message || ''));
       if (!retryable || attempt === 3) break;
@@ -94,13 +101,12 @@ const providerResults = {};
   for (const provider of providers) {
     providerResults[provider] = await aiCall(
       provider,
-      'Türkçe tek cümleyle gıda Ar-Ge desteği verdiğini doğrula. Sadece kısa yanıt ver.'
+      'Bağlantı testi. Türkçe tek cümleyle gıda Ar-Ge desteği verdiğini doğrula. Sadece kısa yanıt ver.'
     );
   }
 
-  if (!providers.includes('openai')) {
-    failures.push('OpenAI is not configured; structured food-recipe integration cannot be tested.');
-  }
+  if (!providerResults[selected]) throw Error('Provider unavailable');
+  if (process.env.CHEMLAB_EXTENDED_SMOKE !== 'yes') return;
 
   const moduleSmokeCases = [
     ['design', 'Yeni Ürün Tasarımı: verilen brief için ürün tipini, hedef uygulamayı ve geliştirme aşamasını kısa teknik yanıtla değerlendir.'],
@@ -113,14 +119,14 @@ const providerResults = {};
     ['design-ph-scenarios', 'pH senaryoları: 2,5 / 3,5 / 4,5 / 5,5 / 6,5 koşullarında antosiyanin için beklenen riskleri karşılaştır.']
   ];
   for (const [mode, question] of moduleSmokeCases) {
-    await aiCall('openai', question, mode);
+    await aiCall(selected, question, mode);
   }
 
-  const seasoning = providerResults.openai ? await aiCall(
-    'openai',
+  const seasoning = providerResults[selected] ? await aiCall(
+    selected,
     'Satış AI: 500 kg sarımsaklı kekik toz çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 500 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Eksik teknik hedefleri uydurma.',
     'sales',
-    { sales: {}, rnd: {}, design: {}, sharedProject: {} }
+    { universal:{batchKg:500}, sales: {}, rnd: {}, design: {}, sharedProject: {} }
   ) : null;
 
   if (seasoning && (
@@ -144,7 +150,7 @@ const providerResults = {};
 
   const foodTabQuestion = 'Gıda Ürünleri sekmesi: 100 kg baharatlı patates çeşnisi için nihai gıda ürünü reçetesi oluştur. Ürün ailesi seasoning olmalı. Tüm bileşenleri nihai ürün kütlesine göre yüzdeyle ver; toplam %100 olsun. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat notları ekle. Eksik hedefleri uydurma.';
   const foodTab = await aiCall(
-    'openai',
+    selected,
     foodTabQuestion,
     'food',
     { sales: {}, rnd: {}, design: { family: 'seasoning', batchKg: 100 }, sharedProject: {} }
@@ -166,7 +172,7 @@ const providerResults = {};
   }
 
   const extraction = await aiCall(
-    'openai',
+    selected,
     'Bitkisel ekstraksiyon hattı tasarla: 100 kg kuru siyah havuç kökü, gıda sınıfı etanol-su sistemi, 1:8 kg/kg oran, 2 çevrim. Hedef marker antosiyanin. Ünite operasyonları, solvent geri kazanımı, QC, güvenlik ve eksik verileri belirt. Ekstraksiyon verimi veya marker geri kazanımı uydurma.',
     'extraction',
     { sales: {}, rnd: {}, design: {}, sharedProject: {} }
@@ -185,14 +191,7 @@ const providerResults = {};
 
   const sauceQuestion = 'Satış AI: 250 kg acı-tatlı domates sosu için nihai gıda ürünü reçetesi oluştur. Ürün ailesi sauce olmalı. Tüm nihai ürün bileşenlerini kütlece yüzdeyle ver; toplam tam %100 olsun. Batch 250 kg. Üretim adımları, kalite kontrolleri, alerjen ve mevzuat doğrulama notlarını ekle. Hedef pH, proses sıcaklığı, raf ömrü veya yasal limit uydurma.';
 const sauceContext = { sales: {}, rnd: {}, design: {}, sharedProject: {} };
-let sauce = providerResults.gemini
-  ? await aiCall('gemini', sauceQuestion, 'sales', sauceContext, false)
-  : null;
-if (!sauce && providerResults.openai) {
-  console.warn('Gemini sauce generation unavailable; waiting for OpenAI rate window before fallback.');
-  await sleep(65000);
-  sauce = await aiCall('openai', sauceQuestion, 'sales', sauceContext);
-}
+const sauce = await aiCall(selected, sauceQuestion, 'sales', {...sauceContext,universal:{batchKg:250}});
 
 if (sauce && (
     sauce.productRecipe?.productFamily !== 'sauce' ||

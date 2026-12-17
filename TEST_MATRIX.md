@@ -1,0 +1,15 @@
+# Kabul matrisi
+
+| Kapsam | Doğrulama | Durum |
+|---|---|---|
+| Gizlilik ve kota | sentetik veri sızıntısı, arşiv eşiği, 429, eksik ortak sağlayıcı | yerel HTTP ve mock geçti |
+| Arayüz | 1440, 390 ve 320 px, panel geçişi, sayfa taşması ve JS hataları | Edge geçti |
+| Fıstık yeşili, susuz yağ, berrak mor, UHT sarı | ticari form, faz ve stabilite gerekçesi | uçtan uca bekliyor |
+| Paprika emülsiyonu, yüksek kuru madde, siyah havuç ekstraksiyonu | proses sırası ve kütle dengesi | bekliyor |
+| Tiramisu ve BBQ | karakteristik bileşenler ve yüzde toplamı | bekliyor |
+| E150 ve pancar | metot ve stabilite | bekliyor |
+| Sos ayrışması, mikrobiyolojik uygunsuzluk, şikâyet | kök neden, kanıt, aksiyon | bekliyor |
+| Ülke ve maliyet | kategori, kaynak, birim ve karşılaştırma | bekliyor |
+| Gerçek Gemini, OpenAI ve ortak çalışma | erişim ve kota ayrı doğrulanmalı | çalıştırılmadı |
+
+Node paketi statik denetimler de içerir. Tüm senaryoların saha doğrulaması ayrıca gerekir.

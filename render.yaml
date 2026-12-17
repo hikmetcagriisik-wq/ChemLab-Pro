@@ -10,7 +10,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: AI_STRATEGY
-        value: ensemble
+        value: gemini
+      - key: CHEMLAB_ACCESS_TOKEN
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY

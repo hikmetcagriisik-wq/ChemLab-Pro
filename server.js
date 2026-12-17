@@ -4,7 +4,21 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('node:crypto');
 
+const {publicBrief,archiveSummary,memoizeSearch}=require('./technical-context');
 const app = express();
+const quotaUntil = new Map();
+function providerReady(name) {
+  if(quotaUntil.get(name)>Date.now()) throw Object.assign(Error(name+' kota beklemesinde.'),{status:429});
+}
+function checkProvider(name,response) {
+  if(response.ok)return;
+  if(response.status===429) {
+    const retry=response.headers?.get?.('retry-after');
+    const delay=Number(retry)>0?Number(retry)*1000:Date.parse(retry)-Date.now();
+    quotaUntil.set(name, Date.now()+Math.max(60000,delay||900000));
+  }
+  throw Object.assign(Error(name+' HTTP '+response.status),{status:response.status});
+}
 function resolvePort(value) {
   const port = Number(value);
   return Number.isInteger(port) && port > 0 && port <= 65535 ? port : 10000;
@@ -37,7 +51,9 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 app.use(cors(createCorsOptions(allowedOrigins)));
+app.use('/api', (req,res,next)=>{ res.set('Cache-Control','no-store'); next(); });
 app.use(express.json({ limit: '2mb' }));
+app.use((err,req,res,next)=>res.status(err.status===413?413:400).json({ok:false,error:'Geçersiz istek gövdesi.'}));
 app.use(express.static(path.join(__dirname, 'public')));
 
 
@@ -51,7 +67,7 @@ function requireAiAccessToken(req, res, next) {
   const expected = String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim();
   if (!expected) {
     const hasServerProvider = Object.values(getProviderStatus()).some(Boolean);
-    if (process.env.NODE_ENV === 'production' && hasServerProvider) {
+    if (req.path === '/api/archive' || req.path === '/api/ai/usage' || (process.env.NODE_ENV === 'production' && hasServerProvider)) {
       return res.status(503).json({ ok: false, error: 'AI sağlayıcıları etkin ancak CHEMLAB_ACCESS_TOKEN yapılandırılmamış.' });
     }
     return next(); // Local development and provider-free deployments remain usable.
@@ -345,6 +361,11 @@ function getProviderStatus() {
   };
 }
 
+function chooseRecipeCorrectionProvider(strategy, sourceProvider, providerStatus) {
+  const selectedProviders = strategy === 'ensemble' ? ['gemini','openai'] : [strategy];
+  return selectedProviders.find(name => ['gemini','openai'].includes(name) && providerStatus?.[name] && name !== sourceProvider) || null;
+}
+
 app.get('/api/health', (req, res) => {
   const providers = getProviderStatus();
   const activeCount = Object.values(providers).filter(Boolean).length;
@@ -357,7 +378,7 @@ app.get('/api/health', (req, res) => {
     archiveConfigured: Boolean(String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim()),
     activeCount,
     providers,
-    defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'ensemble').toLowerCase()) ? String(process.env.AI_STRATEGY || 'ensemble').toLowerCase() : 'ensemble',
+    defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'ensemble',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     models: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', openai: process.env.OPENAI_MODEL || 'gpt-6.3-astra' },
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
@@ -389,7 +410,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       const status = upstream.status === 401 ? 503 : upstream.status === 429 ? 429 : 502;
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
-    return res.json({ ok: true, ...payload });
+    return res.json(archiveSummary(payload,validated.action));
   } catch (error) {
     return res.status(502).json({ ok: false, error: 'Arşiv hizmetine ulaşılamadı. Yerel arşiv yedeği kullanılabilir.' });
   }
@@ -453,6 +474,7 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  providerReady('gemini');
   aiUsageTracker.recordRequest('gemini');
   const resp = await fetchWithTimeout(endpoint, {
     method: 'POST',
@@ -463,10 +485,11 @@ async function callGemini(systemPrompt, userPrompt, apiKeys = {}) {
       generationConfig: { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 24576, thinkingConfig: { thinkingLevel: 'HIGH' } }
     })
   });
-  if (!resp.ok) throw new Error(`Gemini ${resp.status}: ${(await resp.text()).slice(0, 180)}`);
+  checkProvider('gemini',resp);
   const data = await resp.json();
   aiUsageTracker.recordUsage('gemini', { inputTokens:data?.usageMetadata?.promptTokenCount, outputTokens:data?.usageMetadata?.candidatesTokenCount });
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const text = (data?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  if(!text.trim() || ['MAX_TOKENS','SAFETY'].includes(data.candidates[0].finishReason))throw Error('Gemini yanıtı eksik.');
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
 
@@ -505,13 +528,14 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, apiKey
     reasoning: { effort: 'high' },
     text: { format: { type: 'json_object' } }
   };
+  providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload)
   });
-  if (!resp.ok) throw new Error(config.label + ' ' + resp.status + ': ' + (await resp.text()).slice(0, 180));
+  checkProvider(provider,resp);
   const data = await resp.json();
   aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
   if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
@@ -982,6 +1006,7 @@ function rebuildOpenAlexAbstract(index) {
   for(const [word,positions] of Object.entries(index)){if(!Array.isArray(positions))continue;for(const pos of positions){if(Number.isInteger(pos)&&pos>=0&&pos<20000)words[pos]=word;}}
   return words.filter(Boolean).join(' ').slice(0,2200);
 }
+const cachedSearch=memoizeSearch(searchOpenLiterature);
 async function searchOpenLiterature(query) {
   const clean=String(query||'').trim().slice(0,500);if(!clean)return[];
   const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','8');url.searchParams.set('filter','from_publication_date:2018-01-01');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index');
@@ -999,7 +1024,7 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
   if(!query)return res.status(400).json({ok:false,error:'Literatür araması için query zorunludur.'});
   if(query.length>500)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 500 karakter olabilir.'});
   const [literatureResult,regulatoryResult]=await Promise.allSettled([
-    searchOpenLiterature(query),
+    cachedSearch(query),
     fetchOfficialRegulatorySources(query)
   ]);
   const sources=literatureResult.status==='fulfilled'?literatureResult.value:[];
@@ -1020,12 +1045,14 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   if (validated.error) {
     return res.status(validated.status).json({ ok: false, error: validated.error });
   }
-  const { question, context, strategy } = validated;
+  const {strategy}=validated;
+  const {question,context}=publicBrief(validated.question,validated.context);
   const modeAliases = { extract:'extraction', 'design-ph-scenarios':'design', seasoning:'food', sauce:'food', formulation:'rnd', process:'prod', quality:'qc' };
-  const mode = modeAliases[validated.mode] || validated.mode;
+  const mode = Object.hasOwn(modeAliases,validated.mode) ? modeAliases[validated.mode] :
+    ['sales','rnd','food','design','prod','qc','catalog','report','extraction'].includes(validated.mode)?validated.mode:'general';
   const status = getProviderStatus();
-  const requestedStrategy = strategy || (process.env.AI_STRATEGY || 'ensemble').toLowerCase();
-  const reqStrategy = ALLOWED_AI_STRATEGIES.has(requestedStrategy) ? requestedStrategy : 'ensemble';
+  const requestedStrategy = strategy || (process.env.AI_STRATEGY || 'gemini').toLowerCase();
+  const reqStrategy = requestedStrategy;
   if (!ALLOWED_AI_STRATEGIES.has(reqStrategy)) {
     return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
   }
@@ -1041,6 +1068,10 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     });
   }
 
+  if (!question && !Object.keys(context).length) return res.status(422).json({ok:false,error:'Teknik kavram bulunamadı. Ürün türü, hedef ve prosesi belirtin.'});
+  if(reqStrategy==='ensemble' && !(status.gemini && status.openai))return res.status(409).json({ok:false,error:'Ortak inceleme iki sağlayıcı gerektirir. Tek sağlayıcı seçin.'});
+  const selected=reqStrategy==='ensemble'?['gemini','openai']:[reqStrategy];
+  if(selected.some(name=>quotaUntil.get(name)>Date.now()))return res.status(429).json({ok:false,error:'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.'});
   const regulatorySources = await fetchOfficialRegulatorySources(question);
   const aiContext = { ...(context || {}), regulatorySources };
   const aiContextJson = JSON.stringify(aiContext);
@@ -1240,10 +1271,12 @@ ${schemaInstruction}`;
   try {
     const settled = await Promise.allSettled(tasks);
     const successes = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
-    const failures = settled.filter(r => r.status === 'rejected').map(r => r.reason?.message || 'Hata');
+    const failures = settled.filter(r=>r.status==='rejected');
+    if(failures.some(r=>r.reason?.status===429))return res.status(429).json({ok:false,error:'Sağlayıcı kotası doldu. Yerel hesaplar ve arşiv kullanılabilir.'});
+    if(failures.length && reqStrategy==='ensemble')return res.status(502).json({ok:false,error:'İki bağımsız görüş alınamadı. Ortak rapor üretilemedi.'});
 
     if (successes.length === 0) {
-      return res.status(502).json({ ok: false, error: failures.join(' | '), answer: null, alternatives: [] });
+      return res.status(502).json({ ok: false, error: 'Sağlayıcı geçerli yanıt vermedi.', answer: null, alternatives: [] });
     }
 
     const providerInsights = successes.map(s => ({
@@ -1283,9 +1316,7 @@ ${schemaInstruction}`;
     if (productRecipe && recipeRowsCanBeBalanced && productRecipe.validation.status === 'needs_data' &&
         Number.isFinite(originalRecipeTotal) && Math.abs(originalRecipeTotal - 100) > 0.2) {
       const sourceProvider = recipeCandidates[0].source.provider;
-      const repairProvider = ['gemini', 'openai'].find(name =>
-        status[name] && name !== sourceProvider
-      );
+        const repairProvider = chooseRecipeCorrectionProvider(reqStrategy, sourceProvider, status);
       if (repairProvider) {
         const correctionPrompt = [
           'ÖNEMLİ: Bu bir reçete kütle dengesi düzeltme görevidir.',
@@ -1313,10 +1344,10 @@ ${schemaInstruction}`;
             recipeCorrectionWarning = repairProvider.toUpperCase() + ' kütle dengesi düzeltmesi yaptı ancak reçete %100 ±0,2 doğrulamasını geçemedi; ilk reçete needs_data olarak korundu.';
           }
         } catch (error) {
-          recipeCorrectionWarning = repairProvider.toUpperCase() + ' kütle dengesi düzeltmesi başarısız: ' + String(error?.message || 'Bilinmeyen hata').slice(0, 220);
+          recipeCorrectionWarning = repairProvider.toUpperCase() + ' kütle dengesi düzeltmesi başarısız: ' + 'yeniden inceleyin';
         }
       } else {
-        recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için farklı bir AI sağlayıcısı yapılandırılmamış.';
+        recipeCorrectionWarning = 'Reçete kütle dengesi %100 değil; düzeltme için seçilen modda ikinci sağlayıcı kullanılamıyor.';
       }
     }
     if (productRecipe && productRecipes.length) productRecipes[0] = productRecipe;
@@ -1326,7 +1357,7 @@ ${schemaInstruction}`;
     const structuredWarnings = [...(productRecipe?.validation?.issues || []), ...(extractionReview?.issues || [])];
 
     let aiReviewer = null;
-    const reviewerProvider = successes.length > 1 ? successes[1].provider : (reqStrategy === 'ensemble' ? successes[0].provider : null);
+    const reviewerProvider = successes.length > 1 && !recipeCorrectionProvider && !recipeCorrectionWarning ? successes[1].provider : null;
     const reviewEvidence = JSON.stringify(successes.map(item => ({
       provider:item.provider, answer:String(item.answer || '').slice(0,7000),
       productDesign:item.productDesign, productRecipe:item.productRecipe,
@@ -1359,7 +1390,7 @@ ${schemaInstruction}`;
           confidence:Number.isFinite(Number(verification.confidence)) ? Math.max(0,Math.min(1,Number(verification.confidence))) : null
         };
       } catch (error) {
-        aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+String(error?.message || 'hata').slice(0,180)],corrections:[],confidence:null};
+        aiReviewer = {status:'review',findings:['AI hakem çağrısı tamamlanamadı: '+'manuel inceleme gerekli'],corrections:[],confidence:null};
       }
     } else {
       aiReviewer = {status:'review',findings:['Tek sağlayıcı modu seçildi; ek AI hakem çağrısı atlandı. Reçete, matris ve ekstraksiyon kural kontrolleri yine uygulandı.'],corrections:[],confidence:null};
@@ -1412,7 +1443,7 @@ ${schemaInstruction}`;
       narrativeReview: auditNarrativeAnswer(successes[0].answer, question)
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message, answer: null, alternatives: [] });
+    return res.status(500).json({ ok: false, error: 'AI değerlendirmesi tamamlanamadı.', answer: null, alternatives: [] });
   }
 });
 
@@ -1432,4 +1463,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, chooseRecipeCorrectionProvider, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
