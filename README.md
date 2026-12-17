@@ -54,7 +54,9 @@ Arşiv yalnız sayımları ve en az üç sonuçta ortak genel terimleri gösteri
 
 Desteklenen sağlayıcılar:
 - Google Gemini — `GEMINI_API_KEY`
-- OpenAI Responses API — `OPENAI_API_KEY`
+- OpenAI Responses API — `OPENAI_API_KEY` ve ayrıca `CHEMLAB_OPENAI_ENABLED=true` gerekir. Varsayılan kapalıdır. Ücret ve hesap yetkisi onaylanmadan açmayın. Codex aboneliği API kotası sağlamaz.
+
+Ortak inceleme seçilen iki sağlayıcıya aynı filtrelenmiş girdiyi birer kez gönderir. Sunucu alanları ve kütle dengesini yerel olarak karşılaştırır. Çelişki halinde aktarım kapatılır. Otomatik sağlayıcı değiştirme ve modelle tekrar düzeltme yoktur. Bağlantı testi sabit bir kısa JSON isteği yapar, proje içeriği göndermez. Gemini için ücretsiz kullanım hakkını ilgili projede doğrulayın. Uygulama hesap bakiyesini okuyamaz, kota beklemesi süreçle sınırlıdır.
 
 API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarında tanımlanır. Uygulama tarayıcıya sağlayıcı anahtarı kaydetmez veya istek başlığıyla göndermez. OpenAI, Responses API üzerinden çağrılır. Ücretli OpenAI anahtarı varsayılan olarak yapılandırılmamıştır ve gerçek API isteği yapılmamıştır.
 

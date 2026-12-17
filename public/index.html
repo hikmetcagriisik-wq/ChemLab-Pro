@@ -977,7 +977,7 @@
           <button class="btn btn-sm" id="btnTestAiConnection" type="button">AI Bağlantısını Test Et</button>
         </div>
       </div>
-      <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">AI bağlantı testi henüz çalıştırılmadı.</div>
+      <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">Bağlantı testi seçilen her sağlayıcıya bir gerçek istek gönderir ve kota kullanır.</div>
     </div>
   </section>
 
@@ -4629,8 +4629,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         method: 'POST',
         headers,
         body: JSON.stringify({
-          question: 'ChemLab PRO bağlantı testi. Türkçe tek cümleyle bağlantının çalıştığını doğrula.',
-          mode: 'general',
+          question: 'Bağlantı testi',
+          mode: 'connection_test',
           strategy,
           context: {}
         })
@@ -4640,13 +4640,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         throw new Error(data.error || ('AI testi HTTP ' + response.status));
       }
       const providers = Array.isArray(data.activeProviders) ? data.activeProviders.map(x => String(x).toUpperCase()) : [];
-      const models = data.providerModels || {};
-      const sourceLive = Number(data.officialSourcesLive || 0);
-      const sourceTotal = Number(data.officialSourcesTotal || 0);
-      output.textContent = 'AI üretim testi başarılı. Aktif sağlayıcı: ' + (providers.join(' + ') || 'Sunucu yanıt verdi') +
-        '. Modeller: Gemini ' + String(models.gemini || 'belirtilmedi') + ' · OpenAI ' + String(models.openai || 'belirtilmedi') +
-        '. Resmî mevzuat metni: ' + sourceLive + '/' + sourceTotal + ' kaynak canlı alındı; kalanlar bağlantı/önceden doğrulanmış ek notlarıyla gösterilir. API anahtarı ekranda gösterilmez.';
-      showToast('Gerçek AI üretim testi başarılı.');
+      output.textContent = 'Kısa yanıt doğrulandı · ' + providers.join(' + ') + '. Bu test kalan kotayı veya teknik doğruluğu ölçmez.';
+      showToast('Sağlayıcı bağlantısı doğrulandı.');
     } catch (error) {
       output.textContent = 'AI bağlantı testi başarısız: ' + String(error?.message || 'Bilinmeyen hata') +
         '. Erişim anahtarı, sağlayıcı anahtarı ve model ayarlarını kontrol edin.';
@@ -5838,7 +5833,7 @@ function transferUniversalProjectToRnd(){
     const narrativeAudit = result.narrativeReview;
     const auditNotice = narrativeAudit ? `\n\n[CHEMLAB TEKNİK METİN DENETİMİ — ${narrativeAudit.label || 'DOĞRULAMA GEREKLİ'}]\n${(narrativeAudit.findings || []).map(f => (f.severity === 'block' ? '⛔ ' : '⚠ ') + f.message).join('\n')}\n${narrativeAudit.note || ''}` : '\n\n[CHEMLAB TEKNİK METİN DENETİMİ — DOĞRULAMA GEREKLİ]\nBu yanıtın serbest metin iddiaları sunucu denetim bilgisi içermiyor; reçeteye aktarmadan önce uzman doğrulaması yapın.';
     const technicalAudit=result.technicalAudit;
-    const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nAI hakem ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
+    const technicalAuditNotice=technicalAudit?`\n\n[OTOMATİK YAPISAL KONTROL]\n${technicalAudit.recipe?'Reçete: '+technicalAudit.recipe.status+' · toplam %'+technicalAudit.recipe.totalPercent:''}${technicalAudit.extraction?'\nEkstraksiyon: '+technicalAudit.extraction.status+'\n'+(technicalAudit.extraction.issues||[]).join('\n'):''}${technicalAudit.aiReviewer?'\nYerel teknik kontrol ('+(technicalAudit.aiReviewer.mode||'kontrol')+'): '+technicalAudit.aiReviewer.status+'\n'+(technicalAudit.aiReviewer.findings||[]).join('\n'):''}`:'';
     if (Array.isArray(result.ingredientKnowledge) && result.ingredientKnowledge.length) { renderIngredientKnowledge(result.ingredientKnowledge); renderInlineIngredientKnowledge(outEl, result.ingredientKnowledge); }
     const warningNotice=Array.isArray(result.warnings)&&result.warnings.length?'\n\n[TEKNİK UYARILAR]\n'+result.warnings.join('\n'):'';
     const citedSourceNotice=Array.isArray(result.sourceCitations)&&result.sourceCitations.length?'\n\n[KAYNAK EŞLEŞTİRMESİ]\n'+result.sourceCitations.map(x=>'• '+String(x.sourceId||'Kaynak')+': '+String(x.claim||'')).join('\n'):'';

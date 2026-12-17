@@ -15,5 +15,7 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: CHEMLAB_OPENAI_ENABLED
+        value: "false"
       - key: OPENAI_API_KEY
         sync: false

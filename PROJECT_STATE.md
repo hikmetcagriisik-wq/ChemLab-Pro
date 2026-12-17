@@ -12,4 +12,5 @@
 - Proje, numune, ölçüm, şikâyet ve CAPA geçmişi IndexedDB üzerinde sürümlendi. Kalite çerçeveleri ayrıldı. Şifreli proje aktarımı ayrı profilde sınandı. 213 Node testi, 13 bölüm ve çevrimdışı kontrol geçti.
 - Kalibrasyon, numune derişimi ve başlangıç ölçümüne bağlı renk takibi eklendi. 216 Node testi ve üç Edge boyutu geçti.
 - Teknik satış için üç aday, doz dönüşümü, isteğe bağlı kayıp ve fiyat içermeyen talep aktarımı eklendi. 218 Node testi ve 13 bölümün üç Edge boyutu geçti.
-- Sonraki adım sağlayıcı ve kota kontrolleri, eksik formülasyon senaryoları ve pilot doğrulama. CI, otomatik eşitleme ve saha kabulü açık.
+- Açık OpenAI etkinleştirme anahtarı, yerel iki yanıt karşılaştırması, kısa bağlantı testi ve kesin yüzde denetimi eklendi. 219 Node testi ve üç Edge görünümü geçti. Gerçek model çağrısı yapılmadı.
+- Sonraki adım çevrimdışı gıda reçetesi, oran ve proses doğrulaması. CI, otomatik eşitleme ve saha kabulü açık.

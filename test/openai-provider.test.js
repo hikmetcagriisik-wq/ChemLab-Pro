@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { callCompatibleProvider } = require('../server');
 
 test('OpenAI adapter uses Responses API and extracts structured output without a real API call', async () => {
+  const previousEnabled = process.env.CHEMLAB_OPENAI_ENABLED;
   const previousKey = process.env.OPENAI_API_KEY;
   const previousModel = process.env.OPENAI_MODEL;
   const previousFetch = global.fetch;
@@ -17,9 +18,14 @@ test('OpenAI adapter uses Responses API and extracts structured output without a
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   try {
+    delete process.env.CHEMLAB_OPENAI_ENABLED;
+    await assert.rejects(callCompatibleProvider('openai','test','test'), /kapalı/);
+    assert.equal(request,undefined);
+    process.env.CHEMLAB_OPENAI_ENABLED='true';
     const result = await callCompatibleProvider('openai', 'system prompt', 'user prompt');
     assert.equal(request.url, 'https://api.openai.com/v1/responses');
     assert.equal(request.options.headers.Authorization, 'Bearer test-only-api-key');
+    assert.equal(request.body.store,false);
     assert.equal(request.body.model, 'gpt-6.3-astra');
     assert.deepEqual(request.body.reasoning, { effort: 'high' });
     assert.deepEqual(request.body.text, { format: { type: 'json_object' } });
@@ -29,6 +35,8 @@ test('OpenAI adapter uses Responses API and extracts structured output without a
     assert.equal(result.provider, 'openai');
   } finally {
     global.fetch = previousFetch;
+    if(previousEnabled===undefined) delete process.env.CHEMLAB_OPENAI_ENABLED;
+    else process.env.CHEMLAB_OPENAI_ENABLED=previousEnabled;
     if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = previousKey;
     if (previousModel === undefined) delete process.env.OPENAI_MODEL;

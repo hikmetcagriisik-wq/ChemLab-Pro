@@ -1,6 +1,8 @@
 const test = require('node:test');
+// Provider tests below use stubbed HTTP responses only.
+process.env.CHEMLAB_OPENAI_ENABLED='true';
 const assert = require('node:assert/strict');
-const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, chooseRecipeCorrectionProvider, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
+const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
 
 test('archive endpoint validates queries and caps requested rows', () => {
   assert.deepEqual(validateArchiveRequest({ action: 'status' }), { action: 'status' });
@@ -333,15 +335,6 @@ test('AI usage tracker reports provider token usage and flags unreported request
   assert.equal(snapshot.providers.openai.requests, 1);
   assert.equal(snapshot.providers.openai.requestsWithoutUsage, 1);
   assert.equal(snapshot.providers.unknown, undefined);
-});
-
-test('recipe repair never calls a provider excluded by the selected AI strategy', () => {
-  const available={gemini:true,openai:true};
-  assert.equal(chooseRecipeCorrectionProvider('gemini','gemini',available),null);
-  assert.equal(chooseRecipeCorrectionProvider('openai','openai',available),null);
-  assert.equal(chooseRecipeCorrectionProvider('ensemble','gemini',available),'openai');
-  assert.equal(chooseRecipeCorrectionProvider('ensemble','openai',available),'gemini');
-  assert.equal(chooseRecipeCorrectionProvider('ensemble','gemini',{gemini:true,openai:false}),null);
 });
 
 test('keeps provider timeout active while the response body is being read', async () => {
@@ -1409,7 +1402,7 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
   try {
     const address = server.address();
     const body = JSON.stringify({
-      question: 'Domates sosu reçetesi oluştur.',
+      question: 'Domates sosu reçetesi oluştur. Parti 25 kg.',
       mode: 'sales',
       strategy: 'openai',
       context: {}
@@ -1616,7 +1609,7 @@ test('single-provider invalid recipe remains incomplete without a second provide
   try {
     const address = server.address();
     const body = JSON.stringify({
-      question: '25 kg sarımsaklı kekik çeşnisi reçetesi oluştur.',
+      question: 'Parti 25 kg sarımsaklı kekik çeşnisi reçetesi oluştur.',
       mode: 'sales',
       strategy: 'openai',
       context: {}
@@ -1923,7 +1916,7 @@ test('AI referee and structured recipe/extraction audit are returned by the API 
   assert.match(server,/aiReviewer/);
   assert.match(server,/productRecipes/);
   assert.match(server,/validateExtractionPlan/);
-  assert.match(server,/reviewerProvider/);
+  assert.match(server,/compareAssessments/);
 });
 
 
