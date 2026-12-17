@@ -23,3 +23,5 @@ Formülasyon fazı · 202/202 Node testi. Edge 1440, 390 ve 320 pikselde taşıy
 Arşiv ve PWA · 203/203 Node testi. Özel arşiv sorguları için sentetik TR/EN, eşik ve tekrar kontrolü yapıldı. Edge 390 px çevrimdışı yeniden yüklemede yerel talep incelemesi çalıştı. API erişilemedi ve yalnız altı statik yol önbellekteydi. Yerel dosya taraması gerçek klasörlerde salt okunur çalıştırıldı. İçerik ve sayımlar kamusal depoya alınmadı.
 
 İşlev taraması · 208 Node testi geçti. Edge üç boyutta profil hazırlama ve sentetik arşiv yanıtını, ayrıca çevrimdışı kabuğu doğruladı. Özel dosyalarda salt okunur kapsam ölçüldü. Eşleşmelerin uzman onayı ve gerçek sunucu üzerinden uçtan uca deneme bekliyor.
+
+Proje takibi · 213 Node testi. Edge 13 bölümde 1440/390/320 pikselde talep, numune, bulgu, uygunsuzluk, plan, etkinlik, sayfa yenileme ve kalite çerçevesi ayrımını geçti. 1440 pikselde eski sekme yazma engeli, şifreli dışa aktarma, ayrı profil geri yükleme ve yinelenen sürüm engeli geçti. Yanlış parola ve kurcalama Node ortamında sınandı.

@@ -812,6 +812,18 @@
 #universalBrief {min-height:106px;font-size:16px}
 @media(max-width:800px){.brief-grid{grid-template-columns:1fr;gap:12px}#universalWorkspace summary span {display:block;margin-left:0}#universalWorkspace .btn{white-space:normal;min-height:44px}#universalWorkspace .btn-group{flex-wrap:wrap}}
 </style>
+<style>
+#projectMetrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#projectMetrics .kpi-val {font-size:24px;margin-top:4px}
+#projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
+#projectHistory .btn {margin-top:10px}
+#projectHistory,#trackedProjectReport,#projectHint {overflow-wrap:anywhere}
+#trackedProjectReport {font:inherit;line-height:1.55}
+#trackedProjectReport:empty {display:none}
+#tab-projects .btn-group {flex-wrap:wrap}
+#projectFeedback {color:#86ddca}
+@media(max-width:720px){#projectMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-projects .grid-2{display:block}#projectAction{margin-bottom:14px}}
+</style>
 </head>
 <body>
 
@@ -863,6 +875,7 @@
 <button class="nav-tab" data-tab="knowledge" type="button">10. Hammadde &amp; Teknoloji</button>
 <button class="nav-tab" data-tab="archive" type="button">11. Reçete Arşivi</button>
 <button class="nav-tab" data-tab="report" type="button">12. Kurumsal Rapor</button>
+<button class="nav-tab" data-tab="projects" type="button">13. Projeler ve Numuneler</button>
 </nav>
 </header>
 
@@ -926,7 +939,7 @@
 <div class="field"><label for="universalAllergens">Alerjen / çapraz bulaşma kısıtları</label><input id="universalAllergens" class="input" placeholder="Süt, soya, gluten, hardal yok..."/></div>
 <div class="field"><label for="universalCost">Maliyet hedefi</label><input id="universalCost" class="input" placeholder="TL/kg veya düşük/orta maliyet"/></div>
 <div class="field"><label for="universalLabel">Etiket / temiz içerik kısıtları</label><input id="universalLabel" class="input" placeholder="E-kodu istemiyor, taşıyıcı kısıtı..."/></div>
-<div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
+<div class="field"><label for="universalMarket">Hedef pazar</label><select id="universalMarket" class="input"><option value="">Pazar seçin</option><option value="Türkiye / TGK">Türkiye / TGK</option><option value="AB / EFSA">AB / EFSA</option><option value="ABD / FDA">ABD / FDA</option><option value="Türkiye + AB">Türkiye + AB</option><option value="Global / pazar bazlı">Global / pazar bazlı</option></select></div>
 <div class="field full"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input id="universalResearch" type="checkbox" style="width:auto;"/> Uygun olduğunda açık erişimli bilimsel literatür taraması yap ve kaynakları göster</label></div>
 </div>
 <div class="btn-group" style="margin-top:12px;flex-wrap:wrap;"><button id="btnUniversalSave" class="btn btn-sm" type="button">Bağlamı Kaydet</button><button id="btnUniversalRollback" class="btn btn-sm" type="button">Son Bağlamı Geri Al</button><button id="btnUniversalRollbackTransfer" class="btn btn-sm" type="button">Son Aktarımı Geri Al</button><span id="universalRevisionStatus" class="muted" style="font-size:11px;"></span><button id="btnUniversalAi" class="btn btn-primary" type="button">✦ Aktif Sekmede AI ile Tasarla</button><button id="btnUniversalSync" class="btn btn-sm" type="button">Bilgileri Aktif Sekmeye Uygula</button><button id="btnUniversalToProcess" class="btn btn-emerald btn-sm" type="button">Proses sekmesine git</button><button id="btnUniversalToRnd" class="btn btn-sm" type="button">Formülasyon sekmesine git</button><button id="btnUniversalToQc" class="btn btn-sm" type="button">Kalite Kontrol sekmesine git</button></div>
@@ -964,6 +977,10 @@
   </section>
 
   <section id="tab-dashboard" class="tab-panel">
+    <div class="card" style="margin-bottom:14px"><div class="card-header" style="margin:0">
+      <div><h2 class="card-title">Proje takibi</h2><div class="card-sub" id="dashboardTracking">Yerel kayıtlar okunuyor…</div></div>
+      <button data-projects class="btn btn-sm" type="button">Projeler ve numuneler</button>
+    </div></div>
     <div class="card">
       <div class="card-header"><div><h2 class="card-title">ChemLab Pro Dashboard</h2><div class="card-sub">Aktif proje, yerel kayıtlar ve servis durumu. Servis anahtarı durumu gerçek API isteği yapıldığı anlamına gelmez.</div></div></div>
       <div class="grid-2">
@@ -982,7 +999,8 @@
   </section>
 
   <!-- ==================== TAB 2: SALES ==================== -->
-  <section id="tab-sales" class="tab-panel">
+  <section id="tab-sales" class="tab-panel hidden">
+    <button data-projects class="btn" style="margin-bottom:14px" type="button">Numune ve pilot deneme takibi</button>
 
 
     <div class="grid-sales">
@@ -1609,6 +1627,7 @@
 
   <!-- ==================== TAB 4: QUALITY CONTROL ==================== -->
   <section id="tab-qc" class="tab-panel hidden">
+    <button data-projects class="btn" style="margin-bottom:14px" type="button">Numune, şikâyet ve CAPA kayıtları</button>
     <div id="qcProjectContext" class="callout callout-info hidden" style="margin-bottom:14px;white-space:pre-wrap;"></div>
     <div class="card" style="margin-bottom:14px;">
       <div class="card-header">
@@ -1616,9 +1635,10 @@
         <button id="btnExportQualityEvidence" class="btn btn-sm" type="button">Kontrol kayıtlarını JSON indir</button>
       </div>
       <div class="form-grid" style="margin-bottom:10px;">
-        <div class="field"><label for="qualityEvidenceStandard">Referans çerçeve</label><select id="qualityEvidenceStandard" class="input"><option value="brcgs_issue9">BRCGS Food Safety Issue 9</option><option value="iso22000_2018">ISO 22000:2018 + Amd 1:2024</option><option value="internal">İç gıda güvenliği sistemi</option></select></div>
-        <div class="field"><label>Güncel kaynaklar</label><div class="card-sub"><a href="https://www.brcgs.com/our-standards/food-safety" target="_blank" rel="noopener noreferrer">BRCGS Food Safety</a> · <a href="https://www.brcgs.com/document-resources/position-statements/" target="_blank" rel="noopener noreferrer">BRCGS pozisyon notları</a> · <a href="https://www.iso.org/standard/22000" target="_blank" rel="noopener noreferrer">ISO 22000</a><br>Resmî standart kopyası ve yürürlükteki yayın/pozisyon notlarıyla doğrulayın.</div></div>
+        <div class="field"><label for="qualityEvidenceStandard">Referans çerçeve</label><select id="qualityEvidenceStandard" class="input"><option value="brcgs_issue9">BRCGS Food Safety Issue 9</option><option value="iso22000_2018">ISO 22000:2018 + Amd 1:2024</option><option value="fssc">FSSC 22000</option><option value="haccp">HACCP</option><option value="gmp">GMP</option><option value="ghp">GHP</option><option value="internal">İç gıda güvenliği sistemi</option></select></div>
+        <div class="field"><label>Güncel kaynaklar</label><div class="card-sub"><a href="https://www.brcgs.com/our-standards/food-safety" target="_blank" rel="noopener noreferrer">BRCGS Food Safety</a> · <a href="https://www.brcgs.com/document-resources-position-statements/" target="_blank" rel="noopener noreferrer">BRCGS pozisyon notları</a> · <a href="https://www.iso.org/standard/22000" target="_blank" rel="noopener noreferrer">ISO 22000</a> · <a href="https://www.fssc.com/fssc-22000/scheme-documents/" target="_blank" rel="noopener">FSSC 22000</a> · <a href="https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/" target="_blank" rel="noopener">Codex</a> · <a href="https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-preventive-controls-human-food" target="_blank" rel="noopener">FDA</a><br>Resmî standart kopyası ve yürürlükteki yayın/pozisyon notlarıyla doğrulayın.</div></div>
       </div>
+      <p class="card-sub" id="qualityEvidenceFocus"></p>
       <div id="qualityEvidenceSummary" class="callout callout-info" style="margin-bottom:10px;">Kontrol kayıtları bu tarayıcıda saklanır; AI bağlamına veya şirket arşivine gönderilmez.</div>
       <div id="qualityEvidenceList" class="grid-2"></div>
     </div>
@@ -1954,7 +1974,46 @@
     </div>
   </section>
 
+  <section id="tab-projects" class="tab-panel hidden">
+    <div class="grid-4" id="projectMetrics" style="margin-bottom:16px"></div>
+    <div class="card">
+      <div class="card-header"><div>
+        <h2 class="card-title">Proje ve numune takibi</h2>
+        <div class="card-sub">Kayıtlar bu tarayıcı profilinde tutulur. Anonim proje ve parti rumuzları kullanın. Cihazda saklanan veriler tarayıcı profilini kullananlara açıktır.</div>
+      </div><div class="btn-group"><button type="button" class="btn btn-sm" id="refreshProjects">Listeyi yenile</button>
+      </div></div>
+      <details class="no-print" style="margin:10px 0">
+        <summary>Parolalı yedek ve geri yükleme</summary>
+        <p class="card-sub">Yalnız proje geçmişi aktarılır. Yerel reçetelerin içerikleri ve sunucu anahtarları dahil edilmez. Parolanızı ayrı yerde saklayın. Kayıp parola kurtarılamaz.</p>
+        <div class="field"><label for="projectPassword">Yedek parolası (en az 12 karakter)</label>
+          <input id="projectPassword" class="input" type="password" autocomplete="new-password" maxlength="256">
+        </div>
+        <div class="btn-group" style="margin-top:8px">
+          <button type="button" class="btn btn-sm" id="exportProject" disabled>Şifreli geçmişi indir</button>
+          <button type="button" class="btn btn-sm" id="chooseBackup">Yedekten aç</button>
+          <input type="file" id="projectFile" hidden accept=".clp">
+        </div>
+        <p id="projectBackupStatus" role="status"></p>
+      </details>
+      <div class="form-grid">
+        <div class="field"><label for="projectPick">Takip projesi</label><select class="input" id="projectPick"></select></div>
+        <div class="field"><label for="projectOp">İşlem</label><select class="input" id="projectOp"></select></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:14px">
+      <form class="card" id="projectAction">
+        <h3 class="card-title">Yeni kayıt</h3>
+        <div id="projectHint" class="card-sub" style="white-space:pre-line;margin:10px 0"></div>
+        <div class="form-grid" id="projectFieldsForm"></div>
+        <button class="btn btn-primary" type="submit" id="projectSubmit" style="margin-top:16px">Kaydet</button>
+        <p id="projectFeedback" role="status" aria-live="polite"></p>
+        <p class="card-sub">Kalite önerileri inceleme içindir. Yetkili ekip, risk değerlendirmesini ve ürün kararını tesis prosedürüne göre verir. <a href="https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/" target="_blank" rel="noopener">Codex uygulama kılavuzları</a></p>
+      </form>
+      <div class="card"><h3 class="card-title">Proje geçmişi</h3><div id="projectHistory"></div></div>
+    </div>
+  </section>
   <section id="tab-report" class="tab-panel hidden">
+    <pre class="card" style="white-space:pre-wrap;margin:0 0 14px" id="trackedProjectReport"></pre>
     <div class="card">
       <div class="card-header">
         <div>
@@ -2006,6 +2065,8 @@
 <script src="/brief.js"></script>
 <script src="/formulation.js"></script>
 <script src="/role-profile.js"></script>
+<script src="/projects.js"></script>
+<script src="/project-panel.js"></script>
 <script>
 (function() {
   'use strict';
@@ -2553,6 +2614,7 @@
     }
   }
 
+  let projectPanel;
   function switchTab(tabId) {
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
@@ -2569,6 +2631,7 @@
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
     if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
     if (tabId === 'report') renderFullReport();
+    if (tabId === 'projects') projectPanel?.refresh();
     if (tabId === 'dashboard') renderDashboard();
     document.getElementById('universalWorkspace').open=tabId==='dashboard';
     const activePanel = document.getElementById('tab-' + tabId);
@@ -3973,14 +4036,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
   function readQualityEvidenceBoard() {
     let data={};
+    const standards=['brcgs_issue9','iso22000_2018','internal','haccp','ghp','gmp','fssc'];
+    // Read the legacy record in its original scope only. All future writes are scoped.
     try {data=JSON.parse(safeStorage.get('chemlab_quality_evidence_v1','{}')||'{}')||{};} catch {}
+    const legacy=standards.includes(data.standard)?data.standard:'brcgs_issue9';
+    const selected=safeStorage.get('chemlab_quality_selected','');
+    const standard=standards.includes(selected)?selected:legacy;
+    const scoped=safeStorage.get('chemlab_quality_board_'+standard,'');
+    if(scoped){
+      try{data=JSON.parse(scoped)||{}}catch{data={}}
+    }else if(standard!==legacy)data={};
     {
       const records={};
       qualityEvidencePrompts.forEach(([id])=>{
         const row=data?.records?.[id]||{};
         records[id]={status:Object.prototype.hasOwnProperty.call(qualityEvidenceStatuses,row.status)?row.status:'not_reviewed',owner:String(row.owner||'').slice(0,100),dueDate:isValidQualityEvidenceDate(row.dueDate)?String(row.dueDate):'',note:String(row.note||'').slice(0,600)};
       });
-      return { schemaVersion:1,standard:['brcgs_issue9','iso22000_2018','internal'].includes(data.standard)?data.standard:'brcgs_issue9',records };
+      return {schemaVersion:1,standard,records};
     }
   }
   function saveQualityEvidenceField(id, field, value) {
@@ -3990,12 +4062,22 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if(field==='status'&&!Object.prototype.hasOwnProperty.call(qualityEvidenceStatuses,value))return false;
     if(field==='dueDate'&&value&&!isValidQualityEvidenceDate(value))return false;
     board.records[id][field]=field==='owner'?String(value).slice(0,100):field==='note'?String(value).slice(0,600):String(value);
-    return safeStorage.set('chemlab_quality_evidence_v1',JSON.stringify(board));
+    return safeStorage.set('chemlab_quality_board_'+board.standard,JSON.stringify(board));
   }
   function renderQualityEvidenceBoard() {
     const board=readQualityEvidenceBoard(), standard=document.getElementById('qualityEvidenceStandard'), list=document.getElementById('qualityEvidenceList');
     if(!standard||!list)return;
     standard.value=board.standard;
+    const focus={
+      brcgs_issue9:'Tesis kapsamını, iç denetim bulgularını ve açık düzeltici faaliyetleri karşılaştırın.',
+      iso22000_2018:'Kuruluş bağlamını, ekibin sorumluluklarını ve doğrulama kayıtlarını gözden geçirin.',
+      fssc:'Tesis kategorisini, geçerli şema sürümünü, ön gereksinim programlarını ve ek gereklilikleri doğrulayın.',
+      haccp:'Proses akışını yerinde doğrulayın. Tehlikeler, kontrol noktaları, limit dayanağı, izleme ve sapma kayıtlarını birlikte inceleyin.',
+      gmp:'Hammadde kabulü, ekipman, üretim koşulları ve personel uygulamalarını yerinde inceleyin.',
+      ghp:'Hijyen, temizlik, çapraz bulaşma ve eğitim kanıtlarını saha gözlemleriyle karşılaştırın.',
+      internal:'Kurum içi kontrol planına göre kanıtları kaydedin.'
+    };
+    document.getElementById('qualityEvidenceFocus').textContent=focus[board.standard]+' Her çerçevenin ayrı bir kontrol kaydı vardır.';
     const complete=Object.values(board.records).filter(row=>row.status==='evidence_ready').length;
     const follow=Object.values(board.records).filter(row=>row.status==='follow_up').length;
     const summary=document.getElementById('qualityEvidenceSummary');
@@ -4009,7 +4091,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function downloadQualityEvidenceBoard() {
     const board={...readQualityEvidenceBoard(),exportedAt:new Date().toISOString()};
     const blob=new Blob([JSON.stringify(board,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download='chemlab-gida-guvenligi-hazirlik-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    link.href=url;link.download='chemlab-gida-guvenligi-hazirlik-'+board.standard+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function calculateSpecificAbsorbance({ absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm }) {
     if (![absorbance, blank, dilution, sampleMassG, prepVolumeMl, pathLengthCm].every(Number.isFinite) ||
@@ -5418,7 +5500,7 @@ function initBriefReview(){
 }
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
- const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket')||'Türkiye / TGK',brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket'),brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
  safeStorage.set('chemlab_selected_raw_materials_v1',JSON.stringify(selectedRawMaterialIds()));
  try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
  return data;
@@ -5471,7 +5553,7 @@ function rollbackWorkspaceRevision(){
  renderRnd();renderSales();renderSalesProductDesign(state.lastSalesProductDesign?{productDesign:state.lastSalesProductDesign}:null);updateProjectContextPanels();showToast('Önceki proje aktarımı geri yüklendi.');
 }
 function collectActiveTabFields(){
- const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};const o={};
+ const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
  Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
@@ -6890,13 +6972,16 @@ function transferUniversalProjectToRnd(){
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });
     document.getElementById('qualityEvidenceStandard').addEventListener('change', event => {
-      const board=readQualityEvidenceBoard();board.standard=event.target.value;
-      if(!safeStorage.set('chemlab_quality_evidence_v1',JSON.stringify(board)))showToast('Gıda güvenliği hazırlık kaydı bu tarayıcıya kaydedilemedi.');
+      if(!safeStorage.set('chemlab_quality_selected',event.target.value))showToast('Gıda güvenliği hazırlık kaydı bu tarayıcıya kaydedilemedi.');
       renderQualityEvidenceBoard();
     });
     document.getElementById('qualityEvidenceList').addEventListener('change', event => {
       const field=event.target?.dataset?.qualityField,id=event.target?.dataset?.qualityId;
       if(!field||!id)return;
+      if(document.getElementById('qualityEvidenceStandard').value!==readQualityEvidenceBoard().standard){
+        renderQualityEvidenceBoard();
+        showToast('Başka sekmede referans değişti. Alanı yeniden kontrol edin.');return;
+      }
       if(!saveQualityEvidenceField(id,field,event.target.value))showToast('Kontrol kaydı doğrulanamadı veya tarayıcı depolaması yazmayı reddetti.');
       if(field==='status')renderQualityEvidenceBoard();
     });
@@ -7054,6 +7139,32 @@ function transferUniversalProjectToRnd(){
   document.getElementById('btnCancelRawMaterialEdit').addEventListener('click',resetRawMaterialForm);
   loadUniversalWorkspace();
   initBriefReview();
+  projectPanel=initProjectPanel({
+    capture(){
+      const u=readUniversalWorkspace();
+      const plan=ChemBrief.analyse(u);
+      if(plan.errors.length)throw Error(plan.errors.join(' '));
+      return {...u,ph:plan.ph,temp:plan.temp,batchKg:plan.batchKg,seconds:plan.seconds,matrix:plan.matrix,family:plan.family};
+    },
+    restore(data){
+      const workspace=document.getElementById('universalWorkspace');
+      const fields={brief:'Brief',product:'Product',matrix:'Matrix',base:'Base',family:'Family',form:'Form',
+        color:'Color',undertone:'Undertone',equipment:'Equipment',market:'Market',dietary:'Dietary',
+        allergens:'Allergens',solubility:'Solubility',ph:'Ph',batchKg:'Batch',temp:'Temp',dosePct:'Dose'};
+      if(!safeStorage.set('chemlab_before_project_v1',JSON.stringify(readUniversalWorkspace())))return showToast('Proje masası yedeklenemedi.');
+      for(const field of workspace.querySelectorAll('input,select,textarea')){
+        if(!field.id.startsWith('universal'))continue;
+        if(field.type==='checkbox')field.checked=false;
+        else if(field.multiple)Array.from(field.options).forEach(o=>o.selected=false);
+        else field.value='';
+      }
+      for(const [key,suffix] of Object.entries(fields))document.getElementById('universal'+suffix).value=data[key]??'';
+      workspace.dispatchEvent(new Event('input'));
+      switchTab('dashboard');
+      showToast('Talep proje masasına getirildi. Hedef sekmeye aktarımı ayrıca onaylayın.');
+    },
+    recipes:readSavedRecipeList,navigate:switchTab
+  });
   document.getElementById('btnUniversalSave').addEventListener('click',()=>commitUniversalWorkspaceRevision('Kullanıcı'));
   document.getElementById('btnUniversalRollback').addEventListener('click',rollbackUniversalWorkspaceRevision);
   document.getElementById('btnUniversalRollbackTransfer').addEventListener('click',rollbackWorkspaceRevision);

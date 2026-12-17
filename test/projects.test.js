@@ -1,0 +1,65 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {append,summarize}=require('../public/projects');
+const brief={type:'brief',title:'Deneme',data:{brief:'Pilot',ph:3.4,batchKg:null,customer:'PRIVATE',apiAccessToken:'PRIVATE',materials:['PRIVATE']}};
+const sample={type:'sample',briefId:'a',test:'pilot',code:'N1',lot:'P1',owner:'QC',due:'2027-01-15',acceptance:'Stabilite karşılaştırması',
+  recipe:{id:'R',version:2,mode:'liquid',rows:['PRIVATE']}};
+const issue={type:'issue',sampleId:'b',kind:'separation',finding:'Ayrışma',containment:'İncelemeye alındı',owner:'KK',due:'2027-01-17'};
+const plan={type:'plan',issueId:'c',cause:'Proses farkı',proof:'Karşılaştırma',corrective:'Düzeltme',preventive:'Önleme',due:'2027-01-18',owner:'Proses'};
+const verify={type:'verify',issueId:'c',owner:'Kalite',evidence:'Kayıt',effective:true};
+const a=append(null,brief,'a'),b=append(a,sample,'b'),c=append(b,issue,'c');
+test('project history preserves sample and recipe lineage without copying raw records',()=>{
+  const d=append(c,{...brief,data:{product:'Yeni talep',ph:4}},'d');
+  assert.equal(a.events.length,1);
+  assert.equal(d.events[0].data.ph,3.4);
+  assert.equal(d.events[0].data.batchKg,null);
+  assert.equal(summarize(d).latest.data.ph,4);
+  assert.equal(summarize(d).samples[0].briefId,'a');
+  assert.equal(summarize(d).samples[0].recipe.version,2);
+  assert.doesNotMatch(JSON.stringify(d),/PRIVATE/);
+});
+test('invalid inputs fail before mutation',()=>{
+  for(const action of [{...brief,data:{ph:15,product:'x'}},{...sample,code:'n1'},{...issue,due:'2026-02-29'},
+      {...issue,sampleId:'missing'},{...issue,kind:'toString'},{...plan,proof:' '},verify])
+    assert.throws(()=>append(c,action,'D'));
+  assert.equal(c.version,3);
+});
+test('ineffective CAPA requires a new plan, effective findings remain in history',()=>{
+  const d=append(c,plan,'d');
+  assert.throws(()=>append(d,{...verify,evidence:''},'e'));
+  const e=append(d,{...verify,effective:false},'e');
+  assert.equal(summarize(e).open.length,1);
+  assert.throws(()=>append(e,verify,'f'));
+  const g=append(append(e,plan,'f'),verify,'g');
+  assert.equal(summarize(g).open.length,0);
+  assert.equal(g.events.at(-1).planId,'f');
+  assert.throws(()=>append(g,plan,'h'));
+});
+test('measured results stay distinct from acceptance criteria',()=>{
+  const d=append(c,{type:'observation',sampleId:'b',method:'Kontrol',owner:'Ar-Ge',result:'Ölçüm',date:'2026-01-01'},'d');
+  assert.equal(summarize(d).samples[0].acceptance,sample.acceptance);
+  assert.equal(d.events.at(-1).sampleId,'b');
+  assert.equal(summarize(d).open.length,1);
+});
+
+test('encrypted project backup round trips without raw names and rejects tampering',async()=>{
+  if(!globalThis.crypto)globalThis.crypto=require('node:crypto').webcrypto;
+  const {encrypt,decrypt,canExtend,replay}=require('../public/projects');
+  const d=append(c,plan,'d');
+  const e=append(d,verify,'e');
+  const pass='test-only-fake-passphrase';
+  const backup=await encrypt(e,pass);
+  assert.equal(Buffer.from(backup).includes(Buffer.from('Deneme')),false);
+  const copy=await decrypt(backup,pass);
+  assert.deepEqual(copy,e);
+  assert.equal(canExtend(c,copy),true);
+  assert.equal(canExtend(e,copy),false);
+  assert.equal(canExtend({...c,title:'Başka'},copy),false);
+  assert.throws(()=>replay({...e,events:e.events.slice(1)}));
+  assert.throws(()=>replay({...e,events:[...d.events,{...e.events.at(-1),planId:'other'}]}));
+  await assert.rejects(()=>decrypt(backup,'wrong-test-password'));
+  backup[backup.length-2]^=1;
+  await assert.rejects(()=>decrypt(backup,pass));
+  await assert.rejects(()=>encrypt(e,'short'));
+});

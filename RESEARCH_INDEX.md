@@ -10,3 +10,7 @@ Bu bağlantılar lisanslı standart metninin incelendiğini veya tesis uygunluğ
 10 Aralık 2026 · [Sharma, Wu ve Dalal, 2005, CIEDE2000](https://www.hajim.rochester.edu/ece/sites/gsharma/ciede2000/). CIELAB ve birim parametrik katsayılar için 34 referans çiftinin tümü 0,00005 mutlak hata sınırında doğrulandı. Temsilî çiftler regresyon paketinde. Hunter Lab değerlerine uygulanmaz.
 
 [Doğal renklerin stabilitesi](https://pmc.ncbi.nlm.nih.gov/articles/PMC12469493/) ve [mayonez emülsiyon yapısı](https://pmc.ncbi.nlm.nih.gov/articles/PMC9114219/) · 10 Aralık 2026. Bilimsel yayınlar, ön taramada pH, ışık, ısı ve faz yapısını değerlendirmek için genel dayanak sağlar. Belirli ürünlerde eşik, proses süresi veya izin kanıtı oluşturmaz.
+
+Kalite kontrolü için [Codex CXC 1-1969](https://www.fao.org/fao-who-codexalimentarius/codex-texts/codes-of-practice/en/), [FSSC yayınları](https://www.fssc.com/fssc-22000/scheme-documents/) ve [FDA önleyici kontroller](https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-preventive-controls-human-food) incelendi. Uygunsuzluk takibi ve doğrulama için genel dayanak. Ürün ve tesis özelinde uygunluk hükmü verilmez.
+
+Yedek tasarımında [MDN AES-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) ve [OWASP PBKDF2](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) başvuru kaynakları kullanıldı. CLP v1 dosyasında PBKDF2-HMAC-SHA256, 600000 yineleme, rastgele 16 bayt tuz, AES-256-GCM ve rastgele 12 bayt IV kullanılır. Bu testler bağımsız güvenlik denetimi sağlamaz.

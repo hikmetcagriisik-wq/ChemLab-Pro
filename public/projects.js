@@ -1,0 +1,207 @@
+'use strict';
+
+(function(root){
+  const guidance={
+    micro:['Mikrobiyolojik uygunsuzluk','Numune bütünlüğü, hammadde veya proses sapması','Yetkili kalite ekibiyle yöntem, laboratuvar raporu, lot ve proses kayıtlarını inceleyin.','Etkilenen lotları belirleyin ve tesisin uygunsuz ürün prosedürünü başlatın.','Hijyen doğrulamasını ve tedarikçi izleme planını gözden geçirin.'],
+    separation:['Faz ayrılması','Faz sırası, kesme farkı veya emülgatör uyumsuzluğu','Kontrol partisiyle damlacık boyutunu, viskoziteyi, ekleme sırasını ve sıcaklığı karşılaştırın.','Uygunsuz numuneyi ayırın. Kontrollü pilot denemede tek değişkeni karşılaştırın.','Ekipman, faz sırası ve stabilite kontrollerini proses kaydına ekleyin.'],
+    colour:['Renk sapması','Ölçüm koşulu, pH, ısıl yük veya ambalaj değişimi','Aynı metot ve referans numuneyle blank, pH, spektrum ve renk farkını kontrol edin.','Cihaz ayarını ve numune hazırlığını doğrulayıp yeniden ölçün.','Referans standardı ve saklama koşulları için periyodik kontrol planlayın.'],
+    complaint:['Müşteri şikâyeti','Lot, sevkiyat, depolama veya uygulama farkı','Şahit numune, sevk koşulları ve uygulama dozunu müşteri bulgusuyla karşılaştırın.','Kapsam ve risk için kalite ekibine yönlendirin, bulguyu ve geri bildirimi kaydedin.','Benzer bildirimleri lot ve uygulama düzeyinde izleyin.'],
+    allergen:['Alerjen veya etiket sapması','Spesifikasyon, etiket revizyonu veya çapraz temas','Hammadde beyanı, temizlik kanıtı, hat geçişi ve baskı revizyonunu inceleyin.','Kalite ekibinin etkilenen lotları ve dağıtım kapsamını değerlendirmesini sağlayın.','Revizyon doğrulaması ve hat geçiş kontrolleri için sorumluları belirleyin.'],
+    supplier:['Hammadde kabulü','Tedarikçi veya ticari form değişikliği','Onaylı spesifikasyon, COA, lot ve kabul analizini karşılaştırın.','Kabul kararını kalite ekibine iletin. Eksik kanıtı tedarikçiden talep edin.','Tedarikçi performansı ve giriş kontrol sıklığını gözden geçirin.']
+  };
+  const tests={colour:'Renk ve stabilite',sensory:'Duyusal değerlendirme',physical:'Fiziksel stabilite',safety:'Gıda güvenliği incelemesi',pilot:'Pilot proses'};
+  function text(value,label,max=500,required=true){
+    const s=typeof value==='string'?value.trim():'';
+    if((required&&!s)||s.length>max)throw Error(label+' alanını kontrol edin.');
+    return s;
+  }
+  function date(value){
+    const d=new Date(value+'T00:00:00Z');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==value)
+      throw Error('Geçerli bir tarih girin.');
+    return value;
+  }
+  function snapshot(data){
+    const out={};
+    for(const k of ['brief','product','matrix','base','family','form','color','undertone','equipment','market','dietary','allergens','solubility']){
+      out[k]=text(data[k],k,k==='brief'?4000:300,false);
+    }
+    if(!(out.product||out.matrix||out.brief))throw Error('Proje masasında bir talep, ürün veya matris girin.');
+    for(const [k,min,max] of [['ph',0,14],['temp',0,250],['batchKg',0.001,50000],['dosePct',0,100],['seconds',0.001,864000]]){
+      const n=data[k];
+      if(n!=null&&(!Number.isFinite(n)||n<min||n>max))throw Error('Teknik koşul aralık dışında.');
+      out[k]=n??null;
+    }
+    return out;
+  }
+  function append(project,action,id,at=new Date().toISOString()){
+    if(!id||project?.events?.some(e=>e.id===id))throw Error('Kayıt kimliği geçersiz.');
+    const events=project?.events||[];
+    const seq=events.length+1;
+    const event={id,seq,at,type:action.type};
+    const find=(type,key)=>events.find(e=>e.id===key&&e.type===type);
+    if(action.type==='brief'){
+      event.data=snapshot(action.data);
+      if(!project)project={id,title:text(action.title,'Proje adı',90),account:text(action.account,'Müşteri rumuzu',50,false)};
+    }else if(!project)throw Error('Önce proje seçin.');
+    else if(action.type==='sample'){
+      const code=text(action.code,'Numune kodu',60);
+      if(events.some(e=>e.type==='sample'&&e.code.toLocaleLowerCase('tr-TR')===code.toLocaleLowerCase('tr-TR')))
+        throw Error('Bu proje içinde numune kodu daha önce kullanılmış.');
+      if(!find('brief',action.briefId))throw Error('Talep sürümü bulunamadı.');
+      if(!Object.hasOwn(tests,action.test))throw Error('Deneme türü geçersiz.');
+      Object.assign(event,{code,briefId:action.briefId,test:action.test,lot:text(action.lot,'Parti rumuzu',60),
+        due:date(action.due),owner:text(action.owner,'Sorumlu',80),acceptance:text(action.acceptance,'Kabul ölçütü')});
+      if(action.recipe){
+        const r=action.recipe;
+        if(!Number.isSafeInteger(r.version)||r.version<1)throw Error('Reçete sürümü eksik.');
+        event.recipe={id:text(r.id,'Reçete kimliği',100),version:r.version,mode:text(r.mode,'Proses',60)};
+      }
+    }else if(action.type==='observation'){
+      if(!find('sample',action.sampleId))throw Error('Numune seçin.');
+      Object.assign(event,{sampleId:action.sampleId,method:text(action.method,'Yöntem'),result:text(action.result,'Ölçüm veya bulgu'),
+        owner:text(action.owner,'Kaydı yapan',80),date:date(action.date)});
+    }else if(action.type==='issue'){
+      if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
+      if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
+      Object.assign(event,{kind:action.kind,sampleId:action.sampleId,finding:text(action.finding,'Bulgu'),owner:text(action.owner,'Sorumlu',80),
+        containment:text(action.containment,'İlk önlem'),due:date(action.due)});
+    }else if(action.type==='plan'||action.type==='verify'){
+      const issue=find('issue',action.issueId);
+      if(!issue)throw Error('Uygunsuzluk kaydı bulunamadı.');
+      const related=events.filter(e=>e.issueId===action.issueId);
+      if(related.some(e=>e.type==='verify'&&e.effective))throw Error('Etkinliği doğrulanmış kayıt değiştirilmez.');
+      event.issueId=action.issueId;
+      event.owner=text(action.owner,'Sorumlu',80);
+      if(action.type==='plan'){
+        Object.assign(event,{cause:text(action.cause,'Kök neden'),proof:text(action.proof,'Neden kanıtı'),
+          corrective:text(action.corrective,'Düzeltici faaliyet'),preventive:text(action.preventive,'Önleyici faaliyet'),due:date(action.due)});
+      }else{
+        const current=related.at(-1);
+        if(current?.type!=='plan')throw Error('Önce doğrulanmış kök neden ve faaliyet planı kaydedin.');
+        if(typeof action.effective!=='boolean')throw Error('Etkinlik kararı gerekli.');
+        Object.assign(event,{planId:current.id,effective:action.effective,evidence:text(action.evidence,'Etkinlik kanıtı')});
+      }
+    }else throw Error('Geçersiz işlem.');
+    return {...project,updated:at,version:seq,events:[...events,event]};
+  }
+  function summarize(p){
+    const samples=p.events.filter(e=>e.type==='sample');
+    const open=p.events.filter(e=>e.type==='issue'&&!p.events.some(v=>v.issueId===e.id&&v.type==='verify'&&v.effective));
+    const briefs=p.events.filter(e=>e.type==='brief');
+    return {samples,open,briefs,latest:briefs.at(-1)};
+  }
+
+  // Replay all events through the same domain checks. Do not hydrate arbitrary objects.
+  function replay(raw){
+    if(!Array.isArray(raw?.events)||!raw.events.length||raw.events.length>5000)throw Error('Geçmiş uzunluğu geçersiz.');
+    let state=null;
+    for(const e of raw.events){
+      if(typeof e?.id!=='string'||!/^[a-zA-Z0-9-]{1,100}$/.test(e.id)||typeof e.at!=='string'||
+        !Number.isFinite(Date.parse(e.at))||new Date(e.at).toISOString()!==e.at)throw Error('Kayıt kimliği veya tarih geçersiz.');
+      state=append(state,{...e,title:raw.title,account:raw.account},e.id,e.at);
+      if(state.version!==e.seq||state.events.at(-1).planId!==e.planId)throw Error('Kayıt zinciri geçersiz.');
+    }
+    if(raw.id!==state.id||raw.version!==state.version)throw Error('Sürüm bilgisi tutarsız.');
+    return state;
+  }
+  function canExtend(previous,next){
+    if(!previous)return true;
+    return previous.id===next.id&&previous.title===next.title&&previous.account===next.account&&
+      previous.version<next.version&&previous.events.every((e,i)=>JSON.stringify(e)===JSON.stringify(next.events[i]));
+  }
+  const header=new TextEncoder().encode('CLP-PROJECT-1');
+  async function fileKey(password,salt){
+    if(typeof password!=='string'||password.trim().length<12)throw Error('En az 12 karakterlik bir yedek parolası girin.');
+    const key=await root.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+    return root.crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,
+      {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function encrypt(project,password){
+    const bytes=new TextEncoder().encode(JSON.stringify(project));
+    if(bytes.length>8388608||project.events.length>5000)throw Error('Yedek sınırı 8 MiB veya 5000 kayıt.');
+    const salt=root.crypto.getRandomValues(new Uint8Array(16));
+    const iv=root.crypto.getRandomValues(new Uint8Array(12));
+    const key=await fileKey(password,salt);
+    const ciphertext=await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:header},key,bytes);
+    const result=new Uint8Array(header.length+28+ciphertext.byteLength);
+    result.set(header);result.set(salt,header.length);result.set(iv,header.length+16);
+    result.set(new Uint8Array(ciphertext),header.length+28);
+    return result;
+  }
+  async function decrypt(bytes,password){
+    const n=header.length;
+    if(!(bytes instanceof Uint8Array)||bytes.length<n+44||bytes.length>8388608+n+44||header.some((b,i)=>bytes[i]!==b))
+      throw Error('Geçersiz proje yedeği.');
+    const key=await fileKey(password,bytes.slice(n,n+16));
+    let raw;
+    try{
+      const plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(n+16,n+28),additionalData:header},key,bytes.slice(n+28));
+      raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+    }catch{throw Error('Yedek açılamadı. Parolayı ve dosya bütünlüğünü kontrol edin.')}
+    return replay(raw);
+  }
+
+  // Each append reads and checks the previous version in the same IndexedDB transaction.
+  function repository(indexedDB){
+    let connection;
+    function open(){
+      if(connection)return connection;
+      connection=new Promise((resolve,reject)=>{
+        const req=indexedDB.open('chemlab-projects',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('projects',{keyPath:'id'});
+        req.onerror=()=>reject(Error('Proje deposuna erişilemedi.'));
+        req.onblocked=()=>reject(Error('Diğer ChemLab sekmelerini kapatıp yeniden deneyin.'));
+        req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();connection=null};resolve(req.result)};
+      });
+      return connection;
+    }
+    async function all(){
+      const db=await open();
+      return new Promise((resolve,reject)=>{
+        const req=db.transaction('projects').objectStore('projects').getAll();
+        req.onsuccess=()=>resolve(req.result.sort((a,b)=>b.updated.localeCompare(a.updated)));
+        req.onerror=()=>reject(Error('Projeler okunamadı.'));
+      });
+    }
+    async function save(previous,action){
+      const db=await open();
+      return new Promise((resolve,reject)=>{
+        const id=crypto.randomUUID();
+        const tx=db.transaction('projects','readwrite');
+        const store=tx.objectStore('projects');
+        const read=store.get(previous?.id||id);
+        let next,failure;
+        read.onsuccess=()=>{
+          try{
+            if(read.result?.version!==previous?.version)throw Error('Proje başka sekmede değişti. Listeyi yenileyin.');
+            next=append(read.result,action,id);
+            store.put(next);
+          }catch(e){failure=e;tx.abort()}
+        };
+        tx.oncomplete=()=>resolve(next);
+        tx.onabort=()=>reject(failure||Error('Depolama başarısız. Önceki sürüm korundu.'));
+      });
+    }
+    async function restore(candidate){
+      const next=replay(candidate);
+      const db=await open();
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction('projects','readwrite');
+        const store=tx.objectStore('projects');
+        const read=store.get(next.id);
+        let conflict=false;
+        read.onsuccess=()=>{
+          if(!canExtend(read.result,next)){conflict=true;tx.abort();return}
+          store.put(next);
+        };
+        tx.oncomplete=()=>resolve(next);
+        tx.onabort=()=>reject(Error(conflict?'Aynı, eski veya çakışan sürüm. Mevcut proje korundu.':'Yedek kaydedilemedi.'));
+      });
+    }
+    return {all,save,restore};
+  }
+  const api={guidance,tests,append,summarize,repository,replay,canExtend,encrypt,decrypt};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.ChemProjects=api;
+})(globalThis);

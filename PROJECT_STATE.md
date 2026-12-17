@@ -9,4 +9,5 @@
 - Ana pigment ticari form kaydı, açık taşıyıcı seçimi, yerel sürüm harmanı ve yükleme öncesi yedekleme eklendi. 202 Node testi ve üç Edge boyutu geçti. Özel arşiv satırları harman aracına açılmadı.
 - Özel ortamda dosya yapısı ve veritabanı özetleri salt okunur kontrol edildi. Kopyalar ve okuma hataları var. Çalışma kitabı, sayfa ve tekil reçete sayıları ayrılmalı. Otomatik veri yüklenmedi. TR/EN arama ve tekrar filtresi eklendi. 203 Node testi ve yerel Edge çevrimdışı denemesi geçti.
 - Özel kaynaklar paket, çalışma kitabı ve sayfa okuma hatalarına ayrıldı. İşlev ve oran aralıkları için isteğe bağlı karşılaştırma eklendi. Kapsam özel ortamda ölçüldü. 208 Node testi ve yerel Edge kontrolleri geçti.
-- Sonraki adım proje bazlı kalıcılık, numune ve kalite izleme. Gerçek sağlayıcı erişimi, CI ve saha kabulü açık.
+- Proje, numune, ölçüm, şikâyet ve CAPA geçmişi IndexedDB üzerinde sürümlendi. Kalite çerçeveleri ayrıldı. Şifreli proje aktarımı ayrı profilde sınandı. 213 Node testi, 13 bölüm ve çevrimdışı kontrol geçti.
+- Sonraki adım ölçüm kalibrasyonu ve raf ömrü karşılaştırması, teknik satış ile doz ve maliyet karşılaştırması. Gerçek sağlayıcı erişimi, CI, otomatik eşitleme ve saha kabulü açık.

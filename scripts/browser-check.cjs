@@ -11,7 +11,8 @@ async function run() {
     browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH
       ?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'})});
     for(const [width,height] of [[1440,900],[390,844],[320,680]]) {
-      const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
+      const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+      const page=await context.newPage();
       const errors=[];
       let archiveRequest;
       page.on('pageerror',e=>errors.push(e.message));
@@ -38,7 +39,7 @@ async function run() {
       if(process.env.CHEMLAB_CHECK_IMAGE==='1')await page.screenshot({path:'../local-'+width+'.png'});
       const nav=page.locator('.nav-tab[data-tab]');
       const tabs=await nav.evaluateAll(nodes=>nodes.map(n=>n.dataset.tab));
-      assert.ok(tabs.length>=12);
+      assert.ok(tabs.length>=13);
       async function fill(values){
         for(const [id,v] of Object.entries(values))await page.locator('#'+id).fill(String(v));
       }
@@ -117,6 +118,16 @@ async function run() {
           assert.match(await content('sdResults'),/90\.00 %.*80\.00 %.*72\.00 %/);
         }
         if(tab==='qc'){
+          const standard=page.locator('#qualityEvidenceStandard');
+          const hazard=page.locator('[data-quality-id="hazard"][data-quality-field="status"]');
+          await hazard.selectOption('follow_up');
+          for(const ref of ['haccp','ghp','gmp','fssc','iso22000_2018']){
+            await standard.selectOption(ref);
+            assert.equal(await hazard.inputValue(),'not_reviewed');
+            assert.ok((await content('qualityEvidenceFocus')).length>50);
+          }
+          await standard.selectOption('brcgs_issue9');
+          assert.equal(await hazard.inputValue(),'follow_up');
           await fill({labL1:50,labA1:2.6772,labB1:-79.7751,labL2:50,labA2:0,labB2:-82.7485});
           assert.match(await content('coaOutput'),/ΔE00 .*2\.0425/);
           await page.locator('#qcSpace').selectOption('hunter');
@@ -134,12 +145,94 @@ async function run() {
           await fill({qcDilution:''});
           assert.match(await content('qcSpectroResult'),/seyreltme/);
         }
+        if(tab==='projects'){
+          const submit=async n=>{
+            await page.locator('#projectSubmit').click();
+            await page.waitForFunction(seq=>document.getElementById('projectFeedback').textContent.includes('#'+seq+' '),n);
+          };
+          const op=async kind=>page.locator('#projectOp').selectOption(kind);
+          const first=async name=>page.locator('#project_'+name).selectOption({index:1});
+          await fill({project_title:'Deneme',project_account:'Test-01'});
+          await submit(1);
+          const id=await page.locator('#projectPick').inputValue();
+          assert.ok(id);
+          let stale;
+          if(width===1440){
+            stale=await page.context().newPage();
+            await stale.route('**/*',route=>{
+              const url=new URL(route.request().url());
+              return url.origin===origin&&!url.pathname.startsWith('/api/')?route.continue():route.abort();
+            });
+            await stale.goto(origin);
+            await stale.locator('[data-tab="projects"]').click();
+            await stale.locator('#projectPick').selectOption(id);
+          }
+          await op('sample');
+          await first('recipeId');
+          await fill({project_code:'N1',project_lot:'P1',project_owner:'QC',project_due:'2027-01-10',project_acceptance:'Örnek ölçüt'});
+          await submit(2);
+          if(stale){
+            await stale.locator('#projectSubmit').click();
+            await stale.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('başka sekmede'),null,{timeout:4000});
+            await stale.close();
+          }
+          await op('observation');await first('sampleId');
+          await fill({project_owner:'QC',project_method:'Görsel',project_result:'Ayrışma'});
+          await submit(3);
+          await op('issue');await first('sampleId');
+          await page.locator('#project_kind').selectOption('separation');
+          assert.match(await content('projectHint'),/viskozite/);
+          await fill({project_finding:'Ayrışma',project_owner:'QC',project_due:'2027-01-11',project_containment:'İnceleme'});
+          await submit(4);
+          await op('plan');await first('issueId');
+          await fill({project_owner:'Ar-Ge',project_due:'2027-01-12',project_cause:'Neden',project_proof:'Karşılaştırma',project_corrective:'Düzeltme',project_preventive:'Önleme'});
+          await submit(5);
+          await op('verify');await first('issueId');
+          await page.locator('#project_effective').selectOption('yes');
+          await fill({project_owner:'Kalite',project_evidence:'Doğrulama'});
+          await submit(6);
+          if(width===1440){
+            await page.locator('#tab-projects details summary').click();
+            await fill({projectPassword:'synthetic-project-test'});
+            const download=page.waitForEvent('download');
+            await page.locator('#exportProject').click();
+            const file=await download;
+            assert.match(file.suggestedFilename(),/\.clp$/);
+            assert.equal(await page.locator('#projectPassword').inputValue(),'');
+            const dst=await browser.newContext();
+            const other=await dst.newPage();
+            await other.route('**/*',route=>{
+              const u=new URL(route.request().url());
+              return u.origin===origin&&!u.pathname.startsWith('/api/')?route.continue():route.abort();
+            });
+            await other.goto(origin);
+            await other.locator('[data-tab="projects"]').click();
+            await other.locator('#tab-projects details summary').click();
+            other.on('dialog',dialog=>dialog.accept());
+            await other.locator('#projectPassword').fill('synthetic-project-test');
+            await other.locator('#projectFile').setInputFiles(await file.path());
+            await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
+            assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
+            await other.locator('#projectPassword').fill('synthetic-project-test');
+            await other.locator('#projectFile').setInputFiles(await file.path());
+            await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('korundu'),null,{timeout:5000});
+            await dst.close();
+          }
+          await page.reload();
+          await page.locator('[data-tab="projects"]').click();
+          await page.locator('#projectPick').selectOption(id);
+          assert.match(await content('projectHistory'),/Etkinlik doğrulandı/);
+          assert.match(await content('projectHistory'),/Reçete v/);
+          await page.locator('[data-tab="report"]').click();
+          assert.match(await content('trackedProjectReport'),/1 numune · 0 açık uygunsuzluk/);
+          await page.locator('[data-tab="projects"]').click();
+        }
         const diff=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(diff>1)errors.push(tab+' overflow '+diff);
       }
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');
-      await page.close();
+      await context.close();
     }
     const pwa=await browser.newContext({viewport:{width:390,height:844}});
     await pwa.route('**/*',route=>{
@@ -155,7 +248,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/role-profile.js']);
+    assert.deepEqual(cached,['/','/brief.js','/engineering.js','/formulation.js','/icon.svg','/manifest.webmanifest','/project-panel.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

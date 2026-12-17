@@ -1,0 +1,238 @@
+'use strict';
+
+function initProjectPanel({capture,restore,recipes,navigate}) {
+  const {repository,summarize,guidance,tests}=ChemProjects;
+  const db=repository(window.indexedDB);
+  const el=id=>document.getElementById(id);
+  const status=el('projectFeedback');
+  const form=el('projectAction');
+  const select=el('projectPick');
+  const operation=el('projectOp');
+  const fields=el('projectFieldsForm');
+  const labels={brief:'Talep sürümü',sample:'Numune planı',observation:'Ölçüm / bulgu',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
+    method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
+    corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
+  const today=()=>new Date().toLocaleDateString('sv-SE');
+  let list=[],current=null;
+  function node(type,label,cls){
+    const n=document.createElement(type);
+    n.textContent=label||'';
+    if(cls)n.className=cls;
+    return n;
+  }
+  function options(menu,values,value){
+    menu.replaceChildren(...values.map(([k,v])=>new Option(v,k)));
+    if(value!=null&&values.some(([k])=>k===value))menu.value=value;
+  }
+  function field(name,label,kind='text',values){
+    const box=node('div',null,'field');
+    const input=node(values?'select':kind==='area'?'textarea':'input',null,'input');
+    if(values)options(input,values);
+    else if(kind!=='area')input.type=kind;
+    if(kind==='area'){box.className+=' full';input.rows=2;input.maxLength=500}
+    input.id='project_'+name;
+    input.name=name;
+    input.required=!['account','recipeId'].includes(name);
+    const title=node('label',label);
+    title.htmlFor=input.id;
+    box.append(title,input);fields.append(box);
+    return input;
+  }
+  function eventText(event,project){
+    const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
+    const sample=project.events.find(s=>s.id===event.sampleId);
+    if(sample)lines.push('Numune '+sample.code+' · Parti '+sample.lot);
+    if(event.type==='brief'){
+      const d=event.data;
+      lines.push([d.product,d.matrix,d.color,d.brief].filter(Boolean).join(' · '));
+      lines.push(conditions(d));
+    }
+    if(event.briefId)lines.push('Talep #'+project.events.find(e=>e.id===event.briefId).seq);
+    if(event.test)lines.push(tests[event.test]);
+    if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
+    if(event.kind)lines.push(guidance[event.kind][0]);
+    if(event.issueId)lines.push('Uygunsuzluk #'+project.events.find(e=>e.id===event.issueId).seq);
+    for(const [k,label] of Object.entries(names))if(event[k])lines.push(label+' · '+event[k]);
+    if(event.type==='verify')lines.push(event.effective?'Etkinlik doğrulandı':'Etkin değil, yeni plan gerekli');
+    return lines.join('\n');
+  }
+  function conditions(d){
+    return [d.ph!=null?'pH '+d.ph:'',d.temp!=null?d.temp+' °C':'',d.seconds!=null?d.seconds+' sn':'',
+      d.batchKg!=null?d.batchKg+' kg':'',d.dosePct!=null?'Doz %'+d.dosePct:'',d.equipment].filter(Boolean).join(' · ');
+  }
+  function renderForm(){
+    fields.replaceChildren();
+    const type=operation.value;
+    el('projectHint').textContent='';
+    el('projectSubmit').textContent=current?'Kayda ekle':'Proje oluştur';
+    if(type==='brief'){
+      if(!current){
+        field('title','Anonim proje adı').maxLength=90;
+        field('account','Müşteri rumuzu (isteğe bağlı)').maxLength=50;
+      }
+      try{
+        const data=capture();
+        el('projectHint').textContent='Proje masasından kaydedilecek · '+[data.product,data.matrix,data.brief,conditions(data)].filter(Boolean).join(' · ');
+      }catch(e){el('projectHint').textContent=e.message}
+      return;
+    }
+    const {samples,open,briefs}=summarize(current);
+    if(type==='sample'){
+      field('briefId','Talep sürümü','select',briefs.reverse().map(e=>[e.id,'#'+e.seq+' · '+(e.data.product||e.data.matrix||e.data.brief).slice(0,60)]));
+      const saved=recipes().filter(r=>r.id&&r.version);
+      field('recipeId','Yerel formülasyon sürümü','select',[['','Bağlanmadı'],...saved.map(r=>[r.id,r.title+' · v'+r.version])]);
+      field('code','Numune kodu');field('lot','Parti rumuzu');field('test','Deneme','select',Object.entries(tests));
+      field('acceptance','Deneme koşulu ve kabul ölçütü','area');
+    }
+    if(type==='observation'||type==='issue'){
+      field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
+      if(!samples.length)el('projectHint').textContent='Önce bir numune planı ekleyin.';
+    }
+    if(type==='observation'){
+      field('date','Ölçüm tarihi','date').value=today();
+      field('method','Yöntem ve ölçüm koşulları');
+      field('result','Sonuç, birim ve bulgu','area');
+    }
+    if(type==='issue'){
+      const kind=field('kind','Bulgu türü','select',Object.entries(guidance).map(([id,v])=>[id,v[0]]));
+      function guide(){
+        const [,cause,check,correct,prevent]=guidance[kind.value];
+        el('projectHint').textContent=['Olası neden · '+cause,'Doğrulama · '+check,'İlk değerlendirme · '+correct,'Önleme · '+prevent].join('\n');
+      }
+      kind.onchange=guide;guide();
+      field('finding','Sapma veya şikâyet','area');
+      field('containment','Gerçekleştirilen ilk önlem ve etkilenen kapsam','area');
+    }
+    if(type==='plan'||type==='verify'){
+      const available=open.filter(e=>type==='plan'||current.events.filter(a=>a.issueId===e.id).at(-1)?.type==='plan');
+      field('issueId','Açık uygunsuzluk','select',[['','Kayıt seçin'],...available.map(e=>[e.id,'#'+e.seq+' · '+e.finding.slice(0,70)])]);
+      if(!available.length)el('projectHint').textContent=type==='plan'?'Açık uygunsuzluk bulunmuyor.':'Etkinlik kontrolü bekleyen plan yok.';
+      if(type==='plan'){
+        field('cause','Doğrulanan kök neden');field('proof','Doğrulama yöntemi ve kanıt');
+        field('corrective','Düzeltici faaliyet','area');field('preventive','Önleyici faaliyet','area');
+      }else{
+        field('effective','Etkinlik kararı','select',[['','Karar seçin'],['no','Etkin değil, yeniden planla'],['yes','Etkinlik doğrulandı']]);
+        field('evidence','Kontrol yöntemi, tarih ve etkinlik kanıtı','area');
+      }
+    }
+    field('owner','Sorumlu rol / rumuz');
+    if(['sample','plan','issue'].includes(type))field('due','Termin','date');
+  }
+  function render(){
+    options(select,[['','Yeni proje'],...list.map(p=>[p.id,p.title+' · '+(p.account||'İç çalışma')])],current?.id||'');
+    const saved=operation.value;
+    options(operation,current?Object.entries(labels):[['brief','Yeni talep']],saved);
+    const history=el('projectHistory');
+    history.replaceChildren();
+    el('exportProject').disabled=!current;
+    const counts=list.map(summarize);
+    const open=counts.flatMap(p=>p.open);
+    const late=open.filter(i=>{
+      const parent=list.find(p=>p.events.includes(i));
+      const plan=parent.events.filter(e=>e.issueId===i.id&&e.type==='plan').at(-1);
+      return (plan?.due||i.due)<today();
+    }).length;
+    const metrics=[list.length,counts.reduce((a,c)=>a+c.samples.length,0),open.length,late];
+    const summary=metrics.map((v,i)=>v+' '+['proje','numune','açık uygunsuzluk','gecikmiş takip'][i]).join(' · ');
+    el('dashboardTracking').textContent=summary;
+    el('projectMetrics').replaceChildren(...metrics.map((value,i)=>{
+      const card=node('div',null,'kpi-box');
+      card.append(node('span',['Projeler','Numuneler','Açık uygunsuzluk','Gecikmiş takip'][i],'muted'),node('div',String(value),'kpi-val'));
+      return card;
+    }));
+    const report=el('trackedProjectReport');
+    report.textContent='';
+    if(current){
+      const {latest,samples,open}=summarize(current);
+      for(const event of current.events.slice().reverse()){
+        const entry=node('div',null,'kpi-box');
+        entry.append(node('div',eventText(event,current)));
+        if(event.type==='brief'){
+          const btn=node('button','Proje masasına getir','btn btn-sm');
+          btn.type='button';
+          btn.onclick=()=>{if(confirm('Proje masasındaki alanlar bu talep sürümüyle değiştirilsin mi? Kayıtlı reçeteler korunur.'))restore(event.data)};
+          entry.append(btn);
+        }
+        history.append(entry);
+      }
+      const d=latest.data;
+      report.textContent=['Seçili takip projesi · '+current.title+' · talep #'+latest.seq,
+        'Teknik veri sayfası taslağı · iç inceleme',
+        'Uygulama · '+(d.matrix||'belirtilmedi')+' · '+(d.product||'ürün açık'),
+        'Hedefler · '+(conditions(d)||'ölçüm koşulları bekleniyor'),
+        'Hedef renk ve alt ton · '+([d.color,d.undertone].filter(Boolean).join(' ')||'açık'),
+        'Etiket ve alerjen gereksinimi · '+([d.dietary,d.allergens].filter(Boolean).join(' / ')||'doğrulanmadı'),
+        'Pazar · '+(d.market||'açık')+' · kategori ve izinler doğrulanmalı',
+        samples.length+' numune · '+open.length+' açık uygunsuzluk',
+        ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance),
+        'Performans, raf ömrü ve uygunluk için onaylı TDS, COA ve pilot kanıtı gerekir.'].join('\n');
+    }
+    renderForm();
+  }
+  async function load(id){
+    list=await db.all();
+    current=list.find(p=>p.id===id)||null;
+    render();
+  }
+  select.onchange=()=>{current=list.find(p=>p.id===select.value)||null;status.textContent='';render()};
+  operation.onchange=()=>{status.textContent='';renderForm()};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const action=Object.fromEntries(new FormData(form));
+    action.type=operation.value;
+    const submit=el('projectSubmit');
+    submit.disabled=true;
+    try{
+      if(action.type==='brief')action.data=capture();
+      if(action.type==='sample'&&action.recipeId){
+        action.recipe=recipes().find(r=>r.id===action.recipeId);
+        if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');
+      }
+      if(action.type==='verify'){
+        if(!['yes','no'].includes(action.effective))throw Error('Etkinlik kararı seçin.');
+        action.effective=action.effective==='yes';
+      }
+      const updated=await db.save(current,action);
+      await load(updated.id);
+      status.textContent='Kayıt #'+updated.version+' eklendi.';
+    }catch(e){status.textContent=e.message}
+    finally{submit.disabled=false}
+  };
+  el('refreshProjects').onclick=()=>load(current?.id).catch(e=>status.textContent=e.message);
+  const backupStatus=el('projectBackupStatus');
+  const password=el('projectPassword');
+  el('chooseBackup').onclick=()=>el('projectFile').click();
+  el('exportProject').onclick=async()=>{
+    if(!current)return;
+    try{
+      const selected=current;
+      const pending=ChemProjects.encrypt(selected,password.value);
+      password.value='';
+      const bytes=await pending;
+      const link=node('a');
+      link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+      link.download='proje-'+selected.id+'.clp';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+      backupStatus.textContent='Şifreli yedek hazırlandı. İndirme klasörünü kontrol edin.';
+    }catch(e){backupStatus.textContent=e.message}
+  };
+  el('projectFile').onchange=async event=>{
+    const file=event.target.files[0];
+    event.target.value='';
+    if(!file)return;
+    try{
+      if(file.size>8388700)throw Error('Yedek dosyası çok büyük.');
+      const pending=ChemProjects.decrypt(new Uint8Array(await file.arrayBuffer()),password.value);
+      password.value='';
+      const project=await pending;
+      if(!confirm('Doğrulanan '+project.version+' kayıt proje listesine eklensin mi?'))return;
+      const saved=await db.restore(project);
+      await load(saved.id);
+      backupStatus.textContent='Proje geçmişi geri yüklendi.';
+    }catch(e){backupStatus.textContent=e.message}
+    finally{password.value=''}
+  };
+  document.querySelectorAll('[data-projects]').forEach(btn=>btn.onclick=()=>navigate('projects'));
+  load(null).catch(()=>{status.textContent='Proje deposu açılamadı. Tarayıcı izinlerini ve depolamayı kontrol edin.'});
+  return {refresh:()=>{if(operation.value==='brief')renderForm()}};
+}

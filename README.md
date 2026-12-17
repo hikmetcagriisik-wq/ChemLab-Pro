@@ -124,3 +124,14 @@ Formülasyonda dengeli bir karışım hazırlayın. Reçete Arşivi ekranında k
 Karşılaştırma eksik veya belirsiz tablolarda sonuç vermez. En az üç bağımsız oran düzeninde işlev kümeleri en az %75 örtüşüyorsa işlev benzerliği gösterilir. Oran eşleşmesi için tüm işlev ve pay aralıkları aynı olmalıdır. Kesin oranlar ve kaynak isimleri paylaşılmaz.
 
 PowerShell 7 ve Node ile `& .\scripts\archive-coverage.ps1 -Folders @('D:\YetkiliKlasor')` yalnız yerel kapsam sayılarını verir. Şema sınırlarını aşan, okunamayan veya uzun sayfalara sahip dosyalar ayrı sayılır. Dosyalar yüklenmez. Formüller çalıştırılmaz.
+
+## Projeler ve Numuneler
+
+1. Proje masasına talebi yazın. **Projeler ve Numuneler** bölümünde anonim proje adı ve isteğe bağlı müşteri rumuzuyla ilk sürümü oluşturun. Serbest metinlerde müşteri adı veya ticari sır kullanmayın.
+2. Numune planında talep sürümü, isteğe bağlı yerel reçete sürümü, parti rumuzu, termin, sorumlu ve kabul ölçütünü belirleyin. Ölçümü ayrı bir kayıtla bağlayın. Eski talep sürümünü proje masasına getirmek kayıtlı formülleri değiştirmez.
+3. Uygunsuzluğu ilgili numuneye bağlayın. İlk önlemi kaydedin. Kök neden ve doğrulama kanıtını, düzeltici ve önleyici faaliyeti girin. Etkinlik olumsuzsa yeni plan gerekir. Uygunsuzluk takibinin kapanması ürün serbest bırakma kararı vermez.
+4. Kurumsal Rapor bölümünde seçili takip projesinin teknik veri sayfası taslağını inceleyin. Altındaki çalışma ekranı özeti ayrı bir bağlama ait olabilir.
+5. Proje geçmişi yerel IndexedDB içinde saklanır. Profil erişimini kısıtlayın. **Parolalı yedek** ile en az 12 karakterlik ayrı parola kullanarak .clp dosyası indirin. Başka bir cihazda parolayı girip **Yedekten aç** ile yükleyin. Aynı projenin yalnız önceki geçmişi eksiksiz koruyan yeni sürümü kabul edilir. Eşit veya çakışan sürümler yazılmaz. Yedek sınırı 5000 olay ve 8 MiB. Bu aktarım otomatik eşitleme sağlamaz.
+6. Şifreleme yalnız .clp dosyasına uygulanır. Proje özeti ve reçete sürümü kimliği taşınır. Ayrıntılı formül kütüphanesi ayrıca yedeklenir. Tarayıcıdaki yerel kayıtlar ve diğer JSON dışa aktarımları bu parolayla korunmaz.
+
+Kalite panosundaki BRCGS, ISO, FSSC, HACCP, GMP ve GHP seçenekleri ayrı iç kanıt kayıtları tutar. Önceki ortak pano kendi son kayıtlı çerçevesinde kalır. İlgili güncel yayın ve tesis kapsamı doğrulanmalıdır.
