@@ -323,7 +323,7 @@ async function run() {
           }
           await op('sample');
           await first('recipeId');
-          await fill({project_code:'N1',project_lot:'P1',project_owner:'QC',project_due:'2027-01-10',project_acceptance:'Örnek ölçüt'});
+          await fill({project_code:'N1',project_lot:'P1',project_owner:'QC',project_due:'2027-01-10',project_acceptance:'Örnek ölçüt',project_maxDelta:2,project_minRetention:95});
           await submit(2);
           if(stale){
             await stale.locator('#projectSubmit').click();
@@ -354,7 +354,8 @@ async function run() {
           await first('sampleId');
           await fill({project_day:10,project_L:50,project_A:0,project_B:-82.7485,project_strength:90,project_owner:'KK'});
           await submit(8);
-          assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %/);
+          assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %.*ΔE00 sınırı aşıldı.*hedefin altında/);
+          assert.match(await content('trackedProjectReport'),/Gün 10 .*hedefin altında/);
           await op('observation');await first('sampleId');
           await page.locator('#projectSpectro').click();
           assert.match(await content('projectFeedback'),/geçerli bir spektrofotometre/);

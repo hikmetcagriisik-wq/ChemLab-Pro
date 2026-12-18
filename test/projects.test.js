@@ -80,3 +80,21 @@ test('stability trends isolate sample, method and storage without inventing shel
   assert.equal(trend[2].delta.toFixed(4),'2.0425');
   assert.equal(stability(append(c,{...base,strength:0},'d'),'b','D65','Karanlık')[0].retention,null);
 });
+
+test('sample targets survive replay and compare unrounded values without approving missing data',()=>{
+  const {stability,replay}=require('../public/projects');
+  for(const bad of [{maxDelta:-1},{minRetention:101},{maxDelta:'2'}])
+    assert.throws(()=>append(a,{...sample,...bad},'b'));
+  const p=append(a,{...sample,maxDelta:0,minRetention:90},'b');
+  const ref={type:'stability',sampleId:'b',day:0,lab:[50,0,0],method:'D65',storage:'4 C',strength:100,owner:'QC'};
+  const start=append(p,ref,'c');
+  function flags(change){
+    const latest=append(start,{...ref,day:10,...change},'d');
+    return stability(replay(latest),'b','D65','4 C')[1].flags.join(' ');
+  }
+  assert.match(flags({strength:90}),/içinde/);
+  assert.match(flags({strength:89.9999,lab:[51,0,0]}),/aşıldı.*altında/);
+  assert.match(flags({strength:null}),/değerlendirilemedi/);
+  assert.doesNotMatch(flags({strength:101}),/içinde/);
+  assert.deepEqual(replay(b),b);
+});

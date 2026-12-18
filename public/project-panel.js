@@ -39,6 +39,9 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     box.append(title,input);fields.append(box);
     return input;
   }
+  function targets(s){
+    return [s.maxDelta!=null?'ΔE00 ≤ '+s.maxDelta:'',s.minRetention!=null?'Retansiyon ≥ %'+s.minRetention:''].filter(Boolean).join(' · ');
+  }
   function eventText(event,project){
     const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
     lines.push('Kayıt kimliği · '+event.id);
@@ -51,6 +54,7 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     }
     if(event.briefId)lines.push('Talep #'+project.events.find(e=>e.id===event.briefId).seq);
     if(event.test)lines.push(tests[event.test]);
+    if(targets(event))lines.push(targets(event));
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
     if(event.type==='stability'){
       lines.push(event.storage+' · gün '+event.day+' · CIELAB '+event.lab.join(' / '));
@@ -89,6 +93,12 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
       field('recipeId','Yerel formülasyon sürümü','select',[['','Bağlanmadı'],...saved.map(r=>[r.id,r.title+' · v'+r.version])]);
       field('code','Numune kodu');field('lot','Parti rumuzu');field('test','Deneme','select',Object.entries(tests));
       field('acceptance','Deneme koşulu ve kabul ölçütü','area');
+      for(const [key,label] of [['maxDelta','En yüksek ΔE00'],['minRetention','En düşük retansiyon (%)']]){
+        const input=field(key,label+' · İsteğe bağlı','number');
+        input.min=0;input.step='any';input.required=false;
+        if(key==='minRetention')input.max=100;
+      }
+      el('projectHint').textContent='Sayısal hedefler bu numunenin her saklama serisinde başlangıç gününe göre değerlendirilir. Sınırlar iç kontrol içindir.';
     }
     if(type==='observation'||type==='issue'||type==='stability'){
       field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
@@ -206,15 +216,20 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     report.textContent='';
     if(current){
       const {latest,samples,open}=summarize(current);
+      const stabilityLines=[];
       for(const ref of current.events.filter(e=>e.type==='stability'&&e.day===0)){
         const series=ChemProjects.stability(current,ref.sampleId,ref.method,ref.storage);
         const box=node('div',null,'kpi-box');
         const sample=samples.find(s=>s.id===ref.sampleId);
         box.append(node('strong',sample.code+' · '+ref.storage),node('p',ref.method,'muted'));
+        const origin=current.events.find(e=>e.id===sample.briefId);
+        const context=[sample.code,'talep #'+origin.seq,origin.data.matrix,ref.method,ref.storage,targets(sample)].filter(Boolean).join(' · ');
+        box.append(node('p',context,'muted'));
+        stabilityLines.push(context);
         for(const point of series){
           const ratio=point.retention===null?'ölçüm eksik veya başlangıç sıfır':point.retention.toFixed(1)+' %';
-          box.append(node('p','Gün '+point.day+' · ΔE00 '+point.delta.toFixed(3)+' · Retansiyon '+ratio+
-            (point.retention>100.00001?' · Numune ve yöntemi doğrulayın':'')));
+          const line=['Gün '+point.day,'ΔE00 '+point.delta.toFixed(3),'Retansiyon '+ratio,...point.flags].join(' · ');
+          box.append(node('p',line));stabilityLines.push(line);
         }
         trends.append(box);
       }
@@ -238,7 +253,8 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
         'Etiket ve alerjen gereksinimi · '+([d.dietary,d.allergens].filter(Boolean).join(' / ')||'doğrulanmadı'),
         'Pazar · '+(d.market||'açık')+' · kategori ve izinler doğrulanmalı',
         samples.length+' numune · '+open.length+' açık uygunsuzluk',
-        ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance),
+        ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance+(targets(s)?' · '+targets(s):'')),
+        ...stabilityLines,
         ...current.events.filter(e=>e.type==='observation').map(e=>{
           const sample=samples.find(s=>s.id===e.sampleId);
           return 'Ölçüm #'+e.seq+' · '+sample.code+' · Talep #'+current.events.find(b=>b.id===sample.briefId).seq+' · '+e.date+' · '+e.method+' · '+e.result;
@@ -262,6 +278,8 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     submit.disabled=true;
     try{
       if(action.type==='brief')action.data=capture();
+      if(action.type==='sample')for(const key of ['maxDelta','minRetention'])
+        action[key]=action[key]===''?null:Number(action[key]);
       if(action.type==='sample'&&action.recipeId){
         action.recipe=recipes().find(r=>r.id===action.recipeId);
         if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');

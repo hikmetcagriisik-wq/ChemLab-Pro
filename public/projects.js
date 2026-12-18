@@ -52,6 +52,13 @@
       if(!Object.hasOwn(tests,action.test))throw Error('Deneme türü geçersiz.');
       Object.assign(event,{code,briefId:action.briefId,test:action.test,lot:text(action.lot,'Parti rumuzu',60),
         due:date(action.due),owner:text(action.owner,'Sorumlu',80),acceptance:text(action.acceptance,'Kabul ölçütü')});
+      for(const key of ['maxDelta','minRetention']){
+        const value=action[key];
+        if(value==null)continue;
+        if(!Number.isFinite(value)||value<0||(key==='minRetention'&&value>100))
+          throw Error('Renk farkı sınırı negatif olamaz. Retansiyon sınırı %0–100 olmalıdır.');
+        event[key]=value;
+      }
       if(action.recipe){
         const r=action.recipe;
         if(!Number.isSafeInteger(r.version)||r.version<1)throw Error('Reçete sürümü eksik.');
@@ -114,8 +121,22 @@
     if(!series.length||series[0].day!==0)return [];
     const ref=series[0];
     const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
-    return series.map(e=>({day:e.day,lab:e.lab,strength:e.strength,delta:engine.deltaE00(ref.lab,e.lab),
-      retention:e.strength!=null&&ref.strength>0?100*e.strength/ref.strength:null}));
+    const sample=project.events.find(e=>e.type==='sample'&&e.id===sampleId);
+    return series.map(e=>{
+      const delta=engine.deltaE00(ref.lab,e.lab);
+      const ratio=e.strength!=null&&ref.strength>0?100*(e.strength/ref.strength):null;
+      const retention=Number.isFinite(ratio)?ratio:null;
+      const flags=[];
+      if(sample?.maxDelta!=null&&delta>sample.maxDelta)flags.push('ΔE00 sınırı aşıldı');
+      if(sample?.minRetention!=null){
+        if(retention==null)flags.push('Retansiyon değerlendirilemedi');
+        else if(retention<sample.minRetention)flags.push('Retansiyon hedefin altında');
+      }
+      if(retention>100.00001)flags.push('Numune ve yöntemi doğrulayın');
+      if(!flags.length&&e.day>0&&(sample?.minRetention!=null||sample?.maxDelta!=null))
+        flags.push('Girilen sayısal sınırlar içinde');
+      return {day:e.day,lab:e.lab,strength:e.strength,delta,retention,flags};
+    });
   }
 
   // Replay all events through the same domain checks. Do not hydrate arbitrary objects.

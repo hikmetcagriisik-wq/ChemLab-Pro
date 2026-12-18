@@ -61,3 +61,5 @@ Aktarım · 237 Node testi, iki profilli eşitleme ve üç ekran boyutu geçti. 
 Ticari form · 239 yerel test, Edge 1440/390/320 px, çevrimdışı kabuk ve iki profil geçti. Sentetik yağ formu, B oleoresin uyuşmazlığı, eksik çözünürlük ve pH sınırları denendi. Gerçek preparat ve raf ömrü doğrulanmadı.
 
 Emülsiyon · 241 Node testi, üç Edge ekranı, çevrimdışı erişim ve iki profilli eşitleme geçti. O/W ve W/O iç fazları, eksik ve sıfır gözlem ayrımı, iç sınır ve numuneye taslak aktarımı kontrol edildi.
+
+Numune hedefleri · 242 Node testi, üç ekran, çevrimdışı erişim ve ayrı Edge profilleri geçti. Eski kayıtların yeniden okunması, sıfır ve eşit sınır, yuvarlama öncesi karşılaştırma, eksik güç, %100 üzeri ölçüm ve takip raporu doğrulandı.

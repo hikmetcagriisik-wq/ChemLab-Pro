@@ -195,3 +195,7 @@ Hammadde bölümünde pigment ailesini ve çözünürlüğü TDS üzerinden kayd
 ### Emülsiyon denemesi
 
 Proses ekranında iki ön karışımı katkılarıyla birlikte ayrı girin. Toplam giriş ve iç faz kütle oranı otomatik hesaplanır. Sabit kesitli tüpte toplam ve ayrılan tabaka yüksekliklerini, bekleme süresini ve sıcaklığı ekleyin. Proje ölçümünde ilgili numuneyi seçip “Emülsiyon pilotunu getir” ile taslağı kontrol edin. Kayıt için tabakayı tanımlayın ve işlemi onaylayın.
+
+### Numuneye özel renk hedefleri
+
+Numune açarken istenirse ΔE00 üst sınırı ve retansiyon alt sınırı girilir. Her yöntem ve depolama koşulu kendi 0. günüyle karşılaştırılır. Sonuçlar ekranda yuvarlanır. Sınırlar tam hesaplanan değere uygulanır. Eksik başlangıç gücüyle retansiyon kararı verilmez. Numune raporundaki iç hedefler ürün serbest bırakma onayı sağlamaz.
