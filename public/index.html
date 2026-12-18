@@ -3236,9 +3236,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     ctx.restore();
   }
 
+  function prepareProjectNote(note){
+    try{projectPanel.prepareNote(note)}catch(e){showToast(e.message)}
+  }
   function bindMarketReview(tab,name,scope){
     const root=document.getElementById(tab+'Review');
-    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.doseKnown===true?state.sales.dosePct:null):document.getElementById('universalDose').value,scope);
+    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.doseKnown===true?state.sales.dosePct:null):document.getElementById('universalDose').value,scope,prepareProjectNote);
     root.refreshMarket();
   }
   function renderSales() {
@@ -7250,7 +7253,7 @@ function transferUniversalProjectToRnd(){
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
     document.getElementById('btnTestAiConnection').onclick = testAiConnection;
-    const clearResearch=ResearchDesk.mount(document.getElementById('studyDesk'),()=>String(document.getElementById('apiAccessToken').value||safeStorage.get('chemlab_access_token','')).trim());
+    const clearResearch=ResearchDesk.mount(document.getElementById('studyDesk'),()=>String(document.getElementById('apiAccessToken').value||safeStorage.get('chemlab_access_token','')).trim(),prepareProjectNote);
     document.getElementById('apiAccessToken').addEventListener('input',clearResearch);
     document.getElementById('apiAccessToken').addEventListener('input',discardEvidence);
     document.getElementById('btnResetApiBase').onclick = () => {

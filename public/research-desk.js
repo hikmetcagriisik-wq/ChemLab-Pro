@@ -9,7 +9,7 @@ const ResearchDesk=(()=>{
       return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:'';
     }catch{return ''}
   }
-  function mount(root,token) {
+  function mount(root,token,prepareNote) {
     const byId=id=>root.querySelector('#'+id);
     const theme=byId('studyTopic'),subject=byId('studySubject'),button=byId('studySearch');
     const message=byId('studyMessage'),results=byId('studyResults'),record=byId('studyRecord');
@@ -108,6 +108,9 @@ const ResearchDesk=(()=>{
       const row=node(byId('studyNotes'),'details','');
       node(row,'summary',item.kind+' · '+item.topic+' · '+item.title);
       for(const value of [item.date,item.url,item.claim,item.reliability,item.scope,item.checked?'Kaynak kullanıcı tarafından kontrol edildi.':'Doğrulanmadı.'])if(value)node(row,'p',value);
+      const attach=node(row,'button','Proje kaydını hazırla');
+      attach.type='button';attach.className='btn btn-sm';
+      attach.onclick=()=>prepareNote({...item,category:'study',checked:item.checked==='on'});
       save.disabled=false;
       record.reset();
       status.textContent=notes.length+' oturum kaydı. Sayfayı kapatmadan dosyayı indirin.';

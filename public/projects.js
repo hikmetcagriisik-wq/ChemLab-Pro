@@ -49,6 +49,63 @@
       status==='outside'?'Spesifikasyon aralığı dışında':'Girilen sınırlar içinde';
     return {...fields,status,label};
   }
+  function evidenceSnapshot(input){
+    if(!input||!['study','market'].includes(input.category))throw Error('Önce araştırma veya pazar kaydı seçin.');
+    if(input.category==='study'){
+      const note={category:'study'};
+      for(const k of ['kind','topic','title','date','url','claim','reliability','scope'])
+        note[k]=text(input[k],k, k==='url'?1500:2000,!['date','url'].includes(k));
+      if(!['Bilimsel kaynak','Şirket tecrübesi','Mühendislik varsayımı','Deneysel tahmin'].includes(note.kind))
+        throw Error('Bilgi türü geçersiz.');
+      if(note.url){
+        const url=new URL(note.url);
+        if(url.protocol!=='https:'||url.port||url.username||url.password||/[?&](token|key|signature|access_token|api_key)=/i.test(url.search))
+          throw Error('Kaynak için erişim bilgisi içermeyen bir HTTPS adresi girin.');
+      }
+      note.checked=input.checked===true;
+      if(note.kind==='Bilimsel kaynak'&&(!note.checked||!note.url||!/\b(?:1[5-9]\d{2}|20\d{2})\b/.test(note.date)))
+        throw Error('Bilimsel kayıt için tarih, bağlantı ve kaynak kontrolü gerekli.');
+      return note;
+    }
+    if(!['TGK','AB','FDA','Diğer'].includes(input.region))throw Error('Pazar geçersiz.');
+    const raw=input.review||{},r={};
+    for(const k of ['country','category','identity','purpose','reference','rule'])r[k]=text(raw[k],k,500);
+    if((input.region==='TGK'&&r.country!=='Türkiye')||(input.region==='FDA'&&r.country!=='ABD'))
+      throw Error('Ülke ve pazar uyuşmuyor.');
+    r.date=date(raw.date);
+    if(r.date>new Date().toISOString().slice(0,10))throw Error('Kontrol tarihi gelecekte olamaz.');
+    if(!['Yasak','GMP','Quantum satis','Üst sınır','Belirsiz'].includes(r.rule))throw Error('Koşul geçersiz.');
+    for(const k of ['checked','label','allergen','purity'])r[k]=raw[k]===true;
+    r.dose=text(raw.dose,'Doz',30,false);
+    r.source=text(raw.source,'Girdi',300,false);
+    if(r.rule==='Üst sınır'){
+      for(const k of ['basis','unit','limit'])r[k]=text(raw[k],k,30);
+      if(r.unit==='mg/L')r.density=text(raw.density,'Yoğunluk',30);
+      if(r.basis==='Analit')r.assay=text(raw.assay,'Analit',30);
+      if(!Array.isArray(raw.sources)||raw.sources.length>100)throw Error('Ek kaynak sayısı geçersiz.');
+      r.sources=raw.sources.map(row=>({source:text(row?.source,'Kaynak',300),dose:text(row?.dose,'Doz',30),assay:text(row?.assay,'Analit',30)}));
+      const calc=marketEngine().calculate(r);
+      if(calc.error)throw Error(calc.error);
+    }
+    return {category:'market',region:input.region,material:text(input.material,'Çözüm',300),review:r};
+  }
+  function marketEngine(){
+    return typeof module!=='undefined'&&module.exports?require('./market-review'):MarketReview;
+  }
+  function evidenceLines(note){
+    if(note.category==='study')return [note.kind+' · '+note.topic,note.title,note.date,note.url,
+      note.checked?'Kaynak kontrolü kullanıcı tarafından işaretlendi.':'Kaynak doğrulanmadı.',
+      'Bulgu · '+note.claim,'Güvenilirlik · '+note.reliability,'Geçerlilik koşulları · '+note.scope].filter(Boolean);
+    const r=note.review,lines=[note.region+' · '+r.country+' · '+r.category,note.material+' · '+r.identity+' · '+r.purpose,
+      r.reference+' · '+r.date,r.rule+' · '+marketEngine().assess(r)];
+    if(r.rule==='Üst sınır'){
+      lines.push(r.basis+' · Sınır '+r.limit+' '+r.unit+(r.density?' · '+r.density+' kg/L':''));
+      for(const row of [r,...r.sources])lines.push((row.source||'Preparat')+' · Doz %'+row.dose+(row.assay?' · Analit %'+row.assay:''));
+    }else if(r.dose)lines.push('Doz %'+r.dose);
+    for(const [key,label] of [['checked','Kaynak ve kapsam'],['label','Etiket'],['allergen','Alerjen'],['purity','Saflık ve belgeler']])
+      lines.push(label+' · '+(r[key]?'Kullanıcı kontrolü':'Bekliyor'));
+    return [...lines,'Ön inceleme. Uygunluk onayı değildir.'];
+  }
   function snapshot(data){
     const out={};
     for(const k of ['brief','product','matrix','base','family','form','color','undertone','equipment','market','dietary','allergens','solubility']){
@@ -98,6 +155,17 @@
       event.data=snapshot(action.data);
       if(!project)project={id,title:text(action.title,'Proje adı',90),account:text(action.account,'Müşteri rumuzu',50,false)};
     }else if(!project)throw Error('Önce proje seçin.');
+    else if(action.type==='reference'){
+      const origin=find('brief',action.briefId);
+      if(!origin)throw Error('Talep sürümü seçin.');
+      event.briefId=origin.id;
+      event.owner=text(action.owner,'Sorumlu',80);
+      event.note=evidenceSnapshot(action.note);
+      if(event.note.category==='market' && origin.data.market && origin.data.market!=='Global / pazar bazlı' &&
+        !marketEngine().markets(origin.data.market).includes(event.note.region))throw Error('Talep sürümü ile inceleme pazarı uyuşmuyor.');
+      if(events.some(e=>e.type==='reference'&&e.briefId===origin.id&&JSON.stringify(e.note)===JSON.stringify(event.note)))
+        throw Error('Bu inceleme aynı talep sürümünde zaten var.');
+    }
     else if(action.type==='sample'){
       const code=text(action.code,'Numune kodu',60);
       if(events.some(e=>e.type==='sample'&&e.code.toLocaleLowerCase('tr-TR')===code.toLocaleLowerCase('tr-TR')))
@@ -336,7 +404,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

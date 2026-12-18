@@ -549,6 +549,33 @@ async function run() {
           assert.match(await content('projectHistory'),/Tekrar kontrol · #10 · Yeni belge/);
           assert.match(await content('trackedProjectReport'),/COA kontrolü #10 .*Uygunsuzluk #11/);
           assert.match(await content('trackedProjectReport'),/Ölçüm #9 .*600\.00 mg\/kg/);
+          await op('brief');
+          await page.locator('[data-tab="catalog"]').click();
+          const noteForm=page.locator('#studyRecord');
+          if(!await noteForm.isVisible())await page.locator('#studyDesk details:has(#studyRecord) summary').click();
+          await noteForm.locator('[name=kind]').selectOption('Deneysel tahmin');
+          for(const [key,value] of Object.entries({topic:'Test',title:'N1 pilot',scope:'Pilot',claim:'Deneysel bulgu',reliability:'Tek ölçüm'}))
+            await noteForm.locator('[name="'+key+'"]').fill(value);
+          await noteForm.locator('button').click();
+          const studyEntry=page.locator('#studyNotes details').last();
+          await studyEntry.locator('summary').click();
+          await studyEntry.locator('button').click();
+          await page.locator('#tab-projects').waitFor({state:'visible'});
+          assert.match(await content('projectHint'),/Deneysel bulgu/);
+          assert.doesNotMatch(await content('projectHistory'),/Deneysel bulgu/);
+          await first('briefId');await fill({project_owner:'AR'});await submit(15);
+          await page.locator('[data-tab="sales"]').click();
+          const desk=page.locator('#salesReview details').first();
+          if(!await desk.evaluate(el=>el.open))await desk.locator('summary').click();
+          for(const [key,value] of Object.entries({country:'Test',category:'01',identity:'TEST',purpose:'TEST',reference:'Kaynak ABC',date:'2025-01-01'})){
+            const el=desk.locator('input[id$="'+key+'"]').first();
+            if(await el.isEditable())await el.fill(value);
+          }
+          await desk.locator('select[id$="rule"]').selectOption('GMP');
+          await desk.locator('input[id$="checked"]').check();
+          await desk.getByText('Proje kaydını hazırla').click();
+          await first('briefId');await fill({project_owner:'QC'});await submit(16);
+          assert.match(await content('trackedProjectReport'),/İnceleme #16 .*Kaynak ABC/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -571,6 +598,8 @@ async function run() {
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
+            assert.match(await other.locator('#projectHistory').textContent(),/Deneysel bulgu/);
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/Kaynak ABC/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kullanım #14 · P1 → P2/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/COA kontrolü #10 .*Uygunsuzluk #11/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/600\.00 mg\/kg/);

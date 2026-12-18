@@ -252,3 +252,8 @@ Bir kaynağı inceleme formuna alın veya deney notunu elle girin. Bilimsel kay�
 
 ### Kaynak erişiminin sınanması
 İsteğe bağlı `node scripts/check-literature.cjs --live` yerel geçici sunucudan açık literatüre sabit bir genel sorgu ve resmî belge adreslerine okuma istekleri gönderir. Bu komut model kullanmaz. HTTP 200 yanıtı tek başına yeterli sayılmaz. Resmî metinlerde konu veya düzenleme numarası ile madde işaretleri aranır. Erişim engeli, boş yanıt ve eşleşmeyen belgeler yalnız bağlantı olarak kalır. Bu ön kontrol yürürlük veya izin doğrulamaz.
+
+### Özel proje geçmişine inceleme ekleme
+Projeler ve Numuneler bölümünde projeyi seçin. Araştırma defterinde kaydettiğiniz notu açın veya Satış ya da Formülasyon pazar kontrolünü doldurun. “Proje kaydını hazırla” ile inceleme kopyasını önizleyin. Talep sürümünü seçip sorumlu rumuzunu yazın ve Kayda ekle düğmesine basın. Hazırlama işlemi tek başına kayıt oluşturmaz. Kaynakta sonraki değişiklikler kayıtlı kopyayı etkilemez.
+
+İçerik cihazdaki proje geçmişinde ve takip raporunda görünür. Şifreli proje yedeğine ve önceden etkinleştirdiğiniz eşitlemeye dahil olur. Cihazın yerel proje deposu ve normal JSON çıktıları şifrelenmez. Gizli adları veya erişim bilgilerini girmeyin. Önceki talebe ait incelemeler ayrıca işaretlenir. Kayıtlar reçete değişikliği veya kalite onayı oluşturmaz.

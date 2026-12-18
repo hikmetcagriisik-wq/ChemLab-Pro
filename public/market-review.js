@@ -70,7 +70,7 @@ const MarketReview = (() => {
     const calculation=calculate(x);
     return calculation.error||calculation.status;
   }
-  function mount(id,name,dose,scope) {
+  function mount(id,name,dose,scope,prepareNote) {
     const root=document.getElementById(id);
     const market=document.getElementById('universalMarket').value;
     const key=JSON.stringify([market,name,dose,scope,document.getElementById('universalProduct').value,document.getElementById('universalMatrix').value]);
@@ -155,6 +155,8 @@ const MarketReview = (() => {
       result.setAttribute('aria-live','polite');
       const breakdown=add(box,'ul');
       breakdown.style.overflowWrap='anywhere';
+      const attach=add(box,'button','Proje kaydını hazırla');
+      attach.type='button';attach.className='btn btn-sm';
       const save=add(box,'button','Ön incelemeyi cihaza indir (JSON)');
       save.type='button';save.className='btn btn-sm';
       add(box,'small',' Yalnız bu pazarın girdilerini içerir. Dosyayı yetkili ortamda saklayın.');
@@ -173,6 +175,7 @@ const MarketReview = (() => {
         breakdown.replaceChildren();
         const calculation=numeric && evidenceReady(x) ? calculate(x) : null;
         for(const part of calculation?.contributions||[])add(breakdown,'li',part.source+' · '+part.value+' '+part.unit);
+        attach.onclick=()=>prepareNote({category:'market',region,material:name,review:x});
         save.onclick=()=>{
           const review={...x};
           if(!numeric)for(const k of ['basis','assay','limit','unit','density','sources'])delete review[k];

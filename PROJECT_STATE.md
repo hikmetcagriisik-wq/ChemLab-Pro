@@ -46,3 +46,6 @@ Modelden bağımsız konu araması, bir saatlik oturum önbelleği, kaynak tür�
 
 ### Canlı araştırma bağlantısı ve resmî belge kontrolü
 Yerel API üzerinden gerçek OpenAlex sorgusu sekiz künye döndürdü. Windows-1254 metinler ve boş HTTP 202 yanıtları düzeltildi. Ayrı canlı belge kontrolünde dokuz Türkçe belge ön elemeden geçti. AB metinleri yalnız bağlantı olarak kaldı. 271 Node testi, Edge üç ekran, çevrimdışı ve iki profil kontrolleri geçti. GitHub Actions çalıştırıcı bilgisi olmadan hata verdi. Sıradaki adım araştırma ve pazar kayıtlarını özel proje geçmişiyle ilişkilendirmek. DOI eşleşmesi, özel arşiv tamlığı, gerçek model erişimi ve fabrika kabulü açık.
+
+### Talep sürümüne bağlı incelemeler
+Araştırma notu ve pazar kaydı önizleme, onay, talep sürümü, geçmiş, takip raporu, şifreli yedek ve eşitleme ile bağlandı. 273 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil denetimleri geçti. Sonraki adım endüstriyel senaryolarda gerçek ve sentetik kanıt ayrımını gözden geçirip karar desteğinin eksiklerini gidermek. Üretim verisi, gerçek modeller, arşiv mutabakatı ve saha doğrulaması açık.

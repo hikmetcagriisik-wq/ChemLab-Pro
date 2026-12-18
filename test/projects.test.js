@@ -174,3 +174,36 @@ test('usage links enforce source, date, mass and reasoned corrections during rep
   assert.equal(lotGraph(fixed).active[0].kg,2);
   assert.equal(fixed.events.find(e=>e.id==='first').kg,1);
 });
+
+const reference={type:'reference',owner:'AR',briefId:'a',note:{category:'study',kind:'Bilimsel kaynak',topic:'Pigment',title:'Sentetik kaynak',
+  date:'2025',url:'https://doi.org/10.1111/mock',claim:'Bulgu',scope:'Pilot',reliability:'Kontrol',checked:true,secret:'PRIVATE'}};
+const review={country:'Türkiye',identity:'A',category:'01',purpose:'TEST',reference:'TEST',date:'2025-01-01',rule:'Üst sınır',
+  checked:true,basis:'Analit',unit:'mg/kg',limit:'100',dose:'0,12',source:'A',assay:'5',sources:[{source:'B',dose:'0,05',assay:'8',price:'PRIVATE'}]};
+const market={type:'reference',owner:'QC',briefId:'a',note:{category:'market',region:'TGK',material:'TEST',review,status:'PRIVATE'}};
+test('Project evidence is scoped to a brief and reconstructed without injected decisions',()=>{
+  const P=require('../public/projects');
+  const first=append(a,reference,'study');
+  const second=append(first,market,'reg');
+  assert.deepEqual(P.replay(second),second);
+  assert.doesNotMatch(JSON.stringify(second),/PRIVATE/);
+  assert.match(P.evidenceLines(second.events.at(-1).note).join(' '),/Tam sınırda · 100 mg\/kg/);
+  assert.throws(()=>append(second,market,'reg2'),/zaten/);
+  assert.throws(()=>append(second,{...reference,briefId:'study'},'bad'),/Talep/);
+  const eu=append(null,{...brief,data:{product:'X',market:'AB / EFSA'}},'a');
+  assert.throws(()=>append(eu,market,'bad'),/pazarı/);
+  for(const bad of [{url:'javascript:alert(1)'},{url:'https://example.org/?token=secret'},{checked:false},{kind:'other'}])
+    assert.throws(()=>append(a,{...reference,note:{...reference.note,...bad}},'bad'));
+  const malformed=structuredClone(second);
+  malformed.events.at(-1).note.review.sources[0].dose='101';
+  assert.throws(()=>P.replay(malformed),/doz/i);
+});
+test('Two devices merge different evidence without reassigning brief versions',()=>{
+  const {reconcile}=require('../public/project-sync');
+  const local=append(a,reference,'study'),remote=append(append(a,brief,'new'),market,'market');
+  const {pull,push}=reconcile(local,remote);
+  for(const p of [pull,push]){
+    assert.equal(p.version,4);
+    assert.deepEqual(p.events.filter(e=>e.type==='reference').map(e=>e.briefId),['a','a']);
+  }
+  assert.throws(()=>reconcile(local,append(a,reference,'study2')),/zaten/);
+});

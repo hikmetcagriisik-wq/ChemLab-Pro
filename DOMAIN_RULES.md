@@ -28,3 +28,5 @@ Girdi reçetesi maliyeti yalnız dengeli giriş kütlesi üzerinden hesaplanır.
 COA denetiminde aynı parti, yöntem ve birim aranır. Ölçüm ve sınırlar ondalık yazımdaki hassasiyette karşılaştırılır. Sınırlar dahil olmak üzere yalnız girilmiş şartlar değerlendirilir. Sayısal eşleşme otomatik lot serbest bırakma yetkisi sağlamaz.
 
 Aynı analitin bağımsız girdilerden gelen kütle katkıları toplanır. Toplam girdi kütlesi %100’ü geçemez. Yoğunluk yalnız nihai ürünün mg/L dönüşümünde uygulanır. Farklı analitlere ait ortak eşdeğerler otomatik varsayılmaz.
+
+Araştırma ve pazar kanıtının bir talep sürümü ve sorumlu rumuzu olmalıdır. Pazar çelişkisi veya yinelenen kayıt engellenir. Sayısal karşılaştırma kaydedilmiş girdilerden türetilir. Geçmiş bir talebin sonuçları yeni talep için onay sayılmaz.

@@ -89,3 +89,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Araştırma defteri · Yerel HTTP sunucusunda simüle edilmiş OpenAlex ile yetkisiz istek reddi, terim filtresi, mevzuat teriminin korunması, önbellek ve model çağrısı yapılmaması. Edge senaryosu yerel mod, tehlikeli bağlantı filtreleme, kaynak kontrolü, not indirme ve tekrarlanan sorguyu sınar.
 
 - Gerçek literatür erişimi · scripts/check-literature.cjs --live yerel API üzerinden künye, açık erişim, bağlantı biçimi ve tekillik denetler. test/regulatory.test.js ile eksik, engellenmiş, farklı numaralı ve Türkçe eski kodlamalı sayfalar sınanır. Hukuki sonuç üretilmez.
+
+- Proje incelemeleri · Talep sürümü, yinelenen veri, yabancı pazar, güvenli bağlantı ve ölçüm bozulması testleri. İki cihazın farklı incelemeleri birleştirilir. Edge üzerinden kullanıcı onayı, cihazda yeniden açma, şifreli yedek, başka profilde geri yükleme ve takip raporu sınanır.
