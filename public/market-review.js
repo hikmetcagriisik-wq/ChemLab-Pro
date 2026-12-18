@@ -52,7 +52,7 @@ const MarketReview = (() => {
     }
     const diff=total-limit*scale*scale;
     const comparison=diff>0n?'Durdur · Girilen sınır aşıldı':diff===0n?'Tam sınırda':'Girilen sınırın altında';
-    return {contributions,total:display(total),unit:x.unit,status:comparison+' · '+display(total)+' '+x.unit};
+    return {exceeded:diff>0n,contributions,total:display(total),unit:x.unit,status:comparison+' · '+display(total)+' '+x.unit};
   }
   function evidenceReady(x) {
     const missing=['country','category','identity','purpose','reference','date'].filter(k=>!String(x[k]||'').trim());
@@ -70,12 +70,40 @@ const MarketReview = (() => {
     const calculation=calculate(x);
     return calculation.error||calculation.status;
   }
+  // Return only general control messages. References and free text stay out of process and AI fields.
+  function handoff(entries,dose){
+    const blocks=[],checks=[];
+    for(const {region,x} of entries){
+      const tag=region+' · ';
+      if(x.rule==='Yasak'){
+        blocks.push(tag+'Kullanım yasak olarak işaretli. Kaynağı ve kapsamı inceleyin.');
+        continue;
+      }
+      if(x.rule==='Üst sınır'){
+        const result=calculate(x);
+        if(result.error){blocks.push(tag+result.error);continue}
+        if(result.exceeded){blocks.push(tag+'Girilen üst sınır aşıldı. Nihai dozu gözden geçirin.');continue}
+        if(dose!==''&&dose!=null&&decimal(dose,100)!==decimal(x.dose,100)){
+          blocks.push(tag+'İnceleme dozu ile ürünün kullanım dozu farklı.');continue;
+        }
+        if(!evidenceReady(x)){blocks.push(tag+'Sayısal sınır için kaynak ve kapsam kontrolü gerekli.');continue}
+        if(dose==null||dose==='')checks.push(tag+'Ürün dozu tanımsız. İnceleme dozu yalnız senaryodur.');
+        checks.push(tag+'Doz karşılaştırması · '+result.status+' · Üretim öncesi yeniden doğrulayın.');
+      }else if(x.rule==='Belirsiz'||!evidenceReady(x)){
+        checks.push(tag+'Pazar ve izin koşulları doğrulanmadı. Yalnız pilot planlama.');
+      }else checks.push(tag+'Teknolojik gereksinimi ve en düşük etkili dozu belgeleyin.');
+      if(!x.label||!x.allergen||!x.purity)checks.push(tag+'Etiket, alerjen veya saflık belgeleri eksik.');
+    }
+    return {blocks,checks};
+  }
   function mount(id,name,dose,scope,prepareNote) {
     const root=document.getElementById(id);
     const market=document.getElementById('universalMarket').value;
     const key=JSON.stringify([market,name,dose,scope,document.getElementById('universalProduct').value,document.getElementById('universalMatrix').value]);
     if(root.reviewKey===key)return;
     root.reviewKey=key;
+    const entries=new Map();
+    root.transferReview=()=>handoff(entries.values(),dose);
     root.replaceChildren();
     function add(parent,tag,label) {
       const el=document.createElement(tag);
@@ -171,6 +199,8 @@ const MarketReview = (() => {
         x.sources=Array.from(rows.values(),controls=>Object.fromEntries(Object.entries(controls).map(([k,el])=>[k,el.value])));
         for(const k of ['basis','limit','unit','assay','density'])fields[k].parentElement.hidden=!numeric||(k==='assay'&&x.basis!=='Analit')||(k==='density'&&x.unit!=='mg/L');
         const pending=['label','allergen','purity'].filter(k=>!x[k]).map(k=>fields[k].parentElement.textContent.trim());
+        entries.set(region,{region,x});
+        const gate=handoff([{region,x}],dose);
         const status=assess(x);
         breakdown.replaceChildren();
         const calculation=numeric && evidenceReady(x) ? calculate(x) : null;
@@ -187,13 +217,13 @@ const MarketReview = (() => {
           a.href=url;a.download='pazar-incelemesi-'+region+'.json';a.click();
           setTimeout(()=>URL.revokeObjectURL(url),30000);
         };
-        summary.textContent=region+' · Pazar ve doz incelemesi · '+status;
-        result.textContent=status+' · '+(pending.join(' / ')||'Belgeler kullanıcı tarafından işaretlendi. Kalite sorumlusunun onayı gerekir.');
+        summary.textContent=region+' · Pazar ve doz incelemesi · '+(gate.blocks.length?'Aktarım durdu · '+gate.blocks[0]:status);
+        result.textContent=[status,...gate.blocks,...gate.checks].join(' · ')+' · '+(pending.join(' / ')||'Belgeler kullanıcı tarafından işaretlendi. Kalite sorumlusunun onayı gerekir.');
       }
       grid.addEventListener('input',update);
       update();
     }
   }
-  return {assess,calculate,markets,mount};
+  return {assess,calculate,markets,mount,handoff};
 })();
 if(typeof module!=='undefined')module.exports=MarketReview;

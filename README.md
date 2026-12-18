@@ -260,3 +260,6 @@ Projeler ve Numuneler bölümünde projeyi seçin. Araştırma defterinde kaydet
 
 ### Satış önerisini aktarma
 Taslağı kontrol edip onaylayın. Ürün Masası, Formülasyon, Proses ve Kalite Kontrol düğmeleri ilgili sekmeyi açar. Farklı bir alternatif seçmek için öneri kartındaki işlemi kullanın. Talep metni değiştiyse değerlendirmeyi yenileyin. Önerilmeyen taslaklar aktarılamaz.
+
+### Aktarımda pazar incelemesi
+Etkin ekranda seçilen yasak veya aşılan üst sınır, Satıştaki seçili çözümün Ar-Ge’ye ve Formülasyondaki renklendiricinin prosese aktarımını durdurur. Üst sınır seçildiğinde eksik girdi, onaylanmamış kaynak ve farklı nihai doz da işlemi durdurur. Belirsiz koşulda proses ekranı pilot planlama uyarısı taşır. Pazar denetimi oturuma ve seçili ürüne aittir. Başka ürünlere ve geçmiş kayıtlara otomatik uygulanmaz. Ayrı üretim izni gereklidir.

@@ -37,3 +37,18 @@ test('Reject repeated sources, inconsistent basis, missing assays and excess tot
   assert.match(review({...multi,sources:[{source:'B',dose:1}]}),/analit yüzdesini/);
   assert.match(review({...multi,checked:false}),/doğrulanmalı/);
 });
+
+test('Transfer screens each current market and never sends source notes to the process',()=>{
+  const {handoff}=require('../public/market-review');
+  const run=(x,dose='0.12')=>handoff([{region:'AB',x:{...input,...multi,...x,reference:'PRIVATE'}},{region:'TGK',x:{rule:'Belirsiz'}}],dose);
+  assert.equal(run({}).blocks.length,0);
+  assert.match(run({}).checks.join(' '),/Tam sınırda.*TGK/);
+  assert.doesNotMatch(JSON.stringify(run({})),/PRIVATE/);
+  assert.match(run({limit:99}).blocks.join(' '),/aşıldı/);
+  assert.match(run({rule:'Yasak',checked:false}).blocks.join(' '),/yasak/);
+  assert.match(run({checked:false}).blocks.join(' '),/kapsam/);
+  assert.match(run({},0.1).blocks.join(' '),/farklı/);
+  assert.match(run({},null).checks.join(' '),/senaryodur/);
+  assert.match(run({unit:'mg/L'}).blocks.join(' '),/yoğunluğu/);
+  assert.match(handoff([{region:'AB',x:input},{region:'TGK',x:{rule:'Yasak'}}],0.12).blocks[0],/TGK/);
+});

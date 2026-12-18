@@ -7203,6 +7203,8 @@ function transferUniversalProjectToRnd(){
       a.click();
     };
     document.getElementById('btnTransferToRnd').onclick = () => {
+      const review=document.getElementById('salesReview').transferReview();
+      if(review.blocks.length){showToast('Aktarım durdu · '+review.blocks.join(' '));return}
       const sol = state.lastSalesSolutions[state.sales.selectedAltIdx] || state.lastSalesSolutions[0];
       if (!sol) return;
       const gate = auditSalesGate(sol);
@@ -7356,6 +7358,8 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnReviseRndConditions').onclick = reviseRndForConditions;
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('btnSyncRndToProd').onclick = () => {
+      const marketDecision=document.getElementById('rndReview').transferReview();
+      if(marketDecision.blocks.length){showToast('Aktarım durdu · '+marketDecision.blocks.join(' '));return}
       let snapshot;
       const grade=document.getElementById('rndGrade');
       try{
@@ -7363,6 +7367,7 @@ function transferUniversalProjectToRnd(){
           [grade,document.getElementById('rndGradeB')].filter((el,i)=>!el.disabled&&el.value&&(!i||state.rnd.secondaryKey!=='none'))
             .map(el=>el.selectedOptions[0].textContent).join(' / '));
       }catch(e){showToast(e.message);return;}
+      snapshot.checks.push(...marketDecision.checks);
       const previous=state.sharedProject;
       const separating=Boolean(Production.describe(previous));
       if(separating&&!confirm('Etkin projeyi geçmişe kaydedip renklendirici formülünü prosese taşımak istiyor musunuz?'))return;

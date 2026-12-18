@@ -93,3 +93,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Proje incelemeleri · Talep sürümü, yinelenen veri, yabancı pazar, güvenli bağlantı ve ölçüm bozulması testleri. İki cihazın farklı incelemeleri birleştirilir. Edge üzerinden kullanıcı onayı, cihazda yeniden açma, şifreli yedek, başka profilde geri yükleme ve takip raporu sınanır.
 
 - Satış taslağı · Edge 1440/390/320 ile aktarım öncesi ve sonrası değişen satış metni, önerilmeyen ürün ve dört ayrı hedef sekme kontrol edildi. Model yanıtları sentetik.
+
+- Aktarım ön kontrolü · Satışta yasak, formülasyonda %0,1 doz ve 999 mg/kg sınır, belirsiz koşulda pilot uyarısı Edge üzerinde denetlendi. Çoklu pazarda tek yasak, kaynak gizliliği, yanlış doz, eksik yoğunluk ve karşılaştırma senaryoları Node ile test edildi.

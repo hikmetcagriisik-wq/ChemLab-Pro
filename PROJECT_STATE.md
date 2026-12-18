@@ -52,3 +52,6 @@ Araştırma notu ve pazar kaydı önizleme, onay, talep sürümü, geçmiş, tak
 
 ### Satış aktarımı
 Çift tıklama işleyicileri ve ilk alternatifin kendiliğinden uygulanması kaldırıldı. Yeni satış taslağı önceki reçeteyi devralmıyor. Önerilmeyen veya metni değişmiş talep aktarılmıyor. 273 Node ve üç boyutta Edge, çevrimdışı, iki profil geçti. Satış yanıtları sentetik. Sonraki adım pazar incelemesindeki olumsuz sonucu satış ve pilot aktarımında kullanmak.
+
+### Etkin pazar incelemesinin aktarıma etkisi
+Satış çözümünden Ar-Ge’ye ve renklendirici formülünden prosese aktarımda açık yasak ve üst sınır sorunları işlemi durdurur. Belirsiz durumda üretim izni verilmez, pilot inceleme uyarısı saklanır. 274 Node testi ile üç boyutta Edge, iki profil ve çevrimdışı kontroller geçti. Sıradaki adım tüm endüstriyel senaryolar için ölçülebilir kabul kanıtını ve kalan boşlukları toplamak. Geçmiş pazar kayıtları yeni formüllere otomatik uygulanmaz. Gerçek model, arşiv, saha ve CI doğrulaması açık.
