@@ -940,7 +940,7 @@
 <div class="field"><label for="universalBaseNotes">Baz / faz ayrıntısı (serbest metin)</label><input id="universalBaseNotes" class="input" placeholder="Örn. % yağ, protein seviyesi, su aktivitesi, tuz/asit..." /></div>
 <div class="field"><label for="universalSolubility">İstenen renklendirici çözünürlük formu</label><select id="universalSolubility" class="input"><option value="">AI seçsin / renklendirici değil</option><option value="water_soluble">Gerçek suda çözünür (WS)</option><option value="clear_solution">Berrak gerçek çözelti</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür (OS)</option><option value="emulsion">Emülsiyon</option><option value="micellar">Misel / solubilize</option><option value="suspension">Süspansiyon</option><option value="powder">Toz preparat</option><option value="no_preference">Kısıt yok — AI seçsin</option></select></div>
 <div class="field"><label for="universalSolubilityNotes">Çözünürlük / dispersiyon ayrıntısı</label><input id="universalSolubilityNotes" class="input" placeholder="Örn. berrak kalmalı, tortu kabul edilmez, seyreltme sonrası stabil..." /></div>
-<div class="field"><label for="universalForm">Hedef ürün formu</label><select id="universalForm" class="input"><option value="auto">AI belirlesin</option><option value="dry_blend">Toz / kuru karışım</option><option value="liquid">Sıvı</option><option value="liquid_ws">Sıvı WS preparat</option><option value="liquid_os">Sıvı OS preparat</option><option value="water_dispersible">Suda dağılabilir sıvı</option><option value="powder_sd">Toz / Spray Dryer</option><option value="oil_emulsion">O/W emülsiyon</option><option value="oil_from_water">W/O / yağ fazına dispersiyon</option><option value="micellar">Misel / solubilize</option><option value="encapsulated">Enkapsüle</option></select></div>
+<div class="field"><label for="universalForm">Hedef ürün formu</label><select id="universalForm" class="input"><option value="auto">AI belirlesin</option><option value="dry_blend">Toz / kuru karışım</option><option value="liquid">Sıvı</option><option value="liquid_ws">Sıvı WS preparat</option><option value="liquid_os">Sıvı OS preparat</option><option value="anhydrous">Susuz yağ çözeltisi</option><option value="water_dispersible">Suda dağılabilir sıvı</option><option value="powder_sd">Toz / Spray Dryer</option><option value="oil_emulsion">O/W emülsiyon</option><option value="oil_from_water">W/O / yağ fazına dispersiyon</option><option value="micellar">Misel / solubilize</option><option value="encapsulated">Enkapsüle</option></select></div>
 <div class="field"><label for="universalColor">Hedef renk / duyusal profil</label><input id="universalColor" class="input" placeholder="Örn. canlı sarı-turuncu, dumanlı BBQ, narenciye aroması"/></div>
 <div class="field"><label for="universalUndertone">Hedef alt ton</label><input id="universalUndertone" class="input" placeholder="Örn. kırmızı alt ton, sıcak / soğuk"/></div>
 <div class="field"><label for="universalPh">Hedef pH</label><input id="universalPh" class="input" type="number" min="0" max="14" step="0.1" placeholder="Boş bırakılabilir"/></div>
@@ -1203,6 +1203,7 @@
               <option value="powder_sd">Toz — Spray Dryer</option>
               <option value="oil_emulsion">O/W emülsiyon</option>
               <option value="oil_from_water">Su bazlıdan yağ fazına dispersiyon</option>
+              <option value="anhydrous">Susuz yağ çözeltisi</option>
             </select>
           </div>
           <div class="field">
@@ -2702,11 +2703,11 @@
 
     if (tabId === 'design' && brief) {
       const designFamily = family === 'colorant'
-        ? (targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water'].includes(targetForm) ? 'colorant_liquid' : 'colorant'))
+        ? (targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? 'colorant_liquid' : 'colorant'))
         : (['seasoning','sauce','other','beverage_powder'].includes(family) ? family : 'beverage');
       state.design.brief = brief;
       state.design.family = designFamily;
-      state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+      state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? targetForm : 'auto';
       state.design.ph = project.targetPh ?? design.targetPh ?? null;
       state.design.temp = project.processTemp ?? design.targetTemp ?? null;
       state.design.color = String(design.targetColor || '');
@@ -2738,9 +2739,9 @@
     if (tabId === 'rnd' && family === 'colorant') {
       if(project.source==='rnd'&&project.rndSnapshot)return;
       const alt = project.selectedAlternative || {};
-      const validModes = ['liquid','powder_sd','oil_emulsion','oil_from_water'];
+      const validModes = ['liquid','powder_sd','oil_emulsion','oil_from_water','anhydrous'];
       const mode = validModes.includes(alt.mode) ? alt.mode : (validModes.includes(targetForm) ? targetForm : state.rnd.mode);
-      state.rnd.mode = mode;
+      if(state.rnd.mode!==mode)setRndMode(mode);
       if (dyeData[alt.primaryKey]) state.rnd.primaryKey = alt.primaryKey;
       if (dyeData[alt.secondaryKey]) state.rnd.secondaryKey = alt.secondaryKey;
       else if (alt.secondaryKey === 'none') state.rnd.secondaryKey = 'none';
@@ -3408,12 +3409,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const sel = document.getElementById('rndCarrier');
     const list = carrierOptionsByMode[state.rnd.mode] || carrierOptionsByMode.liquid;
     sel.innerHTML = '';
-    if(state.rnd.mode==='powder_sd')sel.add(new Option('Pilot değerlendirme sonrası taşıyıcı seçin',''));
+    const needsChoice=['powder_sd','anhydrous'].includes(state.rnd.mode);
+    if(needsChoice)sel.add(new Option('Pilot değerlendirme sonrası taşıyıcı seçin',''));
     list.forEach(c => {
       sel.add(new Option(c.name, c.id));
     });
     if (list.some(c => c.id === state.rnd.carrier)) sel.value = state.rnd.carrier;
-    else state.rnd.carrier = state.rnd.mode==='powder_sd'?'':list[0].id;
+    else state.rnd.carrier = needsChoice?'':list[0].id;
   }
 
   function setRndMode(mode) {
@@ -3574,9 +3576,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const carrierObj = (carrierOptionsByMode[r.mode] || carrierOptionsByMode.liquid).find(c => c.id === r.carrier);
 
     let rows = [
-      { name: grade?grade.name+' · '+(rawMaterialFormLabels[grade.commercialForm]||'Diğer'):p1.name, fn: 'Ana Pigment (A)', pct: p1Pct, price: p1.priceUsd },
+      { name: grade?grade.name+' · '+(rawMaterialFormLabels[grade.commercialForm]||'Diğer'):p1.name, fn: 'Ana Pigment (A)', pigmentRow:true, pct: p1Pct, price: p1.priceUsd },
     ];
-    if (p2) rows.push({ name: gradeB?gradeB.name+' · '+(rawMaterialFormLabels[gradeB.commercialForm]||'Diğer'):p2.name, fn: 'İkincil Pigment (B)', pct: p2Pct, price: p2.priceUsd });
+    if (p2) rows.push({ name: gradeB?gradeB.name+' · '+(rawMaterialFormLabels[gradeB.commercialForm]||'Diğer'):p2.name, fn: 'İkincil Pigment (B)', pigmentRow:true, pct: p2Pct, price: p2.priceUsd });
     if (emulPct > 0) {
       const emulText = document.getElementById('rndEmulsifier').selectedOptions[0]?.textContent || r.emulsifier;
       rows.push({ name: emulText, fn: 'Emülgatör / Dispersan', pct: emulPct, price: null });
@@ -4763,6 +4765,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     ` : '';
 
     const pigmentReport=showPigment?`
+      ${(snapshot?.checks||[]).map(s=>'<p>'+escapeHtml(s)+'</p>').join('')}
       ${snapshot?'<div class="card-sub">Prosese aktarılan formül · '+escapeHtml(snapshot.at)+' · '+escapeHtml(snapshot.grade||'Ticari form belirtilmedi')+'</div>':'<div class="card-sub">Renklendirici çalışma alanı · Laboratuvar ekranındaki sonuçlar numune bağlantısı kurulana kadar bağımsızdır.</div>'}
       <div class="grid-3" style="margin-bottom:14px;">
         ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${escapeHtml(s.mainColor)}</b> (${escapeHtml(s.app)})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>`}
@@ -5299,7 +5302,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       seasoning: 'seasoning',
       sauce: 'sauce',
       beverage_powder: 'beverage_powder',
-      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water'].includes(targetForm) ? 'colorant_liquid' : 'colorant'),
+      colorant: targetForm === 'powder_sd' ? 'colorant_powder' : (['liquid','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? 'colorant_liquid' : 'colorant'),
       other: 'other'
     };
     const selectedFamily = familyMap[family] || state.design.family || 'beverage';
@@ -5311,7 +5314,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const batchKg = Number.isFinite(batchCandidate) && batchCandidate > 0 ? batchCandidate : null;
     state.design.brief = brief || String(design.productType || 'Satış AI ürün taslağı');
     state.design.family = selectedFamily;
-    state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+    state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? targetForm : 'auto';
     state.design.ph = targetPh;
     state.design.temp = temp;
     state.design.color = String(design.targetColor || '');
@@ -5777,7 +5780,7 @@ function initBriefReview(){
     }
     const productDesign={productFamily:plan.family,productType:u.product||plan.matrix,targetApplication:plan.matrix,
       targetPh:plan.ph,targetTemp:plan.temp,targetBatchKg:plan.batchKg,targetColor:u.color,targetBase:u.base,
-      targetSolubility:u.solubility,targetForm:u.form,targetDosePct:u.dosePct,recommendedEquipment:u.equipment};
+      targetSolubility:plan.clearSolution?'clear_solution':u.solubility,targetForm:(!u.form||u.form==='auto')?plan.pilotMode||'auto':u.form,targetDosePct:u.dosePct,recommendedEquipment:u.equipment};
     const brief=buildUniversalBrief({...u,customer:'',costTarget:'',materials:[],batchKg:plan.batchKg,temp:plan.temp,ph:plan.ph,matrix:plan.matrix});
     state.sharedProject={source:'local-brief',brief,family:plan.family,productDesign,
       targetPh:plan.ph,processTemp:plan.temp,batchKg:plan.batchKg,review:plan};
@@ -5785,6 +5788,7 @@ function initBriefReview(){
     state.lastSalesProductDesignMeta=null;
     if(plan.family==='colorant'){
       state.rnd.aiFormulaOverride=null;
+      state.rnd.clearSolution=plan.clearSolution;
       state.rnd.batchKg=plan.batchKg;
       syncSalesConditionsToRnd(plan.ph,plan.temp);
       el('rndBatchKg').value=plan.batchKg??'';
@@ -6222,7 +6226,7 @@ function transferUniversalProjectToRnd(){
         const targetBatch = design.targetBatchKg === null || design.targetBatchKg === undefined || design.targetBatchKg === '' ? null : Number(design.targetBatchKg);
         state.design.brief = brief;
         state.design.family = family === 'beverage_powder' ? 'beverage_powder' : family;
-        state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water'].includes(targetForm) ? targetForm : 'auto';
+        state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? targetForm : 'auto';
         state.design.ph = Number.isFinite(targetPh) ? targetPh : null;
         state.design.temp = Number.isFinite(targetTemp) ? targetTemp : null;
         state.design.color = String(design.targetColor || '');
@@ -6409,15 +6413,15 @@ function transferUniversalProjectToRnd(){
     const phRaw = document.getElementById('designPh').value;
     const tempRaw = document.getElementById('designTemp').value;
     const batchRaw = document.getElementById('designBatch').value;
-    const phValue = phRaw === '' ? NaN : Number(phRaw);
+    const phValue = d.form==='anhydrous'?null:phRaw === '' ? NaN : Number(phRaw);
     const tempValue = tempRaw === '' ? NaN : Number(tempRaw);
     const batchValue = batchRaw === '' ? NaN : Number(batchRaw);
     const isNonColorant = ['seasoning','sauce','beverage_powder','other'].includes(d.family);
-    const phValid = Number.isFinite(phValue) && phValue >= 2 && phValue <= 9;
+    const phValid = d.form==='anhydrous'||(Number.isFinite(phValue) && phValue >= 2 && phValue <= 9);
     const tempValid = Number.isFinite(tempValue) && tempValue >= 5 && tempValue <= 180;
     const batchValid = Number.isFinite(batchValue) && batchValue > 0;
     if (!isNonColorant && (d.form === 'auto' || !phValid || !tempValid || !batchValid)) {
-      showToast('Renklendirici Ar-Ge aktarımı için hedef formu, pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz; mevcut reçete korunur.');
+      showToast('Renklendirici Ar-Ge aktarımı için hedef formu, sulu sistemlerde pH (2–9), proses sıcaklığı (5–180 °C) ve batch miktarını girin. Eksik AI alanları otomatik varsayılanla doldurulmaz; mevcut reçete korunur.');
       return;
     }
     d.ph = phValid ? phValue : null;
@@ -6426,6 +6430,11 @@ function transferUniversalProjectToRnd(){
     d.batchKg = batchValid ? batchValue : null;
     const existingProject = state.sharedProject || {};
     const canonicalFamily = canonicalSalesFamily;
+    const sameBrief=existingProject.source==='local-brief'&&existingProject.brief===d.brief&&
+      canonicalFamily(existingProject.family)===canonicalFamily(d.family);
+    if(sameBrief&&existingProject.review?.pilotMode&&existingProject.review.pilotMode!==d.form){
+      showToast('Seçilen form talepteki faz koşuluyla çelişiyor. Proje ayrıntılarını güncelleyin.');return;
+    }
     const preserveSalesDesign = ['sales-ai','sales-ai-alternative','product-design','food-product'].includes(existingProject.source) &&
       canonicalFamily(existingProject.family) === canonicalFamily(d.family) &&
       (existingProject.brief === d.brief || existingProject.source === 'sales-ai-alternative');
@@ -6438,10 +6447,12 @@ function transferUniversalProjectToRnd(){
       source: preserveSalesDesign ? (existingProject.source || 'sales-ai') : 'product-design',
       brief: d.brief,
       family: canonicalFamily(d.family),
-      targetPh: d.ph ?? (preserveSalesDesign ? existingProject.targetPh : null),
+      targetPh: d.form==='anhydrous'?null:d.ph ?? (preserveSalesDesign ? existingProject.targetPh : null),
       processTemp: d.temp ?? (preserveSalesDesign ? existingProject.processTemp : null),
       batchKg: d.batchKg ?? (preserveSalesDesign ? existingProject.batchKg : null),
-      productDesign: preserveSalesDesign ? (existingProject.productDesign || null) : null,
+      review:sameBrief?existingProject.review:null,
+      productDesign: sameBrief?{...existingProject.productDesign,targetForm:d.form,targetPh:d.ph,targetTemp:d.temp,targetBatchKg:d.batchKg}:
+        preserveSalesDesign ? (existingProject.productDesign || null) : null,
       selectedAlternative: preserveSalesDesign ? (existingProject.selectedAlternative || null) : null
     };
     if (['seasoning','sauce','beverage_powder'].includes(d.family)) {
@@ -6964,7 +6975,7 @@ function transferUniversalProjectToRnd(){
     state.rnd.aiFormulaOverride=null;
     if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
     if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);
-    const rndMode=targetForm==='powder_sd'?'powder_sd':(['oil_emulsion','oil_from_water'].includes(targetForm)?targetForm:'liquid');
+    const rndMode=targetForm==='powder_sd'?'powder_sd':(['oil_emulsion','oil_from_water','anhydrous'].includes(targetForm)?targetForm:'liquid');
     setRndMode(rndMode);
     document.getElementById('rndAiQuery').value=[
       'Bu botanik ekstraktı gıda renklendirici preparatına dönüştürmek için Ar-Ge reçetesi ve proses tasarla.',
@@ -7349,10 +7360,26 @@ function transferUniversalProjectToRnd(){
       const previous=state.sharedProject;
       const separating=Boolean(Production.describe(previous));
       if(separating&&!confirm('Etkin projeyi geçmişe kaydedip renklendirici formülünü prosese taşımak istiyor musunuz?'))return;
-      if(recordWorkspaceRevision('Renklendirici aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
       const brief=!separating&&previous?.family==='colorant'?previous.brief:null;
+      const review=brief?previous.review:null;
+      if(review?.pilotMode&&review.pilotMode!==snapshot.mode){
+        showToast('Proses yönü talep ile eşleşmiyor. Önce teknik talebi güncelleyin.');return;
+      }
+      if(review?.clearSolution&&!state.rnd.clearSolution){
+        showToast('Talep berrak çözelti gerektiriyor. Berraklık kontrolünü etkinleştirin.');return;
+      }
+      if(review){
+        const updated=ChemBrief.analyse({brief:previous.brief,matrix:review.matrix,ph:snapshot.targetPh,
+          temp:snapshot.processTemp,batchKg:snapshot.batchKg,seconds:review.seconds,form:snapshot.mode});
+        if(updated.errors.length){showToast(updated.errors[0]);return;}
+        snapshot.checks=[...new Set([
+          [review.matrix,review.seconds!=null?'Isıl işlem '+review.seconds+' sn':''].filter(Boolean).join(' · '),
+          ...snapshot.checks,...updated.checks,...updated.warnings,...updated.missing.map(s=>'Eksik · '+s)
+        ].filter(Boolean))];
+      }
+      if(recordWorkspaceRevision('Renklendirici aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
       state.sharedProject = {
-        source:'rnd',family:'colorant',rndSnapshot:snapshot,
+        source:'rnd',family:'colorant',rndSnapshot:snapshot,review,
         brief:brief||snapshot.pigment+' · '+snapshot.mode,
         targetPh:snapshot.targetPh,processTemp:snapshot.processTemp,batchKg:snapshot.batchKg,
         productDesign:{productFamily:'colorant',productType:snapshot.pigment,targetForm:snapshot.mode,

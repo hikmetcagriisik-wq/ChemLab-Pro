@@ -28,4 +28,5 @@
 - Ücretsiz Gemini modeli teyidi ve iki sağlayıcı için süreç bazlı istek sınırları eklendi. Yeni sunucu ayarları README içinde. 246 yerel test ve Edge kontrolleri geçti. Model çağrıları yalnız taklit edildi.
 - Bağlantı betiği tek deneme ve gizli yanıtları günlüğe yazmama ilkesiyle güncellendi. 247 yerel test ve Edge kontrolleri geçti. Gerçek hesap kotası doğrulanmadı.
 - Ortak raporda reçete ve proses farkları, tek taraflı hedefler ve kullanıcı onayı denetlendi. 249 yerel test, üç Edge ekranı, çevrimdışı erişim ve iki profil geçti. GitHub denetimlerinde çalıştırıcı ve adım görünmüyor.
-- Sonraki adım matrislere özgü pilot koşullarını ortak proje ve kalite akışına bağlamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Matris ve ısıl işlem kontrolü prosese, kaliteye ve etkin rapora bağlandı. 252 Node testi ve Edge kontrolleri geçti. Gerçek model, numune ve saha doğrulaması yapılmadı.
+- Sonraki adım ölçek değişiminde ekipman kapasitesi ve proses süresi denetimi. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

@@ -26,11 +26,17 @@
     const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat)\b/g,
       0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
     const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
-    const dryOil=has(/susuz yağ|anhydrous/);
+    const dryOil=input.form==='anhydrous'||has(/susuz yağ|anhydrous/);
     const dairy=input.base==='dairy'||has(/süt|dairy|milk|yoğurt/);
     const sauce=input.family==='sauce'||has(/sos|ketçap|ketchup|mayonez|sauce/);
     const mayo=has(/mayonez|mayonnaise/);
-    const emulsion=['o_w','w_o'].includes(input.base)||mayo||has(/emüls|emuls|o\/w|w\/o/);
+    const ow=input.base==='o_w'||input.form==='oil_emulsion'||has(/\bo\s*\/\s*w\b/);
+    const wo=input.base==='w_o'||input.form==='oil_from_water'||has(/\bw\s*\/\s*o\b/);
+    const emulsion=ow||wo||mayo||has(/emüls|emuls/);
+    if(ow&&wo)errors.push('İç faz ve sürekli faz çelişiyor. O/W veya W/O yönünü netleştirin.');
+    if(dryOil&&(ow||wo||input.base==='water'||input.form==='liquid'||input.form==='liquid_ws'))
+      errors.push('Susuz yağ hedefi sulu fazla çelişiyor. Tek fazlı yağ veya emülsiyon seçin.');
+    if(dryOil&&ph!==null)errors.push('Susuz yağ için sulu pH hedefini kaldırın veya ölçüm matrisini ayrı bir çalışmada tanımlayın.');
     const powder=['powder','dry_blend'].includes(input.base)||has(/toz karış|çeşni|seasoning/);
     const oil=input.base==='oil'||dryOil||has(/yağ baz|oil based/);
     const purple=has(/\bmor\b|purple/);
@@ -39,11 +45,13 @@
     const spray=has(/spray|sprey kurut/);
     const family=input.family&&input.family!=='auto'?input.family:extract?'extraction':sauce?'sauce':
       has(/çeşni|seasoning|bbq|barbekü/)?'seasoning':has(/toz içecek/)?'beverage_powder':
-      has(/renk|pigment|paprika|pancar|karoten|e150|yeşil|sarı|mor\b|kırmızı/)?'colorant':'other';
+      dryOil||has(/renk|pigment|paprika|antosiyan|siyah havuç|pancar|karoten|e150|yeşil|sarı|mor\b|kırmızı/)?'colorant':'other';
     const matrix=input.matrix||(dryOil?'Susuz yağ':mayo?'Mayonez':has(/ketçap|ketchup/)?'Ketçap':
+      has(/dondurma|ice cream/)?'Dondurma':dairy&&has(/uht/)?'UHT süt':dairy&&has(/içecek|drink/)?'Sütlü içecek':
       dairy?'Süt matrisi':clear?'Berrak sistem':sauce?'Sos':emulsion?'Emülsiyon':
+      has(/bulanık içecek|cloudy (?:drink|beverage)/)?'Bulanık içecek':has(/aroma|flavou?r/)?'Aroma sistemi':
       powder?'Kuru karışım':oil?'Yağ fazı':has(/dondurma/)?'Dondurma':has(/şekerleme/)?'Şekerleme':
-      has(/fırın|kek\b|bisküvi/)?'Fırıncılık':has(/içecek|drink/)?'İçecek':'');
+      has(/fırın|kek\b|bisküvi/)?'Fırıncılık':has(/içecek|drink/)?'İçecek':input.base==='water'?'Sulu faz':'');
     if(has(/\d\s*(kg|gram|ton)\b/)&&batchKg===null)missing.push('Hedef miktar için “parti 100 kg” biçimini kullanın');
     if(!matrix&&!safety&&!extract&&!spray)missing.push('Ürün matrisi ve sürekli faz');
     if(!safety&&!dryOil&&!powder&&!oil&&ph===null)missing.push('Uygulama pH değeri');
@@ -86,8 +94,15 @@
       warnings.unshift('Kalite incelemesi gerekiyor. Ürün serbest bırakma kararı verilmez.');
       checks.unshift('Etkilenen lotları, numuneyi ve yöntemi kaydedin. Yetkili kalite ekibine yönlendirin. Kök neden, düzeltici faaliyet ve etkinlik kanıtını izleyin.');
     }
+    if(has(/bulanık içecek|cloudy (?:drink|beverage)/))checks.push('Kontrol numunesiyle aynı sıcaklıkta bulanıklık, halka ve çökeltiyi zaman içinde karşılaştırın.');
+    if(has(/dondurma|ice cream/))checks.push('Donma öncesi karışımı ve servisteki ürünü ayrı ölçün. Hava oranı, renk ve erime kaybını kaydedin.');
+    if(has(/fırın|bisküvi|kek\b/))checks.push('Pişirme öncesi ve sonrası kütleyi, kabuk ve iç renk farkını ayrı kaydedin.');
+    if(has(/şekerleme/))checks.push('Pişirme ve renk ilavesi sıcaklıklarını ayrı kaydedin. Nihai kuru madde ve renk dağılımını kontrol edin.');
+    if(has(/aroma|flavou?r/))checks.push('Taşıyıcıyı, uygulama dozunu ve aroma ilavesi sırasını kaydedin. Kör duyusal karşılaştırma yapın.');
     if(!checks.length)checks.push('Hedef özellikleri ve kabul toleransını belirleyin. Kontrol numunesiyle pilot karşılaştırma planlayın.');
-    return {matrix,family,ph,temp,batchKg,seconds,checks,warnings,missing,errors,
+    const pilotMode=dryOil?'anhydrous':ow?'oil_emulsion':wo?'oil_from_water':
+      clear&&!oil&&!emulsion?'liquid':null;
+    return {matrix,family,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
       route:safety?'qc':extract?'extract':spray?'prod':['sauce','seasoning','beverage_powder'].includes(family)?'food':'design'};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={analyse};

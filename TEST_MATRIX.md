@@ -71,3 +71,5 @@ Sağlayıcı sınırları · 246 yerel test, üç Edge genişliği, çevrimdış
 Bağlantı aracı · 247 test ve Edge kontrolleri geçti. Yerel HTTP sunucusunda gerçek alt süreç çalıştırıldı. Yetkisiz kullanım, seçim yapılmaması, kısa yanıt, 429, 503, yönlendirme, bozuk içerik ve sağlayıcı uyuşmazlığı kontrol edildi. Dış sağlayıcıya bağlanılmadı.
 
 Ortak inceleme · 249 yerel test. Sahte HTTP ile aynı toplamda farklı reçeteler, ters proses, eksik paçal oranı, tek taraflı pH, ticari form, proses planı ve uzman onayı kontrol edildi. Sağlayıcılar canlı denenmedi.
+
+Matris aktarımı · 252 Node testi, üç Edge genişliği, çevrimdışı kullanım ve iki profilli eşitleme geçti. Berrak talepte çözünürlük teyidi, ısıl işlem süresi, aileye bağlı anonim ticari form ve ardından ayrı susuz yağ pilotu yerel verilerle denendi. Fiziksel numune doğrulaması açık.

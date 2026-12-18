@@ -27,7 +27,8 @@
     for(const row of rows){
       if(typeof row?.name!=='string'||!row.name.trim()||!Number.isFinite(row.pct)||row.pct<0||row.pct>100)return null;
       total+=row.pct;
-      const key=role(row.name);
+      // Only the local form builder marks explicitly selected A and B rows.
+      const key=row.pigmentRow===true?'pigment':role(row.name);
       if(!key||!row.pct)continue;
       known+=row.pct;
       mass[key]=(mass[key]||0)+row.pct;

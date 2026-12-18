@@ -57,3 +57,10 @@ test('coverage separates cached totals and ingredient input formulas from unrela
     assert.equal(parseSheet({...item,formulaCells:[[3,1],cell]}).cacheDependency,'inputs');
   }
 });
+
+test('an explicitly selected pigment keeps its function without exposing its trade name',()=>{
+  const rows=[{name:'Synthetic 01',pct:20},{name:'Water',pct:80}];
+  assert.equal(profile(rows),null);
+  rows[0].pigmentRow=true;
+  assert.deepEqual(profile(rows),{carrier:4,pigment:3});
+});

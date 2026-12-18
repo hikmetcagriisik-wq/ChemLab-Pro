@@ -215,3 +215,7 @@ PowerShell 7 ve Node ile `./scripts/archive-coverage.ps1 -Folders $folders` komu
 ### Ortak raporu uygulama
 
 Yapılandırılmış öneri önce taslak olarak açılır. Proje değerleri değişirse öneriyi yenileyin. Ortak inceleme her iki modelin bileşen oranlarını, kayıtlı proses adımlarını ve teknik hedeflerini karşılaştırır. Farklı yazılmış eş anlamlı açıklamalar da aktarımı durdurabilir. Engellenen rapor uzman incelemesine açıktır. Eşleşen sonuçlar pilot ve mevzuat kontrolünden geçmelidir.
+
+### Matristen prosese aktarım
+
+Proje talebinde ürün matrisini, faz yönünü, ısıl işlem süresini ve varsa berraklık hedefini belirtin. Susuz yağ için tasarım aktarımında pH gerekmez. Ticari form ve yağ taşıyıcısını ayrıca seçin. Berraklık veya emülsiyon yönüyle çelişen seçimlerde proses aktarımı durur. Aktarılan kontrol listesi proses, kalite sorusu ve etkin proje raporuna yansır.

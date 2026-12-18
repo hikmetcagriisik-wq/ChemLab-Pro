@@ -40,3 +40,19 @@ for(const [brief,route,pattern] of [
   assert.match(plan.checks.join(' '),pattern);
   assert.equal(plan.recipe,undefined);
 });
+
+test('phase directions are separate and conflicting targets do not transfer',()=>{
+  for(const [input,mode] of [[{base:'o_w'},'oil_emulsion'],[{form:'oil_from_water'},'oil_from_water'],
+    [{brief:'Susuz yağ ve paprika'},'anhydrous'],[{solubility:'clear_solution'},'liquid']]){
+    assert.equal(analyse(input).pilotMode,mode);
+  }
+  for(const input of [{base:'o_w',brief:'W/O'},{form:'anhydrous',ph:4},{base:'water',brief:'Susuz yağ'}])
+    assert.ok(analyse(input).errors.length);
+});
+test('matrix plans distinguish foods even when they share the same carrier',()=>{
+  for(const [brief,target] of [['Sütlü dondurma','Dondurma'],['UHT sarı süt','UHT süt'],
+    ['Sütlü içecek','Sütlü içecek'],['Bulanık içecek','Bulanık içecek'],['Tiramisu aroması','Aroma sistemi']])
+    assert.equal(analyse({brief}).matrix,target);
+  assert.match(analyse({brief:'Fırıncılık'}).checks.join(' '),/kabuk/);
+  assert.match(analyse({brief:'Şekerleme'}).checks.join(' '),/kuru madde/);
+});
