@@ -69,3 +69,5 @@ Arşiv kapsamı · Dışlama nedenleri sentetik çalışma sayfalarıyla doğrul
 Sağlayıcı sınırları · 246 yerel test, üç Edge genişliği, çevrimdışı kabuk ve iki profilli eşitleme geçti. Sahte HTTP ile eşzamanlı bağlantı denemesi, eksik ücretsiz model teyidi, iki sağlayıcının birlikte engellenmesi, yetkisiz erişim ve eksik kullanım bilgisi sınandı. Gerçek API veya müşteri hesabı kullanılmadı.
 
 Bağlantı aracı · 247 test ve Edge kontrolleri geçti. Yerel HTTP sunucusunda gerçek alt süreç çalıştırıldı. Yetkisiz kullanım, seçim yapılmaması, kısa yanıt, 429, 503, yönlendirme, bozuk içerik ve sağlayıcı uyuşmazlığı kontrol edildi. Dış sağlayıcıya bağlanılmadı.
+
+Ortak inceleme · 249 yerel test. Sahte HTTP ile aynı toplamda farklı reçeteler, ters proses, eksik paçal oranı, tek taraflı pH, ticari form, proses planı ve uzman onayı kontrol edildi. Sağlayıcılar canlı denenmedi.

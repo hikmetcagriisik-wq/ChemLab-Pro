@@ -5924,7 +5924,7 @@ function transferUniversalProjectToRnd(){
     outEl.classList.remove('hidden');
     renderInlineIngredientKnowledge(outEl, []);
     outEl.textContent = 'Seçili AI sağlayıcıları teknik değerlendirme yapıyor...';
-    if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; if (state.sharedProject?.source === 'sales-ai') state.sharedProject = null; renderSalesProductDesign(null); }
+    if (mode === 'sales') { state.lastSalesProductDesign = null; state.lastSalesProductDesignMeta = null; renderSalesProductDesign(null); }
     if (altsEl) altsEl.innerHTML = '';
     const productRecipeEl = mode === 'design' ? document.getElementById('designProductRecipe')
       : mode === 'sales' ? document.getElementById('salesAiProductRecipe')
@@ -5934,6 +5934,10 @@ function transferUniversalProjectToRnd(){
 
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
+    const revisionKey=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales,readUniversalWorkspace()]);
+    const requestedRevision=revisionKey();
+    const requestId=Symbol();
+    outEl.activeRequest=requestId;
     const universal=readUniversalWorkspace(),activeFields=collectActiveTabFields();
     const foodContext={family:document.getElementById('foodProductFamily')?.value||'',brief:document.getElementById('foodProductBrief')?.value||'',batchKg:Number(document.getElementById('foodProductBatch')?.value)||null};
     const context={
@@ -6011,6 +6015,7 @@ function transferUniversalProjectToRnd(){
       } catch (_) {}
     }
 
+    if(outEl.activeRequest!==requestId)return;
     if (!result && connectionError) {
       outEl.classList.remove('hidden');
       outEl.textContent = '[GEMINI / OPENAI BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. API Ayarı bölümünde Render CHEMLAB_ACCESS_TOKEN değerini kontrol edin; sunucuda Gemini veya OpenAI anahtarlarından en az biri etkin olmalıdır.';
@@ -6027,7 +6032,7 @@ function transferUniversalProjectToRnd(){
         result.productDesign = {
           productFamily: recipeFamily,
           productType: String(candidateRecipe.productName || (recipeFamily === 'beverage_powder' ? 'Nihai toz içecek karışımı' : recipeFamily === 'seasoning' ? 'Toz çeşni' : 'Sos')),
-          targetApplication: '', targetBase: 'dry_blend', targetForm: 'dry_blend',
+          targetApplication: '', targetBase: recipeFamily==='sauce'?'':'dry_blend', targetForm: recipeFamily==='sauce'?'auto':'dry_blend',
           feasibility: 'conditional',
           feasibilityReason: 'Yapılandırılmış ürün reçetesi mevcut; teknik spesifikasyon ve pilot doğrulaması gerekir.',
           notes: ['Ürün ailesi reçete verisinden eşlendi; hedef uygulama ve proses koşulları eksikse tamamlanmalıdır.']
@@ -6063,9 +6068,7 @@ function transferUniversalProjectToRnd(){
       }
     }
     const previewOnly=mode==='food'||mode==='extraction'||Boolean(state.sharedProject?.productRecipe);
-    if (!previewOnly&&(result.productDesign || result.productRecipe || (Array.isArray(result.productRecipes) && result.productRecipes.length))) {
-      applyAiSuggestionsToUniversal(result);
-    }
+    const hasProposal=Boolean(result.productDesign||result.productRecipe||result.productRecipes?.length);
     const hasStructuredAlternatives = Array.isArray(result.alternatives) && result.alternatives.length > 0;
     if (!hasStructuredAlternatives && responseSource !== 'online') {
       const local = buildLocalExpertResponse(question, mode);
@@ -6101,6 +6104,11 @@ function transferUniversalProjectToRnd(){
         outEl.append(link);
       }
     }
+    if(technicalAudit?.aiReviewer?.status==='block'){
+      if(mode==='extraction'){extractionPreview=null;renderExtractionPlan(null);}
+      outEl.append(document.createTextNode('\n\nTeknik uyuşmazlık nedeniyle proje aktarımı durduruldu.'));
+      return;
+    }
     if(mode==='extraction'){
       if(extractionKey!==JSON.stringify(readExtractionInputs())){
         outEl.textContent='İstek sırasında girdiler değişti. Eski sonuç kullanılmadı.';return;
@@ -6109,12 +6117,48 @@ function transferUniversalProjectToRnd(){
       renderExtractionPlan(result.extractionPlan || null);
       return;
     }
-    if(previewOnly||technicalAudit?.aiReviewer?.status==='block'){
+    if(previewOnly){
       const drafts=result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[];
       if(technicalAudit?.aiReviewer?.status!=='block'&&drafts.length)renderProductRecipe(drafts,productRecipeEl,mode);
       outEl.textContent+='\n\nOrtak proje değiştirilmedi. Uygun bir taslağı kart üzerinden seçebilirsiniz.';
       return;
     }
+    if(hasProposal){
+      const design=result.productDesign||{};
+      const preview=document.createElement('div');
+      preview.className='callout';
+      const info=[design.productType,design.productFamily,design.targetBase,design.targetForm,
+        design.targetPh!=null?'pH '+design.targetPh:'',design.targetTemp!=null?design.targetTemp+' °C':'',
+        design.targetBatchKg!=null?design.targetBatchKg+' kg':''].filter(Boolean);
+      preview.textContent='Proje taslağı · '+(info.join(' · ')||'Teknik inceleme');
+      const drafts=result.productRecipes?.length?result.productRecipes:[result.productRecipe].filter(Boolean);
+      for(const draft of drafts){
+        const p=document.createElement('p');
+        p.textContent=[draft.productName,draft.validation?.status,...(draft.ingredients||[]).map(i=>i.name+' %'+(i.percent??'—'))].filter(Boolean).join(' · ');
+        preview.append(p);
+      }
+      const accept=document.createElement('button');
+      accept.type='button';accept.className='btn btn-primary btn-sm';accept.dataset.reviewApply='true';
+      accept.textContent='Taslağı onayla ve projeye aktar';
+      if(drafts.some(d=>d.validation?.status!=='balanced_draft')){
+        accept.disabled=true;accept.textContent='Eksik reçete verilerini tamamlayın';
+      }
+      accept.onclick=()=>{
+        if(outEl.activeRequest!==requestId||requestedRevision!==revisionKey()){
+          accept.disabled=true;accept.textContent='Proje değişti. Öneriyi yenileyin.';return;
+        }
+        if(recordWorkspaceRevision('Öneri aktarımı öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
+        accept.disabled=true;
+        applyAiSuggestionsToUniversal(result);
+        applyReviewedResult();
+        accept.textContent=recordWorkspaceRevision('Onaylı proje taslağı')===false?
+          'Proje değişti, yeni sürüm kaydedilemedi':'Taslak projeye aktarıldı';
+      };
+      preview.append(document.createElement('br'),accept);outEl.append(preview);
+      return;
+    }
+    applyReviewedResult();
+    function applyReviewedResult(){
     if(result.productDesign&&mode!=='sales'){state.sharedProject={...(state.sharedProject||{}),source:'universal-ai',brief:universal.brief||universal.product||question,family:result.productDesign.productFamily||universal.family,productDesign:result.productDesign,targetPh:result.productDesign.targetPh??universal.ph,processTemp:result.productDesign.targetTemp??universal.temp,batchKg:result.productDesign.targetBatchKg??universal.batchKg,researchSources:Array.isArray(result.researchSources)?result.researchSources:[]};updateProjectContextPanels();}
     if (productRecipeEl) {
       const recipeOptions=Array.isArray(result.productRecipes)&&result.productRecipes.length?result.productRecipes:(result.productRecipe?[result.productRecipe]:[]);
@@ -6287,6 +6331,8 @@ function transferUniversalProjectToRnd(){
               : 'Bu alternatifte doğrulama eksikleri var. Kütle dengesi, dozaj, preparat formu ve matris uyumu tamamlanmadan reçeteye aktarılamaz.');
             return;
           }
+          if(!confirm('Önceki sürüm kaydedilip bu alternatif projeye aktarılsın mı?'))return;
+          if(recordWorkspaceRevision('Alternatif öncesi')===false){showToast('Sürüm kaydedilemedi.');return;}
           if (mode === 'sales') {
             const rawFamily = rawSalesFamily;
             const family = /colorant|renklendirici|pigment/.test(rawFamily) ? 'colorant'
@@ -6351,6 +6397,7 @@ function transferUniversalProjectToRnd(){
         };
         altsEl.appendChild(card);
       });
+    }
     }
   }
 

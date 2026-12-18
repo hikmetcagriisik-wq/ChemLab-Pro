@@ -27,4 +27,5 @@
 - Yerel arşiv kapsamı sabit dışlama kategorilerine ayrıldı. Kaynak içerik ve sayılar özel ortamda kaldı. 243 yerel test geçti.
 - Ücretsiz Gemini modeli teyidi ve iki sağlayıcı için süreç bazlı istek sınırları eklendi. Yeni sunucu ayarları README içinde. 246 yerel test ve Edge kontrolleri geçti. Model çağrıları yalnız taklit edildi.
 - Bağlantı betiği tek deneme ve gizli yanıtları günlüğe yazmama ilkesiyle güncellendi. 247 yerel test ve Edge kontrolleri geçti. Gerçek hesap kotası doğrulanmadı.
-- Sonraki adım ortak rapordaki teknik çelişkilerin ve uygulama onaylarının kapsamını denetlemek. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Ortak raporda reçete ve proses farkları, tek taraflı hedefler ve kullanıcı onayı denetlendi. 249 yerel test, üç Edge ekranı, çevrimdışı erişim ve iki profil geçti. GitHub denetimlerinde çalıştırıcı ve adım görünmüyor.
+- Sonraki adım matrislere özgü pilot koşullarını ortak proje ve kalite akışına bağlamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

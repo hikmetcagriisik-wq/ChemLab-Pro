@@ -5,7 +5,7 @@ const cors = require('cors');
 const crypto = require('node:crypto');
 
 const {topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./technical-context');
-const {compareAssessments}=require('./ai-review');
+const {compareAssessments,recipeKey,alternativeKey}=require('./ai-review');
 const {analyse:analyseTechnicalBrief}=require('./public/brief');
 const {compareProfiles}=require('./archive-profile');
 const {matching,createEvidenceStore}=require('./archive-evidence');
@@ -641,8 +641,9 @@ function normalizeAlternative(alt) {
   }
   let secondaryKey = secondaryIsNone ? 'none' : (normalizedSecondary || 'none');
   if (secondaryKey === primaryKey) secondaryKey = 'none';
-  const pct = Number(read('blendPct','primaryPercent','ratio','mainPercent'));
-  const blendPct = secondaryKey === 'none' ? 100 : Math.max(1, Math.min(99, Number.isFinite(pct) ? pct : 50));
+  const rawPct=read('blendPct','primaryPercent','ratio','mainPercent');
+  const pct=typeof rawPct==='number'?rawPct:typeof rawPct==='string'&&/^\d+(?:[.,]\d+)?$/.test(rawPct.trim())?Number(rawPct.replace(',','.')):NaN;
+  const blendPct=secondaryKey==='none'?100:Number.isFinite(pct)&&pct>=50&&pct<100?pct:null;
   return {
     ...alt,
     title: String(title).slice(0,120),
@@ -667,10 +668,7 @@ function deduplicateAlternatives(lists) {
   for (const candidate of lists) {
     const alt = normalizeAlternative(candidate);
     if (!alt) continue;
-    const key = [
-      alt.primaryKey, alt.secondaryKey, alt.mode, alt.emulsifier,
-      alt.preservative, alt.equipment
-    ].map(value => String(value || '').toLowerCase()).join('_');
+    const key=alternativeKey(alt);
     if (!seen.has(key)) {
       seen.add(key);
       merged.push(alt);
@@ -707,6 +705,8 @@ function reviewAlternative(alt, context, question) {
   const checks = [];
   const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
 
+  if(alt.secondaryKey&&alt.secondaryKey!=='none'&&(!Number.isFinite(alt.blendPct)||alt.blendPct<50||alt.blendPct>=100))
+    blockers.push('İkinci pigment için geçerli A payı gerekli. Otomatik oran atanmadı.');
   if (Array.isArray(alt.invalidPigmentKeys) && alt.invalidPigmentKeys.length) {
     blockers.push('Tanınmayan pigment anahtarı: ' + alt.invalidPigmentKeys.join(', ') + '. Pigment kataloğunda doğrulanmadan reçete uygulanamaz.');
   }
@@ -1354,6 +1354,7 @@ ${schemaInstruction}`;
       summary: (s.answer || '').slice(0, 380) + ((s.answer || '').length > 380 ? '...' : '')
     }));
 
+    for(const source of successes)source.pilotOptions=deduplicateAlternatives(source.alternatives||[]);
     const combinedAlts = deduplicateAlternatives(successes.flatMap(s => s.alternatives || [])).map(alt => ({ ...alt, technicalReview: reviewAlternative(alt, context || {}, question) }));
     const expectedRecipeFamily = mode === 'food'
       ? String(context?.food?.family || context?.design?.family || '')
@@ -1377,7 +1378,12 @@ ${schemaInstruction}`;
       })
       .filter(item => item.recipe)
       .sort((a, b) => a.recipe.validation.issues.length - b.recipe.validation.issues.length);
-    let productRecipes = recipeCandidates.slice(0,3).map(item => item.recipe);
+    const uniqueRecipes=new Map();
+    for(const {recipe} of recipeCandidates){
+      const key=recipeKey(recipe);
+      if(!uniqueRecipes.has(key))uniqueRecipes.set(key,recipe);
+    }
+    let productRecipes = [...uniqueRecipes.values()].slice(0,3);
     let productRecipe = productRecipes[0] || null;
     const originalRecipeTotal = productRecipe?.validation?.totalPercent ?? null;
     const recipeCorrectionProvider=null;
@@ -1428,13 +1434,13 @@ ${schemaInstruction}`;
       productDesign: blocked?null:successes.find(s=>s.productDesign)?.productDesign||null,
       productRecipe:blocked?null:productRecipe,
       productRecipes:blocked?[]:productRecipes,
-      ingredientKnowledge: successes.find(s => Array.isArray(s.ingredientKnowledge) && s.ingredientKnowledge.length)?.ingredientKnowledge.slice(0,40) || [],
+      ingredientKnowledge: blocked?[]:successes.find(s => Array.isArray(s.ingredientKnowledge) && s.ingredientKnowledge.length)?.ingredientKnowledge.slice(0,40) || [],
       extractionPlan:blocked?null:extractionPlan,
       extractionReview,
       technicalAudit,
       recipeCorrectionProvider,
-      qualityPlan: successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
-      phScenarios: successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
+      qualityPlan: blocked?[]:successes.find(s => Array.isArray(s.qualityPlan) && s.qualityPlan.length)?.qualityPlan || [],
+      phScenarios: blocked?[]:successes.find(s => Array.isArray(s.phScenarios) && s.phScenarios.length)?.phScenarios || [],
       warnings: [...successes.flatMap(s => Array.isArray(s.warnings) ? s.warnings : []), ...structuredWarnings, ...(Array.isArray(aiReviewer?.findings) ? aiReviewer.findings : []), ...(Array.isArray(aiReviewer?.corrections) ? aiReviewer.corrections : []), ...(recipeCorrectionWarning ? [recipeCorrectionWarning] : []), ...(sourceCitationAudit.rejected ? [sourceCitationAudit.rejected + ' kaynak atfı sağlanan kaynak kimlikleriyle eşleşmediği için gösterimden çıkarıldı.'] : [])].filter((value, index, all) => all.indexOf(value) === index).slice(0, 20),
       researchWarning,
       researchSources:articles,

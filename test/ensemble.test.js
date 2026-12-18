@@ -25,7 +25,7 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
   await new Promise(resolve=>server.once('listening',resolve));
   const calls=[];
   let probe=false;
-  let conflict=true,pct=5,error=0;
+  let conflict=true,pct=5,error=0,disagree=false;
   global.fetch=async(url,options={})=>{
     if(options.method!=='POST')return new Response('',{status:503});
     const gemini=url.includes('generativelanguage.googleapis.com');
@@ -40,7 +40,7 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
     const text=JSON.stringify({
       answer:'Pilot değerlendirmesi gerekli.',
       productDesign:{productFamily:'sauce',targetBase:gemini&&conflict?'oil':'water',targetBatchKg:900},
-      productRecipe:makeRecipe(pct)
+      productRecipe:disagree&&!gemini?{...makeRecipe(6),ingredients:[{name:"Su",percent:94},{name:"Püre",percent:6}]}:makeRecipe(pct)
     });
     return Response.json(gemini?{candidates:[{content:{parts:[{text}]},finishReason:'STOP'}]}:{status:'completed',output_text:text});
   };
@@ -68,6 +68,13 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
   assert.equal(agreed.productRecipe.batchKg,null);
   assert.equal(agreed.productDesign.targetBatchKg,null);
   assert.equal(calls.length,2);
+  assert.equal(agreed.productRecipes.length,1);
+  disagree=true;
+  const different=await ask();
+  assert.equal(different.productRecipe,null);
+  assert.deepEqual(different.productRecipes,[]);
+  assert.match(different.answer,/Bileşen, oran/);
+  disagree=false;
   pct=4;
   const invalid=await ask('ensemble','Parti 10 kg');
   assert.equal(invalid.productRecipe,null);
@@ -87,3 +94,35 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
   assert.equal(calls.length,0);
 });
 
+
+test('joint review distinguishes commercial forms, secondary shares, unit operations and incomplete plans',()=>{
+  const {compareAssessments}=require('../ai-review');
+  const {normalizeAlternative,reviewAlternative}=require('../server');
+  const alt=normalizeAlternative({title:'Test',primaryKey:'paprika',secondaryKey:'curcumin',specificForm:'oleoresin'});
+  assert.equal(alt.blendPct,null);
+  assert.match(reviewAlternative(alt,{},'').blockers.join(' '),/A payı/);
+  const plan={unitOperations:['A','B']};
+  const first={provider:'gemini',pilotOptions:[alt],extractionPlan:plan};
+  const second={...first,provider:'openai'};
+  const review=change=>compareAssessments([first,{...second,...change}],[],[],[]);
+  assert.equal(review({}).status,'review');
+  for(const change of [{blendPct:75},{specificForm:'extract'},{dosePct:1},{phaseSystem:'oil'}])
+    assert.equal(review({pilotOptions:[{...alt,...change}]}).status,'block');
+  assert.equal(review({extractionPlan:{unitOperations:['B','A']}}).status,'block');
+  assert.equal(review({extractionPlan:null}).status,'block');
+});
+
+test('one-sided targets and different process order cannot be applied as joint results',()=>{
+  const {compareAssessments}=require('../ai-review');
+  const sources=['gemini','openai'].map(provider=>({provider,productDesign:{productFamily:'sauce'}}));
+  sources[0].productDesign.targetPh=3.5;
+  const review=()=>compareAssessments(sources,[],[],[]);
+  assert.equal(review().status,'block');
+  sources[1].productDesign.targetPh=3.5;
+  assert.equal(review().status,'review');
+  const candidates=sources.map(source=>({source,recipe:validateProductRecipe({...makeRecipe(),processSteps:['Mix','Heat']})}));
+  candidates[1].recipe.ingredients.reverse();
+  assert.equal(compareAssessments(sources,candidates,[],[]).status,'review');
+  candidates[1].recipe.processSteps.reverse();
+  assert.equal(compareAssessments(sources,candidates,[],[]).status,'block');
+});

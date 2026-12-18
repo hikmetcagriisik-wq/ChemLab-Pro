@@ -211,3 +211,7 @@ PowerShell 7 ve Node ile `./scripts/archive-coverage.ps1 -Folders $folders` komu
 ### Dağıtım ve bağlantı kontrolü
 
 `node scripts/live-ai-smoke.mjs` için `GITHUB_SHA` tam 40 haneli dağıtım kimliğidir. `CHEMLAB_BASE_URL` hedef HTTPS kök adresini belirler. Erişim anahtarı olmadan denetim yalnızca sağlık ve kullanım uç noktasında yetkilendirmeyi kontrol eder. Anahtarla birlikte `CHEMLAB_SMOKE_PROVIDER` açıkça `gemini` veya `openai` seçilmişse tek kısa deneme yapılır. Bu deneme istek kotası tüketir. `CHEMLAB_EXTENDED_SMOKE=yes` ilave talepler gönderir. Gerçek çağrıları yalnızca hesap ve maliyet onayından sonra kullanın. Yerelde `node --test test/smoke-runner.test.js` sahte sunucu kullanır.
+
+### Ortak raporu uygulama
+
+Yapılandırılmış öneri önce taslak olarak açılır. Proje değerleri değişirse öneriyi yenileyin. Ortak inceleme her iki modelin bileşen oranlarını, kayıtlı proses adımlarını ve teknik hedeflerini karşılaştırır. Farklı yazılmış eş anlamlı açıklamalar da aktarımı durdurabilir. Engellenen rapor uzman incelemesine açıktır. Eşleşen sonuçlar pilot ve mevzuat kontrolünden geçmelidir.

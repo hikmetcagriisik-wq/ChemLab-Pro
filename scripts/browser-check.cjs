@@ -18,6 +18,13 @@ async function run() {
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',route=>{
         const u=new URL(route.request().url());
+        if(u.origin===origin&&u.pathname==='/api/ai'){
+          const {question}=route.request().postDataJSON();
+          const blocked=question.includes('çelişki');
+          return route.fulfill({json:{ok:true,answer:'Sentetik teknik görüş',activeProviders:['gemini'],
+            technicalAudit:{aiReviewer:{status:blocked?'block':'review'}},
+            productDesign:{productFamily:'colorant',productType:'Pilot örnek',targetForm:'liquid'}}});
+        }
         if(u.origin===origin&&u.pathname==='/api/health')return route.fulfill({json:{
           ok:true,providers:{gemini:true,openai:false},authRequired:true,aiConfigured:true}});
         if(u.origin===origin&&u.pathname==='/api/ai/usage'){
@@ -89,6 +96,37 @@ async function run() {
           assert.equal(await page.locator('#offerAPrice').inputValue(),'');
         }
         if(tab==='rnd'){
+          const query=page.locator('#rndAiQuery');
+          const run=page.locator('#btnRunRndAi');
+          const apply=page.locator('#rndAiOutput [data-review-apply]');
+          const product=page.locator('#universalProduct');
+          const before=await product.inputValue();
+          await query.fill('Paprika çelişki');
+          await run.click();
+          await page.waitForFunction(()=>document.getElementById('rndAiOutput').textContent.includes('aktarımı durduruldu'));
+          assert.equal(await apply.count(),0);
+          assert.equal(await product.inputValue(),before);
+          const editProduct=async value=>{
+            await page.locator('[data-tab="dashboard"]').click();
+            if(!await product.isVisible())await page.locator('#editConditions').click();
+            await product.fill(value);
+            await page.locator('[data-tab="rnd"]').click();
+          };
+          await editProduct('');
+          await query.fill('Paprika');
+          await run.click();
+          await apply.waitFor();
+          assert.equal(await product.inputValue(),'');
+          await fill({rndBatchKg:12});
+          await apply.click();
+          assert.match(await apply.textContent(),/değişti/);
+          assert.equal(await product.inputValue(),'');
+          await run.click();
+          await apply.click();
+          assert.match(await apply.textContent(),/aktarıldı/);
+          assert.equal(await product.inputValue(),'Pilot örnek');
+          await editProduct(before);
+          await page.locator('#rndBatchKg').fill('');
           await page.locator('[data-tab="knowledge"]').click();
           await page.locator('#rawMaterialName').fill('Pilot yağ formu');
           await page.locator('#rawMaterialPigment').selectOption('paprika');

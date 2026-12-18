@@ -20,3 +20,5 @@ Ekstraksiyon · Kuru madde verimi, üründeki kuru kütlenin beslemedeki kuru k�
 Sözcük eşleşmesi ile bileşen tablosu kanıtı ayrıdır. İşlev eşleşmesinin deney kontrolü önermesi için sorgudaki tanınan bileşenler aynı yüzde tablosunda yer almalı, sınıflanabilen oran en az %80 olmalı ve ilgili işlev çifti üç farklı dengeli örüntüde geçmelidir. Bunlar teknik tarama eşikleridir. Kaynak miktarları kopyalanmaz.
 
 A ve B ticari preparatları ayrı seçilir. Berrak gerçek çözelti için suda çözünürlük ve hedef pH, tek fazlı yağ pilotu için yağda çözünürlük aranır. Katalog bilgisi pilot kanıtı sağlamaz. Toplam yüzde preparat bazındadır.
+
+Ortak inceleme, örtüşmeyen formül seçeneklerini birleştirmez. Sayısal ve yapılandırılmış hedeflerin tek taraflı olması, içerik veya oran farkı, proses sırası ve kayıtlı alerjen bilgisinin eşleşmemesi uzman incelemesi gerektirir. Metin eşleşmesi tutucu bir filtredir. Kimyasal doğruluk kanıtı değildir.
