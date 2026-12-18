@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
+const {loadVerification}=require('../archive-verification');
 const {spawnSync}=require('node:child_process');
 function run(folder,script){
   const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from("$ErrorActionPreference='Stop'\n"+script,'utf16le').toString('base64')],
@@ -52,17 +53,28 @@ New-TestSheet a '~$temp.xlsx' Test 0.1
     const {rows}=await db.query(sql);
     assert.doesNotMatch(JSON.stringify(rows),/Güneş|xlsx|alpha/);
     assert.notEqual(rows[0].salt,(await db.query(sql)).rows[0].salt);
-    async function compare(records){
+    async function compare(records,output=false){
       await fs.writeFile(path.join(temp,'local.json'),JSON.stringify(records));
-      return run(temp,"& $env:INVENTORY_TEST -Folders @('a','b') -Manifest local.json");
+      return run(temp,"& $env:INVENTORY_TEST -Folders @('a','b') -Manifest local.json"+(output?" -VerifiedOutput (Join-Path $PWD 'verified.json')":""));
     }
-    const result=await compare(rows);
+    const result=await compare(rows,true);
     assert.equal(result.status,0,result.stderr);
     assert.doesNotMatch(result.stdout,/Güneş|xlsx|alpha|[a-f0-9]{64}/);
     const out=JSON.parse(result.stdout);
     assert.deepEqual([out.local,out.remote,out.matchedIssues,out.matchedBooks,out.sameTabList,out.differentTabList],[7,7,1,5,4,1]);
     assert.deepEqual([out.valuesEqual,out.valuesDifferent,out.valuesUnavailable,out.candidateEqual],[1,2,1,1]);
     assert.equal(out.valuesNumericOnly,1);
+    const file=path.join(temp,'verified.json');
+    const doc=await fs.readFile(file,'utf8');
+    assert.doesNotMatch(doc,/alpha|xlsx|Güneş|Test/);
+    assert.equal(JSON.parse(doc).matches.length,1);
+    const filter=loadVerification(file);
+    assert.equal(filter.mode,'matched');
+    const ok={source_workbook:'Root\\a\\alpha.xlsx',sheet_name:'Test',rows:[['Güneş',null,0.1]]};
+    assert.deepEqual(filter.filter([ok,{...ok,rows:[['Güneş',null,0.2]]},
+      ...['beta','delta','gamma','missing','bad','rejected'].map(name=>({...ok,source_workbook:'a/'+name+'.xlsx'}))]),[ok]);
+    assert.notEqual((await compare(rows,true)).status,0);
+    assert.equal(await fs.readFile(file,'utf8'),doc);
     const duplicates=await compare([...rows,...rows].map(row=>({...row,expected:2*rows.length})));
     assert.equal(duplicates.status,0,duplicates.stderr);
     const conflict=JSON.parse(duplicates.stdout);

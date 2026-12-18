@@ -1,7 +1,7 @@
 
 # PowerShell 7+. Compare local workbook values to a private read-only SQL manifest. Never print identifiers, paths or hashes.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string[]]$Folders,[Parameter(Mandatory)][string]$Manifest)
+param([Parameter(Mandatory)][string[]]$Folders,[Parameter(Mandatory)][string]$Manifest,[string]$VerifiedOutput)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'archive-reader.ps1')
 function Get-InventoryKey([string]$Kind,[string]$Value){
@@ -61,12 +61,18 @@ function Read-TabList($file){
   }catch{return $null}
   finally{if($zip){$zip.Dispose()}}
 }
+$verified=[Collections.Generic.HashSet[string]]::new()
 function Compare-TabValues($tabs,$record,$prefix){
   for($i=0;$i -lt $record.tabs.Count;$i++){
     $key=$record.tabs[$i]
     if(!$tabs.ContainsKey($key)){continue}
     if(!$tabs[$key]){$stats[$prefix+'Unavailable']++}
-    elseif($tabs[$key].values -ceq $record.fingerprints[$i]){$stats[$prefix+'Equal']++}
+    elseif($tabs[$key].values -ceq $record.fingerprints[$i]){
+      $stats[$prefix+'Equal']++
+      if($prefix -eq 'values'){
+        $null=$verified.Add((Get-InventoryKey 'match' ($record.location+$tabs[$key].values)))
+      }
+    }
     else{
       $stats[$prefix+'Different']++
       if($tabs[$key].layout -ceq $record.layouts[$i]){$stats[$prefix+'NumericOnly']++}
@@ -157,5 +163,20 @@ foreach($key in $localMissing.Keys){
     $stats.candidateSameTabs++
     $stats.candidateSharedTabs+=$tabs.Count
   }else{$stats.candidateDifferentTabs++}
+}
+if($PSBoundParameters.ContainsKey('VerifiedOutput')){
+  try{
+    if(![IO.Path]::IsPathFullyQualified($VerifiedOutput) -or
+        [IO.Path]::GetExtension($VerifiedOutput) -ne '.json'){throw 'path'}
+    $parent=Get-Item -LiteralPath (Split-Path -Parent $VerifiedOutput)
+    $root=(Get-Item -LiteralPath (Join-Path $PSScriptRoot '..')).FullName
+    while($parent){
+      if($parent.FullName -eq $root -or $parent.LinkType){throw 'location'}
+      $parent=$parent.Parent
+    }
+    $doc=@{version=1;salt=$salt;matches=@($verified)}|ConvertTo-Json -Compress
+    $stream=[IO.File]::Open($VerifiedOutput,'CreateNew','Write','None')
+    try{$stream.Write([Text.Encoding]::UTF8.GetBytes($doc))}finally{$stream.Dispose()}
+  }catch{throw 'Cannot create verification file. Use a new absolute JSON path in a private directory outside the repository.'}
 }
 $stats|ConvertTo-Json -Compress

@@ -10,6 +10,7 @@ const {analyse:analyseTechnicalBrief}=require('./public/brief');
 const {compareProfiles}=require('./archive-profile');
 const {requestedForm,matching,createEvidenceStore}=require('./archive-evidence');
 const evidence=createEvidenceStore();
+const verification=require('./archive-verification').loadVerification(process.env.CHEMLAB_ARCHIVE_VERIFIED_FILE);
 const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
 const quotaUntil = new Map();
@@ -441,6 +442,9 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
   if(form==='ambiguous')return res.status(422).json({ok:false,error:'Tek bir pigment adı ve geçerli bir ticari form seçin. Ürün biçimini pigmentten ayrı belirtin.'});
   const safeQuery=validated.action==='search'?archiveQuery(validated.query,form):'';
   if(validated.action==='search'&&!safeQuery)return res.status(422).json({ok:false,error:'Arama için tanınan bir teknik terim veya hammadde girin.'});
+  if(validated.action==='search'&&verification.mode==='unavailable'){
+    return res.status(503).json({ok:false,error:'Kaynak doğrulama listesi okunamadı. Özel arşiv araması kapalı. Yerel araçları kullanabilirsiniz.'});
+  }
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
   if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
   const projectUrl = String(process.env.SUPABASE_URL || 'https://kpfavcpqlpukbtcmjafo.supabase.co').replace(/\/+$/, '');
@@ -458,15 +462,16 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
     if(!payload||payload.connected===false||payload.ok===false||payload.error)throw Error('invalid archive');
-    const scoped=form
-      ? {results:matching(validated.query,payload.results.slice(0,validated.limit),form).map(m=>m.item)}
-      : payload;
+    const pages=validated.action==='search'?verification.filter(payload.results.slice(0,validated.limit)):[];
+    const scoped=validated.action==='status'?payload:{
+      results:form?matching(validated.query,pages,form).map(m=>m.item):pages
+    };
     const summary=archiveSummary(scoped,validated.action,form?safeQuery:validated.query);
     if(validated.action==='status'){
       if(![summary.workbookCount,summary.sheetCount,summary.rowCount,summary.unreadableCount].some(Number.isInteger))
         throw Error('invalid archive status');
     }else{
-      const pages=payload.results.slice(0,validated.limit);
+      summary.sourceCheck=verification.mode;
       summary.pigmentForm=form;
       summary.evidence=evidence.describe(validated.query,pages,archiveToken,form);
       if(profile)summary.similarity=compareProfiles(profile,matching(validated.query,pages,form).map(m=>m.item));

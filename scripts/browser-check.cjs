@@ -41,7 +41,7 @@ async function run() {
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
           if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null}});
-          return route.fulfill({json:{ok:true,count:3,pigmentForm:archiveRequest.pigmentForm,similarity:'bands',terms:['siyah havuç'],
+          return route.fulfill({json:{ok:true,count:3,sourceCheck:archiveRequest.pigmentForm==='powder'?'matched':'unchecked',pigmentForm:archiveRequest.pigmentForm,similarity:'bands',terms:['siyah havuç'],
             evidence:{ref:'AG-SYNTHETIC',ticket:'test-only',checks:['Sentetik kontrol']}}});
         }
         if(u.origin!==origin||u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
@@ -464,6 +464,7 @@ async function run() {
           await page.locator('#archiveIncludeReport').check();
           await page.locator('[data-tab="report"]').click();
           assert.match(await content('erpReportContent'),/AG-SYNTHETIC/);
+          assert.match(await content('erpReportContent'),/hücre eşleşmesi doğrulanmadı/);
           await page.locator('[data-tab="archive"]').click();
           assert.match(await content('erpReportContent'),/Sıvı konsantre/);
           await page.locator('#archiveApprove').check();
@@ -472,6 +473,7 @@ async function run() {
           assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
           await page.locator('#btnSearchArchive').click();
           await page.locator('#archiveEvidenceBox').waitFor();
+          assert.match(await content('archiveEvidence'),/hücre değerleri eşleşen tam sayfalar/);
           await page.locator('#archiveIncludeReport').check();
           await page.locator('#archiveApprove').check();
           await page.locator('#universalProduct').evaluate(el=>{

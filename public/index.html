@@ -7647,9 +7647,12 @@ function transferUniversalProjectToRnd(){
       const data = await callRecipeArchive('search', query, profile);
       if(generation!==archiveSearchGeneration||!checkArchiveContext())return;
       const grade=Array.from(document.getElementById('archiveGrade').options).find(o=>o.value===data.pigmentForm&&o.value!=='auto');
-      const scope=grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.';
+      const source=data.sourceCheck==='matched'
+        ? 'Yalnızca son kaynak denetiminde dosya, sayfa adı ve hücre değerleri eşleşen tam sayfalar tarandı.'
+        : 'Kaynak dosyalarla hücre eşleşmesi doğrulanmadı.';
+      const scope=source+' '+(grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.');
       displayEvidence(data.evidence,scope);
-      status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
+      status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Getirilen adaylar arasında uygun eşleşme bulunamadı.';
       results.replaceChildren();
       const lines=[scope,
         data.shared?.length?'Talebinizle ortak kavramlar · '+data.shared.join(' · '):'Yeterli ortak kavram yok.',

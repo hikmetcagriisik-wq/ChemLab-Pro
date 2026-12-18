@@ -187,3 +187,6 @@ Genel ambalaj gideri etiketleri, Excel toplamının kayan nokta farkı ve Türk�
 
 ### Özel envanterin salt okunur denetimi
 Önizlemedeki önceki 502 son dağıtım sonrası giderildi. Genel Excel okuyucusu, salt okunur SQL karşılaştırma sorgusu ve yerel özet denetimi eklendi. Özel arşiv karşılaştırıldı. Farklar bulundu, kaynaklar değiştirilmedi ve özel sonuçlar paylaşılmadı. Node 20/24/26 üzerinde 314 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Yerel PostgreSQL ile sentetik XLSX denetimi geçti. PostgREST taşıması taklit edildi. Sonraki adım içerik farkı bulunan kayıtları özel ortamda incelemeye ayırmak. Referans envanteri, gerçek cihaz, API, CI ve saha kabulü açık.
+
+### Kaynak dosyası denetiminin aramaya bağlanması
+İsteğe bağlı özel liste tam sayfalarda dosya, sayfa ve hücre eşleşmesini özet, benzerlik ve teknik kontrol seçimi öncesinde doğrular. Liste tanımlı değilse sonuç ve raporda uyarı gösterilir. Özel liste sunucuya kurulmadı. Sentetik SQL, Excel ve sunucu denetimleri, Node 20/24/26 üzerinde 317 test, Edge 1440/390/320, çevrimdışı kullanım ve iki profilde eşitleme geçti. Sonraki adım özel ortamda farklı sayfaların nedenlerini sınıflandırmak ve sınırlı aramada kapsamı ölçmek. Referans envanteri, gerçek cihaz, sağlayıcılar, CI ve saha kabulü açık.

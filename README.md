@@ -437,3 +437,11 @@ PowerShell 7.2 veya üstünde `./scripts/archive-reconcile.ps1 -Folders $folders
 - `sharedTabs` ortak sayfa adlarını sayar. `valuesEqual`, `valuesDifferent` ve `valuesUnavailable` sırasıyla değerleri eşleşen, farklı olan ve karşılaştırılamayan ortak sayfalardır. `valuesNumericOnly` sadece sayısal değerleri farklı olanları ikinci grubun içinde sayar. `candidate` ile başlayan sonuçlar taşınmış olabilecek dosyalara aittir. Kesin eşleşmelere eklenmez.
 - Değer kontrolü sütun konumlarını, dolu satır sırasını, NFC metnini ve çift duyarlıklı sayıları karşılaştırır. Tamamen boş satırlar, biçim, tarih gösterimi ve formül ifadeleri karşılaştırılmaz. Formüller için önbellekteki son değer kullanılır. Sonuçlar reçetenin teknik geçerliliğini ispatlamaz.
 - Denetimin bağımsız testi için PowerShell ve geçici bir test kurulumundaki `@electric-sql/pglite` ile `node scripts/check-archive-inventory.cjs` çalıştırın. Gerçek dosya veya veritabanı bağlantısı gerekmez.
+
+### Kaynak dosyasıyla eşleşen arşiv sayfaları
+
+Özel ortamda karşılaştırma komutuna `-VerifiedOutput $privateList` ekleyin. Çıktı için depo dışında, yalnız yetkili hesabın okuyabildiği bir klasörde yeni bir JSON dosyasının mutlak yolunu verin. Araç var olan dosyanın üzerine yazmaz. Bu liste yalnızca son klasör ve dosya adı benzersiz biçimde eşleşen, sayfa adı ve hücre değerleri aynı olan sayfaların özetlerini içerir. Listeyi ve SQL çıktısını kaynak kodundan, günlüklerden ve istemciden uzak tutun.
+
+Yetkili sunucuda listeyi özel dosya olarak bağlayıp `CHEMLAB_ARCHIVE_VERIFIED_FILE` değerine depo dışındaki mutlak yolunu yazın. Liste başlatma sırasında okunur. Kaynaklar değişince denetimi yenileyin ve yeni listeyle hizmeti yeniden başlatın. Dosya açılamazsa veya liste biçimi geçersizse özel arama kapanır. Boş liste hiçbir sonucu geçirmez. Değişken hiç ayarlanmazsa önceki arama çalışır ve arayüz kaynak eşleşmesinin doğrulanmadığını belirtir.
+
+Denetim arama hizmetinin döndürdüğü sınırlı aday kümesine uygulanır. Kesilmiş veya 120 satırı aşan sayfalar, konumu belirsiz kayıtlar ve farklı hücreler bu modda özetlere, benzerlik hesabına ve model için seçilebilen kontrol listesine girmez. Arşiv bağlantı ekranındaki envanter sayıları tüm kaynağı gösterir. Eşleşme bulunamaması arşivde başka aday olmadığı anlamına gelmez. Dosya eşleşmesi teknik uygunluk veya üretim onayı sağlamaz.
