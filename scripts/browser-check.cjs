@@ -40,7 +40,7 @@ async function run() {
         }
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
-          if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null}});
+          if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null,sourceCheck:'unavailable'}});
           return route.fulfill({json:{ok:true,count:3,sourceCheck:archiveRequest.pigmentForm==='powder'?'matched':'unchecked',pigmentForm:archiveRequest.pigmentForm,similarity:'bands',terms:['siyah havuç'],
             evidence:{ref:'AG-SYNTHETIC',ticket:'test-only',checks:['Sentetik kontrol']}}});
         }
@@ -451,6 +451,8 @@ async function run() {
         if(tab==='archive'){
           await page.locator('#btnArchiveStatus').click();
           await page.waitForFunction(()=>document.getElementById('archiveStatusText').textContent.includes('bildirilmedi'));
+          assert.match(await content('archiveStatusText'),/Yalnızca envanter/);
+          assert.equal(await content('archiveConnectionBadge'),'Arama kapalı');
           await page.locator('#compareRoles').check();
           await fill({archiveSearchQuery:'siyah havuç toz içecek'});
           await page.locator('#archiveGrade').selectOption('liquid concentrate');

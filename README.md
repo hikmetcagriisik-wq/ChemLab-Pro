@@ -444,4 +444,13 @@ PowerShell 7.2 veya üstünde `./scripts/archive-reconcile.ps1 -Folders $folders
 
 Yetkili sunucuda listeyi özel dosya olarak bağlayıp `CHEMLAB_ARCHIVE_VERIFIED_FILE` değerine depo dışındaki mutlak yolunu yazın. Liste başlatma sırasında okunur. Kaynaklar değişince denetimi yenileyin ve yeni listeyle hizmeti yeniden başlatın. Dosya açılamazsa veya liste biçimi geçersizse özel arama kapanır. Boş liste hiçbir sonucu geçirmez. Değişken hiç ayarlanmazsa önceki arama çalışır ve arayüz kaynak eşleşmesinin doğrulanmadığını belirtir.
 
-Denetim arama hizmetinin döndürdüğü sınırlı aday kümesine uygulanır. Kesilmiş veya 120 satırı aşan sayfalar, konumu belirsiz kayıtlar ve farklı hücreler bu modda özetlere, benzerlik hesabına ve model için seçilebilen kontrol listesine girmez. Arşiv bağlantı ekranındaki envanter sayıları tüm kaynağı gösterir. Eşleşme bulunamaması arşivde başka aday olmadığı anlamına gelmez. Dosya eşleşmesi teknik uygunluk veya üretim onayı sağlamaz.
+Doğrulama açıkken sunucu tek istekte en fazla 15 aday alır. Kaynak ve varsa ticari form koşullarını uyguladıktan sonra arayüze en fazla sekiz sayfanın özetini gönderir. Bağlantı ekranı, envantere erişilebildiği hâlde özel aramanın kapalı olduğu durumu ayrıca gösterir. Kesilmiş veya 120 satırı aşan sayfalar, konumu belirsiz kayıtlar ve farklı hücreler bu modda özetlere, benzerlik hesabına ve model için seçilebilen kontrol listesine girmez. Arşiv bağlantı ekranındaki envanter sayıları tüm kaynağı gösterir. Eşleşme bulunamaması arşivde başka aday olmadığı anlamına gelmez. Dosya eşleşmesi teknik uygunluk veya üretim onayı sağlamaz.
+
+### Sayfa farklarını yorumlama
+
+Güncel `archive-inventory.sql` ile yeni bir envanter çıktısı alın. Doğrulama listesinin 2. sürümü görünürlük ve tam sayfa sınırını da denetler. Önceki envanterle özet karşılaştırması yapılabilir ancak bu envanterden liste oluşturulamaz. Eski doğrulama listesiyle özel arama açılmaz. Sürüm numarasını elle değiştirmek yerine listeyi yeniden üretin.
+
+- `fullVisible` eşleşen, görünür ve tam olarak getirilebilen sayfaları sayar. `hiddenMatched` gizli sayfaları, `outsideSearch` boş veya sınır dışındaki sayfaları, `unknownExtent` ise boyut bilgisi eksik kalanları ayırır. Bu koşullar teknik uygunluğu kanıtlamaz.
+- `valuesStructure` dolu hücre konumu veya türünde fark olduğunu gösterir. Önce sayfa düzenini ve metin olarak kaydedilmiş sayıları denetleyin.
+- Aynı yapıda `valuesNumericOnly` yalnız sayısal farkı, `valuesTextAndNumber` hem metin hem sayı farkını, `valuesTextOnly` metin farkını, `valuesWhitespaceOnly` yalnız baştaki ve sondaki boşluk, sekme, satır sonu veya bölünemez boşluk farkını gösterir. `valuesUnclassified` eski envanterde sınıflandırılamayan farkları sayar.
+- Hiçbir fark türü otomatik düzeltilmez. Kaynağı sorumlu kişiyle doğrulayıp karşılaştırmayı yeniden çalıştırın.

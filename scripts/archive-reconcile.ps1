@@ -19,6 +19,8 @@ function Get-TabSignature($entry,$strings,$name){
   $encoded=[Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($name.Normalize())).ToLowerInvariant()
   $payload=$encoded+':'+($lines -join '/')
   return @{values=Get-InventoryKey 'values' $payload
+    payload=$payload
+    visible=$true
     layout=Get-InventoryKey 'layout' ($payload -creplace ':n[0-9a-f]{16}',':n')}
 }
 function Read-TabList($file){
@@ -44,7 +46,10 @@ function Read-TabList($file){
       $rid=$sheet.GetAttribute('r:id')
       $tabs[$key]=$null
       if(!$targets.ContainsKey($rid)){continue}
-      try{$tabs[$key]=Get-TabSignature $zip.GetEntry($targets[$rid]) $strings $name}
+      try{
+        $tabs[$key]=Get-TabSignature $zip.GetEntry($targets[$rid]) $strings $name
+        $tabs[$key].visible=$sheet.GetAttribute('state') -in '','visible'
+      }
       catch{
         $tabs[$key]=$null
         switch($_.Exception.Message){
@@ -61,6 +66,21 @@ function Read-TabList($file){
   }catch{return $null}
   finally{if($zip){$zip.Dispose()}}
 }
+# Diagnostic comparisons are only performed after an exact mismatch. They cannot approve a page.
+function Get-DifferenceCategory($payload,$diagnostic){
+  if(!$diagnostic){return 'Unclassified'}
+  $masked=$payload -creplace ':t[0-9a-f]*',':t'
+  $shape=$masked -creplace ':n[0-9a-f]{16}',':n'
+  if((Get-InventoryKey 'shape' $shape) -cne $diagnostic.shape){return 'Structure'}
+  if((Get-InventoryKey 'numbers' $masked) -cne $diagnostic.numbers){return 'TextAndNumber'}
+  $trimmed=$payload -creplace ':t([0-9a-f]*)',{
+    $v=[Text.Encoding]::UTF8.GetString([Convert]::FromHexString($_.Groups[1].Value))
+    $v=$v.Trim([char[]]@(32,9,10,13,160))
+    ':t'+[Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($v)).ToLowerInvariant()
+  }
+  if((Get-InventoryKey 'trimmed' $trimmed) -ceq $diagnostic.trimmed){return 'WhitespaceOnly'}
+  return 'TextOnly'
+}
 $verified=[Collections.Generic.HashSet[string]]::new()
 function Compare-TabValues($tabs,$record,$prefix){
   for($i=0;$i -lt $record.tabs.Count;$i++){
@@ -70,12 +90,21 @@ function Compare-TabValues($tabs,$record,$prefix){
     elseif($tabs[$key].values -ceq $record.fingerprints[$i]){
       $stats[$prefix+'Equal']++
       if($prefix -eq 'values'){
+        if(!$tabs[$key].visible){$stats.hiddenMatched++;continue}
+        if($null -eq $record.diagnostics){$stats.unknownExtent++;continue}
+        if(!$record.diagnostics[$i].whole){$stats.outsideSearch++;continue}
+        $stats.fullVisible++
         $null=$verified.Add((Get-InventoryKey 'match' ($record.location+$tabs[$key].values)))
       }
     }
     else{
       $stats[$prefix+'Different']++
       if($tabs[$key].layout -ceq $record.layouts[$i]){$stats[$prefix+'NumericOnly']++}
+      elseif($prefix -eq 'values'){
+        $diag=if($null -ne $record.diagnostics){$record.diagnostics[$i]}
+        $category=Get-DifferenceCategory $tabs[$key].payload $diag
+        $stats['values'+$category]++
+      }
     }
   }
 }
@@ -93,6 +122,13 @@ try{
     if($row.fingerprints -isnot [array] -or $row.fingerprints.Count -ne $row.tabs.Count){throw 'fingerprints'}
     if($row.layouts -isnot [array] -or $row.layouts.Count -ne $row.tabs.Count){throw 'layouts'}
     foreach($sig in ($row.fingerprints+$row.layouts)){if($sig -cnotmatch $hash){throw 'digest'}}
+    if($null -ne $row.diagnostics){
+      if($row.diagnostics -isnot [array] -or $row.diagnostics.Count -ne $row.tabs.Count){throw 'diagnostics'}
+      foreach($d in $row.diagnostics){
+        if($d.whole -isnot [bool] -or $d.trimmed -cnotmatch $hash -or
+           $d.numbers -cnotmatch $hash -or $d.shape -cnotmatch $hash){throw 'diagnostic'}
+      }
+    }elseif($PSBoundParameters.ContainsKey('VerifiedOutput')){throw 'missing extent'}
     $distinct=[Collections.Generic.HashSet[string]]::new()
     foreach($tab in $row.tabs){if($tab -cnotmatch $hash -or !$distinct.Add($tab)){throw 'sheet'}}
   }
@@ -113,6 +149,8 @@ $stats=[ordered]@{local=$local.Count;remote=$remote.Count;imported=0;issues=0;ma
   sameTabList=0;differentTabList=0;unreadableIndex=0;sharedTabs=0;localExtraTabs=0;remoteExtraTabs=0
   localUnmatched=0;remoteUnmatched=0;ambiguousLocal=0;ambiguousRemote=0;possibleMoved=0
   valuesNumericOnly=0;candidateNumericOnly=0;invalidResults=0;outsideBounds=0;unreadableParts=0;ambiguousNameCandidates=0
+  fullVisible=0;hiddenMatched=0;outsideSearch=0;unknownExtent=0
+  valuesUnclassified=0;valuesStructure=0;valuesTextAndNumber=0;valuesWhitespaceOnly=0;valuesTextOnly=0
   valuesEqual=0;valuesDifferent=0;valuesUnavailable=0;candidateEqual=0;candidateDifferent=0;candidateUnavailable=0
   candidateSameTabs=0;candidateSharedTabs=0;candidateDifferentTabs=0;candidateUnreadable=0;remoteUnmatchedTabs=0}
 $localByPath=$local|Group-Object location -AsHashTable -AsString
@@ -174,7 +212,7 @@ if($PSBoundParameters.ContainsKey('VerifiedOutput')){
       if($parent.FullName -eq $root -or $parent.LinkType){throw 'location'}
       $parent=$parent.Parent
     }
-    $doc=@{version=1;salt=$salt;matches=@($verified)}|ConvertTo-Json -Compress
+    $doc=@{version=2;salt=$salt;matches=@($verified)}|ConvertTo-Json -Compress
     $stream=[IO.File]::Open($VerifiedOutput,'CreateNew','Write','None')
     try{$stream.Write([Text.Encoding]::UTF8.GetBytes($doc))}finally{$stream.Dispose()}
   }catch{throw 'Cannot create verification file. Use a new absolute JSON path in a private directory outside the repository.'}

@@ -7616,11 +7616,16 @@ function transferUniversalProjectToRnd(){
     badge.textContent = 'Kontrol ediliyor…';
     try {
       const data = await callRecipeArchive('status');
-      badge.textContent = 'Arşiv erişilebilir'; badge.className = 'badge badge-ok';
+      const blocked=data.sourceCheck==='unavailable';
+      badge.textContent=blocked?'Arama kapalı':'Arşiv erişilebilir';
+      badge.className=blocked?'badge badge-warn':'badge badge-ok';
+      const verification=blocked?'Kaynak doğrulama listesi okunamadı. Yalnızca envanter bilgisi alınabiliyor.':
+        data.sourceCheck==='matched'?'Arama, kaynak denetiminden geçen görünür ve tam sayfalarla sınırlı.':
+        'Kaynak dosyalarla hücre eşleşmesi doğrulanmadı.';
       const fmt=n=>Number.isSafeInteger(n)&&n>=0?String(n):'bildirilmedi';
       output.textContent='Çalışma kitabı · '+fmt(data.workbookCount)+' | Sayfa · '+fmt(data.sheetCount)+
         ' | Kaynak satırı · '+fmt(data.rowCount)+' | Okunamayan · '+fmt(data.unreadableCount)+
-        '. Bu sayaçlar tekil reçete sayısını doğrulamaz.';
+        '. Bu sayaçlar tüm envanteri kapsar. Tekil reçete sayısını doğrulamaz. '+verification;
     } catch (error) {
       badge.textContent = 'Bağlantı yok'; badge.className = 'badge badge-warn';
       output.textContent = String(error?.message || 'Arşiv durumu alınamadı.');
@@ -7648,7 +7653,7 @@ function transferUniversalProjectToRnd(){
       if(generation!==archiveSearchGeneration||!checkArchiveContext())return;
       const grade=Array.from(document.getElementById('archiveGrade').options).find(o=>o.value===data.pigmentForm&&o.value!=='auto');
       const source=data.sourceCheck==='matched'
-        ? 'Yalnızca son kaynak denetiminde dosya, sayfa adı ve hücre değerleri eşleşen tam sayfalar tarandı.'
+        ? 'İlk 15 aday arasından yalnızca son denetimde dosya, sayfa adı ve hücre değerleri eşleşen tam sayfalar değerlendirildi.'
         : 'Kaynak dosyalarla hücre eşleşmesi doğrulanmadı.';
       const scope=source+' '+(grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.');
       displayEvidence(data.evidence,scope);

@@ -15,7 +15,7 @@ function fixture(t){
   const pages=[5,11,19].map(v=>({source_workbook:'Private\\Set\\Sample.xlsx',sheet_name:'Güneş'+v,
     rows:[['Sample','black carrot'],['Ingredient','%'],['Black carrot',v],['Water',100-v],['Total',100]]}));
   const matches=pages.map(page=>matchKey(salt,page));
-  fs.writeFileSync(file,JSON.stringify({version:1,salt,matches}));
+  fs.writeFileSync(file,JSON.stringify({version:2,salt,matches}));
   return {file,pages};
 }
 test('source gate binds workbook, NFC sheet, column and value type to a complete page',t=>{
@@ -31,6 +31,9 @@ test('source gate binds workbook, NFC sheet, column and value type to a complete
 });
 test('configured missing or malformed catalogue closes search and never disables local tools',async t=>{
   const {file,pages}=fixture(t);
+  const legacy=JSON.parse(fs.readFileSync(file));
+  fs.writeFileSync(file,JSON.stringify({...legacy,version:1}));
+  assert.equal(loadVerification(file).mode,'unavailable');
   fs.writeFileSync(file,'{}');
   for(const invalid of ['',file,file+'-missing',__filename]){
     const gate=loadVerification(invalid);
@@ -52,9 +55,9 @@ async function api(t,file,fetchArchive){
   t.after(()=>{global.fetch=local;process.env=old;server.close();delete require.cache[serverPath]});
   await new Promise(resolve=>server.once('listening',resolve));
   global.fetch=fetchArchive;
-  return ()=>local('http://127.0.0.1:'+server.address().port+'/api/archive',{
+  return (options={})=>local('http://127.0.0.1:'+server.address().port+'/api/archive',{
     method:'POST',headers:{Authorization:'Bearer test-only','Content-Type':'application/json'},
-    body:JSON.stringify({query:'siyah havuç',profile:{carrier:4,pigment:3}})});
+    body:JSON.stringify({query:'siyah havuç',profile:{carrier:4,pigment:3},...options})});
 }
 test('source filtering precedes summaries, similarity and consent tickets without leaking private keys',async t=>{
   const {file,pages}=fixture(t);
@@ -70,4 +73,39 @@ test('source filtering precedes summaries, similarity and consent tickets withou
   assert.deepEqual(partial.terms,[]);
   assert.equal(partial.similarity,'insufficient');
   assert.equal(partial.evidence,null);
+});
+
+test('one capped candidate batch fills gaps without exceeding the requested result limit',async t=>{
+  const {file,pages}=fixture(t);
+  const calls=[];
+  const rejected={...pages[0],rows_truncated:true};
+  let list=[...Array(12).fill(rejected),...pages];
+  const search=await api(t,file,async(url,opts)=>{
+    calls.push(JSON.parse(opts.body));
+    return Response.json({results:list});
+  });
+  const result=await (await search()).json();
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].limit,15);
+  assert.equal(result.count,3);
+  assert.ok(result.evidence);
+  const narrow=await (await search({limit:2})).json();
+  assert.equal(narrow.count,2);
+  assert.equal(narrow.evidence,null);
+  list.unshift(rejected);
+  const capped=await (await search()).json();
+  assert.equal(capped.count,2);
+  assert.equal(capped.evidence,null);
+  assert.equal(calls.length,3);
+});
+test('status keeps original inventory counts and reports a broken source gate separately',async t=>{
+  const {file}=fixture(t);
+  const send=await api(t,file+'.missing',async(url,opts)=>{
+    assert.deepEqual(JSON.parse(opts.body),{action:'status'});
+    return Response.json({workbookCount:4,sheetCount:7});
+  });
+  const status=await (await send({action:'status'})).json();
+  assert.equal(status.sourceCheck,'unavailable');
+  assert.equal(status.sheetCount,7);
+  assert.equal((await send()).status,503);
 });

@@ -45,7 +45,7 @@ function loadVerification(file){
     const stat=fs.statSync(real);
     if(!stat.isFile()||stat.size>16000000)throw Error();
     const {version,salt,matches}=JSON.parse(fs.readFileSync(real,'utf8'));
-    if(version!==1||typeof salt!=='string'||!/^[a-f0-9-]{36}$/.test(salt)||!Array.isArray(matches)||
+    if(version!==2||typeof salt!=='string'||!/^[a-f0-9-]{36}$/.test(salt)||!Array.isArray(matches)||
       matches.some(v=>typeof v!=='string'||!/^[0-9a-f]{64}$/.test(v)))throw Error();
     const allowed=new Set(matches);
     return {mode:'matched',filter:pages=>pages.filter(p=>allowed.has(matchKey(salt,p)))};

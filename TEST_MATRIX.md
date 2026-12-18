@@ -195,3 +195,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Yerel PostgreSQL ve sentetik XLSX ile envanter denetimi. Aynı metnin Unicode varyantları, sayısal fark, kaymış sütun, farklı sayfa adı, geçersiz formül sonucu, mükerrer ad, eksik dışa aktarım, farklı çalıştırma kodu ve taşınan dosya adayları ayrı sınanır.
 
 - Kaynak denetimi için sentetik SQL → XLSX → sunucu listesi zinciri, farklı klasör ve hücre türü, kısmi sayfa, geçersiz ayar, eşleşme sayısından düşme, benzerlik ve onay kodu eşiği kontrol edilir. Tarayıcıda kaynak durumu sonuçlarda ve raporda sınanır.
+
+- Kaynak denetiminde sayı, metin, hücre türü, konum, boşluk ve karma farklar ayrı sınanır. Gizli, uzun ve eksik boyut bilgili sayfalar listeye girmez. Envanter durumu ve arama kullanılabilirliği ayrı ölçülür. Tek sorgu, aday sınırı, görüntüleme sınırı ve teknik kontrol eşiği denetlenir.

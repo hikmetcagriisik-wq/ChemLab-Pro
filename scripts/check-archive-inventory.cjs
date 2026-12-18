@@ -18,8 +18,8 @@ async function check(){
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'inventory-test-'));
   const db=new PGlite();
   try{
-    const sample=run(temp,String.raw`
-function New-TestSheet($folder,$name,$sheet,$value,$column='C'){
+    const template=String.raw`
+function New-TestSheet($folder,$name,$sheet,$value,$column='C',$state='visible'){
   $null=New-Item -Path $folder -ItemType Directory -Force
   $zip=[IO.Compression.ZipFile]::Open((Join-Path $folder $name),'Create')
   function Add-Xml($part,$xml){
@@ -27,12 +27,14 @@ function New-TestSheet($folder,$name,$sheet,$value,$column='C'){
     try{$writer.Write($xml)}finally{$writer.Dispose()}
   }
   try{
-    Add-Xml 'xl/workbook.xml' ('<workbook xmlns:r="urn:r"><sheets><sheet r:id="r1" name="'+$sheet+'"/></sheets></workbook>')
+    Add-Xml 'xl/workbook.xml' ('<workbook xmlns:r="urn:r"><sheets><sheet r:id="r1" state="'+$state+'" name="'+$sheet+'"/></sheets></workbook>')
     Add-Xml 'xl/_rels/workbook.xml.rels' '<Relationships><Relationship Type="urn:t/worksheet" Id="r1" Target="worksheets/sheet1.xml"/></Relationships>'
     Add-Xml 'xl/sharedStrings.xml' '<sst><si><t>Güneş</t></si></sst>'
     Add-Xml 'xl/worksheets/sheet1.xml' ('<worksheet><sheetData><row><c r="A1" t="s"><v>0</v></c><c r="'+$column+'1"><f>1/10</f><v>'+$value+'</v></c></row></sheetData></worksheet>')
   }finally{$zip.Dispose()}
 }
+`;
+    const sample=run(temp,template+String.raw`
 New-TestSheet a alpha.xlsx Test 0.1
 New-TestSheet a beta.xlsx Test 0.2
 New-TestSheet a delta.xlsx Test 0.1 B
@@ -64,6 +66,9 @@ New-TestSheet a '~$temp.xlsx' Test 0.1
     assert.deepEqual([out.local,out.remote,out.matchedIssues,out.matchedBooks,out.sameTabList,out.differentTabList],[7,7,1,5,4,1]);
     assert.deepEqual([out.valuesEqual,out.valuesDifferent,out.valuesUnavailable,out.candidateEqual],[1,2,1,1]);
     assert.equal(out.valuesNumericOnly,1);
+    assert.equal(out.valuesStructure,1);
+    assert.equal(out.fullVisible,1);
+    assert.equal(out.valuesUnclassified,0);
     const file=path.join(temp,'verified.json');
     const doc=await fs.readFile(file,'utf8');
     assert.doesNotMatch(doc,/alpha|xlsx|Güneş|Test/);
@@ -84,7 +89,35 @@ New-TestSheet a '~$temp.xlsx' Test 0.1
     assert.equal(conflict.possibleMoved,0);
     assert.notEqual((await compare(rows.slice(1))).status,0);
     assert.notEqual((await compare([{...rows[0],salt:'invalid'},...rows.slice(1)])).status,0);
-    console.log('Offline inventory SQL, XLSX, typed values, missing sheets, ambiguity, moved candidate and incomplete manifest checks passed.');
+    const createExtras=run(temp,template+"\n"+['padded','changed','both','hidden','long','typed'].map(name=>
+      "New-TestSheet a "+name+".xlsx Test 0.1 C "+(name==='hidden'?'veryHidden':'visible')).join('\n'));
+    assert.equal(createExtras.status,0,createExtras.stderr);
+    const shapes=[
+      ['padded','\t Güneş\u00a0',0.1],['changed','Başka',0.1],['both','Farklı',0.4],
+      ['hidden','Güneş',0.1],['long','Güneş',0.1],['typed','Güneş','0.1']
+    ];
+    for(const [name,label,value] of shapes){
+      const data=[[label,null,value]];
+      if(name==='long')data.push(...Array.from({length:120},()=>[null]));
+      await db.query('insert into recipe_archive_sheets values ($1,$2,$3,0,$4::jsonb)',
+        ['Test','a/'+name+'.xlsx','Test',JSON.stringify(data)]);
+    }
+    const updated=(await db.query(sql)).rows;
+    const detailed=await compare(updated);
+    assert.equal(detailed.status,0,detailed.stderr);
+    const d=JSON.parse(detailed.stdout);
+    assert.deepEqual([d.fullVisible,d.hiddenMatched,d.outsideSearch],[1,1,1]);
+    assert.deepEqual([d.valuesWhitespaceOnly,d.valuesTextOnly,d.valuesTextAndNumber,d.valuesStructure],[1,1,1,2]);
+    assert.equal(d.valuesDifferent,d.valuesStructure+d.valuesNumericOnly+d.valuesTextOnly+d.valuesWhitespaceOnly+d.valuesTextAndNumber);
+    assert.equal(d.valuesEqual,d.fullVisible+d.hiddenMatched+d.outsideSearch);
+    const legacy=updated.map(({diagnostics,...item})=>item);
+    const oldResult=await compare(legacy);
+    assert.equal(oldResult.status,0);
+    assert.equal(JSON.parse(oldResult.stdout).unknownExtent,2);
+    const invalid=structuredClone(updated);
+    invalid.find(x=>x.diagnostics.length).diagnostics[0].whole='false';
+    assert.notEqual((await compare(invalid)).status,0);
+    console.log('Offline inventory SQL, XLSX, typed changes, visibility, size limits, ambiguity, moved candidates and incomplete manifests passed.');
   }finally{
     await db.close();
     await fs.rm(temp,{recursive:true,force:true});

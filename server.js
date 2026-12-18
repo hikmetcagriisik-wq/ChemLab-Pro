@@ -449,11 +449,13 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
   if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
   const projectUrl = String(process.env.SUPABASE_URL || 'https://kpfavcpqlpukbtcmjafo.supabase.co').replace(/\/+$/, '');
   const endpoint = `${projectUrl}/functions/v1/chemlab-archive-search`;
+  // One bounded search. Apply source and commercial-form checks before the display limit.
+  const candidateLimit=verification.mode==='matched'?15:validated.limit;
   try {
     const upstream = await fetch(endpoint, {
       method: 'POST',redirect:'error',
       headers: { 'Content-Type': 'application/json', 'x-chemlab-archive-token': archiveToken },
-      body: JSON.stringify(safeQuery?{...validated,query:safeQuery}:validated),
+      body: JSON.stringify(safeQuery?{...validated,query:safeQuery,limit:candidateLimit}:validated),
       signal: AbortSignal.timeout(12000)
     });
     const payload = await upstream.json().catch(() => ({}));
@@ -462,16 +464,15 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
     if(!payload||payload.connected===false||payload.ok===false||payload.error)throw Error('invalid archive');
-    const pages=validated.action==='search'?verification.filter(payload.results.slice(0,validated.limit)):[];
-    const scoped=validated.action==='status'?payload:{
-      results:form?matching(validated.query,pages,form).map(m=>m.item):pages
-    };
-    const summary=archiveSummary(scoped,validated.action,form?safeQuery:validated.query);
+    const candidates=validated.action==='search'?verification.filter(payload.results.slice(0,candidateLimit)):[];
+    const eligible=form?matching(validated.query,candidates,form).map(m=>m.item):candidates;
+    const pages=eligible.slice(0,validated.limit);
+    const summary=archiveSummary(validated.action==='status'?payload:{results:pages},validated.action,form?safeQuery:validated.query);
+    summary.sourceCheck=verification.mode;
     if(validated.action==='status'){
       if(![summary.workbookCount,summary.sheetCount,summary.rowCount,summary.unreadableCount].some(Number.isInteger))
         throw Error('invalid archive status');
     }else{
-      summary.sourceCheck=verification.mode;
       summary.pigmentForm=form;
       summary.evidence=evidence.describe(validated.query,pages,archiveToken,form);
       if(profile)summary.similarity=compareProfiles(profile,matching(validated.query,pages,form).map(m=>m.item));
