@@ -1009,6 +1009,10 @@ async function run() {
       await page.locator('#pilotRestore').click();
       assert.equal(await page.locator('#trialSugarG').inputValue(),'30');
       await page.locator('[data-tab="sales"]').click();
+      await fill({salesSmartNote:'Vişne içecek pH 3,4 60 °C preparat dozu 1250 ppm, askorbik asit 75 ppm, nihai ürün 200 kg'});
+      await page.locator('#btnParseSalesNote').click();
+      assert.equal(await page.locator('#salesAscorbic').inputValue(),'unknown');
+      assert.match(await content('salesDoseLbl'),/250 g net preparat/);
       await fill({salesSmartNote:'Vişne içecek pH 3,4 60 °C askorbik asit yok'});
       await page.locator('#btnParseSalesNote').click();
       assert.equal(await page.locator('#salesPh').inputValue(),'3.4');

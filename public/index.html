@@ -3585,12 +3585,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
     const ascorbicAbsent = /askorbik\s*asit\s*yok|c\s*vitamini\s*yok|vitamin\s*c\s*yok|askorbik\s*yok/.test(txt);
     const ascorbicMentioned = /askorbik|c\s*vitamini|vitamin\s*c/.test(txt);
-    const ppmMatch = txt.match(/(\d+(?:[.,]\d+)?)\s*ppm/);
+    const targets = ChemEngineering.salesDoses(txt);
+    s.doseInput = targets.doseInput;
     if (ascorbicAbsent) {
       s.ascorbic = 'no';
       document.getElementById('salesAscorbic').value = 'no';
-    } else if (ascorbicMentioned && ppmMatch) {
-      const ppm = Number(ppmMatch[1].replace(',', '.'));
+    } else if (ascorbicMentioned && targets.ascorbicPpm !== null) {
+      const ppm = targets.ascorbicPpm;
       if (ppm < 50) {
         s.ascorbic = 'no';
         document.getElementById('salesAscorbic').value = 'no';
@@ -5673,12 +5674,14 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     else if (/clean.?label|e-kodsuz|coloring food|temiz etiket/.test(briefText)) s.priority = 'clean_label';
     else if (/ekonomik|düşük maliyet|dusuk maliyet|ucuz/.test(briefText)) s.priority = 'cost';
     setSelect('salesPriority', s.priority);
-    if (/askorbik.*yok|c vitamini.*yok|vitamin c.*yok/.test(briefText)) {
-      s.ascorbic = 'no'; setSelect('salesAscorbic', 'no');
-    } else if (/askorbik|c vitamini|vitamin c/.test(briefText)) {
-      const ppm = briefText.match(/(\d+(?:[.,]\d+)?)\s*ppm/);
-      if (ppm && Number(ppm[1].replace(',', '.')) > 100) { s.ascorbic = 'yes'; setSelect('salesAscorbic', 'yes'); }
-    }
+    const targets = ChemEngineering.salesDoses(question);
+    s.doseInput = targets.doseInput;
+    s.doseKnown = false;
+    s.dosePct = null;
+    const ppm = targets.ascorbicPpm;
+    s.ascorbic = /(?:askorbik(?: asit)?|c vitamini|vitamin c) yok/i.test(question) ||
+      (ppm !== null && ppm < 50) ? 'no' : ppm > 100 ? 'yes' : 'unknown';
+    setSelect('salesAscorbic', s.ascorbic);
     s.selectedAltIdx = 0;
     renderSales();
   }

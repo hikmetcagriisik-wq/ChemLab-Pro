@@ -171,3 +171,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Satış dozu · %0,125, 1250 ppm ve 125 g/100 kg eşdeğerliği ile 200 kg nihai ürün için 250 g net preparat kontrol edildi. Edge üzerinden 10 kg preparat partisi ve 200 kg uygulama kütlesi satış, formülasyon, proses ve rapor arasında denetlendi.
 
+
+- Satış notunda farklı ppm değerleri, etiketli yüzde ve g/100 kg, çift doz ve aralıklar denetlenir. Tarayıcı aynı notta 1250 ppm preparat ve 75 ppm C vitamini için 200 kg üründe 250 g net preparatı ve belirsiz risk seçimini kontrol eder.

@@ -382,3 +382,5 @@ Satış ekranında hazırlanan renklendiricinin **nihai üründeki kütle dozunu
 
 Satış önerisini Ar-Ge’ye taşıdığınızda uygulama dozunu formülasyon ekranında görebilirsiniz. Preparatın kendi üretim partisini ve içindeki pigment yüzdesini ayrıca belirleyin. Proses kaydı oluşturulduğunda bu iki kütle ayrı gösterilir. Doz verilmediyse raporda sayısal bir varsayım kullanılmaz.
 
+
+Müşteri notunda “preparat dozu 1250 ppm, C vitamini 75 ppm, nihai ürün 200 kg” gibi açık etiketler kullanın. Uygulama dozunu, toplam kütleyi ve C vitamini risk seçimini aktarmadan önce kontrol edin. Etiketsiz miktarları ve aralıkları ilgili alana doğruladıktan sonra elle girin.

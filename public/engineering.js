@@ -226,7 +226,28 @@
     if(!positive(factor)||![active,stockG,volume??0].every(Number.isFinite))throw Error('Ölçüm ölçeğini kontrol edin.');
     return {ph,amount,active,stockG,volume,factor,interval:[a.ph,b.ph],exact:fraction===0||fraction===1};
   }
-  const api={applicationDose,absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
+  // Only accept labelled, single-valued targets. Leave ranges and alternatives for review.
+  function salesDoses(note){
+    const text=String(note??'').toLowerCase().replace(/i\u0307/g,'i').replace(/ı/g,'i');
+    const read=(pattern)=>{
+      const hits=[...text.matchAll(pattern)];
+      if(hits.length!==1)return null;
+      const tail=text.slice(hits[0].index+hits[0][0].length);
+      if(/^\s*(?:[-–—/+<>≈]|\d|ile\b|veya\b|ya da\b|or\b|değil|arali|civari|altinda|üstünde|kadar|to\b)/.test(tail))return null;
+      return hits[0];
+    };
+    const acid=read(/\b(?:askorbik(?:\s+asit)?|ascorbic acid|c\s*vitamini|vitamin\s*c)(?:\s+dozu)?\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:ppm|mg\/kg)\b/g);
+    const dose=read(/\b(?:preparat|renklendirici|colorant|colourant)(?:\s+(?:dozu|dose))?\s*[:=]?\s*(%?)\s*(\d+(?:[.,]\d+)?)\s*(ppm\b|mg\/kg\b|g\/100\s*kg\b|%)?/g);
+    const mass=read(/\b(?:nihai ürün|son ürün|finished product)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*kg\b/g);
+    let doseInput=null;
+    if(dose && Boolean(dose[1])!==Boolean(dose[3])){
+      const unit=dose[1]||dose[3];
+      doseInput={value:dose[2],unit:unit==='%'?'pct':unit.startsWith('g/')?'g100':'ppm',kg:mass?.[1]||''};
+    }
+    return {doseInput,ascorbicPpm:acid?Number(acid[1].replace(',','.')):null};
+  }
+
+  const api={salesDoses,applicationDose,absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

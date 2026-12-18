@@ -154,3 +154,6 @@ Ham standartlar ve referans kodu stabilite kaydına eklendi. Geri yüklemede der
 
 ### Satıştan prosese uygulama dozu
 Nihai ürün dozu ve preparat üretim partisi ayrı izleniyor. Node 20/24/26 üzerinde 300 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım müşteri notunda preparat ve askorbik asit dozlarını ayırmak. Gerçek cihaz, arşiv mutabakatı, API, CI ve saha doğrulaması açık.
+
+### Müşteri notunda farklı dozlar
+Satış ekranı ve tasarım aktarımı etiketli preparat ve C vitamini miktarlarını ayrı okuyor. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım not değiştirildiğinde eski dozun yeni talebe aktarılmasını ve elle değiştirilen dozun kapsamını denetlemek. Gerçek arşiv mutabakatı, cihaz, sağlayıcılar, CI ve saha kabulü açık.

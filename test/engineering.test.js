@@ -130,3 +130,14 @@ test('application dose converts mass units without using the pigment batch or ro
     assert.throws(()=>applicationDose(...bad));
 });
 
+
+test('Sales targets remain distinct from ascorbic acid and active strength',()=>{
+  const {salesDoses}=require('../public/engineering');
+  assert.deepEqual(salesDoses('Preparat dozu 1250 ppm, C vitamini 75 ppm, nihai ürün 200 kg'),
+    {doseInput:{value:'1250',unit:'ppm',kg:'200'},ascorbicPpm:75});
+  assert.equal(salesDoses('renklendirici %0,125').doseInput.value,'0,125');
+  assert.equal(salesDoses('colorant dose 125 g/100 kg').doseInput.unit,'g100');
+  assert.equal(salesDoses('preparat 900 ppm, askorbik asit var').ascorbicPpm,null);
+  for(const note of ['aktif %5','preparat -5 ppm','preparat 100–200 ppm','preparat 5 ppm veya 7 ppm','preparat 4 ppm, preparat 9 ppm'])
+    assert.equal(salesDoses(note).doseInput,null);
+});
