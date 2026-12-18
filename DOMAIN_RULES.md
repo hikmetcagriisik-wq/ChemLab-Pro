@@ -48,3 +48,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Berraklık taramasında ΔNTU işlem sonrası eksi işlem öncesidir. Karşılaştırma işletmenin girdiği üst sınır ile son okuma arasında yapılır. Yöntemler arası dönüşüm veya evrensel sınır yoktur. Hedef pH ve ölçülen pH ayrı tutulur.
 
+
+
+- Hedef CIELAB standardı ve müşteri toleransı 0. günde belirlenir. Renk hedefinden sapma ile numunenin başlangıcından sapma bağımsız karşılaştırılır. Başlangıç bulanıklığı ileri günlere taşınmaz.
+

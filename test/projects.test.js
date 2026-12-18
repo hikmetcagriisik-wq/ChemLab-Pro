@@ -265,3 +265,30 @@ test('Titration evidence belongs to the selected sample, keeps the verification 
   for(const patch of [{temp:null},{measured:15},{reagent:'koh'},{curve:{...note.curve,target:1}}])
     assert.throws(()=>append(b,{...record,note:{...note,...patch}},'z'));
 });
+
+
+test('standard and turbidity on the initial sample stay distinct from storage drift through replay',()=>{
+  const {replay,stability}=require('../public/projects');
+  const target={code:'STD',lab:[50,0,-82.7485],limit:1};
+  const clarity={sample:'N1',method:'NTU-A',before:0,after:1.1,limit:1,dose:0.1,ph:3.3};
+  const base={type:'stability',sampleId:'b',day:0,method:'D65',storage:'Test',owner:'QC',lab:[50,2.6772,-79.7751],ph:3.3};
+  const start=append(c,{...base,target,clarity},'d');
+  const p=append(start,{...base,day:5,lab:target.lab},'e');
+  const [first,last]=stability(replay(p),'b','D65','Test');
+  assert.equal(first.delta,0);
+  assert.equal(first.targetDelta.toFixed(4),'2.0425');
+  assert.match(first.flags.join(' '),/Hedef renk toleransı aşıldı.*NTU sınırı aşıldı/);
+  assert.equal(last.targetDelta,0);
+  assert.equal(last.delta.toFixed(4),'2.0425');
+  assert.doesNotMatch(last.flags.join(' '),/NTU/);
+  assert.throws(()=>append(start,{...base,day:5,target},'e'));
+  assert.throws(()=>append(start,{...base,day:5,clarity},'e'));
+  for(const patch of [{sample:'other'},{ph:3},{limit:-1},{after:null},{method:''},{dose:0}])
+    assert.throws(()=>append(c,{...base,clarity:{...clarity,...patch}},'d'));
+  for(const patch of [{code:''},{lab:[100,0]},{lab:[101,2,3]},{limit:-1},{lab:[0,null,1]}])
+    assert.throws(()=>append(c,{...base,target:{...target,...patch}},'d'));
+  const altered=structuredClone(p);
+  altered.events.find(e=>e.id==='d').clarity.sample='OTHER';
+  assert.throws(()=>replay(altered));
+});
+

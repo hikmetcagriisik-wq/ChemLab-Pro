@@ -135,3 +135,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - NTU çıktısı · Edge tarayıcısında JSON dosyaları indirilip okundu. Limit dışı deneme, birimler, seçili özel alanların yokluğu, koşul değişikliğinde alan kilidi, önceki parti ve pH değerlerinin korunması sınandı.
 
+
+
+- Stabilite · Hedef farkı 2,0425 iken ilk gün değişimi sıfır, takip gününde tersidir. Kodu veya pH değeri farklı NTU ölçümü, bozuk geçmiş ve sonradan hedef ekleme reddedildi. Edge üzerinden numune bağlantısı ve iki bağımsız fark raporda kontrol edildi.
+

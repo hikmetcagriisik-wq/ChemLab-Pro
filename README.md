@@ -308,3 +308,11 @@ Formülasyon ekranında sıvı modu ve berrak gerçek çözeltiyi seçin. **Berr
 
 **Deney kaydını indir** ile limit dışı denemeler dahil tamamlanmış ölçümleri JSON olarak saklayın. Dosyada yöntem ve numune kodları bulunduğundan kurum içinde koruyun. İndirme zamanı ölçüm zamanı değildir. `failed` bir sınırın aşıldığını, `screened` yalnız girilen karşılaştırmaların aşım göstermediğini ifade eder. Reçete koşulları değişirse alanlar kilitlenir. Önceki deneyi indirebilirsiniz. `matchesActiveConditions: false` eski deney koşullarına işaret eder. Yeni numune için ölçümleri temizleyin.
 
+
+
+### Renk standardı ve stabilite
+
+Projeler ve Numuneler altında stabilite kaydı açın. 0. gün için başlangıç bölümünde standardın kodunu ve CIELAB değerlerini girin veya koordinatları kalite ekranından alın. Hedef toleransı isteğe bağlıdır. Numune planındaki değişim sınırı ayrı tutulur. Aynı numune, yöntem ve saklama koşulu ile takip günlerini ekleyin. Raporda başlangıca ve hedefe göre ΔE00 değerleri ayrı görünür.
+
+Berraklık deneyi bağlantısı için aynı numune kodunu kullanın ve parti, yöntem ile ölçülen pH değerini kontrol edin. NTU karşılaştırması yalnız başlangıca aittir. Yeni koşul için ayrı seri açın. İsim benzerliği veya eşleşen kod tek başına fiziksel numune kimliğini kanıtlamaz.
+

@@ -8082,6 +8082,11 @@ function transferUniversalProjectToRnd(){
   document.getElementById('phaseTrial').addEventListener('input',showPhase);
   showPhase();
   projectPanel=initProjectPanel({
+    captureClarity(){
+      const record=document.getElementById('clarityPanel').record;
+      if(!record)throw Error('Formülasyonda tamamlanmış bir berraklık deneyi gerekiyor.');
+      return record.review;
+    },
     capturePhase(){
       const data=phaseReading();
       if(data.separation==null)throw Error('Proses ekranında tabaka ölçümünü tamamlayın.');

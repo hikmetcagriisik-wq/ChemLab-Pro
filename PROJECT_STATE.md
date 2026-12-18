@@ -111,3 +111,8 @@ Talepteki yapılandırılmış form ve boşluklu faz yönleri proses kontrolüyl
 ### Bağımsız deney çıktısı
 Tamamlanan NTU ölçümleri başarısız sonuç dahil JSON olarak indirilebiliyor. Koşul değişirse eski değerler kilitlenir ve yalnız kendi koşullarıyla dışa aktarılır. Node 20/24/26 üzerinde 288 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım asidik berrak içeceklerde renk hedefi için ölçüme dayalı alternatifleri ve stabilite kontrolünü bağlamak. Gerçek arşiv kapsamı, API erişimi, CI ve saha kabulü açık.
 
+
+
+### Standart ile başlangıç ayrımı
+Numune takip kaydına 0. günde CIELAB hedefi, tolerans ve kodu eşleşen NTU deneyi bağlanabiliyor. Her günün iki farkı raporda ayrı. Node 20/24/26 üzerinde 289 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım aynı hedef ve koşuldaki numune alternatiflerini karşılaştırmak. Özel arşiv kapsamı, gerçek API, CI ve saha kabulü açık.
+

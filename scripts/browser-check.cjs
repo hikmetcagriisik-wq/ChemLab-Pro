@@ -310,7 +310,7 @@ async function run() {
           await market.locator('select[id$="rule"]').selectOption('Belirsiz');
           await page.locator('#clarityPanel summary').click();
           assert.match(await content('clarityResult'),/ölçümü yok/);
-          await fill({clarity_sample:'TEST-CL',clarity_method:'LAB-A',clarity_dose:'0,1',clarity_ph:'3,3',
+          await fill({clarity_sample:'N1',clarity_method:'LAB-A',clarity_dose:'0,1',clarity_ph:'3,3',
             clarity_before:'0,4',clarity_after:'2,1',clarity_limit:'1'});
           assert.match(await content('clarityResult'),/sınırı aşıldı/);
           await page.locator('#btnSyncRndToProd').click();
@@ -353,7 +353,7 @@ async function run() {
           assert.match(await page.locator('#qcAiQuery').inputValue(),/40 kg.*3\.3/);
           await page.locator('[data-tab="report"]').click();
           assert.match(await content('erpReportContent'),/Prosese aktarılan formül/);
-          assert.match(await content('erpReportContent'),/TEST-CL.*LAB-A/);
+          assert.match(await content('erpReportContent'),/N1.*LAB-A/);
           assert.match(await content('erpReportContent'),/Δ 0.3 NTU/);
           assert.doesNotMatch(await content('erpReportContent'),/Satış Hedefi/);
           await page.locator('[data-tab="rnd"]').click();
@@ -602,10 +602,17 @@ async function run() {
           await submit(6);
           await op('stability');await first('sampleId');
           await fill({project_method:'D65',project_storage:'Karanlık',project_L:50,project_A:2.6772,project_B:-79.7751,project_strength:100,project_owner:'KK'});
+          await page.locator('#projectAction details:has(#linkTarget) summary').click();
+          await fill({project_targetCode:'STD-A',project_targetL:50,project_targetA:0,project_targetB:-82.7485,project_targetLimit:1});
+          await page.locator('#linkClarity').click();
+          assert.equal(await page.locator('#project_ph').inputValue(),'3.3');
           await submit(7);
+          assert.match(await content('projectTrends'),/Başlangıç berraklığı · LAB-A.*0.7 NTU/);
+          assert.match(await content('projectTrends'),/Hedefe göre ΔE00 2.04.*Hedef renk toleransı aşıldı/);
           await first('sampleId');
           await fill({project_day:10,project_L:50,project_A:0,project_B:-82.7485,project_strength:90,project_owner:'KK'});
           await submit(8);
+          assert.match(await content('trackedProjectReport'),/Gün 10 .*Hedefe göre ΔE00 0.000.*Hedef renk toleransı içinde/);
           assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %.*ΔE00 sınırı aşıldı.*hedefin altında/);
           assert.match(await content('trackedProjectReport'),/Gün 10 .*hedefin altında/);
           await op('observation');await first('sampleId');

@@ -272,6 +272,23 @@
         if(!Number.isFinite(action.ph)||action.ph<0||action.ph>14)throw Error('Ölçülen pH 0–14 aralığında olmalı.');
         event.ph=action.ph;
       }
+      if(action.target!=null){
+        const {lab:standard,limit,code}=action.target;
+        if(day!==0||!Array.isArray(standard)||standard.length!==3||
+          ![...standard].every(v=>Number.isFinite(v)&&Math.abs(v)<=1000)||standard[0]<0||standard[0]>100||
+          (limit!=null&&(!Number.isFinite(limit)||limit<0)))
+          throw Error('Hedef renk için 0. günde geçerli CIELAB koordinatları ve negatif olmayan tolerans gerekir.');
+        event.target={code:text(code,'Renk standardı',64),lab:standard.slice(),limit:limit??null};
+      }
+      if(action.clarity!=null){
+        const c=action.clarity;
+        if(day!==0||c.sample!==find('sample',action.sampleId).code||event.ph!==c.ph||
+          ![c.before,c.after,c.limit].every(n=>Number.isFinite(n)&&n>=0)||
+          !Number.isFinite(c.dose)||c.dose<=0||c.dose>100||!Number.isFinite(c.ph))
+          throw Error('Berraklık deneyi için başlangıç numunesi, pH, doz ve NTU değerleri uyuşmalıdır.');
+        event.clarity={sample:c.sample,method:text(c.method,'Berraklık yöntemi',64),before:c.before,
+          after:c.after,limit:c.limit,dose:c.dose,ph:c.ph};
+      }
       if(action.spectrum!=null){
         const {raw,strength}=spectrum(action.spectrum);
         if(event.strength!==null&&event.strength!==strength)throw Error('E1% ve ham ölçüm uyuşmuyor.');
@@ -367,6 +384,7 @@
     const sample=project.events.find(e=>e.type==='sample'&&e.id===sampleId);
     return series.map(e=>{
       const delta=engine.deltaE00(ref.lab,e.lab);
+      const targetDelta=ref.target?engine.deltaE00(ref.target.lab,e.lab):null;
       const ratio=e.strength!=null&&ref.strength>0?100*(e.strength/ref.strength):null;
       const retention=Number.isFinite(ratio)?ratio:null;
       const flags=[];
@@ -377,8 +395,10 @@
       }
       if(retention>100.00001)flags.push('Numune ve yöntemi doğrulayın');
       if(!flags.length&&e.day>0&&(sample?.minRetention!=null||sample?.maxDelta!=null))
-        flags.push('Girilen sayısal sınırlar içinde');
-      return {day:e.day,lab:e.lab,strength:e.strength,delta,retention,flags,
+        flags.push('Girilen sayısal sınırlar içinde (başlangıca göre)');
+      if(ref.target?.limit!=null)flags.push(targetDelta>ref.target.limit?'Hedef renk toleransı aşıldı':'Hedef renk toleransı içinde');
+      if(e.clarity)flags.push(e.clarity.after>e.clarity.limit?'Başlangıç NTU sınırı aşıldı':'Başlangıç NTU sınırı içinde');
+      return {day:e.day,lab:e.lab,strength:e.strength,delta,targetDelta,retention,flags,
         ph:e.ph??null,phChange:e.ph!=null&&ref.ph!=null?e.ph-ref.ph:null};
     });
   }
