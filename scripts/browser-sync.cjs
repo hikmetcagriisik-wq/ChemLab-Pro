@@ -34,7 +34,7 @@ async function main(){
           if(r.method()==='POST'){
             const payload=r.postDataBuffer();
             traffic.push(payload?.slice(0,13).toString()==='CLP-PROJECT-1'&&
-              !payload.includes('SyntheticSample')&&!payload.includes(password)&&!payload.includes(token));
+              !payload.includes('Trial-Condition')&&!payload.includes('Pilot-X')&&!payload.includes('SyntheticSample')&&!payload.includes(password)&&!payload.includes(token));
           }
         }else if(u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
         return route.continue();
@@ -107,17 +107,38 @@ async function main(){
     const file=await download;
     const saved=await require('../public/projects').decrypt(new Uint8Array(await fs.readFile(await file.path())),password);
     assert.equal(saved.version,2);
+    await a.locator('#projectOp').selectOption('sample');
+    await write(a,{code:'Pilot-X',lot:'TrialLot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},6);
+    const engine=require('../public/projects');
+    const stamp=new Date().toISOString();
+    const entry=(candidate,abs,commercialForm,dosePct)=>{
+      const spectrum={sampleCode:'S-'+candidate,methodCode:'Test-Method',window:{instrument:'Lab',low:0.1,high:0.7},
+        pigment:'anthocyanin',solvent:'Water',wavelength:520,massG:1,prepVolume:100,pathLength:1,df:1,abs,blank:0};
+      return {candidate,commercialForm,dosePct,spectrum,ph:3,asIs:engine.spectrum(spectrum).asIs};
+    };
+    const colour=engine.trialColour({space:'cie',standard:[51,-2,1],sample:[52,-1,1],referenceCode:'sample',
+      sampleCode:'Pilot-X',method:'Trial-Condition',limit:3});
+    const record={schema:'chemlab.offer-trial.v2',exportedAt:stamp,previousColours:[],performanceDeclared:false,
+      reference:entry('A',0.2,'liquid_concentrate','0.1'),trial:entry('B',0.4,'extract_powder','0.05'),colour:{...colour,recordedAt:stamp}};
+    await a.locator('#projectOp').selectOption('offerTrial');
+    await a.locator('#project_trialFile').setInputFiles({name:'pilot.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});
+    await write(a,{owner:'Operator'},7);
+    await sync(a,'Sunucu sürümü 5');
+    await sync(b,'Sunucu sürümü 5');
+    assert.match(await b.locator('#projectHistory').textContent(),/Pilot-X.*Trial-Condition.*CIELAB ΔE00/);
+    assert.match(await b.locator('#trackedProjectReport').textContent(),/Doz %0.05/);
+
     for(const p of [a,b]){
       await p.locator('#projectOp').selectOption('sample');
-      await write(p,{code:'duplicate',lot:'lot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},6);
+      await write(p,{code:'duplicate',lot:'lot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},8);
     }
-    await sync(a,'Sunucu sürümü 5');
+    await sync(a,'Sunucu sürümü 6');
     await sync(b,'daha önce kullanılmış');
     assert.equal(await b.locator('#syncDownload').isVisible(),true);
     assert.equal(await b.locator('#projectHistory').locator('text=duplicate').count()>0,true);
-    assert.equal(traffic.length,5);assert.ok(traffic.every(Boolean));
+    assert.equal(traffic.length,6);assert.ok(traffic.every(Boolean));
     assert.deepEqual(errors,[]);
-    console.log('Two isolated Edge profiles · encrypted push, pull, conflict merge, auto-save and v1 download OK');
+    console.log('Two isolated Edge profiles · encrypted pilot measurements, push, pull, conflict merge, auto-save and v1 download OK');
   }finally{
     await browser?.close();server.close();
     await fs.rm(dir,{recursive:true,force:true});

@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -65,6 +65,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       lines.push(conditions(d));
     }
     if(event.briefId)lines.push('Talep #'+project.events.find(e=>e.id===event.briefId).seq);
+    if(event.type==='offerTrial')lines.push(...trialDetails(event.record));
     if(event.type==='reference')lines.push(...ChemProjects.evidenceLines(event.note));
     if(event.test)lines.push(tests[event.test]);
     if(targets(event))lines.push(targets(event));
@@ -109,6 +110,74 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
       'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
   }
+  let pendingTrial=null;
+  function trialDetails(record){
+    const lines=[record.reference,record.trial].map(e=>e.candidate+' · '+e.spectrum.sampleCode+' · '+e.commercialForm+
+      ' · Ortam pH '+e.ph+' · Tartım bazında E1% '+Number(e.asIs.toPrecision(8))+' · Doz %'+e.dosePct);
+    for(const c of [...record.previousColours,record.colour]){
+      lines.push(c.referenceCode+' → '+c.sampleCode+' · '+c.method+' · '+c.metric+' '+Number(c.distance.toPrecision(8))+
+        ' · Sınır '+c.limit+' · '+(c.within?'Sınır içinde':'Sınır aşıldı')+' · '+new Date(c.recordedAt).toLocaleString('tr-TR'));
+    }
+    lines.push(record.performanceDeclared?'Performans kullanıcı tarafından beyan edildi.':'Eşdeğer performans beyanı yok.');
+    return lines;
+  }
+  function prepareTrial(input){
+    const record=ChemProjects.offerRecord(input);
+    if((pendingTrial||current&&operation.value!=='brief')&&!confirm('Açık işlem taslağından çıkıp yeni denemeyi hazırlamak istiyor musunuz?'))return;
+    pendingTrial=record;
+    navigate('projects');
+    if(current){
+      operation.value='offerTrial';renderForm();
+      el('projectHint').scrollIntoView({block:'center'});
+    }else{
+      status.textContent='Deneme hazır. Bir proje seçin veya oluşturun. Ardından Teknik teklif denemesi işlemini seçin.';
+      select.focus();
+    }
+  }
+  function trialForm(){
+    const file=field('trialFile','Yerel deneme dosyası aç (JSON)','file');
+    file.accept='.json';file.required=false;
+    file.onchange=async()=>{
+      const item=file.files[0];
+      if(!item)return;
+      const selected=current;
+      el('projectSubmit').disabled=true;
+      try{
+        if(item.size>1048576)throw Error('Dosya 1 MiB sınırını aşıyor.');
+        const data=await item.text();
+        if(current!==selected||!file.isConnected||file.files[0]!==item)return;
+        const parsed=ChemProjects.offerRecord(JSON.parse(data));
+        if(pendingTrial&&!confirm('Hazırlanan deneme yerine dosyadaki kayıt incelensin mi?')){renderForm();return}
+        pendingTrial=parsed;status.textContent='';renderForm();
+      }catch(error){
+        if(!file.isConnected)return;
+        status.textContent=error instanceof SyntaxError?'JSON dosyası okunamadı.':error.message;
+        file.value='';
+        if(pendingTrial)status.textContent+=' Önceki taslak korunuyor. Devam etmek için işlemi yeniden seçin.';
+      }
+    };
+    const hint=el('projectHint');
+    el('projectSubmit').disabled=true;
+    if(!pendingTrial){
+      hint.textContent='Teknik tekliften renk ölçümü yapılmış bir denemeyi buraya aktarın veya deneme dosyasını seçin.';
+      return;
+    }
+    const reset=node('button','Taslağı kaldır','btn btn-sm');
+    reset.type='button';reset.onclick=()=>{pendingTrial=null;renderForm()};
+    fields.append(reset);
+    const lines=['Seçili proje · '+current.title,...trialDetails(pendingTrial)];
+    try{
+      const links=ChemProjects.trialLinks(current.events,pendingTrial);
+      const get=id=>current.events.find(e=>e.id===id);
+      const brief=get(links.briefId).data;
+      lines.push('Talep #'+get(links.briefId).seq+' · '+[brief.product,brief.matrix,brief.brief].filter(Boolean).join(' · '),
+        'Numune ve partiler · '+links.linkedIds.map(id=>get(id).code+' / '+get(id).lot).join(' · '),
+        'Ham ölçümler özel proje geçmişine ve açıksa şifreli eşitlemeye dahil edilir. Kaydetmeden önce kod ve partileri kontrol edin.');
+      field('owner','Sorumlu rumuzu').maxLength=80;
+      el('projectSubmit').disabled=false;
+    }catch(e){lines.push(e.message)}
+    hint.textContent=lines.join('\n');
+  }
   function prepareNote(input){
     const note=ChemProjects.evidenceSnapshot(input);
     if(current && (operation.value!=='brief'||prepared) && !confirm('Açık proje işlem taslağı kapatılsın mı? Kaydedilmiş geçmiş korunur.'))return;
@@ -140,6 +209,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       }catch(e){el('projectHint').textContent=e.message}
       return;
     }
+    if(type==='offerTrial')return trialForm();
     const {samples,open,briefs}=summarize(current);
     if(type==='reference'){
       if(!prepared){
@@ -587,6 +657,18 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
         entry.append(node('div',eventText(event,current)));
+        if(event.type==='offerTrial'){
+          const details=node('details');
+          details.append(node('summary','Ham ölçümler ve numune partileri'));
+          const record=event.record;
+          for(const x of [record.reference,record.trial])details.append(node('p',x.spectrum.sampleCode+' · '+spectrumText(x.spectrum)));
+          for(const c of [...record.previousColours,record.colour])details.append(node('p',c.referenceCode+' '+c.standard.join(' / ')+' → '+c.sampleCode+' '+c.sample.join(' / ')));
+          for(const id of event.linkedIds){
+            const s=samples.find(item=>item.id===id);
+            details.append(node('p',s.code+' · Parti '+s.lot+' · '+s.acceptance));
+          }
+          entry.append(details);
+        }
         if(event.spectrum?.calibration){
           const {points,reference}=event.spectrum.calibration;
           const {calibration}=ChemProjects.spectrum(event.spectrum);
@@ -649,6 +731,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         'Pazar · '+(d.market||'açık')+' · kategori ve izinler doğrulanmalı',
         samples.length+' numune · '+open.length+' açık uygunsuzluk',
         ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance+(targets(s)?' · '+targets(s):'')),
+        ...current.events.filter(e=>e.type==='offerTrial'&&e.briefId===latest.id).flatMap(e=>['Teknik teklif denemesi #'+e.seq,...trialDetails(e.record)]),
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
         ...stabilityLines,
@@ -698,6 +781,11 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     try{
       if(action.type==='brief')action.data=capture();
       if(action.type==='reference')action.note=prepared;
+      if(action.type==='offerTrial'){
+        if(!pendingTrial)throw Error('Önce deneme seçin.');
+        delete action.trialFile;
+        Object.assign(action,ChemProjects.trialLinks(current.events,pendingTrial),{record:pendingTrial});
+      }
       if(action.type==='consume')action.kg=action.kg===''?null:Number(action.kg);
       if(action.type==='inspection'&&recheck)action.recheckOf=recheck.id;
       if(action.type==='issue'&&linkedInspection)action.inspectionId=linkedInspection.id;
@@ -724,6 +812,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         action.effective=action.effective==='yes';
       }
       const updated=await db.save(current,action);
+      if(action.type==='offerTrial'&&action.record===pendingTrial){pendingTrial=null;operation.value='brief'}
       if(action.type==='reference'&&action.note===prepared){prepared=null;operation.value='brief'}
       await load(updated.id);
       sync.saved();
@@ -766,5 +855,5 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
   };
   document.querySelectorAll('[data-projects]').forEach(btn=>btn.onclick=()=>navigate('projects'));
   load(null).catch(()=>{status.textContent='Proje deposu açılamadı. Tarayıcı izinlerini ve depolamayı kontrol edin.'});
-  return {protectRecipes:async(current,next)=>ChemForm.protectLinks(current,next,await db.all()),prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
+  return {prepareTrial,protectRecipes:async(current,next)=>ChemForm.protectLinks(current,next,await db.all()),prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
 }

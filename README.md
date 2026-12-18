@@ -404,3 +404,10 @@ Proje masasında renklendirici hazırlarken **Üretilecek reçete partisi** prep
 Hesaplanan dozu seçtikten sonra **Son üründe renk kontrolü** ile laboratuvara geçin. A dozu uygulanan kontrolü standart, adayı numune olarak kullanın. Ölçüm uzayını, iki son ürün kodunu, karşılaştırılabilir uygulama ve cihaz protokolünü, müşteri veya ürün spesifikasyonundaki üst sınırı girin. CIELAB için ΔE00, Hunter Lab için Öklid uzaklığı değerlendirilir. Karar, yuvarlanmamış değerle verilir.
 
 Sınır aşılırsa pilotun teklif seçimi kapanır. Renk sınırı sağlanırsa diğer performans kriterlerini ayrıca doğrulayın. Aynı denemede yeni ölçüm önceki sonucu geçmişe taşır. **Dozu veya ticari formu değiştirmeden ve sayfayı yenilemeden önce** yerel deneme dosyasını indirin. Değişiklikte geçersiz kalan ölçümler yeni adaya taşınmaz.
+
+### Denemeyi proje geçmişinde saklama
+Teknik teklifte son ürün renk kontrolünü kaydettikten sonra **Denemeyi projeye bağla** seçeneğini kullanın. Alternatif olarak takip projesinde **Teknik teklif denemesi** işlemini seçip renk ölçümü içeren v2 deneme JSON dosyasını açın. Tekil dosya sınırı 1 MiB ve 500 önceki renk ölçümüdür. Dosya kaynağını ve kodları kontrol edin. Yeniden hesaplama dosyanın kim tarafından hazırlandığını doğrulamaz.
+
+Aynı talep sürümünde kontrol ve tüm pilot kodları için numune planı bulunmalı. Eksik kodları numune işlemiyle ekleyin, ardından **Teknik teklif denemesi** işlemine dönün. Projeyi, talebi ve parti rumuzlarını kontrol edin. Sorumlu rumuzunu yazıp **Kayda ekle** ile onaylayın. Hazırlanan taslak sayfa yenilenince kaybolur.
+
+Kaydedilen ölçümler bu tarayıcı profilinde saklanır. Geçmişte ham ölçümleri açabilirsiniz. Proje raporu güncel talep sürümüne ait denemeleri gösterir. Şifreli proje yedeği tüm geçmişi kapsar. Eşitleme etkinleştirildiyse denemeler şifreli proje ile taşınır. İçe aktarma ve eşitlemede aynı uygulama sürümünü kullanın. Tek başına indirilen deneme JSON dosyası şifreli değildir.

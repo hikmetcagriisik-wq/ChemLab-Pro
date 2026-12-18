@@ -172,3 +172,6 @@ Ham E1% ölçümlerinin ticari formlara bağlanması, koşullu deneme dozu, onay
 
 ### Son üründe pilot renk kontrolü
 CIELAB ΔE00 ve Hunter Lab ölçümleri teknik teklife bağlandı. Tolerans, geçmiş ve kullanıcı performans beyanı ayrı tutuluyor. Node 20/24/26 üzerinde 306 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım pilot ölçüm geçmişini yetkili proje ve numune kayıtlarına bağlayarak sayfa yenilemesinden sonra da doğrulanabilir kılmak. Gerçek arşiv, cihaz, API, CI ve saha kabulü açık.
+
+### Projeye bağlı pilot geçmişi
+Ölçüm, deneme dozu, renk tekrarı, numune ve talep bağlantıları kayıtta ve geri yüklemede denetleniyor. Node 20/24/26 üzerinde 308 test, Edge 1440/390/320, çevrimdışı çalışma, iki profil arasında şifreli pilot eşitlemesi ve yerel PostgreSQL geçti. PostgREST taklit edildi. Sonraki adım renk sınırı aşımını bağlı numune ve düzeltici faaliyet takibine taşımak. Gerçek arşiv, cihaz, API, CI ve saha kabulü açık.

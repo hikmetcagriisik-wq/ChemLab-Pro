@@ -40,3 +40,44 @@ test('Pilot colour uses the selected space and an explicit inclusive tolerance',
   for(const change of [{limit:null},{limit:-1},{sample:[null,1,1]},{standard:[101,0,0]},{method:''},{sampleCode:'REF'},{space:'rgb'}])
     assert.throws(()=>trialColour({...data,...change}));
 });
+
+const {trialColour,offerRecord,append,trialLinks,replay,encrypt,decrypt}=require('../public/projects');
+function createTrial(){
+  const at='2026-05-20T08:00:00.000Z';
+  const reading=trialColour({space:'hunter',standard:[50,0,0],sample:[50,-3,-4],limit:4,
+    referenceCode:'Control',sampleCode:'Pilot',method:'M1'});
+  const entry=(data,candidate,dosePct,commercialForm)=>({...offerMeasurement(data),candidate,dosePct,commercialForm});
+  const record={schema:'chemlab.offer-trial.v2',exportedAt:at,
+    reference:entry(a,'A','0.1','liquid_concentrate'),trial:entry(b,'B','0.05','extract_powder'),
+    colour:{...reading,recordedAt:at},previousColours:[],performanceDeclared:false};
+  const p=append(null,{type:'brief',title:'Test',data:{brief:'Pilot'}},'a');
+  const sample={type:'sample',briefId:'a',owner:'QC',acceptance:'Lab',test:'pilot',due:'2027-01-01'};
+  const ref=append(p,{...sample,code:'Control',lot:'L1'},'b');
+  const full=append(ref,{...sample,code:'Pilot',lot:'L2'},'c');
+  return {record,ref,full,sample};
+}
+test('Project trial restores raw measurements and links without private offer fields',async()=>{
+  const {record,full}=createTrial();
+  record.trial.price=77;record.supplier='PRIVATE';
+  const action={type:'offerTrial',owner:'QC',record,...trialLinks(full.events,record)};
+  const linked=append(full,action,'d');
+  assert.deepEqual(replay(linked),linked);
+  assert.doesNotMatch(JSON.stringify(linked),/price|PRIVATE|materialId/);
+  assert.throws(()=>append(linked,action,'e'),/zaten var/);
+  const password='test-project-only';
+  assert.deepEqual(await decrypt(await encrypt(linked,password),password),linked);
+  const edited=structuredClone(linked);edited.events.at(-1).sampleId='b';
+  assert.throws(()=>replay(edited),/bağlantısı/);
+});
+test('Reject partial, cross-revision or altered pilot records',()=>{
+  const {ref,sample,record}=createTrial();
+  assert.throws(()=>trialLinks(ref.events,record),/Pilot/);
+  const next=append(ref,{type:'brief',data:{brief:'Second'}},'d');
+  const wrong=append(next,{...sample,briefId:'d',code:'Pilot',lot:'L3'},'e');
+  assert.throws(()=>trialLinks(wrong.events,record),/talep sürümü/);
+  for(const mutate of [x=>x.colour.within=true,x=>x.colour.distance=3,x=>x.colour.sample[1]=1,
+    x=>x.trial.spectrum.abs=0.45,x=>x.trial.dosePct='1',x=>x.reference.ph=null,x=>x.performanceDeclared=true,
+    x=>x.trial.ph=4,x=>x.trial.commercialForm='unknown',x=>x.colour.recordedAt='invalid']){
+    const edited=structuredClone(record);mutate(edited);assert.throws(()=>offerRecord(edited));
+  }
+});

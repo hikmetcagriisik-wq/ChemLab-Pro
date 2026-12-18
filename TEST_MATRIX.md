@@ -183,3 +183,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - İki ayrı ölçümden %0,1 → %0,05 pilot doz, kuru bazdan tartım bazına dönüş, hatalı birim, pH ve yöntem farkı, eksik cihaz aralığı, aynı numune kodu, yeniden seçimde hesap iptali ve yerel deneme dosyasında fiyat dışlama kontrol edilir.
 
 - Hunter Lab mesafesi 5 olan pilot 4 sınırında engellenir. Yeni ölçüm 4 olduğunda renk sınırı karşılanır, performans kendiliğinden onaylanmaz. Dosyada her iki sonuç saklanır. CIELAB ΔE00 referans çifti ve eksik tolerans da denetlenir.
+
+- Teknik teklif ölçümleri üç ekran genişliğinde projeye bağlanır. Eksik ve farklı talep sürümündeki numuneler, tekrarlı kayıt, değiştirilmiş E1%, doz, pH, renk kararı ve bozuk bağlantılar sınanır. Sayfa yenilemesi, şifreli yedek ve iki bağımsız tarayıcı profili arasında yerel sunucuyla pilot kayıt aktarımı denetlenir.

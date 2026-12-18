@@ -8331,6 +8331,7 @@ function transferUniversalProjectToRnd(){
   initBriefReview();
   offers=initOffers({
     family:materialFamily,measure:calcSpectro,navigate:switchTab,
+    prepareTrial:input=>{try{projectPanel.prepareTrial(input)}catch(e){showToast(e.message)}},
     materials:()=>state.rawMaterials,
     workspace:()=>{
       const u=readUniversalWorkspace();

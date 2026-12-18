@@ -1160,6 +1160,36 @@ async function run() {
       assert.equal(trialJson.previousColours[0].distance,5);
       assert.equal(trialJson.previousColours[0].within,false);
       assert.doesNotMatch(JSON.stringify(trialJson),/123\.45|price|starter_black_carrot/i);
+      await page.locator('[data-tab="dashboard"]').click();
+      await fill({universalBrief:'Berrak vişne içeceği',universalProduct:'Pilot',universalMatrix:'İçecek',universalDose:'0.05'});
+      await page.locator('#universalBase').selectOption('water');
+      await page.locator('#universalSolubility').selectOption('water_soluble');
+      await page.locator('[data-tab="sales"]').click();
+      await page.locator('#offerBAttach').click();
+      assert.ok(await page.locator('#tab-projects').isVisible(),await content('toast'));
+      await page.locator('#projectPick').selectOption('');
+      await fill({project_title:'Pilot kontrol'});
+      const savePilot=async n=>{
+        await page.locator('#projectSubmit').click();
+        try{await page.waitForFunction(i=>document.getElementById('projectFeedback').textContent.includes('#'+i+' '),n)}
+        catch{throw Error('Pilot '+n+' · '+await content('projectFeedback')+' · '+await content('projectHint')+' · '+errors.join(' '))}
+      };
+      await savePilot(1);
+      const trialProjectId=await page.locator('#projectPick').inputValue();
+      await page.locator('#projectOp').selectOption('offerTrial');
+      assert.ok(await page.locator('#projectSubmit').isDisabled());
+      assert.match(await content('projectHint'),/CONTROL.*PILOT-1.*PILOT-2/);
+      for(const [i,code] of ['CONTROL','PILOT-1','PILOT-2'].entries()){
+        await page.locator('#projectOp').selectOption('sample');
+        await fill({project_code:code,project_lot:'B'+i,project_owner:'QC',project_due:'2027-01-10',project_acceptance:'Renk'});
+        await savePilot(i+2);
+      }
+      await page.locator('#projectOp').selectOption('offerTrial');
+      await fill({project_owner:'QC'});
+      await savePilot(5);
+      assert.match(await content('projectHistory'),/Sınır aşıldı[\s\S]*Sınır içinde/);
+      assert.match(await content('trackedProjectReport'),/Teknik teklif denemesi #5/);
+      await page.locator('[data-tab="sales"]').click();
       await fill({offerADose:'0.2'});
       assert.equal(await page.locator('#offerBDose').inputValue(),'');
       assert.match(await content('offerBTrial'),/%0,1 dene/);
@@ -1167,6 +1197,16 @@ async function run() {
       await page.locator('#offerBMaterial').selectOption('starter_beet_powder');
       assert.ok(await page.locator('#offerBTrial').isHidden());
       assert.equal(await content('offerBEvidence'),'');
+      await page.reload();
+      await page.locator('[data-tab="projects"]').click();
+      await page.locator('#projectPick').selectOption(trialProjectId);
+      assert.match(await content('projectHistory'),/PILOT-2.*Hunter Lab Öklid 4/);
+      await page.locator('#projectOp').selectOption('offerTrial');
+      await page.locator('#project_trialFile').setInputFiles({name:'trial.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(trialJson))});
+      await fill({project_owner:'QA'});
+      await page.locator('#projectSubmit').click();
+      await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('zaten var'))
+        .catch(async()=>{throw Error('Mükerrer kayıt · '+await content('projectFeedback')+' · '+errors.join(' '))});
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');
       await context.close();
@@ -1199,4 +1239,4 @@ async function run() {
     server.close();
   }
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1});
+run().catch(e=>{console.error(e.stack);process.exitCode=1});

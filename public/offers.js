@@ -1,6 +1,6 @@
 'use strict';
 
-function initOffers({materials,workspace,apply,family,measure,navigate}){
+function initOffers({materials,workspace,apply,family,measure,navigate,prepareTrial}){
   const el=id=>document.getElementById(id);
   const panel=el('offerDesk');
   const rows=[];
@@ -54,8 +54,11 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
       el('trialCandidate').value=letter;
       el('qcSpace').scrollIntoView({block:'center'});
     };
-    entry.append(evidence,trial,verify,save,clear);
-    const row={letter,material,dose,unit,price,loss,equivalent,output,choose,evidence,trial,clear,save,verify};
+    const attach=document.createElement('button');
+    attach.type='button';attach.className='btn btn-sm';attach.id='offer'+letter+'Attach';attach.hidden=true;
+    attach.textContent='Denemeyi projeye bağla';
+    entry.append(evidence,trial,verify,attach,save,clear);
+    const row={letter,material,dose,unit,price,loss,equivalent,output,choose,evidence,trial,clear,save,verify,attach};
     rows.push(row);
     clear.onclick=()=>{unlink(row);update()};
     material.addEventListener('change',()=>{unlink(row);targets()});
@@ -141,6 +144,7 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
   function reviewTrial(row){
     const a=rows[0],m=row.measurement;
     row.clear.hidden=!m;row.trial.hidden=true;row.trial.onclick=null;
+    row.attach.hidden=true;row.attach.onclick=null;
     row.save.hidden=true;row.save.onclick=null;row.verify.hidden=!row.derived;
     row.equivalent.disabled=!!row.derived&&!row.colour?.within;
     if(row.equivalent.disabled)row.equivalent.checked=false;
@@ -159,18 +163,23 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
       row.trial.hidden=!!row.derived;
       if(row.derived){
         row.save.hidden=false;
-        row.save.onclick=()=>{
+        const snapshot=()=>{
           const entry=(r,amount)=>{
             const {spectrum,ph,asIs}=ChemProjects.offerMeasurement(r.measurement);
             return {candidate:r.letter,commercialForm:materials().find(x=>x.id===r.material.value)?.commercialForm,
               spectrum,ph,asIs,dosePct:amount};
           };
-          const record={schema:'chemlab.offer-trial.v2',colour:row.colour??null,previousColours:row.past||[],exportedAt:new Date().toISOString(),
+          return {schema:'chemlab.offer-trial.v2',colour:row.colour??null,previousColours:row.past||[],exportedAt:new Date().toISOString(),
             basis:'E1% / tartılan numune',formula:'aday % = A % × E1(A) / E1(aday)',
             assumptions:'Homojen sulu ölçüm, doğrusal aralık ve karşılaştırılabilir hazırlama kullanıcı tarafından beyan edildi.',
             reference:entry(a,ChemEngineering.applicationDose(a.dose.value,a.unit.value).pct),
             trial:entry(row,dose.pct),performanceDeclared:row.equivalent.checked,
             status:'Laboratuvar denemesi. Üretim veya mevzuat onayı içermez.'};
+        };
+        row.attach.hidden=!row.colour;
+        row.attach.onclick=()=>prepareTrial(snapshot());
+        row.save.onclick=()=>{
+          const record=snapshot();
           const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
           const link=document.createElement('a');
           link.href=url;link.download='deneme-A-'+row.letter+'.json';link.click();

@@ -76,3 +76,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Teknik teklifte eş sinyal denemesi için adayın kütle dozu = A dozu × A'nın tartım bazında E1% değeri / adayın tartım bazında E1% değeri. Doz, katalogdaki güç metninden alınmaz. Aynı ölçüm koşulları ve pozitif sinyal gerekir. Gerçek üründe eşdeğer performans ayrıca doğrulanır.
 
 - Teklifteki ölçüme dayalı pilot için son ürün kontrolü, seçilen renk uzayına özel bir üst sınır kullanır. Sınır dahildir. Renk farkı tek başına performans, raf ömrü veya mevzuat uygunluğunu doğrulamaz.
+
+- Projede teklif denemesi saklanırken son ürün kontrol ve pilot numuneleri aynı talep sürümünde izlenir. Ticari preparatın ölçüm koduyla son ürün numune kodu farklı amaçlara hizmet eder. Ham veriden tutarlılık denetimi, numune kimliği veya cihaz kalibrasyonu için saha doğrulamasının yerine geçmez.
