@@ -179,3 +179,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Teklif karşılaştırmasında genel parti metninden nihai kütle varsayılmaması, onaylanan teklifin yalnız uygulama miktarını taşıması ve yeniden yüklemeden sonra 10 kg renklendirici üretim partisi sabitken 250 → 500 kg nihai kütle değişikliği tarayıcıda sınanır.
 
 - Aynı girdiyle teklif ve üretimde preparat kullanım maliyeti karşılaştırılır. Eksik veya %100 kayıp, net çıkış yetersizliği, değişen doz, son ürün giderine göre sıralama ve müşteri metninde fiyat gizliliği sınanır.
+
+- İki ayrı ölçümden %0,1 → %0,05 pilot doz, kuru bazdan tartım bazına dönüş, hatalı birim, pH ve yöntem farkı, eksik cihaz aralığı, aynı numune kodu, yeniden seçimde hesap iptali ve yerel deneme dosyasında fiyat dışlama kontrol edilir.

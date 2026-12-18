@@ -52,3 +52,6 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 [FAO/JECFA, Caramel Colours, s. 5](https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/Monograph1/Additive-102.pdf#page=5) metodu su referansı, 100 mg/100 mL hazırlama, 1 cm küvet, 610 nm ve %0,1 katı madde esasını tarif eder. Uygulama yalnız kullanıcı tarafından doğrulanan bu koşullarda net A610 × 100 / kuru madde yüzdesini ayrı gösterir. Genel E1% ile sınıf uygunluğu veya yasal kabul kararı verilmez.
 
+
+### E1% ile pilot doz karşılaştırması
+[IUPAC Gold Book, Beer–Lambert yasası](https://goldbook.iupac.org/terms/view/B00626) homojen ve izotropik ortamda uygun spektral koşullarda absorbansın derişim ve optik yolla orantısını açıklar. Bu bağıntıdan türetilen tek dalga boyundaki eş sinyal hesabı, ticari formlar için yalnız karşılaştırılabilir hazırlama ve doğrulanmış doğrusal aralıkta bir pilot varsayımıdır. Bulanık son ürün, farklı spektral profil, bozunma ve faz dağılımı için görsel eşdeğerlik sonucu vermez.

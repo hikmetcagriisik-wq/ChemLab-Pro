@@ -1041,6 +1041,8 @@
         <div class="field"><label for="offerCurrency">Fiyat birimi</label><select id="offerCurrency" class="input"><option>TRY</option><option>USD</option><option>EUR</option></select></div>
       </div>
       <button type="button" id="offerSync" class="btn btn-sm" style="margin-top:10px">Nihai ürün kütlesi ve dozundan A adayını hazırla</button>
+      <p class="card-sub">A adayına göre eş güç hesabı için iki ticari form seçin ve her biri için ayrı laboratuvar ölçümü bağlayın. Hesap, tartılan numune E1% değeri ile dozun çarpımını eşitler. Aynı renk tonunu, kararlılığı veya uygulama performansını garanti etmez.</p>
+      <button type="button" class="btn btn-sm" id="offerLab">Laboratuvara git</button>
       <div class="grid-3" id="offerCandidates"></div>
       <div class="callout callout-info" id="offerResult" role="status"></div>
       <div class="card-sub" id="offerDraft" style="white-space:pre-line"></div>
@@ -1900,6 +1902,17 @@
           <div class="field full"><label for="qcBbiFormula">Blue/Brown Index formülü (metodunuza göre düzenleyin)</label><input id="qcBbiFormula" class="input tabular" type="text" maxlength="120" placeholder="Formül girilmedi; örn. A580/A420" aria-describedby="qcBbiHelp"/><small id="qcBbiHelp" class="muted">Desteklenen değişkenler: A420, A520 (yalnız antosiyanin yöntemi), A580, A700. + − × ÷ ve parantez desteklenir. Evrensel bir formül varsayılmaz; seçilen ifade bu tarayıcıda saklanır.</small></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
+        <details id="qcOfferLink" class="card" style="margin-top:12px">
+          <summary>Teknik teklife E1% ölçümü bağla</summary>
+          <p class="card-sub">Sulu ortamda aynı yöntemle ölçülen ticari numuneler içindir. Satış ekranından adayları seçin. Kod ve ölçüm yalnız bu oturumdaki adaya bağlanır.</p>
+          <div class="form-grid">
+            <label class="field">Teklif adayı<select id="qcOfferTarget" class="input"></select></label>
+            <label class="field">Ölçüm ortamı pH<input id="qcOfferPh" type="number" class="input" min="0" max="14" step="any" placeholder="Ölçülen değer"></label>
+          </div>
+          <div class="btn-group"><button type="button" class="btn btn-sm btn-emerald" id="qcBindOffer">Ölçümü bağla</button>
+          <button type="button" class="btn btn-sm" id="qcReturnOffers">Teklife dön</button></div>
+          <p id="qcOfferStatus" class="card-sub" role="status"></p>
+        </details>
         <details id="qcCalibration" style="margin-top:14px">
           <summary>Kalibrasyon eğrisi ve pigment derişimi</summary>
           <p class="card-sub">Her satıra standart derişimi (mg/L) ve net absorbansı noktalı virgül veya sekmeyle ayırarak yazın. Örneğin 2,5 ; 0,38. En az üç düzey girin. Ana ölçümün çözücü, dalga boyu, küvet ve düzeltme yöntemiyle eşleştirin.</p>
@@ -3005,7 +3018,7 @@
     }
     if (tabId === 'food'){foodPilot?.refresh();refreshPilotVersions();}
     if (tabId === 'projects') projectPanel?.refresh();
-    if (tabId === 'sales') offers?.refresh();
+    if (tabId === 'sales'||tabId==='qc') offers?.refresh();
     if (tabId === 'dashboard') renderDashboard();
     document.getElementById('universalWorkspace').open=tabId==='dashboard';
     const activePanel = document.getElementById('tab-' + tabId);
@@ -6396,7 +6409,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -8303,6 +8316,7 @@ function transferUniversalProjectToRnd(){
   loadUniversalWorkspace();
   initBriefReview();
   offers=initOffers({
+    family:materialFamily,measure:calcSpectro,navigate:switchTab,
     materials:()=>state.rawMaterials,
     workspace:()=>{
       const u=readUniversalWorkspace();

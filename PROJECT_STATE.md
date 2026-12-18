@@ -166,3 +166,6 @@ Teklif ile proje masasında nihai ürün kütlesi ayrı tutuluyor. Doğrudan for
 
 ### Son üründeki preparat gideri
 Üretim net çıkışı ile kullanım kaybı ayrıldı. Dozlu senaryolar son ürüne göre sıralanır. Pigment fiyatı müşteri metninden çıkarıldı. Node 20/24/26 üzerinde 303 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. GitHub işlerinde test adımı görünmedi. Gerçek arşiv, cihaz, API ve saha kabulü açık. Sonraki adım farklı ticari formların ölçülmüş güç ve uygulama maliyetine göre kıyaslanmasında yöntem ve birim koşullarını kontrol etmek.
+
+### Spektrofotometre ve teknik teklif
+Ham E1% ölçümlerinin ticari formlara bağlanması, koşullu deneme dozu, onay ve fiyat içermeyen deneme dosyası eklendi. Node 20/24/26 üzerinde 305 test, Edge 1440/390/320, çevrimdışı, iki profil ve yerel PostgreSQL geçti. PostgREST taklit edildi. Sonraki adım deneme dozlarını son üründeki ölçülmüş renk farkına bağlamak. Gerçek arşiv, cihaz, API, CI ve saha doğrulaması açık.

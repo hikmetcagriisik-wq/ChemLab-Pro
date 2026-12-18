@@ -1,6 +1,6 @@
 'use strict';
 
-function initOffers({materials,workspace,apply}){
+function initOffers({materials,workspace,apply,family,measure,navigate}){
   const el=id=>document.getElementById(id);
   const panel=el('offerDesk');
   const rows=[];
@@ -37,10 +37,111 @@ function initOffers({materials,workspace,apply}){
     entry.append(output,choose);
     material.onchange=()=>{price.value='';dose.value='';loss.value='';equivalent.checked=false};
     for(const field of [dose,unit])field.addEventListener('input',()=>{equivalent.checked=false});
-    rows.push({letter,material,dose,unit,price,loss,equivalent,output,choose});
+    const evidence=document.createElement('div');
+    evidence.className='card-sub';evidence.id='offer'+letter+'Evidence';evidence.style.overflowWrap='anywhere';
+    const trial=document.createElement('button');
+    trial.type='button';trial.className='btn btn-sm';trial.id='offer'+letter+'Trial';trial.hidden=true;
+    const clear=document.createElement('button');
+    clear.type='button';clear.className='btn btn-sm';clear.textContent='Ölçüm bağını kaldır';clear.hidden=true;
+    const save=document.createElement('button');
+    save.type='button';save.className='btn btn-sm';save.id='offer'+letter+'SaveTrial';
+    save.textContent='Deneme ve ölçüm kodlarını indir';save.hidden=true;
+    entry.append(evidence,trial,save,clear);
+    const row={letter,material,dose,unit,price,loss,equivalent,output,choose,evidence,trial,clear,save};
+    rows.push(row);
+    clear.onclick=()=>{unlink(row);update()};
+    material.addEventListener('change',()=>{unlink(row);targets()});
+    for(const field of [dose,unit])field.addEventListener('input',()=>{
+      row.derived=false;
+      if(letter==='A')invalidateTrials();
+    });
     el('offerCandidates').append(entry);
   }
+  const target=el('qcOfferTarget'),status=el('qcOfferStatus');
+  function invalidateTrials(){
+    for(const row of rows)if(row.derived){
+      row.derived=false;row.dose.value='';row.equivalent.checked=false;
+    }
+  }
+  function unlink(row){
+    if(row===rows[0])invalidateTrials();
+    if(row.derived)row.dose.value='';
+    row.derived=false;row.measurement=null;row.equivalent.checked=false;
+  }
+  function targets(){
+    target.replaceChildren(new Option('Aday seçin',''));
+    for(const row of rows)if(row.material.value){
+      const item=materials().find(m=>m.id===row.material.value);
+      if(item)target.add(new Option(row.letter+' · '+item.name,item.id));
+    }
+    status.textContent='';
+  }
+  el('offerLab').onclick=()=>{
+    navigate('qc');el('qcOfferLink').open=true;
+    el('qcPigment').scrollIntoView({block:'center'});
+  };
+  el('qcReturnOffers').onclick=()=>{
+    navigate('sales');panel.open=true;panel.scrollIntoView({block:'start'});
+  };
+  el('qcBindOffer').onclick=()=>{
+    try{
+      const match=rows.filter(r=>r.material.value===target.value);
+      if(!target.value||match.length!==1)throw Error('Satışta farklı ticari formlar seçin ve burada ilgili adayı işaretleyin.');
+      const row=match[0],item=materials().find(m=>m.id===target.value);
+      const result=measure();
+      if(!result?.spectrum)throw Error('Önce spektrofotometre ölçümünü kontrol edin.');
+      const m=ChemProjects.offerMeasurement({spectrum:result.spectrum,ph:number(el('qcOfferPh')),materialId:item.id,pigment:family(item)});
+      if(rows.some(r=>r!==row&&r.measurement?.spectrum.sampleCode.toUpperCase()===m.spectrum.sampleCode.toUpperCase()))
+        throw Error('Bu numune kodu başka bir adaya bağlı.');
+      if(!confirm(m.spectrum.sampleCode+' numunesi '+item.name+' ticari formuna ait mi? Bağlama önceki ölçümü ve buna bağlı deneme dozlarını sıfırlar.'))return;
+      unlink(row);row.measurement=m;
+      status.textContent=row.letter+' · '+m.spectrum.sampleCode+' bağlandı. Tartılan numune E1% '+fmt(m.asIs);
+      target.value='';el('qcOfferPh').value='';update();
+    }catch(e){status.textContent=e.message}
+  };
+  function reviewTrial(row){
+    const a=rows[0],m=row.measurement;
+    row.clear.hidden=!m;row.trial.hidden=true;row.trial.onclick=null;
+    row.save.hidden=true;row.save.onclick=null;
+    row.evidence.textContent='';
+    if(!m)return;
+    const s=m.spectrum;
+    row.evidence.textContent=[s.sampleCode,s.methodCode,s.wavelength+' nm',s.solvent,'pH '+fmt(m.ph),
+      'Tartılan numune E1% '+fmt(m.asIs),row.derived?'Pilot doz · performans ayrıca doğrulanmalı':''].filter(Boolean).join(' · ');
+    if(row===a||!a.measurement)return;
+    try{
+      const dose=ChemProjects.offerTrial(a.measurement,m,a.dose.value,a.unit.value);
+      row.trial.hidden=!!row.derived;
+      if(row.derived){
+        row.save.hidden=false;
+        row.save.onclick=()=>{
+          const entry=(r,amount)=>{
+            const {spectrum,ph,asIs}=ChemProjects.offerMeasurement(r.measurement);
+            return {candidate:r.letter,commercialForm:materials().find(x=>x.id===r.material.value)?.commercialForm,
+              spectrum,ph,asIs,dosePct:amount};
+          };
+          const record={schema:'chemlab.offer-trial.v1',exportedAt:new Date().toISOString(),
+            basis:'E1% / tartılan numune',formula:'aday % = A % × E1(A) / E1(aday)',
+            assumptions:'Homojen sulu ölçüm, doğrusal aralık ve karşılaştırılabilir hazırlama kullanıcı tarafından beyan edildi.',
+            reference:entry(a,ChemEngineering.applicationDose(a.dose.value,a.unit.value).pct),
+            trial:entry(row,dose.pct),performanceDeclared:row.equivalent.checked,
+            status:'Laboratuvar denemesi. Üretim veya mevzuat onayı içermez.'};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+          const link=document.createElement('a');
+          link.href=url;link.download='deneme-A-'+row.letter+'.json';link.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        };
+      }
+      row.trial.textContent='A ile eş güç · %'+dose.pct.replace('.',',')+' dene';
+      row.trial.onclick=()=>{
+        if(!confirm('Her iki ölçüm de homojen sulu ortamda, doğrulanmış doğrusal aralıkta ve karşılaştırılabilir numune hazırlığıyla mı yapıldı? Onaylarsanız pilot doz uygulanır. Performans ayrıca doğrulanmalıdır.'))return;
+        row.dose.value=dose.pct;row.unit.value='pct';row.derived=true;
+        row.equivalent.checked=false;update();
+      };
+    }catch(error){row.evidence.textContent+=' · '+error.message}
+  }
   function update(){
+    rows.forEach(reviewTrial);
     draft.textContent='';
     const chosen=rows.filter(r=>r.material.value);
     for(const r of rows){r.output.textContent='';r.choose.disabled=true;r.choose.onclick=null}
@@ -89,12 +190,13 @@ function initOffers({materials,workspace,apply}){
         r.material.add(option);
       }
       r.material.value=selected;
-      if(selected&&old!==r.material.selectedOptions[0]?.dataset.version)r.material.onchange();
+      if(selected&&old!==r.material.selectedOptions[0]?.dataset.version){r.material.onchange();unlink(r)}
     }
-    update();
+    targets();update();
   }
   el('offerCurrency').addEventListener('change',()=>{rows.forEach(r=>r.price.value='');update()});
   el('offerSync').onclick=()=>{
+    invalidateTrials();
     const w=workspace();
     el('offerBatch').value=w.finishedKg??'';
     rows[0].dose.value=w.dosePct??'';rows[0].unit.value='pct';

@@ -403,6 +403,33 @@
     }
     return {raw,strength:raw.dryBasis?dryStrength:strength,asIs:strength,dryStrength,colourIntensity,calibration};
   }
+  // Compare only E1% recalculated on weighed commercial material, never catalogue labels.
+  function offerMeasurement({spectrum:input,ph,materialId,pigment}){
+    const {raw,asIs}=spectrum(input);
+    if(!raw.window||!raw.sampleCode||!raw.methodCode||asIs<=0)
+      throw Error('Pozitif E1%, numune kodu, yöntem sürümü ve doğrulanmış cihaz aralığı gerekli.');
+    if(!materialId||!pigment||pigment!==raw.pigment)
+      throw Error('Ticari formun pigment ailesi ölçümle eşleşmiyor.');
+    if(pigment==='caramel'&&!raw.caramelClass)throw Error('Karamel sınıfı gerekli.');
+    if(!Number.isFinite(ph)||ph<0||ph>14)throw Error('Ölçüm ortamının pH değerini girin (0–14).');
+    return {spectrum:raw,ph,materialId,pigment,asIs};
+  }
+  function offerTrial(reference,candidate,dose,unit){
+    const a=offerMeasurement(reference),b=offerMeasurement(candidate);
+    if(a.materialId===b.materialId||a.spectrum.sampleCode.toUpperCase()===b.spectrum.sampleCode.toUpperCase())
+      throw Error('İki ayrı kayıt ve farklı numune kodları gerekli.');
+    const key=x=>opticalKey({spectrum:{...x.spectrum,dryBasis:false}});
+    if(a.ph!==b.ph||key(a)!==key(b))
+      throw Error('Pigment, yöntem, çözücü, pH, dalga boyu, küvet, düzeltme ve cihaz aralığı eşleşmeli.');
+    const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+    const base=engine.applicationDose(dose,unit);
+    if(!base)throw Error('A adayının dozunu girin.');
+    const pct=Number(base.pct)*a.asIs/b.asIs;
+    if(!Number.isFinite(pct)||pct>100||pct<1e-12)throw Error('Eş güç için deneme dozu hesap aralığı dışında.');
+    const trial=engine.applicationDose(pct.toFixed(12),'pct');
+    if(Math.abs(Number(trial.pct)-pct)>pct*1e-6)throw Error('Doz için daha yüksek hassasiyet gerekli.');
+    return trial;
+  }
   function opticalKey(e){
     const s=e.spectrum;
     return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null,s.methodCode??null,s.caramelClass??null,!!s.dryBasis,!!s.jecfa,s.window??null]):'manual';
@@ -587,7 +614,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,spectrum,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

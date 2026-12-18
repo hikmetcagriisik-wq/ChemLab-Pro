@@ -392,3 +392,10 @@ Müşteri notunda “preparat dozu 1250 ppm, C vitamini 75 ppm, nihai ürün 200
 Satış notunu değiştirince yeni notu **Brief'i Alanlara Aktar** ile yeniden değerlendirin. Önceki doz ve son ürün kütlesi temizlenir. Formülasyona taşıdığınız doz ile proje masasındaki hedef farklıysa formülasyonda birini seçin. Yeni seçim sürüm geçmişine alınır. Mevcut proses raporu, formülasyonu prosese tekrar aktarıncaya kadar önceki değerini korur.
 
 Proje masasında renklendirici hazırlarken **Üretilecek reçete partisi** preparat miktarıdır. **Dozun uygulanacağı nihai ürün** ise preparat dahil son ürün kütlesidir. Teknik teklif hesabı yalnız ikinci alanı kullanır. Bu alanı boş bırakınca uygulama genel parti miktarını kullanarak toplam gider tahmin etmez. Örneğin 10 kg üretim partisi, %0,1 doz ve 250 kg son ürün girildiğinde 250 g preparat kullanılır. Yalnız nihai kütleyi 500 kg yaparsanız yeni kullanım miktarı 500 g olur.
+
+### Laboratuvardan teknik teklife
+1. Satıştaki teknik teklif kartında A referansını ve bir veya iki farklı ticari formu seçin. A için uygulama dozunu ve birimini girin.
+2. **Laboratuvara git** ile her ayrı numunenin spektrofotometre ölçümünü hazırlayın. Numune kodu, yöntem sürümü ve cihaz aralığı gereklidir. **Teknik teklife E1% ölçümü bağla** bölümünde doğru adayı seçip ölçüm ortamının pH değerini girin. Bu işlem her aday için ayrı yapılır.
+3. **Teklife dön** ile öneriyi inceleyin. Yalnız aynı pigment, çözücü, yöntem, dalga boyu, küvet, düzeltme, cihaz aralığı ve pH koşullarında hesap yapılır. Ticari numunenin tartım bazındaki E1% değeri ham veriden hesaplanır. Katalog referansları, CU veya ASTA değerleri bu orana girmez.
+4. Homojenlik, doğrusal yanıt ve numune hazırlığının uygunluğunu doğrulayabiliyorsanız deneme dozunu seçin. A dozunu değiştirirseniz önceki hesap silinir. Hedef performans için gerçek üründeki karşılaştırmayı ayrıca yapın.
+5. **Deneme ve ölçüm kodlarını indir** düğmesi yerel JSON dosyası oluşturur. Dosya fiyatları içermez. Numune, yöntem, cihaz ve çözücü bilgilerini içerdiğinden yalnız yetkili ortamda saklayın. Sayfa yenilenince bağlantılar silinir.
