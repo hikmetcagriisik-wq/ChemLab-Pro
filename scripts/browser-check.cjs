@@ -41,7 +41,7 @@ async function run() {
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
           if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null}});
-          return route.fulfill({json:{ok:true,count:3,similarity:'bands',terms:['siyah havuç'],
+          return route.fulfill({json:{ok:true,count:3,pigmentForm:archiveRequest.pigmentForm,similarity:'bands',terms:['siyah havuç'],
             evidence:{ref:'AG-SYNTHETIC',ticket:'test-only',checks:['Sentetik kontrol']}}});
         }
         if(u.origin!==origin||u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
@@ -410,9 +410,12 @@ async function run() {
           await page.locator('#btnArchiveStatus').click();
           await page.waitForFunction(()=>document.getElementById('archiveStatusText').textContent.includes('bildirilmedi'));
           await page.locator('#compareRoles').check();
-          await fill({archiveSearchQuery:'siyah havuç'});
+          await fill({archiveSearchQuery:'siyah havuç toz içecek'});
+          await page.locator('#archiveGrade').selectOption('liquid concentrate');
           await page.locator('#btnSearchArchive').click();
           await page.locator('#archiveSearchResults p').first().waitFor();
+          assert.equal(archiveRequest.pigmentForm,'liquid concentrate');
+          assert.match(await content('archiveEvidence'),/Sıvı konsantre/);
           assert.deepEqual(archiveRequest.profile,{carrier:4,pigment:3});
           assert.match(await content('archiveSearchResults'),/kütle payı aralıkları eşleşiyor/);
           assert.equal(await page.locator('#archiveApprove').isChecked(),false);
@@ -420,6 +423,11 @@ async function run() {
           await page.locator('[data-tab="report"]').click();
           assert.match(await content('erpReportContent'),/AG-SYNTHETIC/);
           await page.locator('[data-tab="archive"]').click();
+          assert.match(await content('erpReportContent'),/Sıvı konsantre/);
+          await page.locator('#archiveApprove').check();
+          await page.locator('#archiveGrade').selectOption('powder');
+          assert.equal(await page.locator('#archiveApprove').isChecked(),false);
+          assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
           await fill({archiveSearchQuery:'paprika'});
           assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
           assert.doesNotMatch(await content('erpReportContent'),/AG-SYNTHETIC/);

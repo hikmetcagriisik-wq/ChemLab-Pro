@@ -33,10 +33,11 @@ test('consented AI checks exclude archive values, identifiers and untrusted text
   t.after(()=>{process.env=old;global.fetch=local;server.close()});
   await new Promise(resolve=>server.once('listening',resolve));
   const inputs=[];
+  let pages=sheets;
   global.fetch=async(url,opts={})=>{
     if(String(url).includes('chemlab-archive-search')){
       assert.equal(opts.redirect,'error');
-      return Response.json(JSON.parse(opts.body).action==='status'?{}:{results:sheets});
+      return Response.json(JSON.parse(opts.body).action==='status'?{}:{results:pages});
     }
     if(opts.method!=='POST')return new Response('',{status:503});
     inputs.push(JSON.parse(opts.body).contents[0].parts[0].text);
@@ -46,6 +47,16 @@ test('consented AI checks exclude archive values, identifiers and untrusted text
     method:'POST',headers:{Authorization:'Bearer test-only','Content-Type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await send('archive',{action:'status'})).status,502);
   const {evidence}=await (await send('archive',{query:'siyah havuç'})).json();
+  pages=[5,11,19].map(v=>sheet(v,'Black carrot liquid concentrate'));
+  const query='siyah havuç toz içecek';
+  const specific=await (await send('archive',{query,pigmentForm:'liquid concentrate'})).json();
+  assert.equal(specific.count,3);
+  assert.equal(specific.pigmentForm,'liquid concentrate');
+  assert.ok(specific.evidence);
+  assert.equal((await (await send('archive',{query,pigmentForm:'auto'})).json()).count,0);
+  for(const args of [{query,pigmentForm:'private'},{query:'şeker',pigmentForm:'powder'},
+      {query:'paprika siyah havuç',pigmentForm:'powder'}])
+    assert.equal((await send('archive',args)).status,422);
   const ask=approvedArchiveRef=>send('ai',{question:'Siyah havuç',strategy:'gemini',
     context:{approvedArchiveRef,publicEngineeringChecks:['PRIVATE']}});
   assert.equal((await (await ask()).json()).archiveChecksApplied,false);

@@ -180,6 +180,10 @@ Kalite Kontrol bölümünde spektrofotometre ölçümünü ve varsa referans eğ
 
 ## Arşiv taraması ve kontrol listesi
 
+Ürün biçimiyle pigment formu farklıysa tek bir pigment adı girin ve **Pigmentin ticari formu** listesinden hammaddeyi seçin. Örneğin “siyah havuç toz içecek” aramasında “Sıvı konsantre” seçimi, ürünün toz olmasına rağmen aynı satırda sıvı konsantre olarak tanımlanmış siyah havucu arar. Otomatik seçim serbest metindeki biçimden etkilenebilir. Bu filtre yalnız dönen sayfalara uygulanır. Sonuç çıkmaması arşivin tamamında kayıt bulunmadığını göstermez.
+
+Sonuçlarda ve onay verdiğiniz iç raporda tarama kapsamını kontrol edin. Form değişikliği eski sonuçları ve paylaşım izinlerini kaldırır. Çevrim içi incelemede aynı pigmenti ve ticari formu soruda da belirtin. Formu farklı bir soruya önceki kontrol listesi eklenmez.
+
 Metin araması genel sayfa eşleşmelerini gösterir. İşlev ve oran kıyası için adı tanınan hammadde terimlerinin tamamı yüzde tablosunda bulunmalıdır. Özet pilot kontrolleri, ilgili işlevlerin aynı tabloda yer aldığı en az üç farklı dengeli örüntüye dayanır. Tarama kodu bir sonuç grubunu tanımlar. Tekil formülün kimliğini, dosya adını veya oranını göstermez. Aynı örüntülerin tekrarı eşiği yükseltmez.
 
 Arşiv bölümünden kontrol cümlelerini iç rapora ekleyebilir veya bir sonraki ilgili çevrim içi AI değerlendirmesinde kullanabilirsiniz. İki seçim de varsayılan kapalıdır. Sunucu 15 dakika geçerli tek kullanımlık izinle yalnız sabit teknik kontrol cümlelerini ekler. Kaynak ham verileri, tarama kodu ve oranlar modele aktarılmaz. Sunucunun yeniden başlatılması veya isteğin farklı çalışan sürece gitmesi durumunda yeniden tarama gerekir.

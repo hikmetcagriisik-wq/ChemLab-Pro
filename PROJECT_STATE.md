@@ -81,3 +81,8 @@ Yerel kütüphanede oran, kütle, ticari form, koşullar ve harman kaynakları y
 ### Arşivde ticari form
 Bileşen satırı ile formu birlikte denetleyen arama, karşılaştırma ve tek kullanımlık kontrol izni eklendi. Node 20/24/26 üzerinde 285 test, Edge 1440/390/320, çevrimdışı ve iki yerel profil geçti. Serbest metindeki matris ve pigment biçimleri karışabilir. Sonraki adım arşiv ekranında açık pigment formu seçimi ve kaynak kapsamını göstermek. Özel ana liste, gerçek API erişimi, CI ve saha kabulü bekliyor.
 
+
+
+### Matris ve pigment formunu ayırma
+Arşiv ekranında tek pigment için açık seçim, sonuçlarda ve iç raporda kapsam, seçim değişince onay iptali eklendi. 285 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki yerel profil geçti. Arşiv yanıtları sentetiktir. Filtre dönen adaylar üzerinde çalışır. Sonraki adım talep ve rapordaki kaynak izini koruyarak arşiv adaylarının sıralamasını geliştirmek. Özel ana liste, gerçek API, CI ve saha kabulü açık.
+

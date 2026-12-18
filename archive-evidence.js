@@ -20,12 +20,16 @@ const pigments=new Set(['black carrot','anthocyanin','red beet','paprika','beta 
   'lycopene']);
 const anchors=new Set([...pigments,'maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
   'cocoa','garlic','thyme','flavour']);
-function requestedForm(query){
-  return topics(query).some(t=>pigments.has(t))?commercialForm(query):'';
+const grades=new Set(['liquid concentrate','extract','extract powder','powder','oleoresin','liquid','concentrate']);
+function requestedForm(query,selection){
+  const targets=topics(query).filter(t=>pigments.has(t));
+  if(selection!==undefined&&selection!=='auto'){
+    return targets.length===1&&grades.has(selection)?selection:'ambiguous';
+  }
+  return targets.length?commercialForm(query):'';
 }
-function matching(query,results){
+function matching(query,results,form=requestedForm(query)){
   const wanted=topics(query).filter(t=>anchors.has(t));
-  const form=requestedForm(query);
   if(!wanted.length||form==='ambiguous')return [];
   const found=[];
   for(const item of results){
@@ -39,8 +43,8 @@ function matching(query,results){
 }
 function createEvidenceStore(now=Date.now){
   const records=new Map();
-  function describe(query,results,secret){
-    const matches=matching(query,results);
+  function describe(query,results,secret,form=requestedForm(query)){
+    const matches=matching(query,results,form);
     const checks=[];
     for(const [a,b,text] of rules){
       const patterns=new Set(matches.filter(({parsed:p})=>p.bins[a]&&p.bins[b]).map(({parsed:p})=>p.key));
@@ -49,7 +53,6 @@ function createEvidenceStore(now=Date.now){
     if(!checks.length)return null;
     const required=topics(query).filter(t=>anchors.has(t));
     const keys=[...new Set(matches.map(({parsed})=>parsed.key))].sort();
-    const form=requestedForm(query);
     const digest=createHmac('sha256',secret).update(JSON.stringify([required,form,keys,checks])).digest('hex');
     const ref='AG-'+[...digest.slice(0,20)].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
     const expires=now()+900000;

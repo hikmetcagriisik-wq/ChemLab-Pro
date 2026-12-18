@@ -437,6 +437,8 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
   const profile=validated.action==='search'?req.body.profile:null;
   if(profile!=null&&!validRoleProfile(profile))return res.status(400).json({ok:false,error:'İşlev profili geçersiz.'});
+  const form=validated.action==='search'?requestedForm(validated.query,req.body.pigmentForm):'';
+  if(form==='ambiguous')return res.status(422).json({ok:false,error:'Tek bir pigment adı ve geçerli bir ticari form seçin. Ürün biçimini pigmentten ayrı belirtin.'});
   const safeQuery=validated.action==='search'?archiveQuery(validated.query):'';
   if(validated.action==='search'&&!safeQuery)return res.status(422).json({ok:false,error:'Arama için tanınan bir teknik terim veya hammadde girin.'});
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
@@ -456,8 +458,8 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
     if(!payload||payload.connected===false||payload.ok===false||payload.error)throw Error('invalid archive');
-    const scoped=validated.action==='search'&&requestedForm(validated.query)
-      ? {results:matching(validated.query,payload.results.slice(0,validated.limit)).map(m=>m.item)}
+    const scoped=form
+      ? {results:matching(validated.query,payload.results.slice(0,validated.limit),form).map(m=>m.item)}
       : payload;
     const summary=archiveSummary(scoped,validated.action,validated.query);
     if(validated.action==='status'){
@@ -465,8 +467,9 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
         throw Error('invalid archive status');
     }else{
       const pages=payload.results.slice(0,validated.limit);
-      summary.evidence=evidence.describe(validated.query,pages,archiveToken);
-      if(profile)summary.similarity=compareProfiles(profile,matching(validated.query,pages).map(m=>m.item));
+      summary.pigmentForm=form;
+      summary.evidence=evidence.describe(validated.query,pages,archiveToken,form);
+      if(profile)summary.similarity=compareProfiles(profile,matching(validated.query,pages,form).map(m=>m.item));
     }
     return res.json(summary);
   } catch (error) {

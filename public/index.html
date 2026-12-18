@@ -2193,7 +2193,20 @@
     <div class="card">
       <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. Türkçe ve İngilizce teknik terimler birlikte aranır. Aynı içeriğin tekrarları elenir. En az üç farklı içerikte geçen kavramlar gösterilir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
       <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
-      <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 8 sayfayı değerlendirir. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div></div>
+      <div class="form-grid"><div class="field full"><label for="archiveSearchQuery">Ürün, hammadde veya teknik ifade</label><input id="archiveSearchQuery" class="input" maxlength="500" placeholder="Örn. siyah havuç berrak içecek pH 3,2"/><small class="muted">Arama en fazla 8 sayfayı değerlendirir. Arşiv sonucu mühendislik doğrulaması yerine geçmez.</small></div>
+        <div class="field full"><label for="archiveGrade">Pigmentin ticari formu</label>
+          <select id="archiveGrade" class="input">
+            <option value="auto">Arama metninden belirle</option>
+            <option value="liquid concentrate">Sıvı konsantre</option>
+            <option value="extract">Ekstrakt</option>
+            <option value="extract powder">Ekstrakt tozu</option>
+            <option value="powder">Standart toz</option>
+            <option value="oleoresin">Oleoresin</option>
+            <option value="liquid">Sıvı</option>
+            <option value="concentrate">Konsantre</option>
+          </select>
+          <small class="muted">Tek pigment için seçiminiz metindeki formun önüne geçer. Örneğin toz içecekte sıvı siyah havuç kullanıyorsanız “Sıvı konsantre” seçin. Form ve pigment aynı hammadde satırında aranır.</small>
+        </div></div>
       <div class="btn-group" style="margin-top:10px"><button id="btnSearchArchive" class="btn btn-primary btn-sm" type="button">Arşivde ara</button><button id="archiveProject" class="btn btn-sm" type="button">Etkin taleple eşleştir</button><span id="archiveSearchStatus" class="muted" role="status" aria-live="polite"></span></div>
       <div class="field" style="margin-top:12px">
         <label><input id="compareRoles" type="checkbox" style="width:auto"> Formülasyon ekranındaki güncel karışımla işlev ve oran karşılaştırması yap</label>
@@ -5081,7 +5094,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${projectReport}
       ${pigmentReport}
       ${scope==='active'&&archiveEvidence&&document.getElementById('archiveIncludeReport').checked?
-        '<section id="archiveReportEvidence" class="card"><h3>Bağımsız arşiv taraması · '+escapeHtml(archiveEvidence.ref)+'</h3><p>En az üç dengeli işlev ve oran düzeninden türetilen genel kontroller. Ürün eşdeğerliği veya onay sağlamaz.</p>'+
+        '<section id="archiveReportEvidence" class="card"><h3>Bağımsız arşiv taraması · '+escapeHtml(archiveEvidence.ref)+'</h3><p>'+escapeHtml(archiveEvidence.scope)+'</p><p>En az üç dengeli işlev ve oran düzeninden türetilen genel kontroller. Ürün eşdeğerliği veya onay sağlamaz.</p>'+
         archiveEvidence.checks.map(c=>'<p>'+escapeHtml(c)+'</p>').join('')+'</section>':''}
     `;
   }
@@ -7231,7 +7244,7 @@ function transferUniversalProjectToRnd(){
     if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(base + '/api/archive', {
       method: 'POST', headers,redirect:'error',
-      body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8, profile })
+      body: JSON.stringify(action === 'status' ? { action } : { action, query, limit: 8, profile, pigmentForm:document.getElementById('archiveGrade').value })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || ('Arşiv isteği HTTP ' + response.status));
@@ -7250,12 +7263,12 @@ function transferUniversalProjectToRnd(){
     document.getElementById('archiveReportEvidence')?.remove();
     archiveSearchGeneration++;
   }
-  function displayEvidence(record){
+  function displayEvidence(record,scope){
     if(!record?.checks?.length)return;
-    archiveEvidence=record;
+    archiveEvidence={...record,scope};
     document.getElementById('archiveApprove').disabled=false;
     document.getElementById('archiveEvidenceBox').hidden=false;
-    document.getElementById('archiveEvidence').textContent='Tarama kodu · '+record.ref+'\n'+record.checks.map(s=>'• '+s).join('\n');
+    document.getElementById('archiveEvidence').textContent=scope+'\nTarama kodu · '+record.ref+'\n'+record.checks.map(s=>'• '+s).join('\n');
   }
   document.getElementById('archiveSearchQuery').addEventListener('input',()=>{
     discardEvidence();
@@ -7263,6 +7276,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('archiveSearchStatus').textContent='';
   });
   document.getElementById('compareRoles').addEventListener('change',discardEvidence);
+  document.getElementById('archiveGrade').addEventListener('change',discardEvidence);
   async function checkRecipeArchiveStatus() {
     const badge = document.getElementById('archiveConnectionBadge');
     const output = document.getElementById('archiveStatusText');
@@ -7298,10 +7312,12 @@ function transferUniversalProjectToRnd(){
     try {
       const data = await callRecipeArchive('search', query, profile);
       if(generation!==archiveSearchGeneration)return;
-      displayEvidence(data.evidence);
+      const grade=Array.from(document.getElementById('archiveGrade').options).find(o=>o.value===data.pigmentForm&&o.value!=='auto');
+      const scope=grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.';
+      displayEvidence(data.evidence,scope);
       status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Eşleşme bulunamadı.';
       results.replaceChildren();
-      const lines=[
+      const lines=[scope,
         data.shared?.length?'Talebinizle ortak kavramlar · '+data.shared.join(' · '):'Yeterli ortak kavram yok.',
         data.multi?'En az üç içerik, aranan kavramlardan birden fazlasını içeriyor.':'',
         data.terms?.length?'Teknik tarama · '+data.terms.join(' · '):'',
