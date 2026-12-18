@@ -18,7 +18,7 @@ function percentHeader(cell){
 
 // Accept only an unambiguous tabular section. The label column must contain
 // a total marker and correspond to ingredient names in the data rows.
-function readSection(rows,start,end,col,label,base){
+function readSection(rows,start,end,col,label,base,mark){
   const amounts=[];
   for(let r=start+1;r<end;r++){
     const cell=rows[r][col],name=normalize(rows[r][label]);
@@ -29,31 +29,42 @@ function readSection(rows,start,end,col,label,base){
     if(!Number.isFinite(v)||v<0||v>base)return null;
     if(v>0)amounts.push({name,pct:v*100/base});
   }
+  if(amounts.length<2){mark('fewRows');return null;}
+  if(Math.abs(amounts.reduce((s,r)=>s+r.pct,0)-100)>0.000001){mark('unbalanced');return null;}
   const bins=roles.profile(amounts);
-  if(!bins)return null;
+  if(!bins){
+    const classified=amounts.filter(r=>roles.role(r.name));
+    mark(classified.reduce((sum,r)=>sum+r.pct,0)<80?'roleCoverage':'singleRole');
+    return null;
+  }
   // Count a repeated ratio pattern once, including translated or reordered copies.
   const pattern=amounts.map(r=>[roles.role(r.name),r.pct.toFixed(4)]).sort();
   const key=createHash('sha256').update(JSON.stringify(pattern)).digest('hex');
   const ingredients=[...new Set(amounts.flatMap(r=>roles.role(r.name)?topics(r.name):[]))];
   return {bins,key,ingredients};
 }
-function parseSheet(item){
+const reasons=['shape','missingHeader','missingTotal','unsupportedBase','invalidCell','fewRows','unbalanced','roleCoverage','singleRole','ambiguous'];
+function inspectSheet(item,mark){
+  mark('shape');
   if(!Array.isArray(item?.rows)||item.rows_truncated||item.rows.length>120)return null;
   const rows=item.rows.map(v=>Array.isArray(v)?v:v?.row);
   if(rows.some(r=>!Array.isArray(r)||r.length>128))return null;
+  mark('missingHeader');
   const headers=[];
   let section;
   for(let i=0;i<rows.length;i++){
     const row=rows[i];
     const label=row.findIndex(v=>/^(?:toplam|total)(?:\s|:|$)/.test(normalize(v)));
     if(label>=0){
+      if(headers.length)mark('unsupportedBase');
       for(const [start,col] of headers){
         if(col<=label)continue;
         const base=numeric(row[col]);
         if(base!==1&&base!==100)continue;
-        const candidate=readSection(rows,start,i,col,label,base);
+        mark('invalidCell');
+        const candidate=readSection(rows,start,i,col,label,base,mark);
         if(!candidate)continue;
-        if(section)return null;
+        if(section){mark('ambiguous');return null;}
         section=candidate;
         if(Array.isArray(item.formulaCells)){
           const relevant=item.formulaCells.filter(([r,c])=>r>=start&&r<=i&&(c===col||c===label));
@@ -64,10 +75,21 @@ function parseSheet(item){
       headers.length=0;
     }else{
       row.forEach((cell,col)=>{if(percentHeader(cell))headers.push([i,col])});
-      if(headers.length>16)return null;
+      if(headers.length)mark('missingTotal');
+      if(headers.length>16){mark('ambiguous');return null;}
     }
   }
   return section||null;
+}
+
+function parseSheet(item){
+  return inspectSheet(item,()=>{});
+}
+// A single fixed category, never content, for the local coverage audit.
+function auditSheet(item){
+  let stage=0;
+  const result=inspectSheet(item,reason=>{stage=Math.max(stage,reasons.indexOf(reason))});
+  return {result,reason:result?null:reasons[stage]};
 }
 
 function compareProfiles(target,results){
@@ -90,4 +112,4 @@ function compareProfiles(target,results){
   if(functions>=3)return 'functions';
   return 'inconclusive';
 }
-module.exports={parseSheet,compareProfiles};
+module.exports={parseSheet,compareProfiles,auditSheet};

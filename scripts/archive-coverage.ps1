@@ -72,7 +72,8 @@ $psi.RedirectStandardError=$true
 $psi.StandardInputEncoding=[Text.UTF8Encoding]::new($false)
 $psi.ArgumentList.Add('-e')
 $psi.ArgumentList.Add(@'
-const {parseSheet}=require('../archive-profile');
+const {auditSheet}=require('../archive-profile');
+const excluded={};
 const keys=new Set();
 let checked=0,accepted=0,failed=0,cached=0;
 const plainKeys=new Set(),direct=new Set();
@@ -81,7 +82,8 @@ const input=require('node:readline').createInterface({input:process.stdin});
 input.on('line',line=>{
   try{
     const item=JSON.parse(line);
-    const result=parseSheet(item);
+    const {result,reason}=auditSheet(item);
+    if(reason)excluded[reason]=(excluded[reason]||0)+1;
     checked++;
     if(result){
       keys.add(result.key);accepted++;
@@ -91,7 +93,7 @@ input.on('line',line=>{
     }
   }catch{failed++}
 });
-input.on('close',()=>console.log(JSON.stringify({checked,accepted,distinct:keys.size,failed,cached,plainDistinct:plainKeys.size,direct:direct.size,dependencies})));
+input.on('close',()=>console.log(JSON.stringify({checked,accepted,excluded,distinct:keys.size,failed,cached,plainDistinct:plainKeys.size,direct:direct.size,dependencies})));
 '@)
 $p=[Diagnostics.Process]::Start($psi)
 try{
@@ -137,5 +139,8 @@ try{
   $counts=$p.StandardOutput.ReadToEnd()|ConvertFrom-Json
   $p.WaitForExit()
   if($p.ExitCode -ne 0 -or !$counts){throw 'Local check failed'}
-  [ordered]@{sheets=[int]$counts.checked;eligible=[int]$counts.accepted;patterns=[int]$counts.distinct;parseErrors=[int]$counts.failed;skippedWorkbooks=$skipped;hiddenSheets=$hidden;unresolvedSheets=$unavailable;rejectedSheets=$rejectedSheets;badFormulaOrCell=$uncached;outsideLimits=$unsupported;eligibleUsingCachedValues=[int]$counts.cached;patternsWithoutFormulas=[int]$counts.plainDistinct;formulaInputs=[int]$counts.dependencies.inputs;formulaTotalOnly=[int]$counts.dependencies.total;directCells=[int]$counts.dependencies.none;patternsWithDirectInputs=[int]$counts.direct}|ConvertTo-Json -Compress
+  $excludedCount=0
+  foreach($field in $counts.excluded.PSObject.Properties){$excludedCount+=[int]$field.Value}
+  if(($excludedCount+$counts.accepted) -ne $counts.checked){throw 'Audit count mismatch'}
+  [ordered]@{files=$files.Count;uniqueWorkbooks=$seen.Count;excluded=$counts.excluded;sheets=[int]$counts.checked;eligible=[int]$counts.accepted;patterns=[int]$counts.distinct;parseErrors=[int]$counts.failed;skippedWorkbooks=$skipped;hiddenSheets=$hidden;unresolvedSheets=$unavailable;rejectedSheets=$rejectedSheets;badFormulaOrCell=$uncached;outsideLimits=$unsupported;eligibleUsingCachedValues=[int]$counts.cached;patternsWithoutFormulas=[int]$counts.plainDistinct;formulaInputs=[int]$counts.dependencies.inputs;formulaTotalOnly=[int]$counts.dependencies.total;directCells=[int]$counts.dependencies.none;patternsWithDirectInputs=[int]$counts.direct}|ConvertTo-Json -Compress
 }finally{$p.StandardInput.Dispose();$p.Dispose()}

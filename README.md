@@ -199,3 +199,7 @@ Proses ekranında iki ön karışımı katkılarıyla birlikte ayrı girin. Topl
 ### Numuneye özel renk hedefleri
 
 Numune açarken istenirse ΔE00 üst sınırı ve retansiyon alt sınırı girilir. Her yöntem ve depolama koşulu kendi 0. günüyle karşılaştırılır. Sonuçlar ekranda yuvarlanır. Sınırlar tam hesaplanan değere uygulanır. Eksik başlangıç gücüyle retansiyon kararı verilmez. Numune raporundaki iç hedefler ürün serbest bırakma onayı sağlamaz.
+
+### Yerel arşiv kapsamı
+
+PowerShell 7 ve Node ile `./scripts/archive-coverage.ps1 -Folders $folders` komutuna yetkili klasörlerin dizisini verin. Sonucu özel ortamda tutun. Araç yalnız XLSX okur. `files` ve `uniqueWorkbooks` dosya sayısını, `sheets` ayrıştırılan sayfa sayısını, `eligible` eşleşme eşiğini geçenleri gösterir. `excluded` her dışlanan sayfa için ulaşılan en ileri kontrolü sayar. `roleCoverage` tanınan kütle payının %80 altında olduğunu, `singleRole` iki farklı işlev bulunamadığını gösterir. `unsupportedBase` toplam ve yüzde sütunu eşleşmesinin, `invalidCell` satır değerlerinin incelenmesini gerektirir. `patterns` ticari reçete sayısı olarak kullanılamaz.

@@ -24,4 +24,5 @@
 - A/B ticari form, aile filtreleri, berrak çözelti ve susuz yağ pilotu eklendi. 239 yerel test ve üç ekran genişliği ile iki profilli eşitleme geçti.
 - İki ön karışımın kütle dengesi, tabaka ölçümü ve numune taslağı eklendi. 241 yerel test ve Edge kontrolleri geçti. GitHub işlerinde çalıştırıcı ve adım görünmüyor.
 - Numune hedefleri ve sürüme bağlı stabilite raporu eklendi. 242 yerel test ve Edge kontrolleri geçti. Eski kayıtlar hedef olmadan açılıyor.
-- Sonraki adım arşiv kapsamındaki farkları güvenli şekilde sınıflandırmak ve saha kabulü için eksikleri netleştirmek. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Yerel arşiv kapsamı sabit dışlama kategorilerine ayrıldı. Kaynak içerik ve sayılar özel ortamda kaldı. 243 yerel test geçti.
+- Sonraki adım yetkili ana listeyle özel ortamda mutabakat. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
