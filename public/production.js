@@ -204,7 +204,8 @@
     if(!Number.isFinite(hours)||hours<0||valid(temp,-60,250)===null)throw Error('Bekleme süresini ve sıcaklığı girin.');
     if(limit!=null&&valid(limit,0,100)===null)throw Error('İç sınır %0–100 aralığında olmalı.');
     const separation=100*(layer/total);
-    const exceeds=limit==null?null:separation>limit;
+    const epsilon=8*Number.EPSILON*Math.max(separation,limit??0);
+    const exceeds=limit==null?null:separation-limit>epsilon;
     const note=exceeds==null?'İç sınır girilmedi':('İç sınır %'+limit+(exceeds?' aşıldı':' aşılmadı'));
     return {mass,dispersed,separation,exceeds,
       method:method+' · Sabit kesitli tüp · '+hours+' saat · '+temp+' °C',

@@ -34,7 +34,7 @@ async function main(){
           if(r.method()==='POST'){
             const payload=r.postDataBuffer();
             traffic.push(payload?.slice(0,13).toString()==='CLP-PROJECT-1'&&
-              !payload.includes('Trial-Condition')&&!payload.includes('Pilot-X')&&!payload.includes('SyntheticSample')&&!payload.includes(password)&&!payload.includes(token));
+              !payload.includes('Tube-QC')&&!payload.includes('Trial-Condition')&&!payload.includes('Pilot-X')&&!payload.includes('SyntheticSample')&&!payload.includes(password)&&!payload.includes(token));
           }
         }else if(u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
         return route.continue();
@@ -123,14 +123,21 @@ async function main(){
     await a.locator('#projectOp').selectOption('offerTrial');
     await a.locator('#project_trialFile').setInputFiles({name:'pilot.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});
     await write(a,{owner:'Operator'},7);
+    await a.locator('#projectOp').selectOption('phase');
+    await a.locator('#project_sampleId').selectOption({index:1});
+    await a.locator('#project_band').selectOption('oil');
+    await a.locator('#project_direction').selectOption('O/W');
+    await write(a,{method:'Tube-QC',oil:'1',water:'4',layer:'2',total:'50',temp:'4',hours:'24',limit:'3',owner:'QC'},8);
     await sync(a,'Sunucu sürümü 5');
     await sync(b,'Sunucu sürümü 5');
     assert.match(await b.locator('#projectHistory').textContent(),/Pilot-X.*Trial-Condition.*CIELAB ΔE00/);
     assert.match(await b.locator('#trackedProjectReport').textContent(),/Doz %0.05/);
+    assert.match(await b.locator('#projectTrends').textContent(),/Tube-QC.*Üst serbest yağ.*24 saat .*%4 .*İnceleme bekliyor/);
+    assert.equal(await b.locator('#projectTrends [data-criterion="separation"]').count(),1);
 
     for(const p of [a,b]){
       await p.locator('#projectOp').selectOption('sample');
-      await write(p,{code:'duplicate',lot:'lot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},8);
+      await write(p,{code:'duplicate',lot:'lot',owner:'QC',due:'2027-01-11',acceptance:'synthetic'},9);
     }
     await sync(a,'Sunucu sürümü 6');
     await sync(b,'daha önce kullanılmış');
@@ -138,7 +145,7 @@ async function main(){
     assert.equal(await b.locator('#projectHistory').locator('text=duplicate').count()>0,true);
     assert.equal(traffic.length,6);assert.ok(traffic.every(Boolean));
     assert.deepEqual(errors,[]);
-    console.log('Two isolated Edge profiles · encrypted pilot measurements, push, pull, conflict merge, auto-save and v1 download OK');
+    console.log('Two isolated Edge profiles · encrypted phase and colour measurements, push, pull, conflict merge, auto-save and v1 download OK');
   }finally{
     await browser?.close();server.close();
     await fs.rm(dir,{recursive:true,force:true});

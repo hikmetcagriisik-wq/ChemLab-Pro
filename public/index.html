@@ -1746,7 +1746,8 @@
             <label class="field">İç üst sınır (%) · İsteğe bağlı<input class="input" type="number" step="any" id="phaseLimit"></label>
           </div>
           <p id="phaseResult" role="status" class="callout"></p>
-          <small>100 × ayrılan tabaka / toplam yükseklik. Sabit kesitli tüp kullanın. Numune kaydında tabakanın yerini ve niteliğini belirtin. Bu oran raf ömrünü veya ayrışma nedenini göstermez.</small>
+          <div class="btn-group"><button type="button" class="btn btn-sm" id="openPhase" disabled>Numuneye ölçüm hazırla</button></div>
+          <small>100 × ayrılan tabaka / toplam yükseklik. Sabit kesitli tüp kullanın. Seriyi izlemek için Projeler ekranında “Faz ayrılması takibi” işlemini seçip pilotu aktarın. Bu oran raf ömrünü veya ayrışma nedenini göstermez.</small>
         </details>
         <div id="prodStepsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
@@ -8406,12 +8407,15 @@ function transferUniversalProjectToRnd(){
       const el=document.getElementById('phase'+name);
       data[name.toLowerCase()]=el.value===''&&!el.validity.badInput?null:el.valueAsNumber;
     }
-    return Production.emulsion(data);
+    return {...Production.emulsion(data),reading:data};
   }
   function showPhase(){
     const output=document.getElementById('phaseResult');
+    const open=document.getElementById('openPhase');
+    open.disabled=true;
     try{
       const data=phaseReading();
+      open.disabled=data.separation==null;
       output.textContent=data.result+(data.separation==null?' · Ayrışma ölçümü bekleniyor.':
         data.exceeds?' · Numuneyi işaretleyin. Faz sırasını, viskoziteyi ve damlacık dağılımını inceleyin.':'');
     }catch(e){output.textContent=e.message;}

@@ -193,3 +193,6 @@ Genel ambalaj gideri etiketleri, Excel toplamının kayan nokta farkı ve Türk�
 
 ### Arşivde kaynak farkları ve arama kapsamı
 Denetim hücre türü ve yerleşimi, sayı, metin, karma değişiklik ve kenar boşluklarını ayırıyor. Görünürlük ve tam sayfa şartları doğrulama listesine eklendi. Özel ortamda genel teknik sorgularla salt okunur aday karşılaştırması yapıldı. Doğrulama açıkken arama tek istekte daha fazla adayı inceliyor. Özel veriler ve sonuçlar depoya eklenmedi. Node 20/24/26 üzerinde 319 test, sentetik SQL ve XLSX, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Özel liste sunucuda etkinleştirilmedi. Arşiv farklarının şirket tarafından doğrulanması, gerçek API, CI, cihaz ve saha kabulü açık. Sonraki adım soslarda faz ayrılmasını bağlı numune ve stabilite ölçümleriyle izlemek.
+
+### Emülsiyon pilotu ve numuneye bağlı faz ölçümleri
+Aynı tüp ve tabaka için gerçek saat, yükseklik oranı ve ilk gözlemden fark izleniyor. İç sınır aşımı incelemeye, isteğe bağlı uygunsuzluk kaydına ve rapora bağlandı. Node 20/24/26 üzerinde 322 test, Edge 1440/390/320, çevrimdışı kullanım, şifreli geri yükleme ve iki profil arasında faz ölçümü aktarımı geçti. Denemeler sentetik. Gerçek numune, arşiv, sağlayıcı, CI ve saha kabulü açık. Sonraki adım faz uygunsuzluğu sonrası karşılaştırılabilir tekrar denemesini etkinlik kararına bağlamak.

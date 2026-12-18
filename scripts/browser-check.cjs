@@ -815,6 +815,34 @@ async function run() {
           assert.equal(await page.locator('#projectTrends [data-stability="'+eventId+'"]').count(),1);
           assert.match(await content('projectHistory'),/Stabilite #8 · Gün 10.*Retansiyon/);
           assert.match(await content('targetComparison'),/N2 · P2.*Hedef ΔE00 0 .*N1 · P1.*Hedef ΔE00 2,0425/);
+          await page.locator('[data-tab="prod"]').click();
+          page.once('dialog',dialog=>dialog.accept());
+          await page.locator('#openPhase').click();
+          assert.equal(await page.locator('#projectOp').inputValue(),'phase');
+          await first('sampleId');
+          assert.match(await content('phasePreview'),/5\.000.*aşıldı/);
+          assert.equal(await page.locator('#project_hours').inputValue(),'48');
+          await fill({project_method:'Tüp A',project_owner:'QC'});
+          await page.locator('#project_band').selectOption('serum');
+          await submit(23);
+          await op('phase');await first('sampleId');await first('startId');
+          assert.equal(await page.locator('#project_total').inputValue(),'80');
+          assert.equal(await page.locator('#project_layer').inputValue(),'');
+          assert.equal(await page.locator('#project_temp').isEditable(),false);
+          await fill({project_hours:72,project_layer:1,project_owner:'QC'});
+          await submit(24);
+          assert.match(await content('projectTrends'),/72 saat .*%1,25 .*Fark -3,75 yüzde puan .*Sınır içinde/);
+          const phaseIssue=page.locator('#projectTrends [data-criterion="separation"]');
+          page.once('dialog',dialog=>dialog.dismiss());
+          await phaseIssue.click();
+          assert.equal(await page.locator('#projectOp').inputValue(),'phase');
+          page.once('dialog',dialog=>dialog.accept());
+          await phaseIssue.click();
+          assert.equal(await page.locator('#project_kind').inputValue(),'separation');
+          assert.match(await page.locator('#project_finding').inputValue(),/48 saat .*Tabaka .*Tüp A.*Alt serum/);
+          await fill({project_owner:'QC',project_due:'2027-01-12',project_containment:'Partiyi incele'});await submit(25);
+          assert.equal(await phaseIssue.count(),0);
+          assert.match(await content('projectHistory'),/Faz ölçümü #23 · 48 saat/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -842,6 +870,7 @@ async function run() {
             assert.equal(await other.locator('.calibrationHistory td').count(),6);
             assert.match(await other.locator('#projectTrends').textContent(),/Referans A · 600 mg\/kg/);
             assert.match(await other.locator('#projectTrends').textContent(),/Retansiyon .*Uygunsuzluk açık #22/);
+            assert.match(await other.locator('#projectTrends').textContent(),/48 saat .*Tabaka .*Uygunsuzluk açık #25/);
             assert.match(await other.locator('#targetComparison').textContent(),/N2 · P2.*N1 · P1/);
             assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
             assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);
@@ -863,7 +892,8 @@ async function run() {
           await page.locator('#reportScope').selectOption('tracking');
           assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
           assert.equal(await content('erpReportContent'),'');
-          assert.match(await content('trackedProjectReport'),/2 numune · 2 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/2 numune · 3 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/72 saat .*Fark -3,75 yüzde puan/);
           assert.match(await content('trackedProjectReport'),/Gün 10 · Retansiyon .*Uygunsuzluk açık #22/);
           await page.locator('[data-tab="projects"]').click();
         }

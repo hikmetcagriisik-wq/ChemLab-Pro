@@ -456,3 +456,60 @@ test('No deviation is inferred from a missing E1%, zero baseline or decimal roun
     if(state!=='outside')assert.throws(()=>append(q,{...issue,sampleId:'s',kind:'colour',stabilityId:'point',criterion:'retention'},'z'));
   }
 });
+
+const phaseReading={type:'O/W',oil:1,water:4,layer:4,total:80,hours:48,temp:4,limit:2};
+const phaseEvent={type:'phase',reading:phaseReading,method:'Tube A / SOP 1',band:'serum',sampleId:'b',owner:'QC'};
+test('phase series retain the first actual hour and compare one band without requiring colour data',()=>{
+  const {replay}=require('../public/projects');
+  let p=append(b,phaseEvent,'start');
+  const record=(hours,layer)=>({...phaseEvent,startId:'start',reading:{...phaseReading,hours,layer}});
+  p=append(p,record(96,8),'late');
+  p=append(p,record(72,0),'middle');
+  const copy=replay(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(copy,p);
+  const review=summarize(copy).review;
+  assert.equal(review.pending,2);
+  assert.deepEqual(review.byStart.get('start').map(r=>[r.hours,r.separation,r.change]),[[48,5,0],[72,0,-5],[96,10,5]]);
+  assert.equal(review.points.get('middle').checks[0].status,'inside');
+  for(const change of [record(0,1),record(48,1),record(72,4),phaseEvent,{...record(120,0),startId:'late'},
+    {...record(120,0),band:'oil'},{...record(120,0),method:'Tube B'}])assert.throws(()=>append(p,change,'bad'));
+  for(const change of [{type:'W/O'},{water:3},{oil:2},{limit:null},{temp:6},{total:90},{hours:-1},{layer:null},{layer:81}]){
+    const altered=structuredClone(copy);
+    Object.assign(altered.events.at(-1).reading,change);
+    assert.throws(()=>replay(altered));
+  }
+  const nextSample=append(p,{...sample,code:'N2'},'other');
+  assert.throws(()=>append(nextSample,{...record(120,1),sampleId:'other'},'bad'));
+});
+test('phase limits allow zero, distinguish an absent limit and ignore computed fields on import',()=>{
+  const {phaseResult,replay}=require('../public/projects');
+  for(const [limit,layer,status] of [[0,0,'inside'],[0,0.01,'outside'],[7,7,'inside'],[null,7,undefined]]){
+    const reading={...phaseReading,limit,layer,total:100,separation:42,exceeds:false};
+    const p=append(b,{...phaseEvent,reading},'point');
+    assert.equal(phaseResult(reading).exceeds,status==null?null:status==='outside');
+    assert.equal(summarize(p).review.points.get('point').checks[0]?.status,status);
+    assert.equal(p.events.at(-1).reading.separation,undefined);
+    assert.deepEqual(replay(p),p);
+  }
+  for(const change of [{sampleId:'none'},{method:''},{band:'unknown'},{reading:{type:'W/O',oil:1,water:4}},
+    {reading:{...phaseReading,layer:'3'}},{reading:{...phaseReading,temp:Infinity}}])
+    assert.throws(()=>append(b,{...phaseEvent,...change},'bad'));
+});
+test('only an actual phase limit breach can open one linked separation issue and preserve its history',()=>{
+  const {replay}=require('../public/projects');
+  const p=append(b,phaseEvent,'point');
+  const event={...issue,criterion:'separation',stabilityId:'point'};
+  const flagged=append(p,event,'c');
+  assert.equal(summarize(flagged).review.pending,0);
+  assert.equal(summarize(flagged).review.points.get('point').checks[0].issueId,'c');
+  assert.throws(()=>append(flagged,event,'dup'));
+  for(const change of [{criterion:'delta'},{kind:'colour'},{sampleId:'other'},{inspectionId:'d'}])
+    assert.throws(()=>append(p,{...event,...change},'bad'));
+  for(const limit of [null,5,8]){
+    const tampered=structuredClone(flagged);
+    tampered.events[2].reading.limit=limit;
+    assert.throws(()=>replay(tampered));
+  }
+  const verified=append(append(flagged,plan,'plan'),verify,'verified');
+  assert.equal(summarize(replay(verified)).review.points.get('point').checks[0].closed,true);
+});

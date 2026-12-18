@@ -178,6 +178,44 @@
     return {active,samples,forward,reverse,inputs:lot=>visit(lot,reverse),outputs:lot=>visit(lot,forward)};
   }
 
+  const phaseBands={serum:'Alt serum',oil:'Üst serbest yağ',cream:'Üst kremalaşma tabakası'};
+  function phaseResult(reading){
+    const production=typeof module!=='undefined'&&module.exports?require('./production'):root.Production;
+    const result=production.emulsion(reading);
+    if(result.separation==null)throw Error('Tabaka ölçümü, süre ve sıcaklık gerekir.');
+    return result;
+  }
+  function phaseRecord(events,action){
+    const r=action.reading;
+    if(!r||!Object.hasOwn(phaseBands,action.band)||typeof action.band!=='string')
+      throw Error('Ölçülen tabakayı ve konumunu seçin.');
+    const method=text(action.method,'Tüp ve yöntem kodu',100);
+    const reading={type:r.type,oil:r.oil,water:r.water,total:r.total,layer:r.layer,hours:r.hours,temp:r.temp,limit:r.limit??null};
+    phaseResult(reading);
+    const startId=action.startId??null;
+    const sampleId=action.sampleId;
+    if(startId!==null){
+      const ref=events.find(e=>e.id===startId&&e.type==='phase'&&!e.startId);
+      if(!ref||ref.sampleId!==sampleId||ref.method!==method||ref.band!==action.band||
+        ['type','oil','water','total','temp','limit'].some(k=>ref.reading[k]!==reading[k]))
+        throw Error('Numune, yöntem, tabaka, fazlar, dolum, sıcaklık ve sınır ilk ölçümle aynı olmalı.');
+      if(reading.hours<=ref.reading.hours||events.some(e=>e.type==='phase'&&e.startId===startId&&e.reading.hours===reading.hours))
+        throw Error('İlk ölçümden sonra, kaydedilmemiş bir saat girin.');
+    }else if(events.some(e=>e.type==='phase'&&!e.startId&&e.sampleId===sampleId&&e.method===method&&e.band===action.band)){
+      throw Error('Bu numune, tüp ve tabaka için mevcut seriyi seçin. Farklı denemede ayrı tüp kodu kullanın.');
+    }
+    return {sampleId,startId,method,band:action.band,reading,owner:text(action.owner,'Sorumlu',80)};
+  }
+  function phasePoints(series){
+    const first=phaseResult(series[0].reading).separation;
+    return series.map(e=>{
+      const {separation}=phaseResult(e.reading);
+      const {hours,layer,total,limit}=e.reading;
+      const checks=limit==null?[]:[stabilityCheck('separation','Tabaka yüksekliği oranı (%)',separation,limit)];
+      return {id:e.id,hours,layer,total,separation,change:separation-first,checks};
+    });
+  }
+
   function append(project,action,id,at=new Date().toISOString()){
     if(!id||project?.events?.some(e=>e.id===id))throw Error('Kayıt kimliği geçersiz.');
     const events=project?.events||[];
@@ -258,6 +296,9 @@
       if(events.some(e=>e.type==='offerTrial'&&e.sampleId===links.sampleId&&e.record.colour.recordedAt===record.colour.recordedAt))
         throw Error('Bu pilot ölçümü proje geçmişinde zaten var.');
       Object.assign(event,links,{owner:text(action.owner,'Sorumlu',80),record});
+    }else if(action.type==='phase'){
+      if(!find('sample',action.sampleId))throw Error('Numune seçin.');
+      Object.assign(event,phaseRecord(events,action));
     }else if(action.type==='observation'){
       if(!find('sample',action.sampleId))throw Error('Numune seçin.');
       Object.assign(event,{sampleId:action.sampleId,method:text(action.method,'Yöntem'),result:text(action.result,'Ölçüm veya bulgu'),
@@ -313,11 +354,13 @@
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
       if(action.stabilityId!=null||action.criterion!=null){
-        const reading=find('stability',action.stabilityId);
+        const phase=action.criterion==='separation';
+        const reading=find(phase?'phase':'stability',action.stabilityId);
         if(!reading||reading.sampleId!==action.sampleId||action.trialId||action.readingAt||action.inspectionId||
-            action.kind!==(action.criterion==='clarity'?'clarity':'colour'))
+            action.kind!==(phase?'separation':action.criterion==='clarity'?'clarity':'colour'))
           throw Error('Stabilite kaydı, numune ve sapma türü eşleşmeli.');
-        const point=stability({events},reading.sampleId,reading.method,reading.storage).find(x=>x.id===reading.id);
+        const point=phase?phasePoints([reading])[0]:
+          stability({events},reading.sampleId,reading.method,reading.storage).find(x=>x.id===reading.id);
         const check=point?.checks.find(x=>x.key===action.criterion);
         if(check?.status!=='outside')throw Error('Yalnız ölçülmüş sınır aşımı bağlanabilir.');
         if(events.some(e=>e.stabilityId===reading.id&&e.criterion===check.key))
@@ -608,16 +651,17 @@
       if(e.type==='sample')samples.set(e.id,e);
       if(e.type==='verify'&&e.effective)closed.add(e.issueId);
       if(e.type==='issue'&&e.stabilityId)issues.set(link(e.stabilityId,e.criterion),e);
-      if(e.type!=='stability')continue;
-      const key=JSON.stringify([e.sampleId,e.method,e.storage]);
+      if(e.type!=='stability'&&e.type!=='phase')continue;
+      const key=e.type==='phase'?'phase:'+ (e.startId??e.id):JSON.stringify([e.sampleId,e.method,e.storage]);
       if(!series.has(key))series.set(key,[]);
       series.get(key).push(e);
     }
     const points=new Map(),byStart=new Map();
     let pending=0,missing=0;
     for(const group of series.values()){
-      group.sort((a,b)=>a.day-b.day);
-      const rows=evaluateSeries(group,samples.get(group[0].sampleId));
+      const phase=group[0].type==='phase';
+      group.sort(phase?(a,b)=>a.reading.hours-b.reading.hours:(a,b)=>a.day-b.day);
+      const rows=phase?phasePoints(group):evaluateSeries(group,samples.get(group[0].sampleId));
       byStart.set(group[0].id,rows);
       for(const row of rows){
         points.set(row.id,row);
@@ -799,7 +843,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,phaseBands,phaseResult,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

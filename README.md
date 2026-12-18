@@ -454,3 +454,13 @@ Güncel `archive-inventory.sql` ile yeni bir envanter çıktısı alın. Doğrul
 - `valuesStructure` dolu hücre konumu veya türünde fark olduğunu gösterir. Önce sayfa düzenini ve metin olarak kaydedilmiş sayıları denetleyin.
 - Aynı yapıda `valuesNumericOnly` yalnız sayısal farkı, `valuesTextAndNumber` hem metin hem sayı farkını, `valuesTextOnly` metin farkını, `valuesWhitespaceOnly` yalnız baştaki ve sondaki boşluk, sekme, satır sonu veya bölünemez boşluk farkını gösterir. `valuesUnclassified` eski envanterde sınıflandırılamayan farkları sayar.
 - Hiçbir fark türü otomatik düzeltilmez. Kaynağı sorumlu kişiyle doğrulayıp karşılaştırmayı yeniden çalıştırın.
+
+### Emülsiyon pilotundan numune takibine
+
+1. Projeler ve Numuneler bölümünde denemenin ait olduğu projeyi ve numune planını kaydedin.
+2. Proses ekranında **Emülsiyon pilotu** bölümünü açın. Hedef sistemi, yağ ve su ön karışımlarının kütlelerini, sabit kesitli tüpte toplam yükseklik ve tek tabaka yüksekliğini, geçen saat ve saklama sıcaklığını girin. İç üst sınırı varsa deney planından alın.
+3. **Numuneye ölçüm hazırla** düğmesiyle numuneyi seçin. Tüp kodunu ve yöntemi yazın. Alt serum, üst serbest yağ veya üst kremalaşma tabakasından hangisini ölçtüğünüzü belirtin. Taslağı kontrol ettikten sonra kaydedin.
+4. Yeni okumada **Faz ayrılması takibi** işlemini, aynı numuneyi ve kayıtlı seriyi seçin. Toplam süre ve yeni tabaka yüksekliğini girin. Süre denemenin başlangıcından itibaren geçen saattir. Ölçülen sıfır için 0 mm girin. Ölçüm yoksa kayıt açmayın.
+5. Örneğin 80 mm dolumda 48. saatte 4 mm serum %5, 72. saatte 1 mm serum %1,25 eder. İlk gözlemden fark −3,75 yüzde puandır. İlk gözlem sıfırıncı saate taşınmaz. İç üst sınır %2 ise ilk ölçümdeki sapma, sonraki sonuç daha düşük olsa bile incelemede kalır. Uygunsuzluk taslağını açıp ilk önlemi ve sorumlusunu onaylayın.
+
+Ayrı tüp veya farklı koşul için yeni kod kullanın. Yükseklik oranı kütlece yağ oranı değildir. Tabakaları birbiriyle toplamayın. Karşılaştırmanın kapsamını yöntem, numune, tüp, süre ve saklama koşulları belirler. Eski serbest metin bulguları geçmişte kalır ve otomatik olarak ölçüme dönüştürülmez.

@@ -84,3 +84,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Stabilite ölçümleri, başlangıca göre renk değişimi, hedefe göre fark, retansiyon alt sınırı ve başlangıç NTU üst sınırına göre ayrı değerlendirilir. Sınır eşitliği uygundur. Kayıtlı ölçüm olmadan sayısal ihlal oluşturulmaz.
 
 - Yüzde sütununda beyan edilen 1 veya 100 toplamı için yalnız ikili kayan nokta hassasiyeti düzeyinde sapma kabul edilir. Son ambalaj gideri satırı hammadde değildir. Miktarı belirsiz bir bileşen sıfır varsayılmaz. Kimyasal rol sınıflaması onaylı kullanım önerisi değildir.
+
+- Faz ayrılması için sabit kesitli tüpte aynı tabakanın yüksekliği toplam dolum yüksekliğine bölünür. Yüzde olarak verilen oran, yağın kütle payını veya ayrılma nedenini belirlemez. Aynı numune, tüp ve yöntem, tabaka türü, hedef faz, ön karışım kütleleri, sabit dolum, saklama sıcaklığı ve iç sınır ile izlenir. Saat denemenin başlangıcından geçen toplam süredir. İlk gözlemden fark yüzde puan olarak verilir. Sınır verilmediyse uygunluk sonucu üretilmez.

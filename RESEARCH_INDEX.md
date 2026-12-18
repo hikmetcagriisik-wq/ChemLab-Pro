@@ -55,3 +55,6 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 ### E1% ile pilot doz karşılaştırması
 [IUPAC Gold Book, Beer–Lambert yasası](https://goldbook.iupac.org/terms/view/B00626) homojen ve izotropik ortamda uygun spektral koşullarda absorbansın derişim ve optik yolla orantısını açıklar. Bu bağıntıdan türetilen tek dalga boyundaki eş sinyal hesabı, ticari formlar için yalnız karşılaştırılabilir hazırlama ve doğrulanmış doğrusal aralıkta bir pilot varsayımıdır. Bulanık son ürün, farklı spektral profil, bozunma ve faz dağılımı için görsel eşdeğerlik sonucu vermez.
+
+### Sabit kesitli tüpte tabaka yüksekliği
+[Çift emülsiyon çalışmasının 2.6.6 bölümünde](https://pmc.ncbi.nlm.nih.gov/articles/PMC13205174/) ayrılan alt serum yüksekliğinin toplam emülsiyon yüksekliğine oranı yüzde olarak izlenir. ChemLab Pro aynı geometrik oranı kullanıcı tarafından seçilen tek tabaka için raporlar. Üst serbest yağ veya üst kremalaşma ölçümüne bu çalışmanın yöntem adını, koşullarını veya bir kabul sınırını atamaz. Karşılaştırma tek serideki ilk gerçek okumaya göredir.

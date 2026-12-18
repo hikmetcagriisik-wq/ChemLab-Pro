@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -70,6 +70,11 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     if(event.test)lines.push(tests[event.test]);
     if(targets(event))lines.push(targets(event));
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
+    if(event.type==='phase'){
+      const data=ChemProjects.phaseResult(event.reading);
+      lines.push(ChemProjects.phaseBands[event.band],data.method,data.result);
+      if(event.startId)lines.push('İlk gözlem #'+project.events.find(e=>e.id===event.startId).seq);
+    }
     if(event.type==='stability'){
       lines.push(...baselineText(event));
       lines.push(event.storage+' · gün '+event.day+' · CIELAB '+event.lab.join(' / '));
@@ -82,7 +87,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     if(event.recheckOf)lines.push('Tekrar kontrol · #'+project.events.find(e=>e.id===event.recheckOf).seq+' · '+event.reason);
     if(event.stabilityId){
       const source=project.events.find(e=>e.id===event.stabilityId);
-      lines.push('Stabilite #'+source.seq+' · Gün '+source.day+' · '+source.method+' · '+source.storage+' · '+
+      if(source.type==='phase')lines.push('Faz ölçümü #'+source.seq+' · '+source.reading.hours+' saat · '+source.method+' · '+ChemProjects.phaseBands[source.band]);
+      else lines.push('Stabilite #'+source.seq+' · Gün '+source.day+' · '+source.method+' · '+source.storage+' · '+
         ({delta:'Başlangıca göre ΔE00',target:'Hedefe göre ΔE00',retention:'Retansiyon',clarity:'Berraklık'})[event.criterion]);
     }
     if(event.trialId)lines.push('Pilot denemesi #'+project.events.find(e=>e.id===event.trialId).seq+' · '+event.readingAt);
@@ -253,7 +259,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       }
       el('projectHint').textContent='Sayısal hedefler bu numunenin her saklama serisinde başlangıç gününe göre değerlendirilir. Sınırlar iç kontrol içindir.';
     }
-    if(type==='observation'||type==='issue'||type==='stability'||type==='inspection'){
+    if(type==='phase'||type==='observation'||type==='issue'||type==='stability'||type==='inspection'){
       field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
       if(!samples.length)el('projectHint').textContent='Önce bir numune planı ekleyin.';
     }
@@ -430,6 +436,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       };
       el('projectHint').textContent='Aynı numune, yöntem ve saklama koşulunda 0. güne göre ΔE00 ve renk retansiyonu hesaplanır. Farklı bir koşul ayrı bir seri başlatır. Ölçümler raf ömrü garantisi sağlamaz.';
     }
+    if(type==='phase')phaseForm();
     if(type==='observation'){
       field('date','Ölçüm tarihi','date').value=today();
       const method=field('method','Yöntem ve ölçüm koşulları','area');
@@ -498,6 +505,73 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     }
     field('owner','Sorumlu rol / rumuz');
     if(['sample','plan','issue'].includes(type))field('due','Termin','date');
+  }
+  function phaseValues(){
+    const reading={type:el('project_direction').value};
+    for(const k of ['oil','water','total','layer','hours','temp','limit']){
+      const input=el('project_'+k);
+      reading[k]=input.value===''&&!input.validity.badInput?null:input.valueAsNumber;
+    }
+    return reading;
+  }
+  function phaseForm(){
+    const sample=el('project_sampleId');
+    const start=field('startId','Deneme serisi','select',[['','Yeni seri']]);
+    start.required=false;
+    const method=field('method','Tüp kodu ve yöntem');method.maxLength=100;
+    const band=field('band','Tek tabakanın konumu ve niteliği','select',[['','Seçin'],...Object.entries(ChemProjects.phaseBands)]);
+    const direction=field('direction','Hedef emülsiyon','select',[['','Seçin'],['O/W','O/W · Sürekli su'],['W/O','W/O · Sürekli yağ']]);
+    const values={};
+    for(const [k,label] of Object.entries({oil:'Yağ ön karışımı (kg)',water:'Su ön karışımı (kg)',total:'Tüp dolum yüksekliği (mm)',
+      temp:'Saklama sıcaklığı (°C)',limit:'İç üst sınır (%) · isteğe bağlı',hours:'Toplam bekleme (saat)',layer:'Tabaka yüksekliği (mm)'})){
+      const input=values[k]=field(k,label,'number');
+      input.step='any';input.min=k==='temp'?-60:0;
+      if(k==='limit'){input.max=100;input.required=false}
+    }
+    const copy=node('button','Proses ekranındaki pilotu getir','btn btn-sm');
+    copy.type='button';copy.id='phaseImport';
+    const output=node('div','','field full callout callout-info');output.id='phasePreview';
+    output.setAttribute('role','status');fields.append(copy,output);
+    function preview(){
+      try{
+        const data=ChemProjects.phaseResult(phaseValues());
+        output.textContent=data.result;
+        output.className='field full callout '+(data.exceeds?'callout-warn':'callout-info');
+      }catch(err){output.className='field full callout callout-info';output.textContent=err.message}
+    }
+    function loadReading(r,repeat){
+      direction.value=r?.type??'';
+      for(const [k,input] of Object.entries(values)){
+        const variable=k==='hours'||k==='layer';
+        input.readOnly=repeat&&!variable;
+        input.value=repeat&&variable?'':r?.[k]??'';
+      }
+      preview();
+    }
+    for(const input of [direction,...Object.values(values)])input.addEventListener('input',preview);
+    copy.onclick=()=>{
+      try{
+        if(!sample.value)throw Error('Önce numuneyi seçin.');
+        const {reading}=capturePhase();
+        if((direction.value||Object.values(values).some(x=>x.value!==''))&&!confirm('Girdiğiniz ölçümler pilot verileriyle değiştirilsin mi?'))return;
+        loadReading(reading,false);
+        status.textContent='Taslak · '+sample.selectedOptions[0].textContent+' · Numune, tüp ve tabaka kimliğini kaydetmeden önce kontrol edin.';
+      }catch(err){status.textContent=err.message}
+    };
+    start.onchange=()=>{
+      const ref=current.events.find(e=>e.type==='phase'&&e.id===start.value);
+      direction.disabled=band.disabled=method.readOnly=copy.hidden=!!ref;
+      method.value=ref?.method??'';band.value=ref?.band??'';
+      loadReading(ref?.reading,!!ref);
+      status.textContent=ref?'İlk gözlem '+ref.reading.hours+' saat. Aynı tüp için toplam bekleme süresini ve yeni yüksekliği girin.':'';
+    };
+    sample.onchange=()=>{
+      const refs=current.events.filter(e=>e.type==='phase'&&!e.startId&&e.sampleId===sample.value);
+      options(start,[['','Yeni seri'],...refs.map(e=>[e.id,'#'+e.seq+' · '+e.method+' · '+ChemProjects.phaseBands[e.band]+' · '+e.reading.temp+' °C'])]);
+      start.onchange();
+    };
+    el('projectHint').textContent='Sabit kesitli tüpte aynı tabakayı izleyin. Ayrılma gözlenmediyse 0 mm girin. Oran = 100 × tabaka / dolum yüksekliği. İç sınırı deney planından alın. Bu ölçüm raf ömrü veya kök neden göstermez.';
+    preview();
   }
   const sync=ChemSync.mount({selected:()=>current,store:db,reload:load,form});
   function renderTrace(){
@@ -659,6 +733,58 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       const references=current.events.filter(e=>e.type==='stability'&&e.day===0);
       compareStandards(trends,stabilityLines);
       comparePanel(trends,references);
+      function renderChecks(box,sample,point,time,method,condition){
+        for(const check of point.checks){
+          if(check.status==='inside')continue;
+          const missing=check.status==='missing';
+          const decision=missing?'Ölçümü kontrol edin':check.issueId?
+            (check.closed?'Etkinlik doğrulandı':'Uygunsuzluk açık')+' #'+check.issueSeq:'İnceleme bekliyor';
+          const value=missing?'hesaplanamadı':String(check.value).replace('.',',');
+          const rule=check.label+' · '+value+' · Koşul '+(check.lower?'≥ ':'≤ ')+String(check.limit).replace('.',',');
+          const row=node('div',null,missing?'callout callout-info':'callout callout-warn');
+          row.append(node('div',rule+' · '+decision));
+          stabilityLines.push(time+' · '+rule+' · '+decision);
+          if(!missing&&!check.issueId){
+            const button=node('button','Uygunsuzluk hazırla · '+check.label,'btn btn-sm');
+            button.type='button';button.dataset.stability=point.id;button.dataset.criterion=check.key;
+            button.style.whiteSpace='normal';
+            button.onclick=()=>{
+              if(!confirm('İşlem formu bu ölçüm için hazırlansın mı? Kaydetmeden önce kapsamı ve ilk önlemi belirtin.'))return;
+              operation.value='issue';renderForm();
+              linkedStability={stabilityId:point.id,criterion:check.key,sampleId:sample.id,kind:check.key==='separation'?'separation':check.key==='clarity'?'clarity':'colour'};
+              const pick=el('project_sampleId'),kind=el('project_kind');
+              pick.value=sample.id;kind.value=linkedStability.kind;kind.onchange();
+              pick.disabled=true;kind.disabled=true;
+              el('project_finding').value=[sample.code,time,rule,method,condition].join(' · ').slice(0,500);
+              el('project_containment').focus();
+            };
+            row.append(button);
+          }
+          box.append(row);
+        }
+      }
+      for(const ref of current.events.filter(e=>e.type==='phase'&&!e.startId)){
+        const sample=samples.find(s=>s.id===ref.sampleId);
+        const origin=current.events.find(e=>e.id===sample.briefId);
+        const r=ref.reading,band=ChemProjects.phaseBands[ref.band];
+        const box=node('div',null,'kpi-box');
+        const title=['Faz ayrılması',sample.code,sample.lot,'Talep #'+origin.seq,ref.method,band].join(' · ');
+        const conditions=[r.type,'Yağ ön karışımı '+r.oil+' kg','Su ön karışımı '+r.water+' kg',
+          r.temp+' °C',r.limit==null?'İç sınır girilmedi':'İç üst sınır %'+r.limit].join(' · ');
+        const note='Sabit kesitli tüpte tabaka / dolum yüksekliği. İlk gözlemden fark yüzde puan olarak gösterilir.';
+        box.append(node('strong',title),node('p',conditions),node('p',note,'muted'));
+        stabilityLines.push(title,conditions,note);
+        const fmt=v=>Number(v.toPrecision(8)).toLocaleString('tr-TR',{maximumSignificantDigits:8});
+        for(const point of review.byStart.get(ref.id)){
+          const time=point.hours+' saat';
+          const delta=point.id===ref.id?'İlk gözlem':'Fark '+fmt(point.change)+' yüzde puan';
+          const inside=point.checks[0]?.status==='inside'?' · Sınır içinde':'';
+          const line=time+' · '+point.layer+' / '+point.total+' mm · %'+fmt(point.separation)+' · '+delta+inside;
+          box.append(node('p',line));stabilityLines.push(line);
+          renderChecks(box,sample,point,time,ref.method,band+' · '+r.temp+' °C');
+        }
+        trends.append(box);
+      }
       for(const ref of references){
         const series=review.byStart.get(ref.id);
         const box=node('div',null,'kpi-box');
@@ -677,34 +803,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
           const concentration=point.mgKg==null?'':' · '+point.reference+' · '+Number(point.mgKg.toPrecision(8))+' mg/kg referans eşdeğeri (tartılan numune)'+
             (point.day>0&&point.mgKgChange!==null?' · Başlangıçtan fark '+Number(point.mgKgChange.toPrecision(8))+' mg/kg':'');
           box.append(node('p',line+measured+concentration));stabilityLines.push(line+measured+concentration);
-          for(const check of point.checks){
-            if(check.status==='inside')continue;
-            const missing=check.status==='missing';
-            const decision=missing?'Ölçümü kontrol edin':check.issueId?
-              (check.closed?'Etkinlik doğrulandı':'Uygunsuzluk açık')+' #'+check.issueSeq:'İnceleme bekliyor';
-            const value=missing?'hesaplanamadı':String(check.value).replace('.',',');
-            const rule=check.label+' · '+value+' · Koşul '+(check.lower?'≥ ':'≤ ')+String(check.limit).replace('.',',');
-            const row=node('div',null,missing?'callout callout-info':'callout callout-warn');
-            row.append(node('div',rule+' · '+decision));
-            stabilityLines.push('Gün '+point.day+' · '+rule+' · '+decision);
-            if(!missing&&!check.issueId){
-              const button=node('button','Uygunsuzluk hazırla · '+check.label,'btn btn-sm');
-              button.type='button';button.dataset.stability=point.id;button.dataset.criterion=check.key;
-              button.style.whiteSpace='normal';
-              button.onclick=()=>{
-                if(!confirm('İşlem formu bu ölçüm için hazırlansın mı? Kaydetmeden önce kapsamı ve ilk önlemi belirtin.'))return;
-                operation.value='issue';renderForm();
-                linkedStability={stabilityId:point.id,criterion:check.key,sampleId:sample.id,kind:check.key==='clarity'?'clarity':'colour'};
-                const pick=el('project_sampleId'),kind=el('project_kind');
-                pick.value=sample.id;kind.value=linkedStability.kind;kind.onchange();
-                pick.disabled=true;kind.disabled=true;
-                el('project_finding').value=[sample.code,'Gün '+point.day,rule,ref.method,ref.storage].join(' · ').slice(0,500);
-                el('project_containment').focus();
-              };
-              row.append(button);
-            }
-            box.append(row);
-          }
+          renderChecks(box,sample,point,'Gün '+point.day,ref.method,ref.storage);
         }
         trends.append(box);
       }
@@ -834,6 +933,22 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     current=list.find(p=>p.id===id)||null;
     render();
   }
+  el('openPhase').onclick=()=>{
+    if(current&&operation.value!=='brief'&&!confirm('Açık işlem taslağı kapatılıp faz ölçümü hazırlansın mı?'))return;
+    navigate('projects');
+    if(!current){
+      status.textContent='Bir proje seçin. Faz ayrılması takibi işleminde numuneyi seçip pilotu aktarın.';
+      select.focus();return;
+    }
+    operation.value='phase';renderForm();
+    const pick=el('project_sampleId');
+    if(pick.options.length<2){
+      status.textContent='Bu proje için önce numune planı oluşturun.';operation.focus();return;
+    }
+    status.textContent='Ölçüm taslağı için pilotun ait olduğu numuneyi seçin.';
+    pick.addEventListener('change',()=>{if(pick.value)el('phaseImport').click()},{once:true});
+    pick.focus();
+  };
   el('openInspection').onclick=()=>{
     navigate('projects');
     if(!current){
@@ -870,6 +985,11 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       if(action.type==='sample'&&action.recipeId){
         action.recipe=recipes().find(r=>r.id===action.recipeId);
         if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');
+      }
+      if(action.type==='phase'){
+        action.startId=action.startId||null;
+        action.band=el('project_band').value;
+        action.reading=phaseValues();
       }
       if(action.type==='stability'){
         action.lab=[action.L,action.A,action.B].map(v=>v===''?NaN:Number(v));

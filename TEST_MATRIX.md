@@ -15,7 +15,7 @@
 | Siyah havuç | kuru baz, belirteç ve proses engeli | Edge geçti, gerçek assay bekliyor |
 | Karamel E150D | dalga boyu ve seyreltme | ön kontrol geçti, cihaz metodu bekliyor |
 | Pancar | oksijen ve stabilite | kural testi geçti, zaman serisi bekliyor |
-| Sos faz ayrışması | O/W taslağı ve şikâyet | Edge geçti, proses tekrarı bekliyor |
+| Sos faz ayrışması | O/W pilotu, tüpte tek tabaka, saat serisi, iç sınır, uygunsuzluk, şifreli yedek ve eşitleme | Sentetik hesap ve Edge geçti, gerçek numune ve proses tekrarı bekliyor |
 | Mikrobiyolojik uygunsuzluk | kaliteye yönlendirme | kural testi geçti, tesis prosedürü bekliyor |
 | Müşteri şikâyeti | kök neden ve etkinlik kaydı | sentetik CAPA akışı geçti |
 | Ülke mevzuatı | Türkiye, AB, atıf ve kaynak ayrımı | sentetik geçti, yetkili inceleme bekliyor |
