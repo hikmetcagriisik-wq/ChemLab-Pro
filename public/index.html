@@ -1634,6 +1634,30 @@
           <p id="tankOutput" class="callout" role="status"></p>
           <small>Süre hesabı isteğe bağlıdır. Ek süreye dolum, boşaltma ve diğer duruşları dahil edin. Bu plan ısıl işlem, karıştırma veya temizleme yeterliliğini doğrulamaz.</small>
         </details>
+        <details id="costPanel" style="margin:12px 0;overflow-wrap:anywhere">
+          <summary style="cursor:pointer">Parti maliyeti ve verim karşılaştırması</summary>
+          <h3 id="costTitle" class="card-title"></h3>
+          <p>Giriş fiyatlarını aynı para biriminde girin. Hat bedeline dahil giderleri ikinci kez eklemeyin. Tutarlar yalnız bu sayfada kalır.</p>
+          <div class="form-grid">
+            <label class="field">Para birimi<select id="costCurrency" class="input"><option>TRY</option><option>EUR</option><option>USD</option></select></label>
+            <label class="field">Kabul edilen net çıkış (kg)<input id="costOutput" type="number" step="any" class="input"></label>
+          </div>
+          <div id="costRows" class="form-grid" style="margin:12px 0"></div>
+          <div class="form-grid">
+            <label class="field">Süre kaynağı<select class="input" id="costTiming"><option value="observed">Ölçülen toplam süre</option><option value="plan">Bu partinin tank planı</option></select></label>
+            <label class="field">Ölçülen süre (dk)<input class="input" type="number" step="any" id="costMinutes"></label>
+            <label class="field">Hat bedeli / saat<input class="input" type="number" step="any" autocomplete="off" id="costHourly"></label>
+            <label class="field">Parti ek gideri<input class="input" type="number" step="any" autocomplete="off" id="costExtras"></label>
+            <label class="field">Hedef maliyet / kg · İsteğe bağlı<input class="input" type="number" step="any" autocomplete="off" id="costTarget"></label>
+          </div>
+          <p id="costResult" role="status" class="callout" style="white-space:pre-line"></p>
+          <label><input type="checkbox" id="costEquivalent"> Aynı ürün ve kalite hedeflerinde eşdeğer performansı doğruladım.</label>
+          <div class="btn-group" style="margin:10px 0">
+            <button type="button" class="btn btn-sm" id="costSave" disabled>Karşılaştırmaya ekle · En fazla 3</button>
+            <button type="button" class="btn btn-sm" id="costClear">Fiyatları ve karşılaştırmayı temizle</button>
+          </div>
+          <div id="costList"></div>
+        </details>
         <details id="phaseTrial" style="margin:12px 0">
           <summary style="cursor:pointer">Emülsiyon pilotu · Faz dengesi ve ayrışma</summary>
           <p>Bağımsız deneme için her katkıyı yalnız bulunduğu ön karışımda tartın. İki fazın toplamı giriş kütlesidir. Hedef emülsiyon tipini deneyle doğrulayın.</p>
@@ -2226,6 +2250,7 @@
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>
 <script src="/production.js"></script>
+<script src="/batch-cost.js"></script>
 <script src="/extraction-balance.js"></script>
 <script>
 (function() {
@@ -2780,7 +2805,7 @@
     }
   }
 
-  let projectPanel,offers,foodPilot;
+  let projectPanel,offers,foodPilot,batchCost;
   function switchTab(tabId) {
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
@@ -4123,6 +4148,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   function renderProd() {
+    batchCost?.refresh();
     const work=Production.describe(state.sharedProject);
     if(work){
       document.getElementById('prodModeBadge').textContent=work.kind+' · Pilot';
@@ -5880,7 +5906,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7688,15 +7714,22 @@ function transferUniversalProjectToRnd(){
       showToast('Deneme adayı proje masasında. Aktarmadan önce koşulları gözden geçirin.');
     }
   });
-  function showTank(){
-    const output=document.getElementById('tankOutput');
+  let tankSource=null;
+  function tankReading(){
     const data={};
     for(const name of ['Kg','Density','MinL','MaxL','Flow','Passes','Fixed']){
       const field=document.getElementById('tank'+name);
       data[name[0].toLowerCase()+name.slice(1)]=field.value===''&&!field.validity.badInput?null:field.valueAsNumber;
     }
+    return {...Production.tankPlan(data),kg:data.kg};
+  }
+  batchCost=BatchCost.mount({project:()=>state.sharedProject,
+    tank:()=>tankSource&&tankSource===state.sharedProject?tankReading():null});
+  function showTank(){
+    batchCost.tankChanged();
+    const output=document.getElementById('tankOutput');
     try{
-      const p=Production.tankPlan(data);
+      const p=tankReading();
       const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:7});
       output.textContent=fmt(p.volume)+' L toplam · '+p.cycles+' eşit çevrim · Her yük '+fmt(p.chargeKg)+' kg / '+fmt(p.chargeL)+' L · '+
         (p.minutes===null?'Süre hesaplanmadı':'Hat '+fmt(p.pumping)+' dk · Toplam '+fmt(p.minutes)+' dk');
@@ -7713,6 +7746,7 @@ function transferUniversalProjectToRnd(){
     const field=document.getElementById('tankKg');
     if(field.value!==''&&field.valueAsNumber!==kg&&!confirm('Tank denemesindeki kütle '+kg+' kg ile değiştirilsin mi?'))return;
     field.value=kg;
+    tankSource=project;
     document.getElementById('tankDensity').value='';
     showTank();
   };

@@ -223,3 +223,9 @@ Proje talebinde ürün matrisini, faz yönünü, ısıl işlem süresini ve vars
 ### Tank ve hat ön planı
 
 Proses ekranında sıvı giriş kütlesini elle girin veya aktarılan formülden alın. Yeni aktarımda yoğunluk temizlenir. Gerçek çalışma sıcaklığında ölçülen yoğunluğu ve ekipman için onaylanan alt ve üst çalışma hacimlerini yazın. Toplam hacim kütlenin yoğunluğa bölümüdür. Azami hacme göre en küçük çevrim sayısı bulunur ve eşit yükler asgari hacimle karşılaştırılır. Süre için toplam hacim × geçiş sayısı / debi ile çevrim sayısı × çevrim başına ek sürenin toplamı kullanılır. Devri daim, paralel tanklar, değişken yoğunluk, buharlaşma ve hat kayıpları modellenmez.
+
+### Parti maliyeti
+
+Proses bölümünde onaylı gıda pilotu veya renklendirici partisini açın. Her girdi için kg fiyatını, saatlik hat bedelini ve ek gideri aynı para biriminde girin. Hat süresi ölçülmüş olabilir veya aynı sıvı partisine ait tank hesabından gelebilir. Toplam gider girdi maliyetleri, hat bedeli × dakika / 60 ve ek giderin toplamıdır. Kabul edilen net kg ile bölündüğünde birim gider bulunur. Pilotun ölçülen çıkışını kabul edilen miktara göre düzeltin. Hedef kg bedeli girerseniz gereken en düşük çıkış da gösterilir. Satış ekranındaki kayıp yüzdesi tekrar uygulanmaz.
+
+En fazla üç senaryoyu aynı para birimi, süre türü ve eşdeğer performans beyanı ile karşılaştırabilirsiniz. Fiyatlar ve deneme tutarları sekme yenilendiğinde silinir. Para birimi değişikliği fiyat girişlerini temizler. Bu alanlar model isteklerine, proje raporuna veya cihaz eşitlemesine eklenmez.

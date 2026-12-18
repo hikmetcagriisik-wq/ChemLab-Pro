@@ -22,3 +22,5 @@ Sözcük eşleşmesi ile bileşen tablosu kanıtı ayrıdır. İşlev eşleşmes
 A ve B ticari preparatları ayrı seçilir. Berrak gerçek çözelti için suda çözünürlük ve hedef pH, tek fazlı yağ pilotu için yağda çözünürlük aranır. Katalog bilgisi pilot kanıtı sağlamaz. Toplam yüzde preparat bazındadır.
 
 Ortak inceleme, örtüşmeyen formül seçeneklerini birleştirmez. Sayısal ve yapılandırılmış hedeflerin tek taraflı olması, içerik veya oran farkı, proses sırası ve kayıtlı alerjen bilgisinin eşleşmemesi uzman incelemesi gerektirir. Metin eşleşmesi tutucu bir filtredir. Kimyasal doğruluk kanıtı değildir.
+
+Girdi reçetesi maliyeti yalnız dengeli giriş kütlesi üzerinden hesaplanır. Ölçülen çıkış yoksa net kg maliyeti ve verim verilmez. Denemeler arasında para birimi dönüşümü yapılmaz. Ölçülen süre ile tank planı ayrı karşılaştırma gruplarıdır.
