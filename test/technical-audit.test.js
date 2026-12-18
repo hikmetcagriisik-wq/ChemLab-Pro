@@ -1,6 +1,7 @@
 const test = require('node:test');
 // Provider tests below use stubbed HTTP responses only.
 process.env.CHEMLAB_OPENAI_ENABLED='true';
+Object.assign(process.env,{CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100'});
 const assert = require('node:assert/strict');
 const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
 

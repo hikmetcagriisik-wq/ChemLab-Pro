@@ -28,3 +28,5 @@ PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com
 [FCC paprika oleoresin](https://doi.usp.org/USPFCC/FCC_F104200_03_01.html) doğal oleoresinin su ve yağdaki davranışı için kullanıldı. Modifiye preparatlar için ayrı TDS gerekir. [İçecek sistemlerinde antosiyaninler](https://pmc.ncbi.nlm.nih.gov/articles/PMC8814286/) renk stabilitesinin kaynağa ve ortama bağlı olduğunu gösterir. Evrensel pH eşiği çıkarılmadı.
 
 [Emülsiyonda tabaka ölçümü, bölüm 2.11](https://pmc.ncbi.nlm.nih.gov/articles/PMC9655322/) serum yüksekliği ile toplam yüksekliği oranlar. Uygulama seçilen tabakanın yüksekliğini raporlar. Ürün ve deney koşuluna özgü eşik aktarılmadı.
+
+[Gemini sınırları](https://ai.google.dev/gemini-api/docs/rate-limits) proje kapsamında uygulanır. [Fiyat sayfası](https://ai.google.dev/gemini-api/docs/pricing) modelin genel koşullarını gösterir. Hesaba ait kullanılabilir kota bu iki kaynaktan çıkarılamaz.

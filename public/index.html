@@ -2812,10 +2812,25 @@
     const providers = Object.entries(state.aiHealth || {}).filter(([key, active]) => ['gemini','openai'].includes(key) && active).map(([key]) => key === 'gemini' ? 'Gemini' : 'OpenAI');
     aiStatus.textContent = providers.length ? `${providers.length} sağlayıcı tanımlı` : 'Yerel mühendislik modu';
     const usageProviders = state.aiUsage?.providers || {};
-    const usageText = state.aiUsage ? Object.entries(usageProviders).filter(([,u]) => Number(u.requests)>0).map(([provider,u]) => `${provider==='gemini'?'Gemini':'OpenAI'} ${u.requests} istek · ${Number(u.inputTokens||0).toLocaleString('tr-TR')}/${Number(u.outputTokens||0).toLocaleString('tr-TR')} giriş/çıkış token`).join('; ') : '';
-    aiDetails.textContent = (providers.length ? `Sunucuda yapılandırılmış: ${providers.join(' + ')}. ` : 'AI anahtarı yok veya sunucu denetlenmedi. ') + (usageText ? `Sunucu başlangıcından beri: ${usageText}.` : 'Yetkili token kullanımı yüklenmedi; kalan sağlayıcı kotası doğrulanamaz.') + ' Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır.';
-    recipeCount.textContent = String(readSavedRecipeList().length);
-    materialCount.textContent = String(Array.isArray(state.rawMaterials) ? state.rawMaterials.length : 0);
+    const usageText = Object.entries(usageProviders).filter(([,u])=>u.requests>0).map(([name,u])=>{
+      const reported=u.responsesWithUsage?Number(u.inputTokens).toLocaleString('tr-TR')+' / '+
+        Number(u.outputTokens).toLocaleString('tr-TR')+' giriş / çıkış tokenı':'Token bilgisi yok';
+      const missing=u.requestsWithoutUsage?' · '+u.requestsWithoutUsage+' istek için kullanım bildirilmedi':'';
+      return (name==='gemini'?'Gemini':'OpenAI')+' · '+u.requests+' istek · '+reported+missing;
+    }).join(' · ');
+    const limits=Object.entries(state.aiUsage?.limits||{}).filter(([name])=>state.aiHealth[name])
+      .map(([name,s])=>{
+        const until=Math.max(s.pausedUntil||0,s.retryAt||0);
+        return (name==='gemini'?'Gemini':'OpenAI')+' · Son 60 sn için '+s.minuteLeft+'/'+s.rpm+
+          ', son 24 saat için '+s.dayLeft+'/'+s.rpd+' yerel istek hakkı kaldı.'+
+          (until>Date.now()?' Bekleme sonu '+new Date(until).toLocaleString('tr-TR')+'.':'');
+      });
+    aiDetails.textContent = [
+      providers.length?'Sunucu ayarı bulunan modeller · '+providers.join(' + '):'Etkin model ayarı doğrulanamadı.',
+      state.aiHealth.geminiPending?'Gemini anahtarı var. Ücretsiz model teyidi veya istek sınırları eksik.':'',
+      usageText,...limits,
+      'Yerel sayımla kalan sağlayıcı kotası doğrulanamaz. Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır.'
+    ].filter(Boolean).join(' ');
   }
 
   // ---------- SALES ENGINE & RISK GATE ----------
@@ -4856,6 +4871,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.aiHealth = {
         gemini: Boolean(providers.gemini),
         openai: Boolean(providers.openai),
+        geminiPending:data.geminiPolicy==='pending',
         aiConfigured: Boolean(data.aiConfigured)
       };
       setDots(state.aiHealth.gemini, state.aiHealth.openai);
@@ -4871,7 +4887,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       }
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
-        : 'Gemini veya OpenAI API anahtarı tanımlı değil';
+        : state.aiHealth.geminiPending?'Gemini ücretsiz model ve sınır teyidi bekliyor':'Etkin sağlayıcı yapılandırılmadı';
       renderDashboard();
     } catch (error) {
       label.textContent = 'AI sunucusuna ulaşılamıyor';

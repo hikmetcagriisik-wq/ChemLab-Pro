@@ -18,6 +18,13 @@ async function run() {
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',route=>{
         const u=new URL(route.request().url());
+        if(u.origin===origin&&u.pathname==='/api/health')return route.fulfill({json:{
+          ok:true,providers:{gemini:true,openai:false},authRequired:true,aiConfigured:true}});
+        if(u.origin===origin&&u.pathname==='/api/ai/usage'){
+          if(route.request().headers().authorization!=='Bearer synthetic-session')return route.fulfill({status:401});
+          return route.fulfill({json:{ok:true,providers:{gemini:{requests:2,responsesWithUsage:0,requestsWithoutUsage:2}},
+            limits:{gemini:{minuteLeft:0,rpm:2,dayLeft:8,rpd:10,retryAt:Date.now()+60000}}}});
+        }
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
           if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null}});
@@ -36,6 +43,8 @@ async function run() {
       await page.locator('#btnSaveApiBase').click();
       assert.equal(await page.evaluate(()=>sessionStorage.getItem('chemlab_access_token')),'synthetic-session');
       assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
+      await page.waitForFunction(()=>document.getElementById('dashboardAiDetails').textContent.includes('8/10'));
+      assert.match(await page.locator('#dashboardAiDetails').textContent(),/Token bilgisi yok.*0\/2.*Bekleme sonu/);
       await page.locator('#btnResetApiBase').click();
       await page.locator('#btnCloseApiConfig').click();
       if(process.env.CHEMLAB_CHECK_IMAGE==='1')await page.screenshot({path:'../local-'+width+'.png'});

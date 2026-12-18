@@ -25,4 +25,5 @@
 - İki ön karışımın kütle dengesi, tabaka ölçümü ve numune taslağı eklendi. 241 yerel test ve Edge kontrolleri geçti. GitHub işlerinde çalıştırıcı ve adım görünmüyor.
 - Numune hedefleri ve sürüme bağlı stabilite raporu eklendi. 242 yerel test ve Edge kontrolleri geçti. Eski kayıtlar hedef olmadan açılıyor.
 - Yerel arşiv kapsamı sabit dışlama kategorilerine ayrıldı. Kaynak içerik ve sayılar özel ortamda kaldı. 243 yerel test geçti.
-- Sonraki adım yetkili ana listeyle özel ortamda mutabakat. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Ücretsiz Gemini modeli teyidi ve iki sağlayıcı için süreç bazlı istek sınırları eklendi. Yeni sunucu ayarları README içinde. 246 yerel test ve Edge kontrolleri geçti. Model çağrıları yalnız taklit edildi.
+- Sonraki adım canlı bağlantı deneme aracının tekrar ve kota davranışını sınamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

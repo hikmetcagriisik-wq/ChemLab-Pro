@@ -53,8 +53,12 @@ Arşiv yalnız sayımları ve en az üç sonuçta ortak genel terimleri gösteri
 ## AI sağlayıcıları ve API anahtarları
 
 Desteklenen sağlayıcılar:
-- Google Gemini — `GEMINI_API_KEY`
+- Gemini için sunucuda `GEMINI_API_KEY` ile birlikte üç ayar gerekir. [AI Studio](https://aistudio.google.com/rate-limit) üzerinden projenin ücretsiz olduğunu ve seçilen modelin [ücretsiz kullanım koşullarını](https://ai.google.dev/gemini-api/docs/pricing) doğrulayın. Bu doğrulamadan sonra `CHEMLAB_GEMINI_FREE_MODEL` değerini kullanılan tam model adına ayarlayın. Modele ayrılan istek tavanlarını `CHEMLAB_GEMINI_RPM` ve `CHEMLAB_GEMINI_RPD` ile pozitif tamsayı olarak girin. Eksik ayar veya model değişikliğinde çağrı kapanır. Önceki sürümde yalnız anahtarla çalışan kurulumlar da bu ayarları gerektirir.
 - OpenAI Responses API — `OPENAI_API_KEY` ve ayrıca `CHEMLAB_OPENAI_ENABLED=true` gerekir. Varsayılan kapalıdır. Ücret ve hesap yetkisi onaylanmadan açmayın. Codex aboneliği API kotası sağlamaz.
+
+- OpenAI etkinleştirilirse `CHEMLAB_OPENAI_RPM` ve `CHEMLAB_OPENAI_RPD` varsayılanı ayrı ayrı 1’dir. İstek sayısı para veya token üst sınırı sağlamaz.
+
+Sınırlar son 60 saniye ve 24 saat boyunca tek sunucu sürecindeki çağrıları kapsar. Bağlantı denemeleri ve başarısız çağrılar da sayılır. Yeniden başlatma, birden çok sunucu veya başka uygulama kullanımında bu sayaçlar toplam proje kullanımını vermez. Sağlayıcının hesap durumunu otomatik okuyamaz. Ücretlendirme kapalı bir Gemini projesi kullanın. Proje veya plan değiştiğinde model teyidini kaldırıp yeniden inceleyin.
 
 Ortak inceleme seçilen iki sağlayıcıya aynı filtrelenmiş girdiyi birer kez gönderir. Sunucu alanları ve kütle dengesini yerel olarak karşılaştırır. Çelişki halinde aktarım kapatılır. Otomatik sağlayıcı değiştirme ve modelle tekrar düzeltme yoktur. Bağlantı testi sabit bir kısa JSON isteği yapar, proje içeriği göndermez. Gemini için ücretsiz kullanım hakkını ilgili projede doğrulayın. Uygulama hesap bakiyesini okuyamaz, kota beklemesi süreçle sınırlıdır.
 

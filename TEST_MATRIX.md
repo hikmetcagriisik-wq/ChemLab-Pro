@@ -65,3 +65,5 @@ Emülsiyon · 241 Node testi, üç Edge ekranı, çevrimdışı erişim ve iki p
 Numune hedefleri · 242 Node testi, üç ekran, çevrimdışı erişim ve ayrı Edge profilleri geçti. Eski kayıtların yeniden okunması, sıfır ve eşit sınır, yuvarlama öncesi karşılaştırma, eksik güç, %100 üzeri ölçüm ve takip raporu doğrulandı.
 
 Arşiv kapsamı · Dışlama nedenleri sentetik çalışma sayfalarıyla doğrulandı. Geçerli sonuç, normal eşleştirme ile aynı kaldı. 243 yerel test ve Edge kontrolleri geçti. Salt okunur araç kabul ve dışlama toplamını denetler.
+
+Sağlayıcı sınırları · 246 yerel test, üç Edge genişliği, çevrimdışı kabuk ve iki profilli eşitleme geçti. Sahte HTTP ile eşzamanlı bağlantı denemesi, eksik ücretsiz model teyidi, iki sağlayıcının birlikte engellenmesi, yetkisiz erişim ve eksik kullanım bilgisi sınandı. Gerçek API veya müşteri hesabı kullanılmadı.

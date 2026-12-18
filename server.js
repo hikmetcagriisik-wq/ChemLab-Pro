@@ -13,6 +13,16 @@ const evidence=createEvidenceStore();
 const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
 const quotaUntil = new Map();
+const {policy,createBudget}=require('./provider-budget');
+const budget=createBudget();
+function admit(names,res,reserve=false){
+  const pause=Math.max(...names.map(n=>quotaUntil.get(n)||0));
+  const refusal=pause>Date.now()?{code:429,retryAt:pause,error:'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.'}:budget.check(names,reserve);
+  if(!refusal)return true;
+  if(refusal.retryAt)res.set('Retry-After',String(Math.max(1,Math.ceil((refusal.retryAt-Date.now())/1000))));
+  res.status(refusal.code).json({ok:false,error:refusal.error,retryAt:refusal.retryAt});
+  return false;
+}
 function providerReady(name) {
   if(quotaUntil.get(name)>Date.now()) throw Object.assign(Error(name+' kota beklemesinde.'),{status:429});
 }
@@ -180,7 +190,7 @@ function createAiUsageTracker() {
     },
     recordUsage(provider, counts={}) {
       const item=usage[provider]; if(!item)return;
-      const input=Number(counts.inputTokens), output=Number(counts.outputTokens);
+      const input=counts.inputTokens, output=counts.outputTokens;
       if(!Number.isFinite(input)||input<0||!Number.isFinite(output)||output<0)return;
       item.responsesWithUsage+=1; item.requestsWithoutUsage=Math.max(0,item.requestsWithoutUsage-1);
       item.inputTokens+=Math.floor(input); item.outputTokens+=Math.floor(output);
@@ -363,8 +373,8 @@ function validateAiRequestBody(body) {
 function getProviderStatus() {
   const key = envName => normalizeProviderApiKey(process.env[envName]);
   return {
-    gemini: Boolean(key('GEMINI_API_KEY')),
-    openai: process.env.CHEMLAB_OPENAI_ENABLED==='true' && Boolean(key('OPENAI_API_KEY')),
+    gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready,
+    openai: policy('openai').ready && Boolean(key('OPENAI_API_KEY')),
   };
 }
 
@@ -380,6 +390,7 @@ app.get('/api/health', (req, res) => {
     archiveConfigured: Boolean(String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim()),
     activeCount,
     providers,
+    geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
@@ -391,7 +402,10 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
-  res.json({ ok:true, ...aiUsageTracker.snapshot() });
+  const limits=Object.fromEntries(Object.keys(getProviderStatus()).map(name=>[name,{
+    ...budget.status(name),pausedUntil:quotaUntil.get(name)>Date.now()?quotaUntil.get(name):null
+  }]));
+  res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits});
 });
 
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
@@ -1093,6 +1107,8 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Sunucu AI_STRATEGY yapılandırması geçersiz.' });
   }
 
+  if(['ensemble','gemini'].includes(reqStrategy)&&normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!status.gemini)
+    return res.status(409).json({ok:false,error:'Gemini için ücretsiz proje, model ve istek sınırları sunucuda teyit edilmedi. Yerel araçlar açık.'});
   if (!Object.values(status).some(Boolean)) {
     return res.json({
       ok: true,
@@ -1108,8 +1124,8 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   if (!probe && !question && !Object.keys(context).length) return res.status(422).json({ok:false,error:'Teknik kavram bulunamadı. Ürün türü, hedef ve prosesi belirtin.'});
   if(reqStrategy==='ensemble' && !(status.gemini && status.openai))return res.status(409).json({ok:false,error:'Ortak inceleme iki sağlayıcı gerektirir. Tek sağlayıcı seçin.'});
   const selected=reqStrategy==='ensemble'?['gemini','openai']:[reqStrategy];
-  if(selected.some(name=>quotaUntil.get(name)>Date.now()))return res.status(429).json({ok:false,error:'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.'});
   if(selected.some(name=>!status[name]))return res.status(409).json({ok:false,error:'Seçilen sağlayıcı etkin değil. Yerel araçları kullanabilirsiniz.'});
+  if(!admit(selected,res,probe))return;
   if(probe){
     const system='Return only JSON with answer equal to OK.';
     const prompt='{"answer":"OK"}';
@@ -1317,6 +1333,7 @@ ZORUNLU TEKNİK KURALLAR:
 ${schemaInstruction}`;
   const userPrompt = `Aktif Mod: ${mode || 'general'}\nSoru: ${question}\nBağlam:\n${aiContextJson}`;
 
+  if(!admit(selected,res,true))return;
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callCompatibleProvider('openai', systemPrompt, userPrompt));

@@ -1,0 +1,48 @@
+
+'use strict';
+
+// Per-process guard. Never infer a provider balance from an API key.
+function policy(name,env=process.env){
+  const key='CHEMLAB_'+name.toUpperCase()+'_';
+  function read(suffix,max){
+    const raw=env[key+suffix];
+    if(raw===undefined&&name==='openai')return 1;
+    if(!/^[1-9]\d*$/.test(raw||'')||Number(raw)>max)return null;
+    return Number(raw);
+  }
+  const rpm=read('RPM',10000),rpd=read('RPD',100000);
+  const approved=name==='gemini'
+    ?env.CHEMLAB_GEMINI_FREE_MODEL===(env.GEMINI_MODEL||'gemini-3.8-flash')
+    :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true';
+  return {approved,ready:Boolean(approved&&rpm&&rpd),rpm,rpd};
+}
+function createBudget(now=Date.now,env){
+  const ledger={gemini:[],openai:[]};
+  const minute=60000,day=86400000;
+  function status(name,time=now()){
+    const config=policy(name,env);
+    const history=ledger[name];
+    if(!config.ready)return {...config,available:false};
+    let first=0;
+    while(first<history.length&&history[first]<=time-day)first++;
+    if(first)history.splice(0,first);
+    let recent=0;
+    for(let i=history.length-1;i>=0&&history[i]>time-minute;i--)recent++;
+    const minuteLeft=Math.max(0,config.rpm-recent);
+    const dayLeft=Math.max(0,config.rpd-history.length);
+    const retryAt=Math.max(minuteLeft?0:history[history.length-config.rpm]+minute,
+      dayLeft?0:history[history.length-config.rpd]+day);
+    return {...config,minuteLeft,dayLeft,retryAt,available:Boolean(minuteLeft&&dayLeft)};
+  }
+  function check(names,reserve=false){
+    const time=now();
+    const states=names.map(name=>status(name,time));
+    if(states.some(s=>!s.ready))return {code:409,error:'Model izni veya istek sınırları tanımlanmadı.'};
+    if(states.some(s=>!s.available))return {code:429,retryAt:Math.max(...states.map(s=>s.retryAt)),
+      error:'Sunucu istek sınırına ulaşıldı. Yerel hesaplar ve arşiv kullanılabilir.'};
+    if(reserve)for(const name of names)ledger[name].push(time);
+    return null;
+  }
+  return {status,check};
+}
+module.exports={policy,createBudget};
