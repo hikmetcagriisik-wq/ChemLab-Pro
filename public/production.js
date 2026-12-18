@@ -11,6 +11,39 @@
   }
   const valid=(n,low,high)=>Number.isFinite(n)&&n>=low&&n<=high?n:null;
   // Only use structured grade data. A family name does not certify a commercial preparation.
+  function matrixReview(r,plan){
+    const blocks=[],checks=[];
+    if(!plan?.uhtMilk&&!plan?.pistachioGreen)return {blocks,checks};
+    const keys=[r.primaryKey,r.secondaryKey].filter(k=>k&&k!=='none');
+    if(plan.uhtMilk){
+      if(!Number.isFinite(r.processTemp)||r.processTemp<=0||!Number.isFinite(plan.seconds)||plan.seconds<=0)
+        blocks.push('UHT süt için ürün sıcaklığını ve ısıl işlem süresini talepte belirtin.');
+      if(!Number.isFinite(r.targetPh)||r.targetPh<0||r.targetPh>14)
+        blocks.push('Süt matrisinin pH değerini doğrulayın.');
+      if(r.clearSolution&&r.mode==='liquid')checks.push('Berraklık şartı yalnız preparata uygulanır. Sütte homojenlik ve çökelmeyi ayrıca inceleyin.');
+      checks.push('UHT süt pilotu · Onaylı hat koşullarında renk retansiyonu, protein çökelmesi ve yüzey halkasını kontrol numunesiyle karşılaştırın. Bu plan ısıl proses onayı sağlamaz.');
+    }
+    if(plan.pistachioGreen){
+      if(plan.missing?.includes('Yeşil hedef için uygulama fazı'))blocks.push('Antep fıstığı yeşili için uygulama fazını talepte netleştirin.');
+      checks.push('Antep fıstığı yeşili · Aynı bazda tekli pigment ve karışım denemeleriyle hedef a* ve b* farklarını, ışık etkisini ve faz uyumunu kontrol edin.');
+    }
+    if(!keys.length||r.aiFormulaOverride?.length)blocks.push('Pilot için her pigmenti ticari formuyla seçin.');
+    const yellow=keys.some(k=>['betaCarotene','curcumin','safflower','riboflavin','lutein','annatto'].includes(k));
+    if(plan.uhtMilk&&plan.yellow&&!yellow)
+      blocks.push('Sarı hedef için sarı bir aday seçin veya hedefi güncelleyin.');
+    if(plan.pistachioGreen&&!keys.includes('chlorophyll')&&!(yellow&&keys.includes('phycocyanin')))
+      blocks.push('Yeşil hedef için uygun yeşil preparatı veya sarı ve mavi adayları birlikte inceleyin.');
+    for(const [label,key,g] of [['A',r.primaryKey,r.primaryGrade],['B',r.secondaryKey,r.secondaryGrade]]){
+      if(!key||key==='none')continue;
+      if(g?.pigment!==key||!['liquid_concentrate','extract','extract_powder','standard_powder','emulsion','oleoresin'].includes(g.commercialForm)||
+        !['water_soluble','water_dispersible','oil_soluble','emulsion','insoluble'].includes(g.solubility)){
+        blocks.push(label+' · Ticari formu ve faz davranışını seçin.');continue;
+      }
+      if(plan.uhtMilk&&r.mode==='liquid'&&['oil_soluble','insoluble'].includes(g.solubility))
+        blocks.push(label+' · Sulu süt pilotunda doğrudan çözünme varsaymayın. Uyumlu dispersiyon veya O/W hazırlığını değerlendirin.');
+    }
+    return {blocks,checks};
+  }
   function compatibility(r){
     const blocks=[],checks=[];
     if(r.buffer==='potassium_carb'&&r.bufferPct>0)blocks.push('Eski alkali kaydı belirsiz. Potasyum karbonat veya hidroksit kimliğini ve miktarını doğrulayın.');
@@ -196,7 +229,7 @@
     if(!rows.length)throw Error('Önce formülasyonda pigment seçin.');
     return rows;
   }
-  const api={clarityReview,phReview,describe,capture,compatibility,emulsion,tankPlan};
+  const api={matrixReview,clarityReview,phReview,describe,capture,compatibility,emulsion,tankPlan};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

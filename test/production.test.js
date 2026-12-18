@@ -155,3 +155,32 @@ test('clarity uses measured endpoint, dose and grade pH, never substitutes a mis
   assert.equal(result.sample,'T2');
 });
 
+
+
+test('UHT milk carries the duration and both grades through pilot review without assuming heat stability',()=>{
+  const {matrixReview}=require('../public/production');
+  const {analyse}=require('../public/brief');
+  const milk=analyse({brief:'Yellow UHT milk 138°C 3 seconds pH 6.6'});
+  assert.equal(milk.family,'colorant');
+  assert.equal(milk.seconds,3);
+  const g={pigment:'betaCarotene',commercialForm:'emulsion',solubility:'water_dispersible'};
+  const r={mode:'liquid',primaryKey:g.pigment,primaryGrade:g,targetPh:6.6,processTemp:138};
+  assert.deepEqual(matrixReview(r,milk).blocks,[]);
+  assert.match(matrixReview(r,milk).checks.join(' '),/protein çökelmesi/);
+  assert.match(matrixReview(r,analyse({brief:'UHT süt sarı'})).blocks.join(' '),/süresini/);
+  for(const patch of [{targetPh:null},{processTemp:null},{primaryGrade:null},{primaryGrade:{...g,solubility:'oil_soluble'}},
+    {secondaryKey:'caramel'},{aiFormulaOverride:[{}]},{primaryKey:'caramel',primaryGrade:{...g,pigment:'caramel'}}])
+    assert.ok(matrixReview({...r,...patch},milk).blocks.length);
+});
+test('pistachio colour trials distinguish hue, food flavour and matrix information',()=>{
+  const {matrixReview}=require('../public/production');
+  const {analyse}=require('../public/brief');
+  const r={mode:'liquid',primaryKey:'safflower',primaryGrade:{pigment:'safflower',commercialForm:'extract',solubility:'water_soluble'}};
+  const plan=analyse({brief:'Antep fıstığı yeşili',base:'water'});
+  assert.match(matrixReview(r,plan).blocks.join(' '),/Yeşil hedef/);
+  const pair={...r,secondaryKey:'phycocyanin',secondaryGrade:{...r.primaryGrade,pigment:'phycocyanin'}};
+  assert.deepEqual(matrixReview(pair,plan).blocks,[]);
+  assert.match(matrixReview(pair,analyse({brief:'Pistachio green'})).blocks.join(' '),/fazını/);
+  assert.deepEqual(matrixReview(r,analyse({brief:'Antep fıstığı aroması'})).checks,[]);
+});
+

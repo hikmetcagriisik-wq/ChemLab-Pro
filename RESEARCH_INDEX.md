@@ -40,3 +40,9 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 ### Titrasyon ve reaktif kimliği
 [IUPAC titrasyon eğrisi](https://goldbook.iupac.org/terms/view/T06388) ve [PubChem potasyum karbonat](https://pubchem.ncbi.nlm.nih.gov/compound/potassium_carbonate) kaynaklarına başvuruldu. [NIOSH potasyum hidroksit](https://www.cdc.gov/niosh/npg/npgd0523.html) ve [NIOSH sodyum hidroksit](https://www.cdc.gov/niosh/npg/npgd0565.html) iş güvenliği referanslarıdır. İki ölçüm arasında doğrusal yaklaşım uygulamanın mühendislik varsayımıdır. Gerçek doz ve ürün güvenliği bu kaynaklarla doğrulanmış sayılmaz.
+
+
+### Pigment kataloğu ve ısıl işlem
+
+[Microalgae-Derived Pigments for the Food Industry](https://pmc.ncbi.nlm.nih.gov/articles/pmid/36827122/) derlemesindeki proses, ışık ve matris değerlendirmeleri pilot karşılaştırma yaklaşımı için incelendi. Ticari preparatın sıcaklık sınırı, spesifik reçete, doz, proses onayı veya mevzuat izni bu kaynaktan çıkarılmadı. Katalogdaki genel ısı değerleri yalnız ön tarama içindir.
+

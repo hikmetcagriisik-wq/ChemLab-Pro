@@ -143,3 +143,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Alternatif numuneler · Farklı hedef, yöntem, talep sürümü, gün veya koşullar ayrıştırıldı. Dört numunede üç sonuç sınırı ve farkın işareti sınandı. Edge üzerinde eşleşmeyen NTU kodu reddedildi. Standart ve koşul kopyalanırken yeni numunenin kendi verileri korundu. Şifreli yedekten geri yüklenen sıralama kontrol edildi.
 
+
+
+- UHT sarı süt ve Antep fıstığı yeşili · Edge üzerinde ortak talep, tasarım, ticari preparatı eksik aktarımın durdurulması ve test preparatı ile proses kontrolleri sınandı. Sentetik denemeler hat parametresi, doğal statüsü, ticari uygunluk ve gerçek renk kanıtı değildir.
+

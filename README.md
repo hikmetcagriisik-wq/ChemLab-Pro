@@ -324,3 +324,11 @@ Berraklık deneyi bağlantısı için aynı numune kodunu kullanın ve parti, y�
 
 Ortak ölçüm günlerinde en yakın üç sonuç hedef ΔE00 değerine göre sıralanır. Talep sürümü, yöntem, optik ölçüm temeli, saklama koşulu, hedef kodu, koordinatları ve toleransı eşleşmelidir. Liste numune kodunu, partiyi, varsa reçete sürümünü, numune eksi hedef koordinat farklarını ve mevcut ölçümleri gösterir. İlk güne ait NTU değeri takip gününün ölçümü olarak kullanılamaz. Bir numunenin hedefe yakınlığı tek başına uygunluk veya raf ömrü kanıtı değildir.
 
+
+
+### UHT süt ve Antep fıstığı yeşili
+
+Talepte ürün matrisini, fazı, rengi, gerçek proses sıcaklığını ve bekletme süresini belirtin. Süreyi saniye için “sn”, dakika için “dk” ile yazabilirsiniz. Ürün tasarımından formülasyona geçin. Her pigment için ticari form ve çözünürlük bilgisi içeren bir kütüphane kaydı seçin. UHT süt için uygulama pH değerini ve ısıl işlem koşullarını doğrulayın. Yeşil hedef için yeşil preparatı veya sarı ve mavi adayları aynı bazda ayrı ayrı deneyin.
+
+Bu kontroller katalogdaki pigment aileleri ile sınırlıdır. Pilot aktarımı etikette doğallık beyanı, ticari uygunluk, gerçek renk başarısı veya ısıl işlem onayı sağlamaz.
+

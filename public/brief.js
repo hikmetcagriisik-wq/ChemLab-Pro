@@ -23,7 +23,7 @@
     const temp=read('temp','Sıcaklık',/(-?\d+(?:[.,]\d+)?)\s*(?:°\s*c|derece|c\b)/g,0,250);
     const batchKg=read('batchKg','Parti (kg)',/(?:parti|batch|toplam|üretim)\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)\s*(kg|kilogram|g|gram|ton)\b(?!\s*\/)/g,
       0.001,50000,u=>u==='ton'?1000:/^g/.test(u)?0.001:1);
-    const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat)\b/g,
+    const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat|seconds?|sec|s)\b/g,
       0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
     const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
     const dryOil=input.form==='anhydrous'||has(/susuz yağ|anhydrous/);
@@ -39,13 +39,16 @@
     if(dryOil&&ph!==null)errors.push('Susuz yağ için sulu pH hedefini kaldırın veya ölçüm matrisini ayrı bir çalışmada tanımlayın.');
     const powder=['powder','dry_blend'].includes(input.base)||has(/toz karış|çeşni|seasoning/);
     const oil=input.base==='oil'||dryOil||has(/yağ baz|oil based/);
+    const uhtMilk=dairy&&has(/\buht\b/);
+    const pistachioGreen=has(/fıstı[kğ]|pistachio/)&&has(/yeşil|green/);
+    const yellow=has(/sarı|yellow/);
     const purple=has(/\bmor\b|purple/);
     const safety=has(/mikrobiyolojik|şik[aâ]yet|uygunsuz|complaint/);
     const extract=input.family==='extraction'||has(/ekstraksiyon|extraction/);
     const spray=has(/spray|sprey kurut/);
     const family=input.family&&input.family!=='auto'?input.family:extract?'extraction':sauce?'sauce':
       has(/çeşni|seasoning|bbq|barbekü/)?'seasoning':has(/toz içecek/)?'beverage_powder':
-      dryOil||has(/renk|pigment|paprika|antosiyan|siyah havuç|pancar|karoten|e150|yeşil|sarı|mor\b|kırmızı/)?'colorant':'other';
+      dryOil||pistachioGreen||uhtMilk&&yellow||has(/renk|pigment|paprika|antosiyan|siyah havuç|pancar|karoten|e150|yeşil|sarı|mor\b|kırmızı/)?'colorant':'other';
     const matrix=input.matrix||(dryOil?'Susuz yağ':mayo?'Mayonez':has(/ketçap|ketchup/)?'Ketçap':
       has(/dondurma|ice cream/)?'Dondurma':dairy&&has(/uht/)?'UHT süt':dairy&&has(/içecek|drink/)?'Sütlü içecek':
       dairy?'Süt matrisi':clear?'Berrak sistem':sauce?'Sos':emulsion?'Emülsiyon':
@@ -70,8 +73,16 @@
       if(input.solubility==='water_soluble'||has(/suda çöz|siyah havuç|antosiyan|pancar/))
         warnings.push('Suda çözünür formu doğrudan yağda çözünmüş kabul etmeyin. Yağ uyumlu form seçin veya faz tasarımını değiştirin.');
     }
-    if(has(/fıstı[kğ]|pistachio/))checks.push('Sarı ve yeşil bileşenleri ayrı tarayın. Yağda çözünürlük, ışık etkisi ve hedef alt tonu ikili karışımda karşılaştırın.');
-    if(has(/uht/)&&has(/sarı|yellow/))checks.push('Sarı adaylarda ticari dispersiyon ve çözünür formu ayrı test edin. Isı öncesi ve sonrası renk ile protein çökelmesini ölçün.');
+    if(pistachioGreen)checks.push('Sarı ve yeşil bileşenleri ayrı tarayın. Yağda çözünürlük, ışık etkisi ve hedef alt tonu ikili karışımda karşılaştırın.');
+    if(pistachioGreen){
+      checks.push('Yağ fazında yağ uyumlu sarı ve yeşil formları, sulu fazda ise belgeli çözünür veya dağılabilir adayları karşılaştırın. Doğallık beyanını ürün dosyasıyla doğrulayın.');
+      if(!oil&&!dairy&&!emulsion&&!powder&&input.base!=='water'&&!has(/su baz|sulu faz/))missing.push('Yeşil hedef için uygulama fazı');
+    }
+    if(uhtMilk&&yellow)checks.push('Sarı adaylarda ticari dispersiyon ve çözünür formu ayrı test edin. Isı öncesi ve sonrası renk ile protein çökelmesini ölçün.');
+    if(uhtMilk){
+      checks.push('UHT süt için aynı bazda pigmentsiz kontrol hazırlayın. Rengi ısıl işlem öncesi ve sonrasında aynı sıcaklıkta, ardından hedef ambalajda karşılaştırın.');
+      if(yellow)checks.push('Sarı ton için suda dağılabilir beta karoten ve kurkumin preparatlarını ayrı pilotlarda karşılaştırın. Dozu eşit renk gücü varsayarak taşımayın.');
+    }
     if(has(/pancar|betanin|beet/))checks.push('Pancar için ısı süresi, pH, ışık ve oksijen etkisini eşlenmiş kontrol numunesiyle izleyin.');
     if(has(/e\s*150|karamel/))checks.push('E150a/b/c/d sınıfını, iyonik uyumu ve analiz metodunu belgeleyin. 610 nm referansını tedarikçi metoduyla karşılaştırın.');
     if(emulsion&&!(ow&&wo)&&!dryOil){
@@ -101,7 +112,7 @@
     if(!checks.length)checks.push('Hedef özellikleri ve kabul toleransını belirleyin. Kontrol numunesiyle pilot karşılaştırma planlayın.');
     const pilotMode=errors.length?null:dryOil?'anhydrous':ow?'oil_emulsion':wo?'oil_from_water':
       clear&&!oil&&!emulsion?'liquid':null;
-    return {matrix,family,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
+    return {matrix,family,uhtMilk,pistachioGreen,yellow,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
       route:safety?'qc':extract?'extract':spray?'prod':['sauce','seasoning','beverage_powder'].includes(family)?'food':'design'};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={analyse};

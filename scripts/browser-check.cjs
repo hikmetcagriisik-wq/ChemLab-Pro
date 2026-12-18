@@ -83,6 +83,9 @@ async function run() {
           await page.locator('.nav-tab[data-tab="dashboard"]').click();
         }
         if(tab==='catalog'){
+          await page.locator('#catSelect').selectOption('caramel');
+          assert.match(await content('catRulesBox'),/UHT ve fırın/);
+          assert.doesNotMatch(await content('catRulesBox'),/tam dayanıklı/);
           const mode=page.locator('#globalAiStrategy'),prev=await mode.inputValue();
           await mode.selectOption('local');
           await page.locator('#studySearch').click();
@@ -803,6 +806,47 @@ async function run() {
       await page.locator('#universalSolubility').selectOption('oil_soluble');
       await page.locator('#universalForm').selectOption('auto');
       const acceptNewContext=d=>d.accept();
+      await page.locator('[data-tab="knowledge"]').click();
+      for(const [pigment,label] of [['betaCarotene','Sarı test'],['chlorophyll','Yeşil test']]){
+        await fill({rawMaterialName:label});
+        await page.locator('#rawMaterialPigment').selectOption(pigment);
+        await page.locator('#rawMaterialForm').selectOption('emulsion');
+        await page.locator('#rawMaterialSolubility').selectOption('water_dispersible');
+        await page.locator('#btnSaveRawMaterial').click();
+      }
+      for(const [brief,base,key,label,pattern] of [
+        ['UHT süt sarı 3 sn','dairy','betaCarotene','Sarı test',/UHT süt pilotu/],
+        ['Antep fıstığı yeşili 10 sn','water','chlorophyll','Yeşil test',/Antep fıstığı yeşili/]
+      ]){
+        await page.locator('[data-tab="dashboard"]').click();
+        if(!await page.locator('#universalProduct').isVisible())await page.locator('#editConditions').click();
+        await fill({universalBrief:brief,universalPh:6.6,universalTemp:base==='dairy'?138:60,universalColor:base==='dairy'?'sarı':'yeşil'});
+        await page.locator('#universalBase').selectOption(base);
+        await page.locator('#universalForm').selectOption('liquid');
+        await page.locator('#universalSolubility').selectOption('water_dispersible');
+        page.once('dialog',acceptNewContext);
+        await page.locator('#acceptBrief').click();
+        page.off('dialog',acceptNewContext);
+        await page.locator('#btnApplyDesignBrief').click();
+        await page.locator('#rndPrimaryDye').selectOption(key);
+        await page.locator('#rndSecondaryDye').selectOption('none');
+        await page.locator('#rndCarrier').selectOption('ro_water');
+        await fill({rndActivePct:8});
+        assert.match(await content('rndValidationBox'),/Ticari formu ve faz/);
+        await page.locator('#btnSyncRndToProd').click();
+        assert.ok(await page.locator('#tab-rnd').isVisible());
+        const gradeId=await page.locator('#rndGrade option').filter({hasText:label}).getAttribute('value');
+        await page.locator('#rndGrade').selectOption(gradeId);
+        await page.locator('#btnSyncRndToProd').click();
+        assert.match(await content('prodStepsContainer'),pattern);
+        assert.ok(await page.locator('#tab-prod').isVisible());
+      }
+      await page.locator('[data-tab="dashboard"]').click();
+      if(!await page.locator('#universalProduct').isVisible())await page.locator('#editConditions').click();
+      await fill({universalBrief:'Susuz yağ paprika renklendirici',universalPh:'',universalTemp:35,universalColor:''});
+      await page.locator('#universalBase').selectOption('oil');
+      await page.locator('#universalSolubility').selectOption('oil_soluble');
+      await page.locator('#universalForm').selectOption('auto');
       page.once('dialog',acceptNewContext);
       await page.locator('#acceptBrief').click();
       page.off('dialog',acceptNewContext);

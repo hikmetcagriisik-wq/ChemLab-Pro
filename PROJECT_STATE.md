@@ -121,3 +121,8 @@ Numune takip kaydına 0. günde CIELAB hedefi, tolerans ve kodu eşleşen NTU de
 ### Karşılaştırılabilir renk alternatifleri
 Aynı talep sürümünde standart ve koşullar yeniden kullanılabiliyor. Ölçülen alternatifler ortak gün, hedef, koşul ve yöntemle karşılaştırılıyor. Sıralama ve rapor geri yükleme sonrasında yeniden hesaplanıyor. Node 20/24/26 üzerinde 290 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım UHT süt ve Antep fıstığı senaryolarında ticari form ve pilot aktarım koşullarını uçtan uca sınamak. Gerçek numuneler, özel ana liste, gerçek API ve CI doğrulaması açık.
 
+
+
+### UHT ve fıstık yeşili pilotu
+Ticari form, faz, süre ve aday renk sınıfı denetimleri ile kataloğun koşulsuz dayanım ve ekipman iddiaları düzeltildi. Node 20/24/26 üzerinde 292 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım preparat bazında belgelenmiş süre ve sıcaklık sınırlarını sürümlü pilot kontrolüne taşımak. Gerçek numuneler, özel ana liste, gerçek API ve CI doğrulaması bekliyor.
+

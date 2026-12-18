@@ -52,3 +52,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Hedef CIELAB standardı ve müşteri toleransı 0. günde belirlenir. Renk hedefinden sapma ile numunenin başlangıcından sapma bağımsız karşılaştırılır. Başlangıç bulanıklığı ileri günlere taşınmaz.
 
+
+
+- UHT süt ve fıstık yeşili pilotlarında ticari form ve faz bilinmelidir. Isı dayanımı, ekipman ayarı ve renk performansı genel katalogdan onaylanamaz. Hedef renk kontrolü aday ailelerle sınırlı bir ön elemedir. Gerçek ton ölçümü gerekir.
+
