@@ -428,6 +428,20 @@ async function run() {
           await page.locator('#archiveGrade').selectOption('powder');
           assert.equal(await page.locator('#archiveApprove').isChecked(),false);
           assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
+          await page.locator('#btnSearchArchive').click();
+          await page.locator('#archiveEvidenceBox').waitFor();
+          await page.locator('#archiveIncludeReport').check();
+          await page.locator('#archiveApprove').check();
+          await page.locator('#universalProduct').evaluate(el=>{
+            const previous=el.value;
+            el.value='Changed synthetic product';
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+            el.value=previous;
+            el.dispatchEvent(new Event('input',{bubbles:true}));
+          });
+          assert.equal(await page.locator('#archiveApprove').isChecked(),false);
+          assert.equal(await page.locator('#archiveIncludeReport').isChecked(),false);
+          assert.match(await content('archiveSearchStatus'),/yeniden tarayın/);
           await fill({archiveSearchQuery:'paprika'});
           assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
           assert.doesNotMatch(await content('erpReportContent'),/AG-SYNTHETIC/);

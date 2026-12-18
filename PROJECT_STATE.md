@@ -91,3 +91,8 @@ Arşiv ekranında tek pigment için açık seçim, sonuçlarda ve iç raporda ka
 ### İlk aday araması
 Açık pigment biçimi ilk arşiv sorgusunda da Türkçe ve İngilizce olarak kullanılıyor. Ürün sınıfı korunurken çelişkili toz ipucu çıkarılıyor. Gerçek arşiv sıralamasında iyileşme ölçülmedi. Node 20/24/26 üzerinde 286 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. GitHub işlerinde çalıştırıcı ve adım görünmedi. Sonraki adım kaynak kapsamının raporda doğru ürüne bağlı kaldığını denetlemek. Ana liste, gerçek sağlayıcılar ve saha kabulü açık.
 
+
+
+### Etkin ürün ve arşiv kapsamı
+Arama başındaki ortak talep, proje, hammadde seçimi ve formül bilgileri yalnız tarayıcı belleğinde karşılaştırılıyor. Değişen kapsamda gecikmiş sonuçlar, rapor ve AI kontrol izni geçersizleşir. 286 test Node 20/24/26, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım formülasyon motorunun eksik teknik koşullarda öneriyi durdurma ve pilot doğrulama davranışını denetlemek. Gerçek arşiv kapsamı, API erişimi, CI ve saha kabulü doğrulanmadı.
+

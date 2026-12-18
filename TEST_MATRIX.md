@@ -119,3 +119,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - İlk arşiv isteği · Arşiv hizmetine giden istek sentetik uçta yakalandı. Sıvı konsantre ve içecek terimlerinin Türkçe ve İngilizce gönderildiği, çelişen toz ipucunun, geçersiz formun ve serbest metnin çıkarıldığı doğrulandı.
 
+
+
+- Arşiv onayları · Edge üzerinde sentetik arama sonrası iki izin de verildi. Ürün adı değiştirilip geri alınsa da rapor ve AI onaylarının kaldırıldığı ve yeniden tarama uyarısının korunduğu kontrol edildi.
+

@@ -5003,6 +5003,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   // ---------- ENTERPRISE REPORT ----------
   function renderFullReport() {
+    checkArchiveContext();
     const scope=document.getElementById('reportScope').value;
     const tracked=document.getElementById('trackedProjectReport');
     const erp=document.getElementById('erpReportContent');
@@ -6236,6 +6237,7 @@ function transferUniversalProjectToRnd(){
         if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
         context.researchRequested=universal.research===true;
         const approve=document.getElementById('archiveApprove');
+        checkArchiveContext();
         if(approve.checked&&archiveEvidence){
           approve.checked=false;
           archiveRef=archiveEvidence.ref;
@@ -7252,7 +7254,25 @@ function transferUniversalProjectToRnd(){
   }
 
   let archiveEvidence=null,archiveSearchGeneration=0;
+  // Session-only comparison. Never serialize this snapshot into requests or reports.
+  var archiveContext;
+  function archiveContextKey(){
+    const fields=Array.from(document.querySelectorAll('input[id^="universal"],select[id^="universal"],textarea[id^="universal"]'),
+      el=>[el.id,el.type==='checkbox'?el.checked:el.value]);
+    const formula=(state.lastRndRecipeRows||[]).map(({name,pct,fn})=>[name,pct,fn]);
+    return JSON.stringify([fields,state.sharedProject,formula,selectedRawMaterialIds()]);
+  }
+  function checkArchiveContext(){
+    if(!archiveContext||archiveContext===archiveContextKey())return true;
+    discardEvidence();
+    document.getElementById('archiveSearchStatus').textContent='Talep veya reçete değişti. Arşivi yeniden tarayın.';
+    return false;
+  }
+  document.addEventListener('input',event=>{
+    if(event.target.id?.startsWith('universal'))checkArchiveContext();
+  });
   function discardEvidence(){
+    archiveContext=null;
     archiveEvidence=null;
     document.getElementById('archiveEvidenceBox').hidden=true;
     document.getElementById('archiveApprove').checked=false;
@@ -7308,10 +7328,11 @@ function transferUniversalProjectToRnd(){
       status.textContent='Karşılaştırma için %100 dengeli bir formül, en az iki işlev grubu ve kütlece en az %80 sınıflandırılabilir içerik gerekli.';
       return;
     }
+    archiveContext=archiveContextKey();
     status.textContent = 'Arşiv sayfaları aranıyor…'; results.replaceChildren();
     try {
       const data = await callRecipeArchive('search', query, profile);
-      if(generation!==archiveSearchGeneration)return;
+      if(generation!==archiveSearchGeneration||!checkArchiveContext())return;
       const grade=Array.from(document.getElementById('archiveGrade').options).find(o=>o.value===data.pigmentForm&&o.value!=='auto');
       const scope=grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.';
       displayEvidence(data.evidence,scope);
@@ -7332,6 +7353,7 @@ function transferUniversalProjectToRnd(){
       for(const text of lines.filter(Boolean)){const p=document.createElement('p');p.textContent=text;results.append(p)}
     } catch (error) {
       if(generation!==archiveSearchGeneration)return;
+      archiveContext=null;
       status.textContent = String(error?.message || 'Arşiv araması tamamlanamadı.');
     }
   }
