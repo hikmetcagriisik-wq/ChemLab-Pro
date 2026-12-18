@@ -631,6 +631,16 @@ async function run() {
           await page.locator('#linkSpectrum').click();
           assert.equal(await page.locator('#project_strength').isEditable(),false);
           await submit(19);
+          await op('brief');
+          await page.locator('[data-tab="qc"]').click();
+          await page.locator('#acidChem').selectOption('citric');
+          await page.locator('#acidMode').selectOption('inverse');
+          await fill({acidInitPh:6,acidTargetPh:4.5,acidPurity:20,curveSample:100,curveBatch:10,curveTemp:20,curvePoints:'0;6\n0,1;5\n0,5;4',curveCheck:4.4});
+          await page.locator('#curveVerified').check();
+          await page.locator('#curveAttach').click();
+          await first('briefId');await first('sampleId');
+          await fill({project_owner:'QC'});await submit(20);
+          assert.match(await content('trackedProjectReport'),/İnceleme #20 .*Numune N1.*Titrasyon.*Ara tahmin.*4,5.*ölçülen pH 4,4/);
           assert.match(await content('projectHistory'),/E1% · .*520 nm/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
@@ -655,6 +665,7 @@ async function run() {
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
             assert.match(await other.locator('#projectHistory').textContent(),/Deneysel bulgu/);
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/İnceleme #20 .*Parti tahmini 30 g/);
             assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
             assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kaynak ABC/);

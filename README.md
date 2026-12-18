@@ -278,3 +278,6 @@ Grafikte A ve B koşullarını ve ölçütü seçin. Çubuklar her koşulun kend
 Kalite bölümünde eski laboratuvar katsayısı seçeneği korunur. Ölçüm serisi seçeneklerinde aynı matrisin başlangıç miktarını ve parti esasını seçin. mL numune L partiyle, g numune kg partiyle eşleşir. Her satıra toplam ilave miktarını ve pH değerini noktalı virgülle ayırarak girin. İlk satır sıfır ilave olmalı. En az iki ek ölçüm gerekir. Satırları sıralama ve farklı reaktifleri birleştirme işlemi otomatik yapılmaz.
 
 Stok saflığı kütle yüzdesidir. Kümülatif miktar stok hacmiyse aynı stokun g/mL yoğunluğu gerekir. Hedef pH veya eklenen miktar mevcut aralıkta olmalıdır. Komşu ölçümler arasındaki sonuç bir ara tahmindir. Çıktı pH garantisi veya üretim talimatı vermez. Reaktif değişince katsayı, stok bilgileri ve seri temizlenir. Eski belirsiz potasyum girdisi için orijinal stok belgesine dönün.
+
+### Numune bazında titrasyon geçmişi
+Seri doğrulandıktan sonra ölçüm sıcaklığını ve varsa ayrı denemenin doğrulama pH değerini girin. Numune için titrasyon kaydı hazırla düğmesiyle talep sürümünü, bu sürümün numunesini ve sorumlu rumuzunu seçin. Kayda ekle düğmesiyle saklayın. Takip raporu ham ölçüm noktalarını, tahmini stok miktarını ve varsa ölçülen pH ile hesaplanan değer arasındaki farkı gösterir. Kayıtlar çevrimdışı geçmişe ve şifreli proje yedeğine dahildir.

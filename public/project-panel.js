@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',reference:'Araştırma veya pazar incelemesi',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -121,12 +121,19 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     const {samples,open,briefs}=summarize(current);
     if(type==='reference'){
       if(!prepared){
-        el('projectHint').textContent='Araştırma defterinden veya satış ya da formülasyon pazar incelemesinden bir kayıt hazırlayın.';
+        el('projectHint').textContent='Araştırma defterinden, pazar incelemesinden veya kalite ekranındaki titrasyondan bir kayıt hazırlayın.';
         el('projectSubmit').disabled=true;
         return;
       }
       const versions=briefs.reverse().map(e=>[e.id,'#'+e.seq+' · '+[e.data.product||e.data.matrix||e.data.brief,e.data.market].filter(Boolean).join(' · ').slice(0,120)]);
-      field('briefId','Bağlanacak talep sürümü','select',[['','Talep seçin'],...versions]);
+      const target=field('briefId','Bağlanacak talep sürümü','select',[['','Talep seçin'],...versions]);
+      if(prepared.category==='titration'){
+        const sample=field('sampleId','Titrasyon numunesi','select',[['','Önce talep seçin']]);
+        target.onchange=()=>{
+          const candidates=samples.filter(s=>s.briefId===target.value);
+          options(sample,[['',candidates.length?'Numune seçin':'Önce bu talebe numune ekleyin'],...candidates.map(s=>[s.id,s.code+' · '+s.lot])]);
+        };
+      }
       field('owner','Sorumlu rumuzu').maxLength=80;
       el('projectHint').textContent=['Seçili proje · '+current.title,'Bu kopya özel proje geçmişine ve açıksa şifreli eşitlemeye dahil olur. Gizli adları kaydetmeyin.',...ChemProjects.evidenceLines(prepared)].join('\n');
       const cancel=node('button','Hazırlanan kopyayı bırak','btn btn-sm');
@@ -497,7 +504,8 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
         ...stabilityLines,
         ...current.events.filter(e=>e.type==='reference').map(e=>{
           const origin=current.events.find(b=>b.id===e.briefId);
-          return ['İnceleme #'+e.seq,'Talep #'+origin.seq,origin.id===latest.id?'Güncel talep':'Önceki talep',e.owner,e.at.slice(0,10),
+          const sample=samples.find(s=>s.id===e.sampleId);
+          return ['İnceleme #'+e.seq,'Talep #'+origin.seq+(sample?' · Numune '+sample.code+' · Parti '+sample.lot:''),origin.id===latest.id?'Güncel talep':'Önceki talep',e.owner,e.at.slice(0,10),
             ...ChemProjects.evidenceLines(e.note)].join(' · ');
         }),
         ...current.events.filter(e=>e.type==='inspection').map(e=>{

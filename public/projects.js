@@ -49,7 +49,38 @@
       status==='outside'?'Spesifikasyon aralığı dışında':'Girilen sınırlar içinde';
     return {...fields,status,label};
   }
+  const acids=['citric','tartaric','malic','phosphoric','lactic','acetic','ascorbic','succinic','gluconic'];
+  const bases=['naoh','koh','nahco3','khco3','na2co3','k2co3','trisodium_cit','caco3'];
+  function curveNote(input){
+    const type=acids.includes(input.reagent)?'acid':bases.includes(input.reagent)?'base':null;
+    if(!type||!input.curve||input.curve.type!==type)throw Error('Reaktif ve ölçüm yönü uyuşmuyor.');
+    const raw=input.curve;
+    const curve={type,mode:raw.mode,unit:raw.unit,basis:raw.basis,sample:raw.sample,batch:raw.batch,
+      start:raw.start,assay:raw.assay,density:raw.density??null,points:text(raw.points,'Titrasyon serisi',4000)};
+    if(raw.mode==='forward')curve.addition=raw.addition;
+    else curve.target=raw.target;
+    const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+    const result=engine.titration(curve);
+    const measured=input.measured??null;
+    if(measured!==null&&(!Number.isFinite(measured)||measured<0||measured>14))throw Error('Doğrulama pH değeri geçersiz.');
+    if(!Number.isFinite(input.temp)||input.temp< -60||input.temp>250)throw Error('Ölçüm sıcaklığını kaydedin.');
+    const note={category:'titration',reagent:input.reagent,curve,temp:input.temp,measured};
+    return {note,result};
+  }
+  function curveLines(note){
+    const {result}=curveNote(note);
+    const x=note.curve,fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:8});
+    const unit={active:'g aktif',g:'g stok',ml:'mL stok'}[x.unit];
+    return ['Titrasyon · '+note.reagent+' · '+note.temp+' °C · %'+fmt(x.assay)+' k/k'+(x.density?' · '+fmt(x.density)+' g/mL':''),
+      'Başlangıç numunesi '+fmt(x.sample)+(x.basis==='kg'?' g':' mL')+' · Parti '+fmt(x.batch)+' '+x.basis,
+      'Ölçüm dizisi ('+unit+' / pH) · '+x.points.split(/\r?\n/).join(' | '),
+      (result.exact?'Ölçüm noktasında':'Ara tahmin')+' · '+fmt(result.amount)+' '+unit+' · pH '+fmt(result.ph),
+      'Parti tahmini '+fmt(result.stockG)+' g stok'+(result.volume===null?'':' / '+fmt(result.volume)+' mL'),
+      note.measured===null?'Bağımsız pH doğrulaması yok':'Bağımsız ölçülen pH '+fmt(note.measured)+' · Ölçülen − hesaplanan '+fmt(note.measured-result.ph),
+      'Pilot inceleme. Üretim onayı vermez.'];
+  }
   function evidenceSnapshot(input){
+    if(input?.category==='titration')return curveNote(input).note;
     if(!input||!['study','market'].includes(input.category))throw Error('Önce araştırma veya pazar kaydı seçin.');
     if(input.category==='study'){
       const note={category:'study'};
@@ -93,6 +124,7 @@
     return typeof module!=='undefined'&&module.exports?require('./market-review'):MarketReview;
   }
   function evidenceLines(note){
+    if(note.category==='titration')return curveLines(note);
     if(note.category==='study')return [note.kind+' · '+note.topic,note.title,note.date,note.url,
       note.checked?'Kaynak kontrolü kullanıcı tarafından işaretlendi.':'Kaynak doğrulanmadı.',
       'Bulgu · '+note.claim,'Güvenilirlik · '+note.reliability,'Geçerlilik koşulları · '+note.scope].filter(Boolean);
@@ -161,9 +193,14 @@
       event.briefId=origin.id;
       event.owner=text(action.owner,'Sorumlu',80);
       event.note=evidenceSnapshot(action.note);
+      if(event.note.category==='titration'){
+        const sample=find('sample',action.sampleId);
+        if(!sample||sample.briefId!==event.briefId)throw Error('İlgili talep sürümüne ait numuneyi seçin.');
+        event.sampleId=sample.id;
+      }
       if(event.note.category==='market' && origin.data.market && origin.data.market!=='Global / pazar bazlı' &&
         !marketEngine().markets(origin.data.market).includes(event.note.region))throw Error('Talep sürümü ile inceleme pazarı uyuşmuyor.');
-      if(events.some(e=>e.type==='reference'&&e.briefId===origin.id&&JSON.stringify(e.note)===JSON.stringify(event.note)))
+      if(events.some(e=>e.type==='reference'&&e.briefId===origin.id&&e.sampleId===event.sampleId&&JSON.stringify(e.note)===JSON.stringify(event.note)))
         throw Error('Bu inceleme aynı talep sürümünde zaten var.');
     }
     else if(action.type==='sample'){

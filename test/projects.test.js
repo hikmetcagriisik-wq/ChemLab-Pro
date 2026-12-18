@@ -248,3 +248,20 @@ test('Pair only observed days of matching storage trials, preserving separate ba
   assert.equal(paired[2].retentionGap,null);
   for(const id of ['other','b10','one','invalid'])assert.throws(()=>compareStorage(p,'one',id));
 });
+
+test('Titration evidence belongs to the selected sample, keeps the verification separate and recalculates on restore',()=>{
+  const p=require('../public/projects');
+  const note={category:'titration',reagent:'citric',temp:20,measured:4.4,
+    curve:{type:'acid',mode:'inverse',basis:'L',sample:100,batch:10,start:6,target:4.5,assay:20,unit:'g',points:'0;6\n0.1;5\n0.5;4',estimated:999}};
+  const record={type:'reference',owner:'QC',sampleId:'b',briefId:'a',note};
+  const saved=append(b,record,'curve');
+  assert.deepEqual(p.replay(saved),saved);
+  const lines=p.evidenceLines(saved.events.at(-1).note).join(' ');
+  assert.match(lines,/Ara tahmin .*4,5.*Parti tahmini 30 g.*ölçülen pH 4,4.*-0,1/);
+  assert.doesNotMatch(JSON.stringify(saved),/estimated/);
+  assert.throws(()=>append(b,{...record,sampleId:'other'},'z'),/numune/);
+  const newVersion=append(b,brief,'next');
+  assert.throws(()=>append(newVersion,{...record,briefId:'next'},'z'),/numune/);
+  for(const patch of [{temp:null},{measured:15},{reagent:'koh'},{curve:{...note.curve,target:1}}])
+    assert.throws(()=>append(b,{...record,note:{...note,...patch}},'z'));
+});

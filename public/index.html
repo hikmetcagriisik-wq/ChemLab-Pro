@@ -822,7 +822,7 @@
 #projectMetrics .kpi-val {font-size:24px;margin-top:4px}
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
 #projectHistory .btn {margin-top:10px}
-#acidSafety[hidden],#acidCurve[hidden],#tab-qc label[hidden],#tab-qc .field[hidden] {display:none!important}
+#curveAttach[hidden],#acidSafety[hidden],#acidCurve[hidden],#tab-qc label[hidden],#tab-qc .field[hidden] {display:none!important}
 #projectTrends {min-width:0;overflow-wrap:anywhere}
 #projectTrends .storagePair {text-align:left;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px}
 .storagePair .pairBar {height:7px;border-radius:4px;margin:5px 0 8px;background:var(--border)}
@@ -1906,12 +1906,15 @@
             <label class="full">Ölçümler · her satırda toplam ilave ve ölçülen pH, arada noktalı virgül
               <textarea id="curvePoints" class="input" rows="5" placeholder="0; başlangıç pH&#10;toplam ilave; pH" maxlength="4000"></textarea></label>
             <label>Numuneye toplam ilave (seçili birim)<input id="curveAddition" type="number" min="0" step="any" class="input"></label>
+            <label>Ölçüm sıcaklığı (°C)<input id="curveTemp" class="input" type="number" step="any"></label>
+            <label>Ek doğrulama pH (isteğe bağlı)<input id="curveCheck" class="input" type="number" step="any" min="0" max="14"></label>
             <label class="full"><input type="checkbox" id="curveVerified"> Ölçüm serisinin aynı ürün, reaktif, stok derişimi ve sıcaklığa ait olduğunu kontrol ettim.</label>
           </div>
           <p class="card-sub">Ölçüm aralığı içinde komşu noktalar kullanılır. İlave miktarları tek tek artışlar değildir. Numune ve parti ilave öncesi aynı esasa göre girilmelidir.</p>
         </div>
         <div id="acidSafety" class="callout callout-warn" hidden>NaOH ve KOH aşındırıcıdır. Güvenlik bilgi formunu ve yetkili tesis prosedürünü kontrol edin. Bu ekran üretim dozaj talimatı vermez.</div>
         <div id="acidSimResult" role="status" class="callout callout-info"></div>
+        <button type="button" class="btn btn-sm" id="curveAttach" hidden disabled>Numune için titrasyon kaydı hazırla</button>
       </div>
 
       <!-- COA Generator & QC AI -->
@@ -4642,6 +4645,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const mode=el('acidMode').value;
     const curve=mode!=='factor';
     el('acidCurve').hidden=!curve;
+    const attach=el('curveAttach');
+    attach.hidden=!curve;attach.disabled=true;attach.onclick=null;
     el('acidSafety').hidden=!['naoh','koh'].includes(chem.id);
     for(const id of ['acidVolume','acidBufferCap'])el(id).parentElement.hidden=curve;
     el('acidTargetPh').parentElement.hidden=mode==='forward';
@@ -4653,9 +4658,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
     try{
       const basis=el('curveBasis').value;
-      const t=ChemEngineering.titration({type:chem.type,mode,basis,unit:el('curveUnit').value,points:el('curvePoints').value,
+      const input={type:chem.type,mode,basis,unit:el('curveUnit').value,points:el('curvePoints').value,
         sample:read('curveSample'),batch:read('curveBatch'),addition:read('curveAddition'),start:read('acidInitPh'),
-        target:read('acidTargetPh'),assay:read('acidPurity'),density:el('acidDensity').value===''&&!el('acidDensity').validity.badInput?null:read('acidDensity')});
+        target:read('acidTargetPh'),assay:read('acidPurity'),density:el('acidDensity').value===''&&!el('acidDensity').validity.badInput?null:read('acidDensity')};
+      const t=ChemEngineering.titration(input);
       const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:7});
       const unit=el('curveUnit').selectedOptions[0].textContent;
       box.textContent=[t.exact?'Girilen ölçüm noktası':'İki ölçüm arasında tahmin','pH '+fmt(t.ph),
@@ -4664,6 +4670,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         'Aktif eşdeğeri '+fmt(t.active)+' g/'+basis,
         'Parti için tahmini stok '+fmt(t.stockG)+' g'+(t.volume===null?' (mL için yoğunluk gerekli)':' / '+fmt(t.volume)+' mL'),
         'Parti sonucunu laboratuvarda yeniden ölçün. Kademeli doğrulama ve ürünün tamponlama davranışını değerlendirme gerekir.'].join(' · ');
+      const measured=el('curveCheck').value===''&&!el('curveCheck').validity.badInput?null:read('curveCheck');
+      const temp=read('curveTemp');
+      if(measured!==null){
+        if(!Number.isFinite(measured)||measured<0||measured>14)throw Error('Doğrulama pH 0–14 arasında olmalı.');
+        box.textContent+=' · Bağımsız ölçülen pH '+fmt(measured)+' · Ölçülen − hesaplanan '+fmt(measured-t.ph);
+      }
+      if(!Number.isFinite(temp)||temp< -60||temp>250)box.textContent+=' · Numuneye kaydetmek için ölçüm sıcaklığını girin.';
+      else{
+        attach.disabled=false;
+        attach.onclick=()=>prepareProjectNote({category:'titration',curve:input,reagent:chem.id,temp,measured});
+      }
       box.className='callout callout-info';
     }catch(e){box.textContent=e.message}
     return true;
@@ -7586,10 +7603,13 @@ function transferUniversalProjectToRnd(){
     document.getElementById('acidChem').addEventListener('input',()=>{
       for(const id of ['acidBufferCap','acidPurity','acidDensity','curvePoints','curveAddition'])document.getElementById(id).value='';
     });
-    for(const id of ['acidChem','acidInitPh','acidPurity','acidDensity','curveUnit','curveBasis','curveSample','curvePoints']){
+    for(const id of ['acidChem','acidInitPh','acidPurity','acidDensity','curveUnit','curveBasis','curveSample','curvePoints','curveTemp']){
       document.getElementById(id).addEventListener('input',()=>{document.getElementById('curveVerified').checked=false});
     }
-    ['acidMode','curveSample','curveBatch','curvePoints','curveUnit','curveBasis','curveAddition','curveVerified','acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap','acidDensity'].forEach(id => {
+    for(const id of ['acidMode','acidChem','acidInitPh','acidTargetPh','acidPurity','acidDensity','curveSample','curveUnit','curveBasis','curvePoints','curveAddition','curveTemp']){
+      document.getElementById(id).addEventListener('input',()=>{document.getElementById('curveCheck').value=''});
+    }
+    ['curveTemp','curveCheck','acidMode','curveSample','curveBatch','curvePoints','curveUnit','curveBasis','curveAddition','curveVerified','acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap','acidDensity'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcAcid);
       document.getElementById(id).addEventListener('change', calcAcid);
     });

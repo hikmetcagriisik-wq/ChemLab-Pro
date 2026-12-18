@@ -64,3 +64,6 @@ E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve 
 
 ### Ölçümlü pH eğrisi
 İleri ve ters yerel interpolasyon ile saflık ve kütle temeli eklendi. K₂CO₃ ve KOH seçimi ayrıldı. 280 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek matriste validasyon yapılmadı. Sonraki adım titrasyon sonuçlarını ölçüm ve tahmin ayrımıyla projeye aktarmak. CI, arşiv, gerçek modeller ve saha doğrulaması açık.
+
+### Numuneye bağlanan titrasyon kayıtları
+Ölçüm sıcaklığı, ham seri, parti hesabı ve bağımsız ölçüm ayrıldı. 281 Node testi, üç Edge görünümü, iki profil ve çevrimdışı test geçti. PGlite geçici PostgreSQL üzerinde yetki ve geri yükleme testi geçti, PostgREST taşıması simüle edildi. Üretim DB değişmedi. Sonraki adım pigment için pH değişimini mevcut ticari form ve renk kontrollerine kullanıcı onayıyla taşımak. Gerçek API, arşiv, CI ve saha kabulü açık.

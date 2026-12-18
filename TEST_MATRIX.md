@@ -99,3 +99,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Stabilite · Pancar için A700 düzeltme farkı, geçersiz seyreltme, kaynak, yöntem ve ham veri uyuşmazlığı, pH eksikliği, farklı başlangıçlar, ortak günler ve ölçülmeyen retansiyon. Edge ile grafik yönü, gerçek ekranlar arası veri kopyası ve şifreli geri yükleme sentetik değerlerle denetlendi.
 
 - Titrasyon · Sentetik çok noktalı asit ve baz serileri, kütle ve hacim, saflık, yoğunluk, ters eğim, aralık dışı hedef, kimyasal değişiminde sıfırlama, katsayı gerileme testi ve eski belirsiz potasyum kaydının engellenmesi.
+
+- Titrasyon kaydı · Talep ile uyumsuz numune, yanlış reaktif yönü ve ölçüm sınırları reddedilir. Sentetik pH 4,5 tahmini ve ayrı 4,4 doğrulaması Edge ekranından rapora ve şifreli yedekle ikinci profile taşındı. Gerçek laboratuvar çalışması yapılmadı.
