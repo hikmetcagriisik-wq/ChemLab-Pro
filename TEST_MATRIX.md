@@ -73,3 +73,5 @@ Bağlantı aracı · 247 test ve Edge kontrolleri geçti. Yerel HTTP sunucusunda
 Ortak inceleme · 249 yerel test. Sahte HTTP ile aynı toplamda farklı reçeteler, ters proses, eksik paçal oranı, tek taraflı pH, ticari form, proses planı ve uzman onayı kontrol edildi. Sağlayıcılar canlı denenmedi.
 
 Matris aktarımı · 252 Node testi, üç Edge genişliği, çevrimdışı kullanım ve iki profilli eşitleme geçti. Berrak talepte çözünürlük teyidi, ısıl işlem süresi, aileye bağlı anonim ticari form ve ardından ayrı susuz yağ pilotu yerel verilerle denendi. Fiziksel numune doğrulaması açık.
+
+Tank planı · 254 yerel test ve üç Edge ekranı, iki profil ve çevrimdışı uygulama geçti. 15 kg, 0,9 kg/L, 6–10 L çalışma aralığı, 5 L/dk, 3 geçiş, çevrim başına 2 dk ek süre için iki eşit yük ve 14 dk doğrulandı. Asgari hacim 9 L olunca plan durdu. Sayılar sentetiktir.

@@ -494,6 +494,15 @@ async function run() {
       await page.locator('#tab-prod').waitFor({state:'visible'});
       assert.match(await content('prodSyncSummary'),/15 kg/);
       assert.match(await content('prodStepsContainer'),/artık nem/);
+      await page.locator('#tankTrial summary').click();
+      await page.locator('#tankImport').click();
+      assert.equal(await page.locator('#tankKg').inputValue(),'15');
+      assert.equal(await page.locator('#tankDensity').inputValue(),'');
+      await fill({tankDensity:0.9,tankMinL:9,tankMaxL:10});
+      assert.match(await content('tankOutput'),/asgari/);
+      await fill({tankMinL:6,tankFlow:5,tankPasses:3,tankFixed:2});
+      assert.match(await content('tankOutput'),/2 eşit çevrim.*7,5 kg.*Toplam 14 dk/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert.doesNotMatch(await content('prodStepsContainer'),/Proses suyu|Isıl işlem 30 sn/);
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');

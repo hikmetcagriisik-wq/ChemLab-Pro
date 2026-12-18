@@ -117,7 +117,29 @@
       method:method+' · Sabit kesitli tüp · '+hours+' saat · '+temp+' °C',
       result:result+' · Ayrılan tabaka '+layer+' / '+total+' mm · Yükseklik oranı %'+separation.toFixed(3)+' · '+note};
   }
-  const api={describe,capture,compatibility,emulsion};
+  // One tank, sequential equal charges. Min/max refer to working volume.
+  function tankPlan({kg,density,minL,maxL,flow,passes,fixed}){
+    if(![kg,density,minL,maxL].every(n=>Number.isFinite(n)&&n>0)||minL>maxL)
+      throw Error('Kütle, yoğunluk ve iki çalışma hacmi pozitif olmalı. Alt sınırı kontrol edin.');
+    const volume=kg/density;
+    const ratio=volume/maxL;
+    const cycles=Math.max(1,Math.ceil(ratio-Number.EPSILON*ratio*4));
+    if(!Number.isSafeInteger(cycles)||cycles<1||!Number.isFinite(volume)||volume<=0)
+      throw Error('Hacim veya çevrim sayısı hesap aralığı dışında.');
+    const chargeL=volume/cycles;
+    if(chargeL<minL-Number.EPSILON*minL*4)
+      throw Error('Eşit bölünmüş yük asgari çalışma hacminin altında. Parti veya tank seçimini değiştirin.');
+    const chargeKg=kg/cycles;
+    if([flow,passes,fixed].every(n=>n==null))return {volume,cycles,chargeL,chargeKg,minutes:null};
+    if(!Number.isFinite(flow)||flow<=0||!Number.isSafeInteger(passes)||passes<1||
+      !Number.isFinite(fixed)||fixed<0)
+      throw Error('Süre için pozitif debi, tam geçiş sayısı ve çevrim başına ek süre girin.');
+    const pumping=volume/flow*passes;
+    const minutes=pumping+cycles*fixed;
+    if(!Number.isFinite(minutes))throw Error('Süre hesap aralığı dışında.');
+    return {volume,cycles,chargeL,chargeKg,pumping,minutes};
+  }
+  const api={describe,capture,compatibility,emulsion,tankPlan};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

@@ -219,3 +219,7 @@ Yapılandırılmış öneri önce taslak olarak açılır. Proje değerleri değ
 ### Matristen prosese aktarım
 
 Proje talebinde ürün matrisini, faz yönünü, ısıl işlem süresini ve varsa berraklık hedefini belirtin. Susuz yağ için tasarım aktarımında pH gerekmez. Ticari form ve yağ taşıyıcısını ayrıca seçin. Berraklık veya emülsiyon yönüyle çelişen seçimlerde proses aktarımı durur. Aktarılan kontrol listesi proses, kalite sorusu ve etkin proje raporuna yansır.
+
+### Tank ve hat ön planı
+
+Proses ekranında sıvı giriş kütlesini elle girin veya aktarılan formülden alın. Yeni aktarımda yoğunluk temizlenir. Gerçek çalışma sıcaklığında ölçülen yoğunluğu ve ekipman için onaylanan alt ve üst çalışma hacimlerini yazın. Toplam hacim kütlenin yoğunluğa bölümüdür. Azami hacme göre en küçük çevrim sayısı bulunur ve eşit yükler asgari hacimle karşılaştırılır. Süre için toplam hacim × geçiş sayısı / debi ile çevrim sayısı × çevrim başına ek sürenin toplamı kullanılır. Devri daim, paralel tanklar, değişken yoğunluk, buharlaşma ve hat kayıpları modellenmez.

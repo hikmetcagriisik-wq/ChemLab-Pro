@@ -1618,6 +1618,22 @@
             <button id="btnSyncProdToQc" class="btn btn-emerald btn-sm" type="button">Kalite Kontrole Aktar →</button>
           </div>
         </div>
+        <details id="tankTrial" style="margin:12px 0">
+          <summary style="cursor:pointer">Tank kapasitesi ve çevrim süresi</summary>
+          <p>Tek tankta sırayla eşit yükler için ön plan. Ekipmanın doğrulanmış çalışma hacimlerini ve proses sıcaklığındaki yoğunluğu kullanın. Her geçişte tüm yükün hattan geçtiği varsayılır.</p>
+          <button id="tankImport" type="button" class="btn btn-sm">Aktarılan sıvı partisini getir</button>
+          <div class="form-grid">
+            <label class="field">Toplam sıvı (kg)<input id="tankKg" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Ölçülen yoğunluk (kg/L)<input id="tankDensity" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Asgari çalışma hacmi (L)<input id="tankMinL" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Azami çalışma hacmi (L)<input id="tankMaxL" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Hat debisi (L/dk)<input id="tankFlow" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Tam geçiş sayısı<input id="tankPasses" class="input" type="number" step="any" min="0"></label>
+            <label class="field">Çevrim başına ek süre (dk)<input id="tankFixed" class="input" type="number" step="any" min="0"></label>
+          </div>
+          <p id="tankOutput" class="callout" role="status"></p>
+          <small>Süre hesabı isteğe bağlıdır. Ek süreye dolum, boşaltma ve diğer duruşları dahil edin. Bu plan ısıl işlem, karıştırma veya temizleme yeterliliğini doğrulamaz.</small>
+        </details>
         <details id="phaseTrial" style="margin:12px 0">
           <summary style="cursor:pointer">Emülsiyon pilotu · Faz dengesi ve ayrışma</summary>
           <p>Bağımsız deneme için her katkıyı yalnız bulunduğu ön karışımda tartın. İki fazın toplamı giriş kütlesidir. Hedef emülsiyon tipini deneyle doğrulayın.</p>
@@ -7672,6 +7688,35 @@ function transferUniversalProjectToRnd(){
       showToast('Deneme adayı proje masasında. Aktarmadan önce koşulları gözden geçirin.');
     }
   });
+  function showTank(){
+    const output=document.getElementById('tankOutput');
+    const data={};
+    for(const name of ['Kg','Density','MinL','MaxL','Flow','Passes','Fixed']){
+      const field=document.getElementById('tank'+name);
+      data[name[0].toLowerCase()+name.slice(1)]=field.value===''&&!field.validity.badInput?null:field.valueAsNumber;
+    }
+    try{
+      const p=Production.tankPlan(data);
+      const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:7});
+      output.textContent=fmt(p.volume)+' L toplam · '+p.cycles+' eşit çevrim · Her yük '+fmt(p.chargeKg)+' kg / '+fmt(p.chargeL)+' L · '+
+        (p.minutes===null?'Süre hesaplanmadı':'Hat '+fmt(p.pumping)+' dk · Toplam '+fmt(p.minutes)+' dk');
+    }catch(e){output.textContent=e.message;}
+  }
+  document.getElementById('tankTrial').addEventListener('input',showTank);
+  document.getElementById('tankImport').onclick=()=>{
+    const project=state.sharedProject;
+    const snap=project?.source==='rnd'?project.rndSnapshot:null;
+    const work=Production.describe(project);
+    const kg=snap&&['liquid','oil_emulsion','oil_from_water','anhydrous'].includes(snap.mode)?snap.batchKg:
+      work?.food?.productFamily==='sauce'&&work.food.pilotInput?work.kg:null;
+    if(!Number.isFinite(kg)||kg<=0){showToast('Sıvı giriş kütlesi doğrulanmadı. Ölçülen toplamı girin.');return;}
+    const field=document.getElementById('tankKg');
+    if(field.value!==''&&field.valueAsNumber!==kg&&!confirm('Tank denemesindeki kütle '+kg+' kg ile değiştirilsin mi?'))return;
+    field.value=kg;
+    document.getElementById('tankDensity').value='';
+    showTank();
+  };
+  showTank();
   function phaseReading(){
     const data={type:document.getElementById('phaseType').value};
     for(const name of ['Oil','Water','Total','Layer','Hours','Temp','Limit']){

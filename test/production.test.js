@@ -88,3 +88,22 @@ test('separated layer is a height fraction with an optional user limit',()=>{
   for(const change of [{layer:81},{total:null},{layer:null},{temp:null},{hours:-1},{limit:101}])
     assert.throws(()=>emulsion({...data,...change}));
 });
+
+const {tankPlan}=require('../public/production');
+const batch={kg:220,density:1.1,minL:60,maxL:90};
+test('sequential equal tank charges close mass and volume with optional time',()=>{
+  const p=tankPlan(batch);
+  assert.equal(p.cycles,3);
+  assert.equal(p.minutes,null);
+  assert.ok(Math.abs(p.chargeKg*p.cycles-220)<1e-9);
+  assert.ok(Math.abs(p.chargeL*p.cycles-200)<1e-9);
+  const t=tankPlan({...batch,flow:20,passes:2,fixed:5});
+  assert.ok(Math.abs(t.pumping-20)<1e-9);
+  assert.ok(Math.abs(t.minutes-35)<1e-9);
+  assert.equal(tankPlan({...batch,kg:0.1+0.2,density:1,minL:0.05,maxL:0.1}).cycles,3);
+});
+test('tank plan refuses infeasible loads, invalid units and partial timing',()=>{
+  for(const edit of [{minL:75},{maxL:55},{kg:5},{density:0},{density:'1.1'},{kg:Infinity},
+    {flow:1},{fixed:0,flow:1,passes:1.5},{flow:0,passes:2,fixed:1},{flow:1,passes:2,fixed:-1}])
+    assert.throws(()=>tankPlan({...batch,...edit}));
+});
