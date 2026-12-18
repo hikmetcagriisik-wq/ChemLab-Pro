@@ -2,6 +2,51 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 const { app } = require('../server');
+async function checkPhaseRepeat(page){
+  // Run only in a disposable profile that restored the synthetic backup.
+  const op=kind=>page.locator('#projectOp').selectOption(kind);
+  const field=name=>page.locator('#project_'+name);
+  const choose=async(name,prefix)=>{
+    const option=field(name).locator('option').filter({hasText:prefix}).first();
+    await field(name).selectOption(await option.getAttribute('value'));
+  };
+  async function save(seq,data){
+    for(const [key,value] of Object.entries(data))await field(key).fill(value);
+    await page.locator('#projectSubmit').click();
+    await page.waitForFunction(n=>document.getElementById('projectFeedback').textContent.includes('#'+n+' '),seq,{timeout:5000});
+  }
+  await op('plan');await choose('issueId',/^#25 /);
+  await save(26,{cause:'Test',proof:'Test',corrective:'A',preventive:'B',owner:'QC',due:'2027-02-05'});
+  await op('sample');await choose('briefId',/^#1 /);
+  await save(27,{code:'N3',lot:'P3',acceptance:'Pilot',owner:'QC',due:'2027-02-06'});
+  const base=Date.now();
+  const date=h=>new Date(base+h*3600000);
+  const local=h=>date(h).toISOString().slice(0,19);
+  await page.clock.setFixedTime(date(52));
+  await op('phase');await choose('sampleId',/^N3 /);
+  await choose('startId',/^Plan #26 /);
+  assert.equal(await field('hours').inputValue(),'48');
+  assert.equal(await field('layer').inputValue(),'');
+  assert.equal(await field('limit').isEditable(),false);
+  await field('confirmPhase').selectOption('yes');
+  await save(28,{layer:'1',owner:'QC'});
+  await op('verify');await choose('issueId',/^#25 /);
+  await choose('followUpId',/^#28 /);
+  assert.match(await page.locator('#phaseComparison').textContent(),/%5 → %1,25 .*Fark -3,75/);
+  await field('effective').selectOption('yes');
+  await field('implementedAt').fill(local(1));
+  await field('observedAt').fill(local(48));
+  await field('owner').fill('QA');await field('evidence').fill('Pilot');
+  await page.locator('#projectSubmit').click();
+  await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('bekleme süresini'));
+  await save(29,{observedAt:local(49)});
+  assert.match(await page.locator('#trackedProjectReport').textContent(),/Faz etkinlik kontrolü #29 .*Plan #26 .*N1 .*N3 .*%5 → %1,25 .*Etkinlik doğrulandı/);
+  assert.match(await page.locator('#projectTrends').textContent(),/48 saat .*Tabaka .*Etkinlik doğrulandı #25/);
+  await page.reload();
+  await page.locator('[data-tab="projects"]').click();
+  await page.locator('#projectPick').selectOption({index:1});
+  await page.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Faz etkinlik kontrolü #29'));
+}
 async function run() {
   const server=app.listen(0,'127.0.0.1');
   let browser;
@@ -851,7 +896,7 @@ async function run() {
             const file=await download;
             assert.match(file.suggestedFilename(),/\.clp$/);
             assert.equal(await page.locator('#projectPassword').inputValue(),'');
-            const dst=await browser.newContext();
+            const dst=await browser.newContext({timezoneId:'UTC',viewport:{width:390,height:844}});
             const other=await dst.newPage();
             await other.route('**/*',route=>{
               const u=new URL(route.request().url());
@@ -881,6 +926,7 @@ async function run() {
             await other.locator('#projectPassword').fill('synthetic-project-test');
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('korundu'),null,{timeout:5000});
+            await checkPhaseRepeat(other);
             await dst.close();
           }
           await page.reload();

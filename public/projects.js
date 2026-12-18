@@ -396,7 +396,20 @@
         const current=related.at(-1);
         if(current?.type!=='plan')throw Error('Önce doğrulanmış kök neden ve faaliyet planı kaydedin.');
         if(typeof action.effective!=='boolean')throw Error('Etkinlik kararı gerekli.');
-        if(action.followUpId){
+        if(action.phaseTiming!=null&&(!action.followUpId||issue.criterion!=='separation'))
+          throw Error('Faz ölçümü bağlantısı eksik.');
+        if(action.followUpId&&issue.criterion==='separation'){
+          const match=phaseFollowUps(events,issue,current).find(x=>x.event.id===action.followUpId);
+          if(!match||match.event.at>at)throw Error('Plan sonrası karşılaştırılabilir faz ölçümü bulunamadı.');
+          const {implementedAt,observedAt}=action.phaseTiming??{};
+          const validDate=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
+          if(!validDate(implementedAt)||!validDate(observedAt)||Date.parse(implementedAt)<Date.parse(current.at)||
+            Date.parse(observedAt)>Date.parse(match.event.at)||Date.parse(observedAt)-Date.parse(implementedAt)<match.event.reading.hours*3600000)
+            throw Error('Uygulama plan kaydından önce olamaz. Ölçüm zamanı bekleme süresini kapsamalı ve ölçüm kaydından sonra olmamalı.');
+          if(action.effective&&!match.within)throw Error('İç sınırı aşan faz ölçümüyle etkinlik doğrulanamaz.');
+          event.followUpId=match.event.id;
+          event.phaseTiming={implementedAt,observedAt};
+        }else if(action.followUpId){
           const follow=followUpTrials(events,issue,current).find(t=>t.id===action.followUpId);
           if(!follow||follow.record.colour.recordedAt>at)throw Error('Faaliyet sonrası karşılaştırılabilir ölçüm bulunamadı.');
           if(action.effective&&!follow.record.colour.within)throw Error('Sınırı aşan ölçüm etkinlik kanıtı olarak onaylanamaz.');
@@ -426,6 +439,33 @@
       const issue=tracked.get(k);
       return {...data,issue,state:!issue?'İnceleme bekliyor':closed.has(issue.id)?'Etkinlik doğrulandı':'Uygunsuzluk açık'};
     });
+  }
+  function phaseContext(events,issue,plan){
+    if(issue?.criterion!=='separation'||plan?.type!=='plan'||plan.issueId!==issue.id)return null;
+    const source=events.find(e=>e.type==='phase'&&e.id===issue.stabilityId);
+    const initial=events.find(e=>e.type==='sample'&&e.id===issue.sampleId);
+    if(!source||!initial||source.sampleId!==initial.id||source.at>plan.at)return null;
+    const samples=events.filter(e=>e.type==='sample'&&e.id!==initial.id&&e.briefId===initial.briefId&&
+      e.seq>plan.seq&&e.at>=plan.at);
+    return {initial,source,samples};
+  }
+  function phaseFollowUps(events,issue,plan){
+    const context=phaseContext(events,issue,plan);
+    if(!context)return [];
+    const {initial,source,samples}=context;
+    const byId=new Map(samples.map(s=>[s.id,s]));
+    const before=phaseResult(source.reading).separation;
+    const out=[];
+    for(const e of events){
+      if(e.type!=='phase'||!byId.has(e.sampleId)||e.method!==source.method||e.band!==source.band)continue;
+      const sample=byId.get(e.sampleId);
+      if(e.seq<=sample.seq||e.at<sample.at||e.seq<=plan.seq||
+        ['type','oil','water','total','hours','temp','limit'].some(k=>e.reading[k]!==source.reading[k]))continue;
+      if(Date.parse(e.at)-Date.parse(plan.at)<e.reading.hours*3600000)continue;
+      const after=phaseResult(e.reading);
+      out.push({event:e,initial,source,sample,before,after:after.separation,change:after.separation-before,within:after.exceeds===false});
+    }
+    return out;
   }
   function followUpTrials(events,issue,plan){
     if(!issue?.trialId||plan?.type!=='plan'||plan.issueId!==issue.id)return [];
@@ -843,7 +883,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,phaseBands,phaseResult,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

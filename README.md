@@ -464,3 +464,11 @@ Güncel `archive-inventory.sql` ile yeni bir envanter çıktısı alın. Doğrul
 5. Örneğin 80 mm dolumda 48. saatte 4 mm serum %5, 72. saatte 1 mm serum %1,25 eder. İlk gözlemden fark −3,75 yüzde puandır. İlk gözlem sıfırıncı saate taşınmaz. İç üst sınır %2 ise ilk ölçümdeki sapma, sonraki sonuç daha düşük olsa bile incelemede kalır. Uygunsuzluk taslağını açıp ilk önlemi ve sorumlusunu onaylayın.
 
 Ayrı tüp veya farklı koşul için yeni kod kullanın. Yükseklik oranı kütlece yağ oranı değildir. Tabakaları birbiriyle toplamayın. Karşılaştırmanın kapsamını yöntem, numune, tüp, süre ve saklama koşulları belirler. Eski serbest metin bulguları geçmişte kalır ve otomatik olarak ölçüme dönüştürülmez.
+
+### Düzeltici faaliyetten sonra faz ölçümünü doğrulama
+
+1. Sınırı aşan ölçümden uygunsuzluğu hazırlayın. İlk önlemi, kök neden kanıtını ve faaliyet planını kaydedin.
+2. Aynı talep sürümünde plan sonrasında **yeni bir numune** oluşturun. İlk tüpteki geç bir gözlem, yeni denemenin yerine geçmez.
+3. **Faz ayrılması takibi** ekranında yeni numuneyi ve ilgili planın tekrar seçeneğini açın. Önceki tüp ve yöntem kodu, tabaka, hedef emülsiyon, ön karışım kütleleri, dolum yüksekliği, sıcaklık, bekleme süresi ve iç sınırı kontrol edin. Gerçek koşullar aynıysa yeni tabaka yüksekliğini girip kaydedin. Koşullar değişmişse bağımsız seri açın.
+4. **Etkinlik kontrolü** işleminde uygunsuzluğu ve karşılaştırılabilir ölçümü seçin. Uygulama ve gözlem saatlerini cihazın yerel saatine göre girin. Raporda bu zamanlar UTC olarak saklanır. Plan kaydından önceki uygulama, eksik bekleme süresi veya ölçümün kayda alındığı andan sonraki gözlem kabul edilmez.
+5. Sistem ilk ve sonraki yüzdeleri ve yüzde puan farkını gösterir. İç sınırı aşan tekrarda etkinlik onayı engellenir. Sınır içinde bile kararı ve gerekçeyi kalite sorumlusu kaydeder. Başka bir belgeden kanıt kullanırsanız tarihini ve referansını yazın. Rapor, bağlı ölçüm bulunmadığını ayrıca belirtir.

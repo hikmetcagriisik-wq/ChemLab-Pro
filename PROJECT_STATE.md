@@ -196,3 +196,6 @@ Denetim hücre türü ve yerleşimi, sayı, metin, karma değişiklik ve kenar b
 
 ### Emülsiyon pilotu ve numuneye bağlı faz ölçümleri
 Aynı tüp ve tabaka için gerçek saat, yükseklik oranı ve ilk gözlemden fark izleniyor. İç sınır aşımı incelemeye, isteğe bağlı uygunsuzluk kaydına ve rapora bağlandı. Node 20/24/26 üzerinde 322 test, Edge 1440/390/320, çevrimdışı kullanım, şifreli geri yükleme ve iki profil arasında faz ölçümü aktarımı geçti. Denemeler sentetik. Gerçek numune, arşiv, sağlayıcı, CI ve saha kabulü açık. Sonraki adım faz uygunsuzluğu sonrası karşılaştırılabilir tekrar denemesini etkinlik kararına bağlamak.
+
+### Faz ölçümüne bağlı etkinlik kararı
+Aynı talepteki yeni numune ve eş koşullar için plan sonrası tekrar ölçümü, uygulama ve gözlem zamanı, sınır denetimi ve rapor eklendi. Harici metin kanıtı ayrı gösterilir. Node 20/24/26 üzerinde 325 test, Edge 1440/390/320, sanal saatli tekrar denemesi, çevrimdışı kullanım ve iki profil geçti. Gerçek numune ve saha doğrulaması açık. Sonraki adım sentetik taramada görülen karamel sınıfı ve form karışmasını gidermek.

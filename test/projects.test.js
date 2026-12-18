@@ -513,3 +513,63 @@ test('only an actual phase limit breach can open one linked separation issue and
   const verified=append(append(flagged,plan,'plan'),verify,'verified');
   assert.equal(summarize(replay(verified)).review.points.get('point').checks[0].closed,true);
 });
+
+function phaseHistory(){
+  const time=h=>new Date(Date.UTC(2027,0,1,h)).toISOString();
+  const project=append(null,brief,'a',time(0));
+  const first=append(project,sample,'b',time(1));
+  const recorded=append(first,phaseEvent,'origin',time(50));
+  const flagged=append(recorded,{...issue,criterion:'separation',stabilityId:'origin'},'c',time(51));
+  const planned=append(flagged,plan,'plan',time(52));
+  const next=append(planned,{...sample,code:'N2',lot:'P2'},'next',time(53));
+  const repeat={...phaseEvent,sampleId:'next',reading:{...phaseReading,layer:1}};
+  const passed=append(next,repeat,'test',time(103));
+  const decision={...verify,followUpId:'test',phaseTiming:{implementedAt:time(54),observedAt:time(102)}};
+  return {time,flagged,planned,next,passed,repeat,decision};
+}
+test('phase effectiveness uses a different post-plan sample and preserves the original measured breach',()=>{
+  const {phaseFollowUps,replay}=require('../public/projects');
+  const {time,flagged,planned,passed,decision}=phaseHistory();
+  const [m]=phaseFollowUps(passed.events,flagged.events.at(-1),planned.events.at(-1));
+  assert.deepEqual([m.before,m.after,m.change,m.within,m.sample.code],[5,1.25,-3.75,true,'N2']);
+  const closed=append(passed,decision,'check',time(104));
+  assert.equal(summarize(closed).open.length,0);
+  assert.equal(summarize(closed).review.points.get('origin').checks[0].closed,true);
+  assert.deepEqual(replay(closed),closed);
+  const tampered=structuredClone(closed);
+  tampered.events.at(-2).reading.layer=4;
+  assert.throws(()=>replay(tampered),/sınırı aşan/);
+  assert.throws(()=>append(passed,{...decision,followUpId:'origin'},'check',time(104)));
+});
+test('phase effectiveness refuses different protocols, limits, phase amounts, hours and superseded plans',()=>{
+  const {time,next,repeat,passed,decision}=phaseHistory();
+  const link=p=>append(p,decision,'check',time(104));
+  for(const change of [{method:'other'},{band:'cream'}])
+    assert.throws(()=>link(append(next,{...repeat,...change},'test',time(103))),/karşılaştırılabilir/);
+  for(const change of [{type:'W/O'},{hours:24},{total:40},{temp:5},{limit:10},{limit:null},{oil:2},{water:3}]){
+    const altered=append(next,{...repeat,reading:{...repeat.reading,...change}},'test',time(103));
+    assert.throws(()=>link(altered),/karşılaştırılabilir/);
+  }
+  assert.throws(()=>link(append(passed,plan,'new-plan',time(104))),/karşılaştırılabilir/);
+  const other=append(next,brief,'other',time(54));
+  const sample2=append(other,{...sample,code:'N3',briefId:'other'},'n3',time(55));
+  assert.throws(()=>link(append(sample2,{...repeat,sampleId:'n3'},'test',time(103))),/karşılaştırılabilir/);
+});
+test('phase effectiveness checks actual timestamps, failed repeat and external evidence separately',()=>{
+  const {time,next,repeat,passed,decision}=phaseHistory();
+  for(const phaseTiming of [null,{}, {...decision.phaseTiming,observedAt:time(101)},
+    {...decision.phaseTiming,implementedAt:time(51)}, {...decision.phaseTiming,observedAt:time(104)},
+    {...decision.phaseTiming,implementedAt:'bad'}]){
+    assert.throws(()=>append(passed,{...decision,phaseTiming},'x',time(105)),/Uygulama/);
+  }
+  const early=append(next,repeat,'test',time(60));
+  assert.throws(()=>append(early,decision,'x',time(105)),/karşılaştırılabilir/);
+  assert.throws(()=>append(passed,decision,'x',time(102)),/karşılaştırılabilir/);
+  assert.throws(()=>append(passed,{...decision,followUpId:''},'x',time(105)),/bağlantısı/);
+  const failed=append(next,{...repeat,reading:{...repeat.reading,layer:8}},'test',time(103));
+  assert.throws(()=>append(failed,decision,'x',time(105)),/sınırı aşan/);
+  const stillOpen=append(failed,{...decision,effective:false},'x',time(105));
+  assert.equal(summarize(stillOpen).open.length,1);
+  assert.equal(summarize(stillOpen).review.pending,1);
+  assert.throws(()=>append(stillOpen,decision,'z',time(106)),/faaliyet planı/);
+});

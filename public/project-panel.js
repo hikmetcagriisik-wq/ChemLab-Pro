@@ -54,6 +54,27 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       'Spesifikasyon '+e.specId+' · '+(e.low||'—')+' … '+(e.high||'—')+' '+(e.specUnit||'—')+' · '+(e.specMethod||'—'),
       'Belge sonucu '+(e.measured||'—')+' '+(e.labUnit||'—')+' · '+(e.labMethod||'—'),e.label].join(' | ');
   }
+  const phaseValue=n=>Number(n.toPrecision(8)).toLocaleString('tr-TR',{maximumSignificantDigits:8});
+  function phaseComparison(source,next){
+    const before=ChemProjects.phaseResult(source.reading).separation;
+    const {separation,exceeds}=ChemProjects.phaseResult(next.reading);
+    return [ChemProjects.phaseBands[source.band],source.reading.hours+' saat',source.reading.temp+' °C',
+      '%'+phaseValue(before)+' → %'+phaseValue(separation),'Fark '+phaseValue(separation-before)+' yüzde puan',
+      'İç sınır %'+phaseValue(source.reading.limit),exceeds?'Sınır aşıldı':'Sınır içinde'].join(' · ');
+  }
+  function phaseDecision(event,project){
+    const get=id=>project.events.find(e=>e.id===id);
+    const issue=get(event.issueId),plan=get(event.planId);
+    const summary=['Faz etkinlik kontrolü #'+event.seq,'Uygunsuzluk #'+issue.seq,'Plan #'+plan.seq];
+    if(event.phaseTiming){
+      const source=get(issue.stabilityId),next=get(event.followUpId);
+      const name=e=>'#'+e.seq+' · '+get(e.sampleId).code+' / '+get(e.sampleId).lot;
+      summary.push(name(source)+' → '+name(next),source.method,phaseComparison(source,next),
+        'Faaliyet '+event.phaseTiming.implementedAt,'Ölçüm '+event.phaseTiming.observedAt);
+    }else summary.push('Metin kanıtı · Bağlı tekrar ölçümü yok');
+    summary.push(event.effective?'Etkinlik doğrulandı':'Etkin değil',event.owner,event.evidence);
+    return summary.join(' · ');
+  }
   function eventText(event,project){
     const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
     lines.push('Kayıt kimliği · '+event.id);
@@ -92,7 +113,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         ({delta:'Başlangıca göre ΔE00',target:'Hedefe göre ΔE00',retention:'Retansiyon',clarity:'Berraklık'})[event.criterion]);
     }
     if(event.trialId)lines.push('Pilot denemesi #'+project.events.find(e=>e.id===event.trialId).seq+' · '+event.readingAt);
-    if(event.followUpId)lines.push('Etkinlik ölçümü · deneme #'+project.events.find(e=>e.id===event.followUpId).seq);
+    if(event.phaseTiming)lines.push(phaseDecision(event,project));
+    else if(event.followUpId)lines.push('Etkinlik ölçümü · deneme #'+project.events.find(e=>e.id===event.followUpId).seq);
     if(event.inspectionId)lines.push('COA kontrolü #'+project.events.find(e=>e.id===event.inspectionId).seq);
     if(event.kind)lines.push(guidance[event.kind][0]);
     if(event.issueId)lines.push('Uygunsuzluk #'+project.events.find(e=>e.id===event.issueId).seq);
@@ -436,7 +458,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       };
       el('projectHint').textContent='Aynı numune, yöntem ve saklama koşulunda 0. güne göre ΔE00 ve renk retansiyonu hesaplanır. Farklı bir koşul ayrı bir seri başlatır. Ölçümler raf ömrü garantisi sağlamaz.';
     }
-    if(type==='phase')phaseForm();
+    if(type==='phase')phaseForm(open);
     if(type==='observation'){
       field('date','Ölçüm tarihi','date').value=today();
       const method=field('method','Yöntem ve ölçüm koşulları','area');
@@ -489,11 +511,46 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         const issue=el('project_issueId');
         const follow=field('followUpId','Faaliyet sonrası renk denemesi','select',[]);
         follow.required=false;follow.parentElement.hidden=true;
+        const applied=field('implementedAt','Faaliyetin uygulandığı tarih ve saat · yerel','datetime-local');
+        const observed=field('observedAt','Tekrar ölçüm tarihi ve saati · yerel','datetime-local');
+        const comparison=node('div','','field full callout callout-info');
+        comparison.id='phaseComparison';comparison.setAttribute('role','status');fields.append(comparison);
+        let matches=[];
+        const decision=el('project_effective');
+        function selectMeasurement(){
+          const match=matches.find(x=>x.event.id===follow.value);
+          for(const input of [applied,observed]){
+            input.step=1;input.value='';input.required=!!match;input.disabled=!match;
+            input.parentElement.hidden=!match;
+          }
+          decision.value='';decision.querySelector('[value=yes]').disabled=!!match&&!match.within;
+          el('project_evidence').value='';
+          comparison.hidden=!match;
+          comparison.textContent=match?phaseComparison(match.source,match.event)+' · Kayıt '+new Date(match.event.at).toLocaleString('tr-TR'):'';
+          comparison.className='field full callout '+(match&&!match.within?'callout-warn':'callout-info');
+        }
+        follow.onchange=selectMeasurement;
+        selectMeasurement();
         issue.onchange=()=>{
           el('project_effective').value='';el('project_evidence').value='';
           const item=available.find(e=>e.id===issue.value);
-          follow.parentElement.hidden=!item?.trialId;
+          const phase=item?.criterion==='separation';
+          follow.parentElement.hidden=!item?.trialId&&!phase;
+          follow.parentElement.querySelector('label').textContent=phase?'Faaliyet sonrası faz ölçümü':'Faaliyet sonrası renk denemesi';
           const plan=current.events.filter(e=>e.issueId===item?.id).at(-1);
+          matches=ChemProjects.phaseFollowUps(current.events,item,plan);
+          follow.value='';
+          selectMeasurement();
+          if(phase){
+            options(follow,[['','Harici kanıtı metinde belirtin'],...matches.map(m=>[m.event.id,
+              '#'+m.event.seq+' · '+m.sample.code+' / '+m.sample.lot+' · %'+phaseValue(m.after)+' · '+(m.within?'Sınır içinde':'Sınır aşıldı')])]);
+            const ref=current.events.find(e=>e.id===item.stabilityId);
+            el('projectHint').textContent='Plan #'+plan.seq+' · '+new Date(plan.at).toLocaleString('tr-TR')+
+              ' · '+ref.method+' · '+ref.reading.hours+' saat · '+ref.reading.temp+' °C. '+
+              'Aynı talep sürümünde plan sonrası açılan yeni numuneyi kullanın. Faz ayrılması takibinde bu planın koşullarını seçin. '+
+              'Etkinlik için uygulamadan itibaren tam bekleme süresini doğrulayın. Bağlı ölçüm yoksa harici kanıtı ve tarihini belirtin.';
+            return;
+          }
           const choices=ChemProjects.followUpTrials(current.events,item,plan);
           options(follow,[['','Ayrı kanıtı metinde belirtin'],...choices.map(e=>{
             const c=e.record.colour;
@@ -514,13 +571,19 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     }
     return reading;
   }
-  function phaseForm(){
+  function phaseForm(open){
     const sample=el('project_sampleId');
     const start=field('startId','Deneme serisi','select',[['','Yeni seri']]);
     start.required=false;
-    const method=field('method','Tüp kodu ve yöntem');method.maxLength=100;
+    const method=field('method','Tüp ve yöntem kodu');method.maxLength=100;
     const band=field('band','Tek tabakanın konumu ve niteliği','select',[['','Seçin'],...Object.entries(ChemProjects.phaseBands)]);
     const direction=field('direction','Hedef emülsiyon','select',[['','Seçin'],['O/W','O/W · Sürekli su'],['W/O','W/O · Sürekli yağ']]);
+    const repeatPlans=open.flatMap(issue=>{
+      if(issue.criterion!=='separation')return [];
+      const plan=current.events.filter(e=>e.issueId===issue.id).at(-1);
+      const context=ChemProjects.phaseContext(current.events,issue,plan);
+      return context?[{...context,plan}]:[];
+    });
     const values={};
     for(const [k,label] of Object.entries({oil:'Yağ ön karışımı (kg)',water:'Su ön karışımı (kg)',total:'Tüp dolum yüksekliği (mm)',
       temp:'Saklama sıcaklığı (°C)',limit:'İç üst sınır (%) · isteğe bağlı',hours:'Toplam bekleme (saat)',layer:'Tabaka yüksekliği (mm)'})){
@@ -528,6 +591,9 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       input.step='any';input.min=k==='temp'?-60:0;
       if(k==='limit'){input.max=100;input.required=false}
     }
+    const verifyInputs=field('confirmPhase','Tekrar denemesi koşulları','select',[
+      ['','Koşulları kontrol edin'],['yes','Tüp, yöntem ve deney koşullarını doğruladım']]);
+    verifyInputs.parentElement.hidden=true;verifyInputs.disabled=true;
     const copy=node('button','Proses ekranındaki pilotu getir','btn btn-sm');
     copy.type='button';copy.id='phaseImport';
     const output=node('div','','field full callout callout-info');output.id='phasePreview';
@@ -559,15 +625,27 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       }catch(err){status.textContent=err.message}
     };
     start.onchange=()=>{
-      const ref=current.events.find(e=>e.type==='phase'&&e.id===start.value);
+      const linked=repeatPlans.find(x=>'plan:'+x.plan.id===start.value);
+      const ref=linked?.source||current.events.find(e=>e.type==='phase'&&e.id===start.value);
+      verifyInputs.parentElement.hidden=verifyInputs.disabled=!linked;
+      verifyInputs.value='';
       direction.disabled=band.disabled=method.readOnly=copy.hidden=!!ref;
       method.value=ref?.method??'';band.value=ref?.band??'';
       loadReading(ref?.reading,!!ref);
+      values.hours.readOnly=!!linked;
+      if(linked){
+        values.hours.value=ref.reading.hours;
+        status.textContent='Plan #'+linked.plan.seq+' · Önceki koşullar getirildi. Yeni numunenin tabaka yüksekliğini ölçüp kaydedin. Etkinlik kontrolünde bu ölçümü ayrıca seçin.';
+        preview();return;
+      }
       status.textContent=ref?'İlk gözlem '+ref.reading.hours+' saat. Aynı tüp için toplam bekleme süresini ve yeni yüksekliği girin.':'';
     };
     sample.onchange=()=>{
       const refs=current.events.filter(e=>e.type==='phase'&&!e.startId&&e.sampleId===sample.value);
-      options(start,[['','Yeni seri'],...refs.map(e=>[e.id,'#'+e.seq+' · '+e.method+' · '+ChemProjects.phaseBands[e.band]+' · '+e.reading.temp+' °C'])]);
+      const planned=repeatPlans.filter(x=>x.samples.some(s=>s.id===sample.value)&&
+        !refs.some(e=>e.method===x.source.method&&e.band===x.source.band));
+      options(start,[['','Yeni seri'],...planned.map(x=>['plan:'+x.plan.id,'Plan #'+x.plan.seq+' · Tekrar · '+x.source.method+' · '+
+        ChemProjects.phaseBands[x.source.band]+' · '+x.source.reading.hours+' saat']),...refs.map(e=>[e.id,'#'+e.seq+' · '+e.method+' · '+ChemProjects.phaseBands[e.band]+' · '+e.reading.temp+' °C'])]);
       start.onchange();
     };
     el('projectHint').textContent='Sabit kesitli tüpte aynı tabakayı izleyin. Ayrılma gözlenmediyse 0 mm girin. Oran = 100 × tabaka / dolum yüksekliği. İç sınırı deney planından alın. Bu ölçüm raf ömrü veya kök neden göstermez.';
@@ -907,6 +985,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
         ...stabilityLines,
+        ...current.events.filter(e=>e.type==='verify'&&current.events.some(i=>i.id===e.issueId&&i.criterion==='separation'))
+          .map(e=>phaseDecision(e,current)),
         ...current.events.filter(e=>e.type==='reference').map(e=>{
           const origin=current.events.find(b=>b.id===e.briefId);
           const sample=samples.find(s=>s.id===e.sampleId);
@@ -987,7 +1067,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');
       }
       if(action.type==='phase'){
-        action.startId=action.startId||null;
+        if(action.startId?.startsWith('plan:')){
+          if(action.confirmPhase!=='yes')throw Error('Tekrar denemesinin koşullarını kontrol edin.');
+          action.startId=null;
+        }else action.startId=action.startId||null;
         action.band=el('project_band').value;
         action.reading=phaseValues();
       }
@@ -1004,6 +1087,14 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         }
       }
       if(action.type==='verify'){
+        if(action.implementedAt||action.observedAt){
+          const iso=value=>{
+            const date=new Date(value);
+            if(!Number.isFinite(date.getTime()))throw Error('Uygulama ve ölçüm zamanlarını girin.');
+            return date.toISOString();
+          };
+          action.phaseTiming={implementedAt:iso(action.implementedAt),observedAt:iso(action.observedAt)};
+        }
         if(!['yes','no'].includes(action.effective))throw Error('Etkinlik kararı seçin.');
         action.effective=action.effective==='yes';
       }
