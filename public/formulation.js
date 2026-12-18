@@ -20,7 +20,8 @@
       throw Error('Proses veya pigmentler uyuşmuyor. Ayrı pilot çalışma gerekiyor.');
     if(['carrier','emulsifier','buffer','preservative','equipment'].some(k=>a.data[k]!==b.data[k]))
       throw Error('Taşıyıcı, ekipman veya yardımcı maddeler farklı. Ortak proses ayrıca değerlendirilmelidir.');
-    if(JSON.stringify(a.data.primaryGrade||null)!==JSON.stringify(b.data.primaryGrade||null))
+    if(Boolean(a.data.clearSolution)!==Boolean(b.data.clearSolution)||
+        ['primaryGrade','secondaryGrade'].some(k=>JSON.stringify(a.data[k]||null)!==JSON.stringify(b.data[k]||null)))
       throw Error('Ticari form veya hammadde özellikleri farklı. Güçleri eşit kabul ederek harmanlanamaz.');
     const map=new Map();
     for(const [source,key] of [[a,'a'],[b,'b']]){

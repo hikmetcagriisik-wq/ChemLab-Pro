@@ -18,3 +18,5 @@ Teknik satışta kg başına fiyat, kullanım maliyetinden ayrı tutulur. Prepar
 Ekstraksiyon · Kuru madde verimi, üründeki kuru kütlenin beslemedeki kuru kütleye oranıdır. Belirteç geri kazanımı için yaş ekstrakt kg × yaş üründe mg/kg değeri kuru besleme kg × kuru bazda mg/kg değerine bölünür. Şarj ve distilat saflıkları aynı çözücüye ait kütle kesirleri olmalıdır. Kapanış, ölçülen dış çıkışlar toplamının dış girişler toplamına oranıdır. Tartım farkı kendiliğinden solvent kaybı sayılmaz.
 
 Sözcük eşleşmesi ile bileşen tablosu kanıtı ayrıdır. İşlev eşleşmesinin deney kontrolü önermesi için sorgudaki tanınan bileşenler aynı yüzde tablosunda yer almalı, sınıflanabilen oran en az %80 olmalı ve ilgili işlev çifti üç farklı dengeli örüntüde geçmelidir. Bunlar teknik tarama eşikleridir. Kaynak miktarları kopyalanmaz.
+
+A ve B ticari preparatları ayrı seçilir. Berrak gerçek çözelti için suda çözünürlük ve hedef pH, tek fazlı yağ pilotu için yağda çözünürlük aranır. Katalog bilgisi pilot kanıtı sağlamaz. Toplam yüzde preparat bazındadır.

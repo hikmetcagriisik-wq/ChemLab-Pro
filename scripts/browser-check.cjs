@@ -80,6 +80,14 @@ async function run() {
           assert.equal(await page.locator('#offerAPrice').inputValue(),'');
         }
         if(tab==='rnd'){
+          await page.locator('[data-tab="knowledge"]').click();
+          await page.locator('#rawMaterialName').fill('Pilot yağ formu');
+          await page.locator('#rawMaterialPigment').selectOption('paprika');
+          await page.locator('#rawMaterialForm').selectOption('oleoresin');
+          await page.locator('#rawMaterialSolubility').selectOption('oil_soluble');
+          await page.locator('#btnSaveRawMaterial').click();
+          await page.locator('[data-tab="rnd"]').click();
+          assert.doesNotMatch(await content('rndGrade'),/Pilot yağ formu/);
           await page.locator('#rndModePills [data-mode="powder_sd"]').click();
           await fill({rndActivePct:10});
           assert.equal(await page.locator('#rndCarrier').inputValue(),'');
@@ -122,6 +130,30 @@ async function run() {
           await page.locator('#rndModePills [data-mode="liquid"]').click();
           await page.locator('#rndCarrier').selectOption('ro_water');
           await fill({rndActivePct:20,rndBatchKg:40,rndTargetPh:3.3,rndProcessTemp:81});
+          await page.locator('#rndClear').check();
+          assert.match(await content('rndValidationBox'),/Berrak çözelti için suda/);
+          await page.locator('#btnSyncRndToProd').click();
+          assert.equal(await page.locator('#rndClear').isVisible(),true);
+          await page.locator('#rndClear').uncheck();
+          await page.locator('#rndSecondaryDye').selectOption('paprika');
+          await fill({rndBlendPct:75});
+          await page.locator('#rndGradeB').selectOption('starter_paprika_oleoresin');
+          assert.match(await content('rndRecipeBody'),/Paprika oleoresin/);
+          assert.match(await content('rndValidationBox'),/B · Sulu bazda/);
+          await page.locator('#rndSecondaryDye').selectOption('none');
+          await page.locator('#rndModePills [data-mode="anhydrous"]').click();
+          await page.locator('#rndCarrier').selectOption('mct_oil');
+          assert.equal(await page.locator('#rndTargetPh').isDisabled(),true);
+          assert.match(await content('rndValidationBox'),/Yağda çözünür ticari/);
+          await page.locator('#rndPrimaryDye').selectOption('paprika');
+          const pilotId=await page.locator('#rndGrade option').filter({hasText:'Pilot yağ formu'}).getAttribute('value');
+          await page.locator('#rndGrade').selectOption(pilotId);
+          assert.doesNotMatch(await content('rndValidationBox'),/Aktarım durdu/);
+          await page.locator('#rndPrimaryDye').selectOption('anthocyanin');
+          await page.locator('#rndGrade').selectOption('starter_black_carrot_powder');
+          await page.locator('#rndModePills [data-mode="liquid"]').click();
+          await page.locator('#rndCarrier').selectOption('ro_water');
+          await fill({rndTargetPh:3.3});
           await page.locator('#btnSyncRndToProd').click();
           assert.match(await content('prodSyncSummary'),/40 kg/);
           await page.locator('[data-tab="rnd"]').click();

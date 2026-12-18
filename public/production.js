@@ -10,6 +10,49 @@
     }).filter(Boolean);
   }
   const valid=(n,low,high)=>Number.isFinite(n)&&n>=low&&n<=high?n:null;
+  // Only use structured grade data. A family name does not certify a commercial preparation.
+  function compatibility(r){
+    const blocks=[],checks=[];
+    const oil=r.mode==='anhydrous';
+    const clear=r.mode==='liquid'&&r.clearSolution===true;
+    if(r.aiFormulaOverride?.length){
+      if(oil||clear)blocks.push('Özel satırların fazı belirsiz. Kısıtlı pilot için bileşenleri ticari formlarıyla seçin.');
+      else checks.push('Özel reçetenin her satırı için çözünürlük ve faz teyidi gerekli.');
+      return {blocks,checks};
+    }
+    if(clear){
+      if(!Number.isFinite(r.targetPh)||r.targetPh<2||r.targetPh>9)blocks.push('Berrak çözelti için geçerli hedef pH girin.');
+      checks.push('Hedef dozda bulanıklık, çökelme ve renk farkını işlemden önce ve sonra, ardından raf ömrü boyunca ölçün.');
+    }
+    if(oil){
+      if(!['mct_oil','sunflower_ho','rapeseed_oil'].includes(r.carrier))blocks.push('Susuz pilot için yağ taşıyıcısı seçin.');
+      if(r.bufferPct>0||r.emulsifierPct>0||(r.preservativePct>0&&!['tocobiol_60','tocobiol_80','ascorbyl_palmitate','rosemary_e392'].includes(r.preservative)))
+        blocks.push('Tek fazlı pilot için tamponu, emülgatörü ve yağ uyumu belirsiz katkıları gözden geçirin.');
+      checks.push('Her lotta artık nemi ve yağda çözünmeyi doğrulayın. Oksidasyon, çökelti ve soğukta kristallenmeyi izleyin.');
+    }
+    if(r.secondaryKey&&r.secondaryKey!=='none'&&(!Number.isFinite(r.blendPct)||r.blendPct<50||r.blendPct>=100))
+      blocks.push('İki pigment için A payı %50 ile %100 arasında olmalı. B kullanılmayacaksa seçimi kaldırın.');
+    for(const [label,key,selected] of [['A',r.primaryKey,r.primaryGrade],['B',r.secondaryKey,r.secondaryGrade]]){
+      if(!key||key==='none')continue;
+      const grade=selected?.pigment===key?selected:null;
+      const phase=grade?.solubility;
+      const message=s=>label+' · '+s;
+      if(!oil&&Number.isFinite(r.targetPh)&&((Number.isFinite(grade?.phMin)&&r.targetPh<grade.phMin)||
+        (Number.isFinite(grade?.phMax)&&r.targetPh>grade.phMax)))
+        blocks.push(message('Hedef pH kayıtlı ticari preparat aralığı dışında. Başka form seçin veya spesifikasyonu doğrulayın.'));
+      if(oil&&phase!=='oil_soluble')
+        blocks.push(message('Yağda çözünür ticari form seçin. Sulu iç faz gerekiyorsa W/O pilotunu ayrı çalışın.'));
+      else if(clear&&phase!=='water_soluble')
+        blocks.push(message('Berrak çözelti için suda çözünür form gerekli. Dispersiyonun berraklığı varsayılamaz.'));
+      else if(r.mode==='liquid'&&(phase==='oil_soluble'||(key==='paprika'&&grade?.commercialForm==='oleoresin'&&phase!=='water_dispersible'&&phase!=='emulsion')))
+        blocks.push(message('Sulu bazda doğrudan çözünme doğrulanmadı. O/W veya suda dağılabilir preparatı inceleyin.'));
+      else if(!grade||!phase||phase==='unspecified')checks.push(message('Ticari form ve çözünürlük için TDS gerekli.'));
+      if(clear&&key==='anthocyanin')checks.push(message('Mor ton garanti edilmez. Hedef pH, ışık ve ısıl yük altında referansla karşılaştırın.'));
+      if(r.mode==='oil_from_water'&&phase==='water_soluble')checks.push(message('İç su fazını ve damlacık dağılımını doğrulayın.'));
+      if(r.mode==='oil_emulsion'&&phase==='oil_soluble')checks.push(message('Yağ fazında ön çözündürme ve homojenizasyon sonrası ayrışma kontrolü yapın.'));
+    }
+    return {blocks,checks};
+  }
   function capture(r,rows,pigment,grade){
     if(!Array.isArray(rows)||!rows.length||rows.some(i=>!String(i?.name||'').trim()||
       !Number.isFinite(i.pct)||i.pct<0||i.pct>100)||
@@ -17,7 +60,9 @@
       throw Error('Aktarım için geçerli bileşenler ve %100 toplam gerekir.');
     if((r.batchKg!=null&&valid(r.batchKg,1,50000)===null)||(r.targetPh!=null&&valid(r.targetPh,0,14)===null)||
         (r.processTemp!=null&&valid(r.processTemp,-60,250)===null))throw Error('Parti, pH veya sıcaklık aralığını kontrol edin.');
-    return {pigment,grade,mode:r.mode,equipment:r.equipment,primaryKey:r.primaryKey,secondaryKey:r.secondaryKey,
+    const {blocks,checks}=compatibility(r);
+    if(blocks.length)throw Error(blocks[0]);
+    return {pigment,grade,checks,mode:r.mode,equipment:r.equipment,primaryKey:r.primaryKey,secondaryKey:r.secondaryKey,
       targetPh:r.targetPh??null,processTemp:r.processTemp??null,batchKg:r.batchKg??null,
       rows:rows.map(({name,fn,pct})=>({name,fn,pct})),at:new Date().toISOString()};
   }
@@ -52,7 +97,7 @@
         ph,temp,batchKg:x?null:kg},
       question:[title,conditions,...checks].join(' · ').slice(0,2200)};
   }
-  const api={describe,capture};
+  const api={describe,capture,compatibility};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

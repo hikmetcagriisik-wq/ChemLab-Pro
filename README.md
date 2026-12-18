@@ -187,3 +187,7 @@ Yerel `scripts/archive-coverage.ps1` yalnız toplu sayıları üretir. Görünü
 Renklendirici formülünü prosese aktarırken bileşenler, işlevler, oranlar, ticari form ve girilen koşullar o andaki değerleriyle kaydedilir. Sonraki ekran düzenlemeleri aktarılan partiyi değiştirmez. Güncel revizyonu göndermek için yeniden aktarın. Satır fiyatları bu kopyaya girmez.
 
 Gıda pilotu ile ekstraksiyon kendi proses ve kalite adımlarını kullanır. Kurumsal raporda **Etkin çalışma**, **Seçilen numune takip projesi** veya **Renklendirici çalışma alanı** seçilebilir. Takip projesini kayıttan seçtikten sonra rapor kapsamını belirleyin. Kopyalama ve yazdırmada seçimi kontrol edin. Açık laboratuvar ekranı verileri sadece açıkça bağlandığı numunede o numuneye ait ölçüm olarak yorumlanmalıdır.
+
+### Ticari preparatla pilot çalışma
+
+Hammadde bölümünde pigment ailesini ve çözünürlüğü TDS üzerinden kaydedin. Aile atanmayan eski özel kayıtlar korunur ve aile seçildikten sonra ilgili listede görünür. Formülasyonda A ve varsa B için ayrı form seçin. Sulu proseste berrak çözelti koşulunu işaretleyebilirsiniz. Tek fazlı yağ için 5. modu seçin. Bu mod sulu pH girişini temizler. Uyuşmazlık durumunda taslağı saklayabilir ve aktarım uyarılarını inceleyebilirsiniz. Aktarım yalnızca pilot planı hazırlar.

@@ -43,3 +43,28 @@ test('server-side colour proposals reject partial totals, booleans and array coe
     assert.match(check.blockers.join(' '),/kütle dengesi|geçerli yüzde/);
   }
 });
+
+const {compatibility}=require('../public/production');
+const aq={mode:'liquid',primaryKey:'anthocyanin',clearSolution:true,targetPh:3.4,
+  primaryGrade:{pigment:'anthocyanin',solubility:'water_soluble',phMin:3,phMax:4}};
+const balanced=[{name:'Test',pct:100,fn:'A'}];
+test('clear solution distinguishes soluble from dispersed and guards pH for each phase',()=>{
+  assert.match(capture(aq,balanced).checks.join(' '),/Mor ton/);
+  for(const targetPh of [null,2.9,4.1])assert.throws(()=>capture({...aq,targetPh},balanced),/pH/);
+  const pair={...aq,secondaryKey:'paprika',blendPct:75};
+  for(const solubility of ['water_dispersible','emulsion','unspecified','oil_soluble'])
+    assert.throws(()=>capture({...pair,secondaryGrade:{pigment:'paprika',solubility}},balanced),/B ·/);
+  assert.throws(()=>capture({...pair,blendPct:100},balanced),/A payı/);
+  assert.throws(()=>capture({...aq,aiFormulaOverride:[{}]},balanced),/Özel/);
+});
+test('anhydrous pilot is independent of W/O and has no water phase',()=>{
+  const oil={mode:'anhydrous',carrier:'mct_oil',primaryKey:'paprika',primaryGrade:{
+    pigment:'paprika',solubility:'oil_soluble',commercialForm:'oleoresin'}};
+  assert.deepEqual(compatibility(oil).blocks,[]);
+  for(const bad of [{carrier:'ro_water'},{primaryGrade:null},{bufferPct:2},{emulsifierPct:2},
+    {primaryKey:'anthocyanin'},{preservative:'sorbate_benzoate',preservativePct:1}])
+    assert.throws(()=>capture({...oil,...bad},balanced));
+  assert.throws(()=>capture({...oil,mode:'liquid'},balanced),/O.W/);
+  assert.match(capture({...oil,mode:'oil_emulsion'},balanced).checks.join(' '),/ayrışma/);
+  assert.match(capture({...aq,mode:'oil_from_water'},balanced).checks.join(' '),/İç su/);
+});
