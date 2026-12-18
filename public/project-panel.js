@@ -80,6 +80,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     if(event.type==='unlink')lines.push('İptal · #'+project.events.find(e=>e.id===event.linkId).seq+' · '+event.reason);
     if(event.type==='inspection')lines.push(certificateText(event));
     if(event.recheckOf)lines.push('Tekrar kontrol · #'+project.events.find(e=>e.id===event.recheckOf).seq+' · '+event.reason);
+    if(event.trialId)lines.push('Pilot denemesi #'+project.events.find(e=>e.id===event.trialId).seq+' · '+event.readingAt);
+    if(event.followUpId)lines.push('Etkinlik ölçümü · deneme #'+project.events.find(e=>e.id===event.followUpId).seq);
     if(event.inspectionId)lines.push('COA kontrolü #'+project.events.find(e=>e.id===event.inspectionId).seq);
     if(event.kind)lines.push(guidance[event.kind][0]);
     if(event.issueId)lines.push('Uygunsuzluk #'+project.events.find(e=>e.id===event.issueId).seq);
@@ -110,7 +112,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
       'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
   }
-  let pendingTrial=null;
+  let pendingTrial=null,linkedColour=null;
   function trialDetails(record){
     const lines=[record.reference,record.trial].map(e=>e.candidate+' · '+e.spectrum.sampleCode+' · '+e.commercialForm+
       ' · Ortam pH '+e.ph+' · Tartım bazında E1% '+Number(e.asIs.toPrecision(8))+' · Doz %'+e.dosePct);
@@ -192,7 +194,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     }
   }
   function renderForm(){
-    linkedInspection=null;recheck=null;linkedSpectrum=null;linkedClarity=null;
+    linkedColour=null;linkedInspection=null;recheck=null;linkedSpectrum=null;linkedClarity=null;
     fields.replaceChildren();
     const type=operation.value;
     el('projectHint').textContent='';
@@ -472,6 +474,21 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       }else{
         field('effective','Etkinlik kararı','select',[['','Karar seçin'],['no','Etkin değil, yeniden planla'],['yes','Etkinlik doğrulandı']]);
         field('evidence','Kontrol yöntemi, tarih ve etkinlik kanıtı','area');
+        const issue=el('project_issueId');
+        const follow=field('followUpId','Faaliyet sonrası renk denemesi','select',[]);
+        follow.required=false;follow.parentElement.hidden=true;
+        issue.onchange=()=>{
+          el('project_effective').value='';el('project_evidence').value='';
+          const item=available.find(e=>e.id===issue.value);
+          follow.parentElement.hidden=!item?.trialId;
+          const plan=current.events.filter(e=>e.issueId===item?.id).at(-1);
+          const choices=ChemProjects.followUpTrials(current.events,item,plan);
+          options(follow,[['','Ayrı kanıtı metinde belirtin'],...choices.map(e=>{
+            const c=e.record.colour;
+            return [e.id,'#'+e.seq+' · '+c.sampleCode+' · '+c.metric+' '+Number(c.distance.toPrecision(7))+' · '+(c.within?'Sınır içinde':'Sınır aşıldı')];
+          })]);
+          el('projectHint').textContent=item?.trialId?'Aynı talep, kontrol, yöntem ve sınırla plan sonrasında yapılan ölçümler listelenir. Karar için uygulanan faaliyeti ve kanıtı açıklayın.':'';
+        };
       }
     }
     field('owner','Sorumlu rol / rumuz');
@@ -619,7 +636,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     const metrics=[list.length,counts.reduce((a,c)=>a+c.samples.length,0),open.length,late];
     const summary=metrics.map((v,i)=>v+' '+['proje','numune','açık uygunsuzluk','gecikmiş takip'][i]).join(' · ');
     const queue=counts.reduce((n,group)=>n+group.pending.length,0);
-    el('dashboardTracking').textContent=summary+' · '+queue+' işlem bekleyen COA kontrolü';
+    const colourQueue=counts.reduce((n,group)=>n+group.exceptions.filter(x=>!x.issue).length,0);
+    el('dashboardTracking').textContent=summary+' · '+queue+' işlem bekleyen COA kontrolü · '+colourQueue+' incelenecek pilot renk sapması';
     el('projectMetrics').replaceChildren(...metrics.map((value,i)=>{
       const card=node('div',null,'kpi-box');
       card.append(node('span',['Projeler','Numuneler','Açık uygunsuzluk','Gecikmiş takip'][i],'muted'),node('div',String(value),'kpi-val'));
@@ -628,7 +646,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     const report=el('trackedProjectReport');
     report.textContent='';
     if(current){
-      const {latest,samples,open}=summarize(current);
+      const {latest,samples,open,exceptions}=summarize(current);
       const stabilityLines=[];
       const references=current.events.filter(e=>e.type==='stability'&&e.day===0);
       compareStandards(trends,stabilityLines);
@@ -668,6 +686,24 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
             details.append(node('p',s.code+' · Parti '+s.lot+' · '+s.acceptance));
           }
           entry.append(details);
+          for(const item of exceptions.filter(x=>x.trial.id===event.id)){
+            const {sample,reading:c,issue}=item;
+            const finding=sample.code+' · '+c.metric+' '+Number(c.distance.toPrecision(8))+' > '+c.limit+' · '+c.method;
+            entry.append(node('p',finding+' · '+item.state+(issue?' #'+issue.seq:'')));
+            if(issue)continue;
+            const link=node('button',sample.code+' için renk uygunsuzluğu hazırla','btn btn-sm');
+            link.type='button';link.dataset.trialIssue=event.id;
+            link.onclick=()=>{
+              if(!confirm('İşlem formu bu sapma için hazırlansın mı? Kaydetmeden önce kapsamı ve ilk önlemi belirtin.'))return;
+              operation.value='issue';renderForm();linkedColour=item;
+              const pick=el('project_sampleId'),kind=el('project_kind');
+              pick.value=sample.id;kind.value='colour';kind.onchange();
+              pick.disabled=true;kind.disabled=true;
+              el('project_finding').value=finding;
+              el('project_containment').focus();
+            };
+            entry.append(link);
+          }
         }
         if(event.spectrum?.calibration){
           const {points,reference}=event.spectrum.calibration;
@@ -732,6 +768,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         samples.length+' numune · '+open.length+' açık uygunsuzluk',
         ...samples.map(s=>'Numune '+s.code+' · '+tests[s.test]+' · talep #'+current.events.find(e=>e.id===s.briefId).seq+' · '+s.acceptance+(targets(s)?' · '+targets(s):'')),
         ...current.events.filter(e=>e.type==='offerTrial'&&e.briefId===latest.id).flatMap(e=>['Teknik teklif denemesi #'+e.seq,...trialDetails(e.record)]),
+        ...exceptions.map(x=>'Renk sapması · Deneme #'+x.trial.seq+' · '+x.sample.code+' · '+x.state+(x.issue?' #'+x.issue.seq:'')),
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
         ...stabilityLines,
@@ -789,6 +826,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       if(action.type==='consume')action.kg=action.kg===''?null:Number(action.kg);
       if(action.type==='inspection'&&recheck)action.recheckOf=recheck.id;
       if(action.type==='issue'&&linkedInspection)action.inspectionId=linkedInspection.id;
+      if(action.type==='issue'&&linkedColour)Object.assign(action,{kind:'colour',sampleId:linkedColour.sample.id,
+        trialId:linkedColour.trial.id,readingAt:linkedColour.reading.recordedAt});
       if(action.type==='sample')for(const key of ['maxDelta','minRetention'])
         action[key]=action[key]===''?null:Number(action[key]);
       if(action.type==='sample'&&action.recipeId){

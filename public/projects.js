@@ -311,6 +311,12 @@
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
+      if(action.trialId||action.readingAt){
+        const match=colourExceptions(events).find(x=>x.trial.id===action.trialId&&x.sample.id===action.sampleId&&x.reading.recordedAt===action.readingAt);
+        if(action.kind!=='colour'||!match||action.inspectionId)throw Error('Sınırı aşan ölçüm, numune veya bulgu türü uyuşmuyor.');
+        if(match.issue)throw Error('Bu renk ölçümü için zaten bir uygunsuzluk kaydı var.');
+        event.trialId=action.trialId;event.readingAt=action.readingAt;
+      }
       if(action.inspectionId){
         const check=find('inspection',action.inspectionId);
         if(!check||check.sampleId!==action.sampleId||action.kind!=='supplier'||check.status==='inside')
@@ -334,10 +340,48 @@
         const current=related.at(-1);
         if(current?.type!=='plan')throw Error('Önce doğrulanmış kök neden ve faaliyet planı kaydedin.');
         if(typeof action.effective!=='boolean')throw Error('Etkinlik kararı gerekli.');
+        if(action.followUpId){
+          const follow=followUpTrials(events,issue,current).find(t=>t.id===action.followUpId);
+          if(!follow||follow.record.colour.recordedAt>at)throw Error('Faaliyet sonrası karşılaştırılabilir ölçüm bulunamadı.');
+          if(action.effective&&!follow.record.colour.within)throw Error('Sınırı aşan ölçüm etkinlik kanıtı olarak onaylanamaz.');
+          event.followUpId=follow.id;
+        }
         Object.assign(event,{planId:current.id,effective:action.effective,evidence:text(action.evidence,'Etkinlik kanıtı')});
       }
     }else throw Error('Geçersiz işlem.');
     return {...project,updated:at,version:seq,events:[...events,event]};
+  }
+  function colourExceptions(events){
+    const samples=new Map(),failures=new Map(),tracked=new Map();
+    const key=(id,date)=>id+'@'+date;
+    const closed=new Set(events.filter(e=>e.type==='verify'&&e.effective).map(e=>e.issueId));
+    for(const e of events){
+      if(e.type==='sample')samples.set(e.code,e);
+      if(e.type==='issue'&&e.trialId)tracked.set(key(e.sampleId,e.readingAt),e);
+      if(e.type!=='offerTrial')continue;
+      for(const reading of [...e.record.previousColours,e.record.colour]){
+        if(reading.within)continue;
+        const sample=samples.get(reading.sampleCode);
+        const k=key(sample.id,reading.recordedAt);
+        if(!failures.has(k))failures.set(k,{trial:e,reading,sample});
+      }
+    }
+    return Array.from(failures,([k,data])=>{
+      const issue=tracked.get(k);
+      return {...data,issue,state:!issue?'İnceleme bekliyor':closed.has(issue.id)?'Etkinlik doğrulandı':'Uygunsuzluk açık'};
+    });
+  }
+  function followUpTrials(events,issue,plan){
+    if(!issue?.trialId||plan?.type!=='plan'||plan.issueId!==issue.id)return [];
+    const initial=events.find(e=>e.id===issue.trialId);
+    const prior=[...initial.record.previousColours,initial.record.colour].find(c=>c.recordedAt===issue.readingAt&&
+      events.find(e=>e.id===issue.sampleId).code===c.sampleCode);
+    return events.filter(e=>{
+      if(e.type!=='offerTrial'||e.briefId!==initial.briefId||e.seq<=plan.seq)return false;
+      const c=e.record.colour;
+      return c.recordedAt>plan.at&&c.recordedAt>prior.recordedAt&&c.referenceCode===prior.referenceCode&&
+        c.method===prior.method&&c.space===prior.space&&c.limit===prior.limit&&c.standard.every((n,i)=>n===prior.standard[i]);
+    });
   }
   function summarize(p){
     const samples=p.events.filter(e=>e.type==='sample');
@@ -345,7 +389,8 @@
     const briefs=p.events.filter(e=>e.type==='brief');
     const handled=new Set(p.events.flatMap(e=>[e.inspectionId,e.recheckOf]).filter(Boolean));
     const pending=p.events.filter(e=>e.type==='inspection'&&e.status!=='inside'&&!handled.has(e.id));
-    return {samples,open,briefs,latest:briefs.at(-1),pending};
+    const exceptions=colourExceptions(p.events);
+    return {samples,open,briefs,latest:briefs.at(-1),pending,exceptions};
   }
 
   // Keep the measurement inputs, never trust a precomputed strength in a restored backup.
@@ -686,7 +731,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

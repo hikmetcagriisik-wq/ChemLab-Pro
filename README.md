@@ -411,3 +411,8 @@ Teknik teklifte son ürün renk kontrolünü kaydettikten sonra **Denemeyi proje
 Aynı talep sürümünde kontrol ve tüm pilot kodları için numune planı bulunmalı. Eksik kodları numune işlemiyle ekleyin, ardından **Teknik teklif denemesi** işlemine dönün. Projeyi, talebi ve parti rumuzlarını kontrol edin. Sorumlu rumuzunu yazıp **Kayda ekle** ile onaylayın. Hazırlanan taslak sayfa yenilenince kaybolur.
 
 Kaydedilen ölçümler bu tarayıcı profilinde saklanır. Geçmişte ham ölçümleri açabilirsiniz. Proje raporu güncel talep sürümüne ait denemeleri gösterir. Şifreli proje yedeği tüm geçmişi kapsar. Eşitleme etkinleştirildiyse denemeler şifreli proje ile taşınır. İçe aktarma ve eşitlemede aynı uygulama sürümünü kullanın. Tek başına indirilen deneme JSON dosyası şifreli değildir.
+
+### Pilot sapmasından düzeltici faaliyete
+Takip projesinde sınırı aşmış bir renk ölçümünün altında **renk uygunsuzluğu hazırla** düğmesini kullanın. Daha sonraki bir ölçüm sınır içinde olsa da önceki sapma izlenebilir. Formda numune ve bulgu türü bağlı kalır. İlk önlemi, sorumlu rumuzunu ve termini girerek kaydedin. Aynı ölçüm ikinci kez uygunsuzluk olarak bağlanamaz.
+
+Kök neden ve faaliyet planını kaydettikten sonra **Etkinlik kontrolü** bölümünden karşılaştırılabilir yeni bir pilot ölçümü seçebilirsiniz. Ölçümün plan sonrasında yapılması, kontrol kodunun, referans koordinatlarının, talep sürümünün, protokolün, renk uzayının ve üst sınırın eşleşmesi gerekir. Deneme seçilmezse ayrı kanıtı açıklama alanına yazın. Etkinliği kalite sorumlusu değerlendirir. Durum değişikliği kendiliğinden ürün serbest bırakma kararı oluşturmaz.

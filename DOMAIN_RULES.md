@@ -78,3 +78,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Teklifteki ölçüme dayalı pilot için son ürün kontrolü, seçilen renk uzayına özel bir üst sınır kullanır. Sınır dahildir. Renk farkı tek başına performans, raf ömrü veya mevzuat uygunluğunu doğrulamaz.
 
 - Projede teklif denemesi saklanırken son ürün kontrol ve pilot numuneleri aynı talep sürümünde izlenir. Ticari preparatın ölçüm koduyla son ürün numune kodu farklı amaçlara hizmet eder. Ham veriden tutarlılık denetimi, numune kimliği veya cihaz kalibrasyonu için saha doğrulamasının yerine geçmez.
+
+- Sonraki ölçümün uygun olması ilk renk sapmasını kapatmaz. Faaliyet planı öncesindeki ölçümler sonradan yapılan doğrulamayla karıştırılmaz. Ölçüm kaydı ile kalite sorumlusunun kararı bağımsız olarak izlenir.

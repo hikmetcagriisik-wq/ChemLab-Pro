@@ -1189,6 +1189,17 @@ async function run() {
       await savePilot(5);
       assert.match(await content('projectHistory'),/Sınır aşıldı[\s\S]*Sınır içinde/);
       assert.match(await content('trackedProjectReport'),/Teknik teklif denemesi #5/);
+      assert.match(await content('trackedProjectReport'),/PILOT-1 · İnceleme bekliyor/);
+      assert.equal(await page.locator('[data-trial-issue]').count(),1);
+      page.once('dialog',acceptNewContext);
+      await page.locator('[data-trial-issue]').click();
+      assert.ok(await page.locator('#project_sampleId').isDisabled());
+      assert.equal(await page.locator('#project_kind').inputValue(),'colour');
+      assert.match(await page.locator('#project_finding').inputValue(),/PILOT-1.*5 > 4/);
+      await fill({project_owner:'QC',project_due:'2027-01-10',project_containment:'Deneme ayrıldı'});
+      await savePilot(6);
+      assert.equal(await page.locator('[data-trial-issue]').count(),0);
+      assert.match(await content('trackedProjectReport'),/PILOT-1 · Uygunsuzluk açık #6/);
       await page.locator('[data-tab="sales"]').click();
       await fill({offerADose:'0.2'});
       assert.equal(await page.locator('#offerBDose').inputValue(),'');
@@ -1201,6 +1212,7 @@ async function run() {
       await page.locator('[data-tab="projects"]').click();
       await page.locator('#projectPick').selectOption(trialProjectId);
       assert.match(await content('projectHistory'),/PILOT-2.*Hunter Lab Öklid 4/);
+      assert.match(await content('trackedProjectReport'),/PILOT-1 · Uygunsuzluk açık #6/);
       await page.locator('#projectOp').selectOption('offerTrial');
       await page.locator('#project_trialFile').setInputFiles({name:'trial.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(trialJson))});
       await fill({project_owner:'QA'});

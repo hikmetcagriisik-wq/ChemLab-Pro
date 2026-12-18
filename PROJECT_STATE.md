@@ -175,3 +175,6 @@ CIELAB ΔE00 ve Hunter Lab ölçümleri teknik teklife bağlandı. Tolerans, ge�
 
 ### Projeye bağlı pilot geçmişi
 Ölçüm, deneme dozu, renk tekrarı, numune ve talep bağlantıları kayıtta ve geri yüklemede denetleniyor. Node 20/24/26 üzerinde 308 test, Edge 1440/390/320, çevrimdışı çalışma, iki profil arasında şifreli pilot eşitlemesi ve yerel PostgreSQL geçti. PostgREST taklit edildi. Sonraki adım renk sınırı aşımını bağlı numune ve düzeltici faaliyet takibine taşımak. Gerçek arşiv, cihaz, API, CI ve saha kabulü açık.
+
+### Pilot renk sapması ve faaliyet takibi
+Önceki ölçümlerdeki sapmalar korunur. Bağlı uygunsuzluk, faaliyet sonrası karşılaştırılabilir ölçüm ve kullanıcı kararı izlenir. Node 20/24/26 üzerinde 309 test, Edge 1440/390/320, çevrimdışı ve iki profil arasında şifreli eşitleme geçti. Sonraki adım stabilite serisindeki renk farkı, retansiyon ve hedef aşımını aynı inceleme akışına bağlamak. Gerçek arşiv, cihaz, API, GitHub Actions ve saha doğrulaması açık.

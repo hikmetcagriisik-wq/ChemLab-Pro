@@ -81,3 +81,30 @@ test('Reject partial, cross-revision or altered pilot records',()=>{
     const edited=structuredClone(record);mutate(edited);assert.throws(()=>offerRecord(edited));
   }
 });
+
+test('Pilot colour failures bind a specific reading and a comparable post-plan result',()=>{
+  const {summarize,followUpTrials}=require('../public/projects');
+  const {record,full}=createTrial();
+  const time=i=>'2026-05-20T0'+i+':00:00.000Z';
+  const trial=(p,r,id)=>append(p,{type:'offerTrial',owner:'QC',record:r,...trialLinks(p.events,r)},id,r.exportedAt);
+  const p=trial(full,record,'d');
+  const issue={type:'issue',trialId:'d',sampleId:'c',kind:'colour',readingAt:time(8),owner:'QC',
+    finding:'Test',containment:'Hold',due:'2026-05-28'};
+  for(const change of [{sampleId:'b'},{readingAt:time(7)},{kind:'supplier'}])
+    assert.throws(()=>append(p,{...issue,...change},'wrong'));
+  const linked=append(p,issue,'e',time(8));
+  assert.throws(()=>append(linked,issue,'dup'));
+  const plan=append(linked,{type:'plan',owner:'QC',issueId:'e',cause:'Test',proof:'Test',corrective:'Test',preventive:'Test',due:'2026-05-30'},'f',time(8));
+  const after=(limit,sample)=>({...record,exportedAt:time(9),colour:{
+    ...trialColour({...record.colour,limit,sample}),recordedAt:time(9)}});
+  const wrong=trial(plan,after(6,[50,-3,-4]),'g');
+  assert.deepEqual(followUpTrials(wrong.events,linked.events.at(-1),plan.events.at(-1)),[]);
+  const verify={type:'verify',issueId:'e',owner:'QC',effective:true,followUpId:'g',evidence:'Test'};
+  assert.throws(()=>append(wrong,verify,'h',time(9)));
+  const failed=trial(plan,after(4,[50,-3,-4]),'g');
+  assert.throws(()=>append(failed,verify,'h',time(9)),/Sınırı aşan/);
+  const passed=trial(plan,after(4,[50,-2,-2]),'g');
+  const closed=append(passed,verify,'h',time(9));
+  assert.equal(summarize(replay(closed)).exceptions[0].state,'Etkinlik doğrulandı');
+  assert.equal(summarize(closed).open.length,0);
+});
