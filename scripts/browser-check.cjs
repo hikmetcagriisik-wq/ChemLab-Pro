@@ -564,6 +564,15 @@ async function run() {
           assert.match(await content('coaOutput'),/520 nm.*0\.80/);
           await page.locator('#qcCalibration summary').click();
           await fill({qcStandards:'0;0,1\n2,5;0,35\n5;0,6',qcStandardMethod:'Referans A'});
+          await page.locator('#qcWindow summary').click();
+          await fill({qcInstrument:'TEST-A',qcWindowLow:0.1,qcWindowHigh:0.3});
+          assert.match(await content('qcSpectroResult'),/aralığın dışında/);
+          assert.doesNotMatch(await content('coaOutput'),/0\.80|mg\/kg/);
+          await fill({qcWindowHigh:0.5});
+          assert.match(await content('qcConcentration'),/Standart 3/);
+          assert.equal(await page.locator('#qcPlot circle').count(),0);
+          await fill({qcWindowHigh:0.8});
+          assert.match(await content('coaOutput'),/TEST-A.*Net A 0.1–0.8/);
           await page.locator('#qcMatched').check();
           assert.match(await content('coaOutput'),/600\.00 mg\/kg/);
           assert.equal(await page.locator('#qcPlot circle').count(),4);
@@ -572,6 +581,9 @@ async function run() {
           assert.doesNotMatch(await content('coaOutput'),/600\.00 mg\/kg/);
           await fill({qcAbs:0.5,qcMeasuredNm:515});
           assert.equal(await page.locator('#qcMatched').isChecked(),false);
+          assert.match(await content('qcSpectroResult'),/değişen ölçüm koşulları/);
+          assert.doesNotMatch(await content('coaOutput'),/515 nm/);
+          await page.locator('#qcRecheckWindow').click();
           assert.match(await content('coaOutput'),/515 nm/);
           assert.doesNotMatch(await content('qcSpectroResult'),/0\.5000/);
           await fill({qcDilution:''});
@@ -646,6 +658,7 @@ async function run() {
           assert.match(await content('projectFeedback'),/geçerli bir spektrofotometre/);
           await page.locator('[data-tab="qc"]').click();
           await fill({qcSampleCode:'OTHER',qcDilution:2,qcMeasuredNm:520,qcAbs:0.5});
+          await page.locator('#qcRecheckWindow').click();
           await page.locator('#qcMatched').check();
           await page.locator('[data-tab="projects"]').click();
           await page.locator('#projectSpectro').click();
@@ -747,6 +760,7 @@ async function run() {
           await page.locator('#linkSpectrum').click();
           assert.equal(await page.locator('#project_strength').isEditable(),false);
           await submit(19);
+          assert.match(await content('projectHistory'),/TEST-A.*Net A 0.1–0.8/);
           await op('brief');
           await page.locator('[data-tab="qc"]').click();
           await page.locator('#acidChem').selectOption('citric');

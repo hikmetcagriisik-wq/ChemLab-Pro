@@ -367,3 +367,29 @@ test('raw readings with a sample code cannot move to another sample during save 
   assert.throws(()=>append(c,{...optical,spectrum:{...beet,sampleCode:'N2'}},'bad'),/numune kodu/);
 });
 
+
+
+test('the declared device interval applies to corrected sample and standards and survives project replay',()=>{
+  const {spectrum,replay}=require('../public/projects');
+  const {calibrate,checkAbsorbance}=require('../public/engineering');
+  const window={instrument:'LAB-01',low:0.1,high:0.5};
+  const spec={...beet,window};
+  assert.equal(spectrum(spec).strength,10);
+  assert.equal(checkAbsorbance(0.3-0.2,window).low,0.1);
+  assert.equal(checkAbsorbance(0,{...window,low:0}).low,0);
+  assert.throws(()=>spectrum({...spec,a700:null}),/aralığın dışında/);
+  assert.throws(()=>spectrum({...spec,abs:0.2}),/aralığın dışında/);
+  for(const patch of [{low:0.5},{high:Infinity},{instrument:' '},{low:null},{low:-1}]){
+    assert.throws(()=>spectrum({...spec,window:{...window,...patch}}));
+  }
+  const pairs=[[0,0.1],[1,0.3],[2,0.5]];
+  assert.ok(calibrate(pairs,window).slope>0);
+  assert.throws(()=>calibrate(pairs,{...window,high:0.49}),/Standart 3/);
+  const p=append(c,{...optical,spectrum:spec},'initial');
+  assert.deepEqual(replay(p).events.at(-1).spectrum.window,window);
+  for(const other of [null,{...window,instrument:'B'},{...window,high:0.6}])
+    assert.throws(()=>append(p,{...optical,day:7,spectrum:{...spec,window:other}},'next'),/cihaz aralığı/);
+  p.events.at(-1).spectrum.window.high=0.4;
+  assert.throws(()=>replay(p),/aralığın dışında/);
+});
+

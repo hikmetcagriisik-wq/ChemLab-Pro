@@ -64,3 +64,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Kuru baz E1% = tartılan numune E1% × 100 / KM yüzdesi. Belirtilen JECFA yöntemindeki karamel yoğunluğu kuru baz E1% değerinin onda biridir. Karşılaştırma aynı hesap esası ve yöntemle yapılır. Eski kayıtlarda otomatik kuru madde veya sınıf varsayılmaz.
 
+
+
+- Doğrulanmış net absorbans sınırları yalnız kullanıcının cihaz ve yöntem kaydından alınır. Girilmediyse ölçüm aralığı doğrulanmış sayılmaz. Kalibrasyon aralığı ve cihaz aralığı ayrı kontrollerdir. Eşitlik iki sınır için de kabul edilir.
+

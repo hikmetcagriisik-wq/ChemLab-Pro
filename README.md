@@ -358,3 +358,11 @@ Kalite Kontrol ekranında yeni spektrofotometre ölçümüne proje numunesinin k
 
 Renklendirici çalışma alanı raporundaki bağımsız ölçümler reçete sonucu olarak kullanılamaz. Takip projesi raporu ile numuneye bağlı sonuçları inceleyin. Kodsuz eski ölçümler geriye dönük olarak etiketlenmez.
 
+
+
+### Doğrulanmış ölçüm aralığı
+
+Kalite Kontrol ekranından **Cihazın doğrulanmış net absorbans aralığı** bölümünü açın. Cihaz ve doğrulama yöntemi kodu ile alt ve üst sınırları birlikte girin. Bilinmiyorsa üçünü de boş bırakın. Karşılaştırma blank ve varsa pancar A700 düzeltmesi sonrası net A içindir. Ham cihaz sınırlarını buraya girmeyin. Aralık girildiğinde dışarıda kalan numune için E1% veya kalibrasyon sonucu verilmez. Standartlardan biri aralık dışındaysa eğri kullanılmaz. Geçerli bir eğrinin kendi aralığı ayrıca uygulanır.
+
+Dalga boyu, çözücü, metot, karamel sınıfı, küvet yolu veya A700 düzeltme tercihi değişirse aralığı kontrol edin. Karşılaştırmalı takipte aynı cihaz kodu ve aynı sınırlar gereklidir.
+

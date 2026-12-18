@@ -298,7 +298,7 @@
         event.strength=strength;
       }
       if(day>0&&event.strength!=null&&opticalKey(matches.find(e=>e.day===0))!==opticalKey(event))
-        throw Error('E1% esası, sınıf, hazırlama yöntemi, pigment, dalga boyu, çözücü, küvet veya A700 yöntemi başlangıçla uyuşmuyor. Farklı yöntem için yeni seri açın.');
+        throw Error('E1% esası, cihaz aralığı, sınıf, hazırlama yöntemi, pigment, dalga boyu, çözücü, küvet veya A700 yöntemi başlangıçla uyuşmuyor. Farklı yöntem için yeni seri açın.');
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
@@ -353,6 +353,10 @@
         (raw.pigment!=='betalain'||raw.wavelength!==536||!Number.isFinite(raw.a700)||raw.a700<0)))
       throw Error('Dalga boyu, seyreltme veya A700 düzeltmesi geçersiz.');
     const net=raw.abs-raw.blank-(raw.a700??0);
+    if(input.window!=null){
+      const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+      raw.window=engine.checkAbsorbance(net,input.window);
+    }
     const denominator=raw.massG*100/raw.prepVolume*raw.pathLength;
     const strength=net*raw.df/denominator;
     if(!Number.isFinite(denominator)||denominator<=0||!Number.isFinite(strength)||strength<0)throw Error('Net absorbans veya E1% geçersiz.');
@@ -390,7 +394,7 @@
   }
   function opticalKey(e){
     const s=e.spectrum;
-    return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null,s.methodCode??null,s.caramelClass??null,!!s.dryBasis,!!s.jecfa]):'manual';
+    return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null,s.methodCode??null,s.caramelClass??null,!!s.dryBasis,!!s.jecfa,s.window??null]):'manual';
   }
   // Only measured points in the same request revision and measurement context.
   function compareTargets(project){

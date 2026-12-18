@@ -60,11 +60,30 @@
   }
 
   // Unweighted least squares. x = standard concentration (mg/L), y = net absorbance.
-  function calibrate(pairs){
+  function absorbanceWindow(input){
+    if(input==null)return null;
+    const {instrument,low,high}=input;
+    if(typeof instrument!=='string'||!instrument.trim()||instrument.length>60||
+      !Number.isFinite(low)||!Number.isFinite(high)||low<0||high<=low)
+      throw Error('Cihaz ve yöntem kodu ile artan iki net absorbans sınırı girin.');
+    return {instrument:instrument.trim(),low,high};
+  }
+  function checkAbsorbance(value,window,label='Numune'){
+    const range=absorbanceWindow(window);
+    if(!Number.isFinite(value)||value<0)throw Error(label+' için geçerli net absorbans gerekli.');
+    if(range){
+      const eps=Number.EPSILON*8*Math.max(Math.abs(value),range.high);
+      if(value<range.low-eps||value>range.high+eps)
+        throw Error(label+' net absorbansı ('+Number(value.toPrecision(10))+') doğrulanmış aralığın dışında ('+range.low+'–'+range.high+'). Hazırlığı ve seyreltmeyi kontrol edip yeniden ölçün.');
+    }
+    return range;
+  }
+  function calibrate(pairs,window){
     if(!Array.isArray(pairs)||pairs.length<3||pairs.length>100||pairs.some(p=>
       !Array.isArray(p)||p.length!==2||!p.every(n=>Number.isFinite(n)&&n>=0)))
       throw Error('3–100 adet geçerli standart ve net absorbans çifti girin.');
     const n=pairs.length;
+    if(window!=null)pairs.forEach((pair,i)=>checkAbsorbance(pair[1],window,'Standart '+(i+1)));
     const concentrations=pairs.map(p=>p[0]);
     if(new Set(concentrations).size<3)throw Error('En az üç ayrı derişim düzeyi gerekir.');
     const xMean=pairs.reduce((s,p)=>s+p[0],0)/n;
@@ -182,7 +201,7 @@
     if(!positive(factor)||![active,stockG,volume??0].every(Number.isFinite))throw Error('Ölçüm ölçeğini kontrol edin.');
     return {ph,amount,active,stockG,volume,factor,interval:[a.ph,b.ph],exact:fraction===0||fraction===1};
   }
-  const api={titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
+  const api={absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

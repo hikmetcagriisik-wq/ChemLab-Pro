@@ -1848,6 +1848,19 @@
             <label><input type="checkbox" id="qcJecfa" style="width:auto"> JECFA karamel yönteminde numune hazırlığını, su referansını, berrak çözeltiyi ve kuru madde analizini doğruladım</label>
             <small class="muted">0,1 g / 100 mL su, DF 1, 1 cm ve 610 nm. Renk yoğunluğu %0,1 kuru maddeye göre ayrıca hesaplanır. <a href="https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/Monograph1/Additive-102.pdf#page=5" target="_blank" rel="noopener noreferrer">FAO/JECFA yöntemi</a></small>
           </div>
+          <details class="field full" id="qcWindow">
+            <summary>Cihazın doğrulanmış net absorbans aralığı</summary>
+            <div id="qcWindowChanged" class="callout callout-warn" hidden>
+              Yöntem veya ölçüm koşulları değişti. Aralığı düzeltin veya yeni koşullara da uyduğunu doğrulayın.
+              <button class="btn btn-sm" type="button" id="qcRecheckWindow">Bu koşullar için aralığı doğruladım</button>
+            </div>
+            <p class="card-sub">Seçilen dalga boyunda yöntemin tüm düzeltmelerinden sonraki net A sınırlarını girin. Kalibrasyon standartları da bu aralıkta olmalı. Bilinmiyorsa üç alanı boş bırakın.</p>
+            <div class="form-grid">
+              <div class="field full"><label for="qcInstrument">Cihaz ve doğrulama yöntemi kodu</label><input class="input" id="qcInstrument" maxlength="60"></div>
+              <div class="field"><label for="qcWindowLow">Net A alt sınırı</label><input class="input" id="qcWindowLow" type="number" min="0" step="any"></div>
+              <div class="field"><label for="qcWindowHigh">Net A üst sınırı</label><input class="input" id="qcWindowHigh" type="number" min="0" step="any"></div>
+            </div>
+          </details>
           <div class="field"><label for="qcWeight">Numune tartımı (g)</label><input id="qcWeight" class="input tabular" type="number" min="0.0001" step="0.001" placeholder="Ölçülen numune" value="" /></div>
           <div class="field"><label for="qcPrepVolume">Hazırlama hacmi (mL)</label><input id="qcPrepVolume" class="input tabular" type="number" min="0.01" step="any" placeholder="Balonjoje hacmi" value="" /></div>
           <div class="field"><label for="qcSolvent">Çözücü / ekstraksiyon ortamı</label><input id="qcSolvent" class="input" maxlength="160" placeholder="Örn. su, pH tamponu; metodu kaydedin" value="" /></div>
@@ -4629,6 +4642,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try{const result=expressionValue();return index===tokens.length&&Number.isFinite(result)?result:null;}catch(_){return null;}
   }
 
+  function readOpticalWindow(){
+    const instrument=document.getElementById('qcInstrument').value.trim();
+    const [low,high]=['qcWindowLow','qcWindowHigh'].map(id=>document.getElementById(id));
+    if(!instrument&&[low,high].every(el=>!el.value&&!el.validity.badInput))return null;
+    const range=ChemEngineering.absorbanceWindow({instrument,low:low.valueAsNumber,high:high.valueAsNumber});
+    if(!document.getElementById('qcWindowChanged').hidden)
+      throw Error('Cihaz aralığını değişen ölçüm koşulları için doğrulayın.');
+    return range;
+  }
   function calcSpectro() {
     const pig = document.getElementById('qcPigment').value;
     const read = id => {
@@ -4689,7 +4711,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const jecfa=pig==='caramel'&&document.getElementById('qcJecfa').checked;
     let optical;
     try{
-      optical=ChemProjects.spectrum({sampleCode:document.getElementById('qcSampleCode').value.trim()||null,pigment:pig,solvent,wavelength,pathLength,massG:w,prepVolume,df,abs,blank,
+      optical=ChemProjects.spectrum({window:readOpticalWindow(),sampleCode:document.getElementById('qcSampleCode').value.trim()||null,pigment:pig,solvent,wavelength,pathLength,massG:w,prepVolume,df,abs,blank,
         a700:correctBeet?a700:null,methodCode,caramelClass,dryBasis,jecfa,
         solids:solidsField.value===''&&!solidsField.validity.badInput?null:read('qcSolids')});
     }catch(error){
@@ -4698,7 +4720,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const e1=optical.strength;
     const basis=dryBasis?'Kuru madde':'Tartılan numune';
     const intensity=optical.colourIntensity===null?'':'Karamel yoğunluğu (%0,1 KM, 610 nm, 1 cm) · '+optical.colourIntensity.toFixed(5);
-    const detail=[basis,optical.raw.sampleCode?'Numune '+optical.raw.sampleCode:'Numune kodu yok',methodCode,caramelClass, optical.raw.solids!=null?'KM %'+optical.raw.solids:'',
+    const range=optical.raw.window;
+    const detail=[basis,range?range.instrument+' · Net A '+range.low+'–'+range.high:'Cihaz aralığı belirtilmedi',optical.raw.sampleCode?'Numune '+optical.raw.sampleCode:'Numune kodu yok',methodCode,caramelClass, optical.raw.solids!=null?'KM %'+optical.raw.solids:'',
       dryBasis?'Tartılan numune E1% '+optical.asIs.toFixed(4):optical.dryStrength!=null?'Kuru baz E1% '+optical.dryStrength.toFixed(4):'',
       correctBeet?'Net A700 '+a700:'',intensity].filter(Boolean).join(' · ');
     const ratioBrown = has420 && wavelength===520 && effectiveAbs > 0 ? a420 / effectiveAbs : null;
@@ -4936,7 +4959,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if(!raw)return null;
     try{
       const points=ChemEngineering.parseStandards(raw);
-      const model=ChemEngineering.calibrate(points);
+      const model=ChemEngineering.calibrate(points,readOpticalWindow());
       const {slope,intercept,r2,sy,low,high,minY,maxY}=model;
       fit.textContent='A = '+slope.toPrecision(5)+' × c '+(intercept<0?'− ':'+ ')+Math.abs(intercept).toPrecision(4)+
         ' · R² '+r2.toFixed(5)+' · Artık standart sapması '+sy.toPrecision(3)+'\n'+points.length+' ölçüm · '+low+'–'+high+' mg/L';
@@ -7880,18 +7903,41 @@ function transferUniversalProjectToRnd(){
     function resetOpticalMethod(){
       const caramel=document.getElementById('qcPigment').value==='caramel';
       for(const id of ['qcClassField','qcCaramelField'])document.getElementById(id).hidden=!caramel;
-      for(const id of ['qcCaramelClass','qcMethodCode','qcSolids','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBlank','qcMeasuredNm','qcBbiFormula','qcStandards','qcStandardMethod'])
+      for(const id of ['qcInstrument','qcWindowLow','qcWindowHigh','qcCaramelClass','qcMethodCode','qcSolids','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBlank','qcMeasuredNm','qcBbiFormula','qcStandards','qcStandardMethod'])
         document.getElementById(id).value='';
       document.getElementById('qcBasis').value='wet';
     }
     document.getElementById('qcPigment').addEventListener('input',resetOpticalMethod);
-    for(const id of ['qcSampleCode','qcPigment','qcCaramelClass','qcMethodCode','qcWeight','qcSolids','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs']){
+    const rangeFields=['qcInstrument','qcWindowLow','qcWindowHigh'];
+    const rangeNotice=document.getElementById('qcWindowChanged');
+    const rangeKey=()=>JSON.stringify(['qcPigment','qcSolvent','qcMethodCode','qcCaramelClass','qcMeasuredNm','qcPathLength'].map(id=>document.getElementById(id).value.trim()).concat(document.getElementById('qcAbs700').value!==''));
+    let confirmedConditions=null;
+    function recordRangeConditions(){
+      confirmedConditions=rangeFields.some(id=>document.getElementById(id).value.trim())?rangeKey():null;
+      rangeNotice.hidden=true;
+    }
+    for(const id of rangeFields)document.getElementById(id).addEventListener('input',recordRangeConditions);
+    for(const id of ['qcPigment','qcSolvent','qcMethodCode','qcCaramelClass','qcMeasuredNm','qcPathLength','qcAbs700']){
       document.getElementById(id).addEventListener('input',()=>{
-        document.getElementById('qcJecfa').checked=false;
-        if(['qcMethodCode','qcCaramelClass'].includes(id))document.getElementById('qcMatched').checked=false;
+        if(id==='qcPigment'){recordRangeConditions();return;}
+        rangeNotice.hidden=confirmedConditions===null||confirmedConditions===rangeKey();
+        if(!rangeNotice.hidden){
+          document.getElementById('qcWindow').open=true;
+          document.getElementById('qcJecfa').checked=false;
+        }
       });
     }
-    ['qcSampleCode','coaLot','coaCustomer','qcMethodCode','qcBasis','qcSolids','qcJecfa','qcCaramelClass','qcPigment','qcWeight','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBbiFormula'].forEach(id => {
+    document.getElementById('qcRecheckWindow').onclick=()=>{
+      recordRangeConditions();
+      generateCoa();
+    };
+    for(const id of ['qcInstrument','qcWindowLow','qcWindowHigh','qcSampleCode','qcPigment','qcCaramelClass','qcMethodCode','qcWeight','qcSolids','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs']){
+      document.getElementById(id).addEventListener('input',()=>{
+        document.getElementById('qcJecfa').checked=false;
+        if(['qcInstrument','qcWindowLow','qcWindowHigh','qcMethodCode','qcCaramelClass'].includes(id))document.getElementById('qcMatched').checked=false;
+      });
+    }
+    ['qcInstrument','qcWindowLow','qcWindowHigh','qcSampleCode','coaLot','coaCustomer','qcMethodCode','qcBasis','qcSolids','qcJecfa','qcCaramelClass','qcPigment','qcWeight','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBbiFormula'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });

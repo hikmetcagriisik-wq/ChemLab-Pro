@@ -141,3 +141,8 @@ Pancar ve E150a–d ölçümleri, seçilen esas, yöntem, kuru madde ve sınıf 
 ### Spektrofotometre numune bağlantısı
 Yeni numune bağlantılarında kod eşleştirilir. Spektrofotometre sonucu ile reçete etiketi bağımsız gösterilir. Eski ham okumalar korunur. Node 20/24/26 üzerinde 297 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım ölçüm serisinde farklı numune hazırlıkları ve karşılaştırma için cihaz doğrusal aralığı denetimi. Gerçek saha, arşiv, API ve CI doğrulaması açık.
 
+
+
+### Cihaz aralığı
+Net absorbans aralığı, standartlar ve koşul değişikliği denetimleri ile seri ve yedek kontrolleri eklendi. Node 20/24/26 üzerinde 298 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım kalibrasyon ham noktalarını stabilite kaydında saklayıp derişimi yeniden hesaplamak. Gerçek cihaz, arşiv, API, CI ve saha kontrolü bekliyor.
+

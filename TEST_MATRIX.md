@@ -159,3 +159,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Numune kaynakları · Yanlış numune kodu ile proje ölçümü kopyalama, stabilite kaydı ve yedek geri yükleme sınandı. Edge üzerinde renklendirici çalışma alanı raporunda reçete pigmenti ile karamel ölçümünün birbirinden ayrı gösterildiği doğrulandı.
 
+
+
+- Cihaz aralığı · Düzeltilmiş numune, iki uç nokta, eksik aralık, aralık dışı standart, seri ve yedek doğrulaması. Edge testinde cihaz aralığı ile kalibrasyon eğrisinin ayrı denetimleri ve dalga boyu değişimi sonrasında onay yenileme sınanır.
+
