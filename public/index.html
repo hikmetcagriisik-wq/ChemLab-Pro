@@ -822,6 +822,11 @@
 #projectMetrics .kpi-val {font-size:24px;margin-top:4px}
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
 #projectHistory .btn {margin-top:10px}
+#projectTrends {min-width:0;overflow-wrap:anywhere}
+#projectTrends .storagePair {text-align:left;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px}
+.storagePair .pairBar {height:7px;border-radius:4px;margin:5px 0 8px;background:var(--border)}
+.pairBar span {display:block;height:100%;border-radius:inherit}
+.storagePair [role=status] {line-height:1.55;margin-top:10px;font-variant-numeric:tabular-nums}
 #projectHistory,#trackedProjectReport,#projectHint {overflow-wrap:anywhere}
 #syncDownload[hidden]{display:none}
 #projectSync .btn {white-space:normal;overflow-wrap:anywhere}
@@ -7773,7 +7778,9 @@ function transferUniversalProjectToRnd(){
         pigment.value==='betalain'&&sp.wavelength===536&&get('qcAbs700').value!==''?'A700 '+get('qcAbs700').value:'',
         'Net A '+Number(sp.effectiveAbs.toPrecision(9)),'E1% '+Number(sp.e1.toPrecision(9)),fit].filter(Boolean).join(' · ');
       if(method.length>500||result.length>500)throw Error('Ölçüm metni kayıt sınırını aşıyor. Yöntem ve standart listesini kontrol edin.');
-      return {method,result};
+      return {method,result,spectrum:{pigment:pigment.value,solvent:sp.solvent,wavelength:sp.wavelength,
+        pathLength:sp.pathLength,massG:sp.massG,prepVolume:sp.prepVolume,df:sp.df,abs:Number(get('qcAbs').value),blank:sp.blank,
+        a700:pigment.value==='betalain'&&sp.wavelength===536&&get('qcAbs700').value!==''?Number(get('qcAbs700').value):null}};
     },
     capture(){
       const u=readUniversalWorkspace();

@@ -593,6 +593,26 @@ async function run() {
           await desk.getByText('Proje kaydını hazırla').click();
           await first('briefId');await fill({project_owner:'QC'});await submit(16);
           assert.match(await content('trackedProjectReport'),/İnceleme #16 .*Kaynak ABC/);
+          await op('stability');await first('sampleId');
+          await fill({project_storage:'Işık',project_day:0,project_L:50,project_A:2.6772,project_B:-79.7751,
+            project_strength:100,project_ph:3.4,project_owner:'KK'});
+          await submit(17);
+          assert.match(await content('storageComparison'),/Ortak takip günü yok/);
+          await first('sampleId');
+          await fill({project_day:10,project_L:55,project_A:0,project_B:-82.7485,project_ph:3.2,project_strength:70,project_owner:'KK'});
+          await submit(18);
+          await page.locator('#storageMetric').selectOption('retention');
+          assert.match(await content('storageComparison'),/A − B retansiyon farkı 20 yüzde puan/);
+          await page.locator('#storageLeft').selectOption({index:1});
+          assert.match(await content('storageComparison'),/farkı -20 yüzde puan/);
+          await page.locator('#storageMetric').selectOption('ph');
+          assert.match(await content('storageComparison'),/3,2.*ölçüm yok/);
+          await first('sampleId');
+          await fill({project_method:'D65 10°',project_day:0,project_L:51,project_A:1,project_B:-2,project_owner:'KK'});
+          await page.locator('#linkSpectrum').click();
+          assert.equal(await page.locator('#project_strength').isEditable(),false);
+          await submit(19);
+          assert.match(await content('projectHistory'),/E1% · .*520 nm/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -616,6 +636,8 @@ async function run() {
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
             assert.match(await other.locator('#projectHistory').textContent(),/Deneysel bulgu/);
+            assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
+            assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kaynak ABC/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kullanım #14 · P1 → P2/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/COA kontrolü #10 .*Uygunsuzluk #11/);

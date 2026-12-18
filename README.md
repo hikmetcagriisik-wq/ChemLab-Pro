@@ -268,3 +268,8 @@ Etkin ekranda seçilen yasak veya aşılan üst sınır, Satıştaki seçili ç�
 Yerel pilot reçetesinde kuru tatlı karışımını veya toz aroma ön karışımını seçin. Ön karışım için kahve, krema ve kakao aromalarının ve taşıyıcının ticari toz formunu doğrulayın. Giriş partisini ve %100'e ulaşan bileşenleri girin. Sıvı aroma ve tekil aroma kimyasalları bu pilotun kapsamı dışındadır.
 
 Uygulama numunesi ayrı bir tartımdır. Son kütle × doz yüzdesi / 100 kadar ön karışım gerekir. Kalan kütleden yalnız ayrıca eklenen şeker düşülür. Şeker zaten bazdaysa ilave şeker alanına 0 girin. Sonuç toplam şeker içeriğini vermez. Çıkış miktarını ölçmeden aroma verimini veya kullanılabilir miktarı doğrulanmış saymayın. Pilot sürümüyle numune girdileri birlikte geri çağrılır.
+
+### Saklama koşullarını karşılaştırma
+Projeler ve Numuneler içinde Stabilite ve renk takibini seçin. Aynı numune ve CIELAB yöntemi için iki saklama koşulunun 0. günlerini ayrı kaydedin. Takip günlerinde aynı koşul adlarını kullanın. CIELAB ve pH verilerini ölçerek girin. Kaliteden E1% ve ham ölçümü al seçeneği tartım, hacim, seyreltme, çözücü, optik yol, dalga boyu, absorbans, blank ve varsa pancar düzeltmesini kopyalar. Doğru numuneyi seçtiğinizi kontrol edin.
+
+Grafikte A ve B koşullarını ve ölçütü seçin. Çubuklar her koşulun kendi başlangıcına göre ΔE00 veya renk retansiyonunu ya da ölçülen pH değerini gösterir. Koşullar arası ΔE00 ise o günün iki CIELAB ölçümünü karşılaştırır. Eşleşmeyen günler ve eksik değerler doldurulmaz. Elle girilmiş E1% değerleri için yöntem eşleşmesini ayrıca doğrulayın.

@@ -231,6 +231,18 @@
         throw Error('E1% değeri negatif olamaz.');
       Object.assign(event,{sampleId:action.sampleId,method,storage,day,lab:lab.slice(),strength:action.strength??null,
         owner:text(action.owner,'Sorumlu',80)});
+      if(action.ph!=null){
+        if(!Number.isFinite(action.ph)||action.ph<0||action.ph>14)throw Error('Ölçülen pH 0–14 aralığında olmalı.');
+        event.ph=action.ph;
+      }
+      if(action.spectrum!=null){
+        const {raw,strength}=spectrum(action.spectrum);
+        if(event.strength!==null&&event.strength!==strength)throw Error('E1% ve ham ölçüm uyuşmuyor.');
+        event.spectrum=raw;
+        event.strength=strength;
+      }
+      if(day>0&&event.strength!=null&&opticalKey(matches.find(e=>e.day===0))!==opticalKey(event))
+        throw Error('E1% kaynağı, pigment, dalga boyu, çözücü, küvet veya A700 yöntemi başlangıçla uyuşmuyor. Farklı yöntem için yeni seri açın.');
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
@@ -271,6 +283,44 @@
     return {samples,open,briefs,latest:briefs.at(-1),pending};
   }
 
+  // Keep the measurement inputs, never trust a precomputed strength in a restored backup.
+  function spectrum(input){
+    const raw={pigment:text(input.pigment,'Pigment',60),solvent:text(input.solvent,'Çözücü',200)};
+    for(const key of ['wavelength','pathLength','massG','prepVolume','df','abs','blank']){
+      const value=input[key];
+      if(!Number.isFinite(value)||(key==='abs'||key==='blank'?value<0:value<=0))
+        throw Error('Spektrofotometre girdilerini kontrol edin.');
+      raw[key]=value;
+    }
+    raw.a700=input.a700??null;
+    if(raw.wavelength>2500||raw.df<1||(raw.a700!==null&&
+        (raw.pigment!=='betalain'||raw.wavelength!==536||!Number.isFinite(raw.a700)||raw.a700<0)))
+      throw Error('Dalga boyu, seyreltme veya A700 düzeltmesi geçersiz.');
+    const net=raw.abs-raw.blank-(raw.a700??0);
+    const denominator=raw.massG*100/raw.prepVolume*raw.pathLength;
+    const strength=net*raw.df/denominator;
+    if(!Number.isFinite(denominator)||denominator<=0||!Number.isFinite(strength)||strength<0)throw Error('Net absorbans veya E1% geçersiz.');
+    return {raw,strength};
+  }
+  function opticalKey(e){
+    const s=e.spectrum;
+    return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null]):'manual';
+  }
+  function compareStorage(project,leftId,rightId){
+    const ref=id=>project.events.find(e=>e.id===id&&e.type==='stability'&&e.day===0);
+    const a=ref(leftId),b=ref(rightId);
+    if(!a||!b||a.sampleId!==b.sampleId||a.method!==b.method||a.storage===b.storage||opticalKey(a)!==opticalKey(b))
+      throw Error('Aynı numune ve yöntemle iki farklı saklama koşulu seçin.');
+    const points=e=>stability(project,e.sampleId,e.method,e.storage);
+    const left=points(a),right=new Map(points(b).map(p=>[p.day,p]));
+    const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+    const paired=left.filter(p=>right.has(p.day)).map(p=>{
+      const q=right.get(p.day);
+      return {day:p.day,left:p,right:q,between:engine.deltaE00(p.lab,q.lab),
+        retentionGap:p.retention===null||q.retention===null?null:p.retention-q.retention};
+    });
+    return {paired,unmatched:left.length+right.size-2*paired.length};
+  }
   function stability(project,sampleId,method,storage){
     const series=project.events.filter(e=>e.type==='stability'&&e.sampleId===sampleId&&e.method===method&&e.storage===storage)
       .sort((a,b)=>a.day-b.day);
@@ -291,7 +341,8 @@
       if(retention>100.00001)flags.push('Numune ve yöntemi doğrulayın');
       if(!flags.length&&e.day>0&&(sample?.minRetention!=null||sample?.maxDelta!=null))
         flags.push('Girilen sayısal sınırlar içinde');
-      return {day:e.day,lab:e.lab,strength:e.strength,delta,retention,flags};
+      return {day:e.day,lab:e.lab,strength:e.strength,delta,retention,flags,
+        ph:e.ph??null,phChange:e.ph!=null&&ref.ph!=null?e.ph-ref.ph:null};
     });
   }
 
@@ -404,7 +455,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,spectrum,opticalKey,compareStorage,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

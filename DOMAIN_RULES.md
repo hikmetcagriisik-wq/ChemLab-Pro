@@ -32,3 +32,5 @@ Aynı analitin bağımsız girdilerden gelen kütle katkıları toplanır. Topla
 Araştırma ve pazar kanıtının bir talep sürümü ve sorumlu rumuzu olmalıdır. Pazar çelişkisi veya yinelenen kayıt engellenir. Sayısal karşılaştırma kaydedilmiş girdilerden türetilir. Geçmiş bir talebin sonuçları yeni talep için onay sayılmaz.
 
 Toz aroma ön karışımı ile uygulama numunesinin kütle esasları ayrıdır. Kullanılabilir çıkış ölçülmüşse numune ihtiyacı bu kütleyi aşamaz. Kayıp bileşimi bilinmediğinde giriş oranları çıkış bileşimi sayılmaz. Aroma tipi ve önerilen doz için tedarikçi belgeleri, hedef matris ve duyusal doğrulama gerekir.
+
+E1% ham veriden yeniden hesaplanır. Aynı seride pigment, dalga boyu, çözücü, optik yol ve A700 düzeltmesi değiştirilemez. Manuel E1% ile ham ölçüm kaynağı karıştırılmaz. Kütle, hacim ve seyreltme her ölçümün kendi girdileridir. Aynı numune ve metotla ortak günlerde hesaplanan retansiyon farkı yüzde puandır. Karşılaştırma raf ömrü tahmini değildir.

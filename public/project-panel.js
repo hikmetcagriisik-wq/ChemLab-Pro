@@ -64,7 +64,8 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
     if(event.type==='stability'){
       lines.push(event.storage+' · gün '+event.day+' · CIELAB '+event.lab.join(' / '));
-      if(event.strength!=null)lines.push('E1% · '+event.strength);
+      if(event.strength!=null)lines.push('E1% · '+event.strength+(event.spectrum?' · '+spectrumText(event.spectrum):' · Elle girildi'));
+      if(event.ph!=null)lines.push('Ölçülen pH · '+event.ph);
     }
     if(event.type==='consume')lines.push('Giriş '+project.events.find(e=>e.id===event.inputId).lot+' → '+sample.lot+' · '+event.kg+' kg');
     if(event.type==='unlink')lines.push('İptal · #'+project.events.find(e=>e.id===event.linkId).seq+' · '+event.reason);
@@ -81,7 +82,11 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     return [d.ph!=null?'pH '+d.ph:'',d.temp!=null?d.temp+' °C':'',d.seconds!=null?d.seconds+' sn':'',
       d.batchKg!=null?d.batchKg+' kg':'',d.dosePct!=null?'Doz %'+d.dosePct:'',d.equipment].filter(Boolean).join(' · ');
   }
-  let linkedInspection=null,recheck=null,prepared=null;
+  let linkedInspection=null,recheck=null,prepared=null,linkedSpectrum=null;
+  function spectrumText(s){
+    return [s.pigment,s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
+      'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
+  }
   function prepareNote(input){
     const note=ChemProjects.evidenceSnapshot(input);
     if(current && (operation.value!=='brief'||prepared) && !confirm('Açık proje işlem taslağı kapatılsın mı? Kaydedilmiş geçmiş korunur.'))return;
@@ -96,7 +101,7 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     }
   }
   function renderForm(){
-    linkedInspection=null;recheck=null;
+    linkedInspection=null;recheck=null;linkedSpectrum=null;
     fields.replaceChildren();
     const type=operation.value;
     el('projectHint').textContent='';
@@ -196,6 +201,29 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
         const input=field(key,label,'number');input.step='any';
         if(key==='strength'){input.required=false;input.min=0}
       }
+      const ph=field('ph','Ölçülen pH (isteğe bağlı)','number');
+      ph.min=0;ph.max=14;ph.step='any';ph.required=false;
+      const strength=el('project_strength');
+      const take=node('button','Kaliteden E1% ve ham ölçümü al','btn btn-sm');
+      const detach=node('button','Ham ölçümü kaldır','btn btn-sm');
+      const description=node('p','','field full');
+      take.type=detach.type='button';take.id='linkSpectrum';detach.id='unlinkSpectrum';detach.hidden=true;
+      function clearSpectrum(){
+        linkedSpectrum=null;strength.value='';strength.readOnly=false;detach.hidden=true;description.textContent='';
+      }
+      take.onclick=()=>{
+        try{
+          if(!selection.value)throw Error('Önce numune seçin.');
+          const data=ChemProjects.spectrum(captureSpectro().spectrum);
+          if(strength.value!==''&&!confirm('E1% değeri yeni ölçümle değiştirilsin mi?'))return;
+          linkedSpectrum=data.raw;
+          strength.value=String(data.strength);strength.readOnly=true;detach.hidden=false;
+          description.textContent=spectrumText(data.raw);
+          status.textContent='Ölçüm kopyalandı. Numune kimliğini ve yöntemi doğrulayıp kayda ekleyin.';
+        }catch(e){status.textContent=e.message}
+      };
+      detach.onclick=clearSpectrum;
+      fields.append(take,detach,description);
       const copy=node('button','Kalite ekranından CIELAB değerlerini al','btn btn-sm');
       copy.type='button';copy.onclick=()=>{
         if(el('qcSpace').value!=='cie'){status.textContent='Bu seri yalnız CIELAB ölçümleri içindir.';return}
@@ -207,6 +235,7 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
       };
       fields.append(copy);
       selection.onchange=()=>{
+        clearSpectrum();ph.value='';
         const last=current.events.filter(e=>e.type==='stability'&&e.sampleId===selection.value).at(-1);
         method.value=last?.method||'';storage.value=last?.storage||'';
         day.value=last?'':'0';
@@ -298,6 +327,70 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     };
     menu.onchange();
   }
+  function comparePanel(trends,refs){
+    if(refs.length<2)return;
+    const groups=new Map();
+    for(const ref of refs){
+      const key=JSON.stringify([ref.sampleId,ref.method,ChemProjects.opticalKey(ref)]);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(ref);
+    }
+    const pairs=[...groups.values()].filter(g=>g.length>1);
+    if(!pairs.length){
+      trends.append(node('p','Karşılaştırma için aynı numune ve ölçüm yöntemiyle ikinci saklama koşulunu girin.','muted'));
+      return;
+    }
+    const panel=node('div','','storagePair');
+    panel.append(node('h3','Saklama koşullarını karşılaştır','card-title'));
+    const select=label=>{
+      const wrap=node('label',label,'field'),menu=node('select','','input');
+      wrap.append(menu);panel.append(wrap);return menu;
+    };
+    const group=select('Numune ve yöntem'),left=select('A koşulu'),right=select('B koşulu');
+    group.id='storageGroup';left.id='storageLeft';right.id='storageRight';
+    const metric=select('Grafik ölçütü');
+    metric.id='storageMetric';
+    options(metric,[['delta','Başlangıca göre ΔE00'],['retention','E1% retansiyonu (%)'],['ph','Ölçülen pH']]);
+    const result=node('div');result.id='storageComparison';result.setAttribute('role','status');panel.append(result);
+    options(group,pairs.map(([a],i)=>{
+      const sample=current.events.find(s=>s.id===a.sampleId);
+      return [String(i),sample.code+' · '+a.method+(a.spectrum?' · '+a.spectrum.wavelength+' nm':' · Elle giriş')];
+    }));
+    function draw(){
+      const {paired,unmatched}=ChemProjects.compareStorage(current,left.value,right.value);
+      result.replaceChildren();
+      const fmt=v=>v==null?'ölçüm yok':v.toLocaleString('tr-TR',{maximumFractionDigits:4});
+      result.append(node('p','Her koşul kendi 0. gününe göre hesaplanır. Sadece ortak günler gösterilir. Eşleşmeyen ölçüm sayısı '+unmatched+'.'));
+      if(paired.length===1)result.append(node('strong','Ortak takip günü yok. Yalnız başlangıç ölçümü mevcut.'));
+      const scale=paired.reduce((m,row)=>Math.max(m,row.left[metric.value]??0,row.right[metric.value]??0),metric.value==='ph'?14:metric.value==='retention'?100:0);
+      for(const row of paired){
+        const item=node('div');
+        item.append(node('strong','Gün '+row.day+' · Koşullar arası ΔE00 '+fmt(row.between)));
+        for(const [label,data,color] of [['A',row.left,'#118579'],['B',row.right,'#5783d3']]){
+          const v=data[metric.value];
+          item.append(node('div',label+' · '+fmt(v)+(v!==null&&metric.value==='retention'?' %':'')));
+          if(v!==null){
+            const bar=node('div','','pairBar'),fill=node('span');
+            fill.style.width=(scale?v/scale*100:0)+'%';fill.style.background=color;bar.append(fill);item.append(bar);
+          }
+        }
+        item.append(node('p',row.retentionGap===null?'Retansiyon farkı hesaplanamadı.':'A − B retansiyon farkı '+fmt(row.retentionGap)+' yüzde puan','muted'));
+        result.append(item);
+      }
+      result.append(node('small','Gözlemlerden raf ömrü veya nedensellik çıkarılmaz.'));
+    }
+    function chooseRight(){
+      options(right,pairs[group.value].filter(e=>e.id!==left.value).map(e=>[e.id,e.storage]),right.value);
+      draw();
+    }
+    group.onchange=()=>{
+      options(left,pairs[group.value].map(e=>[e.id,e.storage]));
+      chooseRight();
+    };
+    left.onchange=chooseRight;right.onchange=metric.onchange=draw;
+    group.onchange();
+    trends.prepend(panel);
+  }
   function render(){
     sync.changed();
     renderTrace();
@@ -330,19 +423,23 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
     if(current){
       const {latest,samples,open}=summarize(current);
       const stabilityLines=[];
-      for(const ref of current.events.filter(e=>e.type==='stability'&&e.day===0)){
+      const references=current.events.filter(e=>e.type==='stability'&&e.day===0);
+      comparePanel(trends,references);
+      for(const ref of references){
         const series=ChemProjects.stability(current,ref.sampleId,ref.method,ref.storage);
         const box=node('div',null,'kpi-box');
         const sample=samples.find(s=>s.id===ref.sampleId);
         box.append(node('strong',sample.code+' · '+ref.storage),node('p',ref.method,'muted'));
         const origin=current.events.find(e=>e.id===sample.briefId);
         const context=[sample.code,'talep #'+origin.seq,origin.data.matrix,ref.method,ref.storage,targets(sample)].filter(Boolean).join(' · ');
-        box.append(node('p',context,'muted'));
-        stabilityLines.push(context);
+        const basis=ref.spectrum?spectrumText(ref.spectrum):'Elle girilen E1% için yöntem eşleşmesini doğrulayın.';
+        box.append(node('p',context,'muted'),node('p',basis,'muted'));
+        stabilityLines.push(context,basis);
         for(const point of series){
           const ratio=point.retention===null?'ölçüm eksik veya başlangıç sıfır':point.retention.toFixed(1)+' %';
           const line=['Gün '+point.day,'ΔE00 '+point.delta.toFixed(3),'Retansiyon '+ratio,...point.flags].join(' · ');
-          box.append(node('p',line));stabilityLines.push(line);
+          const measured=point.ph===null?'':' · pH '+point.ph+(point.phChange===null?'':' · ΔpH '+Number(point.phChange.toFixed(4)));
+          box.append(node('p',line+measured));stabilityLines.push(line+measured);
         }
         trends.append(box);
       }
@@ -456,6 +553,8 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
         action.lab=[action.L,action.A,action.B].map(v=>v===''?NaN:Number(v));
         action.strength=action.strength===''?null:Number(action.strength);
         action.day=action.day===''?NaN:Number(action.day);
+        action.ph=action.ph===''?null:Number(action.ph);
+        if(linkedSpectrum)action.spectrum=linkedSpectrum;
       }
       if(action.type==='verify'){
         if(!['yes','no'].includes(action.effective))throw Error('Etkinlik kararı seçin.');

@@ -207,3 +207,44 @@ test('Two devices merge different evidence without reassigning brief versions',(
   }
   assert.throws(()=>reconcile(local,append(a,reference,'study2')),/zaten/);
 });
+
+const beet={pigment:'betalain',solvent:'test',wavelength:536,pathLength:1,massG:0.1,prepVolume:100,df:2,abs:0.625,blank:0.0625,a700:0.0625};
+const optical={type:'stability',sampleId:'b',day:0,lab:[52,1,-2],method:'D65 10°',storage:'A',spectrum:beet,owner:'QC',ph:4};
+test('Specific absorbance is independently rebuilt from raw data, including optional beet correction',()=>{
+  const {spectrum,replay}=require('../public/projects');
+  const p=append(b,optical,'ref');
+  assert.equal(p.events.at(-1).strength,10);
+  assert.equal(spectrum({...beet,a700:null}).strength,11.25);
+  for(const x of [{a700:1},{abs:null},{df:0.1},{pathLength:0},{massG:0},{prepVolume:Infinity},{wavelength:520},{pigment:'other'}])
+    assert.throws(()=>spectrum({...beet,...x}));
+  for(const x of [{pathLength:2},{solvent:'Y'},{a700:null},{wavelength:520,a700:null}]){
+    assert.throws(()=>append(p,{...optical,day:2,spectrum:{...beet,...x}},'d'),/uyuşmuyor/);
+  }
+  assert.throws(()=>append(p,{...optical,day:2,spectrum:null,strength:10},'manual'),/uyuşmuyor/);
+  assert.throws(()=>append(p,{...optical,day:2,ph:15},'ph'),/pH/);
+  const tampered=structuredClone(p);
+  tampered.events.at(-1).spectrum.df=3;
+  assert.throws(()=>replay(tampered),/uyuşmuyor/);
+});
+test('Pair only observed days of matching storage trials, preserving separate baselines and missing values',()=>{
+  const {compareStorage,replay}=require('../public/projects');
+  let p=b;
+  for(const [id,changes] of [
+    ['one',{}],['ten',{day:10,ph:3.5,spectrum:{...beet,abs:0.5}}],
+    ['five',{day:5}],['two',{storage:'B',spectrum:{...beet,abs:0.375}}],
+    ['b10',{storage:'B',day:10,ph:null,spectrum:{...beet,abs:0.25},lab:[50,0,0]}],
+    ['a20',{day:20,spectrum:null}],['b20',{storage:'B',day:20}],
+    ['other',{storage:'C',spectrum:{...beet,a700:null}}]
+  ])p=append(p,{...optical,...changes},id);
+  const {paired,unmatched}=compareStorage(replay(p),'one','two');
+  assert.deepEqual(paired.map(r=>r.day),[0,10,20]);
+  assert.equal(unmatched,1);
+  assert.equal(paired[1].left.retention,75);
+  assert.equal(paired[1].right.retention,50);
+  assert.equal(paired[1].retentionGap,25);
+  assert.equal(paired[1].left.phChange,-0.5);
+  assert.equal(paired[1].right.phChange,null);
+  assert.ok(paired[1].between>0);
+  assert.equal(paired[2].retentionGap,null);
+  for(const id of ['other','b10','one','invalid'])assert.throws(()=>compareStorage(p,'one',id));
+});

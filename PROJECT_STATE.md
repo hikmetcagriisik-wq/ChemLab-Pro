@@ -58,3 +58,6 @@ Satış çözümünden Ar-Ge’ye ve renklendirici formülünden prosese aktarı
 
 ### Tiramisu toz aroma pilotu
 Ayrı aroma partisi ve uygulama numunesi, ek şeker, ölçülmüş çıkış sınırı, proses ve geçmişe geri dönüş eklendi. 275 Node testi, Edge üç ekran, çevrimdışı ve iki profil geçti. Model görüşü sentetik. Tedarikçi ve duyusal doğrulama, sıvı aroma emülsiyonu ve saha kabulü açık. Sonraki adım renk ve stabilite ölçümlerini karşılaştırılabilir koşullarda seri olarak değerlendirmek. CI, arşiv kapsamı ve gerçek model kotaları doğrulanmadı.
+
+### Stabilite serileri
+E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve grafik eklendi. 277 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek raf ömrü serisi yok. Sıradaki adım pH motorunda yerel katsayıya ek olarak ölçülmüş titrasyon noktalarını değerlendirmek. Arşiv mutabakatı, gerçek model, saha ve CI açık.
