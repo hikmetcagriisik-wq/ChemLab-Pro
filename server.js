@@ -1070,7 +1070,8 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
   const cleanQuery=topics(query).slice(0,7).join(' ');
   if(!cleanQuery)return res.status(422).json({ok:false,error:'Tanınan teknik terim bulunamadı.'});
   const [literatureResult,regulatoryResult]=await Promise.allSettled([
-    cachedSearch(cleanQuery),
+    // memoizeSearch extracts the allowlisted terms once from the original language.
+    cachedSearch(query),
     fetchOfficialRegulatorySources(cleanQuery)
   ]);
   const sources=literatureResult.status==='fulfilled'?literatureResult.value:[];

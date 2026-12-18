@@ -14,7 +14,7 @@ async function run() {
       const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
       const page=await context.newPage();
       const errors=[];
-      let archiveRequest;
+      let archiveRequest,studyCalls=0;
       page.on('pageerror',e=>errors.push(e.message));
       await page.route('**/*',route=>{
         const u=new URL(route.request().url());
@@ -31,6 +31,11 @@ async function run() {
           if(route.request().headers().authorization!=='Bearer synthetic-session')return route.fulfill({status:401});
           return route.fulfill({json:{ok:true,providers:{gemini:{requests:2,responsesWithUsage:0,requestsWithoutUsage:2}},
             limits:{gemini:{minuteLeft:0,rpm:2,dayLeft:8,rpd:10,retryAt:Date.now()+60000}}}});
+        }
+        if(u.origin===origin&&u.pathname==='/api/research'){
+          studyCalls++;
+          assert.deepEqual(route.request().postDataJSON(),{query:'Siyah havuç Stabilite'});
+          return route.fulfill({json:{ok:true,query:'black carrot stability',sources:[{title:'Sentetik yayın',year:2025,url:'https://doi.org/10.1234/test'},{title:'XSS',url:'javascript:alert(1)'}]}});
         }
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
@@ -75,6 +80,34 @@ async function run() {
           for(const [id,v] of Object.entries({designPh:'3.4',designTemp:'85',designBatch:'250'}))
             assert.equal(await page.locator('#'+id).inputValue(),v);
           await page.locator('.nav-tab[data-tab="dashboard"]').click();
+        }
+        if(tab==='catalog'){
+          const mode=page.locator('#globalAiStrategy'),prev=await mode.inputValue();
+          await mode.selectOption('local');
+          await page.locator('#studySearch').click();
+          assert.equal(studyCalls,0);
+          await mode.selectOption('gemini');
+          await page.locator('#studySearch').click();
+          await page.locator('#studyResults summary').click();
+          assert.equal(await page.locator('#studyResults a').count(),1);
+          await page.locator('#studyResults button').click();
+          const form=page.locator('#studyRecord');
+          for(const name of ['claim','scope','reliability'])await form.locator('[name="'+name+'"]').fill('PRIVATE');
+          await form.locator('button').click();
+          assert.match(await content('studyStatus'),/kaynak kontrolü/);
+          await form.locator('[name=checked]').check();
+          await form.locator('button').click();
+          assert.match(await content('studyNotes'),/Sentetik yayın/);
+          const notesDownload=page.waitForEvent('download');
+          await page.locator('#studyExport').click();
+          const notesFile=await notesDownload;
+          const notes=JSON.parse(require('node:fs').readFileSync(await notesFile.path(),'utf8')).notes;
+          assert.equal(notes[0].url,'https://doi.org/10.1234/test');
+          assert.equal(notes[0].claim,'PRIVATE');
+          await notesFile.delete();
+          await page.locator('#studySearch').click();
+          assert.equal(studyCalls,1);
+          await mode.selectOption(prev);
         }
         if(tab==='sales'){
           const review=page.locator('#salesReview details').first();
@@ -632,7 +665,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

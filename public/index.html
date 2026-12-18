@@ -1947,6 +1947,35 @@
           <div id="kbPills" class="btn-group" style="margin-bottom:10px;"></div>
           <div id="kbOutput" class="ai-output" style="margin-top:0;"></div>
         </div>
+        <div class="card" id="studyDesk" style="overflow-wrap:anywhere">
+          <h2 class="card-title">Bilimsel kaynaklar ve araştırma defteri</h2>
+          <p class="card-sub">Yalnız seçtiğiniz iki teknik terimle arama yapılır. Model çağrısı yapılmaz. Kişisel notlarınız bu sekmede kalır.</p>
+          <div class="form-grid">
+            <label>Konu<select class="input" id="studyTopic"></select></label>
+            <label>İnceleme<select class="input" id="studySubject"></select></label>
+          </div>
+          <button class="btn btn-sm" id="studySearch" type="button">Literatür ve resmî kaynak ara</button>
+          <p role="status" id="studyMessage"></p>
+          <div id="studyResults"></div>
+          <details>
+            <summary style="cursor:pointer">Kaynak veya deney notu ekle</summary>
+            <form method="dialog" class="form-grid" id="studyRecord" autocomplete="off">
+              <label>Bilgi türü<select name="kind" class="input"><option>Bilimsel kaynak</option><option>Şirket tecrübesi</option><option>Mühendislik varsayımı</option><option>Deneysel tahmin</option></select></label>
+              <label>Konu<input name="topic" required class="input"></label>
+              <label>Başlık veya kayıt kodu<input name="title" required class="input"></label>
+              <label>Yayın veya deney tarihi<input name="date" class="input" placeholder="Yıl veya tarih"></label>
+              <label class="full">Kaynak veya DOI bağlantısı<input type="url" name="url" class="input" placeholder="https://doi.org/…"></label>
+              <label class="full">Bulgu veya varsayım<textarea name="claim" required class="input"></textarea></label>
+              <label>Güvenilirlik gerekçesi<textarea name="reliability" required class="input"></textarea></label>
+              <label>Hangi koşullarda uygulanabilir?<textarea name="scope" required class="input"></textarea></label>
+              <label><input type="checkbox" name="checked"> Kaynağı, varsa DOI eşleşmesini ve bulguyu kontrol ettim</label>
+              <button type="submit" class="btn btn-sm">Oturuma kaydet</button>
+            </form>
+          </details>
+          <p role="status" id="studyStatus"></p>
+          <div id="studyNotes"></div>
+          <button id="studyExport" class="btn btn-sm" type="button" disabled>Notları indir (JSON)</button>
+        </div>
 
         <div class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
@@ -2263,6 +2292,7 @@
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>
 <script src="/production.js"></script>
+<script src="/research-desk.js"></script>
 <script src="/market-review.js"></script>
 <script src="/batch-cost.js"></script>
 <script src="/extraction-balance.js"></script>
@@ -5928,7 +5958,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7220,8 +7250,11 @@ function transferUniversalProjectToRnd(){
       showToast('API adresi ve erişim anahtarı kaydedildi.');
     };
     document.getElementById('btnTestAiConnection').onclick = testAiConnection;
+    const clearResearch=ResearchDesk.mount(document.getElementById('studyDesk'),()=>String(document.getElementById('apiAccessToken').value||safeStorage.get('chemlab_access_token','')).trim());
+    document.getElementById('apiAccessToken').addEventListener('input',clearResearch);
     document.getElementById('apiAccessToken').addEventListener('input',discardEvidence);
     document.getElementById('btnResetApiBase').onclick = () => {
+      clearResearch();
       discardEvidence();
       safeStorage.set('chemlab_custom_api_base', '');
       safeStorage.set('chemlab_access_token', '');

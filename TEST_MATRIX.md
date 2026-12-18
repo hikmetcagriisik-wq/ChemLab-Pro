@@ -85,3 +85,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Pazar kontrolü · test/market-review.test.js ile iki pazar ayrımı, kapsam, tarih, sayısal olmayan koşul, ondalık eşitlik, aşım, analit ve yoğunluk. scripts/browser-check.cjs ile satışta varsayılan dozun kullanılmaması ve kaynak girişi. Gerçek mevzuat uygunluğu sınanmadı.
 
 - Çoklu kaynak · Ondalık sınır ve taşma, satır tekrarı, eksik ölçüm, nihai yoğunluk ve kütle denetimi. Edge üzerinde iki girdinin toplamı ve JSON içeriği denetlenir. Satır silindiğinde onay geri çekilir.
+
+- Araştırma defteri · Yerel HTTP sunucusunda simüle edilmiş OpenAlex ile yetkisiz istek reddi, terim filtresi, mevzuat teriminin korunması, önbellek ve model çağrısı yapılmaması. Edge senaryosu yerel mod, tehlikeli bağlantı filtreleme, kaynak kontrolü, not indirme ve tekrarlanan sorguyu sınar.

@@ -40,3 +40,6 @@ Satış ve formülasyonda ortak pazar seçimiyle çalışan oturumluk kontrol ek
 
 ### Aynı analitin birden çok kaynaktan gelişi
 Satış ve formülasyonda bileşen katkılarını birleştirme, onay yenileme ve yerel JSON çıktı tamamlandı. 268 Node testi, Edge 1440/390/320, çevrimdışı açılış ve iki profilli eşitleme geçti. Farklı analitlerin yasal grup eşdeğerleri ve kalıcı proje kanıtı açık. Sonraki adım bilimsel kaynaklarda güvenilirlik ve uygulanabilirlik kaydı. Gerçek sağlayıcı, özel arşiv, CI ve fabrika kabulü henüz doğrulanmadı.
+
+### Araştırma defteri
+Modelden bağımsız konu araması, bir saatlik oturum önbelleği, kaynak türü ve yerel not dışa aktarımı eklendi. Türkçe mevzuat teriminin ikinci süzmede kaybolması düzeltildi. 269 Node testi ve Edge üç ekran, çevrimdışı ve iki profil kontrolleri geçti. OpenAlex ve sağlayıcılar simülasyonla sınandı. Önceki GitHub iş akışları başarısız. Sonraki adım açık erişimli literatür servisinin çalıştığını yalnız genel bir konuyla sınamak ve servis kısıtlamalarını kullanıcıya anlaşılır biçimde bildirmek. Proje kanıtı, arşiv mutabakatı ve saha kabulü açık.

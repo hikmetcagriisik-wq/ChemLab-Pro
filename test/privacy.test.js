@@ -74,3 +74,15 @@ test('archive shares only repeated, distinct, technically relevant matches',()=>
   assert.deepEqual(search([a,b,c]).shared,['siyah havuç','şeker']);
   assert.equal(search([a,b,c]).multi,true);
 });
+
+test('Research desk topics stay allowlisted, notes do not enter search, links reject executable schemes',async()=>{
+  const desk=require('../public/research-desk');
+  const {topics}=require('../technical-context');
+  const search=memoizeSearch(async key=>key);
+  for(const label of [...desk.topics,...desk.subjects]){
+    assert.ok(topics(label).length);
+    assert.equal(await search('PRIVATE 42 '+label),topics(label).join(' '));
+  }
+  for(const url of ['data:text/html,example','javascript:alert(1)','https://name@host.test','http://example.org'])assert.equal(desk.safeLink(url),'');
+  assert.equal(desk.safeLink('https://doi.org/10.1234/test'),'https://doi.org/10.1234/test');
+});

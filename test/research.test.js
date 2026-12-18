@@ -43,8 +43,24 @@ test('opt-in research uses public terms, cached server records and validated cit
   assert.doesNotMatch(inputs.join(' '),/private untrusted input|SyntheticPrivate99/);
   await request(true);
   assert.deepEqual(queries,['black carrot']);
+  const standalone=async token=>local('http://127.0.0.1:'+server.address().port+'/api/research',{
+    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({query:'Siyah havuç mevzuat SyntheticPrivate99'})
+  });
+  const before=inputs.length;
+  assert.equal((await standalone('bad')).status,401);
+  for(let i=0;i<2;i++){
+    const response=await standalone('synthetic');
+    assert.equal(response.status,200);
+    const data=await response.json();
+    assert.equal(data.query,'black carrot legislation');
+    assert.equal(data.sources.length,1);
+    assert.doesNotMatch(JSON.stringify(data),/SyntheticPrivate99/);
+  }
+  assert.deepEqual(queries,['black carrot','black carrot legislation']);
+  assert.equal(inputs.length,before);
   exhausted=true;
   for(const q of ['paprika','karamel'])assert.match((await request(true,q)).researchWarning,/kota/);
-  assert.equal(queries.length,2);
+  assert.equal(queries.length,3);
 });
 

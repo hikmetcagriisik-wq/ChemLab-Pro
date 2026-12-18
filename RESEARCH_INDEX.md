@@ -33,3 +33,5 @@ PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com
 
 ### Pazar kontrolü için başlangıç kaynakları
 [TGK 23.10.2026 dizini](https://www.tarimorman.gov.tr/GKGM/Belgeler/Duyurular/Kodeks_Calismalari/mevzuat-listesi-23.10.2026.pdf#page=3), [AB katkı veri tabanı](https://food.ec.europa.eu/food-safety/food-improvement-agents/additives/database_en), [FDA renk katkıları](https://www.fda.gov/food/color-additives-information-consumers/color-additives-foods), [Codex GSFA](https://www.fao.org/gsfaonline/additives/search.html). Bağlantılar araştırma başlangıcıdır. Uygulama bu sayfalardan izin, sayısal sınır veya geçerlilik tarihi çıkarmıyor. Her pazar için yürürlükteki metni ve istisnaları ayrıca inceleyin.
+
+Araştırma defterinde OpenAlex künyesi, resmî mevzuat sayfası ve kullanıcı yorumu ayrıdır. Yayın yılı, DOI bağlantısı, kullanıcı kontrolü, uygulanabilirlik ve güvenilirlik gerekçesi yerel kayıtta tutulur. Otomatik DOI eşleşmesi yapılmaz. Şirket deneyimi, varsayım ve deneysel tahmin bilimsel kayıt yerine kullanılmaz.
