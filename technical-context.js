@@ -2,13 +2,14 @@
 
 // Only canonical, public concepts may leave the application. Do not pass free text,
 // identifiers, arbitrary object keys, original proportions or filenames through.
+const {caramelClasses}=require('./public/role-profile');
 const concepts = [
   ['black carrot', /(?:siyah|mor)[\s_–-]+havu[cç]|(?:black|purple)[\s_–-]+carrot/], ['anthocyanin',/antosiyan|anthocyan|e163/],
   ['red beet',/pancar|\b(?:red[\s_–-]*)?beet(?:root)?\b|betan[iı]n|betalain/], ['paprika',/paprika/],
   ['beta carotene',/beta[-_ ]?(carotene|karoten)/],['curcumin',/turmeric|kurkumin|curcumin|zerde[cç]al/],
   ['spirulina',/spirulina|fikosiyan|phycocyan/],['chlorophyll',/klorofil|chlorophyll/],
   ['annatto',/annatto|bi[xk]s?in/],['safflower',/aspir|safflower/],['lutein',/lutein|lütein/],
-  ['caramel',/karamel|caramel/],...['a','b','c','d'].map(x=>['E150'+x,new RegExp('e ?150'+x)]),
+  ['caramel',/karamel|caramel/],
   ['riboflavin',/riboflavin/],['lycopene',/likopen|lycopene/],
   ['maltodextrin',/maltode[kx]str?in|maltodextrin/],['gum arabic',/gam arabik|gum arabic/],
   ['PGPR',/pgpr/],['polysorbate 80',/poli?sorbat|polysorbate/],['MCT',/\bmct\b/],
@@ -36,7 +37,7 @@ const concepts = [
 ];
 function topics(value) {
   const source=String(value||'').toLowerCase().replace(/\u0307/g,'');
-  return concepts.filter(([,pattern])=>pattern.test(source)).map(([name])=>name);
+  return [...caramelClasses(source),...concepts.filter(([,pattern])=>pattern.test(source)).map(([name])=>name)];
 }
 function publicBrief(question, context) {
   const safe = {};

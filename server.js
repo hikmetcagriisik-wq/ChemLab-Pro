@@ -8,7 +8,7 @@ const {topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./
 const {compareAssessments,recipeKey,alternativeKey}=require('./ai-review');
 const {analyse:analyseTechnicalBrief}=require('./public/brief');
 const {compareProfiles}=require('./archive-profile');
-const {requestedForm,matching,createEvidenceStore}=require('./archive-evidence');
+const {requestedForm,matching,createEvidenceStore,caramelClassFor}=require('./archive-evidence');
 const evidence=createEvidenceStore();
 const verification=require('./archive-verification').loadVerification(process.env.CHEMLAB_ARCHIVE_VERIFIED_FILE);
 const {valid:validRoleProfile}=require('./public/role-profile');
@@ -465,7 +465,9 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
     }
     if(!payload||payload.connected===false||payload.ok===false||payload.error)throw Error('invalid archive');
     const candidates=validated.action==='search'?verification.filter(payload.results.slice(0,candidateLimit)):[];
-    const eligible=form?matching(validated.query,candidates,form).map(m=>m.item):candidates;
+    const caramelClass=caramelClassFor(validated.query);
+    const strict=form||caramelClass;
+    const eligible=strict?matching(validated.query,candidates,form).map(m=>m.item):candidates;
     const pages=eligible.slice(0,validated.limit);
     const summary=archiveSummary(validated.action==='status'?payload:{results:pages},validated.action,form?safeQuery:validated.query);
     summary.sourceCheck=verification.mode;
@@ -474,6 +476,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
         throw Error('invalid archive status');
     }else{
       summary.pigmentForm=form;
+      if(caramelClass)summary.caramelClass=caramelClass;
       summary.evidence=evidence.describe(validated.query,pages,archiveToken,form);
       if(profile)summary.similarity=compareProfiles(profile,matching(validated.query,pages,form).map(m=>m.item));
     }

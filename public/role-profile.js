@@ -4,7 +4,7 @@
 // Unknown and multifunctional ingredient names are deliberately not allocated.
 (function(root){
   const vocabulary={
-    pigment:/antosiyan|anthocyan|black carrot|siyah havu[cç]|purple carrot|mor havu[cç]|\b(?:red ?beet(?:root)?|beetroot|beet red)\b|pancar|betalain|betanin|kurkumin|curcumin|karoten|carotene|paprika|annatto|riboflavin|phycocyan|fikosiyan|spirulina|klorofil|chlorophyll|\be\s*150[abcd]\b|l[üu]tein|safflower|\baspir\b|\b(?:karamel rengi|karamel renklendirici|caramel colou?r)\b|likopen|lycopene/,
+    pigment:/antosiyan|anthocyan|black carrot|siyah havu[cç]|purple carrot|mor havu[cç]|\b(?:red ?beet(?:root)?|beetroot|beet red)\b|pancar|betalain|betanin|kurkumin|curcumin|karoten|carotene|paprika|annatto|riboflavin|phycocyan|fikosiyan|spirulina|klorofil|chlorophyll|l[üu]tein|safflower|\baspir\b|\b(?:karamel rengi|karamel renklendirici|caramel colou?r)\b|likopen|lycopene/,
     carrier:/\bsu\b|\bwater\b|gliserin|glycerin|glycerol|gliserol|maltodekstrin|maltodextrin|\bmct\b|propylene glycol|propilen glikol|ayçiçe[kğ] yağı|sunflower oil|rapeseed oil|kanola yağı|mısır yağı|corn oil/,
     emulsifier:/pgpr|polisorbat|polysorbate|tween 80|span 80|lecithin|lesitin|e\s*4(76|33)\b/,
     stabilizer:/ksantan|xanthan|pektin|pectin|karragen|carrageenan|guar gum|guar gam|selüloz|cellulose|alginat|agar agar/,
@@ -16,9 +16,13 @@
     flavour:/\baroma\b|flavou?r|coffee|kahve|cocoa|kakao|sar[iı]msak|garlic|kekik|thyme|vanilin|vanillin/,
     seasoning:/\btuz\b|\bsalt\b|karabiber|black pepper|kimyon|\bcumin\b/
   };
+  function caramelClasses(name){
+    const pattern=/(?:^|[^\p{L}\p{N}])e[\s_–-]*150[\s_–-]*([abcd])(?![\p{L}\p{N}])/giu;
+    return [...new Set(Array.from(String(name??'').matchAll(pattern),m=>'E150'+m[1].toLowerCase()))].sort();
+  }
   function role(name){
     const s=String(name).toLowerCase().replace(/\u0307/g,'').replace(/[\s_–-]+/g,' ').trim();
-    const matches=Object.keys(vocabulary).filter(k=>vocabulary[k].test(s));
+    const matches=Object.keys(vocabulary).filter(k=>vocabulary[k].test(s)||(k==='pigment'&&caramelClasses(s).length>0));
     return matches.length===1?matches[0]:null;
   }
   function profile(rows){
@@ -43,7 +47,7 @@
     const keys=Object.keys(value);
     return keys.length>=2&&keys.every(k=>Object.hasOwn(vocabulary,k)&&[1,2,3,4].includes(value[k]));
   }
-  const api={profile,valid,role};
+  const api={profile,valid,role,caramelClasses};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemRoles=api;
 })(globalThis);

@@ -199,3 +199,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Kaynak denetiminde sayı, metin, hücre türü, konum, boşluk ve karma farklar ayrı sınanır. Gizli, uzun ve eksik boyut bilgili sayfalar listeye girmez. Envanter durumu ve arama kullanılabilirliği ayrı ölçülür. Tek sorgu, aday sınırı, görüntüleme sınırı ve teknik kontrol eşiği denetlenir.
 
 - Faz sapmasında aynı talebin plan sonrası yeni numunesi, sabit koşullar, tam bekleme süresi, tarih sırası ve etkinlik kararı sınanır. Süresi dolmayan, koşulu değişen, eski plana ait veya sınır dışındaki ölçümle onay engellenir. Şifreli yedekten geri yüklenen ayrı mobil profilde sanal saatle eksik ve tam süre, rapor ve yeniden açılış kontrol edilir.
+
+- Dört karamel sınıfı için kod, Türkçe ve İngilizce genel ad, farklı ayırıcılar, yanlış sınıf, karışık etiket, başlık, kısmi sayfa, ticari formun başka satırdan gelmesi ve farklı sınıfa taşınan model kontrol izni sentetik testlerle denetlenir. Sonuçsuz aramada sınıf görünür kalır.

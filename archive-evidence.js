@@ -16,24 +16,35 @@ const rules=[
   ['acid','preservative','pH, yasal kullanım koşulları ve etkinlik için ayrı doğrulama planlayın.']
 ];
 const pigments=new Set(['black carrot','anthocyanin','red beet','paprika','beta carotene','curcumin',
-  'spirulina','chlorophyll','annatto','safflower','lutein','caramel','E150a','E150c','E150d','riboflavin',
+  'spirulina','chlorophyll','annatto','safflower','lutein','caramel','E150a','E150b','E150c','E150d','riboflavin',
   'lycopene']);
 const anchors=new Set([...pigments,'maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
   'cocoa','garlic','thyme','flavour']);
+const isClass=t=>/^E150[abcd]$/.test(t);
+function targetsFor(query){
+  const terms=topics(query);
+  // A named class already identifies the caramel. Do not require the generic name twice.
+  return terms.some(isClass)?terms.filter(t=>t!=='caramel'):terms;
+}
+function caramelClassFor(query){return topics(query).find(isClass)}
 function requestedForm(query,selection){
-  const targets=topics(query).filter(t=>pigments.has(t));
+  const targets=targetsFor(query).filter(t=>pigments.has(t));
+  if(targets.filter(isClass).length>1)return 'ambiguous';
   if(selection!==undefined&&selection!=='auto'){
     return targets.length===1&&gradeTerms.has(selection)?selection:'ambiguous';
   }
   return targets.length?commercialForm(query):'';
 }
 function matching(query,results,form=requestedForm(query)){
-  const wanted=topics(query).filter(t=>anchors.has(t));
+  const wanted=targetsFor(query).filter(t=>anchors.has(t));
+  const code=wanted.find(isClass);
   if(!wanted.length||form==='ambiguous')return [];
   const found=[];
   for(const item of results){
     const parsed=parseSheet(item);
     if(!parsed||!wanted.every(t=>parsed.ingredients.includes(t)))continue;
+    if(code&&(!parsed.grades.some(g=>g.terms.includes(code))||
+      parsed.ingredients.some(t=>isClass(t)&&t!==code)))continue;
     if(form&&!wanted.filter(t=>pigments.has(t)).every(t=>
       parsed.grades.some(g=>g.terms.includes(t)&&g.form===form)))continue;
     found.push({item,parsed});
@@ -50,7 +61,7 @@ function createEvidenceStore(now=Date.now){
       if(patterns.size>=3)checks.push(text);
     }
     if(!checks.length)return null;
-    const required=topics(query).filter(t=>anchors.has(t));
+    const required=targetsFor(query).filter(t=>anchors.has(t));
     const keys=[...new Set(matches.map(({parsed})=>parsed.key))].sort();
     const digest=createHmac('sha256',secret).update(JSON.stringify([required,form,keys,checks])).digest('hex');
     const ref='AG-'+[...digest.slice(0,20)].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
@@ -65,11 +76,13 @@ function createEvidenceStore(now=Date.now){
     records.delete(ticket);
     if(!record||record.expires<=now())return null;
     if(record.required.some(t=>pigments.has(t))&&record.form!==commercialForm(question))return null;
-    const selected=topics(question).filter(t=>anchors.has(t));
+    const selected=targetsFor(question).filter(t=>anchors.has(t));
     const available=new Set(selected.length?selected:Object.values(context).flatMap(s=>s?.terms||[]));
+    const code=record.required.find(isClass);
+    if(code&&[...available].some(t=>isClass(t)&&t!==code))return null;
     return record.required.every(t=>available.has(t))?record.checks.slice():null;
   }
   return {describe,resolve};
 }
-module.exports={requestedForm,matching,createEvidenceStore};
+module.exports={requestedForm,matching,createEvidenceStore,caramelClassFor};
 

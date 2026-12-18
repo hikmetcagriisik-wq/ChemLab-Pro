@@ -86,6 +86,7 @@ async function run() {
         if(u.origin===origin&&u.pathname==='/api/archive'){
           archiveRequest=route.request().postDataJSON();
           if(archiveRequest.action==='status')return route.fulfill({json:{ok:true,workbookCount:5,sheetCount:null,sourceCheck:'unavailable'}});
+          if(archiveRequest.query==='karamel E150b')return route.fulfill({json:{ok:true,count:0,caramelClass:'E150b',terms:[]}});
           return route.fulfill({json:{ok:true,count:3,sourceCheck:archiveRequest.pigmentForm==='powder'?'matched':'unchecked',pigmentForm:archiveRequest.pigmentForm,similarity:'bands',terms:['siyah havuç'],
             evidence:{ref:'AG-SYNTHETIC',ticket:'test-only',checks:['Sentetik kontrol']}}});
         }
@@ -536,6 +537,13 @@ async function run() {
           await fill({archiveSearchQuery:'paprika'});
           assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
           assert.doesNotMatch(await content('erpReportContent'),/AG-SYNTHETIC/);
+          await fill({archiveSearchQuery:'karamel E150b'});
+          await page.locator('#archiveGrade').selectOption('auto');
+          await page.locator('#btnSearchArchive').click();
+          await page.locator('#archiveSearchResults p').first().waitFor();
+          assert.match(await content('archiveSearchResults'),/Karamel sınıfı · E150b/);
+          assert.match(await content('archiveSearchStatus'),/uygun eşleşme bulunamadı/);
+          assert.equal(await page.locator('#archiveEvidenceBox').isVisible(),false);
         }
         if(tab==='prod'){
           await page.locator('#phaseTrial summary').click();

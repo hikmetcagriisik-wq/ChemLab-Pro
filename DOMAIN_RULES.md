@@ -88,3 +88,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Faz ayrılması için sabit kesitli tüpte aynı tabakanın yüksekliği toplam dolum yüksekliğine bölünür. Yüzde olarak verilen oran, yağın kütle payını veya ayrılma nedenini belirlemez. Aynı numune, tüp ve yöntem, tabaka türü, hedef faz, ön karışım kütleleri, sabit dolum, saklama sıcaklığı ve iç sınır ile izlenir. Saat denemenin başlangıcından geçen toplam süredir. İlk gözlemden fark yüzde puan olarak verilir. Sınır verilmediyse uygunluk sonucu üretilmez.
 
 - Faz sapmasının etkinlik değerlendirmesinde ilk aşım, aynı talep sürümündeki yeni numunenin aynı yöntem, tabaka, hedef faz, ön karışım kütleleri, dolum, bekleme süresi, sıcaklık ve iç sınırla ölçülen sonucu ile karşılaştırılır. Uygulama zamanından itibaren tam deney süresi geçmelidir. Farkın azalması tek başına kapanış ölçütü değildir. Bağlı ölçüm ve harici metin kanıtı raporda ayrılır.
+
+- Arşivde sınıfı açıkça verilen karamel için genel ad ikinci bir pigment sayılmaz. Bileşen satırı, sınıf ve talep edilen ticari form birlikte eşleşmelidir. Başka karamel sınıfı içeren sınıflandırılmış karışımlar tek sınıf eşdeğeri sayılmaz.

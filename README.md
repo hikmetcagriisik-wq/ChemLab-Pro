@@ -472,3 +472,9 @@ Ayrı tüp veya farklı koşul için yeni kod kullanın. Yükseklik oranı kütl
 3. **Faz ayrılması takibi** ekranında yeni numuneyi ve ilgili planın tekrar seçeneğini açın. Önceki tüp ve yöntem kodu, tabaka, hedef emülsiyon, ön karışım kütleleri, dolum yüksekliği, sıcaklık, bekleme süresi ve iç sınırı kontrol edin. Gerçek koşullar aynıysa yeni tabaka yüksekliğini girip kaydedin. Koşullar değişmişse bağımsız seri açın.
 4. **Etkinlik kontrolü** işleminde uygunsuzluğu ve karşılaştırılabilir ölçümü seçin. Uygulama ve gözlem saatlerini cihazın yerel saatine göre girin. Raporda bu zamanlar UTC olarak saklanır. Plan kaydından önceki uygulama, eksik bekleme süresi veya ölçümün kayda alındığı andan sonraki gözlem kabul edilmez.
 5. Sistem ilk ve sonraki yüzdeleri ve yüzde puan farkını gösterir. İç sınırı aşan tekrarda etkinlik onayı engellenir. Sınır içinde bile kararı ve gerekçeyi kalite sorumlusu kaydeder. Başka bir belgeden kanıt kullanırsanız tarihini ve referansını yazın. Rapor, bağlı ölçüm bulunmadığını ayrıca belirtir.
+
+### Arşivde karamel sınıfıyla arama
+
+Reçete Arşivi ekranında tek bir sınıf girin. Örneğin **Karamel E150b**, **E 150 B** ve **E-150-B** aynı sınıfı arar. E150a, E150b, E150c ve E150d ayrı değerlendirilir. Sınıf belirtirseniz yalnız dengesi ve tablosu okunabilen, ilgili kodu pigment satırında bulunan adaylar kapsama girer. Form da seçtiyseniz aynı satırda doğrulanması gerekir.
+
+Sadece başlıkta geçen bir kod veya başka hammaddenin ticari formu yeterli değildir. Birden çok karamel sınıfı içeren adayların ayrı teknik incelemesi gerekir. Karşılaştırma için her sınıfı ayrı arayın. Sonuç olmaması, hizmetin sınırlı aday kümesi dışındaki arşivde bu sınıfın bulunmadığını göstermez.

@@ -199,3 +199,6 @@ Aynı tüp ve tabaka için gerçek saat, yükseklik oranı ve ilk gözlemden far
 
 ### Faz ölçümüne bağlı etkinlik kararı
 Aynı talepteki yeni numune ve eş koşullar için plan sonrası tekrar ölçümü, uygulama ve gözlem zamanı, sınır denetimi ve rapor eklendi. Harici metin kanıtı ayrı gösterilir. Node 20/24/26 üzerinde 325 test, Edge 1440/390/320, sanal saatli tekrar denemesi, çevrimdışı kullanım ve iki profil geçti. Gerçek numune ve saha doğrulaması açık. Sonraki adım sentetik taramada görülen karamel sınıfı ve form karışmasını gidermek.
+
+### Karamel sınıfı ve ticari form
+E150b arşiv seçimine eklendi. Kodun farklı yazımları ortak sınıfa çevrilir. Genel ad ve kod tek hedef sayılır. Sınıf koşulu form seçilmediğinde de özet, karşılaştırma ve teknik kontrol izni öncesinde uygulanır. Node 20/24/26 üzerinde 327 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Yerel kapsam taraması salt okunur çalıştı. Gerçek API, cihaz, arşiv mutabakatı, CI ve saha kabulü açık. Sonraki adım sprey kurutma pilotunda besleme bileşenlerinin kütle dengesini ve numune kaydına aktarımı doğrulamak.

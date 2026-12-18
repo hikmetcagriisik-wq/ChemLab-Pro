@@ -7656,7 +7656,8 @@ function transferUniversalProjectToRnd(){
       const source=data.sourceCheck==='matched'
         ? 'İlk 15 aday arasından yalnızca son denetimde dosya, sayfa adı ve hücre değerleri eşleşen tam sayfalar değerlendirildi.'
         : 'Kaynak dosyalarla hücre eşleşmesi doğrulanmadı.';
-      const scope=source+' '+(grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.');
+      const classScope=/^E150[abcd]$/.test(data.caramelClass)?'Karamel sınıfı · '+data.caramelClass+' · Bileşen satırında aranır. ':'';
+      const scope=classScope+source+' '+(grade?'Pigment formu · '+grade.textContent+' · Aynı satır koşulu':'Ticari form doğrulanmadı. Formlar eşdeğer kabul edilemez.');
       displayEvidence(data.evidence,scope);
       status.textContent = data.count ? data.count+' sayfa eşleşti. Sıklık teknik uygunluğu kanıtlamaz.' : 'Getirilen adaylar arasında uygun eşleşme bulunamadı.';
       results.replaceChildren();
