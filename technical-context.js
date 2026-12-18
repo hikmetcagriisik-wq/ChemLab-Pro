@@ -66,9 +66,18 @@ const trTerms={
   flavour:'aroma',emulsion:'emülsiyon',powder:'toz',extract:'ekstrakt',oil:'yağ',clear:'berrak',
   green:'yeşil',yellow:'sarı',red:'kırmızı',purple:'mor',blue:'mavi',orange:'turuncu'
 };
-function archiveQuery(query) {
-  const keys=topics(query);
-  const words=keys.flatMap(k=>[trTerms[k]||'',k]).join(' ').split(/\s+/).filter(w=>w.length>2);
+const gradeTerms=new Map([
+  ['liquid concentrate','sıvı konsantre'],['concentrate','konsantre'],['liquid','sıvı'],
+  ['extract','ekstrakt'],['extract powder','ekstrakt toz'],['powder','toz'],['oleoresin','oleoresin']
+]);
+function archiveQuery(query,form='') {
+  let keys=topics(query);
+  if(form){
+    if(!gradeTerms.has(form)||!keys.length)return '';
+    keys=keys.filter(t=>!['powder','powdered drink','extract','oleoresin'].includes(t));
+    keys.splice(1,0,form);
+  }
+  const words=keys.flatMap(k=>[gradeTerms.get(k)||trTerms[k]||'',k]).join(' ').split(/\s+/).filter(w=>w.length>2);
   return [...new Set(words)].slice(0,18).join(' ');
 }
 function archiveSummary(payload, action, query='') {
@@ -113,4 +122,4 @@ function memoizeSearch(search, now=Date.now) {
     try{return await result;}catch(e){cache.delete(key);throw e;}
   };
 }
-module.exports={topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch};
+module.exports={gradeTerms,topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch};

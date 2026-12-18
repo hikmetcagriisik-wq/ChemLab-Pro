@@ -1,7 +1,7 @@
 'use strict';
 const {createHmac,randomBytes}=require('node:crypto');
 const {commercialForm,parseSheet}=require('./archive-profile');
-const {topics}=require('./technical-context');
+const {topics,gradeTerms}=require('./technical-context');
 
 // Only this public, static checklist can enter a provider prompt. An archive match
 // prioritizes checks, not an ingredient, recipe, process setting or dose.
@@ -20,11 +20,10 @@ const pigments=new Set(['black carrot','anthocyanin','red beet','paprika','beta 
   'lycopene']);
 const anchors=new Set([...pigments,'maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
   'cocoa','garlic','thyme','flavour']);
-const grades=new Set(['liquid concentrate','extract','extract powder','powder','oleoresin','liquid','concentrate']);
 function requestedForm(query,selection){
   const targets=topics(query).filter(t=>pigments.has(t));
   if(selection!==undefined&&selection!=='auto'){
-    return targets.length===1&&grades.has(selection)?selection:'ambiguous';
+    return targets.length===1&&gradeTerms.has(selection)?selection:'ambiguous';
   }
   return targets.length?commercialForm(query):'';
 }

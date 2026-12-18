@@ -33,9 +33,10 @@ test('consented AI checks exclude archive values, identifiers and untrusted text
   t.after(()=>{process.env=old;global.fetch=local;server.close()});
   await new Promise(resolve=>server.once('listening',resolve));
   const inputs=[];
-  let pages=sheets;
+  let pages=sheets,upstream;
   global.fetch=async(url,opts={})=>{
     if(String(url).includes('chemlab-archive-search')){
+      upstream=JSON.parse(opts.body);
       assert.equal(opts.redirect,'error');
       return Response.json(JSON.parse(opts.body).action==='status'?{}:{results:pages});
     }
@@ -50,6 +51,7 @@ test('consented AI checks exclude archive values, identifiers and untrusted text
   pages=[5,11,19].map(v=>sheet(v,'Black carrot liquid concentrate'));
   const query='siyah havuç toz içecek';
   const specific=await (await send('archive',{query,pigmentForm:'liquid concentrate'})).json();
+  assert.deepEqual(upstream,{action:'search',limit:8,query:'siyah havuç black carrot sıvı konsantre liquid concentrate içecek beverage'});
   assert.equal(specific.count,3);
   assert.equal(specific.pigmentForm,'liquid concentrate');
   assert.ok(specific.evidence);

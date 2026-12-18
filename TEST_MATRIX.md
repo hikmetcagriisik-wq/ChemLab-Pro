@@ -115,3 +115,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Arşiv ekranı · Toz içecek metni ve açık sıvı konsantre seçimi, belirsiz çift pigment ve hatalı seçimler sentetik API verisiyle denendi. Edge senaryosu istek gövdesini, tarama kapsamını, iç raporu ve seçim değişikliğinde paylaşım izninin kaldırılmasını denetler.
 
+
+
+- İlk arşiv isteği · Arşiv hizmetine giden istek sentetik uçta yakalandı. Sıvı konsantre ve içecek terimlerinin Türkçe ve İngilizce gönderildiği, çelişen toz ipucunun, geçersiz formun ve serbest metnin çıkarıldığı doğrulandı.
+

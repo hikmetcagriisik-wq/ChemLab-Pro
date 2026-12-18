@@ -439,7 +439,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
   if(profile!=null&&!validRoleProfile(profile))return res.status(400).json({ok:false,error:'İşlev profili geçersiz.'});
   const form=validated.action==='search'?requestedForm(validated.query,req.body.pigmentForm):'';
   if(form==='ambiguous')return res.status(422).json({ok:false,error:'Tek bir pigment adı ve geçerli bir ticari form seçin. Ürün biçimini pigmentten ayrı belirtin.'});
-  const safeQuery=validated.action==='search'?archiveQuery(validated.query):'';
+  const safeQuery=validated.action==='search'?archiveQuery(validated.query,form):'';
   if(validated.action==='search'&&!safeQuery)return res.status(422).json({ok:false,error:'Arama için tanınan bir teknik terim veya hammadde girin.'});
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
   if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
@@ -461,7 +461,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
     const scoped=form
       ? {results:matching(validated.query,payload.results.slice(0,validated.limit),form).map(m=>m.item)}
       : payload;
-    const summary=archiveSummary(scoped,validated.action,validated.query);
+    const summary=archiveSummary(scoped,validated.action,form?safeQuery:validated.query);
     if(validated.action==='status'){
       if(![summary.workbookCount,summary.sheetCount,summary.rowCount,summary.unreadableCount].some(Number.isInteger))
         throw Error('invalid archive status');

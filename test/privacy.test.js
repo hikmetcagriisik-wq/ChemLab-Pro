@@ -86,3 +86,13 @@ test('Research desk topics stay allowlisted, notes do not enter search, links re
   for(const url of ['data:text/html,example','javascript:alert(1)','https://name@host.test','http://example.org'])assert.equal(desk.safeLink(url),'');
   assert.equal(desk.safeLink('https://doi.org/10.1234/test'),'https://doi.org/10.1234/test');
 });
+
+
+test('archive grade expansion accepts only public bilingual forms and omits conflicting matrix cues',()=>{
+  const {archiveQuery}=require('../technical-context');
+  assert.equal(archiveQuery('black carrot PRIVATE 13','PRIVATE'),'');
+  assert.equal(archiveQuery('PRIVATE','extract'),'');
+  assert.equal(archiveQuery('black carrot oleoresin PRIVATE 13','extract powder'),
+    'siyah havuç black carrot ekstrakt toz extract powder');
+});
+

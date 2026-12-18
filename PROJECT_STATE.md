@@ -86,3 +86,8 @@ Bileşen satırı ile formu birlikte denetleyen arama, karşılaştırma ve tek 
 ### Matris ve pigment formunu ayırma
 Arşiv ekranında tek pigment için açık seçim, sonuçlarda ve iç raporda kapsam, seçim değişince onay iptali eklendi. 285 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki yerel profil geçti. Arşiv yanıtları sentetiktir. Filtre dönen adaylar üzerinde çalışır. Sonraki adım talep ve rapordaki kaynak izini koruyarak arşiv adaylarının sıralamasını geliştirmek. Özel ana liste, gerçek API, CI ve saha kabulü açık.
 
+
+
+### İlk aday araması
+Açık pigment biçimi ilk arşiv sorgusunda da Türkçe ve İngilizce olarak kullanılıyor. Ürün sınıfı korunurken çelişkili toz ipucu çıkarılıyor. Gerçek arşiv sıralamasında iyileşme ölçülmedi. Node 20/24/26 üzerinde 286 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. GitHub işlerinde çalıştırıcı ve adım görünmedi. Sonraki adım kaynak kapsamının raporda doğru ürüne bağlı kaldığını denetlemek. Ana liste, gerçek sağlayıcılar ve saha kabulü açık.
+
