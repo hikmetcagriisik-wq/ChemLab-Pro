@@ -296,3 +296,11 @@ Bütünlük uyarısında önce yedeği indirin. Bozuk JSON için yalnız ham kur
 
 ### İki reçete sürümü arasındaki farklar
 Yerel kütüphanede “Önceki sürümle karşılaştır” başlığını açın. Yüzde puan farkı yeni oran eksi önceki orandır. kg farkı her sürümün kendi parti miktarına göre hesaplanır. Parti bilgisi yoksa kg farkı verilmez. Ticari formlar değiştiğinde satırlar ayrı tutulur. Harman kaydında kaynak sürümler ve payları ayrıca görünür. Karşılaştırma etkin formülü değiştirmez.
+
+
+### Berrak çözelti deneyi
+
+Formülasyon ekranında sıvı modu ve berrak gerçek çözeltiyi seçin. **Berraklık deneyi** alanında numune, yöntem, uygulama yüzdesi, işlem sonrası pH, işlem öncesi ve sonrası NTU ile işletmenin üst sınırını girin. Aynı yöntem ve ölçüm koşullarını kullanın. Uygulama son değerden ilkini çıkarır. Kabul sınırını son değere uygular. Eşitlik sınırın içindedir. Yarım kayıt, limit aşımı ve preparatın kayıtlı pH aralığı dışındaki ölçüm aktarımı durdurur.
+
+Ölçüm yapılmadıysa tüm alanlar boş kalır ve yalnız pilot planlama mümkündür. Geçici deney alanları sayfa yenilemesinde korunmaz. Başarılı aktarımda ölçümler proses kaydına alınır. İç raporda numune ve yöntem kodu yer alır. Ton, raf ömrü veya üretim onayı için bu ölçüm tek başına yeterli değildir.
+

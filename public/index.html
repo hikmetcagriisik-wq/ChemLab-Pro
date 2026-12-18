@@ -1557,6 +1557,21 @@
           </div>
           <div class="card-sub">Maliyet hesabı için her satıra güncel satın alma fiyatını ($/kg) girin. Fiyatlar yalnızca bu tarayıcıda saklanır ve AI bağlamına gönderilmez; fiyatı boş bileşenler maliyet hesabını eksik bırakır.</div>
 
+          <details id="clarityPanel" hidden class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:600">Berraklık deneyi · NTU</summary>
+            <p class="card-sub">Aynı numuneyi aynı cihaz ve yöntemle işlem öncesi ve sonrasında ölçün. Son okuma için kendi spesifikasyonunuzu girin. Alanları boş bırakırsanız yalnız pilot planı aktarılır.</p>
+            <div class="form-grid">
+              <div class="field"><label for="clarity_sample">Numune kodu</label><input class="input" id="clarity_sample" data-reading="sample" maxlength="64"  autocomplete="off"></div>
+              <div class="field"><label for="clarity_method">Yöntem kodu</label><input class="input" id="clarity_method" data-reading="method" maxlength="64"  autocomplete="off"></div>
+              <div class="field"><label for="clarity_dose">Son üründe preparat (% kütle)</label><input class="input" id="clarity_dose" data-reading="dose" maxlength="20" inputmode="decimal" autocomplete="off"></div>
+              <div class="field"><label for="clarity_ph">Ölçülen son pH</label><input class="input" id="clarity_ph" data-reading="ph" maxlength="20" inputmode="decimal" autocomplete="off"></div>
+              <div class="field"><label for="clarity_before">İşlem öncesi (NTU)</label><input class="input" id="clarity_before" data-reading="before" maxlength="20" inputmode="decimal" autocomplete="off"></div>
+              <div class="field"><label for="clarity_after">İşlem sonrası (NTU)</label><input class="input" id="clarity_after" data-reading="after" maxlength="20" inputmode="decimal" autocomplete="off"></div>
+              <div class="field"><label for="clarity_limit">Son ürün üst sınırı (NTU)</label><input class="input" id="clarity_limit" data-reading="limit" maxlength="20" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <p id="clarityResult" class="callout callout-info" role="status"></p>
+            <button id="clearClarityTrial" type="button" class="btn btn-sm">Ölçümleri temizle</button>
+          </details>
           <div id="rndReview" class="market-review"></div>
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
 
@@ -3886,6 +3901,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     intBadge.textContent = `Kontrol uyarısı: ${issues.length}`;
     intBadge.className = 'badge ' + (issues.length ? 'badge-warn' : 'badge-info');
 
+    refreshClarity();
     bindMarketReview('rnd',[grade?.name||p1.name,gradeB?.name||p2?.name].filter(Boolean).join(' + '),[r.mode,r.primaryKey,r.secondaryKey,r.blendPct,r.activePct,grade,gradeB,rows]);
     const valBox = document.getElementById('rndValidationBox');
     valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
@@ -5002,6 +5018,36 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- ENTERPRISE REPORT ----------
+  function clarityKey(){
+    const r=state.rnd;
+    return JSON.stringify([r.mode,r.primaryGrade,r.secondaryGrade,r.primaryKey,r.secondaryKey,r.equipment,
+      r.targetPh,r.processTemp,r.batchKg,state.lastRndRecipeRows?.map(x=>[x.name,x.pct]),state.sharedProject?.brief]);
+  }
+  function readClarity(){
+    const panel=document.getElementById('clarityPanel');
+    if(state.rnd.mode!=='liquid'||!state.rnd.clearSolution)return null;
+    const fields=[...panel.querySelectorAll('[data-reading]')];
+    if(fields.every(el=>!el.value.trim())){panel.boundTo=null;return null;}
+    if(panel.boundTo!==clarityKey())throw Error('Reçete veya koşullar değişti. Önceki ölçümleri kaydedip temizleyin ve yeni numuneyi ölçün.');
+    return Object.fromEntries(fields.map(el=>{
+      const key=el.dataset.reading,v=el.value.trim();
+      return [key,['sample','method'].includes(key)?v:/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(v)?Number(v.replace(',','.')):null];
+    }));
+  }
+  function refreshClarity(){
+    const panel=document.getElementById('clarityPanel');
+    panel.hidden=state.rnd.mode!=='liquid'||!state.rnd.clearSolution;
+    if(panel.hidden)return;
+    const result=document.getElementById('clarityResult');
+    try{
+      const review=Production.clarityReview(state.rnd,readClarity());
+      result.className='callout '+(review.status==='failed'?'callout-warn':'callout-info');
+      result.textContent=review.message;
+    }catch(error){
+      result.className='callout callout-warn';
+      result.textContent=error.message;
+    }
+  }
   function renderFullReport() {
     checkArchiveContext();
     const scope=document.getElementById('reportScope').value;
@@ -5075,6 +5121,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     ` : '';
 
     const pigmentReport=showPigment?`
+      ${snapshot?.clarity?.sample?'<p>Numune · '+escapeHtml(snapshot.clarity.sample)+' | Yöntem · '+escapeHtml(snapshot.clarity.method)+'</p>':''}
       ${(snapshot?.checks||[]).map(s=>'<p>'+escapeHtml(s)+'</p>').join('')}
       ${snapshot?'<div class="card-sub">Prosese aktarılan formül · '+escapeHtml(snapshot.at)+' · '+escapeHtml(snapshot.grade||'Ticari form belirtilmedi')+'</div>':'<div class="card-sub">Renklendirici çalışma alanı · Laboratuvar ekranındaki sonuçlar numune bağlantısı kurulana kadar bağımsızdır.</div>'}
       <div class="grid-3" style="margin-bottom:14px;">
@@ -7538,6 +7585,18 @@ function transferUniversalProjectToRnd(){
     document.querySelectorAll('#rndModePills .mode-pill').forEach(p => {
       p.onclick = () => { state.rnd.aiFormulaOverride = null; setRndMode(p.dataset.mode); };
     });
+    document.getElementById('clarityPanel').addEventListener('input',()=>{
+      const panel=document.getElementById('clarityPanel');
+      if(!panel.boundTo)panel.boundTo=clarityKey();
+      refreshClarity();
+    });
+    document.getElementById('clearClarityTrial').onclick=()=>{
+      const panel=document.getElementById('clarityPanel');
+      if(!confirm('Bu ekrandaki berraklık ölçümleri temizlensin mi? Aktarılmış kayıt değişmez.'))return;
+      panel.querySelectorAll('[data-reading]').forEach(input=>input.value='');
+      panel.boundTo=null;
+      refreshClarity();
+    };
     document.getElementById('rndClear').onchange=e=>{state.rnd.clearSolution=e.target.checked;renderRnd();};
     for(const [id,side] of [['rndGrade','primary'],['rndGradeB','secondary']]){
       document.getElementById(id).onchange=e=>{
@@ -7606,7 +7665,7 @@ function transferUniversalProjectToRnd(){
       try{
         snapshot=Production.capture(state.rnd,state.lastRndRecipeRows,dyeData[state.rnd.primaryKey].name,
           [grade,document.getElementById('rndGradeB')].filter((el,i)=>!el.disabled&&el.value&&(!i||state.rnd.secondaryKey!=='none'))
-            .map(el=>el.selectedOptions[0].textContent).join(' / '));
+            .map(el=>el.selectedOptions[0].textContent).join(' / '),readClarity());
       }catch(e){showToast(e.message);return;}
       snapshot.checks.push(...marketDecision.checks);
       const previous=state.sharedProject;

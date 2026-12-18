@@ -127,3 +127,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Emülsiyon yönü · O/W ve W/O için seçilmiş baz, ürün formu ve boşluklu yazım aynı pilot ve kontrol metnine bağlandı. Karşıt yön ve susuz yağ ile emülsiyon çelişkisinde pilot seçimi ve yön talimatı engellendi.
 
+
+
+- Berraklık deneyi · Eksik, sıfır, negatif, eşik ve iki pigmentin pH aralıkları sınandı. Edge senaryosu 2,1 NTU ile 1 NTU sınırının aşılmasını, 0,4 → 0,7 NTU farkını, formül değişikliğini ve rapordaki numune bağlantısını denetler.
+

@@ -101,3 +101,8 @@ Arama başındaki ortak talep, proje, hammadde seçimi ve formül bilgileri yaln
 ### Emülsiyon yönü
 Talepteki yapılandırılmış form ve boşluklu faz yönleri proses kontrolüyle eşitlendi. Çelişkide yön ve pilot seçimi engellendi. 287 test Node 20/24/26, Edge 1440/390/320, çevrimdışı ve iki yerel profil geçti. Sonraki adım berrak içecek pigment önerilerinde pH, form ve bulanıklık doğrulama koşullarının reçete aktarımına kadar izlenmesi. Özel arşiv, gerçek API, CI ve saha kabulü bekliyor.
 
+
+
+### Berraklık ölçümleri
+Önce ve sonra NTU, ölçülen pH, doz, numune, yöntem ve kullanıcı sınırı pilot aktarımına bağlandı. 288 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki profil geçti. Ölçümler sentetik. Sonraki adım başarısız deneyi de cihazda saklayacak bağımsız çıktı sağlamak. Özel arşiv kapsamı, gerçek API, CI ve saha kabulü açık.
+

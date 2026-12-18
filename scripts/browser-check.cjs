@@ -308,6 +308,16 @@ async function run() {
           assert.match(await content('toast'),/sınır aşıldı/);
           assert.ok(await page.locator('#tab-rnd').isVisible());
           await market.locator('select[id$="rule"]').selectOption('Belirsiz');
+          await page.locator('#clarityPanel summary').click();
+          assert.match(await content('clarityResult'),/ölçümü yok/);
+          await fill({clarity_sample:'TEST-CL',clarity_method:'LAB-A',clarity_dose:'0,1',clarity_ph:'3,3',
+            clarity_before:'0,4',clarity_after:'2,1',clarity_limit:'1'});
+          assert.match(await content('clarityResult'),/sınırı aşıldı/);
+          await page.locator('#btnSyncRndToProd').click();
+          assert.match(await content('toast'),/sınırı aşıldı/);
+          assert.ok(await page.locator('#tab-rnd').isVisible());
+          await fill({clarity_after:'0,7'});
+          assert.match(await content('clarityResult'),/Δ 0.3 NTU/);
           await page.locator('#btnSyncRndToProd').click();
           assert.match(await content('prodStepsContainer'),/Yalnız pilot planlama/);
           assert.match(await content('prodStepsContainer'),/bulanıklık/);
@@ -315,12 +325,15 @@ async function run() {
           assert.match(await content('prodSyncSummary'),/40 kg/);
           await page.locator('[data-tab="rnd"]').click();
           await fill({rndBatchKg:100,rndTargetPh:5.1});
+          assert.match(await content('clarityResult'),/koşullar değişti/);
           await page.locator('[data-tab="prod"]').click();
           assert.match(await content('prodSyncSummary'),/40 kg/);
           await page.locator('#btnSyncProdToQc').click();
           assert.match(await page.locator('#qcAiQuery').inputValue(),/40 kg.*3\.3/);
           await page.locator('[data-tab="report"]').click();
           assert.match(await content('erpReportContent'),/Prosese aktarılan formül/);
+          assert.match(await content('erpReportContent'),/TEST-CL.*LAB-A/);
+          assert.match(await content('erpReportContent'),/Δ 0.3 NTU/);
           assert.doesNotMatch(await content('erpReportContent'),/Satış Hedefi/);
           await page.locator('[data-tab="rnd"]').click();
         }

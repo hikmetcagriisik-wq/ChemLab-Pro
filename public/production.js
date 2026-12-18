@@ -55,7 +55,32 @@
     }
     return {blocks,checks};
   }
-  function capture(r,rows,pigment,grade){
+  // Compare like-for-like readings against the user's own finished sample specification.
+  function clarityReview(r,trial){
+    if(r.mode!=='liquid'||!r.clearSolution)return null;
+    if(!trial)return {status:'pending',message:'Bulanıklık ölçümü yok. Yalnız pilot planlama, berraklık doğrulanmadı.'};
+    const {before,after,limit,dose,ph,method,sample}=trial;
+    if(![before,after,limit].every(n=>Number.isFinite(n)&&n>=0)||
+        !(Number.isFinite(dose)&&dose>0&&dose<=100)||valid(ph,0,14)===null)
+      throw Error('Bulanıklık, son ürün sınırı, uygulama dozu ve ölçülen pH değerlerini kontrol edin.');
+    if(![method,sample].every(v=>typeof v==='string'&&v.trim().length&&v.length<=64))
+      throw Error('Numune ve yöntem kodlarını belirtin.');
+    const delta=after-before;
+    const failures=[];
+    if(after>limit)failures.push('Son ürün bulanıklık sınırı aşıldı.');
+    for(const [key,g] of [[r.primaryKey,r.primaryGrade],[r.secondaryKey,r.secondaryGrade]]){
+      if(!key||key==='none'||g?.pigment!==key)continue;
+      if((Number.isFinite(g.phMin)&&ph<g.phMin)||(Number.isFinite(g.phMax)&&ph>g.phMax))
+        failures.push('Ölçülen pH preparat aralığı dışında.');
+    }
+    const message=[failures.length?failures.join(' '):'Son okuma girilen bulanıklık sınırında veya altında.',
+      'İşlem öncesi '+before+' → sonrası '+after+' NTU', 'Δ '+Number(delta.toPrecision(10))+' NTU',
+      'Üst sınır '+limit+' NTU','Uygulama %'+dose,'Ölçülen pH '+ph,'Hedef pH '+(r.targetPh??'eksik'),
+      'Ton ve raf ömrü ayrıca doğrulanmalı.'].join(' · ');
+    return {status:failures.length?'failed':'screened',before,after,limit,delta,dose,ph,
+      method:method.trim(),sample:sample.trim(),message};
+  }
+  function capture(r,rows,pigment,grade,trial){
     if(!Array.isArray(rows)||!rows.length||rows.some(i=>!String(i?.name||'').trim()||
       !Number.isFinite(i.pct)||i.pct<0||i.pct>100)||
       Math.abs(rows.reduce((sum,row)=>sum+row.pct,0)-100)>1e-7)
@@ -64,7 +89,10 @@
         (r.processTemp!=null&&valid(r.processTemp,-60,250)===null))throw Error('Parti, pH veya sıcaklık aralığını kontrol edin.');
     const {blocks,checks}=compatibility(r);
     if(blocks.length)throw Error(blocks[0]);
-    return {pigment,grade,checks,mode:r.mode,equipment:r.equipment,primaryKey:r.primaryKey,secondaryKey:r.secondaryKey,
+    const clarity=clarityReview(r,trial);
+    if(clarity?.status==='failed')throw Error(clarity.message);
+    if(clarity)checks.push(clarity.message);
+    return {pigment,grade,checks,clarity,mode:r.mode,equipment:r.equipment,primaryKey:r.primaryKey,secondaryKey:r.secondaryKey,
       targetPh:r.targetPh??null,processTemp:r.processTemp??null,batchKg:r.batchKg??null,
       rows:rows.map(({name,fn,pct})=>({name,fn,pct})),at:new Date().toISOString()};
   }
@@ -168,7 +196,7 @@
     if(!rows.length)throw Error('Önce formülasyonda pigment seçin.');
     return rows;
   }
-  const api={phReview,describe,capture,compatibility,emulsion,tankPlan};
+  const api={clarityReview,phReview,describe,capture,compatibility,emulsion,tankPlan};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

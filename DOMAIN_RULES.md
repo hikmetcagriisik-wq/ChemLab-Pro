@@ -44,3 +44,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Faz yönü tek değerlendirmeden gelir. Çelişkili O/W ve W/O girişlerinde yön seçilmez. Susuz yağ ve emülsiyon birlikte isteniyorsa fazlar netleşmeden pilot seçimi yapılmaz.
 
+
+
+- Berraklık taramasında ΔNTU işlem sonrası eksi işlem öncesidir. Karşılaştırma işletmenin girdiği üst sınır ile son okuma arasında yapılır. Yöntemler arası dönüşüm veya evrensel sınır yoktur. Hedef pH ve ölçülen pH ayrı tutulur.
+

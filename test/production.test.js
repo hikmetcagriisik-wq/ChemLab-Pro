@@ -133,3 +133,25 @@ test('pH comparison separates the commercial form from generic ranges, with no c
   for(const patch of [{mode:'anhydrous'},{aiFormulaOverride:[{}]}])assert.throws(()=>phReview({...r,...patch},pigments,points));
   assert.throws(()=>phReview(r,pigments,[{ph:null}]));
 });
+
+
+test('clarity uses measured endpoint, dose and grade pH, never substitutes a missing reading',()=>{
+  const {clarityReview}=require('../public/production');
+  const record={method:'M1',sample:'T2',before:2,after:0.7,limit:0.7,dose:0.08,ph:3.4};
+  const save=t=>capture(aq,balanced,'A','B',t).clarity;
+  assert.equal(save().status,'pending');
+  const result=save(record);
+  assert.equal(result.status,'screened');
+  assert.equal(result.delta,-1.3);
+  assert.equal(save({...record,after:0,limit:0}).after,0);
+  assert.equal(clarityReview({...aq,clearSolution:false},record),null);
+  for(const bad of [{before:null},{before:-1},{limit:''},{limit:NaN},{after:Infinity},{dose:0},{ph:null},{method:' '},{sample:''}])
+    assert.throws(()=>save({...record,...bad}));
+  assert.throws(()=>save({...record,after:0.701}),/sınırı aşıldı/);
+  assert.throws(()=>save({...record,ph:4.1}),/Ölçülen pH/);
+  const pair={...aq,secondaryKey:'B',secondaryGrade:{pigment:'B',phMin:3.4}};
+  assert.equal(clarityReview(pair,{...record,ph:3.3}).status,'failed');
+  record.sample='changed';
+  assert.equal(result.sample,'T2');
+});
+
