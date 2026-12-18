@@ -91,8 +91,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       d.batchKg!=null?d.batchKg+' kg':'',d.dosePct!=null?'Doz %'+d.dosePct:'',d.equipment].filter(Boolean).join(' · ');
   }
   let linkedInspection=null,recheck=null,prepared=null,linkedSpectrum=null,linkedClarity=null;
-  function checkedSpectro(id){
-    const data=captureSpectro();
+  function checkedSpectro(id,series=false){
+    const data=captureSpectro(series);
     const sample=current.events.find(e=>e.type==='sample'&&e.id===id);
     if(!data.spectrum.sampleCode)throw Error('Kalite ekranında spektrofotometre numune kodunu belirtin.');
     if(!sample||data.spectrum.sampleCode!==sample.code)throw Error('Spektrofotometre numune kodu seçilen numuneyle uyuşmuyor.');
@@ -105,6 +105,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     return [s.pigment,s.caramelClass,s.methodCode,s.dryBasis?'Kuru baz':'Tartılan numune',
       s.solids!=null?'KM %'+s.solids:'',result.colourIntensity!=null?'Karamel yoğunluğu (%0,1 KM) '+Number(result.colourIntensity.toPrecision(8)):'',
       s.window?s.window.instrument+' · Net A '+s.window.low+'–'+s.window.high:'Cihaz aralığı belirtilmedi',
+      result.calibration?s.calibration.reference+' · '+s.calibration.points.length+' standart · R² '+result.calibration.r2.toFixed(5)+' · '+Number(result.calibration.mgKg.toPrecision(8))+' mg/kg (tartılan numune)':'',
       s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
       'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
   }
@@ -322,7 +323,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       take.onclick=()=>{
         try{
           if(!selection.value)throw Error('Önce numune seçin.');
-          const data=ChemProjects.spectrum(checkedSpectro(selection.value).spectrum);
+          const data=ChemProjects.spectrum(checkedSpectro(selection.value,true).spectrum);
           if(strength.value!==''&&!confirm('E1% değeri yeni ölçümle değiştirilsin mi?'))return;
           linkedSpectrum=data.raw;
           strength.value=String(data.strength);strength.readOnly=true;detach.hidden=false;
@@ -577,13 +578,31 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
           const ratio=point.retention===null?'ölçüm eksik veya başlangıç sıfır':point.retention.toFixed(1)+' %';
           const line=['Gün '+point.day,'Başlangıca göre ΔE00 '+point.delta.toFixed(3),...(point.targetDelta==null?[]:['Hedefe göre ΔE00 '+point.targetDelta.toFixed(3)]),'Retansiyon '+ratio,...point.flags].join(' · ');
           const measured=point.ph===null?'':' · pH '+point.ph+(point.phChange===null?'':' · ΔpH '+Number(point.phChange.toFixed(4)));
-          box.append(node('p',line+measured));stabilityLines.push(line+measured);
+          const concentration=point.mgKg==null?'':' · '+point.reference+' · '+Number(point.mgKg.toPrecision(8))+' mg/kg referans eşdeğeri (tartılan numune)'+
+            (point.day>0&&point.mgKgChange!==null?' · Başlangıçtan fark '+Number(point.mgKgChange.toPrecision(8))+' mg/kg':'');
+          box.append(node('p',line+measured+concentration));stabilityLines.push(line+measured+concentration);
         }
         trends.append(box);
       }
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
         entry.append(node('div',eventText(event,current)));
+        if(event.spectrum?.calibration){
+          const {points,reference}=event.spectrum.calibration;
+          const {calibration}=ChemProjects.spectrum(event.spectrum);
+          const detail=node('details',null,'calibrationHistory');
+          detail.append(node('summary','Kalibrasyon noktaları · '+reference),
+            node('p','Eğim '+calibration.slope.toPrecision(6)+' · Kesişim '+calibration.intercept.toPrecision(6)+
+              ' · R² '+calibration.r2.toFixed(5)+' · Küvette '+calibration.measured.toPrecision(6)+' mg/L'));
+          const table=node('table'),head=node('tr');
+          head.append(node('th','Standart (mg/L)'),node('th','Net A'));
+          table.append(head);
+          for(const [x,y] of points){
+            const row=node('tr');
+            row.append(node('td',String(x)),node('td',String(y)));table.append(row);
+          }
+          detail.append(table);entry.append(detail);
+        }
         const latestCheck=event.type==='inspection'&&!current.events.some(e=>e.recheckOf===event.id);
         if(latestCheck){
           const retry=node('button','Tekrar kontrolü hazırla','btn btn-sm');

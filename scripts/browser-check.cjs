@@ -760,6 +760,9 @@ async function run() {
           await page.locator('#linkSpectrum').click();
           assert.equal(await page.locator('#project_strength').isEditable(),false);
           await submit(19);
+          await page.locator('.calibrationHistory summary').click();
+          assert.equal(await page.locator('.calibrationHistory td').count(),6);
+          assert.match(await content('projectTrends'),/Referans A · 600 mg\/kg/);
           assert.match(await content('projectHistory'),/TEST-A.*Net A 0.1–0.8/);
           await op('brief');
           await page.locator('[data-tab="qc"]').click();
@@ -814,6 +817,8 @@ async function run() {
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
             assert.match(await other.locator('#projectHistory').textContent(),/Deneysel bulgu/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/İnceleme #20 .*Parti tahmini 30 g/);
+            assert.equal(await other.locator('.calibrationHistory td').count(),6);
+            assert.match(await other.locator('#projectTrends').textContent(),/Referans A · 600 mg\/kg/);
             assert.match(await other.locator('#targetComparison').textContent(),/N2 · P2.*N1 · P1/);
             assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
             assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);

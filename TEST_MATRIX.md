@@ -163,3 +163,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Cihaz aralığı · Düzeltilmiş numune, iki uç nokta, eksik aralık, aralık dışı standart, seri ve yedek doğrulaması. Edge testinde cihaz aralığı ile kalibrasyon eğrisinin ayrı denetimleri ve dalga boyu değişimi sonrasında onay yenileme sınanır.
 
+
+
+- Kalibrasyon geçmişi · Aynı referansla 8000 → 4000 mg/kg farkı, farklı referansla farkın gizlenmesi ve değişmiş noktalarda kayıtlı derişim tutarsızlığı kontrol edildi. Edge üzerinde üç noktanın ve 600 mg/kg sonucun şifreli yedek sonrası ikinci profilde korunması denetlendi.
+

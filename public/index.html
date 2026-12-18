@@ -8219,13 +8219,16 @@ function transferUniversalProjectToRnd(){
       if(data.separation==null)throw Error('Proses ekranında tabaka ölçümünü tamamlayın.');
       return data;
     },
-    captureSpectro(){
+    captureSpectro(series=false){
       const sp=calcSpectro();
       if(!sp||!Number.isFinite(sp.e1))throw Error('Kalite Kontrol bölümünde geçerli bir spektrofotometre ölçümü girin.');
       const get=id=>document.getElementById(id);
       const standards=get('qcStandards').value.trim();
       const fit=renderCalibration(sp);
       if(standards&&!fit)throw Error('Kalibrasyonu kontrol edin. '+get('qcConcentration').textContent);
+      if(standards)sp.spectrum.calibration={reference:get('qcStandardMethod').value.trim(),
+        points:ChemEngineering.parseStandards(standards)};
+      if(series)return {spectrum:sp.spectrum};
       const pigment=get('qcPigment');
       const method=[pigment.selectedOptions[0].textContent,sp.wavelength+' nm',sp.solvent,sp.pathLength+' cm',
         sp.massG+' g / '+sp.prepVolume+' mL','DF '+sp.df,

@@ -390,7 +390,18 @@
       raw.jecfa=true;
       colourIntensity=dryStrength/10;
     }
-    return {raw,strength:raw.dryBasis?dryStrength:strength,asIs:strength,dryStrength,colourIntensity};
+    let calibration=null;
+    if(input.calibration!=null){
+      const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+      const {points,reference,mgKg}=input.calibration;
+      const model=engine.calibrate(points,raw.window);
+      const calculated=engine.concentration(model,net,raw.df,raw.massG,raw.prepVolume);
+      if(mgKg!==undefined&&calculated.mgKg!==mgKg)throw Error('Standart noktaları ve kayıtlı derişim uyuşmuyor.');
+      raw.calibration={reference:text(reference,'Referans madde ve metot',100),
+        points:points.map(([x,y])=>[x,y]),mgKg:calculated.mgKg};
+      calibration={...calculated,r2:model.r2,slope:model.slope,intercept:model.intercept};
+    }
+    return {raw,strength:raw.dryBasis?dryStrength:strength,asIs:strength,dryStrength,colourIntensity,calibration};
   }
   function opticalKey(e){
     const s=e.spectrum;
@@ -456,7 +467,13 @@
         flags.push('Girilen sayısal sınırlar içinde (başlangıca göre)');
       if(ref.target?.limit!=null)flags.push(targetDelta>ref.target.limit?'Hedef renk toleransı aşıldı':'Hedef renk toleransı içinde');
       if(e.clarity)flags.push(e.clarity.after>e.clarity.limit?'Başlangıç NTU sınırı aşıldı':'Başlangıç NTU sınırı içinde');
+      const calibrated=e.spectrum?.calibration;
+      const initial=ref.spectrum?.calibration;
+      const referenceMatch=calibrated&&initial&&calibrated.reference===initial.reference;
+      const mgKgChange=referenceMatch?calibrated.mgKg-initial.mgKg:null;
+      if(calibrated&&initial&&!referenceMatch)flags.push('Kalibrasyon referansı değişti. Derişim farkı hesaplanmadı.');
       return {day:e.day,lab:e.lab,strength:e.strength,delta,targetDelta,retention,flags,
+        reference:calibrated?.reference??null,mgKg:calibrated?.mgKg??null,mgKgChange,
         ph:e.ph??null,phChange:e.ph!=null&&ref.ph!=null?e.ph-ref.ph:null};
     });
   }

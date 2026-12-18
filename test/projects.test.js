@@ -393,3 +393,29 @@ test('the declared device interval applies to corrected sample and standards and
   assert.throws(()=>replay(p),/aralığın dışında/);
 });
 
+
+
+test('calibrated storage replays the original raw points and compares only matching reference equivalents',()=>{
+  const {replay,stability}=require('../public/projects');
+  const calibration={reference:'R1',points:[[0,0],[2,0.25],[4,0.5]]};
+  const spec={...beet,calibration,solids:50,dryBasis:true};
+  const initial=append(c,{...optical,spectrum:spec},'start');
+  const next={...optical,day:5,spectrum:{...spec,abs:0.375}};
+  const day5=append(initial,next,'follow');
+  const series=append(day5,{...next,day:10,spectrum:{...next.spectrum,calibration:{...calibration,reference:'R2'}}},'other');
+  calibration.points[0][1]=0.2;
+  const stored=replay(series);
+  const trend=stability(stored,'b',optical.method,optical.storage);
+  assert.equal(trend[0].mgKg,8000);
+  assert.equal(trend[1].mgKgChange,-4000);
+  assert.equal(trend[2].mgKgChange,null);
+  assert.match(trend[2].flags.join(' '),/referansı değişti/);
+  assert.equal(trend[2].retention,50);
+  const edited=structuredClone(stored);
+  edited.events.at(-1).spectrum.calibration.points[2][0]=5;
+  assert.throws(()=>replay(edited),/derişim uyuşmuyor/);
+  const invalid=structuredClone(stored);
+  invalid.events.at(-1).spectrum.calibration.points=[[1,0],[2,0.01],[3,0.02]];
+  assert.throws(()=>replay(invalid),/aralığı dışında/);
+});
+

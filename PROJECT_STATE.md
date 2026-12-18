@@ -146,3 +146,8 @@ Yeni numune bağlantılarında kod eşleştirilir. Spektrofotometre sonucu ile r
 ### Cihaz aralığı
 Net absorbans aralığı, standartlar ve koşul değişikliği denetimleri ile seri ve yedek kontrolleri eklendi. Node 20/24/26 üzerinde 298 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım kalibrasyon ham noktalarını stabilite kaydında saklayıp derişimi yeniden hesaplamak. Gerçek cihaz, arşiv, API, CI ve saha kontrolü bekliyor.
 
+
+
+### Kalibrasyon geçmişi
+Ham standartlar ve referans kodu stabilite kaydına eklendi. Geri yüklemede derişim yeniden hesaplanır. Farklı referanslarda derişim farkı üretilmez. Node 20/24/26 üzerinde 299 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım satış ve proses ekranında kütle bazlı doz aktarımını ve ölçülmüş pigment gücünün kullanımını incelemek. Gerçek cihaz, arşiv, API, CI ve saha doğrulaması açık.
+

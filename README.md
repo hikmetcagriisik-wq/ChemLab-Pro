@@ -366,3 +366,11 @@ Kalite Kontrol ekranından **Cihazın doğrulanmış net absorbans aralığı** 
 
 Dalga boyu, çözücü, metot, karamel sınıfı, küvet yolu veya A700 düzeltme tercihi değişirse aralığı kontrol edin. Karşılaştırmalı takipte aynı cihaz kodu ve aynı sınırlar gereklidir.
 
+
+
+### Kalibrasyon geçmişi
+
+Kalite Kontrol ekranında standartları, referans maddeyi ve yöntem sürümünü belirtin. Koşulların eşleşmesini doğrulayın. Projeler ve Numuneler bölümünden stabilite kaydında **Kaliteden E1% ve ham ölçümü al** seçeneğini kullanın. Kayıttan sonra geçmişte **Kalibrasyon noktaları** başlığını açarak ölçülen standartları ve yeniden hesaplanan doğruyu inceleyin.
+
+Serideki mg/kg değerleri tartılan numunede referans eşdeğeridir. E1% için kuru baz seçilmesi bu derişimi değiştirmez. Başlangıçtan derişim farkı yalnız aynı referans ve yöntem koduyla verilir. Referans veya yöntemi değiştirirseniz ilgili kodu da güncelleyin. E1% retansiyonu bağımsız hesaplanır. Kalibrasyonu olmayan önceki kayıtlar için derişim türetilmez.
+
