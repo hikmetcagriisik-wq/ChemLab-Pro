@@ -131,3 +131,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Berraklık deneyi · Eksik, sıfır, negatif, eşik ve iki pigmentin pH aralıkları sınandı. Edge senaryosu 2,1 NTU ile 1 NTU sınırının aşılmasını, 0,4 → 0,7 NTU farkını, formül değişikliğini ve rapordaki numune bağlantısını denetler.
 
+
+
+- NTU çıktısı · Edge tarayıcısında JSON dosyaları indirilip okundu. Limit dışı deneme, birimler, seçili özel alanların yokluğu, koşul değişikliğinde alan kilidi, önceki parti ve pH değerlerinin korunması sınandı.
+

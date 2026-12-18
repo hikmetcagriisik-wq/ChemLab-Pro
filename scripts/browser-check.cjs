@@ -316,6 +316,20 @@ async function run() {
           await page.locator('#btnSyncRndToProd').click();
           assert.match(await content('toast'),/sınırı aşıldı/);
           assert.ok(await page.locator('#tab-rnd').isVisible());
+          const downloadTrial=async()=>{
+            const pending=page.waitForEvent('download');
+            await page.locator('#downloadClarity').click();
+            const file=await pending;
+            const trial=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
+            await file.delete();
+            return trial;
+          };
+          const rejected=await downloadTrial();
+          assert.equal(rejected.review.status,'failed');
+          assert.equal(rejected.review.after,2.1);
+          assert.equal(rejected.matchesActiveConditions,true);
+          assert.equal(rejected.units.after,'NTU');
+          assert.doesNotMatch(JSON.stringify(rejected),/customer|price|supplier|rows|token/i);
           await fill({clarity_after:'0,7'});
           assert.match(await content('clarityResult'),/Δ 0.3 NTU/);
           await page.locator('#btnSyncRndToProd').click();
@@ -326,6 +340,13 @@ async function run() {
           await page.locator('[data-tab="rnd"]').click();
           await fill({rndBatchKg:100,rndTargetPh:5.1});
           assert.match(await content('clarityResult'),/koşullar değişti/);
+          assert.equal(await page.locator('#clarity_after').isEditable(),false);
+          const oldReading=await downloadTrial();
+          assert.equal(oldReading.matchesActiveConditions,false);
+          assert.equal(oldReading.batchKg,40);
+          assert.equal(oldReading.targetPh,3.3);
+          assert.equal(oldReading.review.after,0.7);
+          assert.equal(oldReading.review.status,'screened');
           await page.locator('[data-tab="prod"]').click();
           assert.match(await content('prodSyncSummary'),/40 kg/);
           await page.locator('#btnSyncProdToQc').click();

@@ -106,3 +106,8 @@ Talepteki yapılandırılmış form ve boşluklu faz yönleri proses kontrolüyl
 ### Berraklık ölçümleri
 Önce ve sonra NTU, ölçülen pH, doz, numune, yöntem ve kullanıcı sınırı pilot aktarımına bağlandı. 288 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki profil geçti. Ölçümler sentetik. Sonraki adım başarısız deneyi de cihazda saklayacak bağımsız çıktı sağlamak. Özel arşiv kapsamı, gerçek API, CI ve saha kabulü açık.
 
+
+
+### Bağımsız deney çıktısı
+Tamamlanan NTU ölçümleri başarısız sonuç dahil JSON olarak indirilebiliyor. Koşul değişirse eski değerler kilitlenir ve yalnız kendi koşullarıyla dışa aktarılır. Node 20/24/26 üzerinde 288 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım asidik berrak içeceklerde renk hedefi için ölçüme dayalı alternatifleri ve stabilite kontrolünü bağlamak. Gerçek arşiv kapsamı, API erişimi, CI ve saha kabulü açık.
+

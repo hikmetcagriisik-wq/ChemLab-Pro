@@ -1570,7 +1570,9 @@
               <div class="field"><label for="clarity_limit">Son ürün üst sınırı (NTU)</label><input class="input" id="clarity_limit" data-reading="limit" maxlength="20" inputmode="decimal" autocomplete="off"></div>
             </div>
             <p id="clarityResult" class="callout callout-info" role="status"></p>
-            <button id="clearClarityTrial" type="button" class="btn btn-sm">Ölçümleri temizle</button>
+            <p class="card-sub">İndirme numune ve yöntem kodlarını içerir. Deney alanları sayfa yenilendiğinde silinir.</p>
+            <div class="btn-group"><button id="downloadClarity" type="button" class="btn btn-sm" disabled>Deney kaydını indir</button>
+            <button id="clearClarityTrial" type="button" class="btn btn-sm">Ölçümleri temizle</button></div>
           </details>
           <div id="rndReview" class="market-review"></div>
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
@@ -5034,13 +5036,33 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return [key,['sample','method'].includes(key)?v:/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(v)?Number(v.replace(',','.')):null];
     }));
   }
+  function clarityRecord(r,review){
+    const pigments=[];
+    for(const [slot,key,g] of [['A',r.primaryKey,r.primaryGrade],['B',r.secondaryKey,r.secondaryGrade]]){
+      if(!key||key==='none')continue;
+      const grade=g?.pigment===key?g:null;
+      pigments.push({slot,key,commercialForm:grade?.commercialForm??null,solubility:grade?.solubility??null,
+        phMin:grade?.phMin??null,phMax:grade?.phMax??null});
+    }
+    return {format:'chemlab-clarity-v1',units:{before:'NTU',after:'NTU',delta:'NTU',limit:'NTU',dose:'% w/w'},
+      targetPh:r.targetPh??null,processTempC:r.processTemp??null,batchKg:r.batchKg??null,pigments,review};
+  }
   function refreshClarity(){
     const panel=document.getElementById('clarityPanel');
     panel.hidden=state.rnd.mode!=='liquid'||!state.rnd.clearSolution;
     if(panel.hidden)return;
     const result=document.getElementById('clarityResult');
+    const download=document.getElementById('downloadClarity');
+    const stale=Boolean(panel.boundTo&&panel.boundTo!==clarityKey());
+    panel.querySelectorAll('[data-reading]').forEach(field=>field.readOnly=stale);
+    if(!stale)panel.record=null;
+    download.disabled=!panel.record;
     try{
       const review=Production.clarityReview(state.rnd,readClarity());
+      if(review.status!=='pending'){
+        panel.record=clarityRecord(state.rnd,review);
+        download.disabled=false;
+      }
       result.className='callout '+(review.status==='failed'?'callout-warn':'callout-info');
       result.textContent=review.message;
     }catch(error){
@@ -7590,6 +7612,20 @@ function transferUniversalProjectToRnd(){
       if(!panel.boundTo)panel.boundTo=clarityKey();
       refreshClarity();
     });
+    document.getElementById('downloadClarity').onclick=()=>{
+      const panel=document.getElementById('clarityPanel');
+      refreshClarity();
+      if(!panel.record)return;
+      const record={...panel.record,exportedAt:new Date().toISOString(),matchesActiveConditions:panel.boundTo===clarityKey()};
+      const blob=new Blob([JSON.stringify(record,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;
+      link.download='chemlab-berraklik-'+record.exportedAt.replace(/[:.]/g,'-')+'.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
     document.getElementById('clearClarityTrial').onclick=()=>{
       const panel=document.getElementById('clarityPanel');
       if(!confirm('Bu ekrandaki berraklık ölçümleri temizlensin mi? Aktarılmış kayıt değişmez.'))return;

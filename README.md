@@ -304,3 +304,7 @@ Formülasyon ekranında sıvı modu ve berrak gerçek çözeltiyi seçin. **Berr
 
 Ölçüm yapılmadıysa tüm alanlar boş kalır ve yalnız pilot planlama mümkündür. Geçici deney alanları sayfa yenilemesinde korunmaz. Başarılı aktarımda ölçümler proses kaydına alınır. İç raporda numune ve yöntem kodu yer alır. Ton, raf ömrü veya üretim onayı için bu ölçüm tek başına yeterli değildir.
 
+
+
+**Deney kaydını indir** ile limit dışı denemeler dahil tamamlanmış ölçümleri JSON olarak saklayın. Dosyada yöntem ve numune kodları bulunduğundan kurum içinde koruyun. İndirme zamanı ölçüm zamanı değildir. `failed` bir sınırın aşıldığını, `screened` yalnız girilen karşılaştırmaların aşım göstermediğini ifade eder. Reçete koşulları değişirse alanlar kilitlenir. Önceki deneyi indirebilirsiniz. `matchesActiveConditions: false` eski deney koşullarına işaret eder. Yeni numune için ölçümleri temizleyin.
+
