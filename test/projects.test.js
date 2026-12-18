@@ -292,3 +292,31 @@ test('standard and turbidity on the initial sample stay distinct from storage dr
   assert.throws(()=>replay(altered));
 });
 
+
+
+test('measured colour alternatives require identical target, request, day and storage and show at most three',()=>{
+  const {compareTargets}=require('../public/projects');
+  const baseline={type:'stability',sampleId:'b',day:0,method:'D65',storage:'4 C',owner:'QC',lab:[45,0,0],
+    target:{code:'T1',lab:[50,0,0],limit:1}};
+  const start=append(append(c,baseline,'init'),{...sample,code:'N2'},'n2');
+  for(const patch of [{method:'D50'},{storage:'25 C'},{target:null},
+    ...[{code:'T2'},{limit:0},{lab:[50,-1,0]}].map(x=>({target:{...baseline.target,...x}}))]){
+    assert.deepEqual(compareTargets(append(start,{...baseline,sampleId:'n2',...patch},'alt')),[]);
+  }
+  const other=append(append(start,brief,'revision'),{...sample,briefId:'revision',code:'N3'},'n3');
+  assert.deepEqual(compareTargets(append(other,{...baseline,sampleId:'n3'},'alt')),[]);
+  let p=append(start,{...baseline,sampleId:'n2',lab:[50,0,0]},'alt');
+  for(const index of [3,4]){
+    p=append(p,{...sample,code:'N'+index},'n'+index);
+    p=append(p,{...baseline,sampleId:'n'+index,lab:[50+index,0,0]},'alt'+index);
+  }
+  const next={...baseline,target:null,day:7};
+  p=append(p,next,'only');
+  const [g]=compareTargets(p);
+  assert.equal(compareTargets(p).length,1);
+  assert.equal(g.count,4);
+  assert.deepEqual(g.items.map(i=>i.sample.code),['N2','N3','N4']);
+  assert.deepEqual(g.items[1].offset,[3,0,0]);
+  assert.equal(compareTargets(append(p,{...next,sampleId:'n2'},'paired')).length,2);
+});
+

@@ -731,6 +731,19 @@ async function run() {
           await fill({project_owner:'QC'});await submit(20);
           assert.match(await content('trackedProjectReport'),/İnceleme #20 .*Numune N1.*Titrasyon.*Ara tahmin.*4,5.*ölçülen pH 4,4/);
           assert.match(await content('projectHistory'),/E1% · .*520 nm/);
+          await op('stability');
+          await page.locator('#project_sampleId').selectOption({index:2});
+          await fill({project_L:50,project_A:0,project_B:-82.7485,project_owner:'KK'});
+          await page.locator('#projectAction details:has(#linkTarget) summary').click();
+          await page.locator('#linkClarity').click();
+          assert.match(await content('projectFeedback'),/kodu eşleşmiyor/);
+          await page.locator('#reuseTarget').selectOption({index:1});
+          assert.equal(await page.locator('#project_targetCode').inputValue(),'STD-A');
+          assert.equal(await page.locator('#project_storage').inputValue(),'Karanlık');
+          assert.equal(await page.locator('#project_ph').inputValue(),'');
+          assert.equal(await page.locator('#project_A').inputValue(),'0');
+          await submit(21);
+          assert.match(await content('targetComparison'),/N2 · P2.*Hedef ΔE00 0 .*N1 · P1.*Hedef ΔE00 2,0425/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -755,6 +768,7 @@ async function run() {
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
             assert.match(await other.locator('#projectHistory').textContent(),/Deneysel bulgu/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/İnceleme #20 .*Parti tahmini 30 g/);
+            assert.match(await other.locator('#targetComparison').textContent(),/N2 · P2.*N1 · P1/);
             assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
             assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kaynak ABC/);

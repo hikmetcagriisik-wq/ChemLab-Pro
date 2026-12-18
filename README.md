@@ -316,3 +316,11 @@ Projeler ve Numuneler altında stabilite kaydı açın. 0. gün için başlangı
 
 Berraklık deneyi bağlantısı için aynı numune kodunu kullanın ve parti, yöntem ile ölçülen pH değerini kontrol edin. NTU karşılaştırması yalnız başlangıca aittir. Yeni koşul için ayrı seri açın. İsim benzerliği veya eşleşen kod tek başına fiziksel numune kimliğini kanıtlamaz.
 
+
+
+### Aynı hedef için alternatif numuneler
+
+İkinci numunenin 0. gün kaydında **Aynı talepteki standardı kullan** alanından bir seri seçin. Standart, tolerans, metot ve saklama koşulu kopyalanır. Yeni numunenin ölçümleri ayrı girilir.
+
+Ortak ölçüm günlerinde en yakın üç sonuç hedef ΔE00 değerine göre sıralanır. Talep sürümü, yöntem, optik ölçüm temeli, saklama koşulu, hedef kodu, koordinatları ve toleransı eşleşmelidir. Liste numune kodunu, partiyi, varsa reçete sürümünü, numune eksi hedef koordinat farklarını ve mevcut ölçümleri gösterir. İlk güne ait NTU değeri takip gününün ölçümü olarak kullanılamaz. Bir numunenin hedefe yakınlığı tek başına uygunluk veya raf ömrü kanıtı değildir.
+

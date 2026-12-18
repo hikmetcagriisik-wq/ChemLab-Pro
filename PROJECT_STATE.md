@@ -116,3 +116,8 @@ Tamamlanan NTU ölçümleri başarısız sonuç dahil JSON olarak indirilebiliyo
 ### Standart ile başlangıç ayrımı
 Numune takip kaydına 0. günde CIELAB hedefi, tolerans ve kodu eşleşen NTU deneyi bağlanabiliyor. Her günün iki farkı raporda ayrı. Node 20/24/26 üzerinde 289 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım aynı hedef ve koşuldaki numune alternatiflerini karşılaştırmak. Özel arşiv kapsamı, gerçek API, CI ve saha kabulü açık.
 
+
+
+### Karşılaştırılabilir renk alternatifleri
+Aynı talep sürümünde standart ve koşullar yeniden kullanılabiliyor. Ölçülen alternatifler ortak gün, hedef, koşul ve yöntemle karşılaştırılıyor. Sıralama ve rapor geri yükleme sonrasında yeniden hesaplanıyor. Node 20/24/26 üzerinde 290 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım UHT süt ve Antep fıstığı senaryolarında ticari form ve pilot aktarım koşullarını uçtan uca sınamak. Gerçek numuneler, özel ana liste, gerçek API ve CI doğrulaması açık.
+

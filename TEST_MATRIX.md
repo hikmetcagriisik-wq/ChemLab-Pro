@@ -139,3 +139,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Stabilite · Hedef farkı 2,0425 iken ilk gün değişimi sıfır, takip gününde tersidir. Kodu veya pH değeri farklı NTU ölçümü, bozuk geçmiş ve sonradan hedef ekleme reddedildi. Edge üzerinden numune bağlantısı ve iki bağımsız fark raporda kontrol edildi.
 
+
+
+- Alternatif numuneler · Farklı hedef, yöntem, talep sürümü, gün veya koşullar ayrıştırıldı. Dört numunede üç sonuç sınırı ve farkın işareti sınandı. Edge üzerinde eşleşmeyen NTU kodu reddedildi. Standart ve koşul kopyalanırken yeni numunenin kendi verileri korundu. Şifreli yedekten geri yüklenen sıralama kontrol edildi.
+

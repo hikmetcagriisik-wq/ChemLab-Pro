@@ -360,6 +360,28 @@
     const s=e.spectrum;
     return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null]):'manual';
   }
+  // Only measured points in the same request revision and measurement context.
+  function compareTargets(project){
+    const samples=new Map(project.events.filter(e=>e.type==='sample').map(e=>[e.id,e]));
+    const groups=new Map();
+    for(const ref of project.events){
+      if(ref.type!=='stability'||ref.day!==0||!ref.target)continue;
+      const sample=samples.get(ref.sampleId);
+      const {code,lab,limit}=ref.target;
+      const series=stability(project,sample.id,ref.method,ref.storage);
+      for(const point of series){
+        const key=JSON.stringify([sample.briefId,ref.method,ref.storage,opticalKey(ref),code,lab,limit,point.day]);
+        if(!groups.has(key))groups.set(key,{briefId:sample.briefId,method:ref.method,storage:ref.storage,
+          target:ref.target,day:point.day,items:[]});
+        const offset=point.lab.map((v,i)=>v-lab[i]);
+        groups.get(key).items.push({sample,point,offset,initial:ref.clarity??null});
+      }
+    }
+    return [...groups.values()].filter(g=>g.items.length>=2).map(g=>{
+      const sorted=g.items.sort((a,b)=>a.point.targetDelta-b.point.targetDelta||a.sample.seq-b.sample.seq);
+      return {...g,count:sorted.length,items:sorted.slice(0,3)};
+    });
+  }
   function compareStorage(project,leftId,rightId){
     const ref=id=>project.events.find(e=>e.id===id&&e.type==='stability'&&e.day===0);
     const a=ref(leftId),b=ref(rightId);
@@ -512,7 +534,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,spectrum,opticalKey,compareStorage,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,spectrum,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);
