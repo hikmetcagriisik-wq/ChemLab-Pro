@@ -98,3 +98,45 @@ test('sample targets survive replay and compare unrounded values without approvi
   assert.doesNotMatch(flags({strength:101}),/içinde/);
   assert.deepEqual(replay(b),b);
 });
+
+const inspection={type:'inspection',sampleId:'b',date:'2027-01-01',owner:'QC',specId:'R1',certId:'C1',
+  metric:'Moisture',specUnit:'%',labUnit:'%',specMethod:'M',labMethod:'M',coaLot:'P1',low:'0',high:'4.0',measured:'4,00'};
+test('supplier evidence compares decimal text only with matched lot, units and methods',()=>{
+  const result=change=>append(b,{...inspection,...change},'z').events.at(-1).status;
+  assert.equal(result({}),'inside');
+  assert.equal(result({low:'',measured:'4.000000000001'}),'outside');
+  assert.equal(result({high:'',measured:'-0.01'}),'outside');
+  assert.equal(result({measured:'0'}),'inside');
+  for(const change of [{coaLot:'P2'},{labUnit:'g/kg'},{labMethod:'m'},{labUnit:''},{measured:'<1'},
+    {measured:'ND'},{measured:''},{low:'',high:''},{measured:'1e-5'}])
+    assert.equal(result(change),'review');
+  for(const change of [{low:'5'},{low:'<0'},{specId:''},{sampleId:'missing'}])assert.throws(()=>result(change));
+});
+test('nonconforming certificate is linked to a single issue on the same sample and recomputed during replay',()=>{
+  const {replay}=require('../public/projects');
+  const first=append(b,{...inspection,measured:'5'},'d');
+  const problem={...issue,kind:'supplier',inspectionId:'d'};
+  const linked=append(first,problem,'e');
+  assert.equal(replay(linked).events.at(-1).inspectionId,'d');
+  assert.throws(()=>append(linked,problem,'f'));
+  assert.throws(()=>append(first,{...problem,kind:'complaint'},'f'));
+  assert.throws(()=>append(append(b,inspection,'d'),problem,'f'));
+  const other=append(first,{...sample,code:'N2'},'other');
+  assert.throws(()=>append(other,{...problem,sampleId:'other'},'g'));
+  first.events.at(-1).status='inside';
+  assert.equal(replay(first).events.at(-1).status,'outside');
+});
+
+test('recheck preserves historical evidence without closing a separate CAPA',()=>{
+  const first=append(b,{...inspection,measured:'ND'},'d');
+  assert.equal(summarize(first).pending.length,1);
+  const repeat={...inspection,recheckOf:'d',reason:'Reissued',certId:'C2'};
+  const second=append(first,repeat,'e');
+  assert.equal(summarize(second).pending.length,0);
+  assert.equal(second.events[2].status,'review');
+  assert.throws(()=>append(second,repeat,'f'));
+  for(const edit of [{reason:''},{date:'2026-12-31'},{metric:'pH'}])assert.throws(()=>append(first,{...repeat,...edit},'e'));
+  const linked=append(first,{...issue,kind:'supplier',inspectionId:'d'},'i');
+  assert.equal(summarize(linked).pending.length,0);
+  assert.equal(summarize(append(linked,repeat,'p')).open.length,1);
+});

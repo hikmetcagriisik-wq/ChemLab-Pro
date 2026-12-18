@@ -24,3 +24,5 @@ A ve B ticari preparatları ayrı seçilir. Berrak gerçek çözelti için suda 
 Ortak inceleme, örtüşmeyen formül seçeneklerini birleştirmez. Sayısal ve yapılandırılmış hedeflerin tek taraflı olması, içerik veya oran farkı, proses sırası ve kayıtlı alerjen bilgisinin eşleşmemesi uzman incelemesi gerektirir. Metin eşleşmesi tutucu bir filtredir. Kimyasal doğruluk kanıtı değildir.
 
 Girdi reçetesi maliyeti yalnız dengeli giriş kütlesi üzerinden hesaplanır. Ölçülen çıkış yoksa net kg maliyeti ve verim verilmez. Denemeler arasında para birimi dönüşümü yapılmaz. Ölçülen süre ile tank planı ayrı karşılaştırma gruplarıdır.
+
+COA denetiminde aynı parti, yöntem ve birim aranır. Ölçüm ve sınırlar ondalık yazımdaki hassasiyette karşılaştırılır. Sınırlar dahil olmak üzere yalnız girilmiş şartlar değerlendirilir. Sayısal eşleşme otomatik lot serbest bırakma yetkisi sağlamaz.

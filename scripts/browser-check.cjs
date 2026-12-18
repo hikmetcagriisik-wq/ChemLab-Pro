@@ -446,6 +446,32 @@ async function run() {
           assert.match(await page.locator('#project_result').inputValue(),/600\.00 mg\/kg/);
           assert.doesNotMatch(await content('projectHistory'),/600\.00 mg\/kg/);
           await fill({project_owner:'KK'});await submit(9);
+          await page.locator('[data-tab="qc"]').click();
+          page.once('dialog',d=>d.accept());
+          await page.locator('#openInspection').click();
+          await first('sampleId');
+          await fill({project_specId:'R1',project_certId:'C1',project_metric:'Nem',project_coaLot:'P1',project_specUnit:'%',
+            project_labUnit:'g',project_specMethod:'M',project_labMethod:'M',project_high:'4,0',project_measured:'4.01',project_owner:'QC'});
+          assert.match(await content('projectFieldsForm'),/Birim eksik veya farklı/);
+          await fill({project_labUnit:'%'});
+          assert.match(await content('projectFieldsForm'),/aralığı dışında/);
+          await submit(10);
+          assert.match(await content('dashboardTracking'),/1 işlem bekleyen COA/);
+          page.once('dialog',d=>d.accept());
+          await page.locator('#projectHistory [data-inspection]').click();
+          assert.equal(await page.locator('#project_kind').inputValue(),'supplier');
+          await fill({project_owner:'QC',project_due:'2027-01-10',project_containment:'İnceleme'});
+          await submit(11);
+          assert.match(await content('dashboardTracking'),/0 işlem bekleyen COA/);
+          page.once('dialog',d=>d.accept());
+          await page.locator('#projectHistory [data-recheck]').click();
+          assert.equal(await page.locator('#project_measured').inputValue(),'');
+          assert.equal(await page.locator('#project_high').inputValue(),'4,0');
+          await fill({project_certId:'C2',project_coaLot:'P1',project_labUnit:'%',project_labMethod:'M',project_measured:'4,0',
+            project_owner:'QC',project_reason:'Yeni belge'});
+          await submit(12);
+          assert.match(await content('projectHistory'),/Tekrar kontrol · #10 · Yeni belge/);
+          assert.match(await content('trackedProjectReport'),/COA kontrolü #10 .*Uygunsuzluk #11/);
           assert.match(await content('trackedProjectReport'),/Ölçüm #9 .*600\.00 mg\/kg/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
@@ -469,6 +495,7 @@ async function run() {
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/COA kontrolü #10 .*Uygunsuzluk #11/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/600\.00 mg\/kg/);
             await other.locator('#projectPassword').fill('synthetic-project-test');
             await other.locator('#projectFile').setInputFiles(await file.path());
@@ -484,7 +511,7 @@ async function run() {
           await page.locator('#reportScope').selectOption('tracking');
           assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
           assert.equal(await content('erpReportContent'),'');
-          assert.match(await content('trackedProjectReport'),/1 numune · 0 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/1 numune · 1 açık uygunsuzluk/);
           await page.locator('[data-tab="projects"]').click();
         }
         const diff=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);

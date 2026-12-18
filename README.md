@@ -229,3 +229,9 @@ Proses ekranında sıvı giriş kütlesini elle girin veya aktarılan formülden
 Proses bölümünde onaylı gıda pilotu veya renklendirici partisini açın. Her girdi için kg fiyatını, saatlik hat bedelini ve ek gideri aynı para biriminde girin. Hat süresi ölçülmüş olabilir veya aynı sıvı partisine ait tank hesabından gelebilir. Toplam gider girdi maliyetleri, hat bedeli × dakika / 60 ve ek giderin toplamıdır. Kabul edilen net kg ile bölündüğünde birim gider bulunur. Pilotun ölçülen çıkışını kabul edilen miktara göre düzeltin. Hedef kg bedeli girerseniz gereken en düşük çıkış da gösterilir. Satış ekranındaki kayıp yüzdesi tekrar uygulanmaz.
 
 En fazla üç senaryoyu aynı para birimi, süre türü ve eşdeğer performans beyanı ile karşılaştırabilirsiniz. Fiyatlar ve deneme tutarları sekme yenilendiğinde silinir. Para birimi değişikliği fiyat girişlerini temizler. Bu alanlar model isteklerine, proje raporuna veya cihaz eşitlemesine eklenmez.
+
+### COA ve kabul şartı takibi
+
+Projeler ve Numuneler ekranında numune açın. Kalite ekranından COA kontrolüne gidin. Belge ve parti rumuzları, şartname revizyonu, ölçülen özellik, birim ve yöntem kodlarını girin. Her özellik ayrı kayıt oluşturur. En az bir sayısal sınır tanımlayın. Sınırlar dahildir. Ondalık ayırıcı nokta veya virgül olabilir. Binlik ayırıcı kullanmayın. Ölçüm belirsizliği ve özel karar kuralları ayrıca değerlendirilmelidir.
+
+Yöntem, birim veya parti eşleşmediğinde sonuç incelemeye kalır. Eksik bilgiler ve eşitsizlikle raporlanan ölçümler otomatik kabul edilmez. Geçmişten yeni belgeyle tekrar kontrol veya tedarikçi uygunsuzluğu hazırlayın. Yeni kontrol gerekçeyle eklenir ve açık CAPA kaydını kapatmaz. Geçmişi eşitleyen cihazların güncel sürümü kullanması gerekir.

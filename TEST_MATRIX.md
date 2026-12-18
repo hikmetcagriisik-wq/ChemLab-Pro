@@ -77,3 +77,5 @@ Matris aktarımı · 252 Node testi, üç Edge genişliği, çevrimdışı kulla
 Tank planı · 254 yerel test ve üç Edge ekranı, iki profil ve çevrimdışı uygulama geçti. 15 kg, 0,9 kg/L, 6–10 L çalışma aralığı, 5 L/dk, 3 geçiş, çevrim başına 2 dk ek süre için iki eşit yük ve 14 dk doğrulandı. Asgari hacim 9 L olunca plan durdu. Sayılar sentetiktir.
 
 Parti maliyeti · 258 Node testi ve Edge 1440/390/320 px, çevrimdışı kabuk ve iki profil geçti. Gıda pilotunda %96 çıkış ve saatlik hat bedeli, yağ pilotunda tank süresi, eksik çıkış, eşdeğerlik, fiyat temizleme ve örnek tutarın istek ile yerel depolamada bulunmadığı kontrol edildi.
+
+COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki profilli eşitleme geçti. Sentetik belgede birim farkı, üst sınır, tekrar kontrol ve açık CAPA bağı denetlendi. Şifreli yedeğin ayrı profilde geri yüklenmesi sınandı. Gerçek tedarikçi belgesi veya mevzuat uygunluğu değerlendirilmedi.

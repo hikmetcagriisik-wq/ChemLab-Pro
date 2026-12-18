@@ -31,4 +31,5 @@
 - Matris ve ısıl işlem kontrolü prosese, kaliteye ve etkin rapora bağlandı. 252 Node testi ve Edge kontrolleri geçti. Gerçek model, numune ve saha doğrulaması yapılmadı.
 - Sıvı parti aktarımı, tek tankta eşit yükler ve süre ön hesabı eklendi. 254 Node testi, üç genişlik, çevrimdışı çalışma ve iki profil geçti. Ekipman saha yeterliliği sınanmadı.
 - Gıda pilotu ve renklendirici için ölçülen çıkış, tank süresi ve üç senaryolu yerel maliyet karşılaştırması eklendi. 258 Node testi ve Edge kontrolleri geçti.
-- Sonraki adım hammadde kabulünde COA ve spesifikasyon satırlarını kalite geçmişine bağlamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Numuneye bağlı COA, limit ve yöntem karşılaştırması, tedarikçi uygunsuzluğu ve gerekçeli tekrar kontrol eklendi. 261 yerel test ve Edge kontrolleri geçti.
+- Sonraki adım izlenebilirlik için hammadde lotlarını aynı girdiyi kullanan pilot partilerine bağlamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

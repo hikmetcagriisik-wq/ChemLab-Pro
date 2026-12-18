@@ -21,6 +21,34 @@
       throw Error('Geçerli bir tarih girin.');
     return value;
   }
+  // Only exact, explicitly comparable readings are evaluated. Keep original precision for replay.
+  function decimal(value){
+    const m=/^([+-]?)(\d{1,15})(?:[.,](\d{1,12}))?$/.exec(value);
+    if(!m)return null;
+    return BigInt(m[2]+(m[3]||'').padEnd(12,'0'))*(m[1]==='-'?-1n:1n);
+  }
+  function inspectCertificate(input,sample){
+    if(!sample||sample.type!=='sample')throw Error('Önce kontrol edilecek numuneyi seçin.');
+    const fields={};
+    for(const key of ['specId','certId','coaLot','metric','specUnit','labUnit','specMethod','labMethod','low','high','measured']){
+      fields[key]=text(input[key],'Belge ve analiz',100,false);
+    }
+    if(!fields.specId||!fields.certId||!fields.metric)throw Error('Spesifikasyon sürümü, COA rumuzu ve özellik gerekli.');
+    const reasons=[];
+    const {specUnit,labUnit,specMethod,labMethod,low,high,measured,coaLot}=fields;
+    if(coaLot!==sample.lot)reasons.push('Parti rumuzu eşleşmedi');
+    if(!specUnit||specUnit!==labUnit)reasons.push('Birim eksik veya farklı');
+    if(!specMethod||specMethod!==labMethod)reasons.push('Yöntem eksik veya farklı');
+    const a=decimal(low),b=decimal(high),x=decimal(measured);
+    if((low&&a===null)||(high&&b===null))throw Error('Sınırları yalnız sayı olarak girin.');
+    if(a!=null&&b!=null&&a>b)throw Error('Alt sınır üst sınırı aşamaz.');
+    if(a==null&&b==null)reasons.push('Sayısal sınır eksik');
+    if(x==null)reasons.push('Kesin sayısal sonuç gerekli');
+    const status=reasons.length?'review':(a!=null&&x<a)||(b!=null&&x>b)?'outside':'inside';
+    const label=status==='review'?'İnceleme gerekli · '+reasons.join(' · '):
+      status==='outside'?'Spesifikasyon aralığı dışında':'Girilen sınırlar içinde';
+    return {...fields,status,label};
+  }
   function snapshot(data){
     const out={};
     for(const k of ['brief','product','matrix','base','family','form','color','undertone','equipment','market','dietary','allergens','solubility']){
@@ -64,6 +92,17 @@
         if(!Number.isSafeInteger(r.version)||r.version<1)throw Error('Reçete sürümü eksik.');
         event.recipe={id:text(r.id,'Reçete kimliği',100),version:r.version,mode:text(r.mode,'Proses',60)};
       }
+    }else if(action.type==='inspection'){
+      const sample=find('sample',action.sampleId);
+      Object.assign(event,{sampleId:action.sampleId,date:date(action.date),owner:text(action.owner,'Sorumlu',80)},
+        inspectCertificate(action,sample));
+      if(action.recheckOf){
+        const prior=find('inspection',action.recheckOf);
+        if(!prior||prior.sampleId!==event.sampleId||prior.metric!==event.metric||prior.date>event.date||
+          events.some(e=>e.recheckOf===prior.id))throw Error('Tekrar kontrolü son kayıt, aynı numune, özellik ve geçerli tarih gerektirir.');
+        event.recheckOf=prior.id;
+        event.reason=text(action.reason,'Tekrar kontrol gerekçesi',300);
+      }
     }else if(action.type==='observation'){
       if(!find('sample',action.sampleId))throw Error('Numune seçin.');
       Object.assign(event,{sampleId:action.sampleId,method:text(action.method,'Yöntem'),result:text(action.result,'Ölçüm veya bulgu'),
@@ -87,6 +126,13 @@
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
+      if(action.inspectionId){
+        const check=find('inspection',action.inspectionId);
+        if(!check||check.sampleId!==action.sampleId||action.kind!=='supplier'||check.status==='inside')
+          throw Error('İnceleme ile numune veya bulgu türü eşleşmiyor.');
+        if(events.some(e=>e.inspectionId===check.id))throw Error('Bu kontrol için zaten bir uygunsuzluk kaydı var.');
+        event.inspectionId=check.id;
+      }
       Object.assign(event,{kind:action.kind,sampleId:action.sampleId,finding:text(action.finding,'Bulgu'),owner:text(action.owner,'Sorumlu',80),
         containment:text(action.containment,'İlk önlem'),due:date(action.due)});
     }else if(action.type==='plan'||action.type==='verify'){
@@ -112,7 +158,9 @@
     const samples=p.events.filter(e=>e.type==='sample');
     const open=p.events.filter(e=>e.type==='issue'&&!p.events.some(v=>v.issueId===e.id&&v.type==='verify'&&v.effective));
     const briefs=p.events.filter(e=>e.type==='brief');
-    return {samples,open,briefs,latest:briefs.at(-1)};
+    const handled=new Set(p.events.flatMap(e=>[e.inspectionId,e.recheckOf]).filter(Boolean));
+    const pending=p.events.filter(e=>e.type==='inspection'&&e.status!=='inside'&&!handled.has(e.id));
+    return {samples,open,briefs,latest:briefs.at(-1),pending};
   }
 
   function stability(project,sampleId,method,storage){
@@ -248,7 +296,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);
