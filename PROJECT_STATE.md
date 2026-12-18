@@ -151,3 +151,6 @@ Net absorbans aralığı, standartlar ve koşul değişikliği denetimleri ile s
 ### Kalibrasyon geçmişi
 Ham standartlar ve referans kodu stabilite kaydına eklendi. Geri yüklemede derişim yeniden hesaplanır. Farklı referanslarda derişim farkı üretilmez. Node 20/24/26 üzerinde 299 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım satış ve proses ekranında kütle bazlı doz aktarımını ve ölçülmüş pigment gücünün kullanımını incelemek. Gerçek cihaz, arşiv, API, CI ve saha doğrulaması açık.
 
+
+### Satıştan prosese uygulama dozu
+Nihai ürün dozu ve preparat üretim partisi ayrı izleniyor. Node 20/24/26 üzerinde 300 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım müşteri notunda preparat ve askorbik asit dozlarını ayırmak. Gerçek cihaz, arşiv mutabakatı, API, CI ve saha doğrulaması açık.

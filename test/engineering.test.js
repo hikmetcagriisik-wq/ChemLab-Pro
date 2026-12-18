@@ -115,3 +115,18 @@ test('Reject extrapolation, wrong direction, nonmonotone or ambiguous readings a
     {unit:'ml'},{unit:'kg'},{density:0},{basis:'mL'},{assay:0},{sample:null},{batch:Infinity},{start:5}])
     assert.throws(()=>titration({...curve,...change}));
 });
+
+
+test('application dose converts mass units without using the pigment batch or rounding the percentage',()=>{
+  const {applicationDose}=require('../public/engineering');
+  const expected={pct:'0.125',ppm:'1250',g100:'125',finishedKg:'200',netG:'250',baseKg:'199.75'};
+  for(const [value,unit] of [['0,125','pct'],[1250,'ppm'],[125,'g100']])
+    assert.deepEqual(applicationDose(value,unit,'200.00'),expected);
+  assert.equal(applicationDose('0.1','ppm','0.2').netG,'0.00002');
+  assert.equal(applicationDose('100','pct','5').baseKg,'0');
+  assert.equal(applicationDose('1','ppm').netG,null);
+  assert.equal(applicationDose(''),null);
+  for(const bad of [['','pct',20],[-1],[0],['0.2','ml'],['2e-3'],[100.001],[1000001,'ppm'],[1,'pct','-5']])
+    assert.throws(()=>applicationDose(...bad));
+});
+

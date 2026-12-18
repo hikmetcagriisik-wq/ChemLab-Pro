@@ -167,3 +167,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Kalibrasyon geçmişi · Aynı referansla 8000 → 4000 mg/kg farkı, farklı referansla farkın gizlenmesi ve değişmiş noktalarda kayıtlı derişim tutarsızlığı kontrol edildi. Edge üzerinde üç noktanın ve 600 mg/kg sonucun şifreli yedek sonrası ikinci profilde korunması denetlendi.
 
+
+
+- Satış dozu · %0,125, 1250 ppm ve 125 g/100 kg eşdeğerliği ile 200 kg nihai ürün için 250 g net preparat kontrol edildi. Edge üzerinden 10 kg preparat partisi ve 200 kg uygulama kütlesi satış, formülasyon, proses ve rapor arasında denetlendi.
+

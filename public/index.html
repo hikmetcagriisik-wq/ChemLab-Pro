@@ -1116,8 +1116,21 @@
             <input id="salesBlendRatio" type="range" min="50" max="100" step="5" value="75" />
           </div>
           <div class="field">
-            <label for="salesDosePct">Hedef Dozaj (%): <span id="salesDoseLbl" class="tabular">0.12% (1200 ppm | 120 g/100 kg)</span></label>
-            <input id="salesDosePct" type="range" min="0.01" max="1.00" step="0.01" value="0.12" />
+            <label for="salesDosePct">Nihai üründe preparat dozu</label>
+            <div style="display:flex;gap:8px">
+              <input id="salesDosePct" class="input" inputmode="decimal" maxlength="22" placeholder="Hedef varsa" style="min-width:0"/>
+              <select id="salesDoseUnit" class="input" aria-label="Preparat doz birimi" style="max-width:124px">
+                <option value="pct">% k/k</option><option value="ppm">mg/kg (ppm)</option><option value="g100">g/100 kg</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="salesFinishedKg">Nihai ürün toplamı (kg)</label>
+            <input id="salesFinishedKg" class="input" inputmode="decimal" maxlength="19" placeholder="Preparat dahil, isteğe bağlı"/>
+          </div>
+          <div class="field full">
+            <div id="salesDoseLbl" class="callout callout-info" role="status"></div>
+            <small class="muted">Kayıpsız net kütle hesabı. Bu doz, preparat reçetesindeki pigment oranından ayrıdır. Renk görseli şematiktir.</small>
           </div>
         </div>
 
@@ -1578,6 +1591,7 @@
             <div class="btn-group"><button id="downloadClarity" type="button" class="btn btn-sm" disabled>Deney kaydını indir</button>
             <button id="clearClarityTrial" type="button" class="btn btn-sm">Ölçümleri temizle</button></div>
           </details>
+          <div id="rndApplication" class="callout callout-info" hidden></div>
           <div id="rndReview" class="market-review"></div>
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
 
@@ -2824,7 +2838,7 @@
       ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown',
       ascorbic: 'unknown',
       blendRatio: 75,
-      dosePct: 0.12,
+      dosePct: null,
       doseKnown: false,
       selectedAltIdx: 0
     },
@@ -3348,9 +3362,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function prepareProjectNote(note){
     try{projectPanel.prepareNote(note)}catch(e){showToast(e.message)}
   }
+  function applicationText(d){
+    if(!d)return 'Uygulama dozu belirtilmedi.';
+    const fmt=s=>String(s).replace('.',',');
+    return 'Nihai üründe preparat %'+fmt(d.pct)+' · '+fmt(d.ppm)+' mg/kg (ppm) · '+fmt(d.g100)+' g/100 kg'+
+      (d.finishedKg?' · '+fmt(d.finishedKg)+' kg son ürün için '+fmt(d.netG)+' g net preparat ve '+fmt(d.baseKg)+' kg diğer bileşenler.':'');
+  }
   function bindMarketReview(tab,name,scope){
     const root=document.getElementById(tab+'Review');
-    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.doseKnown===true?state.sales.dosePct:null):document.getElementById('universalDose').value,scope,prepareProjectNote);
+    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.application?.pct??null):tab==='rnd'&&state.sharedProject?.application?state.sharedProject.application.pct:document.getElementById('universalDose').value,scope,prepareProjectNote);
     root.refreshMarket();
   }
   function renderSales() {
@@ -3413,10 +3433,23 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       preview.innerHTML = '<span aria-hidden="true" style="display:block;width:42px;height:42px;flex:0 0 42px;border-radius:10px;background:' + colorObj.hex + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);"></span><span style="min-width:0"><strong style="display:block">Hedef renk ön izlemesi</strong><small style="color:var(--muted)">' + colorObj.name + ' · ' + tone.lbl + (s.colorSource === 'ai' ? ' · AI seçimi' : '') + '</small></span>';
     }
 
-    const ppm = Math.round(s.dosePct * 10000);
-    const gPer100 = (s.dosePct * 1000).toFixed(0);
+    const doseField=document.getElementById('salesDosePct');
+    const unitField=document.getElementById('salesDoseUnit');
+    const kgField=document.getElementById('salesFinishedKg');
+    doseField.value=s.doseInput?.value??(s.doseKnown?String(s.dosePct):'');
+    kgField.value=s.doseInput?.kg??'';
+    unitField.value=s.doseInput?.unit??'pct';
+    let application=null;
+    s.doseError='';
+    try{application=ChemEngineering.applicationDose(doseField.value,unitField.value,kgField.value)}
+    catch(error){s.doseError=error.message}
+    s.application=application;
+    s.doseKnown=!!application;
+    s.dosePct=application?Number(application.pct):null;
     document.getElementById('salesBlendRatioLbl').textContent = s.blendRatio + '%';
-    document.getElementById('salesDoseLbl').textContent = s.doseKnown ? `${s.dosePct.toFixed(2)}% (${ppm} ppm | ${gPer100} g/100 kg)` : 'CoA + hedef renk gücüyle belirlenecek';
+    const result=document.getElementById('salesDoseLbl');
+    result.className='callout '+(s.doseError?'callout-warn':'callout-info');
+    result.textContent=s.doseError||applicationText(application);
 
     const solutions = getSalesSolutions();
     state.lastSalesSolutions = solutions;
@@ -3459,10 +3492,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const p1 = dyeData[activeSol.primaryKey];
     const p2 = activeSol.secondaryKey && activeSol.secondaryKey !== 'none' ? dyeData[activeSol.secondaryKey] : null;
     const rawHex = p2 ? mixHex(p1.baseHex, p2.baseHex, activeSol.blendPct / 100) : p1.baseHex;
-    const finalHex = adjustHexByDose(rawHex, s.dosePct);
+    const finalHex = s.doseKnown?adjustHexByDose(rawHex, s.dosePct):rawHex;
     drawProductMockup(finalHex);
 
-    const priceKnown = Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
+    const priceKnown = s.doseKnown && Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
     const referencePigmentPrice = priceKnown
       ? (p2 ? p1.priceUsd * (activeSol.blendPct / 100) + p2.priceUsd * (1 - activeSol.blendPct / 100) : p1.priceUsd)
       : null;
@@ -3480,7 +3513,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `• Hedef Ton & Matris: ${escapeHtml(s.mainColor)} (${escapeHtml(s.app)}) | pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | Isıl İşlem ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'}`,
       `• Ön Değerlendirme Adayı: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
-      `• Ön deneme dozajı: ${s.doseKnown ? '%' + s.dosePct.toFixed(2) + ' (' + ppm + ' ppm)' : 'Belirtilmedi — preparat renk gücü/CoA ve hedef renk ölçümü olmadan doz önerilmez.'}; nihai dozaj pilot ve ürün spesifikasyonuyla belirlenmelidir.`,
+      '• Ön deneme dozajı · '+(application?applicationText(application):'Belirtilmedi. Preparat renk gücü, CoA ve hedef renk ölçümü olmadan doz önerilmez.'),
       `• Pigment maliyeti: ${priceKnown ? pigmentCostPerKgProduct.toFixed(4) + ' USD/kg ürün (referans fiyat varsayımı; tedarikçi teklifi değil)' : 'hesaplanamaz; tedarikçi fiyatı eksik'}`,
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
@@ -3495,7 +3528,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const manualColor = s.colorSource === 'manual' ? s.mainColor : null;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
-    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, colorSource: null, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown', ascorbic: 'unknown', blendRatio: 75, dosePct: 0.12, doseKnown: false, selectedAltIdx: 0 });
+    Object.assign(s, { mainColor: 'Bordo / Vişne', colorKnown: false, colorSource: null, subtone: 'standart', app: 'clear_bev', reconstitutionMatrix: 'unknown', ph: null, phKnown: false, temp: null, tempKnown: false, priority: 'unknown', ascorbic: 'unknown', blendRatio: 75, dosePct: null, doseInput:null,doseKnown: false, selectedAltIdx: 0 });
     document.getElementById('salesApp').value = s.app;
     document.getElementById('salesPh').value = '';
     document.getElementById('salesTemp').value = '';
@@ -3943,6 +3976,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     intBadge.className = 'badge ' + (issues.length ? 'badge-warn' : 'badge-info');
 
     refreshClarity();
+    const usage=document.getElementById('rndApplication');
+    usage.hidden=!state.sharedProject?.application;
+    usage.textContent=usage.hidden?'':applicationText(state.sharedProject.application)+' Bu miktar son ürüne aittir. Preparat reçetesinin yüzdeleri değişmedi.';
     bindMarketReview('rnd',[grade?.name||p1.name,gradeB?.name||p2?.name].filter(Boolean).join(' + '),[r.mode,r.primaryKey,r.secondaryKey,r.blendPct,r.activePct,grade,gradeB,rows]);
     const valBox = document.getElementById('rndValidationBox');
     valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
@@ -5218,7 +5254,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${(snapshot?.checks||[]).map(s=>'<p>'+escapeHtml(s)+'</p>').join('')}
       ${snapshot?'<div class="card-sub">Prosese aktarılan formül · '+escapeHtml(snapshot.at)+' · '+escapeHtml(snapshot.grade||'Ticari form belirtilmedi')+'</div>':'<div class="card-sub">Renklendirici çalışma alanı · Laboratuvar ekranındaki sonuçlar numune bağlantısı kurulana kadar bağımsızdır.</div>'}
       <div class="grid-3" style="margin-bottom:14px;">
-        ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${escapeHtml(s.mainColor)}</b> (${escapeHtml(s.app)})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>`}
+        ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${escapeHtml(s.mainColor)}</b> (${escapeHtml(s.app)})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | ${escapeHtml(applicationText(s.application))}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>`}
         <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Reçete pigment kodları</b> · ${escapeHtml([p1.eCode,p2?.eCode].filter(Boolean).join(' + '))}<br><b>Ekipman:</b> ${escapeHtml(r.equipment)}</div></div>
         ${snapshot?'':`<div class="kpi-box" id="independentReadings"><div class="kpi-label">3. Bağımsız laboratuvar ölçümleri</div><div style="font-size:13px;margin-top:4px;overflow-wrap:anywhere">
           <strong>Spektrofotometre</strong> · ${sp?escapeHtml(document.getElementById('qcPigment').selectedOptions[0].textContent.split(' (')[0])+' · '+sp.wavelength+' nm · E1%1cm '+e1Label+' · '+escapeHtml(sp.detail):'Ölçüm yok'}
@@ -7583,8 +7619,14 @@ function transferUniversalProjectToRnd(){
     document.getElementById('salesPriority').onchange = e => { state.sales.priority = e.target.value; renderSales(); };
     document.getElementById('salesAscorbic').onchange = e => { state.sales.ascorbic = e.target.value; renderSales(); };
     document.getElementById('salesBlendRatio').oninput = e => { state.sales.blendRatio = parseInt(e.target.value, 10); renderSales(); };
-    document.getElementById('salesDosePct').oninput = e => { state.sales.dosePct = parseFloat(e.target.value); state.sales.doseKnown = true; renderSales(); };
-    document.getElementById('btnParseSalesNote').onclick = parseSalesSmartNote;
+    for(const id of ['salesDosePct','salesDoseUnit','salesFinishedKg']){
+      document.getElementById(id).oninput=()=>{
+        state.sales.doseInput={value:document.getElementById('salesDosePct').value,
+          unit:document.getElementById('salesDoseUnit').value,kg:document.getElementById('salesFinishedKg').value};
+        renderSales();
+      };
+    }
+    document.getElementById('btnParseSalesNote').onclick = ()=>parseSalesSmartNote();
     document.getElementById('btnCopySalesPitch').onclick = () => copyTextSafe(document.getElementById('salesPitchText').textContent);
     document.getElementById('btnDownloadMockup').onclick = () => {
       const c = document.getElementById('salesCanvas');
@@ -7594,6 +7636,8 @@ function transferUniversalProjectToRnd(){
       a.click();
     };
     document.getElementById('btnTransferToRnd').onclick = () => {
+      if(state.sales.doseError){showToast(state.sales.doseError);return}
+      const application=state.sales.application?{...state.sales.application}:null;
       const review=document.getElementById('salesReview').transferReview();
       if(review.blocks.length){showToast('Aktarım durdu · '+review.blocks.join(' '));return}
       const sol = state.lastSalesSolutions[state.sales.selectedAltIdx] || state.lastSalesSolutions[0];
@@ -7624,15 +7668,22 @@ function transferUniversalProjectToRnd(){
         showToast('Satış önerisi Ar-Ge’ye aktarılamadı: ' + (gate.issues.join(' ') || 'Teknik doğrulama gerekli.'));
         return;
       }
+      if((state.sharedProject?.brief||state.rnd.aiFormulaOverride?.length||state.rnd.activePct!=null)&&
+        !confirm('Satış adayını ve kullanım dozunu formülasyona taşıyıp mevcut çalışmayı geçmişe kaydetmek istiyor musunuz?'))return;
+      if(recordWorkspaceRevision('Satış aktarımı öncesi')===false){showToast('Geçmiş kaydedilemedi. Aktarım durdu.');return}
       state.sharedProject = {
-        source: 'sales',
+        source: 'sales',application,
         brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
         family: state.sales.app,
         targetPh: state.sales.phKnown ? state.sales.ph : null,
         processTemp: state.sales.tempKnown ? state.sales.temp : null,
         batchKg: state.rnd.batchKg
       };
+      document.getElementById('universalDose').value=application?.pct??'';
+      readUniversalWorkspace();
       state.rnd.aiFormulaOverride = null;
+      state.rnd.primaryGrade=null;
+      state.rnd.secondaryGrade=null;
       state.rnd.primaryKey = sol.primaryKey;
       state.rnd.secondaryKey = sol.secondaryKey || 'none';
       state.rnd.blendPct = sol.blendPct || 100;
@@ -7793,7 +7844,12 @@ function transferUniversalProjectToRnd(){
       const separating=Boolean(Production.describe(previous));
       if(separating&&!confirm('Etkin projeyi geçmişe kaydedip renklendirici formülünü prosese taşımak istiyor musunuz?'))return;
       const review=activeColourReview();
-      const brief=!separating&&(previous?.family==='colorant'||review)?previous?.brief:null;
+      const brief=!separating&&(previous?.family==='colorant'||previous?.source==='sales'||review)?previous?.brief:null;
+      if(!separating&&previous?.application){
+        const a=previous.application;
+        snapshot.application=ChemEngineering.applicationDose(a.pct,'pct',a.finishedKg);
+        snapshot.checks.push(applicationText(snapshot.application));
+      }
       const matrix=Production.matrixReview(state.rnd,review);
       if(matrix.blocks.length){showToast('Aktarım durdu · '+matrix.blocks[0]);return;}
       snapshot.holdSeconds=(state.rnd.holdSeconds===undefined?review?.seconds:state.rnd.holdSeconds)??null;
@@ -7816,11 +7872,12 @@ function transferUniversalProjectToRnd(){
       }
       if(recordWorkspaceRevision('Renklendirici aktarım öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
       state.sharedProject = {
-        source:'rnd',family:'colorant',rndSnapshot:snapshot,review,
+        source:'rnd',family:'colorant',rndSnapshot:snapshot,review,application:snapshot.application??null,
         brief:brief||snapshot.pigment+' · '+snapshot.mode,
         targetPh:snapshot.targetPh,processTemp:snapshot.processTemp,batchKg:snapshot.batchKg,
         productDesign:{productFamily:'colorant',productType:snapshot.pigment,targetForm:snapshot.mode,
-          targetPh:snapshot.targetPh,targetTemp:snapshot.processTemp,targetBatchKg:snapshot.batchKg}
+          targetPh:snapshot.targetPh,targetTemp:snapshot.processTemp,targetBatchKg:snapshot.batchKg,
+          targetDosePct:snapshot.application?Number(snapshot.application.pct):null}
       };
       if(recordWorkspaceRevision('Ar-Ge → Proses')===false){
         state.sharedProject=previous;showToast('Yeni sürüm kaydedilemedi. Önceki proje korundu.');return;

@@ -374,3 +374,11 @@ Kalite Kontrol ekranında standartları, referans maddeyi ve yöntem sürümün�
 
 Serideki mg/kg değerleri tartılan numunede referans eşdeğeridir. E1% için kuru baz seçilmesi bu derişimi değiştirmez. Başlangıçtan derişim farkı yalnız aynı referans ve yöntem koduyla verilir. Referans veya yöntemi değiştirirseniz ilgili kodu da güncelleyin. E1% retansiyonu bağımsız hesaplanır. Kalibrasyonu olmayan önceki kayıtlar için derişim türetilmez.
 
+
+
+### Satış dozu ve üretim partisi
+
+Satış ekranında hazırlanan renklendiricinin **nihai üründeki kütle dozunu** yüzde, mg/kg (ppm) veya g/100 kg cinsinden girin. Son ürün toplamına preparat dahildir. Örneğin 200 kg son üründe 1250 mg/kg için 250 g preparat ve 199,75 kg diğer bileşen gerekir. Hesap kayıpsız net miktardır. Hammadde gücü veya mevzuat uygunluğu bu hesaptan çıkarılmaz.
+
+Satış önerisini Ar-Ge’ye taşıdığınızda uygulama dozunu formülasyon ekranında görebilirsiniz. Preparatın kendi üretim partisini ve içindeki pigment yüzdesini ayrıca belirleyin. Proses kaydı oluşturulduğunda bu iki kütle ayrı gösterilir. Doz verilmediyse raporda sayısal bir varsayım kullanılmaz.
+

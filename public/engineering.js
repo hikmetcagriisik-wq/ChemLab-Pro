@@ -128,6 +128,31 @@
       return p.map(v=>Number(v.replace(',','.')));
     });
   }
+  // The application batch is a finished food mass, never the pigment-production batch.
+  function applicationDose(value,unit='pct',finished=''){
+    const normalize=v=>String(v??'').trim().replace(',','.').replace(/^\./,'0.');
+    const dose=normalize(value),kg=normalize(finished);
+    if(!dose&&!kg)return null;
+    if(!['pct','ppm','g100'].includes(unit)||!/^\d{1,9}(?:\.\d{1,12})?$/.test(dose))
+      throw Error('Nihai ürün için bir doz ve kütle birimi girin.');
+    const [whole,part='']=dose.split('.');
+    const factor={pct:1n,ppm:10000n,g100:1000n}[unit];
+    const raw=BigInt(whole+part.padEnd(12,'0'));
+    const scaled=raw/factor;
+    if(raw%factor||scaled<=0n||scaled>100000000000000n)
+      throw Error('Doz %0 üzerinde, en fazla %100 ve yüzde olarak en çok 12 ondalık basamak olmalı.');
+    const decimal=(n,digits)=>{
+      const s=n.toString().padStart(digits+1,'0');
+      return (s.slice(0,-digits)+'.'+s.slice(-digits)).replace(/\.?0+$/,'');
+    };
+    const pct=decimal(scaled,12),ppm=decimal(scaled,8),g100=decimal(scaled,9);
+    if(kg&&(!/^\d{1,9}(?:\.\d{1,9})?$/.test(kg)||Number(kg)<=0))throw Error('Nihai ürün kütlesini pozitif kg olarak girin.');
+    const [a,b='']=kg.split('.');
+    const total=kg?BigInt(a+b.padEnd(9,'0')):null;
+    const netG=kg?decimal(total*scaled,20):null;
+    const baseKg=kg?decimal(total*(100000000000000n-scaled),23):null;
+    return {pct,ppm,g100,finishedKg:kg?decimal(total,9):null,netG,baseKg};
+  }
   // Dose is the mass fraction retained in finished product. Loss applies to
   // the preparate alone, not batch yield or pigment degradation.
   function evaluateOffers(offers,batchKg){
@@ -201,7 +226,7 @@
     if(!positive(factor)||![active,stockG,volume??0].every(Number.isFinite))throw Error('Ölçüm ölçeğini kontrol edin.');
     return {ph,amount,active,stockG,volume,factor,interval:[a.ph,b.ph],exact:fraction===0||fraction===1};
   }
-  const api={absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
+  const api={applicationDose,absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);
