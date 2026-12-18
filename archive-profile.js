@@ -30,12 +30,29 @@ function commercialForm(value){
   if(extract)return 'extract';
   return liquid?'liquid':'';
 }
+// Allow only a terminal, explicitly named non-ingredient line with no mass fraction.
+function packagingLabel(name){
+  return /^(?:ambalaj(?: gideri| maliyeti| bedeli)?|packaging(?: cost)?|packing(?: cost)?)\s*:?$/u.test(name);
+}
+function totalBase(cell){
+  const amount=numeric(cell);
+  // Binary spreadsheet summation can leave the declared 1 or 100 a few ULPs away.
+  for(const base of [1,100])if(Math.abs(amount-base)<=64*Number.EPSILON*base)return base;
+  return null;
+}
 function readSection(rows,start,end,col,label,base,mark){
+  let packaging=false;
   const amounts=[];
   for(let r=start+1;r<end;r++){
     const cell=rows[r][col],name=normalize(rows[r][label]);
     if(!normalize(cell)&&!name)continue;
+    if(packaging)return null;
     const v=numeric(cell);
+    if(packagingLabel(name)){
+      if(!amounts.length||(normalize(cell)&&v!==0))return null;
+      packaging=true;
+      continue;
+    }
     if(!name&&v===0)continue;
     if(!name||/toplam|total/.test(name))return null;
     if(!Number.isFinite(v)||v<0||v>base)return null;
@@ -55,7 +72,7 @@ function readSection(rows,start,end,col,label,base,mark){
   const ingredients=[...new Set(amounts.flatMap(r=>roles.role(r.name)?topics(r.name):[]))];
   const grades=amounts.filter(r=>roles.role(r.name)==='pigment')
     .map(r=>({terms:topics(r.name),form:commercialForm(r.name)}));
-  return {bins,key,ingredients,grades};
+  return {bins,key,ingredients,grades,...(packaging?{packaging:true}:{})};
 }
 const reasons=['shape','missingHeader','missingTotal','unsupportedBase','invalidCell','fewRows','unbalanced','roleCoverage','singleRole','ambiguous'];
 function inspectSheet(item,mark){
@@ -73,13 +90,14 @@ function inspectSheet(item,mark){
       if(headers.length)mark('unsupportedBase');
       for(const [start,col] of headers){
         if(col<=label)continue;
-        const base=numeric(row[col]);
-        if(base!==1&&base!==100)continue;
+        const base=totalBase(row[col]);
+        if(!base)continue;
         mark('invalidCell');
         const candidate=readSection(rows,start,i,col,label,base,mark);
         if(!candidate)continue;
         if(section){mark('ambiguous');return null;}
         section=candidate;
+        if(numeric(row[col])!==base)section.roundedTotal=true;
         if(Array.isArray(item.formulaCells)){
           const relevant=item.formulaCells.filter(([r,c])=>r>=start&&r<=i&&(c===col||c===label));
           section.cacheDependency=relevant.some(([r,c])=>r!==i||c!==col)?'inputs':

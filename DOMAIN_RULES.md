@@ -82,3 +82,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Sonraki ölçümün uygun olması ilk renk sapmasını kapatmaz. Faaliyet planı öncesindeki ölçümler sonradan yapılan doğrulamayla karıştırılmaz. Ölçüm kaydı ile kalite sorumlusunun kararı bağımsız olarak izlenir.
 
 - Stabilite ölçümleri, başlangıca göre renk değişimi, hedefe göre fark, retansiyon alt sınırı ve başlangıç NTU üst sınırına göre ayrı değerlendirilir. Sınır eşitliği uygundur. Kayıtlı ölçüm olmadan sayısal ihlal oluşturulmaz.
+
+- Yüzde sütununda beyan edilen 1 veya 100 toplamı için yalnız ikili kayan nokta hassasiyeti düzeyinde sapma kabul edilir. Son ambalaj gideri satırı hammadde değildir. Miktarı belirsiz bir bileşen sıfır varsayılmaz. Kimyasal rol sınıflaması onaylı kullanım önerisi değildir.

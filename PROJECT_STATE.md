@@ -181,3 +181,6 @@ CIELAB ΔE00 ve Hunter Lab ölçümleri teknik teklife bağlandı. Tolerans, ge�
 
 ### Stabilite ve kalite takibi
 Saklama serilerinde her ölçüt için ayrı değerlendirme, bağlı uygunsuzluk ve eksik ölçüm sayacı eklendi. Node 20/24/26 üzerinde 311 test, Edge 1440/390/320, çevrimdışı kullanım ve iki profil geçti. Sonraki adım özel arşivde dosya ve sayfa düzeyinde kapsam farklılıklarını gizliliği koruyarak incelemek. Gerçek cihaz, arşiv mutabakatı, sağlayıcılar, CI ve saha kabulü açık.
+
+### Arşivde tablo ve rol eşleştirme
+Genel ambalaj gideri etiketleri, Excel toplamının kayan nokta farkı ve Türkçe/İngilizce rol eşleştirmeleri iyileştirildi. Yerel salt okunur kapsam denetimi çalıştırıldı. Özel sonuçlar depoya eklenmedi. Node 20/24/26 üzerinde 314 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Önizlemede 502 görüldü. Sonraki adım son sürümün önizleme sağlığını ve özel envanter karşılaştırmasını doğrulamak. Gerçek API, CI, cihaz ve saha kabulü açık.

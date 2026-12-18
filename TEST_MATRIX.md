@@ -189,3 +189,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - İlk pilotun sınır dışı, tekrarın uygun olduğu senaryoda ilk pilot için yalnız bir bağlı uygunsuzluk açılır. Yeniden yüklemede bağlantı ve durum korunur. Farklı sınırla ölçülen veya hâlâ sınır dışı olan tekrar kayıtları olumlu etkinlik kanıtı olarak bağlanamaz.
 
 - Aynı ölçümde iki ihlal, başlangıçtaki hedef ve NTU sapması, eksik E1%, sıfır başlangıç, yüzde sınırında yuvarlama, mükerrer kayıt, geçmiş bağlantısı ve şifreli yedekten geri yükleme denetlenir.
+
+- Yerel arşiv ve sunucu ayrıştırıcısında toplamın iki tarafında makine hassasiyeti, 1 ve 100 tabanı, ambalaj satırının konumu ve miktarı, eksik bileşen, değişmeyen anonim desen anahtarı, çok dilli eş anlamlılar ve çakışan roller sınanır.

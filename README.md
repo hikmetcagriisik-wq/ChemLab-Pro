@@ -421,3 +421,8 @@ Kök neden ve faaliyet planını kaydettikten sonra **Etkinlik kontrolü** böl�
 Proje takibinde numune planına başlangıca göre ΔE00 üst sınırı ve en düşük retansiyonu girin. Hedef renk toleransı ve varsa berraklık ölçümü 0. güne bağlanır. Ölçüm gününün altında her sınır aşımı için **Uygunsuzluk hazırla** seçeneği bulunur. Numune ve ölçüt sabit kalır. Kapsamı, ilk önlemi, sorumluyu ve termini kaydettikten sonra aynı ölçüt için ikinci kayıt açılmaz. Diğer ölçütler bağımsız izlenir.
 
 Gösterge panelinde eksik veya sıfır başlangıç gücü nedeniyle hesaplanamayan retansiyonlar ayrıca sayılır. Ölçüm tespit edilmediğinde bu sayı bir uygunsuzluk kararı değildir. Ayrıntılı durum, kayıt numarası ve faaliyet sonucu proje raporunda gösterilir.
+
+### Arşiv yüzdelerini doğrulama
+Yerel kapsam raporunda `eligibleWithPackaging` ve `eligibleWithRoundedTotal` kabul edilen sayfaların alt kümeleridir. Aynı sayfa iki koşulu da karşılayabilir. Bir sayfanın toplamı 1 veya 100 değerine yalnız hesaplama hassasiyeti kadar uzaksa standart taban kullanılır. Bileşenler yeniden ölçeklenmez. Toplamın hemen öncesindeki tek ve açık ambalaj gideri etiketi, yüzde hücresi boş veya sıfırsa reçete dışında tutulabilir. Eksik miktarlı diğer satırlar, eksik yüzdeler veya dengesiz tablolar otomatik tamamlanmaz.
+
+Kapsam denetimi formülleri çalıştırmaz. Excel'in son kaydettiği hesap sonuçları güncel olmayabilir. Eşleşen sayfalar ve anonim oran örüntüleri, onaylı reçete envanteri yerine kullanılamaz. Kaynakla birebir kontrol için yetkili özel ortamda bir referans envanteri gerekir.

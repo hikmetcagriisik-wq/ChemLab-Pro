@@ -64,3 +64,14 @@ test('an explicitly selected pigment keeps its function without exposing its tra
   rows[0].pigmentRow=true;
   assert.deepEqual(profile(rows),{carrier:4,pigment:3});
 });
+
+test('Generic language variants remain distinct from ambiguous ingredient blends',()=>{
+  const {topics}=require('../technical-context');
+  for(const name of ['KOH','NaOH','Potasyum hidroksit','Sodium hydroxide'])assert.equal(role(name),'alkali');
+  for(const name of ['Red-Beet','Beetroot powder','Beet red','Purple_carrot','Mor havuç','Caramel colour','Lütein'])assert.equal(role(name),'pigment');
+  for(const name of ['Caramel','KOH + water','beetroot sugar','caramel flavour','aspirin','alkOHol','beetle'])assert.notEqual(role(name),'pigment');
+  assert.equal(role('KOH + water'),null);
+  assert.ok(topics('Mor havuç').includes('black carrot'));
+  assert.ok(topics('Red-beet').includes('red beet'));
+  assert.ok(!topics('beetle').includes('red beet'));
+});

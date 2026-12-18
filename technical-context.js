@@ -3,8 +3,8 @@
 // Only canonical, public concepts may leave the application. Do not pass free text,
 // identifiers, arbitrary object keys, original proportions or filenames through.
 const concepts = [
-  ['black carrot', /siyah havu[cç]|black carrot/], ['anthocyanin',/antosiyan|anthocyan|e163/],
-  ['red beet',/pancar|beet|betan[iı]n|betalain/], ['paprika',/paprika/],
+  ['black carrot', /(?:siyah|mor)[\s_–-]+havu[cç]|(?:black|purple)[\s_–-]+carrot/], ['anthocyanin',/antosiyan|anthocyan|e163/],
+  ['red beet',/pancar|\b(?:red[\s_–-]*)?beet(?:root)?\b|betan[iı]n|betalain/], ['paprika',/paprika/],
   ['beta carotene',/beta[-_ ]?(carotene|karoten)/],['curcumin',/turmeric|kurkumin|curcumin|zerde[cç]al/],
   ['spirulina',/spirulina|fikosiyan|phycocyan/],['chlorophyll',/klorofil|chlorophyll/],
   ['annatto',/annatto|bi[xk]s?in/],['safflower',/aspir|safflower/],['lutein',/lutein|lütein/],
