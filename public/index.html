@@ -1440,6 +1440,10 @@
               <input id="rndProcessTemp" class="input tabular" type="number" min="20" max="145" step="1" value="" />
             </div>
             <div class="field">
+              <label for="rndHoldSeconds">Ürünün bekletme süresi (sn)</label>
+              <input id="rndHoldSeconds" class="input tabular" type="number" min="0.001" max="864000" step="any" placeholder="Isıl işlem varsa"/>
+            </div>
+            <div class="field">
               <label for="rndCarrier">Ana Taşıyıcı / Çözücü (24+ Seçenek)</label>
               <select id="rndCarrier" class="input"></select>
             </div>
@@ -2194,6 +2198,10 @@
         <div class="field"><label for="rawMaterialSolubility">Çözünürlük / dispersiyon</label><select id="rawMaterialSolubility" class="input"><option value="unspecified">Belirtilmemiş</option><option value="water_soluble">Suda çözünür</option><option value="water_dispersible">Suda dağılabilir</option><option value="oil_soluble">Yağda çözünür</option><option value="emulsion">Emülsiyon</option><option value="insoluble">Çözünmez / süspansiyon</option></select></div>
         <div class="field"><label for="rawMaterialPhMin">pH çalışma alt sınırı</label><input id="rawMaterialPhMin" class="input" type="number" min="0" max="14" step="0.1" placeholder="Biliniyorsa"/></div>
         <div class="field"><label for="rawMaterialPhMax">pH çalışma üst sınırı</label><input id="rawMaterialPhMax" class="input" type="number" min="0" max="14" step="0.1" placeholder="Biliniyorsa"/></div>
+        <div class="field full"><small>Yalnız tedarikçi aynı uygulama için iki bağımsız üst sınır belirtiyorsa aşağıdaki üç alanı doldurun. Tek bir deneme noktasını sınır olarak kaydetmeyin.</small></div>
+        <div class="field"><label for="rawHeatC">Ürün sıcaklığı üst sınırı (°C)</label><input id="rawHeatC" class="input" inputmode="decimal" maxlength="18"/></div>
+        <div class="field"><label for="rawHeatSeconds">Bekletme üst sınırı (sn)</label><input id="rawHeatSeconds" class="input" inputmode="decimal" maxlength="18"/></div>
+        <div class="field"><label for="rawHeatRef">Teknik belge kodu ve sürümü</label><input id="rawHeatRef" class="input" maxlength="64" placeholder="Kurum içi kod"/></div>
         <div class="field full"><label for="rawMaterialNotes">Teknik not / doğrulama koşulu</label><textarea id="rawMaterialNotes" class="input" rows="2" maxlength="600" placeholder="Metot, CoA gereği veya proses sınırlaması; gizli bilgi girmeyin"></textarea></div>
       </div>
       <div class="btn-group" style="margin-top:10px"><button id="btnSaveRawMaterial" class="btn btn-primary btn-sm" type="button">Hammaddeyi kaydet</button><button id="btnCancelRawMaterialEdit" class="btn btn-sm hidden" type="button">Düzenlemeyi iptal et</button><span class="muted" id="rawMaterialStatus" role="status" aria-live="polite"></span></div>
@@ -3712,7 +3720,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     document.getElementById('gradeInfo'+suffix).textContent=select.disabled?'Özel formülün kendi satırları geçerlidir.':grade?
       [rawMaterialFormLabels[grade.commercialForm],grade.strength||'Güç eksik',
       'KM '+(grade.dryMatterPercent??'—')+' %','Aktif '+(grade.activePercent??'—')+' %',
-      rawMaterialSolubilityLabels[grade.solubility]].join(' · '):'Pigment fazı ticari preparat yüzdesidir. Saf aktif oranıyla karıştırmayın.';
+      rawMaterialSolubilityLabels[grade.solubility],grade.heat?grade.heat.maxC+' °C / '+grade.heat.maxSeconds+' sn · '+grade.heat.reference:''].filter(Boolean).join(' · '):'Pigment fazı ticari preparat yüzdesidir. Saf aktif oranıyla karıştırmayın.';
     return grade;
   }
   function activeColourReview(){
@@ -3743,7 +3751,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     phInput.disabled=r.mode==='anhydrous';
     if(phInput.disabled){r.targetPh=null;phInput.value='';}
     const review=Production.compatibility(r);
-    const matrix=Production.matrixReview(r,activeColourReview());
+    const plan=activeColourReview();
+    const hold=document.getElementById('rndHoldSeconds');
+    if(document.activeElement!==hold)hold.value=(r.holdSeconds===undefined?plan?.seconds:r.holdSeconds)??'';
+    const matrix=Production.matrixReview(r,plan);
     review.blocks.push(...matrix.blocks);review.checks.push(...matrix.checks);
     // Component percentages are not estimated until the pigment phase is explicitly supplied.
     const p1Pct = activeKnown ? (p2 ? +(activeTotal * (r.blendPct / 100)).toFixed(2) : activeTotal) : NaN;
@@ -3954,6 +3965,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   function syncSalesConditionsToRnd(phValue, tempValue) {
+    state.rnd.holdSeconds=activeColourReview()?.seconds??null;
     state.rnd.targetPh = normalizeRndConditionValue(phValue, 2, 9);
     state.rnd.processTemp = normalizeRndConditionValue(tempValue, 20, 145);
     document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
@@ -4219,7 +4231,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `;
       renderRevisionDiff(list,item,row);
       row.querySelector('[data-load]').onclick = () => {
-        const savedData = { primaryGrade:null,secondaryGrade:null,clearSolution:false,blendSources:null,...item.data };
+        const savedData = { holdSeconds:activeColourReview()?.seconds??null,primaryGrade:null,secondaryGrade:null,clearSolution:false,blendSources:null,...item.data };
         Object.assign(state.rnd, savedData);
         setRndMode(state.rnd.mode);
         // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
@@ -5029,7 +5041,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function clarityKey(){
     const r=state.rnd;
     return JSON.stringify([r.mode,r.primaryGrade,r.secondaryGrade,r.primaryKey,r.secondaryKey,r.equipment,
-      r.targetPh,r.processTemp,r.batchKg,state.lastRndRecipeRows?.map(x=>[x.name,x.pct]),state.sharedProject?.brief]);
+      r.targetPh,r.processTemp,r.holdSeconds,r.batchKg,state.lastRndRecipeRows?.map(x=>[x.name,x.pct]),state.sharedProject?.brief]);
   }
   function readClarity(){
     const panel=document.getElementById('clarityPanel');
@@ -6030,7 +6042,7 @@ function renderRawMaterialLibrary(){
   const card=document.createElement('article');card.className='card';
   const title=document.createElement('h3');title.className='card-title';title.textContent=item.name;
   const badge=document.createElement('span');badge.className='badge badge-info';badge.textContent=rawMaterialFormLabels[item.commercialForm]||'Diğer';card.append(title,badge);
-  const lines=[['Pigment ailesi',dyeData[materialFamily(item)]?.name||'Diğer / belirlenmedi'],['Kuru madde',item.dryMatterPercent==null?'Belirtilmedi':item.dryMatterPercent+'%'],['Aktif bileşen',item.activePercent==null?'Belirtilmedi':item.activePercent+'%'],['Renk gücü',item.strength||'Belirtilmedi'],['Çözünürlük',rawMaterialSolubilityLabels[item.solubility]||'Belirtilmemiş'],['pH aralığı',item.phMin==null||item.phMax==null?'Belirtilmedi':item.phMin+'–'+item.phMax],['Teknik not',item.technicalNotes||'—']];
+  const lines=[['Pigment ailesi',dyeData[materialFamily(item)]?.name||'Diğer / belirlenmedi'],['Kuru madde',item.dryMatterPercent==null?'Belirtilmedi':item.dryMatterPercent+'%'],['Aktif bileşen',item.activePercent==null?'Belirtilmedi':item.activePercent+'%'],['Renk gücü',item.strength||'Belirtilmedi'],['Çözünürlük',rawMaterialSolubilityLabels[item.solubility]||'Belirtilmemiş'],['pH aralığı',item.phMin==null||item.phMax==null?'Belirtilmedi':item.phMin+'–'+item.phMax],['Isıl sınırlar',item.heat?item.heat.maxC+' °C / '+item.heat.maxSeconds+' sn · '+item.heat.reference:'Belirtilmedi'],['Teknik not',item.technicalNotes||'—']];
   lines.forEach(([label,value])=>{const row=document.createElement('p');row.style.cssText='font-size:12px;margin:7px 0;color:var(--muted);';const strong=document.createElement('strong');strong.textContent=label+': ';row.append(strong,document.createTextNode(value));card.appendChild(row);});
   const actions=document.createElement('div');actions.className='btn-group';
   const edit=document.createElement('button');edit.type='button';edit.className='btn btn-sm';edit.textContent='Düzenle';edit.addEventListener('click',()=>editRawMaterial(item.id));
@@ -6038,14 +6050,14 @@ function renderRawMaterialLibrary(){
  });
 }
 function resetRawMaterialForm(){
- ['rawMaterialName','rawMaterialDryMatter','rawMaterialActive','rawMaterialStrength','rawMaterialPhMin','rawMaterialPhMax','rawMaterialNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+ ['rawMaterialName','rawMaterialDryMatter','rawMaterialActive','rawMaterialStrength','rawMaterialPhMin','rawMaterialPhMax','rawHeatC','rawHeatSeconds','rawHeatRef','rawMaterialNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
  const form=document.getElementById('rawMaterialForm'),sol=document.getElementById('rawMaterialSolubility'),save=document.getElementById('btnSaveRawMaterial'),cancel=document.getElementById('btnCancelRawMaterialEdit');
  document.getElementById('rawMaterialPigment').value='';
  if(form)form.value='liquid_concentrate';if(sol)sol.value='unspecified';if(save){save.dataset.editId='';save.textContent='Hammaddeyi kaydet';}if(cancel)cancel.classList.add('hidden');
 }
 function editRawMaterial(id){
  const item=state.rawMaterials.find(row=>row.id===id);if(!item)return;
- const fields={rawMaterialPigment:materialFamily(item),rawMaterialName:item.name,rawMaterialForm:item.commercialForm,rawMaterialDryMatter:item.dryMatterPercent,rawMaterialActive:item.activePercent,rawMaterialStrength:item.strength,rawMaterialSolubility:item.solubility,rawMaterialPhMin:item.phMin,rawMaterialPhMax:item.phMax,rawMaterialNotes:item.technicalNotes};
+ const fields={rawMaterialPigment:materialFamily(item),rawMaterialName:item.name,rawMaterialForm:item.commercialForm,rawMaterialDryMatter:item.dryMatterPercent,rawMaterialActive:item.activePercent,rawMaterialStrength:item.strength,rawMaterialSolubility:item.solubility,rawMaterialPhMin:item.phMin,rawMaterialPhMax:item.phMax,rawHeatC:item.heat?.maxC,rawHeatSeconds:item.heat?.maxSeconds,rawHeatRef:item.heat?.reference,rawMaterialNotes:item.technicalNotes};
  Object.entries(fields).forEach(([key,value])=>{const el=document.getElementById(key);if(el)el.value=value==null?'':String(value);});
  const save=document.getElementById('btnSaveRawMaterial');save.dataset.editId=id;save.textContent='Değişiklikleri kaydet';document.getElementById('btnCancelRawMaterialEdit').classList.remove('hidden');document.getElementById('rawMaterialName').focus();
 }
@@ -6056,9 +6068,14 @@ function saveRawMaterial(){
  const dryMatterPercent=percent('rawMaterialDryMatter'),activePercent=percent('rawMaterialActive');
  const phMinRaw=value('rawMaterialPhMin'),phMaxRaw=value('rawMaterialPhMax'),phMin=phMinRaw?Number(phMinRaw):null,phMax=phMaxRaw?Number(phMaxRaw):null;
  if(Number.isNaN(dryMatterPercent)||Number.isNaN(activePercent)||((phMinRaw&&!Number.isFinite(phMin))||(phMaxRaw&&!Number.isFinite(phMax)))||(phMin!==null&&(phMin<0||phMin>14))||(phMax!==null&&(phMax<0||phMax>14))||(phMin!==null&&phMax!==null&&phMin>phMax)){showToast('Yüzdeler 0–100, pH 0–14 aralığında olmalı; alt sınır üst sınırı geçemez.');return;}
+ const c=value('rawHeatC'),s=value('rawHeatSeconds'),ref=value('rawHeatRef');
+ const reading=v=>/^(?:\d+([.,]\d+)?|[.,]\d+)$/.test(v)?Number(v.replace(',','.')):null;
+ let heat=null;
+ try{if(c||s||ref)heat=Production.heatLimits({maxC:reading(c),maxSeconds:reading(s),reference:ref});}
+ catch(e){showToast(e.message);return}
  const save=document.getElementById('btnSaveRawMaterial'),editId=save.dataset.editId||'';
  if(!editId&&state.rawMaterials.length>=500){showToast('Kütüphane 500 kayıt sınırına ulaştı.');return;}
- const item={id:editId||('rm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)),name:name.slice(0,160),pigment:value('rawMaterialPigment'),commercialForm:value('rawMaterialForm'),dryMatterPercent,activePercent,strength:value('rawMaterialStrength').slice(0,80),solubility:value('rawMaterialSolubility'),phMin,phMax,technicalNotes:value('rawMaterialNotes').slice(0,600),updatedAt:new Date().toISOString()};
+ const item={id:editId||('rm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)),name:name.slice(0,160),pigment:value('rawMaterialPigment'),commercialForm:value('rawMaterialForm'),dryMatterPercent,activePercent,strength:value('rawMaterialStrength').slice(0,80),solubility:value('rawMaterialSolubility'),phMin,phMax,heat,technicalNotes:value('rawMaterialNotes').slice(0,600),updatedAt:new Date().toISOString()};
  const next=editId?state.rawMaterials.map(row=>row.id===editId?item:row):[item,...state.rawMaterials];
  if(!safeStorage.set('chemlab_raw_materials_v1',JSON.stringify(next))){showToast('Tarayıcı depolaması yazmayı reddetti; kayıt değişmedi.');return;}
  state.rawMaterials=next;renderRnd();const status=document.getElementById('rawMaterialStatus');if(status)status.textContent='Kayıt bu tarayıcıya kaydedildi.';renderRawMaterialLibrary();resetRawMaterialForm();
@@ -6126,6 +6143,7 @@ function initBriefReview(){
     state.lastSalesProductDesignMeta=null;
     if(plan.family==='colorant'){
       state.rnd.aiFormulaOverride=null;
+      state.rnd.holdSeconds=plan.seconds;
       state.rnd.clearSolution=plan.clearSolution;
       state.rnd.batchKg=plan.batchKg;
       syncSalesConditionsToRnd(plan.ph,plan.temp);
@@ -6772,6 +6790,7 @@ function transferUniversalProjectToRnd(){
     const selected = state.sharedProject.selectedAlternative || state.sharedProject.productDesign?.selectedAlternative || null;
     const selectedMode = selected?.mode || d.form;
     if (selectedMode && selectedMode !== 'auto') setRndMode(selectedMode);
+    state.rnd.holdSeconds=activeColourReview()?.seconds??ChemBrief.analyse({brief:d.brief}).seconds;
     state.rnd.batchKg = d.batchKg ?? state.sharedProject.batchKg ?? null;
     state.rnd.targetPh = d.ph ?? state.sharedProject.targetPh ?? null;
     state.rnd.processTemp = d.temp ?? state.sharedProject.processTemp ?? null;
@@ -7639,13 +7658,17 @@ function transferUniversalProjectToRnd(){
       panel.boundTo=null;
       refreshClarity();
     };
+    document.getElementById('rndHoldSeconds').oninput=e=>{
+      state.rnd.holdSeconds=e.target.value===''?null:Number(e.target.value);
+      renderRnd();
+    };
     document.getElementById('rndClear').onchange=e=>{state.rnd.clearSolution=e.target.checked;renderRnd();};
     for(const [id,side] of [['rndGrade','primary'],['rndGradeB','secondary']]){
       document.getElementById(id).onchange=e=>{
         if(e.target.value==='snapshot')return;
         const m=state.rawMaterials.find(row=>row.id===e.target.value);
         state.rnd[side+'Grade']=m?{id:m.id,pigment:state.rnd[side+'Key'],name:m.name,commercialForm:m.commercialForm,
-          dryMatterPercent:m.dryMatterPercent,activePercent:m.activePercent,strength:m.strength,solubility:m.solubility,phMin:m.phMin,phMax:m.phMax}:null;
+          dryMatterPercent:m.dryMatterPercent,activePercent:m.activePercent,strength:m.strength,solubility:m.solubility,phMin:m.phMin,phMax:m.phMax,...(m.heat?{heat:{...m.heat}}:{})}:null;
         renderRnd();
       };
     }
@@ -7717,7 +7740,9 @@ function transferUniversalProjectToRnd(){
       const brief=!separating&&(previous?.family==='colorant'||review)?previous?.brief:null;
       const matrix=Production.matrixReview(state.rnd,review);
       if(matrix.blocks.length){showToast('Aktarım durdu · '+matrix.blocks[0]);return;}
+      snapshot.holdSeconds=(state.rnd.holdSeconds===undefined?review?.seconds:state.rnd.holdSeconds)??null;
       snapshot.checks.push(...matrix.checks);
+      if(snapshot.holdSeconds!=null)snapshot.checks.push('Isıl işlem '+snapshot.holdSeconds+' sn');
       if(review?.pilotMode&&review.pilotMode!==snapshot.mode){
         showToast('Proses yönü talep ile eşleşmiyor. Önce teknik talebi güncelleyin.');return;
       }
@@ -7726,10 +7751,10 @@ function transferUniversalProjectToRnd(){
       }
       if(review){
         const updated=ChemBrief.analyse({brief:previous.brief,matrix:review.matrix,ph:snapshot.targetPh,
-          temp:snapshot.processTemp,batchKg:snapshot.batchKg,seconds:review.seconds,form:snapshot.mode});
+          temp:snapshot.processTemp,batchKg:snapshot.batchKg,seconds:snapshot.holdSeconds,form:snapshot.mode});
         if(updated.errors.length){showToast(updated.errors[0]);return;}
         snapshot.checks=[...new Set([
-          [review.matrix,review.seconds!=null?'Isıl işlem '+review.seconds+' sn':''].filter(Boolean).join(' · '),
+          review.matrix,
           ...snapshot.checks,...(review.uhtMilk||review.pistachioGreen?review.checks:[]),...updated.checks,...updated.warnings,...updated.missing.map(s=>'Eksik · '+s)
         ].filter(Boolean))];
       }

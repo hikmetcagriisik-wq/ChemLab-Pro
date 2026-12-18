@@ -78,3 +78,18 @@ test('Revision comparison distinguishes percentage points from changed batch mas
   assert.equal(revisionDiff([{...a,rows:null},b],'b').rows,null);
   assert.throws(()=>revisionDiff([b],'b'));
 });
+
+
+test('recipe import rechecks thermal limits without requiring fields on older grades',()=>{
+  const old=record('a',15);
+  const current=record('b',10);
+  const heat={maxC:130,maxSeconds:5,reference:'TEST'};
+  current.data.primaryGrade={pigment:'a',heat};
+  current.data.holdSeconds=5;
+  assert.equal(validateImport([old,current],{}).length,2);
+  for(const patch of [{holdSeconds:-1},{holdSeconds:0},{holdSeconds:'foo'},
+    {primaryGrade:{heat:{...heat,reference:''}}},{secondaryGrade:{heat:{...heat,maxC:null}}}]){
+    assert.throws(()=>validateImport([old,{...current,data:{...current.data,...patch}}],{}));
+  }
+});
+

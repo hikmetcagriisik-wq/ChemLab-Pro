@@ -11,12 +11,42 @@
   }
   const valid=(n,low,high)=>Number.isFinite(n)&&n>=low&&n<=high?n:null;
   // Only use structured grade data. A family name does not certify a commercial preparation.
+  function heatLimits(input){
+    if(input==null)return null;
+    const {maxC,maxSeconds,reference}=input;
+    if(!Number.isFinite(maxC)||maxC<=0||maxC>250||!Number.isFinite(maxSeconds)||maxSeconds<=0||maxSeconds>864000||
+      typeof reference!=='string'||!reference.trim()||reference.length>64)
+      throw Error('Isıl sınır için belge kodu, pozitif sıcaklık (en çok 250 °C) ve süre (en çok 864000 sn) birlikte gerekir.');
+    return {maxC,maxSeconds,reference:reference.trim()};
+  }
   function matrixReview(r,plan){
     const blocks=[],checks=[];
+    const seconds=r.holdSeconds===undefined?plan?.seconds:r.holdSeconds;
+    if(Number.isFinite(plan?.seconds)&&seconds!==plan.seconds)
+      blocks.push('Bekletme süresi talepteki '+plan.seconds+' sn ile farklı. Talebi veya süreyi güncelleyin.');
+    if(seconds!=null&&(!Number.isFinite(seconds)||seconds<=0||seconds>864000))
+      blocks.push('Isıl işlem süresini saniye olarak kontrol edin.');
+    if(!r.aiFormulaOverride?.length){
+      for(const [label,key,g] of [['A',r.primaryKey,r.primaryGrade],['B',r.secondaryKey,r.secondaryGrade]]){
+        if(!key||key==='none'||g?.pigment!==key)continue;
+        if(g.heat==null){
+          if(plan?.uhtMilk)checks.push(label+' · Preparatın belgeli sıcaklık ve süre sınırları eksik. Yalnız pilot planlama.');
+          continue;
+        }
+        let heat;
+        try{heat=heatLimits(g.heat)}catch(e){blocks.push(label+' · '+e.message);continue}
+        if(!Number.isFinite(r.processTemp)||!Number.isFinite(seconds)){
+          blocks.push(label+' · Preparat sınırı kontrolü için ürün sıcaklığı ve bekletme süresi girin.');continue;
+        }
+        if(r.processTemp>heat.maxC)blocks.push(label+' · Preparat sıcaklık üst sınırı aşıldı.');
+        if(seconds>heat.maxSeconds)blocks.push(label+' · Preparat süre üst sınırı aşıldı.');
+        checks.push(label+' · Ürün '+r.processTemp+' °C / '+seconds+' sn · Kayıtlı üst sınırlar '+heat.maxC+' °C / '+heat.maxSeconds+' sn. Matris ve belge kapsamını doğrulayın.');
+      }
+    }
     if(!plan?.uhtMilk&&!plan?.pistachioGreen)return {blocks,checks};
     const keys=[r.primaryKey,r.secondaryKey].filter(k=>k&&k!=='none');
     if(plan.uhtMilk){
-      if(!Number.isFinite(r.processTemp)||r.processTemp<=0||!Number.isFinite(plan.seconds)||plan.seconds<=0)
+      if(!Number.isFinite(r.processTemp)||r.processTemp<=0||!Number.isFinite(seconds)||seconds<=0)
         blocks.push('UHT süt için ürün sıcaklığını ve ısıl işlem süresini talepte belirtin.');
       if(!Number.isFinite(r.targetPh)||r.targetPh<0||r.targetPh>14)
         blocks.push('Süt matrisinin pH değerini doğrulayın.');
@@ -229,7 +259,7 @@
     if(!rows.length)throw Error('Önce formülasyonda pigment seçin.');
     return rows;
   }
-  const api={matrixReview,clarityReview,phReview,describe,capture,compatibility,emulsion,tankPlan};
+  const api={heatLimits,matrixReview,clarityReview,phReview,describe,capture,compatibility,emulsion,tankPlan};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

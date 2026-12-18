@@ -126,3 +126,8 @@ Aynı talep sürümünde standart ve koşullar yeniden kullanılabiliyor. Ölç�
 ### UHT ve fıstık yeşili pilotu
 Ticari form, faz, süre ve aday renk sınıfı denetimleri ile kataloğun koşulsuz dayanım ve ekipman iddiaları düzeltildi. Node 20/24/26 üzerinde 292 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım preparat bazında belgelenmiş süre ve sıcaklık sınırlarını sürümlü pilot kontrolüne taşımak. Gerçek numuneler, özel ana liste, gerçek API ve CI doğrulaması bekliyor.
 
+
+
+### Ticari forma bağlı süre ve sıcaklık
+Kullanıcının belirttiği teknik belge kodu ve iki üst sınır reçete sürümünde saklanıyor. Bağımsız aşım ve eksik koşullar pilot aktarımını durduruyor. Eski kayıtlar için sınır varsayılmıyor. Node 20/24/26 üzerinde 294 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım gerçek ölçüm serileri için pancar ve karamel örneklerinde hazırlama yöntemi ile retansiyon bağlantısını denetlemek. Gerçek arşiv, API, CI ve saha kabulü açık.
+

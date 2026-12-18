@@ -184,3 +184,22 @@ test('pistachio colour trials distinguish hue, food flavour and matrix informati
   assert.deepEqual(matrixReview(r,analyse({brief:'Antep fıstığı aroması'})).checks,[]);
 });
 
+
+
+test('documented heat limits are per-grade simultaneous maxima, never an interpolated schedule',()=>{
+  const {heatLimits,matrixReview}=require('../public/production');
+  const heat=heatLimits({maxC:138,maxSeconds:3,reference:' TDS-A '});
+  assert.equal(heat.reference,'TDS-A');
+  for(const patch of [{maxC:null},{maxSeconds:0},{maxC:Infinity},{reference:' '},{maxSeconds:'3'}])
+    assert.throws(()=>heatLimits({...heat,...patch}));
+  const base={processTemp:138,primaryKey:'x',primaryGrade:{pigment:'x',heat},holdSeconds:3};
+  const check=patch=>matrixReview({...base,...patch},null);
+  assert.equal(check({}).blocks.length,0);
+  assert.match(check({processTemp:139,holdSeconds:1}).blocks.join(' '),/sıcaklık üst/);
+  assert.match(check({processTemp:80,holdSeconds:4}).blocks.join(' '),/süre üst/);
+  assert.match(check({secondaryKey:'y',secondaryGrade:{pigment:'y',heat:{...heat,maxC:120}}}).blocks.join(' '),/B ·/);
+  assert.ok(check({holdSeconds:null}).blocks.length);
+  assert.ok(matrixReview({...base,holdSeconds:null},{seconds:3}).blocks.length);
+  assert.doesNotMatch(check({}).checks.join(' '),/TDS-A/);
+});
+

@@ -62,10 +62,15 @@
       }
       if(item.version!=null&&(!Number.isSafeInteger(item.version)||item.version<1))reject();
       for(const [key,values] of Object.entries(allowed))if(!values.includes(d[key]))reject();
-      for(const [key,min,max] of [['batchKg',0.001,50000],['targetPh',0,14],['processTemp',0,250],
+      for(const [key,min,max] of [['batchKg',0.001,50000],['targetPh',0,14],['processTemp',0,250],['holdSeconds',0.001,864000],
         ['targetE1',0,Number.MAX_VALUE],...['activePct','emulsifierPct','preservativePct','bufferPct','blendPct'].map(k=>[k,0,100])]){
         if(typeof d[key]==='string'&&/^\d+(?:\.\d+)?$/.test(d[key]))d[key]=Number(d[key]);
         if(d[key]!=null&&(!Number.isFinite(d[key])||d[key]<min||d[key]>max))reject();
+      }
+      for(const grade of [d.primaryGrade,d.secondaryGrade]){
+        if(grade?.heat==null)continue;
+        const engine=typeof module!=='undefined'&&module.exports?require('./production'):root.Production;
+        engine.heatLimits(grade.heat);
       }
       if(!d.aiFormulaOverride && !(d.activePct>0&&d.activePct<=80&&d.carrier))reject();
       if(d.aiFormulaOverride!=null){
@@ -160,14 +165,14 @@
     if(!after||!before||before.id===after.id||(before.version??1)+1!==after.version)
       throw Error('Önceki sürüm eksik veya sürüm bağı geçersiz.');
     const conditions=[];
-    for(const [k,label] of [['batchKg','Parti (kg)'],['targetPh','Hedef pH'],['processTemp','Proses (°C)'],
+    for(const [k,label] of [['batchKg','Parti (kg)'],['targetPh','Hedef pH'],['processTemp','Proses (°C)'],['holdSeconds','Bekletme (sn)'],
       ['equipment','Ekipman'],['targetE1','Hedef E1%'],['clearSolution','Berraklık şartı'],
       ['primaryGrade','A ticari formu'],['secondaryGrade','B ticari formu'],['carrier','Taşıyıcı']]){
       const read=r=>r.data[k]??(k==='batchKg'?r.batchKg:null)??null;
       const a=read(before),b=read(after);
       if(JSON.stringify(a)!==JSON.stringify(b)){
         const describe=v=>typeof v==='object'&&v?[v.name,v.commercialForm,v.strength,v.solubility,
-          'KM %'+(v.dryMatterPercent??'?'),'Aktif %'+(v.activePercent??'?'),'pH '+(v.phMin??'?')+'–'+(v.phMax??'?')].filter(Boolean).join(' · '):v;
+          'KM %'+(v.dryMatterPercent??'?'),'Aktif %'+(v.activePercent??'?'),'pH '+(v.phMin??'?')+'–'+(v.phMax??'?'),v.heat?('Isı '+v.heat.maxC+' °C / '+v.heat.maxSeconds+' sn · '+v.heat.reference):''].filter(Boolean).join(' · '):v;
         conditions.push({key:k,label,from:describe(a),to:describe(b)});
       }
     }

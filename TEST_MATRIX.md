@@ -147,3 +147,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - UHT sarı süt ve Antep fıstığı yeşili · Edge üzerinde ortak talep, tasarım, ticari preparatı eksik aktarımın durdurulması ve test preparatı ile proses kontrolleri sınandı. Sentetik denemeler hat parametresi, doğal statüsü, ticari uygunluk ve gerçek renk kanıtı değildir.
 
+
+
+- Isıl sınır · Belgeli tek ve çift preparat, iki ayrı aşım, eşitlik, silinmiş süre, talep farkı, eski yedek ve geçersiz içe aktarma testleri. Edge senaryosu eksik belgeyle kaydı önler, seçilen preparatın sıcaklık ve süre aşımını gösterir, sonrasında sınırlara eşit deneme koşulunu proses kontrolüne taşır. Sentetik değerler proses önerisi değildir.
+

@@ -56,3 +56,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - UHT süt ve fıstık yeşili pilotlarında ticari form ve faz bilinmelidir. Isı dayanımı, ekipman ayarı ve renk performansı genel katalogdan onaylanamaz. Hedef renk kontrolü aday ailelerle sınırlı bir ön elemedir. Gerçek ton ölçümü gerekir.
 
+
+
+- Preparatın belgeli iki bağımsız üst sınırı pigment A ve B için ayrı karşılaştırılır. Sıcaklıkla süre birbirine dönüştürülmez. Prosesin ısıl yeterliliği, pigment kalitesi ve mikrobiyolojik güvenliği bu sınır kıyasından çıkarılamaz.
+

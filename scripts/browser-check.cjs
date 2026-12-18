@@ -809,6 +809,12 @@ async function run() {
       await page.locator('[data-tab="knowledge"]').click();
       for(const [pigment,label] of [['betaCarotene','Sarı test'],['chlorophyll','Yeşil test']]){
         await fill({rawMaterialName:label});
+        if(pigment==='betaCarotene'){
+          await fill({rawHeatC:'138',rawHeatSeconds:'3,0'});
+          await page.locator('#btnSaveRawMaterial').click();
+          assert.match(await content('toast'),/belge kodu/);
+          await fill({rawHeatRef:'TDS-TEST'});
+        }
         await page.locator('#rawMaterialPigment').selectOption(pigment);
         await page.locator('#rawMaterialForm').selectOption('emulsion');
         await page.locator('#rawMaterialSolubility').selectOption('water_dispersible');
@@ -837,7 +843,17 @@ async function run() {
         assert.ok(await page.locator('#tab-rnd').isVisible());
         const gradeId=await page.locator('#rndGrade option').filter({hasText:label}).getAttribute('value');
         await page.locator('#rndGrade').selectOption(gradeId);
+        if(base==='dairy'){
+          assert.equal(await page.locator('#rndHoldSeconds').inputValue(),'3');
+          await fill({rndProcessTemp:139});
+          await page.locator('#btnSyncRndToProd').click();
+          assert.match(await content('toast'),/sıcaklık üst/);
+          await fill({rndProcessTemp:138,rndHoldSeconds:4});
+          assert.match(await content('rndValidationBox'),/süre üst/);
+          await fill({rndHoldSeconds:3});
+        }
         await page.locator('#btnSyncRndToProd').click();
+        if(base==='dairy')assert.match(await content('prodStepsContainer'),/Kayıtlı üst sınırlar 138 °C/);
         assert.match(await content('prodStepsContainer'),pattern);
         assert.ok(await page.locator('#tab-prod').isVisible());
       }

@@ -332,3 +332,11 @@ Talepte ürün matrisini, fazı, rengi, gerçek proses sıcaklığını ve bekle
 
 Bu kontroller katalogdaki pigment aileleri ile sınırlıdır. Pilot aktarımı etikette doğallık beyanı, ticari uygunluk, gerçek renk başarısı veya ısıl işlem onayı sağlamaz.
 
+
+
+### Preparatın ısıl sınırları
+
+Hammadde kütüphanesinde ürün sıcaklığı üst sınırını, bekletme üst sınırını saniye olarak ve teknik belge sürüm kodunu birlikte kaydedin. Yalnız belgenin aynı kullanım için iki bağımsız üst sınır verdiği durumda kullanın. Tek bir deneme sıcaklığı ve süresinden izin aralığı türetmeyin. Koşula bağlı süre eğrileri bu karşılaştırmanın dışındadır.
+
+Formülasyonda ticari formu seçtiğinizde özellikler o sürüme kopyalanır. Kütüphanedeki sonraki değişiklikler için formu yeniden seçin. Talepte süre belirtilmişse formülasyon süresi bununla eşleşmelidir. Kayıtlı sınır varsa sıcaklık ve süre birlikte kontrol edilir. Her iki sınırın altında kalmak ürünün güvenliğini veya ısı dayanımını kanıtlamaz. Alanlar boşsa tedarikçi doğrulaması yapılmış sayılmaz. Belge kodu reçete yedeğinde yer aldığından kurum içi, gizli bilgi içermeyen bir kod kullanın.
+
