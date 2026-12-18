@@ -340,3 +340,13 @@ Hammadde kütüphanesinde ürün sıcaklığı üst sınırını, bekletme üst 
 
 Formülasyonda ticari formu seçtiğinizde özellikler o sürüme kopyalanır. Kütüphanedeki sonraki değişiklikler için formu yeniden seçin. Talepte süre belirtilmişse formülasyon süresi bununla eşleşmelidir. Kayıtlı sınır varsa sıcaklık ve süre birlikte kontrol edilir. Her iki sınırın altında kalmak ürünün güvenliğini veya ısı dayanımını kanıtlamaz. Alanlar boşsa tedarikçi doğrulaması yapılmış sayılmaz. Belge kodu reçete yedeğinde yer aldığından kurum içi, gizli bilgi içermeyen bir kod kullanın.
 
+
+
+### Kuru baz ve karamel ölçümü
+
+Kalite Kontrol ekranında pigmenti seçin. Pigment değişiminde önceki okuma, metot ve kalibrasyon alanları sıfırlanır. Hazırlama yöntemi ve sürümünü kaydedin. Tartılan numune veya kuru madde esasını seçin. Kuru baz için aynı numunenin ölçülmüş kuru madde yüzdesi gereklidir. Bu düzeltme E1% içindir. Kalibrasyonla hesaplanan kütle derişimi tartılan numune esasındadır.
+
+Pancarda 536 nm ölçümünde yalnız protokol gerektiriyorsa kendi blank değeri çıkarılmış A700 değerini girin. Karamelde sınıfı seçin. [FAO/JECFA yöntemi](https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/Monograph1/Additive-102.pdf#page=5) koşullarını doğruladıysanız ilgili alanı işaretleyin. %0,1 kuru madde esaslı yoğunluk ve E1% farklı sonuçlardır.
+
+Takip serisine bağlamak için Projeler ve Numuneler ekranında stabilite kaydını açın. Kaliteden ham ölçümü alın. Aynı seride hazırlama yöntemi, sınıf, hesap esası ve düzeltme biçimini değiştirmeyin. Her ölçüm gününün kuru madde değerini ayrı girin.
+

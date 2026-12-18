@@ -151,3 +151,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Isıl sınır · Belgeli tek ve çift preparat, iki ayrı aşım, eşitlik, silinmiş süre, talep farkı, eski yedek ve geçersiz içe aktarma testleri. Edge senaryosu eksik belgeyle kaydı önler, seçilen preparatın sıcaklık ve süre aşımını gösterir, sonrasında sınırlara eşit deneme koşulunu proses kontrolüne taşır. Sentetik değerler proses önerisi değildir.
 
+
+
+- Spektrofotometri · Pancar için net A700 ve iki farklı kuru madde oranıyla %100 retansiyon, karamel için E1% 2, kuru baz E1% 4 ve %0,1 KM yoğunluğu 0,4 doğrulandı. Yanlış metot, sınıf, baz, ışık yolu ve eksik kuru madde sonuçları reddedildi. Edge üzerinde sınıf, yöntem onayı, pigment değişikliği ve COA kontrol edildi.
+

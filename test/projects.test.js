@@ -320,3 +320,38 @@ test('measured colour alternatives require identical target, request, day and st
   assert.equal(compareTargets(append(p,{...next,sampleId:'n2'},'paired')).length,2);
 });
 
+
+
+test('caramel reference intensity differs from as-is and dry specific absorbance',()=>{
+  const {spectrum}=require('../public/projects');
+  const raw={...beet,pigment:'caramel',caramelClass:'E150d',wavelength:610,solvent:'Su',df:1,
+    abs:0.25,blank:0.05,a700:null,solids:50,methodCode:'C1',jecfa:true};
+  const result=spectrum(raw);
+  assert.equal(result.strength,2);
+  assert.equal(result.dryStrength,4);
+  assert.equal(result.colourIntensity,0.4);
+  assert.equal(spectrum({...raw,dryBasis:true}).strength,4);
+  assert.equal(spectrum({...raw,jecfa:false}).colourIntensity,null);
+  for(const bad of [{massG:1},{prepVolume:10},{pathLength:2},{wavelength:520},{df:2},{solvent:'other'},
+    {methodCode:null},{caramelClass:null},{caramelClass:'E150x'},{solids:0},{solids:101},{solids:null},{jecfa:'yes'}])
+    assert.throws(()=>spectrum({...raw,...bad}));
+  for(const caramelClass of ['E150a','E150b','E150c','E150d']){
+    const spec={...raw,caramelClass};
+    const initial=append(c,{...optical,spectrum:spec},'start');
+    const other=caramelClass==='E150a'?'E150d':'E150a';
+    assert.throws(()=>append(initial,{...optical,day:7,spectrum:{...spec,caramelClass:other}},'next'),/uyuşmuyor/);
+  }
+});
+test('beet storage retention uses measured solids per day and rejects changes of basis and method',()=>{
+  const {stability,replay}=require('../public/projects');
+  const spec={...beet,methodCode:'B-1',dryBasis:true,solids:50};
+  const start=append(c,{...optical,spectrum:spec},'start');
+  const follow={...optical,day:5,spectrum:{...spec,abs:0.375,solids:25}};
+  const project=append(start,follow,'end');
+  const series=stability(replay(project),'b',optical.method,optical.storage);
+  assert.equal(series[0].strength,20);
+  assert.equal(series[1].retention,100);
+  for(const bad of [{dryBasis:false},{solids:null},{methodCode:'B-2'},{a700:null}])
+    assert.throws(()=>append(start,{...follow,spectrum:{...follow.spectrum,...bad}},'bad'));
+});
+

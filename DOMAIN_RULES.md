@@ -60,3 +60,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Preparatın belgeli iki bağımsız üst sınırı pigment A ve B için ayrı karşılaştırılır. Sıcaklıkla süre birbirine dönüştürülmez. Prosesin ısıl yeterliliği, pigment kalitesi ve mikrobiyolojik güvenliği bu sınır kıyasından çıkarılamaz.
 
+
+
+- Kuru baz E1% = tartılan numune E1% × 100 / KM yüzdesi. Belirtilen JECFA yöntemindeki karamel yoğunluğu kuru baz E1% değerinin onda biridir. Karşılaştırma aynı hesap esası ve yöntemle yapılır. Eski kayıtlarda otomatik kuru madde veya sınıf varsayılmaz.
+

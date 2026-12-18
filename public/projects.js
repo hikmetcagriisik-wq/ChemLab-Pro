@@ -354,11 +354,40 @@
     const denominator=raw.massG*100/raw.prepVolume*raw.pathLength;
     const strength=net*raw.df/denominator;
     if(!Number.isFinite(denominator)||denominator<=0||!Number.isFinite(strength)||strength<0)throw Error('Net absorbans veya E1% geçersiz.');
-    return {raw,strength};
+    // Older records omit all optional fields and retain their original mass basis.
+    if(input.methodCode!=null)raw.methodCode=text(input.methodCode,'Hazırlama yöntemi',80);
+    if(input.caramelClass!=null){
+      if(raw.pigment!=='caramel'||!['E150a','E150b','E150c','E150d'].includes(input.caramelClass))
+        throw Error('Karamel sınıfı geçersiz.');
+      raw.caramelClass=input.caramelClass;
+    }
+    let dryStrength=null,colourIntensity=null;
+    if(input.solids!=null){
+      if(!Number.isFinite(input.solids)||input.solids<=0||input.solids>100)
+        throw Error('Ölçülen kuru madde sıfırdan büyük ve en çok %100 olmalı.');
+      raw.solids=input.solids;
+      dryStrength=strength/(raw.solids/100);
+      if(!Number.isFinite(dryStrength))throw Error('Kuru madde düzeltmesini kontrol edin.');
+    }
+    if(input.dryBasis!=null&&typeof input.dryBasis!=='boolean')throw Error('Ölçüm esası geçersiz.');
+    if(input.dryBasis){
+      if(dryStrength===null)throw Error('Kuru baz için numunenin ölçülen kuru maddesi gerekiyor.');
+      raw.dryBasis=true;
+    }
+    if(input.jecfa!=null&&typeof input.jecfa!=='boolean')throw Error('Karamel yöntem onayı geçersiz.');
+    if(input.jecfa){
+      if(!raw.caramelClass||!raw.methodCode||dryStrength===null||raw.wavelength!==610||
+        raw.pathLength!==1||raw.massG!==0.1||raw.prepVolume!==100||raw.df!==1||
+        !/^(su|saf su|water|distilled water|distile su|deiyonize su|deionized water)$/i.test(raw.solvent))
+        throw Error('Karamel için sınıf, metot, ölçülmüş kuru madde, su, 0,1 g / 100 mL, DF 1, 610 nm ve 1 cm gerekir.');
+      raw.jecfa=true;
+      colourIntensity=dryStrength/10;
+    }
+    return {raw,strength:raw.dryBasis?dryStrength:strength,asIs:strength,dryStrength,colourIntensity};
   }
   function opticalKey(e){
     const s=e.spectrum;
-    return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null]):'manual';
+    return s?JSON.stringify([s.pigment,s.wavelength,s.solvent,s.pathLength,s.a700!==null,s.methodCode??null,s.caramelClass??null,!!s.dryBasis,!!s.jecfa]):'manual';
   }
   // Only measured points in the same request revision and measurement context.
   function compareTargets(project){

@@ -92,7 +92,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
   }
   let linkedInspection=null,recheck=null,prepared=null,linkedSpectrum=null,linkedClarity=null;
   function spectrumText(s){
-    return [s.pigment,s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
+    const result=ChemProjects.spectrum(s);
+    return [s.pigment,s.caramelClass,s.methodCode,s.dryBasis?'Kuru baz':'Tartılan numune',
+      s.solids!=null?'KM %'+s.solids:'',result.colourIntensity!=null?'Karamel yoğunluğu (%0,1 KM) '+Number(result.colourIntensity.toPrecision(8)):'',
+      s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
       'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
   }
   function prepareNote(input){

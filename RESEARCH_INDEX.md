@@ -46,3 +46,9 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 [Microalgae-Derived Pigments for the Food Industry](https://pmc.ncbi.nlm.nih.gov/articles/pmid/36827122/) derlemesindeki proses, ışık ve matris değerlendirmeleri pilot karşılaştırma yaklaşımı için incelendi. Ticari preparatın sıcaklık sınırı, spesifik reçete, doz, proses onayı veya mevzuat izni bu kaynaktan çıkarılmadı. Katalogdaki genel ısı değerleri yalnız ön tarama içindir.
 
+
+
+### Karamel yoğunluğu
+
+[FAO/JECFA, Caramel Colours, s. 5](https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/Monograph1/Additive-102.pdf#page=5) metodu su referansı, 100 mg/100 mL hazırlama, 1 cm küvet, 610 nm ve %0,1 katı madde esasını tarif eder. Uygulama yalnız kullanıcı tarafından doğrulanan bu koşullarda net A610 × 100 / kuru madde yüzdesini ayrı gösterir. Genel E1% ile sınıf uygunluğu veya yasal kabul kararı verilmez.
+

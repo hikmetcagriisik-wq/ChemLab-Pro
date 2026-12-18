@@ -535,6 +535,23 @@ async function run() {
           await fill({labL1:50,labA1:-2,labB1:-4,labL2:50,labA2:1,labB2:0});
           assert.match(await content('coaOutput'),/Hunter Lab .*5\.00/);
           assert.doesNotMatch(await content('coaOutput'),/ΔE00/);
+          await page.locator('#qcPigment').selectOption('betalain');
+          await fill({qcMethodCode:'B-1',qcWeight:0.1,qcPrepVolume:100,qcSolvent:'Su',qcPathLength:1,qcMeasuredNm:536,
+            qcBlank:0.0625,qcDilution:2,qcAbs:0.625,qcAbs700:0.0625,qcSolids:50});
+          await page.locator('#qcBasis').selectOption('dry');
+          assert.match(await content('coaOutput'),/536 nm.*20\.00/);
+          await page.locator('#qcPigment').selectOption('caramel');
+          assert.equal(await page.locator('#qcAbs700').inputValue(),'');
+          assert.equal(await page.locator('#qcMethodCode').inputValue(),'');
+          await page.locator('#qcCaramelClass').selectOption('E150d');
+          await fill({qcMethodCode:'C1',qcMeasuredNm:610,qcAbs:0.25,qcBlank:0.05,qcDilution:1,qcSolids:50});
+          await page.locator('#qcJecfa').check();
+          assert.match(await content('coaOutput'),/610 nm.*2\.00/);
+          assert.match(await content('coaOutput'),/E150d.*Karamel yoğunluğu.*0\.40000/);
+          await fill({qcMeasuredNm:600});
+          assert.equal(await page.locator('#qcJecfa').isChecked(),false);
+          assert.doesNotMatch(await content('coaOutput'),/Karamel yoğunluğu/);
+          await page.locator('#qcPigment').selectOption('anthocyanin');
           await fill({qcWeight:1,qcPrepVolume:100,qcSolvent:'Su',qcPathLength:1,qcMeasuredNm:520,
             qcBlank:0.1,qcDilution:2,qcAbs:0.5,qcAbs420:0.2,qcBbiFormula:'A420/A520'});
           assert.match(await content('qcSpectroResult'),/0\.5000/);
