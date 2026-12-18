@@ -77,6 +77,12 @@ async function run() {
           await page.locator('.nav-tab[data-tab="dashboard"]').click();
         }
         if(tab==='sales'){
+          const review=page.locator('#salesReview details').first();
+          await review.locator('summary').click();
+          await review.locator('select').first().selectOption('Üst sınır');
+          assert.equal(await review.locator('input[id$="dose"]').inputValue(),'');
+          await review.locator('input[id$="reference"]').fill('TEST');
+          await review.locator('summary').click();
           await page.locator('#offerDesk summary').click();
           await page.locator('#offerAMaterial').selectOption('starter_black_carrot_liquid');
           await page.locator('#offerBMaterial').selectOption('starter_black_carrot_powder');
@@ -604,7 +610,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

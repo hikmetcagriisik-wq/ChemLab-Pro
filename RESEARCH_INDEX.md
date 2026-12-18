@@ -30,3 +30,6 @@ PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com
 [Emülsiyonda tabaka ölçümü, bölüm 2.11](https://pmc.ncbi.nlm.nih.gov/articles/PMC9655322/) serum yüksekliği ile toplam yüksekliği oranlar. Uygulama seçilen tabakanın yüksekliğini raporlar. Ürün ve deney koşuluna özgü eşik aktarılmadı.
 
 [Gemini sınırları](https://ai.google.dev/gemini-api/docs/rate-limits) proje kapsamında uygulanır. [Fiyat sayfası](https://ai.google.dev/gemini-api/docs/pricing) modelin genel koşullarını gösterir. Hesaba ait kullanılabilir kota bu iki kaynaktan çıkarılamaz.
+
+### Pazar kontrolü için başlangıç kaynakları
+[TGK 23.10.2026 dizini](https://www.tarimorman.gov.tr/GKGM/Belgeler/Duyurular/Kodeks_Calismalari/mevzuat-listesi-23.10.2026.pdf#page=3), [AB katkı veri tabanı](https://food.ec.europa.eu/food-safety/food-improvement-agents/additives/database_en), [FDA renk katkıları](https://www.fda.gov/food/color-additives-information-consumers/color-additives-foods), [Codex GSFA](https://www.fao.org/gsfaonline/additives/search.html). Bağlantılar araştırma başlangıcıdır. Uygulama bu sayfalardan izin, sayısal sınır veya geçerlilik tarihi çıkarmıyor. Her pazar için yürürlükteki metni ve istisnaları ayrıca inceleyin.

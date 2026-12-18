@@ -34,3 +34,6 @@
 - Numuneye bağlı COA, limit ve yöntem karşılaştırması, tedarikçi uygunsuzluğu ve gerekçeli tekrar kontrol eklendi. 261 yerel test ve Edge kontrolleri geçti.
 - Proje içi ileri ve geri izlenebilirlik, bağlantı düzeltme, COA ve açık bulgu gösterimi eklendi. 264 yerel test ve Edge kontrolleri geçti.
 - Sonraki adım pazar, kullanım amacı ve doz temelini satış ve formülasyon akışında denetlemek. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+
+### Pazar ve doz ön incelemesi
+Satış ve formülasyonda ortak pazar seçimiyle çalışan oturumluk kontrol eklendi. Kaynak doğrulaması kullanıcıya ait. Otomatik mevzuat güncellemesi, kalıcı kanıt dosyası ve çoklu katkı toplamı açık. 266 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki profilli yerel eşitleme geçti. Gerçek sağlayıcı çağrısı yapılmadı.

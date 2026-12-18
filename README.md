@@ -239,3 +239,8 @@ Yöntem, birim veya parti eşleşmediğinde sonuç incelemeye kalır. Eksik bilg
 ### Parti izlenebilirliği
 
 Projeler ve Numuneler bölümünde her girdi ve hedef parti için numune oluşturun. Aynı projede aynı parti rumuzunu yalnız aynı lot için kullanın. Parti kullanımı işlemiyle bir hedefe giren toplam kg ve kullanım tarihini kaydedin. İzlenebilirlik bölümünde seçilen lotun kaynakları, etkilenen partiler ve bağlı kalite bulguları görünür. Toplam kg yalnız o lottan doğrudan kullanılan miktarı kapsar. Hatalı bağlantıyı gerekçeyle iptal edip doğru kaydı ekleyin. Geçmiş silinmez. Arama seçili projeyle sınırlıdır. Dağıtım listesi, stok veya geri çağırma kapsamı kendiliğinden belirlenmez.
+
+### Pazar ve doz ön incelemesi
+Ortak çalışma alanında pazarı seçin. Satışta veya formülasyonda Pazar ve doz incelemesini açın. Türkiye + AB seçiminde iki bağımsız kayıt girin. Her kayıt yalnız bir katkı ve ürün için geçerlidir. Ülke, kategori, katkı formu, amaç ve tarihli maddeyi belgeleyin. Satış sürgüsünün başlangıç değeri ve reçete içindeki pigment oranı nihai doz sayılmaz.
+
+Nihai üründeki % k/k preparat × 10 000 = mg/kg preparat. Analit sınırında ayrıca preparatın ölçülen analit kütle kesriyle, mg/L için nihai ürünün kg/L yoğunluğuyla çarpılır. Grup sınırları ve tüm kaynakların toplamı kullanıcı tarafından ayrıca denetlenmeli. Alanlar yereldir, sayfa yenilenince veya seçim değişince sıfırlanabilir. Kanıtları kalite dosyasında ayrıca saklayın. Araç mevzuat onayı vermez.

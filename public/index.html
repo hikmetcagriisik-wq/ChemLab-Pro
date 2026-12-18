@@ -1129,6 +1129,7 @@
             </div>
             <button id="btnDownloadMockup" class="btn btn-sm" type="button">PNG İndir</button>
           </div>
+          <div id="salesReview" class="market-review"></div>
           <div class="mockup-wrap">
             <canvas id="salesCanvas" width="420" height="260"></canvas>
           </div>
@@ -1532,6 +1533,7 @@
           </div>
           <div class="card-sub">Maliyet hesabı için her satıra güncel satın alma fiyatını ($/kg) girin. Fiyatlar yalnızca bu tarayıcıda saklanır ve AI bağlamına gönderilmez; fiyatı boş bileşenler maliyet hesabını eksik bırakır.</div>
 
+          <div id="rndReview" class="market-review"></div>
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
 
           <div class="table-wrap">
@@ -2261,6 +2263,7 @@
 <script src="/offers.js"></script>
 <script src="/food-lab.js"></script>
 <script src="/production.js"></script>
+<script src="/market-review.js"></script>
 <script src="/batch-cost.js"></script>
 <script src="/extraction-balance.js"></script>
 <script>
@@ -2821,6 +2824,7 @@
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
     state.activeTab = tabId;
+    document.getElementById(tabId+'Review')?.refreshMarket?.();
     document.querySelectorAll('.nav-tab').forEach(btn => {
       const active = btn.dataset.tab === tabId;
       btn.classList.toggle('active', active);
@@ -3202,6 +3206,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     ctx.restore();
   }
 
+  function bindMarketReview(tab,name,scope){
+    const root=document.getElementById(tab+'Review');
+    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.doseKnown===true?state.sales.dosePct:null):document.getElementById('universalDose').value,scope);
+    root.refreshMarket();
+  }
   function renderSales() {
     const s = state.sales;
     const phSelect = document.getElementById('salesPh');
@@ -3317,6 +3326,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       : null;
     const pigmentCostPerKgProduct = priceKnown ? (referencePigmentPrice * s.dosePct) / 100 : null;
 
+    bindMarketReview('sales',activeSol.title,[s.app,s.reconstitutionMatrix,activeSol.primaryKey,activeSol.secondaryKey,activeSol.blendPct]);
     document.getElementById('salesKpiSolution').textContent = activeSol.title;
     document.getElementById('salesKpiLabel').textContent = p2 ? `${escapeHtml(p1.eCode)} + ${p2.eCode}` : p1.eCode;
     document.getElementById('salesKpiCost').textContent = priceKnown
@@ -3777,6 +3787,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     intBadge.textContent = `Kontrol uyarısı: ${issues.length}`;
     intBadge.className = 'badge ' + (issues.length ? 'badge-warn' : 'badge-info');
 
+    bindMarketReview('rnd',[grade?.name||p1.name,gradeB?.name||p2?.name].filter(Boolean).join(' + '),[r.mode,r.primaryKey,r.secondaryKey,r.blendPct,r.activePct,grade,gradeB,rows]);
     const valBox = document.getElementById('rndValidationBox');
     valBox.className = 'callout ' + (issues.length ? 'callout-warn' : 'callout-ok');
     valBox.innerHTML = issues.length
@@ -5917,7 +5928,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){

@@ -81,3 +81,5 @@ Parti maliyeti · 258 Node testi ve Edge 1440/390/320 px, çevrimdışı kabuk v
 COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki profilli eşitleme geçti. Sentetik belgede birim farkı, üst sınır, tekrar kontrol ve açık CAPA bağı denetlendi. Şifreli yedeğin ayrı profilde geri yüklenmesi sınandı. Gerçek tedarikçi belgesi veya mevzuat uygunluğu değerlendirilmedi.
 
 İzlenebilirlik · 264 Node testi, Edge 1440/390/320 px, çevrimdışı açılış ve iki profil geçti. Dallanan ve birleşen lot zinciri, ters tarih, mükerrer kullanım, gerekçeli iptal, cihazlar arası döngü, kalite bulguları ve şifreli yedekten geri yükleme kontrol edildi.
+
+- Pazar kontrolü · test/market-review.test.js ile iki pazar ayrımı, kapsam, tarih, sayısal olmayan koşul, ondalık eşitlik, aşım, analit ve yoğunluk. scripts/browser-check.cjs ile satışta varsayılan dozun kullanılmaması ve kaynak girişi. Gerçek mevzuat uygunluğu sınanmadı.
