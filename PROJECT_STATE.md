@@ -37,3 +37,6 @@
 
 ### Pazar ve doz ön incelemesi
 Satış ve formülasyonda ortak pazar seçimiyle çalışan oturumluk kontrol eklendi. Kaynak doğrulaması kullanıcıya ait. Otomatik mevzuat güncellemesi, kalıcı kanıt dosyası ve çoklu katkı toplamı açık. 266 Node testi, Edge 1440/390/320, çevrimdışı kabuk ve iki profilli yerel eşitleme geçti. Gerçek sağlayıcı çağrısı yapılmadı.
+
+### Aynı analitin birden çok kaynaktan gelişi
+Satış ve formülasyonda bileşen katkılarını birleştirme, onay yenileme ve yerel JSON çıktı tamamlandı. 268 Node testi, Edge 1440/390/320, çevrimdışı açılış ve iki profilli eşitleme geçti. Farklı analitlerin yasal grup eşdeğerleri ve kalıcı proje kanıtı açık. Sonraki adım bilimsel kaynaklarda güvenilirlik ve uygulanabilirlik kaydı. Gerçek sağlayıcı, özel arşiv, CI ve fabrika kabulü henüz doğrulanmadı.

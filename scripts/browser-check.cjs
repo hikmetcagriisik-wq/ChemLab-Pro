@@ -81,7 +81,29 @@ async function run() {
           await review.locator('summary').click();
           await review.locator('select').first().selectOption('Üst sınır');
           assert.equal(await review.locator('input[id$="dose"]').inputValue(),'');
-          await review.locator('input[id$="reference"]').fill('TEST');
+          const inputFor=k=>review.locator('input[id$="'+k+'"]').first();
+          await review.locator('select[id$="basis"]').selectOption('Analit');
+          await review.locator('select[id$="unit"]').selectOption('mg/kg');
+          for(const [k,value] of Object.entries({country:'Test',category:'01',identity:'TEST',purpose:'TEST',reference:'TEST',date:'2025-01-01',source:'A',dose:'0,12',assay:'5',limit:'100'})){
+            const el=inputFor(k);
+            if(await el.isEditable())await el.fill(value);
+          }
+          await review.getByText('Aynı analit için kaynak ekle').click();
+          for(const [k,value] of Object.entries({source:'B',dose:'0,05',assay:'8'}))await review.locator('input[id$="Source1'+k+'"]').fill(value);
+          await inputFor('checked').check();
+          assert.match(await review.locator('summary').innerText(),/Tam sınırda · 100 mg/);
+          assert.equal(await review.locator('li').count(),2);
+          const reportDownload=page.waitForEvent('download');
+          await review.getByText('Ön incelemeyi cihaza indir (JSON)').click();
+          const reportFile=await reportDownload;
+          const report=JSON.parse(require('node:fs').readFileSync(await reportFile.path(),'utf8'));
+          assert.equal(report.calculation.total,'100');
+          assert.deepEqual(report.calculation.contributions.map(c=>c.value),['60','40']);
+          assert.equal(report.pending.length,3);
+          await reportFile.delete();
+          await review.getByText('Kaynağı kaldır').click();
+          assert.equal(await inputFor('checked').isChecked(),false);
+          assert.equal(await review.locator('li').count(),0);
           await review.locator('summary').click();
           await page.locator('#offerDesk summary').click();
           await page.locator('#offerAMaterial').selectOption('starter_black_carrot_liquid');

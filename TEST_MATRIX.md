@@ -83,3 +83,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 İzlenebilirlik · 264 Node testi, Edge 1440/390/320 px, çevrimdışı açılış ve iki profil geçti. Dallanan ve birleşen lot zinciri, ters tarih, mükerrer kullanım, gerekçeli iptal, cihazlar arası döngü, kalite bulguları ve şifreli yedekten geri yükleme kontrol edildi.
 
 - Pazar kontrolü · test/market-review.test.js ile iki pazar ayrımı, kapsam, tarih, sayısal olmayan koşul, ondalık eşitlik, aşım, analit ve yoğunluk. scripts/browser-check.cjs ile satışta varsayılan dozun kullanılmaması ve kaynak girişi. Gerçek mevzuat uygunluğu sınanmadı.
+
+- Çoklu kaynak · Ondalık sınır ve taşma, satır tekrarı, eksik ölçüm, nihai yoğunluk ve kütle denetimi. Edge üzerinde iki girdinin toplamı ve JSON içeriği denetlenir. Satır silindiğinde onay geri çekilir.

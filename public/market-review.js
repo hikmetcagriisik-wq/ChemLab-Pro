@@ -11,31 +11,64 @@ const MarketReview = (() => {
     return ({'Türkiye / TGK':['TGK'],'AB / EFSA':['AB'],'ABD / FDA':['FDA'],'Türkiye + AB':['TGK','AB']})[value] || ['Diğer'];
   }
   // Compare decimal products without rounding the displayed concentration first.
+  const scale=10n**12n;
   function decimal(x,max) {
     const s=String(x).trim().replace(',','.');
     if(!/^\d{1,9}(\.\d{1,12})?$/.test(s))return null;
-    const [a,b='']=s.split('.'), n=BigInt(a+b), d=10n**BigInt(b.length);
-    return n>0n && n<=BigInt(max)*d ? {n,d} : null;
+    const [a,b='']=s.split('.');
+    const n=BigInt(a+b.padEnd(12,'0'));
+    return n>0n && n<=BigInt(max)*scale ? n : null;
   }
-  function assess(x) {
+  function display(n) {
+    const digits=n.toString().padStart(37,'0');
+    const fraction=digits.slice(-36).replace(/0+$/,'');
+    return BigInt(digits.slice(0,-36)).toLocaleString('tr-TR')+(fraction?','+fraction:'');
+  }
+  function calculate(x) {
+    const limit=decimal(x.limit,999999999);
+    if(!limit||!['mg/kg','mg/L'].includes(x.unit))return {error:'Nihai doz, pozitif sınır ve birim gerekli.'};
+    const density=x.unit==='mg/L'?decimal(x.density,999):scale;
+    if(!density)return {error:'Nihai ürün yoğunluğu gerekli.'};
+    const extra=x.sources===undefined?[]:x.sources;
+    if(!Array.isArray(extra)||extra.some(row=>!row||typeof row!=='object'))return {error:'Ek kaynak listesi geçersiz.'};
+    if(extra.length && x.basis!=='Analit')return {error:'Ek kaynaklar için aynı analit esasını seçin veya ek satırları kaldırın.'};
+    const seen=new Set(), contributions=[];
+    let total=0n, weight=0n;
+    for(const row of [x,...extra]){
+      const name=String(row.source??'').trim();
+      const key=name.normalize('NFKC').replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');
+      if(extra.length && (!key||seen.has(key)))return {error:'Her kaynak için benzersiz bir hammadde veya satır kodu gerekli.'};
+      seen.add(key);
+      const dose=decimal(row.dose,100);
+      if(!dose)return {error:'Nihai doz her kaynakta pozitif ve en fazla %100 olmalı.'};
+      weight+=dose;
+      if(weight>100n*scale)return {error:'Kaynakların toplam kütlesi nihai ürünün %100 sınırını aşıyor.'};
+      const fraction=x.basis==='Preparat'?100n*scale:x.basis==='Analit' && decimal(row.assay,100);
+      if(!fraction)return {error:'Sınırın esasını ve her preparattaki analit yüzdesini doğrulayın.'};
+      // % w/w × 10 000 mg/kg × assay/100 × kg/L (only for volume limits).
+      const n=dose*100n*fraction*density;
+      total+=n;
+      contributions.push({source:name||'Ana preparat',value:display(n),unit:x.unit});
+    }
+    const diff=total-limit*scale*scale;
+    const comparison=diff>0n?'Durdur · Girilen sınır aşıldı':diff===0n?'Tam sınırda':'Girilen sınırın altında';
+    return {contributions,total:display(total),unit:x.unit,status:comparison+' · '+display(total)+' '+x.unit};
+  }
+  function evidenceReady(x) {
     const missing=['country','category','identity','purpose','reference','date'].filter(k=>!String(x[k]||'').trim());
     const today=new Date().toISOString().slice(0,10);
     if(missing.length || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || x.date>today ||
        !Number.isFinite(Date.parse(x.date)) || new Date(x.date).toISOString().slice(0,10)!==x.date || !x.checked)
-      return 'Kaynak, tarih, kapsam ve koşullar doğrulanmalı.';
+      return false;
+    return true;
+  }
+  function assess(x) {
+    if(!evidenceReady(x))return 'Kaynak, tarih, kapsam ve koşullar doğrulanmalı.';
     if(x.rule==='Yasak')return 'Durdur · Girilen kayda göre kullanım yasak.';
     if(['Quantum satis','GMP'].includes(x.rule))return x.rule+' · Sayısal kıyas yok. Teknolojik ihtiyacı ve en düşük etkili dozu belgeleyin.';
     if(x.rule!=='Üst sınır')return 'İzin durumu belirsiz.';
-    const dose=decimal(x.dose,100), limit=decimal(x.limit,999999999);
-    if(!dose||!limit||!['mg/kg','mg/L'].includes(x.unit))return 'Nihai doz, pozitif sınır ve birim gerekli.';
-    const fraction=x.basis==='Preparat' ? decimal(100,100) : x.basis==='Analit' && decimal(x.assay,100);
-    if(!fraction)return 'Sınırın esasını ve gerekiyorsa preparattaki analit yüzdesini doğrulayın.';
-    const density=x.unit==='mg/L'?decimal(x.density,999):decimal(1,1);
-    if(!density)return 'Nihai ürün yoğunluğu gerekli.';
-    const n=dose.n*100n*fraction.n*density.n, d=dose.d*fraction.d*density.d;
-    const diff=n*limit.d-limit.n*d;
-    const comparison=diff>0n?'Durdur · Girilen sınır aşıldı':diff===0n?'Tam sınırda':'Girilen sınırın altında';
-    return comparison+' · '+(Number(n)/Number(d)).toLocaleString('tr-TR',{maximumSignificantDigits:12})+' '+x.unit;
+    const calculation=calculate(x);
+    return calculation.error||calculation.status;
   }
   function mount(id,name,dose,scope) {
     const root=document.getElementById(id);
@@ -64,10 +97,10 @@ const MarketReview = (() => {
       const grid=add(box,'div');
       grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:12px 0';
       const fields={};
-      function field(k,title,type='text',value='') {
-        const label=add(grid,'label',title);
+      function field(k,title,type='text',value='',parent=grid,target=fields) {
+        const label=add(parent,'label',title);
         const select=Array.isArray(type);
-        const el=fields[k]=add(label,select?'select':'input');
+        const el=target[k]=add(label,select?'select':'input');
         el.id=id+region+k;
         if(select)for(const item of type)el.add(new Option(item,item));
         else if(type==='decimal')el.inputMode='decimal';
@@ -84,27 +117,73 @@ const MarketReview = (() => {
       field('reference','Düzenleme, madde ve istisna');
       field('date','Kaynak kontrol tarihi','date');
       field('rule','Kaynaktaki koşul',['Belirsiz','Yasak','Üst sınır','Quantum satis','GMP']);
+      field('source','Ana preparat kodu veya adı','text',name);
       field('dose','Nihai üründe preparat (% k/k)','decimal',dose??'');
       field('basis','Sınırın esası',['Seçin','Preparat','Analit']);
       field('assay','Preparatta ölçülen analit (% k/k)','decimal');
       field('limit','Üst sınır','decimal');
       field('unit','Sınır birimi',['Seçin','mg/kg','mg/L']);
       field('density','Ürün yoğunluğu (kg/L)','decimal');
+      const sources=add(grid,'div');
+      sources.style.gridColumn='1 / -1';
+      add(sources,'p','Yalnız aynı analiti içeren bağımsız girdileri ekleyin. Bir karışımı ve alt bileşenlerini birlikte saymayın. Her doz nihai ürün kütlesine göre girilir.');
+      const list=add(sources,'div');
+      const rows=new Map();
+      let counter=0;
+      const plus=add(sources,'button','Aynı analit için kaynak ekle');
+      plus.type='button';plus.className='btn btn-sm';
+      plus.onclick=()=>{
+        const row=add(list,'div'), controls={};
+        row.style.cssText=grid.style.cssText;
+        row.id=id+region+'Source'+(++counter);
+        rows.set(row,controls);
+        field('source','Ek kaynak kodu veya adı','text','',row,controls);
+        field('dose','Nihai üründe doz (% k/k)','decimal','',row,controls);
+        field('assay','Girdide ölçülen analit (% k/k)','decimal','',row,controls);
+        for(const [k,el] of Object.entries(controls))el.id=row.id+k;
+        const remove=add(row,'button','Kaynağı kaldır');
+        remove.type='button';remove.className='btn btn-sm';
+        remove.onclick=()=>{rows.delete(row);row.remove();update({target:remove})};
+        update({target:plus});
+        controls.source.focus();
+      };
       field('checked','Güncel kaynak, kapsam, grup sınırı ve diğer katkı kaynaklarını doğruladım ','checkbox');
       field('label','Etiket kontrolü ','checkbox');
       field('allergen','Alerjen kontrolü ','checkbox');
       field('purity','Saflık, TDS ve COA kontrolü ','checkbox');
       const result=add(box,'p');
       result.setAttribute('aria-live','polite');
+      const breakdown=add(box,'ul');
+      breakdown.style.overflowWrap='anywhere';
+      const save=add(box,'button','Ön incelemeyi cihaza indir (JSON)');
+      save.type='button';save.className='btn btn-sm';
+      add(box,'small',' Yalnız bu pazarın girdilerini içerir. Dosyayı yetkili ortamda saklayın.');
       function update(event) {
         if(event && event.target.type!=='checkbox') {
           for(const el of Object.values(fields))if(el.type==='checkbox')el.checked=false;
         }
         const x=Object.fromEntries(Object.entries(fields).map(([k,el])=>[k,el.type==='checkbox'?el.checked:el.value]));
         const numeric=x.rule==='Üst sınır';
+        sources.hidden=!numeric || (x.basis!=='Analit' && !rows.size);
+        plus.disabled=x.basis!=='Analit';
+        x.sources=Array.from(rows.values(),controls=>Object.fromEntries(Object.entries(controls).map(([k,el])=>[k,el.value])));
         for(const k of ['basis','limit','unit','assay','density'])fields[k].parentElement.hidden=!numeric||(k==='assay'&&x.basis!=='Analit')||(k==='density'&&x.unit!=='mg/L');
         const pending=['label','allergen','purity'].filter(k=>!x[k]).map(k=>fields[k].parentElement.textContent.trim());
         const status=assess(x);
+        breakdown.replaceChildren();
+        const calculation=numeric && evidenceReady(x) ? calculate(x) : null;
+        for(const part of calculation?.contributions||[])add(breakdown,'li',part.source+' · '+part.value+' '+part.unit);
+        save.onclick=()=>{
+          const review={...x};
+          if(!numeric)for(const k of ['basis','assay','limit','unit','density','sources'])delete review[k];
+          if(x.unit!=='mg/L')delete review.density;
+          if(x.basis!=='Analit')delete review.assay;
+          const evidence={version:1,savedAt:new Date().toISOString(),region,material:name,review,status,pending,calculation:calculation||null,notice:'Ön inceleme. Uygunluk onayı değildir.'};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(evidence,null,2)],{type:'application/json'}));
+          const a=document.createElement('a');
+          a.href=url;a.download='pazar-incelemesi-'+region+'.json';a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+        };
         summary.textContent=region+' · Pazar ve doz incelemesi · '+status;
         result.textContent=status+' · '+(pending.join(' / ')||'Belgeler kullanıcı tarafından işaretlendi. Kalite sorumlusunun onayı gerekir.');
       }
@@ -112,6 +191,6 @@ const MarketReview = (() => {
       update();
     }
   }
-  return {assess,markets,mount};
+  return {assess,calculate,markets,mount};
 })();
 if(typeof module!=='undefined')module.exports=MarketReview;
