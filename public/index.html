@@ -5291,52 +5291,6 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     renderSales();
   }
 
-  function prepareSalesAiProject() {
-    const design = state.lastSalesProductDesign;
-    if (!design || typeof design !== 'object') {
-      showToast('Önce AI Ürün Önerisi ile yapılandırılmış bir öneri oluşturun.');
-      return false;
-    }
-    if (String(design.feasibility || '').toLowerCase() === 'not_recommended') {
-      showToast('AI bu konsepti önermiyor; aktarım engellendi.');
-      return false;
-    }
-    applySalesProductDesign(false);
-    const meta = state.lastSalesProductDesignMeta || {};
-    const firstAlternative = Array.isArray(meta.alternatives) ? meta.alternatives.find(item => item && item.primaryKey) : null;
-    if (state.sharedProject && firstAlternative) {
-      state.sharedProject.selectedAlternative = JSON.parse(JSON.stringify(firstAlternative));
-      state.sharedProject.alternatives = meta.alternatives;
-      if (String(design.productFamily || '').toLowerCase() === 'colorant') {
-        state.rnd.primaryKey = firstAlternative.primaryKey;
-        state.rnd.secondaryKey = firstAlternative.secondaryKey || 'none';
-        state.rnd.blendPct = Number(firstAlternative.blendPct) || 100;
-        state.rnd.mode = ['liquid','powder_sd','oil_emulsion','oil_from_water'].includes(firstAlternative.mode) ? firstAlternative.mode : state.rnd.mode;
-        state.rnd.emulsifier = firstAlternative.emulsifier || 'none';
-        state.rnd.preservative = firstAlternative.preservative || 'none';
-        state.rnd.equipment = firstAlternative.equipment || state.rnd.equipment;
-        state.rnd.aiFormulaOverride = Array.isArray(firstAlternative.formula) && firstAlternative.formula.length
-          ? firstAlternative.formula.map(item => ({...item})) : null;
-      }
-      updateProjectContextPanels();
-    }
-    return true;
-  }
-
-  function transferSalesAiToTab(targetTab) {
-    if (!prepareSalesAiProject()) return;
-    const family = String(state.sharedProject?.family || state.lastSalesProductDesign?.productFamily || '').toLowerCase();
-    if (targetTab === 'rnd') {
-      const destination = ['seasoning','sauce','beverage_powder'].includes(family) ? 'food' : 'rnd';
-      if (destination === 'rnd') hydrateSharedProjectToTab('rnd');
-      switchTab(destination);
-      showToast(destination === 'food' ? 'AI müşteri talebi ve ürün reçetesi Çeşni & Sos atölyesine aktarıldı.' : 'AI seçimi, pigmentler ve proses parametreleri Formülasyon sekmesine aktarıldı.');
-      return;
-    }
-    switchTab(targetTab);
-    showToast(targetTab === 'prod' ? 'AI ürün taslağı Proses sekmesine aktarıldı.' : 'AI ürün taslağı Kalite Kontrol sekmesine aktarıldı.');
-  }
-
   function renderSalesProductDesign(result) {
     const panel = document.getElementById('salesAiDesign');
     const button = document.getElementById('btnApplySalesDesign');
@@ -5416,22 +5370,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     state.design.temp = temp;
     state.design.color = String(design.targetColor || '');
     state.design.batchKg = batchKg;
-    const canonicalFamily = canonicalSalesFamily;
-    const previous = state.sharedProject || {};
-    const priorSalesProject = canonicalFamily(previous.family) === canonicalFamily(family) &&
-      (previous.brief === state.design.brief || previous.source === 'sales-ai-alternative')
-      ? previous : null;
     state.sharedProject = {
-      ...(priorSalesProject || {}),
       source: 'sales-ai',
       brief: state.design.brief,
       family,
       targetPh,
       processTemp: temp,
-      batchKg: batchKg ?? priorSalesProject?.productRecipe?.batchKg ?? null,
+      batchKg: batchKg ?? state.lastSalesProductDesignMeta?.recipe?.batchKg ?? null,
       productDesign: JSON.parse(JSON.stringify(design)),
-      selectedAlternative: priorSalesProject?.selectedAlternative ? JSON.parse(JSON.stringify(priorSalesProject.selectedAlternative)) : null,
-      productRecipe: priorSalesProject?.productRecipe || null,
+      selectedAlternative: null,
+      productRecipe: state.lastSalesProductDesignMeta?.recipe || null,
+      productRecipes: state.lastSalesProductDesignMeta?.recipes || [],
       qualityPlan: state.lastSalesProductDesignMeta?.qualityPlan || [],
       warnings: state.lastSalesProductDesignMeta?.warnings || [],
       phScenarios: state.lastSalesProductDesignMeta?.phScenarios || []
@@ -5452,7 +5401,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const el = document.getElementById(id);
       if (el) el.value = value;
     });
-    if (family === 'beverage_powder' || family === 'seasoning' || family === 'sauce') {
+    const familyIsFood = ['beverage_powder','seasoning','sauce'].includes(family);
+    if (familyIsFood) {
       document.getElementById('foodProductFamily').value = family;
       document.getElementById('foodProductBrief').value = state.design.brief;
       document.getElementById('foodProductBatch').value = batchKg ?? '';
@@ -5465,6 +5415,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     showToast('Satış AI ürün taslağı ortak projeye aktarıldı.');
   }
 
+  function salesRequestKey(){return JSON.stringify(['salesSmartNote','salesAiQuery'].map(id=>document.getElementById(id).value.trim()))}
 
   function ensureSalesProjectForHandoff() {
     const design = state.lastSalesProductDesign;
@@ -5476,8 +5427,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       showToast('AI tarafından önerilmeyen ürün başka sekmeye aktarılamaz.');
       return false;
     }
-    if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign(false);
-    return Boolean(state.sharedProject && state.sharedProject.source === 'sales-ai');
+    if (state.lastSalesProductDesignMeta?.request!==salesRequestKey() || !['sales-ai','sales-ai-alternative'].includes(state.sharedProject?.source) ||
+        JSON.stringify(state.sharedProject.productDesign)!==JSON.stringify(design)) {
+      showToast('Etkin proje değişti. Önce satış taslağını yeniden inceleyin.');
+      return false;
+    }
+    return true;
   }
 
   function applySalesToProductDesk() {
@@ -5489,7 +5444,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       universalProduct: d.productType || recipe.productName || project.brief,
       universalFamily: d.productFamily || recipe.productFamily || project.family,
       universalMatrix: d.targetApplication || '',
-      universalBase: d.targetBase || (['seasoning','sauce','beverage_powder'].includes(project.family) ? 'dry_blend' : ''),
+      universalBase: d.targetBase || (['seasoning','beverage_powder'].includes(project.family) ? 'dry_blend' : ''),
       universalSolubility: d.targetSolubility || '',
       universalForm: d.targetForm || '',
       universalColor: d.targetColor || '',
@@ -5506,6 +5461,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     });
     readUniversalWorkspace();
     commitUniversalWorkspaceRevision('Satış AI → Ürün Masası');
+    switchTab('dashboard');
     document.getElementById('universalWorkspace').open=true;
     document.getElementById('projectFields').open=true;
     document.getElementById('universalWorkspace')?.scrollIntoView({behavior:'auto',block:'start'});
@@ -5514,10 +5470,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
 
   function goSalesProjectTo(tabId) {
     if (!ensureSalesProjectForHandoff()) return;
-    const family = String(state.sharedProject?.family || state.sharedProject?.productDesign?.productFamily || '').toLowerCase();
-    if (tabId === 'rnd') hydrateSharedProjectToTab('rnd');
-    if (tabId === 'food') hydrateSharedProjectToTab('food');
-    if (tabId === 'prod' || tabId === 'qc') updateProjectContextPanels();
+    // switchTab hydrates the requested panel once, preserving the selected alternative.
     switchTab(tabId);
     showToast(tabId === 'food' ? 'Ürün reçete/formülasyon atölyesine aktarıldı.' :
       tabId === 'rnd' ? 'Proje Formülasyon / Ar-Ge sekmesine aktarıldı.' :
@@ -6035,7 +5988,8 @@ function transferUniversalProjectToRnd(){
 
     const strategy = document.getElementById('globalAiStrategy').value;
     const base = getApiBase();
-    const revisionKey=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales,readUniversalWorkspace()]);
+    const revisionKey=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales,readUniversalWorkspace(),
+      mode==='sales'?[document.getElementById('salesSmartNote').value,document.getElementById('salesAiQuery').value]:null]);
     const requestedRevision=revisionKey();
     const requestId=Symbol();
     outEl.activeRequest=requestId;
@@ -6218,6 +6172,10 @@ function transferUniversalProjectToRnd(){
       renderExtractionPlan(result.extractionPlan || null);
       return;
     }
+      if(String(result.productDesign?.feasibility||'').trim().toLowerCase()==='not_recommended'){
+        outEl.append(document.createTextNode('\n\nÖnerilmeyen ürün taslağının projeye aktarımı durduruldu.'));
+        return;
+      }
     if(previewOnly){
       const drafts=result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[];
       if(technicalAudit?.aiReviewer?.status!=='block'&&drafts.length)renderProductRecipe(drafts,productRecipeEl,mode);
@@ -6297,6 +6255,9 @@ function transferUniversalProjectToRnd(){
     if (mode === 'sales') {
       state.lastSalesProductDesign = result.productDesign || null;
       state.lastSalesProductDesignMeta = {
+        request:salesRequestKey(),
+        recipe:result.productRecipe||result.productRecipes?.[0]||null,
+        recipes:result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[],
         qualityPlan: Array.isArray(result.qualityPlan) ? result.qualityPlan : [],
         warnings: Array.isArray(result.warnings) ? result.warnings : [],
         phScenarios: Array.isArray(result.phScenarios) ? result.phScenarios : [],
@@ -6304,62 +6265,7 @@ function transferUniversalProjectToRnd(){
       };
       renderSalesProductDesign(result);
       applySalesAiSelections(result, question);
-      if (result.productDesign && String(result.productDesign.feasibility || '').toLowerCase() !== 'not_recommended') {
-        applySalesProductDesign(false);
-        const firstAlternative = state.lastSalesProductDesignMeta.alternatives.find(item => item && item.primaryKey);
-        if (state.sharedProject && firstAlternative) {
-          state.sharedProject.selectedAlternative = JSON.parse(JSON.stringify(firstAlternative));
-          state.sharedProject.alternatives = state.lastSalesProductDesignMeta.alternatives;
-          updateProjectContextPanels();
-        }
-      }
-      if (result.productDesign) {
-        const design = result.productDesign;
-        const family = String(design.productFamily || 'other').toLowerCase();
-        const brief = String(document.getElementById('salesSmartNote')?.value || question || '').trim();
-        const targetForm = String(design.targetForm || 'auto').toLowerCase();
-        const targetPh = design.targetPh === null || design.targetPh === undefined || design.targetPh === '' ? null : Number(design.targetPh);
-        const targetTemp = design.targetTemp === null || design.targetTemp === undefined || design.targetTemp === '' ? null : Number(design.targetTemp);
-        const targetBatch = design.targetBatchKg === null || design.targetBatchKg === undefined || design.targetBatchKg === '' ? null : Number(design.targetBatchKg);
-        state.design.brief = brief;
-        state.design.family = family === 'beverage_powder' ? 'beverage_powder' : family;
-        state.design.form = ['dry_blend','liquid','powder_sd','oil_emulsion','oil_from_water','anhydrous'].includes(targetForm) ? targetForm : 'auto';
-        state.design.ph = Number.isFinite(targetPh) ? targetPh : null;
-        state.design.temp = Number.isFinite(targetTemp) ? targetTemp : null;
-        state.design.color = String(design.targetColor || '');
-        state.design.batchKg = Number.isFinite(targetBatch) ? targetBatch : null;
-        const familyIsFood = ['beverage_powder','seasoning','sauce'].includes(family);
-        state.sharedProject = {
-          ...(state.sharedProject || {}),
-          source: 'sales-ai',
-          brief,
-          family,
-          targetPh: state.design.ph,
-          processTemp: state.design.temp,
-          batchKg: state.design.batchKg,
-          productDesign: JSON.parse(JSON.stringify(design)),
-          productRecipe: result.productRecipe || (Array.isArray(result.productRecipes) ? result.productRecipes[0] : null),
-          productRecipes: Array.isArray(result.productRecipes) ? result.productRecipes : (result.productRecipe ? [result.productRecipe] : []),
-          selectedAlternative: null
-        };
-        const setValue = (id, value) => { const el = document.getElementById(id); if (el) el.value = value === null || value === undefined ? '' : String(value); };
-        setValue('designBrief', brief);
-        setValue('designFamily', family === 'beverage_powder' ? 'beverage_powder' : family);
-        setValue('designForm', state.design.form);
-        setValue('designPh', state.design.ph);
-        setValue('designTemp', state.design.temp);
-        setValue('designColor', state.design.color);
-        setValue('designBatch', state.design.batchKg);
-        if (familyIsFood) {
-          setValue('foodProductFamily', family);
-          setValue('foodProductBrief', brief);
-          setValue('foodProductBatch', state.design.batchKg);
-          const foodOutput = document.getElementById('foodProductAiOutput');
-          if (foodOutput && result.answer) { foodOutput.classList.remove('hidden'); foodOutput.textContent = result.answer; }
-          renderProductRecipe(state.sharedProject.productRecipe, document.getElementById('foodProductRecipe'), 'food');
-        }
-        updateProjectContextPanels();
-      }
+      if(result.productDesign)applySalesProductDesign(false);
     }
 
     if (providerGridEl && Array.isArray(result.providerInsights) && result.providerInsights.length > 0) {
@@ -7647,11 +7553,7 @@ function transferUniversalProjectToRnd(){
       ].filter(Boolean).join(String.fromCharCode(10));
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
-    document.getElementById('btnApplySalesDesign').onclick = applySalesProductDesign;
-    document.getElementById('btnSalesToProductDesk').onclick = () => applySalesProductDesign(true);
-    document.getElementById('btnSalesToFormulation').onclick = () => transferSalesAiToTab('rnd');
-    document.getElementById('btnSalesToProcess').onclick = () => transferSalesAiToTab('prod');
-    document.getElementById('btnSalesToQc').onclick = () => transferSalesAiToTab('qc');
+    document.getElementById('btnApplySalesDesign').onclick = ()=>{if(ensureSalesProjectForHandoff())switchTab('design')};
     foodPilot=FoodLab.mount(applyFoodDraft);
     document.getElementById('pilotRestore').onclick=()=>{
       const entry=pilotHistory().find(r=>String(r.version)===document.getElementById('pilotVersions').value);

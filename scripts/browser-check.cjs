@@ -23,7 +23,8 @@ async function run() {
           const blocked=question.includes('çelişki');
           return route.fulfill({json:{ok:true,answer:'Sentetik teknik görüş',activeProviders:['gemini'],
             technicalAudit:{aiReviewer:{status:blocked?'block':'review'}},
-            productDesign:{productFamily:'colorant',productType:'Pilot örnek',targetForm:'liquid'}}});
+            productDesign:{productFamily:'colorant',productType:'Pilot örnek',targetForm:'liquid',
+              feasibility:question.includes('uygunsuz öneri')?'not_recommended':'conditional'}}});
         }
         if(u.origin===origin&&u.pathname==='/api/health')return route.fulfill({json:{
           ok:true,providers:{gemini:true,openai:false},authRequired:true,aiConfigured:true}});
@@ -676,6 +677,34 @@ async function run() {
       assert.match(await content('costResult'),/Aynı sıvı/);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert.doesNotMatch(await content('prodStepsContainer'),/Proses suyu|Isıl işlem 30 sn/);
+      await page.reload();
+      await page.locator('[data-tab="sales"]').click();
+      const askSales=async text=>{
+        await fill({salesAiQuery:text});
+        await page.locator('#btnRunSalesAi').click();
+      };
+      const acceptSales=page.locator('#salesAiOutput [data-review-apply]');
+      await askSales('uygunsuz öneri');
+      await page.waitForFunction(()=>document.getElementById('salesAiOutput').textContent.includes('Önerilmeyen ürün'));
+      assert.equal(await acceptSales.count(),0);
+      await askSales('Paprika');
+      await acceptSales.waitFor();
+      await fill({salesAiQuery:'Pancar'});
+      await acceptSales.click();
+      assert.match(await acceptSales.textContent(),/yenileyin/);
+      await askSales('Paprika');
+      await acceptSales.click();
+      assert.match(await acceptSales.textContent(),/projeye aktarıldı/);
+      await fill({salesAiQuery:'Değişti'});
+      await page.locator('#btnSalesToProcess').click();
+      assert.equal(await page.locator('#tab-sales').isVisible(),true);
+      await fill({salesAiQuery:'Paprika'});
+      for(const [button,target] of [['Formulation','rnd'],['Process','prod'],['Qc','qc'],['ProductDesk','dashboard']]){
+        await page.locator('[data-tab="sales"]').click();
+        await page.locator('#btnSalesTo'+button).click();
+        assert.ok(await page.locator('#tab-'+target).isVisible(),target);
+      }
+      assert.equal(await page.locator('#universalProduct').inputValue(),'Pilot örnek');
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');
       await context.close();

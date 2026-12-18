@@ -257,3 +257,6 @@ Bir kaynağı inceleme formuna alın veya deney notunu elle girin. Bilimsel kay�
 Projeler ve Numuneler bölümünde projeyi seçin. Araştırma defterinde kaydettiğiniz notu açın veya Satış ya da Formülasyon pazar kontrolünü doldurun. “Proje kaydını hazırla” ile inceleme kopyasını önizleyin. Talep sürümünü seçip sorumlu rumuzunu yazın ve Kayda ekle düğmesine basın. Hazırlama işlemi tek başına kayıt oluşturmaz. Kaynakta sonraki değişiklikler kayıtlı kopyayı etkilemez.
 
 İçerik cihazdaki proje geçmişinde ve takip raporunda görünür. Şifreli proje yedeğine ve önceden etkinleştirdiğiniz eşitlemeye dahil olur. Cihazın yerel proje deposu ve normal JSON çıktıları şifrelenmez. Gizli adları veya erişim bilgilerini girmeyin. Önceki talebe ait incelemeler ayrıca işaretlenir. Kayıtlar reçete değişikliği veya kalite onayı oluşturmaz.
+
+### Satış önerisini aktarma
+Taslağı kontrol edip onaylayın. Ürün Masası, Formülasyon, Proses ve Kalite Kontrol düğmeleri ilgili sekmeyi açar. Farklı bir alternatif seçmek için öneri kartındaki işlemi kullanın. Talep metni değiştiyse değerlendirmeyi yenileyin. Önerilmeyen taslaklar aktarılamaz.

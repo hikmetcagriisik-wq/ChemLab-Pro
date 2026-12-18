@@ -49,3 +49,6 @@ Yerel API üzerinden gerçek OpenAlex sorgusu sekiz künye döndürdü. Windows-
 
 ### Talep sürümüne bağlı incelemeler
 Araştırma notu ve pazar kaydı önizleme, onay, talep sürümü, geçmiş, takip raporu, şifreli yedek ve eşitleme ile bağlandı. 273 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil denetimleri geçti. Sonraki adım endüstriyel senaryolarda gerçek ve sentetik kanıt ayrımını gözden geçirip karar desteğinin eksiklerini gidermek. Üretim verisi, gerçek modeller, arşiv mutabakatı ve saha doğrulaması açık.
+
+### Satış aktarımı
+Çift tıklama işleyicileri ve ilk alternatifin kendiliğinden uygulanması kaldırıldı. Yeni satış taslağı önceki reçeteyi devralmıyor. Önerilmeyen veya metni değişmiş talep aktarılmıyor. 273 Node ve üç boyutta Edge, çevrimdışı, iki profil geçti. Satış yanıtları sentetik. Sonraki adım pazar incelemesindeki olumsuz sonucu satış ve pilot aktarımında kullanmak.

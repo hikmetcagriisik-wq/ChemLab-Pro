@@ -1463,7 +1463,8 @@ test('Production and Quality project context include the complete food recipe an
   assert.match(html, /foodRecipe\.allergenNotes/);
   assert.match(html, /foodRecipe\.regulatoryNotes/);
   assert.match(html, /renderProductRecipe\(state\.sharedProject\.productRecipe, document\.getElementById\('designProductRecipe'\)\)/);
-  assert.match(html, /productRecipe: priorSalesProject\?\.productRecipe \|\| null/);
+  assert.match(html, /productRecipe: state\.lastSalesProductDesignMeta\?\.recipe \|\| null/);
+  assert.doesNotMatch(html,/priorSalesProject\?\.productRecipe/);
 });
 
 test('incomplete seasoning and sauce recipe payloads remain visible instead of disappearing', () => {
@@ -2115,7 +2116,12 @@ test('Sales handoffs preserve the requested destination and show food recipes in
   const fs=require('node:fs');
   const html=fs.readFileSync(require('node:path').join(__dirname,'..','public','index.html'),'utf8');
   assert.ok(html.includes('function applySalesProductDesign(navigate = true)'));
-  assert.ok(html.includes("if (state.sharedProject?.source !== 'sales-ai') applySalesProductDesign(false)"));
+  assert.ok(html.includes('state.lastSalesProductDesignMeta?.request!==salesRequestKey()'));
+  for(const target of ['ProductDesk','Formulation','Process','Qc']){
+    const id='btnSalesTo'+target;
+    assert.equal(html.split("getElementById('"+id+"').addEventListener('click'").length,2);
+    assert.ok(!html.includes("getElementById('"+id+"').onclick"));
+  }
   const handoff=html.slice(html.indexOf('function goSalesProjectTo'),html.indexOf('function renderProductRecipe'));
   assert.doesNotMatch(handoff,/tabId === 'rnd'.*tabId = 'food'/);
   assert.ok(html.includes('id="rndFoodRecipeCard"'));
