@@ -419,3 +419,40 @@ test('calibrated storage replays the original raw points and compares only match
   assert.throws(()=>replay(invalid),/aralığı dışında/);
 });
 
+
+test('Stability review keeps simultaneous drift, target, retention and clarity failures traceable',()=>{
+  const {replay}=require('../public/projects');
+  const specimen=append(a,{...sample,maxDelta:1,minRetention:95},'s');
+  const start={type:'stability',sampleId:'s',day:0,method:'M',storage:'Dark',owner:'Q',lab:[50,0,0],strength:10,ph:3};
+  const p=append(specimen,{...start,target:{lab:[60,0,0],code:'STD',limit:1},
+    clarity:{sample:'N1',method:'T',ph:3,dose:1,before:1,after:4,limit:2}},'start');
+  const q=append(p,{...start,day:10,lab:[60,0,0],strength:9},'end');
+  assert.equal(summarize(q).review.pending,4);
+  const finding={...issue,sampleId:'s',stabilityId:'end',criterion:'retention',kind:'colour'};
+  const filed=append(q,finding,'c');
+  assert.equal(summarize(filed).review.pending,3);
+  for(const change of [{},{criterion:'target'},{criterion:'clarity',kind:'clarity'},{kind:'clarity'},{stabilityId:'start'},{sampleId:'b'},{trialId:'extra'}])
+    assert.throws(()=>append(filed,{...finding,...change},'dup'));
+  const drift=append(filed,{...finding,criterion:'delta'},'drift');
+  const clarity=append(drift,{...finding,stabilityId:'start',criterion:'clarity',kind:'clarity'},'ntu');
+  const resolved=append(append(clarity,plan,'plan'),verify,'result');
+  const {review,open}=summarize(replay(resolved));
+  assert.equal(review.pending,1);
+  assert.equal(open.length,2);
+  assert.equal(review.points.get('end').checks.find(c=>c.key==='retention').closed,true);
+  assert.equal(review.points.get('end').checks.find(c=>c.key==='delta').closed,false);
+  assert.equal(review.points.get('start').checks.find(c=>c.key==='clarity').issueId,'ntu');
+  assert.throws(()=>replay({...resolved,events:resolved.events.map(e=>e.id==='end'?{...e,strength:10}:e)}));
+});
+test('No deviation is inferred from a missing E1%, zero baseline or decimal round-off',()=>{
+  const p=append(a,{...sample,minRetention:29},'s');
+  const m={type:'stability',sampleId:'s',day:0,method:'M',storage:'Room',owner:'QC',lab:[50,0,0]};
+  for(const [initial,next,state] of [[1,0.29,'inside'],[0,1,'missing'],[1,null,'missing'],[1,0.2899,'outside']]){
+    const q=append(append(p,{...m,strength:initial},'initial'),{...m,day:5,strength:next},'point');
+    const {review}=summarize(q);
+    assert.equal(review.points.get('point').checks[0].status,state);
+    assert.equal(review.pending,state==='outside'?1:0);
+    assert.equal(review.missing,initial===0?2:next===null?1:0);
+    if(state!=='outside')assert.throws(()=>append(q,{...issue,sampleId:'s',kind:'colour',stabilityId:'point',criterion:'retention'},'z'));
+  }
+});

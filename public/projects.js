@@ -4,6 +4,7 @@
   const guidance={
     micro:['Mikrobiyolojik uygunsuzluk','Numune bütünlüğü, hammadde veya proses sapması','Yetkili kalite ekibiyle yöntem, laboratuvar raporu, lot ve proses kayıtlarını inceleyin.','Etkilenen lotları belirleyin ve tesisin uygunsuz ürün prosedürünü başlatın.','Hijyen doğrulamasını ve tedarikçi izleme planını gözden geçirin.'],
     separation:['Faz ayrılması','Faz sırası, kesme farkı veya emülgatör uyumsuzluğu','Kontrol partisiyle damlacık boyutunu, viskoziteyi, ekleme sırasını ve sıcaklığı karşılaştırın.','Uygunsuz numuneyi ayırın. Kontrollü pilot denemede tek değişkeni karşılaştırın.','Ekipman, faz sırası ve stabilite kontrollerini proses kaydına ekleyin.'],
+    clarity:['Berraklık sapması','Numune hazırlığı, gaz kabarcıkları veya faz uyumsuzluğu','Aynı yöntemle kontrol ve dozlanmış numunenin NTU değerlerini karşılaştırın.','İlgili numuneyi ayırın ve tekrar ölçümle doğrulayın.','Hazırlama sırasını, ölçüm zamanını ve cihaz kontrolünü kaydedin.'],
     colour:['Renk sapması','Ölçüm koşulu, pH, ısıl yük veya ambalaj değişimi','Aynı metot ve referans numuneyle blank, pH, spektrum ve renk farkını kontrol edin.','Cihaz ayarını ve numune hazırlığını doğrulayıp yeniden ölçün.','Referans standardı ve saklama koşulları için periyodik kontrol planlayın.'],
     complaint:['Müşteri şikâyeti','Lot, sevkiyat, depolama veya uygulama farkı','Şahit numune, sevk koşulları ve uygulama dozunu müşteri bulgusuyla karşılaştırın.','Kapsam ve risk için kalite ekibine yönlendirin, bulguyu ve geri bildirimi kaydedin.','Benzer bildirimleri lot ve uygulama düzeyinde izleyin.'],
     allergen:['Alerjen veya etiket sapması','Spesifikasyon, etiket revizyonu veya çapraz temas','Hammadde beyanı, temizlik kanıtı, hat geçişi ve baskı revizyonunu inceleyin.','Kalite ekibinin etkilenen lotları ve dağıtım kapsamını değerlendirmesini sağlayın.','Revizyon doğrulaması ve hat geçiş kontrolleri için sorumluları belirleyin.'],
@@ -311,6 +312,18 @@
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
+      if(action.stabilityId!=null||action.criterion!=null){
+        const reading=find('stability',action.stabilityId);
+        if(!reading||reading.sampleId!==action.sampleId||action.trialId||action.readingAt||action.inspectionId||
+            action.kind!==(action.criterion==='clarity'?'clarity':'colour'))
+          throw Error('Stabilite kaydı, numune ve sapma türü eşleşmeli.');
+        const point=stability({events},reading.sampleId,reading.method,reading.storage).find(x=>x.id===reading.id);
+        const check=point?.checks.find(x=>x.key===action.criterion);
+        if(check?.status!=='outside')throw Error('Yalnız ölçülmüş sınır aşımı bağlanabilir.');
+        if(events.some(e=>e.stabilityId===reading.id&&e.criterion===check.key))
+          throw Error('Bu ölçüm ve ölçüt için uygunsuzluk zaten kayıtlı.');
+        Object.assign(event,{stabilityId:reading.id,criterion:check.key});
+      }
       if(action.trialId||action.readingAt){
         const match=colourExceptions(events).find(x=>x.trial.id===action.trialId&&x.sample.id===action.sampleId&&x.reading.recordedAt===action.readingAt);
         if(action.kind!=='colour'||!match||action.inspectionId)throw Error('Sınırı aşan ölçüm, numune veya bulgu türü uyuşmuyor.');
@@ -390,7 +403,7 @@
     const handled=new Set(p.events.flatMap(e=>[e.inspectionId,e.recheckOf]).filter(Boolean));
     const pending=p.events.filter(e=>e.type==='inspection'&&e.status!=='inside'&&!handled.has(e.id));
     const exceptions=colourExceptions(p.events);
-    return {samples,open,briefs,latest:briefs.at(-1),pending,exceptions};
+    return {samples,open,briefs,latest:briefs.at(-1),pending,exceptions,review:stabilityReview(p.events)};
   }
 
   // Keep the measurement inputs, never trust a precomputed strength in a restored backup.
@@ -588,35 +601,90 @@
     });
     return {paired,unmatched:left.length+right.size-2*paired.length};
   }
+  function stabilityReview(events){
+    const samples=new Map(),series=new Map(),issues=new Map(),closed=new Set();
+    const link=(id,key)=>id+'@'+key;
+    for(const e of events){
+      if(e.type==='sample')samples.set(e.id,e);
+      if(e.type==='verify'&&e.effective)closed.add(e.issueId);
+      if(e.type==='issue'&&e.stabilityId)issues.set(link(e.stabilityId,e.criterion),e);
+      if(e.type!=='stability')continue;
+      const key=JSON.stringify([e.sampleId,e.method,e.storage]);
+      if(!series.has(key))series.set(key,[]);
+      series.get(key).push(e);
+    }
+    const points=new Map(),byStart=new Map();
+    let pending=0,missing=0;
+    for(const group of series.values()){
+      group.sort((a,b)=>a.day-b.day);
+      const rows=evaluateSeries(group,samples.get(group[0].sampleId));
+      byStart.set(group[0].id,rows);
+      for(const row of rows){
+        points.set(row.id,row);
+        for(const check of row.checks){
+          if(check.status==='missing')missing++;
+          if(check.status!=='outside')continue;
+          const issue=issues.get(link(row.id,check.key));
+          if(!issue)pending++;
+          else{
+            check.issueId=issue.id;check.issueSeq=issue.seq;
+            check.closed=closed.has(issue.id);
+          }
+        }
+      }
+    }
+    return {points,byStart,pending,missing};
+  }
+  function stabilityCheck(key,label,value,limit,lower=false){
+    const epsilon=8*Number.EPSILON*Math.max(Math.abs(value??0),Math.abs(limit));
+    const outside=lower?limit-value>epsilon:value-limit>epsilon;
+    return {key,label,value,limit,lower,status:value==null?'missing':outside?'outside':'inside'};
+  }
   function stability(project,sampleId,method,storage){
     const series=project.events.filter(e=>e.type==='stability'&&e.sampleId===sampleId&&e.method===method&&e.storage===storage)
       .sort((a,b)=>a.day-b.day);
+    return evaluateSeries(series,project.events.find(e=>e.type==='sample'&&e.id===sampleId));
+  }
+  function evaluateSeries(series,sample){
     if(!series.length||series[0].day!==0)return [];
     const ref=series[0];
     const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
-    const sample=project.events.find(e=>e.type==='sample'&&e.id===sampleId);
     return series.map(e=>{
       const delta=engine.deltaE00(ref.lab,e.lab);
       const targetDelta=ref.target?engine.deltaE00(ref.target.lab,e.lab):null;
       const ratio=e.strength!=null&&ref.strength>0?100*(e.strength/ref.strength):null;
       const retention=Number.isFinite(ratio)?ratio:null;
-      const flags=[];
-      if(sample?.maxDelta!=null&&delta>sample.maxDelta)flags.push('ΔE00 sınırı aşıldı');
+      const flags=[],checks=[];
+      if(sample?.maxDelta!=null){
+        const drift=stabilityCheck('delta','Başlangıca göre ΔE00',delta,sample.maxDelta);
+        checks.push(drift);
+        if(drift.status==='outside')flags.push('ΔE00 sınırı aşıldı');
+      }
       if(sample?.minRetention!=null){
-        if(retention==null)flags.push('Retansiyon değerlendirilemedi');
-        else if(retention<sample.minRetention)flags.push('Retansiyon hedefin altında');
+        const strength=stabilityCheck('retention','Retansiyon (%)',retention,sample.minRetention,true);
+        checks.push(strength);
+        if(strength.status==='missing')flags.push('Retansiyon değerlendirilemedi');
+        else if(strength.status==='outside')flags.push('Retansiyon hedefin altında');
       }
       if(retention>100.00001)flags.push('Numune ve yöntemi doğrulayın');
-      if(!flags.length&&e.day>0&&(sample?.minRetention!=null||sample?.maxDelta!=null))
+      if(!flags.length&&e.day>0&&checks.length)
         flags.push('Girilen sayısal sınırlar içinde (başlangıca göre)');
-      if(ref.target?.limit!=null)flags.push(targetDelta>ref.target.limit?'Hedef renk toleransı aşıldı':'Hedef renk toleransı içinde');
-      if(e.clarity)flags.push(e.clarity.after>e.clarity.limit?'Başlangıç NTU sınırı aşıldı':'Başlangıç NTU sınırı içinde');
+      if(ref.target?.limit!=null){
+        const target=stabilityCheck('target','Hedefe göre ΔE00',targetDelta,ref.target.limit);
+        checks.push(target);
+        flags.push(target.status==='outside'?'Hedef renk toleransı aşıldı':'Hedef renk toleransı içinde');
+      }
+      if(e.clarity){
+        const clarity=stabilityCheck('clarity','Başlangıç bulanıklığı (NTU)',e.clarity.after,e.clarity.limit);
+        checks.push(clarity);
+        flags.push(clarity.status==='outside'?'Başlangıç NTU sınırı aşıldı':'Başlangıç NTU sınırı içinde');
+      }
       const calibrated=e.spectrum?.calibration;
       const initial=ref.spectrum?.calibration;
       const referenceMatch=calibrated&&initial&&calibrated.reference===initial.reference;
       const mgKgChange=referenceMatch?calibrated.mgKg-initial.mgKg:null;
       if(calibrated&&initial&&!referenceMatch)flags.push('Kalibrasyon referansı değişti. Derişim farkı hesaplanmadı.');
-      return {day:e.day,lab:e.lab,strength:e.strength,delta,targetDelta,retention,flags,
+      return {id:e.id,day:e.day,lab:e.lab,strength:e.strength,delta,targetDelta,retention,flags,checks,
         reference:calibrated?.reference??null,mgKg:calibrated?.mgKg??null,mgKgChange,
         ph:e.ph??null,phChange:e.ph!=null&&ref.ph!=null?e.ph-ref.ph:null};
     });

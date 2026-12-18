@@ -416,3 +416,8 @@ Kaydedilen ölçümler bu tarayıcı profilinde saklanır. Geçmişte ham ölç�
 Takip projesinde sınırı aşmış bir renk ölçümünün altında **renk uygunsuzluğu hazırla** düğmesini kullanın. Daha sonraki bir ölçüm sınır içinde olsa da önceki sapma izlenebilir. Formda numune ve bulgu türü bağlı kalır. İlk önlemi, sorumlu rumuzunu ve termini girerek kaydedin. Aynı ölçüm ikinci kez uygunsuzluk olarak bağlanamaz.
 
 Kök neden ve faaliyet planını kaydettikten sonra **Etkinlik kontrolü** bölümünden karşılaştırılabilir yeni bir pilot ölçümü seçebilirsiniz. Ölçümün plan sonrasında yapılması, kontrol kodunun, referans koordinatlarının, talep sürümünün, protokolün, renk uzayının ve üst sınırın eşleşmesi gerekir. Deneme seçilmezse ayrı kanıtı açıklama alanına yazın. Etkinliği kalite sorumlusu değerlendirir. Durum değişikliği kendiliğinden ürün serbest bırakma kararı oluşturmaz.
+
+### Stabilite sonuçlarından kalite takibine
+Proje takibinde numune planına başlangıca göre ΔE00 üst sınırı ve en düşük retansiyonu girin. Hedef renk toleransı ve varsa berraklık ölçümü 0. güne bağlanır. Ölçüm gününün altında her sınır aşımı için **Uygunsuzluk hazırla** seçeneği bulunur. Numune ve ölçüt sabit kalır. Kapsamı, ilk önlemi, sorumluyu ve termini kaydettikten sonra aynı ölçüt için ikinci kayıt açılmaz. Diğer ölçütler bağımsız izlenir.
+
+Gösterge panelinde eksik veya sıfır başlangıç gücü nedeniyle hesaplanamayan retansiyonlar ayrıca sayılır. Ölçüm tespit edilmediğinde bu sayı bir uygunsuzluk kararı değildir. Ayrıntılı durum, kayıt numarası ve faaliyet sonucu proje raporunda gösterilir.

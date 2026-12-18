@@ -187,3 +187,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Teknik teklif ölçümleri üç ekran genişliğinde projeye bağlanır. Eksik ve farklı talep sürümündeki numuneler, tekrarlı kayıt, değiştirilmiş E1%, doz, pH, renk kararı ve bozuk bağlantılar sınanır. Sayfa yenilemesi, şifreli yedek ve iki bağımsız tarayıcı profili arasında yerel sunucuyla pilot kayıt aktarımı denetlenir.
 
 - İlk pilotun sınır dışı, tekrarın uygun olduğu senaryoda ilk pilot için yalnız bir bağlı uygunsuzluk açılır. Yeniden yüklemede bağlantı ve durum korunur. Farklı sınırla ölçülen veya hâlâ sınır dışı olan tekrar kayıtları olumlu etkinlik kanıtı olarak bağlanamaz.
+
+- Aynı ölçümde iki ihlal, başlangıçtaki hedef ve NTU sapması, eksik E1%, sıfır başlangıç, yüzde sınırında yuvarlama, mükerrer kayıt, geçmiş bağlantısı ve şifreli yedekten geri yükleme denetlenir.

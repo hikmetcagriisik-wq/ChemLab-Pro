@@ -655,6 +655,10 @@ async function run() {
           await first('sampleId');
           await fill({project_day:10,project_L:50,project_A:0,project_B:-82.7485,project_strength:90,project_owner:'KK'});
           await submit(8);
+          const deviation=page.locator('#projectTrends [data-criterion="retention"]').first();
+          const eventId=await deviation.getAttribute('data-stability');
+          assert.ok(eventId);
+          assert.equal(await page.locator('#projectTrends [data-stability="'+eventId+'"]').count(),2);
           assert.match(await content('trackedProjectReport'),/Gün 10 .*Hedefe göre ΔE00 0.000.*Hedef renk toleransı içinde/);
           assert.match(await content('projectTrends'),/Gün 10 .*90\.0 %.*ΔE00 sınırı aşıldı.*hedefin altında/);
           assert.match(await content('trackedProjectReport'),/Gün 10 .*hedefin altında/);
@@ -797,6 +801,15 @@ async function run() {
           assert.equal(await page.locator('#project_ph').inputValue(),'');
           assert.equal(await page.locator('#project_A').inputValue(),'0');
           await submit(21);
+          page.once('dialog',dialog=>dialog.accept());
+          await page.locator('#projectTrends [data-stability="'+eventId+'"][data-criterion="retention"]').click();
+          assert.equal(await page.locator('#project_kind').inputValue(),'colour');
+          assert.ok(await page.locator('#project_sampleId').isDisabled());
+          assert.match(await page.locator('#project_finding').inputValue(),/N1 · Gün 10 · Retansiyon .*90.*95/);
+          await fill({project_owner:'QC',project_due:'2027-01-11',project_containment:'Seri incelemede'});
+          await submit(22);
+          assert.equal(await page.locator('#projectTrends [data-stability="'+eventId+'"]').count(),1);
+          assert.match(await content('projectHistory'),/Stabilite #8 · Gün 10.*Retansiyon/);
           assert.match(await content('targetComparison'),/N2 · P2.*Hedef ΔE00 0 .*N1 · P1.*Hedef ΔE00 2,0425/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
@@ -824,6 +837,7 @@ async function run() {
             assert.match(await other.locator('#trackedProjectReport').textContent(),/İnceleme #20 .*Parti tahmini 30 g/);
             assert.equal(await other.locator('.calibrationHistory td').count(),6);
             assert.match(await other.locator('#projectTrends').textContent(),/Referans A · 600 mg\/kg/);
+            assert.match(await other.locator('#projectTrends').textContent(),/Retansiyon .*Uygunsuzluk açık #22/);
             assert.match(await other.locator('#targetComparison').textContent(),/N2 · P2.*N1 · P1/);
             assert.match(await other.locator('#storageComparison').textContent(),/farkı 20 yüzde puan/);
             assert.match(await other.locator('#projectHistory').textContent(),/E1% · .*520 nm/);
@@ -845,7 +859,8 @@ async function run() {
           await page.locator('#reportScope').selectOption('tracking');
           assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
           assert.equal(await content('erpReportContent'),'');
-          assert.match(await content('trackedProjectReport'),/2 numune · 1 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/2 numune · 2 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/Gün 10 · Retansiyon .*Uygunsuzluk açık #22/);
           await page.locator('[data-tab="projects"]').click();
         }
         const diff=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);

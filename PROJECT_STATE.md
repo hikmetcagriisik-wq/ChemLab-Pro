@@ -178,3 +178,6 @@ CIELAB ΔE00 ve Hunter Lab ölçümleri teknik teklife bağlandı. Tolerans, ge�
 
 ### Pilot renk sapması ve faaliyet takibi
 Önceki ölçümlerdeki sapmalar korunur. Bağlı uygunsuzluk, faaliyet sonrası karşılaştırılabilir ölçüm ve kullanıcı kararı izlenir. Node 20/24/26 üzerinde 309 test, Edge 1440/390/320, çevrimdışı ve iki profil arasında şifreli eşitleme geçti. Sonraki adım stabilite serisindeki renk farkı, retansiyon ve hedef aşımını aynı inceleme akışına bağlamak. Gerçek arşiv, cihaz, API, GitHub Actions ve saha doğrulaması açık.
+
+### Stabilite ve kalite takibi
+Saklama serilerinde her ölçüt için ayrı değerlendirme, bağlı uygunsuzluk ve eksik ölçüm sayacı eklendi. Node 20/24/26 üzerinde 311 test, Edge 1440/390/320, çevrimdışı kullanım ve iki profil geçti. Sonraki adım özel arşivde dosya ve sayfa düzeyinde kapsam farklılıklarını gizliliği koruyarak incelemek. Gerçek cihaz, arşiv mutabakatı, sağlayıcılar, CI ve saha kabulü açık.
