@@ -73,3 +73,6 @@ E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve 
 
 ### Yerel reçete bütünlüğü
 Yazmadan önce okunan kayıtları karşılaştırma, sürüm ve harman bağlantı kontrolü, cihazdaki numuneye bağlı sürümü koruma ve son silme için kurtarma kopyası eklendi. 283 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Diğer cihazların eşitlenmemiş bağımlılıkları doğrulanamaz. Sonraki adım görünür sürüm farklarını ve arşiv eşleştirme kalitesini geliştirmek. Özel ana liste, gerçek API, saha ve CI bekliyor.
+
+### Sürüm farkları
+Yerel kütüphanede oran, kütle, ticari form, koşullar ve harman kaynakları yüklemeden karşılaştırılabiliyor. 284 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım arşiv eşleme ve teknik öneri kaynaklarını doğrulamak. GitHub çalıştırıcıları, özel arşiv kapsamı, gerçek sağlayıcı erişimi ve saha kabulü açık.

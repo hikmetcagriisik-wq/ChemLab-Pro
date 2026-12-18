@@ -219,6 +219,10 @@ async function run() {
           await fill({rndActivePct:20});
           await save.click();
           assert.match(await content('savedRecipeCount'),/^2 /);
+          await page.locator('#savedRecipeList .formulaChanges summary').first().click();
+          await page.waitForFunction(()=>document.querySelector('.formulaChanges[open]').textContent.includes('yüzde puan'));
+          assert.match(await content('savedRecipeList'),/v1 → v2.*\+10 yüzde puan/s);
+          assert.equal(await page.locator('#rndActivePct').inputValue(),'20');
           await page.locator('#blendDesk summary').click();
           await page.locator('#blendA').selectOption({index:1});
           await page.locator('#blendB').selectOption({index:2});
@@ -228,6 +232,9 @@ async function run() {
           const recipes=await page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_saved_recipes_v10')));
           assert.equal(recipes.length,3);
           assert.equal(recipes[0].rows[0].pct,12.5);
+          await page.locator('#savedRecipeList .formulaChanges summary').first().click();
+          await page.waitForFunction(()=>document.querySelector('.formulaChanges[open]').textContent.includes('Kaynak ·'));
+          assert.match(await content('savedRecipeList'),/Kaynak .*%25.*Kaynak .*%75/s);
           const deletes=page.locator('#savedRecipeList [data-del]');
           await deletes.last().click();
           await page.waitForFunction(()=>/Önceki reçete|Harman kaynakları/.test(document.getElementById('toast').textContent));

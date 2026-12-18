@@ -289,3 +289,6 @@ Kalitede “Formülasyonda seçili pigmentlerle karşılaştır” bölümünü 
 Kayıt silerken veya kütüphaneyi değiştirirken sürüm zinciri, harman kaynakları ve cihazdaki takip numuneleri kontrol edilir. Aynı kimliği farklı içerikle yüklemek engellenir. Son silme ve son değiştirme öncesindeki kopyalar ayrı ayrı cihazda tutulur. İlgili birleştirme düğmesiyle geri ekleyebilirsiniz. Bir sonraki aynı tür işlem önceki kurtarma kopyasının yerini alır. Tarayıcı verisi silinirse bu kopyalar da kaybolur.
 
 Bütünlük uyarısında önce yedeği indirin. Bozuk JSON için yalnız ham kurtarma kopyası indirilebilir. Bu dosyayı ve dışa aktarılan düz metin yedeklerini güvenli yerde tutun. Başka cihazlardaki eşitlenmemiş numunelerin bağlantıları bu kontrolde görülmez. Özel şirket arşivi bu yerel kütüphaneden ayrıdır.
+
+### İki reçete sürümü arasındaki farklar
+Yerel kütüphanede “Önceki sürümle karşılaştır” başlığını açın. Yüzde puan farkı yeni oran eksi önceki orandır. kg farkı her sürümün kendi parti miktarına göre hesaplanır. Parti bilgisi yoksa kg farkı verilmez. Ticari formlar değiştiğinde satırlar ayrı tutulur. Harman kaydında kaynak sürümler ve payları ayrıca görünür. Karşılaştırma etkin formülü değiştirmez.

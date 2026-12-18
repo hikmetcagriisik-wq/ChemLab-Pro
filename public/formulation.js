@@ -154,7 +154,44 @@
     }
     return history(next);
   }
-  const api={validateRows,compare,validateImport,merge,history,protectLinks};
+  function revisionDiff(records,id){
+    const after=records.find(r=>r.id===id);
+    const before=records.find(r=>r.id&&r.id===after?.previousRevisionId);
+    if(!after||!before||before.id===after.id||(before.version??1)+1!==after.version)
+      throw Error('Önceki sürüm eksik veya sürüm bağı geçersiz.');
+    const conditions=[];
+    for(const [k,label] of [['batchKg','Parti (kg)'],['targetPh','Hedef pH'],['processTemp','Proses (°C)'],
+      ['equipment','Ekipman'],['targetE1','Hedef E1%'],['clearSolution','Berraklık şartı'],
+      ['primaryGrade','A ticari formu'],['secondaryGrade','B ticari formu'],['carrier','Taşıyıcı']]){
+      const read=r=>r.data[k]??(k==='batchKg'?r.batchKg:null)??null;
+      const a=read(before),b=read(after);
+      if(JSON.stringify(a)!==JSON.stringify(b)){
+        const describe=v=>typeof v==='object'&&v?[v.name,v.commercialForm,v.strength,v.solubility,
+          'KM %'+(v.dryMatterPercent??'?'),'Aktif %'+(v.activePercent??'?'),'pH '+(v.phMin??'?')+'–'+(v.phMax??'?')].filter(Boolean).join(' · '):v;
+        conditions.push({key:k,label,from:describe(a),to:describe(b)});
+      }
+    }
+    if(!Array.isArray(before.rows)||!Array.isArray(after.rows))return {conditions,rows:null};
+    const index=new Map();
+    for(const [r,side] of [[before,'from'],[after,'to']]){
+      for(const row of validateRows(r.rows)){
+        const grade=row.fn==='Ana Pigment (A)'?r.data.primaryGrade:row.fn==='İkincil Pigment (B)'?r.data.secondaryGrade:null;
+        const key=JSON.stringify([row.name,row.fn,row.grade??grade??null]);
+        if(!index.has(key))index.set(key,{name:row.name,fn:row.fn,from:0,to:0});
+        index.get(key)[side]+=row.pct;
+      }
+    }
+    const mass=(r,pct)=>{
+      const kg=r.data.batchKg??r.batchKg;
+      return Number.isFinite(kg)&&kg>0?kg*pct/100:null;
+    };
+    const rows=[...index.values()].map(row=>{
+      const first=mass(before,row.from),last=mass(after,row.to);
+      return {...row,points:row.to-row.from,kg:first===null||last===null?null:last-first};
+    }).filter(r=>Math.abs(r.points)>1e-10||Math.abs(r.kg)>1e-10);
+    return {conditions,rows};
+  }
+  const api={validateRows,compare,validateImport,merge,history,protectLinks,revisionDiff};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemForm=api;
 })(globalThis);

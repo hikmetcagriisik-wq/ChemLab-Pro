@@ -61,3 +61,20 @@ test('Library history checks previous versions, source weights, calculated rows 
   assert.throws(()=>protectLinks([a],[{...a,title:'Değişti'}],[]),/farklı içerik/);
   assert.deepEqual(protectLinks([a,b,c],[a,b],[]),[a,b]);
 });
+
+test('Revision comparison distinguishes percentage points from changed batch mass and grade',()=>{
+  const {revisionDiff}=require('../public/formulation');
+  const a={...record('a',20),version:1,batchKg:50},b={...record('b',10),version:2,batchKg:100,previousRevisionId:'a'};
+  const changes=revisionDiff([b,a],'b');
+  assert.equal(changes.rows[0].points,-10);
+  assert.equal(changes.rows[0].kg,0);
+  assert.equal(changes.rows[1].kg,50);
+  assert.equal(changes.conditions[0].key,'batchKg');
+  a.rows[0].grade='A1';
+  b.batchKg=null;
+  const split=revisionDiff([a,b],'b');
+  assert.equal(split.rows.length,3);
+  assert.ok(split.rows.every(c=>c.kg===null));
+  assert.equal(revisionDiff([{...a,rows:null},b],'b').rows,null);
+  assert.throws(()=>revisionDiff([b],'b'));
+});

@@ -821,6 +821,12 @@
 #projectMetrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #projectMetrics .kpi-val {font-size:24px;margin-top:4px}
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
+#savedRecipeList .kpi-box{flex-wrap:wrap;gap:8px;text-align:left;overflow-wrap:anywhere}
+#savedRecipeList .kpi-box>div{min-width:0}
+.formulaChanges{flex:1 0 100%;min-width:0;border-top:1px solid var(--border);padding-top:8px;font-size:13px;line-height:1.55}
+.formulaChanges summary{cursor:pointer;font-weight:600}
+.formulaChanges strong{display:block;margin-top:10px}
+.formulaChanges p{margin:4px 0}
 #projectHistory .btn {margin-top:10px}
 #curveAttach[hidden],#acidSafety[hidden],#acidCurve[hidden],#tab-qc label[hidden],#tab-qc .field[hidden] {display:none!important}
 #projectTrends {min-width:0;overflow-wrap:anywhere}
@@ -4102,6 +4108,45 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
   }
 
+  function renderRevisionDiff(list,item,row){
+    if(!item.previousRevisionId&&!item.data.blendSources?.length)return;
+    const details=document.createElement('details');
+    details.className='formulaChanges';
+    const summary=document.createElement('summary');
+    summary.textContent=item.previousRevisionId?'Önceki sürümle karşılaştır':'Harman kaynaklarını göster';
+    details.append(summary);
+    const body=document.createElement('div');details.append(body);row.append(details);
+    const fmt=v=>typeof v==='number'?v.toLocaleString('tr-TR',{maximumSignificantDigits:8}):
+      v===true?'Evet':v===false?'Hayır':v??'Belirtilmedi';
+    const signed=n=>(n>0?'+':'')+fmt(n);
+    function add(text,bold=false){
+      const el=document.createElement(bold?'strong':'p');
+      el.textContent=text;body.append(el);
+    }
+    details.ontoggle=()=>{
+      if(!details.open||body.childElementCount)return;
+      try{
+        ChemForm.history(list);
+        for(const link of item.data.blendSources||[]){
+          const source=list.find(r=>r.id===link.id);
+          add('Kaynak · '+source.title+' · v'+(source.version??1)+' · %'+fmt(link.share));
+        }
+        if(!item.previousRevisionId)return;
+        const changes=ChemForm.revisionDiff(list,item.id);
+        add('v'+(item.version-1)+' → v'+item.version,true);
+        for(const c of changes.conditions)add(c.label+' · '+fmt(c.from)+' → '+fmt(c.to));
+        if(!changes.rows){add('Satırlar saklanmamış. Miktar karşılaştırılamıyor.');return}
+        if(!changes.rows.length)add('Bileşen yüzdelerinde veya bilinen kütlelerde değişiklik yok.');
+        for(const c of changes.rows){
+          add(c.name+' · '+c.fn,true);
+          add('%'+fmt(c.from)+' → %'+fmt(c.to)+' · '+signed(c.points)+' yüzde puan · '+
+            (c.kg===null?'Parti kütlesi eksik':signed(c.kg)+' kg'));
+        }
+        add('kg farkı her sürümün kendi parti miktarına göredir. Ticari form değiştiğinde girdiler ayrı gösterilir.');
+      }catch(e){add(e.message)}
+    };
+  }
+
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
     setupBlendDesk(list);
@@ -4135,6 +4180,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           <button class="btn btn-sm" data-del="${idx}" type="button">Sil</button>
         </div>
       `;
+      renderRevisionDiff(list,item,row);
       row.querySelector('[data-load]').onclick = () => {
         const savedData = { primaryGrade:null,secondaryGrade:null,clearSolution:false,blendSources:null,...item.data };
         Object.assign(state.rnd, savedData);

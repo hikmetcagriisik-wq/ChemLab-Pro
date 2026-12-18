@@ -105,3 +105,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - pH ve pigment · Farklı katalog ve ticari form eşikleri, bağlı olmayan ticari form, eksik veri ve susuz faz reddi. Edge üzerinde ölçüm ile tahmin ayrımı ve hedef pH değerinin korunması doğrulandı.
 
 - Yerel formülasyon yedeği · Önceki sürüm, kaynak payı, harman içeriği, aynı kimlikle değişen içerik ve numune bağlantıları test edildi. Edge üzerinde bozuk JSON üzerine kayıt denemesi, kaynak silme engeli, silmeyi geri alma, değiştirme ve geri birleştirme geçişleri denetlendi.
+
+- Sürüm farkı · %20 × 50 kg ve %10 × 100 kg örneğinde değişim −10 yüzde puan ve 0 kg. Farklı ticari formlar ayrı, parti eksikse kütle farkı belirsiz. Edge üzerinde kaynak sürümler, harman payları ve aktif taslağın korunması kontrol edildi.
