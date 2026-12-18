@@ -1,6 +1,6 @@
 'use strict';
 const {createHmac,randomBytes}=require('node:crypto');
-const {parseSheet}=require('./archive-profile');
+const {commercialForm,parseSheet}=require('./archive-profile');
 const {topics}=require('./technical-context');
 
 // Only this public, static checklist can enter a provider prompt. An archive match
@@ -15,17 +15,25 @@ const rules=[
   ['seasoning','flavour','Aroma dağılımı ve karışım homojenliğini farklı numune noktalarında kontrol edin.'],
   ['acid','preservative','pH, yasal kullanım koşulları ve etkinlik için ayrı doğrulama planlayın.']
 ];
-const anchors=new Set(['black carrot','anthocyanin','red beet','paprika','beta carotene','curcumin',
+const pigments=new Set(['black carrot','anthocyanin','red beet','paprika','beta carotene','curcumin',
   'spirulina','chlorophyll','annatto','safflower','lutein','caramel','E150a','E150c','E150d','riboflavin',
-  'lycopene','maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
+  'lycopene']);
+const anchors=new Set([...pigments,'maltodextrin','PGPR','polysorbate 80','MCT','ascorbic acid','citric acid','sugar','coffee',
   'cocoa','garlic','thyme','flavour']);
+function requestedForm(query){
+  return topics(query).some(t=>pigments.has(t))?commercialForm(query):'';
+}
 function matching(query,results){
   const wanted=topics(query).filter(t=>anchors.has(t));
-  if(!wanted.length)return [];
+  const form=requestedForm(query);
+  if(!wanted.length||form==='ambiguous')return [];
   const found=[];
   for(const item of results){
     const parsed=parseSheet(item);
-    if(parsed&&wanted.every(t=>parsed.ingredients.includes(t)))found.push({item,parsed});
+    if(!parsed||!wanted.every(t=>parsed.ingredients.includes(t)))continue;
+    if(form&&!wanted.filter(t=>pigments.has(t)).every(t=>
+      parsed.grades.some(g=>g.terms.includes(t)&&g.form===form)))continue;
+    found.push({item,parsed});
   }
   return found;
 }
@@ -41,23 +49,25 @@ function createEvidenceStore(now=Date.now){
     if(!checks.length)return null;
     const required=topics(query).filter(t=>anchors.has(t));
     const keys=[...new Set(matches.map(({parsed})=>parsed.key))].sort();
-    const digest=createHmac('sha256',secret).update(JSON.stringify([required,keys,checks])).digest('hex');
+    const form=requestedForm(query);
+    const digest=createHmac('sha256',secret).update(JSON.stringify([required,form,keys,checks])).digest('hex');
     const ref='AG-'+[...digest.slice(0,20)].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
     const expires=now()+900000;
     if(records.size>=128)records.delete(records.keys().next().value);
     const ticket=[...randomBytes(16).toString('hex')].map(c=>'ABCDEFGHIJKLMNOP'[parseInt(c,16)]).join('');
-    records.set(ticket,{required,checks,expires});
+    records.set(ticket,{required,form,checks,expires});
     return {ref,checks,ticket};
   }
   function resolve(ticket,question,context){
     const record=records.get(ticket);
     records.delete(ticket);
     if(!record||record.expires<=now())return null;
+    if(record.required.some(t=>pigments.has(t))&&record.form!==commercialForm(question))return null;
     const selected=topics(question).filter(t=>anchors.has(t));
     const available=new Set(selected.length?selected:Object.values(context).flatMap(s=>s?.terms||[]));
     return record.required.every(t=>available.has(t))?record.checks.slice():null;
   }
   return {describe,resolve};
 }
-module.exports={matching,createEvidenceStore};
+module.exports={requestedForm,matching,createEvidenceStore};
 

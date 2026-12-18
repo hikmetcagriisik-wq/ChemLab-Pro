@@ -8,7 +8,7 @@ const {topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./
 const {compareAssessments,recipeKey,alternativeKey}=require('./ai-review');
 const {analyse:analyseTechnicalBrief}=require('./public/brief');
 const {compareProfiles}=require('./archive-profile');
-const {matching,createEvidenceStore}=require('./archive-evidence');
+const {requestedForm,matching,createEvidenceStore}=require('./archive-evidence');
 const evidence=createEvidenceStore();
 const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
@@ -456,7 +456,10 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
       return res.status(status).json({ ok: false, error: status === 503 ? 'Arşiv sunucu erişim ayarı doğrulanamadı.' : status === 429 ? 'Arşiv arama sınırına ulaşıldı.' : 'Arşiv hizmeti geçici olarak yanıt vermedi.' });
     }
     if(!payload||payload.connected===false||payload.ok===false||payload.error)throw Error('invalid archive');
-    const summary=archiveSummary(payload,validated.action,validated.query);
+    const scoped=validated.action==='search'&&requestedForm(validated.query)
+      ? {results:matching(validated.query,payload.results.slice(0,validated.limit)).map(m=>m.item)}
+      : payload;
+    const summary=archiveSummary(scoped,validated.action,validated.query);
     if(validated.action==='status'){
       if(![summary.workbookCount,summary.sheetCount,summary.rowCount,summary.unreadableCount].some(Number.isInteger))
         throw Error('invalid archive status');

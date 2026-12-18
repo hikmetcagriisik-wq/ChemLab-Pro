@@ -18,6 +18,18 @@ function percentHeader(cell){
 
 // Accept only an unambiguous tabular section. The label column must contain
 // a total marker and correspond to ingredient names in the data rows.
+function commercialForm(value){
+  const s=normalize(value).replace(/ı/g,'i').replace(/[_-]/g,' ');
+  const powder=/\b(powder(ed)?|toz(u|u[n]u|lar[i]?)?)\b/.test(s);
+  const extract=/\b(ekstrakt\w*|extracts?)\b/.test(s);
+  const concentrate=/\b(konsantre\w*|concentrate[ds]?)\b/.test(s);
+  const liquid=/\b(sivi|liquid)\b/.test(s);
+  if(/\boleore(s|z)in\w*/.test(s))return powder||extract||concentrate?'ambiguous':'oleoresin';
+  if(powder)return liquid||concentrate?'ambiguous':extract?'extract powder':'powder';
+  if(concentrate)return extract?'ambiguous':liquid?'liquid concentrate':'concentrate';
+  if(extract)return 'extract';
+  return liquid?'liquid':'';
+}
 function readSection(rows,start,end,col,label,base,mark){
   const amounts=[];
   for(let r=start+1;r<end;r++){
@@ -41,7 +53,9 @@ function readSection(rows,start,end,col,label,base,mark){
   const pattern=amounts.map(r=>[roles.role(r.name),r.pct.toFixed(4)]).sort();
   const key=createHash('sha256').update(JSON.stringify(pattern)).digest('hex');
   const ingredients=[...new Set(amounts.flatMap(r=>roles.role(r.name)?topics(r.name):[]))];
-  return {bins,key,ingredients};
+  const grades=amounts.filter(r=>roles.role(r.name)==='pigment')
+    .map(r=>({terms:topics(r.name),form:commercialForm(r.name)}));
+  return {bins,key,ingredients,grades};
 }
 const reasons=['shape','missingHeader','missingTotal','unsupportedBase','invalidCell','fewRows','unbalanced','roleCoverage','singleRole','ambiguous'];
 function inspectSheet(item,mark){
@@ -112,4 +126,4 @@ function compareProfiles(target,results){
   if(functions>=3)return 'functions';
   return 'inconclusive';
 }
-module.exports={parseSheet,compareProfiles,auditSheet};
+module.exports={commercialForm,parseSheet,compareProfiles,auditSheet};

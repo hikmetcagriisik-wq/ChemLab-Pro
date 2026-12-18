@@ -76,3 +76,8 @@ Yazmadan önce okunan kayıtları karşılaştırma, sürüm ve harman bağlant�
 
 ### Sürüm farkları
 Yerel kütüphanede oran, kütle, ticari form, koşullar ve harman kaynakları yüklemeden karşılaştırılabiliyor. 284 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım arşiv eşleme ve teknik öneri kaynaklarını doğrulamak. GitHub çalıştırıcıları, özel arşiv kapsamı, gerçek sağlayıcı erişimi ve saha kabulü açık.
+
+
+### Arşivde ticari form
+Bileşen satırı ile formu birlikte denetleyen arama, karşılaştırma ve tek kullanımlık kontrol izni eklendi. Node 20/24/26 üzerinde 285 test, Edge 1440/390/320, çevrimdışı ve iki yerel profil geçti. Serbest metindeki matris ve pigment biçimleri karışabilir. Sonraki adım arşiv ekranında açık pigment formu seçimi ve kaynak kapsamını göstermek. Özel ana liste, gerçek API erişimi, CI ve saha kabulü bekliyor.
+

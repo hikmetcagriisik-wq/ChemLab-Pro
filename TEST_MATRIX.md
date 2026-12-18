@@ -107,3 +107,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Yerel formülasyon yedeği · Önceki sürüm, kaynak payı, harman içeriği, aynı kimlikle değişen içerik ve numune bağlantıları test edildi. Edge üzerinde bozuk JSON üzerine kayıt denemesi, kaynak silme engeli, silmeyi geri alma, değiştirme ve geri birleştirme geçişleri denetlendi.
 
 - Sürüm farkı · %20 × 50 kg ve %10 × 100 kg örneğinde değişim −10 yüzde puan ve 0 kg. Farklı ticari formlar ayrı, parti eksikse kütle farkı belirsiz. Edge üzerinde kaynak sürümler, harman payları ve aktif taslağın korunması kontrol edildi.
+
+
+- Ticari form eşleştirmesi · Sentetik TR/EN konsantre, ekstrakt, ekstrakt tozu, toz ve oleoresin sorguları, farklı satırdaki pigmentin formu, eksik ve çelişkili form, tek kullanımlık iznin farklı forma taşınması sınandı.
+

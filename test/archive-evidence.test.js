@@ -59,3 +59,25 @@ test('consented AI checks exclude archive values, identifiers and untrusted text
     assert.ok(!inputs[1].includes(value));
 });
 
+
+
+test('commercial grades must belong to the requested pigment row and follow the ticket',()=>{
+  const store=createEvidenceStore();
+  for(const [tr,en] of [['sıvı konsantresi','liquid concentrate'],['ekstrakt tozu','extract powder'],
+    ['tozu','powder'],['ekstrakt','extract'],['oleoresin','oleoresin']]){
+    const query='Siyah havuç '+tr;
+    const items=[5,11,19].map(v=>sheet(v,'Black carrot '+en));
+    assert.equal(matching(query,sheets).length,0);
+    const ticket=()=>store.describe(query,items,'test').ticket;
+    assert.ok(store.resolve(ticket(),'black carrot '+en,{}));
+    assert.equal(store.resolve(ticket(),'black carrot',{}),null);
+    assert.equal(store.resolve(ticket(),'black carrot '+(en==='powder'?'extract powder':'powder'),{}),null);
+  }
+  const mixed=sheet(20,'Black carrot liquid concentrate');
+  mixed.rows.splice(3,1,['Paprika powder',10],['Water',70]);
+  assert.equal(matching('siyah havuç tozu',[mixed]).length,0);
+  assert.equal(matching('paprika powder',[mixed]).length,1);
+  assert.equal(matching('black carrot powder',[sheet(20,'Black carrot extract powder')]).length,0);
+  assert.equal(matching('black carrot liquid powder',[sheet(20,'Black carrot liquid powder')]).length,0);
+});
+

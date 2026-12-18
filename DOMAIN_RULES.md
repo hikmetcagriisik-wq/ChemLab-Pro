@@ -36,3 +36,7 @@ Toz aroma ön karışımı ile uygulama numunesinin kütle esasları ayrıdır. 
 E1% ham veriden yeniden hesaplanır. Aynı seride pigment, dalga boyu, çözücü, optik yol ve A700 düzeltmesi değiştirilemez. Manuel E1% ile ham ölçüm kaynağı karıştırılmaz. Kütle, hacim ve seyreltme her ölçümün kendi girdileridir. Aynı numune ve metotla ortak günlerde hesaplanan retansiyon farkı yüzde puandır. Karşılaştırma raf ömrü tahmini değildir.
 
 Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve tek yönde değişen pH ölçümleri kullanılır. Aralık dışında tahmin yapılmaz. Stok kütlesi, hacmi ve aktif kütle farklı esaslara dayanır. Başlangıç kütleleri ve hacimleri kendi aralarında yoğunluk varsayımıyla dönüştürülmez. Potasyum karbonat ve potasyum hidroksit ayrı kimliklerdir.
+
+
+- Pigment aramasında ticari form belirtilirse arşiv kontrolü aynı bileşen satırında bu formu arar. Formu belirsiz satırlar özel form sorgusuna kanıt sayılmaz. Birden çok pigment belirtilirse form her pigment için aranır. Form içermeyen tarama ticari eşdeğerlik kanıtlamaz. Matrisin fiziksel biçimini ayrı sorgulayın.
+
