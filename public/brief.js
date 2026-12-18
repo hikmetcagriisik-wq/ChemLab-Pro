@@ -34,7 +34,7 @@
     const wo=input.base==='w_o'||input.form==='oil_from_water'||has(/\bw\s*\/\s*o\b/);
     const emulsion=ow||wo||mayo||has(/emüls|emuls/);
     if(ow&&wo)errors.push('İç faz ve sürekli faz çelişiyor. O/W veya W/O yönünü netleştirin.');
-    if(dryOil&&(ow||wo||input.base==='water'||input.form==='liquid'||input.form==='liquid_ws'))
+    if(dryOil&&(emulsion||input.base==='water'||input.form==='liquid'||input.form==='liquid_ws'))
       errors.push('Susuz yağ hedefi sulu fazla çelişiyor. Tek fazlı yağ veya emülsiyon seçin.');
     if(dryOil&&ph!==null)errors.push('Susuz yağ için sulu pH hedefini kaldırın veya ölçüm matrisini ayrı bir çalışmada tanımlayın.');
     const powder=['powder','dry_blend'].includes(input.base)||has(/toz karış|çeşni|seasoning/);
@@ -74,11 +74,10 @@
     if(has(/uht/)&&has(/sarı|yellow/))checks.push('Sarı adaylarda ticari dispersiyon ve çözünür formu ayrı test edin. Isı öncesi ve sonrası renk ile protein çökelmesini ölçün.');
     if(has(/pancar|betanin|beet/))checks.push('Pancar için ısı süresi, pH, ışık ve oksijen etkisini eşlenmiş kontrol numunesiyle izleyin.');
     if(has(/e\s*150|karamel/))checks.push('E150a/b/c/d sınıfını, iyonik uyumu ve analiz metodunu belgeleyin. 610 nm referansını tedarikçi metoduyla karşılaştırın.');
-    if(emulsion){
-      const inverse=input.base==='w_o'||has(/w\/o/);
-      if(mayo&&inverse)warnings.push('Mayonez için belirtilen W/O yönünü sürekli faz testiyle kontrol edin.');
-      checks.push(inverse?'W/O için sürekli yağ fazını, su dağılımını ve emülgatör uygunluğunu kontrol edin.':
-        mayo||input.base==='o_w'||has(/o\/w/)?'O/W için sulu fazı hazırlayın, yağ fazını kontrollü dağıtın. Kesme ve damlacık boyutunu kaydedin.':
+    if(emulsion&&!(ow&&wo)&&!dryOil){
+      if(mayo&&wo)warnings.push('Mayonez için belirtilen W/O yönünü sürekli faz testiyle kontrol edin.');
+      checks.push(wo?'W/O için sürekli yağ fazını, su dağılımını ve emülgatör uygunluğunu kontrol edin.':
+        mayo||ow?'O/W için sulu fazı hazırlayın, yağ fazını kontrollü dağıtın. Kesme ve damlacık boyutunu kaydedin.':
         'O/W veya W/O yönünü belirleyin. Fazları ayrı hazırlayıp ön emülsiyon, homojenizasyon ve damlacık ölçümünü planlayın.');
       if(has(/paprika|oleoresin/))checks.push('Paprika oleoresini yağ fazında inceleyin. Yağ yükü, emülgatör, taşıyıcı ve oksidasyon kontrolünü karşılaştırın.');
     }
@@ -100,7 +99,7 @@
     if(has(/şekerleme/))checks.push('Pişirme ve renk ilavesi sıcaklıklarını ayrı kaydedin. Nihai kuru madde ve renk dağılımını kontrol edin.');
     if(has(/aroma|flavou?r/))checks.push('Taşıyıcıyı, uygulama dozunu ve aroma ilavesi sırasını kaydedin. Kör duyusal karşılaştırma yapın.');
     if(!checks.length)checks.push('Hedef özellikleri ve kabul toleransını belirleyin. Kontrol numunesiyle pilot karşılaştırma planlayın.');
-    const pilotMode=dryOil?'anhydrous':ow?'oil_emulsion':wo?'oil_from_water':
+    const pilotMode=errors.length?null:dryOil?'anhydrous':ow?'oil_emulsion':wo?'oil_from_water':
       clear&&!oil&&!emulsion?'liquid':null;
     return {matrix,family,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
       route:safety?'qc':extract?'extract':spray?'prod':['sauce','seasoning','beverage_powder'].includes(family)?'food':'design'};

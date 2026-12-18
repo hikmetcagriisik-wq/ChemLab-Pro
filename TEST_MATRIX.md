@@ -123,3 +123,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Arşiv onayları · Edge üzerinde sentetik arama sonrası iki izin de verildi. Ürün adı değiştirilip geri alınsa da rapor ve AI onaylarının kaldırıldığı ve yeniden tarama uyarısının korunduğu kontrol edildi.
 
+
+
+- Emülsiyon yönü · O/W ve W/O için seçilmiş baz, ürün formu ve boşluklu yazım aynı pilot ve kontrol metnine bağlandı. Karşıt yön ve susuz yağ ile emülsiyon çelişkisinde pilot seçimi ve yön talimatı engellendi.
+

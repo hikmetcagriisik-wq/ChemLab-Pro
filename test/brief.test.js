@@ -56,3 +56,24 @@ test('matrix plans distinguish foods even when they share the same carrier',()=>
   assert.match(analyse({brief:'Fırıncılık'}).checks.join(' '),/kabuk/);
   assert.match(analyse({brief:'Şekerleme'}).checks.join(' '),/kuru madde/);
 });
+
+
+test('phase instructions, warnings and transfer share the same direction and stop on conflicts',()=>{
+  for(const input of [{form:'oil_from_water'},{base:'w_o'},{brief:'W / O'}]){
+    const p=analyse(input);
+    assert.equal(p.pilotMode,'oil_from_water');
+    assert.match(p.checks.join(' '),/W\/O için sürekli yağ/);
+  }
+  for(const input of [{form:'oil_emulsion'},{base:'o_w'},{brief:'O / W'}]){
+    const p=analyse(input);
+    assert.equal(p.pilotMode,'oil_emulsion');
+    assert.match(p.checks.join(' '),/O\/W için sulu faz/);
+  }
+  for(const input of [{base:'w_o',form:'oil_emulsion'},{brief:'Susuz yağ emülsiyon'}]){
+    const p=analyse(input);
+    assert.ok(p.errors.length);
+    assert.equal(p.pilotMode,null);
+    assert.doesNotMatch(p.checks.join(' '),/[OW]\/[OW] için/);
+  }
+});
+

@@ -40,3 +40,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Pigment aramasında ticari form belirtilirse arşiv kontrolü aynı bileşen satırında bu formu arar. Formu belirsiz satırlar özel form sorgusuna kanıt sayılmaz. Birden çok pigment belirtilirse form her pigment için aranır. Form içermeyen tarama ticari eşdeğerlik kanıtlamaz. Matrisin fiziksel biçimini ayrı sorgulayın.
 
+
+
+- Faz yönü tek değerlendirmeden gelir. Çelişkili O/W ve W/O girişlerinde yön seçilmez. Susuz yağ ve emülsiyon birlikte isteniyorsa fazlar netleşmeden pilot seçimi yapılmaz.
+
