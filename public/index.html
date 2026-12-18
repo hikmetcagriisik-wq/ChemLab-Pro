@@ -959,8 +959,9 @@
 <div class="field"><label for="universalPhMin">pH alt sınırı</label><input id="universalPhMin" class="input" type="number" min="0" max="14" step="0.1" placeholder="Opsiyonel"/></div>
 <div class="field"><label for="universalPhMax">pH üst sınırı</label><input id="universalPhMax" class="input" type="number" min="0" max="14" step="0.1" placeholder="Opsiyonel"/></div>
 <div class="field"><label for="universalTemp">Proses sıcaklığı (°C)</label><input id="universalTemp" class="input" type="number" min="0" max="250" step="any" placeholder="Boş bırakılabilir"/></div>
-<div class="field"><label for="universalBatch">Hedef batch (kg)</label><input id="universalBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Opsiyonel"/></div>
+<div class="field"><label for="universalBatch">Üretilecek reçete partisi (kg)</label><input id="universalBatch" class="input" type="number" min="0.001" max="50000" step="any" placeholder="Opsiyonel"/></div>
 <div class="field"><label for="universalDose">Hedef kullanım dozu (%)</label><input id="universalDose" class="input" type="number" min="0" max="100" step="any" placeholder="Müşteri hedefi varsa"/></div>
+<div class="field"><label for="universalFinishedKg">Dozun uygulanacağı nihai ürün (kg)</label><input id="universalFinishedKg" class="input" type="number" min="0" step="any" placeholder="Preparat dahil toplam"/></div>
 <div class="field"><label for="universalEquipment">Mevcut ekipman</label><input id="universalEquipment" class="input" placeholder="Basket mill, rotor-stator, HPH, Fryma, spray dryer..."/></div>
 <div class="field full"><label for="universalMaterialSelection">Bu proje için kütüphaneden seçilen hammaddeler</label><select id="universalMaterialSelection" class="input" multiple size="4" aria-describedby="universalMaterialHelp"></select><small id="universalMaterialHelp" class="muted">Seçilen maddelerin teknik özellikleri proje AI bağlamına eklenir. Tedarikçi, maliyet ve şirket reçeteleri gönderilmez.</small></div>
 <div class="field"><label for="universalCustomer">Müşteri / uygulama şartnamesi</label><input id="universalCustomer" class="input" placeholder="Müşteri, marka veya teknik şartname"/></div>
@@ -1039,7 +1040,7 @@
         <div class="field"><label for="offerBatch">Nihai parti (kg)</label><input id="offerBatch" type="number" min="0.001" max="50000" step="any" class="input"></div>
         <div class="field"><label for="offerCurrency">Fiyat birimi</label><select id="offerCurrency" class="input"><option>TRY</option><option>USD</option><option>EUR</option></select></div>
       </div>
-      <button type="button" id="offerSync" class="btn btn-sm" style="margin-top:10px">Proje partisinden ve dozundan A adayını hazırla</button>
+      <button type="button" id="offerSync" class="btn btn-sm" style="margin-top:10px">Nihai ürün kütlesi ve dozundan A adayını hazırla</button>
       <div class="grid-3" id="offerCandidates"></div>
       <div class="callout callout-info" id="offerResult" role="status"></div>
       <div class="card-sub" id="offerDraft" style="white-space:pre-line"></div>
@@ -3376,10 +3377,20 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return 'Nihai üründe preparat %'+fmt(d.pct)+' · '+fmt(d.ppm)+' mg/kg (ppm) · '+fmt(d.g100)+' g/100 kg'+
       (d.finishedKg?' · '+fmt(d.finishedKg)+' kg son ürün için '+fmt(d.netG)+' g net preparat ve '+fmt(d.baseKg)+' kg diğer bileşenler.':'');
   }
+  function workspaceApplication(){
+    const field=document.getElementById('universalDose');
+    const mass=document.getElementById('universalFinishedKg');
+    if(field.validity.badInput||mass.validity.badInput)throw Error('Doz ve nihai ürün miktarını kontrol edin.');
+    return ChemEngineering.applicationDose(field.value,'pct',mass.value);
+  }
+  function writeApplication(application){
+    document.getElementById('universalDose').value=application?.pct??'';
+    document.getElementById('universalFinishedKg').value=application?.finishedKg??'';
+    readUniversalWorkspace();
+  }
   function reviewApplication(){
     const project=state.sharedProject;
     const box=document.getElementById('rndDoseDecision');
-    const field=document.getElementById('universalDose');
     const current=project?.application;
     // Only compare targets linked to this formulation. Do not import a different product's draft.
     const linked=project && Object.hasOwn(project,'application') && !Production.describe(project);
@@ -3387,10 +3398,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if(!linked)return {pending:false};
     let candidate=null,error='';
     try{
-      if(field.validity.badInput)throw Error('Proje dozu geçersiz.');
-      if(field.value!=='')candidate=ChemEngineering.applicationDose(field.value,'pct',current?.finishedKg);
+      candidate=workspaceApplication();
     }catch(e){error=e.message}
-    const pending=!!error||candidate?.pct!==current?.pct;
+    const pending=!!error||candidate?.pct!==current?.pct||candidate?.finishedKg!==current?.finishedKg;
     box.hidden=!pending;
     if(pending){
       document.getElementById('rndDoseMessage').textContent=error||
@@ -3415,8 +3425,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         return showToast('Yeni sürüm kaydedilemedi.');
       }
     }else{
-      document.getElementById('universalDose').value=previous.application?.pct??'';
-      readUniversalWorkspace();
+      writeApplication(previous.application);
     }
     renderRnd();
     showToast('Doz seçildi. Proses kaydını yenilemek için tekrar aktarın.');
@@ -6333,14 +6342,14 @@ function initBriefReview(){
 }
 function readUniversalWorkspace(){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
- const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket'),brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
+ const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),finishedKg:v('universalFinishedKg'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket'),brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
  safeStorage.set('chemlab_selected_raw_materials_v1',JSON.stringify(selectedRawMaterialIds()));
  try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
  return data;
 }
 function loadUniversalWorkspace(){
  let saved={};try{saved=JSON.parse(safeStorage.get('chemlab_universal_workspace_v1','{}')||'{}');}catch(_){}
- const map={family:'universalFamily',product:'universalProduct',matrix:'universalMatrix',base:'universalBase',baseNotes:'universalBaseNotes',solubility:'universalSolubility',solubilityNotes:'universalSolubilityNotes',form:'universalForm',color:'universalColor',undertone:'universalUndertone',ph:'universalPh',phMin:'universalPhMin',phMax:'universalPhMax',temp:'universalTemp',batchKg:'universalBatch',dosePct:'universalDose',equipment:'universalEquipment',customer:'universalCustomer',dietary:'universalDietary',allergens:'universalAllergens',costTarget:'universalCost',labelConstraints:'universalLabel',market:'universalMarket',brief:'universalBrief'};
+ const map={family:'universalFamily',product:'universalProduct',matrix:'universalMatrix',base:'universalBase',baseNotes:'universalBaseNotes',solubility:'universalSolubility',solubilityNotes:'universalSolubilityNotes',form:'universalForm',color:'universalColor',undertone:'universalUndertone',ph:'universalPh',phMin:'universalPhMin',phMax:'universalPhMax',temp:'universalTemp',batchKg:'universalBatch',dosePct:'universalDose',finishedKg:'universalFinishedKg',equipment:'universalEquipment',customer:'universalCustomer',dietary:'universalDietary',allergens:'universalAllergens',costTarget:'universalCost',labelConstraints:'universalLabel',market:'universalMarket',brief:'universalBrief'};
  Object.entries(map).forEach(([key,id])=>{const el=document.getElementById(id);if(el&&saved[key]!==undefined&&saved[key]!==null)el.value=String(saved[key]);});
  if(typeof saved.research==='boolean')document.getElementById('universalResearch').checked=saved.research;
  Object.values(map).forEach(id=>{const el=document.getElementById(id);if(el&&!el.dataset.universalBound){el.addEventListener('input',()=>readUniversalWorkspace());el.addEventListener('change',()=>readUniversalWorkspace());el.dataset.universalBound='1';}});
@@ -6434,8 +6443,24 @@ function transferUniversalProjectToQc(){
  recordWorkspaceRevision('Ortak bağlam → Kalite Kontrol');updateProjectContextPanels();switchTab('qc');showToast('Proje Kalite Kontrol sekmesine aktarıldı.');
 }
 function transferUniversalProjectToRnd(){
- const u=readUniversalWorkspace();if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);if(u.batchKg!==null)state.rnd.batchKg=u.batchKg;
+ const u=readUniversalWorkspace();
+ const family=u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family;
+ const isColour=family==='colorant'||state.sharedProject?.source==='sales'&&u.family==='auto';
+ let application;
+ if(isColour){
+   try{application=workspaceApplication()}catch(e){showToast(e.message);return}
+   if(recordWorkspaceRevision('Proje masasından aktarım öncesi')===false)return showToast('Geçmiş kaydedilemedi.');
+ }
+ if(u.ph!==null||u.temp!==null)syncSalesConditionsToRnd(u.ph,u.temp);
+ if(u.batchKg!==null){
+   state.rnd.batchKg=u.batchKg;
+   document.getElementById('rndBatchKg').value=u.batchKg;
+ }
  state.sharedProject={...(state.sharedProject||{}),source:state.sharedProject?.source||'universal-ai',brief:buildUniversalBrief(u),family:u.family==='auto'?(state.sharedProject?.family||'colorant'):u.family,targetPh:u.ph??state.sharedProject?.targetPh??null,processTemp:u.temp??state.sharedProject?.processTemp??null,batchKg:u.batchKg??state.sharedProject?.batchKg??null,productDesign:state.sharedProject?.productDesign||{productFamily:u.family==='auto'?'colorant':u.family,productType:u.product,targetApplication:u.matrix,targetBase:u.base,targetSolubility:u.solubility,targetForm:u.form,targetColor:u.color,targetUndertone:u.undertone,targetPh:u.ph,targetTemp:u.temp,targetBatchKg:u.batchKg,targetDosePct:u.dosePct,recommendedEquipment:u.equipment,feasibility:'conditional'}};
+ if(isColour&&!Object.hasOwn(state.sharedProject,'application')){
+   state.sharedProject.application=application;
+   state.sharedProject.productDesign.targetDosePct=application?Number(application.pct):null;
+ }
  recordWorkspaceRevision('Ortak bağlam → Formülasyon');updateProjectContextPanels();
  const target=['seasoning','sauce','beverage_powder'].includes(String(state.sharedProject.family||'').toLowerCase())?'food':'rnd';
  if(target==='food')hydrateSharedProjectToTab('food');else renderRnd();switchTab(target);showToast(target==='food'?'Ürün reçete atölyesine aktarıldı.':'Proje Formülasyon / Ar-Ge sekmesine aktarıldı; pilot doğrulama zorunludur.');
@@ -7766,8 +7791,7 @@ function transferUniversalProjectToRnd(){
         processTemp: state.sales.tempKnown ? state.sales.temp : null,
         batchKg: state.rnd.batchKg
       };
-      document.getElementById('universalDose').value=application?.pct??'';
-      readUniversalWorkspace();
+      writeApplication(application);
       state.rnd.aiFormulaOverride = null;
       state.rnd.primaryGrade=null;
       state.rnd.secondaryGrade=null;
@@ -7918,7 +7942,7 @@ function transferUniversalProjectToRnd(){
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
     document.getElementById('rndUseTarget').onclick=()=>resolveApplication(true);
     document.getElementById('rndKeepDose').onclick=()=>resolveApplication(false);
-    document.getElementById('universalDose').addEventListener('input',reviewApplication);
+    for(const id of ['universalDose','universalFinishedKg'])document.getElementById(id).addEventListener('input',reviewApplication);
     document.getElementById('btnSyncRndToProd').onclick = () => {
       if(reviewApplication().pending){
         document.getElementById('rndDoseDecision').scrollIntoView({block:'center'});
@@ -8282,10 +8306,9 @@ function transferUniversalProjectToRnd(){
     materials:()=>state.rawMaterials,
     workspace:()=>{
       const u=readUniversalWorkspace();
-      const analysis=ChemBrief.analyse(u);
-      return {...u,batchKg:analysis.batchKg};
+      return {dosePct:u.dosePct,finishedKg:u.finishedKg};
     },
-    apply(material,dose,batch,proposal){
+    apply(material,application,proposal){
       const u=readUniversalWorkspace();
       if(!safeStorage.set('chemlab_before_offer_v1',JSON.stringify(u)))return showToast('Önceki proje kaydedilemedi.');
       const brief=document.getElementById('universalBrief');
@@ -8294,8 +8317,7 @@ function transferUniversalProjectToRnd(){
       if((prefix+'\n'+proposal).length>brief.maxLength)return showToast('Talep metnini kısaltın.');
       brief.value=[prefix,proposal].filter(Boolean).join('\n');
       safeStorage.set('chemlab_last_offer_text_v1',proposal);
-      document.getElementById('universalDose').value=Number(dose.toPrecision(12));
-      if(batch!=null)document.getElementById('universalBatch').value=batch;
+      writeApplication(application);
       const options=document.getElementById('universalMaterialSelection').options;
       for(const option of options)option.selected=option.value===material.id;
       brief.dispatchEvent(new Event('input',{bubbles:true}));

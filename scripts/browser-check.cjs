@@ -150,7 +150,8 @@ async function run() {
           await page.locator('#offerAMaterial').selectOption('starter_black_carrot_liquid');
           await page.locator('#offerBMaterial').selectOption('starter_black_carrot_powder');
           await page.locator('#offerSync').click();
-          assert.equal(await page.locator('#offerBatch').inputValue(),'250');
+          assert.equal(await page.locator('#offerBatch').inputValue(),'');
+          await fill({offerBatch:250});
           await page.locator('#offerBUnit').selectOption('ppm');
           await fill({offerADose:0.1,offerAPrice:12.34,offerALoss:0,offerBDose:1000,offerBPrice:10,offerBLoss:0});
           await page.locator('#offerAEquivalent').check();await page.locator('#offerBEquivalent').check();
@@ -158,9 +159,13 @@ async function run() {
           page.once('dialog',d=>d.accept());
           await page.locator('#offerCandidates button').first().click();
           assert.equal(await page.locator('#universalDose').inputValue(),'0.1');
+          assert.equal(await page.locator('#universalFinishedKg').inputValue(),'250');
+          assert.equal(await page.locator('#universalBatch').inputValue(),'');
           assert.doesNotMatch(await page.locator('#universalBrief').inputValue(),/12[,.]34/);
           assert.equal(await page.locator('#universalMaterialSelection').inputValue(),'starter_black_carrot_liquid');
           await page.locator('[data-tab="sales"]').click();
+          await page.locator('#offerSync').click();
+          assert.equal(await page.locator('#offerBatch').inputValue(),'250');
           await page.locator('#offerCurrency').selectOption('EUR');
           assert.equal(await page.locator('#offerAPrice').inputValue(),'');
         }
@@ -1065,6 +1070,21 @@ async function run() {
       await page.locator('[data-tab="report"]').click();
       assert.match(await content('erpReportContent'),/300 g net preparat/);
       assert.doesNotMatch(await content('erpReportContent'),/250 g net preparat/);
+      await page.reload();
+      await page.locator('[data-tab="dashboard"]').click();
+      if(!await page.locator('#universalDose').isVisible())await page.locator('#projectFields > summary').click();
+      await page.locator('#universalFamily').selectOption('colorant');
+      await fill({universalBatch:10,universalDose:'0.1',universalFinishedKg:250});
+      await page.locator('#btnUniversalToRnd').click();
+      assert.ok(await page.locator('#tab-rnd').isVisible(),await content('toast'));
+      assert.equal(await page.locator('#rndBatchKg').inputValue(),'10');
+      assert.match(await content('rndApplication'),/250 kg son ürün için 250 g net preparat/);
+      await page.locator('#universalWorkspace > summary').click();
+      await fill({universalFinishedKg:500});
+      assert.match(await content('rndDoseMessage'),/500 g net preparat/);
+      await page.locator('#rndUseTarget').click();
+      assert.match(await content('rndApplication'),/500 g net preparat/);
+      assert.equal(await page.locator('#rndBatchKg').inputValue(),'10');
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');
       await context.close();

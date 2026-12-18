@@ -160,3 +160,6 @@ Satış ekranı ve tasarım aktarımı etiketli preparat ve C vitamini miktarlar
 
 ### Satış notu ve doz revizyonu
 Müşteri notu değişiminde önceki doz temizlenir. Bağlı formülasyonda yeni hedef seçimi sürümlenir ve eski proses raporu yeni aktarıma kadar sabit kalır. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım doğrudan proje masasındaki nihai kütle ve doz aktarımı. Gerçek arşiv, cihaz, API, CI ve saha kontrolü bekliyor.
+
+### Proje masası ve teknik teklif
+Teklif ile proje masasında nihai ürün kütlesi ayrı tutuluyor. Doğrudan formülasyon aktarımındaki boş parti alanı düzeltildi. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320 ve çevrimdışı kontrol geçti. İki profil testi ve yerel PostgreSQL kontrolü geçti. PostgREST taklit edildi. Sonraki adım teklif kaybı ve net dozun üretim maliyetinde tutarlılığını denetlemek. Gerçek arşiv, cihaz, sağlayıcılar, GitHub Actions ve saha kabulü açık.

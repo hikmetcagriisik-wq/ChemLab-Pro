@@ -53,7 +53,8 @@ function initOffers({materials,workspace,apply}){
       calculation.rows.forEach((value,i)=>{
         const row=chosen[i],material=materials().find(m=>m.id===row.material.value);
         if(!material)throw Error('Kütüphane kaydı bulunamadı.');
-        const lines=['Doz %'+fmt(value.pct)+' · '+fmt(value.ppm)+' ppm',
+        const application=ChemEngineering.applicationDose(row.dose.value,row.unit.value,el('offerBatch').value);
+        const lines=['Doz %'+application.pct.replace('.',',')+' · '+application.ppm.replace('.',',')+' ppm',
           'Net miktar '+fmt(value.retainedKg)+' kg · Hazırlanacak '+fmt(value.requiredKg)+' kg',
           'Net bileşen gideri '+fmt(value.netCost)+' '+currency+'/kg ürün',
           'Kayıp dahil '+fmt(value.cost)+' '+currency+'/kg ürün',
@@ -62,14 +63,14 @@ function initOffers({materials,workspace,apply}){
         row.output.textContent=lines.join('\n');
         row.choose.disabled=false;
         row.choose.onclick=()=>{
-          if(!confirm('Proje masasındaki hammadde seçimi, doz ve varsa parti miktarı bu adayla güncellensin mi? Fiyat ve maliyet aktarılmaz.'))return;
+          if(!confirm('Proje masasındaki hammadde seçimi, doz ve nihai ürün miktarı bu adayla güncellensin mi? Boş miktar önceki nihai kütleyi temizler. Fiyat ve maliyet aktarılmaz.'))return;
           const proposal=['Teknik teklif taslağı · Aday '+row.letter,
-            'Deneme dozu %'+fmt(value.pct)+' ('+fmt(value.ppm)+' ppm)',
-            batch==null?'Parti miktarı belirtilmedi.':'Hedef parti '+fmt(batch)+' kg · net preparat '+fmt(value.retainedKg)+' kg',
+            'Preparat dozu %'+application.pct.replace('.',',')+' ('+application.ppm.replace('.',',')+' ppm)',
+            batch==null?'Parti miktarı belirtilmedi.':'Nihai ürün '+application.finishedKg.replace('.',',')+' kg · net preparat '+application.netG.replace('.',',')+' g',
             'Ön koşullar · TDS, COA, etiket ve pazar kontrolü',
             'Pilot planı · Kontrol numunesiyle hedef renk, duyusal etki ve stabiliteyi aynı koşullarda karşılaştırın.'];
           draft.textContent=proposal.join('\n');
-          apply(material,value.pct,batch,proposal.join('\n'));
+          apply(material,application,proposal.join('\n'));
         };
       });
       result.textContent=calculation.comparable?'Kayıp dahil maliyet farkları ilk seçilen aday bazında hesaplandı. Performans beyanı kullanıcıya aittir.':
@@ -95,7 +96,7 @@ function initOffers({materials,workspace,apply}){
   el('offerCurrency').addEventListener('change',()=>{rows.forEach(r=>r.price.value='');update()});
   el('offerSync').onclick=()=>{
     const w=workspace();
-    el('offerBatch').value=w.batchKg??'';
+    el('offerBatch').value=w.finishedKg??'';
     rows[0].dose.value=w.dosePct??'';rows[0].unit.value='pct';
     rows.forEach(r=>r.equivalent.checked=false);
     update();

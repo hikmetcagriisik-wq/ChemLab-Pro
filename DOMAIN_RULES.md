@@ -68,3 +68,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Doğrulanmış net absorbans sınırları yalnız kullanıcının cihaz ve yöntem kaydından alınır. Girilmediyse ölçüm aralığı doğrulanmış sayılmaz. Kalibrasyon aralığı ve cihaz aralığı ayrı kontrollerdir. Eşitlik iki sınır için de kabul edilir.
 
+
+- Preparat üretim partisi, müşterinin nihai ürün miktarından bağımsızdır. Son üründeki kütle payı yalnız nihai ürün miktarıyla çarpılır. Teklifin üretim kaybı net dozdan ayrı izlenir.
