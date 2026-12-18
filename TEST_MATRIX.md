@@ -177,3 +177,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Not değiştiğinde önceki miktarlar temizlenir ve aktarım kapanır. %101 reddedilir. 200 kg üründe %0,125 → %0,15 değişikliğinde önceki 250 g raporu yalnız yeniden aktarımda 300 g olarak yenilenir.
 
 - Teklif karşılaştırmasında genel parti metninden nihai kütle varsayılmaması, onaylanan teklifin yalnız uygulama miktarını taşıması ve yeniden yüklemeden sonra 10 kg renklendirici üretim partisi sabitken 250 → 500 kg nihai kütle değişikliği tarayıcıda sınanır.
+
+- Aynı girdiyle teklif ve üretimde preparat kullanım maliyeti karşılaştırılır. Eksik veya %100 kayıp, net çıkış yetersizliği, değişen doz, son ürün giderine göre sıralama ve müşteri metninde fiyat gizliliği sınanır.

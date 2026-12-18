@@ -163,3 +163,6 @@ Müşteri notu değişiminde önceki doz temizlenir. Bağlı formülasyonda yeni
 
 ### Proje masası ve teknik teklif
 Teklif ile proje masasında nihai ürün kütlesi ayrı tutuluyor. Doğrudan formülasyon aktarımındaki boş parti alanı düzeltildi. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320 ve çevrimdışı kontrol geçti. İki profil testi ve yerel PostgreSQL kontrolü geçti. PostgREST taklit edildi. Sonraki adım teklif kaybı ve net dozun üretim maliyetinde tutarlılığını denetlemek. Gerçek arşiv, cihaz, sağlayıcılar, GitHub Actions ve saha kabulü açık.
+
+### Son üründeki preparat gideri
+Üretim net çıkışı ile kullanım kaybı ayrıldı. Dozlu senaryolar son ürüne göre sıralanır. Pigment fiyatı müşteri metninden çıkarıldı. Node 20/24/26 üzerinde 303 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. GitHub işlerinde test adımı görünmedi. Gerçek arşiv, cihaz, API ve saha kabulü açık. Sonraki adım farklı ticari formların ölçülmüş güç ve uygulama maliyetine göre kıyaslanmasında yöntem ve birim koşullarını kontrol etmek.

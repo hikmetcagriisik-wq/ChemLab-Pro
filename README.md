@@ -230,7 +230,11 @@ Proses ekranında sıvı giriş kütlesini elle girin veya aktarılan formülden
 
 ### Parti maliyeti
 
-Proses bölümünde onaylı gıda pilotu veya renklendirici partisini açın. Her girdi için kg fiyatını, saatlik hat bedelini ve ek gideri aynı para biriminde girin. Hat süresi ölçülmüş olabilir veya aynı sıvı partisine ait tank hesabından gelebilir. Toplam gider girdi maliyetleri, hat bedeli × dakika / 60 ve ek giderin toplamıdır. Kabul edilen net kg ile bölündüğünde birim gider bulunur. Pilotun ölçülen çıkışını kabul edilen miktara göre düzeltin. Hedef kg bedeli girerseniz gereken en düşük çıkış da gösterilir. Satış ekranındaki kayıp yüzdesi tekrar uygulanmaz.
+Proses bölümünde onaylı gıda pilotu veya renklendirici partisini açın. Her girdi için kg fiyatını, saatlik hat bedelini ve ek gideri aynı para biriminde girin. Hat süresi ölçülmüş olabilir veya aynı sıvı partisine ait tank hesabından gelebilir. Toplam gider girdi maliyetleri, hat bedeli × dakika / 60 ve ek giderin toplamıdır. Kabul edilen net kg ile bölündüğünde birim gider bulunur. Pilotun ölçülen çıkışını kabul edilen miktara göre düzeltin. Hedef kg bedeli girerseniz gereken en düşük çıkış da gösterilir. Satış ekranındaki kayıp yüzdesi prosese otomatik taşınmaz.
+
+Doz içeren bir renklendirici partisi için müşterideki uygulama kaybını ayrıca girin. Üretim kaybı kabul edilen net çıkışa zaten yansır. Örneğin 10 kg girişten toplam 100 TL giderle 8 kg kabul edilen preparat elde edildiyse birim maliyet 12,50 TL/kg olur. 200 kg nihai ürüne %0,125 doz ve %20 uygulama kaybında 250 g net miktar için 312,5 g preparat gerekir. Bu partide yalnız preparat gideri 3,90625 TL olur. Çıkış yetersizse eksik miktar gösterilir. Uygulama kaybını bilmiyorsanız boş bırakın. Kayıp yoksa 0 yazın.
+
+Dozlu senaryolarda sıralama son ürünün kilogramı başına preparat giderini esas alır. Dozu eksik veya uygulama kaybı bilinmeyen bir adayı dozlu adaylarla sıralamaz. Pigment karışımının iç referans fiyatı müşteri önerisine eklenmez.
 
 En fazla üç senaryoyu aynı para birimi, süre türü ve eşdeğer performans beyanı ile karşılaştırabilirsiniz. Fiyatlar ve deneme tutarları sekme yenilendiğinde silinir. Para birimi değişikliği fiyat girişlerini temizler. Bu alanlar model isteklerine, proje raporuna veya cihaz eşitlemesine eklenmez.
 

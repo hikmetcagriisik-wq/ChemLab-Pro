@@ -1170,7 +1170,7 @@
               <div class="kpi-val" id="salesKpiLabel" style="font-size:13px;">Coloring Food / E163</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">Referans Fiyatlarla Tahmini Dozaj Maliyeti</div>
+              <div class="kpi-label">Pigment karışımı · İç referans</div>
               <div class="kpi-val tabular" id="salesKpiCost" style="font-size:14px;">Hesaplanıyor</div>
             </div>
           </div>
@@ -1721,6 +1721,7 @@
             <label class="field">Parti ek gideri<input class="input" type="number" step="any" autocomplete="off" id="costExtras"></label>
             <label class="field">Hedef maliyet / kg · İsteğe bağlı<input class="input" type="number" step="any" autocomplete="off" id="costTarget"></label>
           </div>
+          <label id="costUseLabel" class="field" hidden>Uygulama sırasında preparat kaybı (%)<input id="costUseLoss" class="input" type="number" min="0" step="any" placeholder="Kayıp yoksa 0 girin" autocomplete="off"><small>Üretim kaybı net çıkışa dahildir. Burada yalnız hazırlanan preparatın son ürüne aktarım kaybını girin.</small></label>
           <p id="costResult" role="status" class="callout" style="white-space:pre-line"></p>
           <label><input type="checkbox" id="costEquivalent"> Aynı ürün ve kalite hedeflerinde eşdeğer performansı doğruladım.</label>
           <div class="btn-group" style="margin:10px 0">
@@ -3573,17 +3574,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const finalHex = s.doseKnown?adjustHexByDose(rawHex, s.dosePct):rawHex;
     drawProductMockup(finalHex);
 
-    const priceKnown = s.doseKnown && Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
+    const priceKnown = Number.isFinite(p1.priceUsd) && p1.priceUsd > 0 && (!p2 || (Number.isFinite(p2.priceUsd) && p2.priceUsd > 0));
     const referencePigmentPrice = priceKnown
       ? (p2 ? p1.priceUsd * (activeSol.blendPct / 100) + p2.priceUsd * (1 - activeSol.blendPct / 100) : p1.priceUsd)
       : null;
-    const pigmentCostPerKgProduct = priceKnown ? (referencePigmentPrice * s.dosePct) / 100 : null;
+
 
     bindMarketReview('sales',activeSol.title,[s.app,s.reconstitutionMatrix,activeSol.primaryKey,activeSol.secondaryKey,activeSol.blendPct]);
     document.getElementById('salesKpiSolution').textContent = activeSol.title;
     document.getElementById('salesKpiLabel').textContent = p2 ? `${escapeHtml(p1.eCode)} + ${p2.eCode}` : p1.eCode;
     document.getElementById('salesKpiCost').textContent = priceKnown
-      ? `${pigmentCostPerKgProduct.toFixed(4)} USD/kg ürün (referans pigment maliyeti; teklif değil)`
+      ? `${referencePigmentPrice.toFixed(4)} USD/kg pigment · İç hesapta kullanılan referans fiyattır. Tedarikçi teklifi için fiyatı doğrulayın.`
       : 'Fiyat verisi yok — tedarikçi fiyatı gerekli';
 
     const pitch = [
@@ -3592,7 +3593,6 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `• Ön Değerlendirme Adayı: ${activeSol.title} (${activeSol.badge})`,
       `• Renklendirici / Etiket İncelemesi: ${p1.eCode}${p2 ? ' + ' + p2.eCode : ''} | Ön Kontrol: ${gate.level}`,
       '• Ön deneme dozajı · '+(application?applicationText(application):'Belirtilmedi. Preparat renk gücü, CoA ve hedef renk ölçümü olmadan doz önerilmez.'),
-      `• Pigment maliyeti: ${priceKnown ? pigmentCostPerKgProduct.toFixed(4) + ' USD/kg ürün (referans fiyat varsayımı; tedarikçi teklifi değil)' : 'hesaplanamaz; tedarikçi fiyatı eksik'}`,
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
     document.getElementById('salesPitchText').textContent = pitch;

@@ -70,3 +70,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 
 - Preparat üretim partisi, müşterinin nihai ürün miktarından bağımsızdır. Son üründeki kütle payı yalnız nihai ürün miktarıyla çarpılır. Teklifin üretim kaybı net dozdan ayrı izlenir.
+
+- Kabul edilen preparat maliyeti = üretim gideri / kabul edilen net kg. Gereken preparat = son ürün kg × kütle payı / (1 − uygulama kayıp payı). Üretim kaybı ikinci kez uygulanmaz. İç pigment fiyatı, preparat birim maliyeti yerine kullanılamaz.

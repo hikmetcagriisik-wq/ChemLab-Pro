@@ -880,7 +880,10 @@ test('Sales local recommendations avoid universal pigment claims and fabricated 
   const fn = html.slice(start, end);
   assert.doesNotMatch(fn, /en parlak E-kodsuz|suda tam çözünen|bozulmayan stabil|< 68°C|0\.45/);
   assert.match(html, /Fiyat verisi yok — tedarikçi fiyatı gerekli/);
-  assert.match(html, /referans fiyat varsayımı; tedarikçi teklifi değil/);
+  assert.match(html, /USD\/kg pigment · İç hesapta kullanılan referans fiyattır\. Tedarikçi teklifi için fiyatı doğrulayın/);
+  const sales=html.slice(html.indexOf('function renderSales()'),html.indexOf('function parseSalesSmartNote'));
+  assert.doesNotMatch(sales,/referencePigmentPrice\s*\*\s*s\.dosePct/);
+  assert.doesNotMatch(sales.slice(sales.indexOf('const pitch =')),/priceUsd|Pigment maliyeti|referencePigmentPrice|USD\/kg/);
   assert.match(html, /p1\.priceUsd > 0/);
   assert.match(html, /p2\.priceUsd > 0/);
   assert.match(html, /Ön deneme dozajı/);

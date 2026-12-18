@@ -40,3 +40,28 @@ test('recipe output is read only for an approved input pilot, never an extractio
   assert.equal(value.output,null);
   assert.equal('price' in value.rows[0],false);
 });
+
+test('Output yield is charged once before downstream transfer loss',()=>{
+  const {applicationCost}=require('../public/batch-cost');
+  const {evaluateOffers}=require('../public/engineering');
+  const {unit}=calculate(trial);
+  const dose={pct:'0.125',finishedKg:'200'};
+  assert.equal(applicationCost(unit,dose,null,90),null);
+  assert.throws(()=>applicationCost(unit,dose,100,90));
+  assert.throws(()=>applicationCost(unit,dose,-1,90));
+  const result=applicationCost(unit,dose,20,90);
+  const offer=evaluateOffers([{price:unit,unit:'ppm',dose:1250,id:'A',loss:20}],200).rows[0];
+  assert.equal(result.requiredKg,0.3125);
+  assert.equal(result.total,offer.batchCost);
+  assert.ok(Math.abs(result.total-0.9375)<1e-12);
+  assert.equal(result.shortage,0);
+  assert.equal(applicationCost(unit,dose,0,0.125).shortage,0.125);
+  assert.equal(applicationCost(unit,{pct:'0.125'},0,90).total,null);
+});
+test('Rank equivalent preparations by spend per finished kg only on a consistent basis',()=>{
+  const a={currency:'EUR',timing:'plan',unit:2,equivalent:true,hasDose:true,use:{perKg:0.04}};
+  const b={...a,unit:3,use:{perKg:0.03}};
+  assert.equal(compare([a,b])[1].best,true);
+  assert.equal(compare([a,{...b,use:null}]),null);
+  assert.equal(compare([a,{...b,hasDose:false}]),null);
+});

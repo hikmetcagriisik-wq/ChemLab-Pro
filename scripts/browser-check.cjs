@@ -1044,6 +1044,16 @@ async function run() {
       await page.locator('#btnSyncRndToProd').click();
       assert.ok(await page.locator('#tab-prod').isVisible(),await content('toast'));
       assert.match(await content('prodStepsContainer'),/250 g net preparat/);
+      if(!await page.locator('#costOutput').isVisible())await page.locator('#costPanel summary').click();
+      for(const input of await page.locator('#costRows input').all())await input.fill('10');
+      await fill({costMinutes:60,costHourly:0,costExtras:0,costOutput:8});
+      assert.match(await content('costResult'),/Uygulama kaybı bilinmiyor/);
+      await fill({costUseLoss:20});
+      assert.match(await content('costResult'),/Gerekli preparat 0,3125 kg · Nihai parti için 3,90625/);
+      await fill({costUseLoss:100});
+      assert.ok(await page.locator('#costSave').isDisabled());
+      await fill({costUseLoss:0});
+      assert.match(await content('costResult'),/Nihai parti için 3,125/);
       assert.match(await content('prodSyncSummary'),/10 kg/);
       await page.locator('[data-tab="report"]').click();
       await page.locator('#reportScope').selectOption('active');
@@ -1067,6 +1077,7 @@ async function run() {
       await page.locator('#btnSyncRndToProd').click();
       assert.ok(await page.locator('#tab-prod').isVisible(),await content('toast'));
       assert.match(await content('prodStepsContainer'),/300 g net preparat/);
+      assert.equal(await page.locator('#costUseLoss').inputValue(),'');
       await page.locator('[data-tab="report"]').click();
       assert.match(await content('erpReportContent'),/300 g net preparat/);
       assert.doesNotMatch(await content('erpReportContent'),/250 g net preparat/);
