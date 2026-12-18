@@ -228,6 +228,20 @@ async function run() {
           const recipes=await page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_saved_recipes_v10')));
           assert.equal(recipes.length,3);
           assert.equal(recipes[0].rows[0].pct,12.5);
+          const deletes=page.locator('#savedRecipeList [data-del]');
+          await deletes.last().click();
+          await page.waitForFunction(()=>/Önceki reçete|Harman kaynakları/.test(document.getElementById('toast').textContent));
+          assert.equal(await deletes.count(),3);
+          page.once('dialog',d=>d.accept());
+          await deletes.first().click();
+          await page.waitForFunction(()=>document.getElementById('savedRecipeCount').textContent.startsWith('2 '));
+          await page.locator('#undoDelete').click();
+          assert.match(await content('savedRecipeCount'),/^3 /);
+          await page.evaluate(items=>localStorage.setItem('chemlab_saved_recipes_v10',JSON.stringify(items)),recipes);
+          await page.evaluate(()=>localStorage.setItem('chemlab_saved_recipes_v10','{invalid'));
+          await save.click();
+          assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_saved_recipes_v10')),'{invalid');
+          await page.evaluate(items=>localStorage.setItem('chemlab_saved_recipes_v10',JSON.stringify(items)),recipes);
           const upload=items=>page.locator('#recipeBackupFile').setInputFiles({
             name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,recipes:items}))});
           await upload([{...recipes[0],id:'bad',data:{...recipes[0].data,primaryKey:'invalid'}}]);

@@ -91,7 +91,70 @@
     if(result.length>100)throw Error('100 kayıt sınırı aşıldı.');
     return result;
   }
-  const api={validateRows,compare,validateImport,merge};
+  function history(records){
+    if(!Array.isArray(records)||records.length>100)throw Error('Kütüphane biçimi veya kayıt sayısı geçersiz.');
+    const ids=new Map(),versions=new Set(),links=new Map();
+    const group=r=>String(r.revisionKey||((r.title||'').trim()+'|'+r.mode)).trim().toLocaleLowerCase('tr-TR');
+    for(const r of records){
+      if(!r?.data||Array.isArray(r.data)||typeof r.data!=='object'||typeof r.title!=='string'||!r.title.trim())
+        throw Error('Eksik reçete kaydı. Özgün veriler korundu.');
+      if(r.id!=null){
+        if(typeof r.id!=='string'||!r.id.trim()||ids.has(r.id))throw Error('Geçersiz veya tekrarlı sürüm kimliği.');
+        ids.set(r.id,r);
+      }
+      if(r.version!=null){
+        const key=JSON.stringify([group(r),r.version]);
+        if(!r.id||!Number.isSafeInteger(r.version)||r.version<1||versions.has(key))
+          throw Error('Aynı reçete için çakışan veya geçersiz sürüm.');
+        versions.add(key);
+      }
+    }
+    for(const r of records){
+      const parents=[];
+      if(r.previousRevisionId!=null||r.version>1){
+        const prev=ids.get(r.previousRevisionId);
+        if(!prev||prev===r||group(prev)!==group(r)||(prev.version??1)+1!==r.version)
+          throw Error('Önceki reçete sürümü eksik veya bağlantı geçersiz.');
+        parents.push(prev);
+      }
+      const sources=r.data.blendSources;
+      if(sources!=null){
+        if(!Array.isArray(sources)||sources.length!==2||sources.some(s=>!ids.has(s?.id)||!Number.isFinite(s.share)||s.share<=0||s.share>=100)||
+           sources[0].id===sources[1].id||Math.abs(sources[0].share+sources[1].share-100)>1e-8)
+          throw Error('Harman kaynakları veya payları geçersiz.');
+        const [a,b]=sources.map(s=>ids.get(s.id));
+        const expected=compare(a,b,sources[0].share);
+        if(!Array.isArray(r.rows)||expected.length!==r.rows.length||expected.some((v,i)=>{
+          const row=r.rows[i];
+          return v.name!==row?.name||v.fn!==row.fn||!Number.isFinite(row.pct)||Math.abs(v.pct-row.pct)>1e-7;
+        }))throw Error('Harman bileşimi kaynak sürümleriyle uyuşmuyor.');
+        parents.push(a,b);
+      }
+      links.set(r,parents);
+    }
+    const path=new Set(),done=new Set();
+    function visit(r){
+      if(path.has(r))throw Error('Sürüm geçmişinde döngü var.');
+      if(done.has(r))return;
+      path.add(r);
+      for(const parent of links.get(r))visit(parent);
+      path.delete(r);done.add(r);
+    }
+    records.forEach(visit);
+    return records;
+  }
+  function protectLinks(current,next,projects){
+    const saved=new Map(current.filter(r=>r.id).map(r=>[r.id,r]));
+    const proposed=new Map(next.filter(r=>r.id).map(r=>[r.id,r]));
+    for(const [id,record] of proposed)if(saved.has(id)&&JSON.stringify(record)!==JSON.stringify(saved.get(id)))
+      throw Error('Aynı sürüm kimliği farklı içerik taşıyor. Kayıtlar korunuyor.');
+    for(const project of projects)for(const e of project.events){
+      const id=e.recipe?.id;
+      if(id&&saved.has(id)&&!proposed.has(id))throw Error('Numuneye bağlı reçete sürümü kaldırılamaz.');
+    }
+    return history(next);
+  }
+  const api={validateRows,compare,validateImport,merge,history,protectLinks};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemForm=api;
 })(globalThis);

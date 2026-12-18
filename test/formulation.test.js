@@ -43,3 +43,21 @@ test('merging a repeated backup is idempotent and conflicting revisions fail clo
   assert.throws(()=>merge([a],[record('1',25)]));
   assert.throws(()=>merge(Array.from({length:100},(_,i)=>record(String(i),20)),[record('new',15)]));
 });
+
+test('Library history checks previous versions, source weights, calculated rows and sample references',()=>{
+  const {history,protectLinks}=require('../public/formulation');
+  const a={...record('a',20),version:1},b={...record('b',10),version:2,previousRevisionId:'a'};
+  const c={...record('c',15),title:'Harman',version:1};
+  c.data.blendSources=[{id:'a',share:50},{id:'b',share:50}];
+  assert.deepEqual(history([b,a,c]),[b,a,c]);
+  assert.throws(()=>history([b]),/Önceki/);
+  assert.throws(()=>history([a,b,{...b,id:'d'}]),/çakışan/);
+  assert.throws(()=>history([a,c]),/kaynak/);
+  assert.throws(()=>history([a,b,{...c,rows:record('d',14).rows}]),/bileşimi/);
+  const incomplete=structuredClone(c);
+  incomplete.data.blendSources[1].share=10;
+  assert.throws(()=>history([a,b,incomplete]),/payları/);
+  assert.throws(()=>protectLinks([a,b],[a],[{events:[{recipe:{id:'b'}}]}]),/Numuneye/);
+  assert.throws(()=>protectLinks([a],[{...a,title:'Değişti'}],[]),/farklı içerik/);
+  assert.deepEqual(protectLinks([a,b,c],[a,b],[]),[a,b]);
+});

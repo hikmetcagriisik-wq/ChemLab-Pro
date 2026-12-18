@@ -284,3 +284,8 @@ Seri doğrulandıktan sonra ölçüm sıcaklığını ve varsa ayrı denemenin d
 
 ### pH ile ticari form kontrolü
 Kalitede “Formülasyonda seçili pigmentlerle karşılaştır” bölümünü açın. Formülasyondaki iki pigmentin kendi ticari formu ve genel katalog aralığı ayrı gösterilir. Başlangıç, hedef veya ara tahmin ve mevcutsa doğrulama ölçümünün aynı matrise ait olduğunu kontrol edin. Bu okuma reçete hedefini değiştirmez. Susuz yağlar ve ticari formu bilinmeyen özel satırlar için otomatik yorum yapılmaz.
+
+### Yerel reçeteleri koruma
+Kayıt silerken veya kütüphaneyi değiştirirken sürüm zinciri, harman kaynakları ve cihazdaki takip numuneleri kontrol edilir. Aynı kimliği farklı içerikle yüklemek engellenir. Son silme ve son değiştirme öncesindeki kopyalar ayrı ayrı cihazda tutulur. İlgili birleştirme düğmesiyle geri ekleyebilirsiniz. Bir sonraki aynı tür işlem önceki kurtarma kopyasının yerini alır. Tarayıcı verisi silinirse bu kopyalar da kaybolur.
+
+Bütünlük uyarısında önce yedeği indirin. Bozuk JSON için yalnız ham kurtarma kopyası indirilebilir. Bu dosyayı ve dışa aktarılan düz metin yedeklerini güvenli yerde tutun. Başka cihazlardaki eşitlenmemiş numunelerin bağlantıları bu kontrolde görülmez. Özel şirket arşivi bu yerel kütüphaneden ayrıdır.

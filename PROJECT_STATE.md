@@ -70,3 +70,6 @@ E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve 
 
 ### pH ve pigment karşılaştırması
 İki pigment için kullanıcı tarafından açılan pH kontrolü katalog ve ticari formu ayırır. 282 Node testi, Edge üç görünüm, çevrimdışı ve iki profil geçti. Gerçek renk eğrileri ve fabrika doğrulaması açık. Sıradaki adım eski reçetelerdeki veri bütünlüğü ve kullanıcı kabul akışlarını incelemek. CI, arşiv kapsamı ve gerçek model kotası açık.
+
+### Yerel reçete bütünlüğü
+Yazmadan önce okunan kayıtları karşılaştırma, sürüm ve harman bağlantı kontrolü, cihazdaki numuneye bağlı sürümü koruma ve son silme için kurtarma kopyası eklendi. 283 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Diğer cihazların eşitlenmemiş bağımlılıkları doğrulanamaz. Sonraki adım görünür sürüm farklarını ve arşiv eşleştirme kalitesini geliştirmek. Özel ana liste, gerçek API, saha ve CI bekliyor.

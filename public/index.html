@@ -1599,6 +1599,7 @@
             <div class="callout callout-info" id="blendPreview" aria-live="polite"></div>
             <button id="saveBlend" type="button" class="btn btn-primary" disabled>Harmanı yeni sürüm olarak kaydet</button>
           </details>
+          <button type="button" class="btn btn-sm" id="undoDelete" hidden>Son silme öncesi kayıtları birleştir</button>
           <button type="button" class="btn btn-sm" id="undoRestore" hidden>Son değişimden önceki kayıtları birleştir</button>
           <div id="savedRecipeList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
@@ -3978,18 +3979,41 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // Saved Recipe Library (localStorage)
+  function writeRecipes(current,next,backupKey){
+    try{
+      ChemForm.history(next);
+      const raw=localStorage.getItem('chemlab_saved_recipes_v10')??'[]';
+      if(JSON.stringify(JSON.parse(raw))!==JSON.stringify(current))
+        throw Error('Kütüphane değişti veya eksik okunuyor. Kayıtlar korundu. Sayfayı yenileyin.');
+      const encoded=JSON.stringify(next);
+      if(backupKey)localStorage.setItem(backupKey,raw);
+      localStorage.setItem('chemlab_saved_recipes_v10',encoded);
+      return true;
+    }catch(e){
+      showToast(e.name==='Error'?e.message:e.name==='SyntaxError'?'Kütüphane okunamadı. Mevcut veriler korundu. Ham kurtarma dosyasını indirin.':
+        backupKey?'Tarayıcı depolaması yazma işlemini reddetti. Mevcut kayıtlar korundu.':'Tarayıcı depolaması reçete revizyonunu kaydedemedi. Mevcut kayıtlar korundu.');
+      return false;
+    }
+  }
   function downloadRecipeBackup() {
-    const backup = { schemaVersion: 1, exportedAt: new Date().toISOString(), recipes: readSavedRecipeList() };
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    let raw;
+    try{raw=localStorage.getItem('chemlab_saved_recipes_v10')??'[]'}catch{return showToast('Kütüphane okunamadı.')}
+    let recipes;
+    try{recipes=JSON.parse(raw)}catch{
+      if(!confirm('Kütüphane okunamıyor. Kurtarma için ham dosyayı bu cihaza indirmek ister misiniz?'))return;
+      recipes=null;
+    }
+    const backup = { schemaVersion: 1, exportedAt: new Date().toISOString(), recipes };
+    const blob = new Blob([Array.isArray(recipes)?JSON.stringify(backup,null,2):raw], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'chemlab-formulasyon-yedegi-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.download = (Array.isArray(recipes)?'chemlab-formulasyon-yedegi-':'chemlab-ham-kurtarma-') + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Formülasyon yedeği indirildi.');
+    showToast(Array.isArray(recipes)?'Formülasyon yedeği indirildi.':'Ham kurtarma dosyası indirildi.');
   }
 
   async function importRecipeBackup(file) {
@@ -4015,12 +4039,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const current = readSavedRecipeList();
       let next = imported;
       if (mode === 'replace') {
-        if (!confirm('Önce mevcut kayıtların bir kopyası bu cihazda saklanacak. Kütüphane doğrulanan yedekle değiştirilsin mi?')) return;
-        const raw=safeStorage.get('chemlab_saved_recipes_v10','[]');
-        if(!safeStorage.set('chemlab_before_restore_v1',raw))throw Error('Önceki kayıtlar yedeklenemedi. Değiştirme iptal edildi.');
+        await projectPanel.protectRecipes(current,next);
+        if (!confirm('Mevcut kayıtların kopyası saklanarak kütüphane yedekle değiştirilsin mi?'))return;
       } else next=ChemForm.merge(current,imported);
-      if (next.length > 100) throw Error('100 kayıt sınırı aşıldı. Kayıtlar korunuyor.');
-      if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(next))) throw new Error('Tarayıcı depolaması yazma işlemini reddetti; mevcut kayıtlar korunmuştur.');
+      if(!writeRecipes(current,next,mode==='replace'?'chemlab_before_restore_v1':null))return;
       renderSavedRecipes();
       showToast(imported.length + ' yedek reçetesi içe aktarıldı.');
     } catch (error) {
@@ -4031,16 +4053,19 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function setupBlendDesk(list){
     const by=id=>document.getElementById(id);
     const left=by('blendA'),right=by('blendB'),input=by('blendShare'),box=by('blendPreview'),save=by('saveBlend');
-    const undo=by('undoRestore');
-    undo.hidden=!safeStorage.get('chemlab_before_restore_v1','');
-    undo.onclick=()=>{
-      try{
-        const prior=JSON.parse(safeStorage.get('chemlab_before_restore_v1','[]'));
-        const merged=ChemForm.merge(readSavedRecipeList(),prior);
-        if(!safeStorage.set('chemlab_saved_recipes_v10',JSON.stringify(merged)))throw Error();
-        renderSavedRecipes();showToast('Değişim öncesi kayıtlar birleştirildi.');
-      }catch(_){showToast('Birleştirme yapılamadı. Kimlikleri ve kayıt sınırını kontrol edin.')}
-    };
+    for(const [id,key] of [['undoRestore','chemlab_before_restore_v1'],['undoDelete','chemlab_before_delete_v1']]){
+      const undo=by(id);
+      undo.hidden=!safeStorage.get(key,'');
+      undo.onclick=()=>{
+        try{
+          const prior=JSON.parse(safeStorage.get(key,'[]'));
+          const current=readSavedRecipeList();
+          const merged=ChemForm.merge(current,prior);
+          if(!writeRecipes(current,merged))return;
+          renderSavedRecipes();showToast('Önceki kayıtlar birleştirildi.');
+        }catch(_){showToast('Birleştirme yapılamadı. Kimlikleri ve kayıt sınırını kontrol edin.')}
+      };
+    }
     for(const select of [left,right]){
       select.replaceChildren(new Option('Sürüm seçin',''));
       list.filter(r=>r.id&&r.rows).forEach(r=>select.add(new Option(r.title+' · v'+r.version,r.id)));
@@ -4072,7 +4097,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         blendSources:[{id:a.id,share},{id:b.id,share:100-share}]};
       const revision=createRecipeRevision(list,{title:'Yerel harman · '+dyeData[data.primaryKey].name,
         mode:data.mode,date:new Date().toLocaleString('tr-TR'),batchKg:null,rows:rows.map(({name,fn,pct})=>({name,fn,pct})),data});
-      if(!safeStorage.set('chemlab_saved_recipes_v10',JSON.stringify(revision.list)))return showToast('Harman kaydedilemedi.');
+      if(!writeRecipes(list,revision.list))return;
       renderSavedRecipes();showToast('Kaynak sürümler korundu. Harman ayrı kaydedildi.');
     };
   }
@@ -4080,7 +4105,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
     setupBlendDesk(list);
-    document.getElementById('savedRecipeCount').textContent = `${list.length} Kayıt`;
+    const count=document.getElementById('savedRecipeCount');
+    count.textContent = `${list.length} Kayıt`;
+    try{
+      const raw=JSON.parse(localStorage.getItem('chemlab_saved_recipes_v10')??'[]');
+      if(!Array.isArray(raw)||raw.length!==list.length)throw Error();
+      ChemForm.history(raw);
+    }catch{count.textContent='Bütünlük uyarısı · Özgün veriyi yedekleyin';}
     renderDashboard();
     const el = document.getElementById('savedRecipeList');
     if (!list.length) {
@@ -4129,11 +4160,13 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         renderRnd();
         showToast('Reçete yüklendi.');
       };
-      row.querySelector('[data-del]').onclick = () => {
-        if(!confirm('Seçili sürüm silinsin mi?'))return;
-        list.splice(idx, 1);
-        if(!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(list)))return showToast('Kayıt silinemedi.');
-        renderSavedRecipes();
+      row.querySelector('[data-del]').onclick = async () => {
+        try{
+          const next=list.filter((_,i)=>i!==idx);
+          await projectPanel.protectRecipes(list,next);
+          if(!confirm('Seçili sürüm yerel kopyası saklanarak silinsin mi?'))return;
+          if(writeRecipes(list,next,'chemlab_before_delete_v1'))renderSavedRecipes();
+        }catch(e){showToast(e.message)}
       };
       el.appendChild(row);
     });
@@ -4147,7 +4180,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       return itemKey === key;
     });
     const previous = versions.reduce((latest,item) => !latest || (Number(item.version)||1) > (Number(latest.version)||1) ? item : latest, null);
-    const record = { ...entry, id:idFactory(), revisionKey:key, version:(Number(previous?.version)||0)+1, previousRevisionId:previous?.id || null };
+    const record = { ...entry, id:idFactory(), revisionKey:key, version:previous?.id?(Number(previous.version)||1)+1:1, previousRevisionId:previous?.id || null };
     return { record, list:[record, ...current] };
   }
 
@@ -7586,10 +7619,7 @@ function transferUniversalProjectToRnd(){
         rows: rows.map(({name,fn,pct})=>({name,fn,pct})),
         data: { ...state.rnd }
       });
-      if (!safeStorage.set('chemlab_saved_recipes_v10', JSON.stringify(revision.list.slice(0, 100)))) {
-        showToast('Tarayıcı depolaması reçete revizyonunu kaydedemedi; önceki sürümler korundu.');
-        return;
-      }
+      if(!writeRecipes(list,revision.list))return;
       renderSavedRecipes();
       showToast('Reçete kütüphaneye kaydedildi.');
     };

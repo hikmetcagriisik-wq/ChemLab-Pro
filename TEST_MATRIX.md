@@ -103,3 +103,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Titrasyon kaydı · Talep ile uyumsuz numune, yanlış reaktif yönü ve ölçüm sınırları reddedilir. Sentetik pH 4,5 tahmini ve ayrı 4,4 doğrulaması Edge ekranından rapora ve şifreli yedekle ikinci profile taşındı. Gerçek laboratuvar çalışması yapılmadı.
 
 - pH ve pigment · Farklı katalog ve ticari form eşikleri, bağlı olmayan ticari form, eksik veri ve susuz faz reddi. Edge üzerinde ölçüm ile tahmin ayrımı ve hedef pH değerinin korunması doğrulandı.
+
+- Yerel formülasyon yedeği · Önceki sürüm, kaynak payı, harman içeriği, aynı kimlikle değişen içerik ve numune bağlantıları test edildi. Edge üzerinde bozuk JSON üzerine kayıt denemesi, kaynak silme engeli, silmeyi geri alma, değiştirme ve geri birleştirme geçişleri denetlendi.

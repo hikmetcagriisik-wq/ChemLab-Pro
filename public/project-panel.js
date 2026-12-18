@@ -611,5 +611,5 @@ function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,n
   };
   document.querySelectorAll('[data-projects]').forEach(btn=>btn.onclick=()=>navigate('projects'));
   load(null).catch(()=>{status.textContent='Proje deposu açılamadı. Tarayıcı izinlerini ve depolamayı kontrol edin.'});
-  return {prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
+  return {protectRecipes:async(current,next)=>ChemForm.protectLinks(current,next,await db.all()),prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
 }
