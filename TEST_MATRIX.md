@@ -87,3 +87,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Çoklu kaynak · Ondalık sınır ve taşma, satır tekrarı, eksik ölçüm, nihai yoğunluk ve kütle denetimi. Edge üzerinde iki girdinin toplamı ve JSON içeriği denetlenir. Satır silindiğinde onay geri çekilir.
 
 - Araştırma defteri · Yerel HTTP sunucusunda simüle edilmiş OpenAlex ile yetkisiz istek reddi, terim filtresi, mevzuat teriminin korunması, önbellek ve model çağrısı yapılmaması. Edge senaryosu yerel mod, tehlikeli bağlantı filtreleme, kaynak kontrolü, not indirme ve tekrarlanan sorguyu sınar.
+
+- Gerçek literatür erişimi · scripts/check-literature.cjs --live yerel API üzerinden künye, açık erişim, bağlantı biçimi ve tekillik denetler. test/regulatory.test.js ile eksik, engellenmiş, farklı numaralı ve Türkçe eski kodlamalı sayfalar sınanır. Hukuki sonuç üretilmez.

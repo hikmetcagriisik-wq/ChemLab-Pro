@@ -59,3 +59,23 @@ test('narrative audit flags unsupported blanket regulatory approval', () => {
   const audit = auditNarrativeAnswer('TGK ve EFSA onaylıdır, tüm kategorilerde kullanımı serbesttir.', 'Siyah havuç E163 kullanımı');
   assert.equal(audit.status, 'blocked');
 });
+
+test('A successful HTTP response is not enough to mark a regulation as retrieved',()=>{
+  const {matchesRegulatoryDocument:match}=require('../server');
+  const tr={id:'TR-TGK-ADDITIVES-2023',publicationDate:'2023-10-13'},eu={id:'EU-1333-2008-2026-08'};
+  const body='Sentetik metin. '.repeat(50);
+  const a='TÜRK GIDA KODEKSİ GIDA KATKI MADDELERİ 2023 MADDE 1 '+body;
+  const b='Regulation 1333 / 2008 Article 1 '+body;
+  assert.ok(match(tr,a));
+  assert.ok(match(eu,b));
+  for(const bad of ['','ACCESS DENIED '+a,a.replace('2023','2012'),b,body])assert.equal(match(tr,bad),false);
+  for(const bad of [a,b.replace('1333','1334'),'captcha '+b])assert.equal(match(eu,bad),false);
+});
+
+test('Turkish legacy official HTML retains dotted letters and accents',()=>{
+  const {decodeRegulatoryPage:decode}=require('../server');
+  const bytes=Uint8Array.from([71,253,100,97,32,222,73,221]);
+  assert.equal(decode(bytes,'text/html'),'Gıda ŞIİ');
+  assert.equal(decode(bytes,'text/html; charset=iso-8859-9'),'Gıda ŞIİ');
+  assert.equal(decode(Buffer.from('Gıda ŞIİ')),'Gıda ŞIİ');
+});

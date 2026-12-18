@@ -43,3 +43,6 @@ Satış ve formülasyonda bileşen katkılarını birleştirme, onay yenileme ve
 
 ### Araştırma defteri
 Modelden bağımsız konu araması, bir saatlik oturum önbelleği, kaynak türü ve yerel not dışa aktarımı eklendi. Türkçe mevzuat teriminin ikinci süzmede kaybolması düzeltildi. 269 Node testi ve Edge üç ekran, çevrimdışı ve iki profil kontrolleri geçti. OpenAlex ve sağlayıcılar simülasyonla sınandı. Önceki GitHub iş akışları başarısız. Sonraki adım açık erişimli literatür servisinin çalıştığını yalnız genel bir konuyla sınamak ve servis kısıtlamalarını kullanıcıya anlaşılır biçimde bildirmek. Proje kanıtı, arşiv mutabakatı ve saha kabulü açık.
+
+### Canlı araştırma bağlantısı ve resmî belge kontrolü
+Yerel API üzerinden gerçek OpenAlex sorgusu sekiz künye döndürdü. Windows-1254 metinler ve boş HTTP 202 yanıtları düzeltildi. Ayrı canlı belge kontrolünde dokuz Türkçe belge ön elemeden geçti. AB metinleri yalnız bağlantı olarak kaldı. 271 Node testi, Edge üç ekran, çevrimdışı ve iki profil kontrolleri geçti. GitHub Actions çalıştırıcı bilgisi olmadan hata verdi. Sıradaki adım araştırma ve pazar kayıtlarını özel proje geçmişiyle ilişkilendirmek. DOI eşleşmesi, özel arşiv tamlığı, gerçek model erişimi ve fabrika kabulü açık.

@@ -302,6 +302,27 @@ function extractRegulatoryExcerpts(text, query, sourceId) {
   return chunks.map(x=>x.text.slice(0,1350));
 }
 
+function decodeRegulatoryPage(bytes,contentType=''){
+  const utf8=new TextDecoder('utf-8').decode(bytes);
+  const declared=String(contentType||'')+' '+utf8.slice(0,2500);
+  if(/charset\s*=\s*["']?(windows-1254|iso-8859-9)/i.test(declared) || (!/charset\s*=\s*["']?utf-8/i.test(declared)&&utf8.includes('\uFFFD')))
+    return new TextDecoder('windows-1254').decode(bytes);
+  return utf8;
+}
+// This is a relevance screen only. It does not establish current legal validity.
+function matchesRegulatoryDocument(source,text){
+  if(typeof text!=='string'||text.length<500||/access denied|captcha|verify you are human|request blocked|erişim engellendi/i.test(text.slice(0,1200)))return false;
+  const body=text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ı/g,'i').replace(/\s+/g,' ');
+  if(source.id.startsWith('TR-TGK-')){
+    const terms={ADDITIVES:'katki madde',FLAVOURS:'aroma verici',ADDITIVE:'spesifikasyon',
+      MICROBIOLOGICAL:'mikrobiyolojik',CONTAMINANTS:'bulasan',LABEL:'etiketleme',PESTICIDES:'pestisit'};
+    const term=terms[source.id.split('-')[2]];
+    const year=source.publicationDate?.slice(0,4);
+    return Boolean(term&&year&&body.includes(year)&&body.includes(term)&&body.includes('gida kodeksi')&&/\bmadde\s+1\b/.test(body));
+  }
+  const eu=source.id.match(/^EU-(\d+)-(\d+)/);
+  return !!eu && new RegExp('\\b'+eu[1]+'\\s*/\\s*'+eu[2]+'\\b').test(body) && /\barticle\s+1\b/.test(body);
+}
 async function fetchOfficialRegulatorySources(query) {
   const now=Date.now();
   let rawSources=regulatorySourceCache.expiresAt>now && regulatorySourceCache.rawSources.length
@@ -311,8 +332,11 @@ async function fetchOfficialRegulatorySources(query) {
       try{
         const response=await fetch(source.url,{headers:{'Accept':'text/html,application/xhtml+xml','User-Agent':'ChemLab-Pro/10.2 (food R&D regulatory reference retrieval)'},signal:AbortSignal.timeout(7500)});
         if(!response.ok)throw new Error('HTTP '+response.status);
-        const html=await response.text();
+        if(response.status!==200)throw Error('Incomplete official response');
+        const html=decodeRegulatoryPage(await response.arrayBuffer(),response.headers.get('content-type'));
         const text=regulatoryHtmlToText(html);
+        if((response.url&&new URL(response.url).origin!==new URL(source.url).origin)||!matchesRegulatoryDocument(source,text))
+          throw Error('Document identity not established');
         return {...source,liveStatus:'fetched',checkedAt:new Date().toISOString(),fullText:text,contentLength:text.length};
       }catch(error){
         return {...source,liveStatus:'link_only',checkedAt:new Date().toISOString(),fullText:'',retrievalNote:'Resmî kaynak bağlantısı korunuyor; bu istekte metin otomatik alınamadı. Tam kullanım koşulu doğrulanmış sayılmaz.'};
@@ -1082,8 +1106,8 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
     query:cleanQuery,
     sources,
     regulatorySources,
-    researchWarning:literatureResult.status==='rejected'?'Bilimsel literatür servisi geçici olarak erişilemedi.':'',
-    regulatoryWarning:regulatoryResult.status==='rejected'?'Resmî mevzuat kaynaklarının canlı metni alınamadı; bağlantılar listelendi, hükümler doğrulanmış sayılmaz.':''
+    researchWarning:literatureResult.status==='rejected'?(literaturePausedUntil>Date.now()?'Literatür kotası doldu. Yeni arama geçici olarak durduruldu.':'Bilimsel literatür servisine şu anda erişilemiyor.'):'',
+    regulatoryWarning:regulatorySources.some(s=>s.liveStatus!=='fetched')?'Bazı resmî kaynaklar yalnız bağlantı olarak listelendi. Hükümleri ve güncelliği asıl belgede kontrol edin.':''
   });
 });
 
@@ -1473,4 +1497,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, decodeRegulatoryPage, matchesRegulatoryDocument, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
