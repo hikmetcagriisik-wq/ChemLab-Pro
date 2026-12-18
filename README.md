@@ -273,3 +273,8 @@ Uygulama numunesi ayrı bir tartımdır. Son kütle × doz yüzdesi / 100 kadar 
 Projeler ve Numuneler içinde Stabilite ve renk takibini seçin. Aynı numune ve CIELAB yöntemi için iki saklama koşulunun 0. günlerini ayrı kaydedin. Takip günlerinde aynı koşul adlarını kullanın. CIELAB ve pH verilerini ölçerek girin. Kaliteden E1% ve ham ölçümü al seçeneği tartım, hacim, seyreltme, çözücü, optik yol, dalga boyu, absorbans, blank ve varsa pancar düzeltmesini kopyalar. Doğru numuneyi seçtiğinizi kontrol edin.
 
 Grafikte A ve B koşullarını ve ölçütü seçin. Çubuklar her koşulun kendi başlangıcına göre ΔE00 veya renk retansiyonunu ya da ölçülen pH değerini gösterir. Koşullar arası ΔE00 ise o günün iki CIELAB ölçümünü karşılaştırır. Eşleşmeyen günler ve eksik değerler doldurulmaz. Elle girilmiş E1% değerleri için yöntem eşleşmesini ayrıca doğrulayın.
+
+### Titrasyon eğrisi
+Kalite bölümünde eski laboratuvar katsayısı seçeneği korunur. Ölçüm serisi seçeneklerinde aynı matrisin başlangıç miktarını ve parti esasını seçin. mL numune L partiyle, g numune kg partiyle eşleşir. Her satıra toplam ilave miktarını ve pH değerini noktalı virgülle ayırarak girin. İlk satır sıfır ilave olmalı. En az iki ek ölçüm gerekir. Satırları sıralama ve farklı reaktifleri birleştirme işlemi otomatik yapılmaz.
+
+Stok saflığı kütle yüzdesidir. Kümülatif miktar stok hacmiyse aynı stokun g/mL yoğunluğu gerekir. Hedef pH veya eklenen miktar mevcut aralıkta olmalıdır. Komşu ölçümler arasındaki sonuç bir ara tahmindir. Çıktı pH garantisi veya üretim talimatı vermez. Reaktif değişince katsayı, stok bilgileri ve seri temizlenir. Eski belirsiz potasyum girdisi için orijinal stok belgesine dönün.

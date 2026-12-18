@@ -822,6 +822,7 @@
 #projectMetrics .kpi-val {font-size:24px;margin-top:4px}
 #projectHistory {display:grid;gap:10px;white-space:pre-wrap;margin-top:14px;font-size:13px;line-height:1.65}
 #projectHistory .btn {margin-top:10px}
+#acidSafety[hidden],#acidCurve[hidden],#tab-qc label[hidden],#tab-qc .field[hidden] {display:none!important}
 #projectTrends {min-width:0;overflow-wrap:anywhere}
 #projectTrends .storagePair {text-align:left;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px}
 .storagePair .pairBar {height:7px;border-radius:4px;margin:5px 0 8px;background:var(--border)}
@@ -1481,7 +1482,9 @@
                 <option value="citric_buffer">Sitrik Asit (E330) + Trisodyum Sitrat Tamponu</option>
                 <option value="phosphoric">Fosforik Asit (E338) — Düşük pH Kola/Berrak</option>
                 <option value="lactic">Laktik Asit (E270) — Süt/Fermente Uyumlu</option>
-                <option value="potassium_carb">Potasyum Karbonat / KOH (Alkali Tampon)</option>
+                <option value="potassium_carb" disabled>Eski alkali kaydı · madde kimliği doğrulanmalı</option>
+                <option value="k2co3">Potasyum Karbonat (K₂CO₃)</option>
+                <option value="koh">Potasyum Hidroksit (KOH)</option>
               </select>
             </div>
             <div class="field">
@@ -1874,22 +1877,41 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Asit / Baz pH Simülatörü (17 Kimyasal + Saflık %)</h2>
-            <div class="card-sub">İleri pH tahmini ve hedef pH için gereken dozaj hesabı</div>
+            <div class="card-sub">Ölçüm serisi veya laboratuvar katsayısı ile pH ve miktar tahmini</div>
           </div>
         </div>
         <div class="form-grid">
+          <label class="field full">Hesap yöntemi<select class="input" id="acidMode">
+            <option value="factor">Laboratuvar katsayısı</option>
+            <option value="inverse">Ölçüm serisi · hedef pH için miktar</option>
+            <option value="forward">Ölçüm serisi · ilaveden pH tahmini</option>
+          </select></label>
           <div class="field">
             <label for="acidChem">Kimyasal Seçimi (17 Asit/Baz)</label>
             <select id="acidChem" class="input"></select>
           </div>
-          <div class="field"><label for="acidPurity">Saflık veya stok konsantrasyonu (%)</label><input id="acidPurity" class="input tabular" type="number" step="0.1" min="1" max="100" placeholder="Tedarikçi CoA" value="" /></div>
+          <div class="field"><label for="acidPurity">Aktif madde saflığı (% k/k)</label><input id="acidPurity" class="input tabular" type="number" step="any" min="0" max="100" placeholder="Tedarikçi CoA" value="" /></div>
           <div class="field"><label for="acidInitPh">Başlangıç pH</label><input id="acidInitPh" class="input tabular" type="number" step="0.1" min="0" max="14" placeholder="Ölçülen başlangıç pH" value="" /></div>
           <div class="field"><label for="acidTargetPh">Hedef pH</label><input id="acidTargetPh" class="input tabular" type="number" step="0.1" min="0" max="14" placeholder="Hedef pH" value="" /></div>
           <div class="field"><label for="acidVolume">Çözelti Hacmi / Batch (L)</label><input id="acidVolume" class="input tabular" type="number" step="10" min="0.01" placeholder="Batch hacmi (L)" value="" /></div>
           <div class="field"><label for="acidBufferCap">Laboratuvar titrasyon katsayısı (g aktif madde/L/pH)</label><input id="acidBufferCap" class="input tabular" type="number" step="0.01" min="0" placeholder="Aynı matrikste ölçülen değer" value="" /></div>
           <div class="field"><label for="acidDensity">Sıvı stok yoğunluğu (g/mL, opsiyonel)</label><input id="acidDensity" class="input tabular" type="number" step="0.001" min="0.001" placeholder="CoA / sıcaklık belirtilmiş veri" value="" /></div>
         </div>
-        <div id="acidSimResult" class="callout callout-info"></div>
+        <div id="acidCurve" hidden>
+          <div class="form-grid">
+            <label>Numune ve parti esası<select id="curveBasis" class="input"><option value="L">mL numune / L parti</option><option value="kg">g numune / kg parti</option></select></label>
+            <label>Başlangıç numunesi (mL veya g)<input id="curveSample" type="number" step="any" class="input"></label>
+            <label>Başlangıç partisi (L veya kg)<input id="curveBatch" type="number" step="any" class="input"></label>
+            <label>Kümülatif ilave<select class="input" id="curveUnit"><option value="g">g stok</option><option value="ml">mL stok</option><option value="active">g aktif madde</option></select></label>
+            <label class="full">Ölçümler · her satırda toplam ilave ve ölçülen pH, arada noktalı virgül
+              <textarea id="curvePoints" class="input" rows="5" placeholder="0; başlangıç pH&#10;toplam ilave; pH" maxlength="4000"></textarea></label>
+            <label>Numuneye toplam ilave (seçili birim)<input id="curveAddition" type="number" min="0" step="any" class="input"></label>
+            <label class="full"><input type="checkbox" id="curveVerified"> Ölçüm serisinin aynı ürün, reaktif, stok derişimi ve sıcaklığa ait olduğunu kontrol ettim.</label>
+          </div>
+          <p class="card-sub">Ölçüm aralığı içinde komşu noktalar kullanılır. İlave miktarları tek tek artışlar değildir. Numune ve parti ilave öncesi aynı esasa göre girilmelidir.</p>
+        </div>
+        <div id="acidSafety" class="callout callout-warn" hidden>NaOH ve KOH aşındırıcıdır. Güvenlik bilgi formunu ve yetkili tesis prosedürünü kontrol edin. Bu ekran üretim dozaj talimatı vermez.</div>
+        <div id="acidSimResult" role="status" class="callout callout-info"></div>
       </div>
 
       <!-- COA Generator & QC AI -->
@@ -2657,12 +2679,12 @@
     { id: 'citric', name: 'Sitrik Asit (Susuz)', type: 'acid', mw: 192.12, eq: 3, pka: 3.13 },
     { id: 'tartaric', name: 'Tartarik Asit', type: 'acid', mw: 150.09, eq: 2, pka: 2.98 },
     { id: 'malic', name: 'Malik Asit', type: 'acid', mw: 134.09, eq: 2, pka: 3.40 },
-    { id: 'phosphoric', name: 'Fosforik Asit (%85)', type: 'acid', mw: 98.00, eq: 1.5, pka: 2.15 },
-    { id: 'lactic', name: 'Laktik Asit (%80)', type: 'acid', mw: 90.08, eq: 1, pka: 3.86 },
+    { id: 'phosphoric', name: 'Fosforik Asit', type: 'acid', mw: 98.00, eq: 1.5, pka: 2.15 },
+    { id: 'lactic', name: 'Laktik Asit', type: 'acid', mw: 90.08, eq: 1, pka: 3.86 },
     { id: 'acetic', name: 'Asetik Asit (Glasiyal)', type: 'acid', mw: 60.05, eq: 1, pka: 4.76 },
     { id: 'ascorbic', name: 'Askorbik Asit (E300)', type: 'acid', mw: 176.12, eq: 1, pka: 4.10 },
     { id: 'succinic', name: 'Süksinik Asit', type: 'acid', mw: 118.09, eq: 2, pka: 4.21 },
-    { id: 'gluconic', name: 'Glukonik Asit (%50 çözelti)', type: 'acid', mw: 196.16, eq: 1, pka: 3.86 },
+    { id: 'gluconic', name: 'Glukonik Asit', type: 'acid', mw: 196.16, eq: 1, pka: 3.86 },
     { id: 'naoh', name: 'Sodyum Hidroksit (NaOH)', type: 'base', mw: 40.00, eq: 1, pka: 13.8 },
     { id: 'koh', name: 'Potasyum Hidroksit (KOH)', type: 'base', mw: 56.11, eq: 1, pka: 13.8 },
     { id: 'nahco3', name: 'Sodyum Bikarbonat (E500ii)', type: 'base', mw: 84.01, eq: 1, pka: 10.3 },
@@ -4615,6 +4637,37 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     };
   }
 
+  function curveMode(chem,read,box){
+    const el=id=>document.getElementById(id);
+    const mode=el('acidMode').value;
+    const curve=mode!=='factor';
+    el('acidCurve').hidden=!curve;
+    el('acidSafety').hidden=!['naoh','koh'].includes(chem.id);
+    for(const id of ['acidVolume','acidBufferCap'])el(id).parentElement.hidden=curve;
+    el('acidTargetPh').parentElement.hidden=mode==='forward';
+    el('curveAddition').parentElement.hidden=mode!=='forward';
+    if(!curve)return false;
+    box.className='callout callout-warn';
+    if(!el('curveVerified').checked){
+      box.textContent='Ölçüm koşullarını doğrulayın. Parti tahmini henüz yapılmadı.';return true;
+    }
+    try{
+      const basis=el('curveBasis').value;
+      const t=ChemEngineering.titration({type:chem.type,mode,basis,unit:el('curveUnit').value,points:el('curvePoints').value,
+        sample:read('curveSample'),batch:read('curveBatch'),addition:read('curveAddition'),start:read('acidInitPh'),
+        target:read('acidTargetPh'),assay:read('acidPurity'),density:el('acidDensity').value===''&&!el('acidDensity').validity.badInput?null:read('acidDensity')});
+      const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:7});
+      const unit=el('curveUnit').selectedOptions[0].textContent;
+      box.textContent=[t.exact?'Girilen ölçüm noktası':'İki ölçüm arasında tahmin','pH '+fmt(t.ph),
+        'Numune ilavesi '+fmt(t.amount)+' '+unit,
+        'Yerel eğim '+fmt(t.factor)+' g aktif/'+basis+'/pH ('+t.interval.map(fmt).join(' → ')+')',
+        'Aktif eşdeğeri '+fmt(t.active)+' g/'+basis,
+        'Parti için tahmini stok '+fmt(t.stockG)+' g'+(t.volume===null?' (mL için yoğunluk gerekli)':' / '+fmt(t.volume)+' mL'),
+        'Parti sonucunu laboratuvarda yeniden ölçün. Kademeli doğrulama ve ürünün tamponlama davranışını değerlendirme gerekir.'].join(' · ');
+      box.className='callout callout-info';
+    }catch(e){box.textContent=e.message}
+    return true;
+  }
   function calcAcid() {
     const chem = phChemicals.find(c => c.id === document.getElementById('acidChem').value) || phChemicals[0];
     const read = id => {
@@ -4631,7 +4684,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const density = read('acidDensity');
     const box = document.getElementById('acidSimResult');
 
-    if (!Number.isFinite(purityRaw) || purityRaw < 1 || purityRaw > 100 ||
+    if(curveMode(chem,read,box))return;
+    if (!Number.isFinite(purityRaw) || purityRaw <= 0 || purityRaw > 100 ||
         !Number.isFinite(p0) || p0 < 0 || p0 > 14 ||
         !Number.isFinite(pt) || pt < 0 || pt > 14 ||
         !Number.isFinite(vol) || vol <= 0) {
@@ -5929,7 +5983,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7339,7 +7393,7 @@ function transferUniversalProjectToRnd(){
           rndPreservative: ['preservativePct', 'rndPreservativePct'],
           rndBuffer: ['bufferPct', 'rndBufferPct']
         }[id];
-        if (resetPct && e.target.value === 'none') {
+        if (resetPct && (e.target.value === 'none'||id==='rndBuffer')) {
           state.rnd[resetPct[0]] = 0;
           document.getElementById(resetPct[1]).value = 0;
         }
@@ -7529,7 +7583,13 @@ function transferUniversalProjectToRnd(){
     ['labL1','labA1','labB1','labL2','labA2','labB2'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcHunter(); generateCoa(); });
     });
-    ['acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap','acidDensity'].forEach(id => {
+    document.getElementById('acidChem').addEventListener('input',()=>{
+      for(const id of ['acidBufferCap','acidPurity','acidDensity','curvePoints','curveAddition'])document.getElementById(id).value='';
+    });
+    for(const id of ['acidChem','acidInitPh','acidPurity','acidDensity','curveUnit','curveBasis','curveSample','curvePoints']){
+      document.getElementById(id).addEventListener('input',()=>{document.getElementById('curveVerified').checked=false});
+    }
+    ['acidMode','curveSample','curveBatch','curvePoints','curveUnit','curveBasis','curveAddition','curveVerified','acidChem','acidPurity','acidInitPh','acidTargetPh','acidVolume','acidBufferCap','acidDensity'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcAcid);
       document.getElementById(id).addEventListener('change', calcAcid);
     });

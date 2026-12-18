@@ -34,3 +34,5 @@ Araştırma ve pazar kanıtının bir talep sürümü ve sorumlu rumuzu olmalıd
 Toz aroma ön karışımı ile uygulama numunesinin kütle esasları ayrıdır. Kullanılabilir çıkış ölçülmüşse numune ihtiyacı bu kütleyi aşamaz. Kayıp bileşimi bilinmediğinde giriş oranları çıkış bileşimi sayılmaz. Aroma tipi ve önerilen doz için tedarikçi belgeleri, hedef matris ve duyusal doğrulama gerekir.
 
 E1% ham veriden yeniden hesaplanır. Aynı seride pigment, dalga boyu, çözücü, optik yol ve A700 düzeltmesi değiştirilemez. Manuel E1% ile ham ölçüm kaynağı karıştırılmaz. Kütle, hacim ve seyreltme her ölçümün kendi girdileridir. Aynı numune ve metotla ortak günlerde hesaplanan retansiyon farkı yüzde puandır. Karşılaştırma raf ömrü tahmini değildir.
+
+Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve tek yönde değişen pH ölçümleri kullanılır. Aralık dışında tahmin yapılmaz. Stok kütlesi, hacmi ve aktif kütle farklı esaslara dayanır. Başlangıç kütleleri ve hacimleri kendi aralarında yoğunluk varsayımıyla dönüştürülmez. Potasyum karbonat ve potasyum hidroksit ayrı kimliklerdir.

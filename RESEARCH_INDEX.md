@@ -37,3 +37,6 @@ PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com
 Araştırma defterinde OpenAlex künyesi, resmî mevzuat sayfası ve kullanıcı yorumu ayrıdır. Yayın yılı, DOI bağlantısı, kullanıcı kontrolü, uygulanabilirlik ve güvenilirlik gerekçesi yerel kayıtta tutulur. Otomatik DOI eşleşmesi yapılmaz. Şirket deneyimi, varsayım ve deneysel tahmin bilimsel kayıt yerine kullanılmaz.
 
 Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık yayın künyesi ve sekiz DOI alanı döndü. DOI hedefleri ve makale sonuçları bağımsız doğrulanmadı. İlk denemede resmî kaynakların yanıt sayısı boş EUR-Lex yanıtlarını da içeriyordu. Ayrı belge denetiminde karakter kodlaması düzeltilerek dokuz Türkçe metin tanındı. Dört AB metni okunamadı. İçerik tanıma, ilgili düzenlemenin yürürlükte olduğuna dair kanıt sağlamaz.
+
+### Titrasyon ve reaktif kimliği
+[IUPAC titrasyon eğrisi](https://goldbook.iupac.org/terms/view/T06388) ve [PubChem potasyum karbonat](https://pubchem.ncbi.nlm.nih.gov/compound/potassium_carbonate) kaynaklarına başvuruldu. [NIOSH potasyum hidroksit](https://www.cdc.gov/niosh/npg/npgd0523.html) ve [NIOSH sodyum hidroksit](https://www.cdc.gov/niosh/npg/npgd0565.html) iş güvenliği referanslarıdır. İki ölçüm arasında doğrusal yaklaşım uygulamanın mühendislik varsayımıdır. Gerçek doz ve ürün güvenliği bu kaynaklarla doğrulanmış sayılmaz.

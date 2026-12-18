@@ -140,7 +140,49 @@
     }
     return {rows,comparable};
   }
-  const api={deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
+  // Piecewise interpolation only within the measured, ordered series.
+  function titration(x){
+    const positive=n=>Number.isFinite(n)&&n>0;
+    const checkPh=n=>Number.isFinite(n)&&n>=0&&n<=14;
+    const sign=x.type==='acid'?-1:x.type==='base'?1:0;
+    if(!sign||!checkPh(x.start)||!positive(x.sample)||!positive(x.batch)||
+      !positive(x.assay)||x.assay>100||!['L','kg'].includes(x.basis)||!['active','g','ml'].includes(x.unit))
+      throw Error('Başlangıç, stok saflığı, numune ve parti esasını kontrol edin.');
+    if((x.density!=null&&!positive(x.density))||(x.unit==='ml'&&!positive(x.density)))throw Error('mL için aynı stokun ölçülen yoğunluğu gerekir.');
+    const data=String(x.points||'').trim().split(/\r?\n/);
+    if(data.length<3||data.length>100)throw Error('Başlangıç dahil 3–100 ölçüm girin.');
+    const series=data.map((line,i)=>{
+      const pair=line.trim().split(/\s*;\s*/);
+      if(pair.length!==2||!pair.every(v=>/^\d+([,.]\d+)?$/.test(v)))throw Error((i+1)+'. satırda kümülatif miktar ve pH girin.');
+      const [amount,ph]=pair.map(v=>Number(v.replace(',','.')));
+      if(!Number.isFinite(amount)||!checkPh(ph))throw Error('Geçersiz miktar veya pH.');
+      return {amount,ph};
+    });
+    if(series[0].amount!==0||series[0].ph!==x.start)throw Error('İlk satır 0 ilave ve ölçülen başlangıç pH olmalı.');
+    for(let i=1;i<series.length;i++){
+      const a=series[i-1],b=series[i];
+      if(b.amount<=a.amount||sign*(b.ph-a.ph)<=0)throw Error('Kümülatif miktar artmalı ve pH seçilen yönde ilerlemeli. Tekrarlı ve ters noktaları inceleyin.');
+    }
+    const forward=x.mode==='forward';
+    if(!['forward','inverse'].includes(x.mode))throw Error('Hesap yönünü seçin.');
+    const value=p=>forward?p.amount:p.ph*sign;
+    const target=forward?x.addition:x.target*sign;
+    if(!(forward?Number.isFinite(x.addition):checkPh(x.target))||target<value(series[0])||target>value(series.at(-1)))
+      throw Error('Hedef ölçüm aralığının dışında. Aralık dışına tahmin yapılmaz.');
+    const i=Math.max(1,series.findIndex(p=>value(p)>=target)),a=series[i-1],b=series[i];
+    const fraction=(target-value(a))/(value(b)-value(a));
+    const amount=forward?x.addition:fraction===1?b.amount:a.amount+(b.amount-a.amount)*fraction;
+    const ph=forward?(fraction===1?b.ph:a.ph+(b.ph-a.ph)*fraction):x.target;
+    const per=x.unit==='active'?1:x.assay/100*(x.unit==='ml'?x.density:1);
+    const scale=1000/x.sample;
+    const factor=(b.amount-a.amount)*per*scale/Math.abs(b.ph-a.ph);
+    const active=amount*per*scale;
+    const stockG=active*x.batch/(x.assay/100);
+    const volume=x.density==null?null:stockG/x.density;
+    if(!positive(factor)||![active,stockG,volume??0].every(Number.isFinite))throw Error('Ölçüm ölçeğini kontrol edin.');
+    return {ph,amount,active,stockG,volume,factor,interval:[a.ph,b.ph],exact:fraction===0||fraction===1};
+  }
+  const api={titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

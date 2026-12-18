@@ -107,3 +107,11 @@ test('tank plan refuses infeasible loads, invalid units and partial timing',()=>
     {flow:1},{fixed:0,flow:1,passes:1.5},{flow:0,passes:2,fixed:1},{flow:1,passes:2,fixed:-1}])
     assert.throws(()=>tankPlan({...batch,...edit}));
 });
+
+test('Do not reinterpret a legacy potassium buffer as carbonate or hydroxide',()=>{
+  const {compatibility}=require('../public/production');
+  const x={mode:'liquid',bufferPct:1};
+  assert.match(compatibility({...x,buffer:'potassium_carb'}).blocks.join(' '),/belirsiz/);
+  assert.match(compatibility({...x,buffer:'koh'}).checks.join(' '),/KOH/);
+  assert.doesNotMatch(compatibility({...x,buffer:'k2co3'}).checks.join(' '),/KOH/);
+});

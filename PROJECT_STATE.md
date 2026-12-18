@@ -61,3 +61,6 @@ Ayrı aroma partisi ve uygulama numunesi, ek şeker, ölçülmüş çıkış sı
 
 ### Stabilite serileri
 E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve grafik eklendi. 277 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek raf ömrü serisi yok. Sıradaki adım pH motorunda yerel katsayıya ek olarak ölçülmüş titrasyon noktalarını değerlendirmek. Arşiv mutabakatı, gerçek model, saha ve CI açık.
+
+### Ölçümlü pH eğrisi
+İleri ve ters yerel interpolasyon ile saflık ve kütle temeli eklendi. K₂CO₃ ve KOH seçimi ayrıldı. 280 Node testi, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek matriste validasyon yapılmadı. Sonraki adım titrasyon sonuçlarını ölçüm ve tahmin ayrımıyla projeye aktarmak. CI, arşiv, gerçek modeller ve saha doğrulaması açık.

@@ -91,3 +91,27 @@ test('sales comparison cannot invent missing prices, equivalence, process loss o
   for(const x of [{id:'a'},{dose:0},{unit:'mL'},{dose:101},{loss:100},{price:-1}])
     assert.throws(()=>evaluateOffers([a,{...b,...x}]));
 });
+
+const {titration}=require('../public/engineering');
+const curve={mode:'inverse',basis:'L',unit:'g',type:'acid',start:6,target:4.5,sample:100,batch:10,assay:20,
+  points:'0;6\n0,1;5\n0,5;4'};
+test('Local titration slope follows the two bracketing points without double purity correction',()=>{
+  const result=titration(curve);
+  assert.deepEqual(result.interval,[5,4]);
+  assert.ok(Math.abs(result.factor-0.8)<1e-10);
+  assert.ok(Math.abs(result.stockG-30)<1e-10);
+  assert.equal(result.volume,null);
+  assert.equal(result.exact,false);
+  assert.equal(titration({...curve,target:5}).exact,true);
+  assert.equal(titration({...curve,mode:'forward',addition:0.3}).ph,4.5);
+  assert.equal(titration({...curve,target:6}).stockG,0);
+  const base={...curve,type:'base',basis:'kg',points:'0;6\n1;6.5\n2;7',target:6.75,unit:'ml',density:1.2};
+  assert.ok(Math.abs(titration(base).volume-150)<1e-9);
+  assert.ok(Math.abs(titration({...base,unit:'active'}).stockG-750)<1e-9);
+});
+test('Reject extrapolation, wrong direction, nonmonotone or ambiguous readings and missing density',()=>{
+  for(const change of [{target:3.9},{target:null},{mode:'forward',addition:0.51},{type:'base'},{points:'0;6\n1;5'},
+    {points:'1;6\n2;5\n3;4'},{points:'0;6\n1;5\n1;4'},{points:'0;6\n1;5\n2;5.2'},
+    {unit:'ml'},{unit:'kg'},{density:0},{basis:'mL'},{assay:0},{sample:null},{batch:Infinity},{start:5}])
+    assert.throws(()=>titration({...curve,...change}));
+});

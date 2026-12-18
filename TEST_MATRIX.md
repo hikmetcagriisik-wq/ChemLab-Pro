@@ -97,3 +97,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Aktarım ön kontrolü · Satışta yasak, formülasyonda %0,1 doz ve 999 mg/kg sınır, belirsiz koşulda pilot uyarısı Edge üzerinde denetlendi. Çoklu pazarda tek yasak, kaynak gizliliği, yanlış doz, eksik yoğunluk ve karşılaştırma senaryoları Node ile test edildi.
 
 - Stabilite · Pancar için A700 düzeltme farkı, geçersiz seyreltme, kaynak, yöntem ve ham veri uyuşmazlığı, pH eksikliği, farklı başlangıçlar, ortak günler ve ölçülmeyen retansiyon. Edge ile grafik yönü, gerçek ekranlar arası veri kopyası ve şifreli geri yükleme sentetik değerlerle denetlendi.
+
+- Titrasyon · Sentetik çok noktalı asit ve baz serileri, kütle ve hacim, saflık, yoğunluk, ters eğim, aralık dışı hedef, kimyasal değişiminde sıfırlama, katsayı gerileme testi ve eski belirsiz potasyum kaydının engellenmesi.

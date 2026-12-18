@@ -13,6 +13,8 @@
   // Only use structured grade data. A family name does not certify a commercial preparation.
   function compatibility(r){
     const blocks=[],checks=[];
+    if(r.buffer==='potassium_carb'&&r.bufferPct>0)blocks.push('Eski alkali kaydı belirsiz. Potasyum karbonat veya hidroksit kimliğini ve miktarını doğrulayın.');
+    if(r.buffer==='koh'&&r.bufferPct>0)checks.push('KOH için stok kimliği, saflık, titrasyon, güvenlik bilgi formu ve yetkili incelemesi gerekli.');
     const oil=r.mode==='anhydrous';
     const clear=r.mode==='liquid'&&r.clearSolution===true;
     if(r.aiFormulaOverride?.length){

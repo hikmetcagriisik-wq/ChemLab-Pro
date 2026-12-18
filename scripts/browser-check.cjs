@@ -419,6 +419,25 @@ async function run() {
           assert.match(await content('sdResults'),/90\.00 %.*80\.00 %.*72\.00 %/);
         }
         if(tab==='qc'){
+          await page.locator('#acidChem').selectOption('citric');
+          await page.locator('#acidMode').selectOption('inverse');
+          await fill({acidInitPh:6,acidTargetPh:4.5,acidPurity:20,curveSample:100,curveBatch:10,curvePoints:'0;6\n0,1;5\n0,5;4'});
+          await page.locator('#curveVerified').check();
+          assert.match(await content('acidSimResult'),/tahmini stok 30 g/);
+          await fill({acidTargetPh:3});
+          assert.match(await content('acidSimResult'),/aralığının dışında/);
+          await page.locator('#acidMode').selectOption('forward');
+          await fill({curveAddition:'0.3'});
+          assert.match(await content('acidSimResult'),/pH 4,5/);
+          assert.equal(await page.locator('#acidTargetPh').isVisible(),false);
+          await page.locator('#acidChem').selectOption('koh');
+          assert.equal(await page.locator('#curveVerified').isChecked(),false);
+          assert.equal(await page.locator('#curvePoints').inputValue(),'');
+          assert.equal(await page.locator('#acidSafety').isVisible(),true);
+          await page.locator('#acidChem').selectOption('citric');
+          await page.locator('#acidMode').selectOption('factor');
+          await fill({acidVolume:10,acidPurity:20,acidTargetPh:4.5,acidBufferCap:0.4});
+          assert.match(await content('acidSimResult'),/30\.0 g/);
           const standard=page.locator('#qualityEvidenceStandard');
           const hazard=page.locator('[data-quality-id="hazard"][data-quality-field="status"]');
           await hazard.selectOption('follow_up');
