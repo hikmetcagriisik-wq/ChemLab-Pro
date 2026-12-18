@@ -91,6 +91,15 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       d.batchKg!=null?d.batchKg+' kg':'',d.dosePct!=null?'Doz %'+d.dosePct:'',d.equipment].filter(Boolean).join(' · ');
   }
   let linkedInspection=null,recheck=null,prepared=null,linkedSpectrum=null,linkedClarity=null;
+  function checkedSpectro(id){
+    const data=captureSpectro();
+    const sample=current.events.find(e=>e.type==='sample'&&e.id===id);
+    if(!data.spectrum.sampleCode)throw Error('Kalite ekranında spektrofotometre numune kodunu belirtin.');
+    if(!sample||data.spectrum.sampleCode!==sample.code)throw Error('Spektrofotometre numune kodu seçilen numuneyle uyuşmuyor.');
+    if(data.spectrum.pigment==='caramel'&&!data.spectrum.caramelClass)
+      throw Error('Seriye bağlamadan önce karamel sınıfını seçin.');
+    return data;
+  }
   function spectrumText(s){
     const result=ChemProjects.spectrum(s);
     return [s.pigment,s.caramelClass,s.methodCode,s.dryBasis?'Kuru baz':'Tartılan numune',
@@ -312,7 +321,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       take.onclick=()=>{
         try{
           if(!selection.value)throw Error('Önce numune seçin.');
-          const data=ChemProjects.spectrum(captureSpectro().spectrum);
+          const data=ChemProjects.spectrum(checkedSpectro(selection.value).spectrum);
           if(strength.value!==''&&!confirm('E1% değeri yeni ölçümle değiştirilsin mi?'))return;
           linkedSpectrum=data.raw;
           strength.value=String(data.strength);strength.readOnly=true;detach.hidden=false;
@@ -354,7 +363,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
           const sample=el('project_sampleId');
           try{
             if(!sample.value)throw Error('Önce ölçümün ait olduğu numuneyi seçin.');
-            const data=read();
+            const data=id==='projectSpectro'?checkedSpectro(sample.value):read();
             if((method.value||result.value)&&!confirm('Düzenlenen alanlar yeni ölçümle değiştirilsin mi?'))return;
             method.value=data.method;result.value=data.result;
             status.textContent='Ölçüm taslağı · '+sample.selectedOptions[0].textContent+' · Tarih, yöntem ve numune kimliğini kontrol edip kayda ekleyin.';

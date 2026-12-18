@@ -355,3 +355,15 @@ test('beet storage retention uses measured solids per day and rejects changes of
     assert.throws(()=>append(start,{...follow,spectrum:{...follow.spectrum,...bad}},'bad'));
 });
 
+
+
+test('raw readings with a sample code cannot move to another sample during save or restore',()=>{
+  const {replay}=require('../public/projects');
+  const linked={...optical,spectrum:{...beet,sampleCode:'N1'}};
+  const p=append(c,linked,'read');
+  assert.equal(replay(p).events.at(-1).spectrum.sampleCode,'N1');
+  p.events.at(-1).spectrum.sampleCode='OTHER';
+  assert.throws(()=>replay(p),/numune kodu/);
+  assert.throws(()=>append(c,{...optical,spectrum:{...beet,sampleCode:'N2'}},'bad'),/numune kodu/);
+});
+

@@ -1839,6 +1839,7 @@
               <option value="annatto">Annatto (453 nm referans; biksin/norbiksin metodunu doğrula)</option>
             </select>
           </div>
+          <div class="field"><label for="qcSampleCode">Spektrofotometre numune kodu</label><input id="qcSampleCode" class="input" maxlength="60" placeholder="Proje bağlantısı için gerekli"/></div>
           <div class="field"><label for="qcMethodCode">Hazırlama yöntemi ve sürümü</label><input id="qcMethodCode" class="input" maxlength="80" placeholder="Örn. RENK-02 v3"/></div>
           <div class="field"><label for="qcSolids">Ölçülen kuru madde (%)</label><input id="qcSolids" class="input" type="number" step="any" max="100" placeholder="Ölçülmediyse boş bırakın"/></div>
           <div class="field"><label for="qcBasis">E1% ve retansiyon esası</label><select id="qcBasis" class="input"><option value="wet">Tartılan numune</option><option value="dry">Kuru madde</option></select></div>
@@ -4688,7 +4689,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const jecfa=pig==='caramel'&&document.getElementById('qcJecfa').checked;
     let optical;
     try{
-      optical=ChemProjects.spectrum({pigment:pig,solvent,wavelength,pathLength,massG:w,prepVolume,df,abs,blank,
+      optical=ChemProjects.spectrum({sampleCode:document.getElementById('qcSampleCode').value.trim()||null,pigment:pig,solvent,wavelength,pathLength,massG:w,prepVolume,df,abs,blank,
         a700:correctBeet?a700:null,methodCode,caramelClass,dryBasis,jecfa,
         solids:solidsField.value===''&&!solidsField.validity.badInput?null:read('qcSolids')});
     }catch(error){
@@ -4697,7 +4698,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const e1=optical.strength;
     const basis=dryBasis?'Kuru madde':'Tartılan numune';
     const intensity=optical.colourIntensity===null?'':'Karamel yoğunluğu (%0,1 KM, 610 nm, 1 cm) · '+optical.colourIntensity.toFixed(5);
-    const detail=[basis,methodCode,caramelClass, optical.raw.solids!=null?'KM %'+optical.raw.solids:'',
+    const detail=[basis,optical.raw.sampleCode?'Numune '+optical.raw.sampleCode:'Numune kodu yok',methodCode,caramelClass, optical.raw.solids!=null?'KM %'+optical.raw.solids:'',
       dryBasis?'Tartılan numune E1% '+optical.asIs.toFixed(4):optical.dryStrength!=null?'Kuru baz E1% '+optical.dryStrength.toFixed(4):'',
       correctBeet?'Net A700 '+a700:'',intensity].filter(Boolean).join(' · ');
     const ratioBrown = has420 && wavelength===520 && effectiveAbs > 0 ? a420 / effectiveAbs : null;
@@ -5195,8 +5196,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ${snapshot?'<div class="card-sub">Prosese aktarılan formül · '+escapeHtml(snapshot.at)+' · '+escapeHtml(snapshot.grade||'Ticari form belirtilmedi')+'</div>':'<div class="card-sub">Renklendirici çalışma alanı · Laboratuvar ekranındaki sonuçlar numune bağlantısı kurulana kadar bağımsızdır.</div>'}
       <div class="grid-3" style="margin-bottom:14px;">
         ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">1. Satış Hedefi</div><div style="font-size:13px;margin-top:4px;"><b>${escapeHtml(s.mainColor)}</b> (${escapeHtml(s.app)})<br>pH ${s.phKnown ? s.ph : 'Belirtilmedi'} | ${s.tempKnown ? s.temp + '°C' : 'Belirtilmedi'} | Dozaj: %${s.dosePct}<br>Seçim: ${escapeHtml(sol ? sol.title : '-')}</div></div>`}
-        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Ekipman:</b> ${escapeHtml(r.equipment)}</div></div>
-        ${snapshot?'':`<div class="kpi-box"><div class="kpi-label">3. Kalite Kontrol &amp; Mevzuat</div><div style="font-size:13px;margin-top:4px;"><b>E1%1cm:</b> ${e1Label} | <b>${document.getElementById('qcSpace').value==='hunter'?'Hunter Lab uzaklığı':'ΔE*ab'}:</b> ${dELabel}<br><b>Etiket:</b> ${escapeHtml(p1.eCode)}</div></div>`}
+        <div class="kpi-box"><div class="kpi-label">2. Ar-Ge Formülasyonu</div><div style="font-size:13px;margin-top:4px;"><b>Mod:</b> ${escapeHtml(r.mode)} (${r.batchKg ?? 'Batch belirtilmedi'})<br><b>Pigment:</b> ${p1.name}${p2 ? ' + ' + escapeHtml(p2.name) : ''}<br><b>Reçete pigment kodları</b> · ${escapeHtml([p1.eCode,p2?.eCode].filter(Boolean).join(' + '))}<br><b>Ekipman:</b> ${escapeHtml(r.equipment)}</div></div>
+        ${snapshot?'':`<div class="kpi-box" id="independentReadings"><div class="kpi-label">3. Bağımsız laboratuvar ölçümleri</div><div style="font-size:13px;margin-top:4px;overflow-wrap:anywhere">
+          <strong>Spektrofotometre</strong> · ${sp?escapeHtml(document.getElementById('qcPigment').selectedOptions[0].textContent.split(' (')[0])+' · '+sp.wavelength+' nm · E1%1cm '+e1Label+' · '+escapeHtml(sp.detail):'Ölçüm yok'}
+          <br><strong>${document.getElementById('qcSpace').value==='hunter'?'Hunter Lab uzaklığı':'ΔE*ab'}</strong> · ${dELabel}
+          <br>Bu okumalar reçeteye bağlı değildir. Numune geçmişi için takip raporunu açın.</div></div>`}
       </div>
       <div class="table-wrap">
         <table>
@@ -7881,13 +7885,13 @@ function transferUniversalProjectToRnd(){
       document.getElementById('qcBasis').value='wet';
     }
     document.getElementById('qcPigment').addEventListener('input',resetOpticalMethod);
-    for(const id of ['qcPigment','qcCaramelClass','qcMethodCode','qcWeight','qcSolids','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs']){
+    for(const id of ['qcSampleCode','qcPigment','qcCaramelClass','qcMethodCode','qcWeight','qcSolids','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs']){
       document.getElementById(id).addEventListener('input',()=>{
         document.getElementById('qcJecfa').checked=false;
         if(['qcMethodCode','qcCaramelClass'].includes(id))document.getElementById('qcMatched').checked=false;
       });
     }
-    ['qcMethodCode','qcBasis','qcSolids','qcJecfa','qcCaramelClass','qcPigment','qcWeight','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBbiFormula'].forEach(id => {
+    ['qcSampleCode','coaLot','coaCustomer','qcMethodCode','qcBasis','qcSolids','qcJecfa','qcCaramelClass','qcPigment','qcWeight','qcPrepVolume','qcSolvent','qcPathLength','qcMeasuredNm','qcBlank','qcDilution','qcAbs','qcAbs420','qcAbs580','qcAbs700','qcBbiFormula'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => { calcSpectro(); generateCoa(); });
       document.getElementById(id).addEventListener('change', () => { calcSpectro(); generateCoa(); });
     });

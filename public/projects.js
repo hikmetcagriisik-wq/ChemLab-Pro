@@ -291,12 +291,14 @@
       }
       if(action.spectrum!=null){
         const {raw,strength}=spectrum(action.spectrum);
+        if(raw.sampleCode!=null&&raw.sampleCode!==find('sample',action.sampleId).code)
+          throw Error('Spektrofotometre numune kodu seçilen numuneyle uyuşmuyor.');
         if(event.strength!==null&&event.strength!==strength)throw Error('E1% ve ham ölçüm uyuşmuyor.');
         event.spectrum=raw;
         event.strength=strength;
       }
       if(day>0&&event.strength!=null&&opticalKey(matches.find(e=>e.day===0))!==opticalKey(event))
-        throw Error('E1% kaynağı, pigment, dalga boyu, çözücü, küvet veya A700 yöntemi başlangıçla uyuşmuyor. Farklı yöntem için yeni seri açın.');
+        throw Error('E1% esası, sınıf, hazırlama yöntemi, pigment, dalga boyu, çözücü, küvet veya A700 yöntemi başlangıçla uyuşmuyor. Farklı yöntem için yeni seri açın.');
     }else if(action.type==='issue'){
       if(!find('sample',action.sampleId))throw Error('İzlenebilir bir numune seçin.');
       if(!Object.hasOwn(guidance,action.kind))throw Error('Uygunsuzluk türü geçersiz.');
@@ -355,6 +357,7 @@
     const strength=net*raw.df/denominator;
     if(!Number.isFinite(denominator)||denominator<=0||!Number.isFinite(strength)||strength<0)throw Error('Net absorbans veya E1% geçersiz.');
     // Older records omit all optional fields and retain their original mass basis.
+    if(input.sampleCode!=null)raw.sampleCode=text(input.sampleCode,'Spektro numune kodu',60);
     if(input.methodCode!=null)raw.methodCode=text(input.methodCode,'Hazırlama yöntemi',80);
     if(input.caramelClass!=null){
       if(raw.pigment!=='caramel'||!['E150a','E150b','E150c','E150d'].includes(input.caramelClass))

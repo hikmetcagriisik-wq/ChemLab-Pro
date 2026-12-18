@@ -136,3 +136,8 @@ Kullanıcının belirttiği teknik belge kodu ve iki üst sınır reçete sürü
 ### Numune esası ve renk yoğunluğu
 Pancar ve E150a–d ölçümleri, seçilen esas, yöntem, kuru madde ve sınıf bilgisiyle izleniyor. Kalibrasyon aralığı uyarısı ve yöntem onayı ayrı çalışıyor. Node 20/24/26 üzerinde 296 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım raporlarda bağımsız ölçüm ve reçete pigmenti ayrımını doğrulamak. Gerçek cihaz karşılaştırması, ana liste, API, CI ve saha kabulü bekliyor.
 
+
+
+### Spektrofotometre numune bağlantısı
+Yeni numune bağlantılarında kod eşleştirilir. Spektrofotometre sonucu ile reçete etiketi bağımsız gösterilir. Eski ham okumalar korunur. Node 20/24/26 üzerinde 297 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım ölçüm serisinde farklı numune hazırlıkları ve karşılaştırma için cihaz doğrusal aralığı denetimi. Gerçek saha, arşiv, API ve CI doğrulaması açık.
+

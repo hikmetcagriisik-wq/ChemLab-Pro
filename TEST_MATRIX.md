@@ -155,3 +155,7 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 - Spektrofotometri · Pancar için net A700 ve iki farklı kuru madde oranıyla %100 retansiyon, karamel için E1% 2, kuru baz E1% 4 ve %0,1 KM yoğunluğu 0,4 doğrulandı. Yanlış metot, sınıf, baz, ışık yolu ve eksik kuru madde sonuçları reddedildi. Edge üzerinde sınıf, yöntem onayı, pigment değişikliği ve COA kontrol edildi.
 
+
+
+- Numune kaynakları · Yanlış numune kodu ile proje ölçümü kopyalama, stabilite kaydı ve yedek geri yükleme sınandı. Edge üzerinde renklendirici çalışma alanı raporunda reçete pigmenti ile karamel ölçümünün birbirinden ayrı gösterildiği doğrulandı.
+

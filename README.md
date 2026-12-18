@@ -350,3 +350,11 @@ Pancarda 536 nm ölçümünde yalnız protokol gerektiriyorsa kendi blank değer
 
 Takip serisine bağlamak için Projeler ve Numuneler ekranında stabilite kaydını açın. Kaliteden ham ölçümü alın. Aynı seride hazırlama yöntemi, sınıf, hesap esası ve düzeltme biçimini değiştirmeyin. Her ölçüm gününün kuru madde değerini ayrı girin.
 
+
+
+### Numune bağlantısı
+
+Kalite Kontrol ekranında yeni spektrofotometre ölçümüne proje numunesinin kodunu girin. Proje ölçümü veya stabilite kaydına aktarırken seçilen numunenin kodu birebir eşleşmelidir. Karamelde sınıfı da seçin. Kod proje içinde benzersizdir. Başka bir projede aynı kod bulunabileceğinden fiziksel numuneyi ve lotu kontrol edin. Bağımsız hesaplama için kod gerekmez.
+
+Renklendirici çalışma alanı raporundaki bağımsız ölçümler reçete sonucu olarak kullanılamaz. Takip projesi raporu ile numuneye bağlı sonuçları inceleyin. Kodsuz eski ölçümler geriye dönük olarak etiketlenmez.
+
