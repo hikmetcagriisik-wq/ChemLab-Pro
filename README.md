@@ -207,3 +207,7 @@ Numune açarken istenirse ΔE00 üst sınırı ve retansiyon alt sınırı giril
 ### Yerel arşiv kapsamı
 
 PowerShell 7 ve Node ile `./scripts/archive-coverage.ps1 -Folders $folders` komutuna yetkili klasörlerin dizisini verin. Sonucu özel ortamda tutun. Araç yalnız XLSX okur. `files` ve `uniqueWorkbooks` dosya sayısını, `sheets` ayrıştırılan sayfa sayısını, `eligible` eşleşme eşiğini geçenleri gösterir. `excluded` her dışlanan sayfa için ulaşılan en ileri kontrolü sayar. `roleCoverage` tanınan kütle payının %80 altında olduğunu, `singleRole` iki farklı işlev bulunamadığını gösterir. `unsupportedBase` toplam ve yüzde sütunu eşleşmesinin, `invalidCell` satır değerlerinin incelenmesini gerektirir. `patterns` ticari reçete sayısı olarak kullanılamaz.
+
+### Dağıtım ve bağlantı kontrolü
+
+`node scripts/live-ai-smoke.mjs` için `GITHUB_SHA` tam 40 haneli dağıtım kimliğidir. `CHEMLAB_BASE_URL` hedef HTTPS kök adresini belirler. Erişim anahtarı olmadan denetim yalnızca sağlık ve kullanım uç noktasında yetkilendirmeyi kontrol eder. Anahtarla birlikte `CHEMLAB_SMOKE_PROVIDER` açıkça `gemini` veya `openai` seçilmişse tek kısa deneme yapılır. Bu deneme istek kotası tüketir. `CHEMLAB_EXTENDED_SMOKE=yes` ilave talepler gönderir. Gerçek çağrıları yalnızca hesap ve maliyet onayından sonra kullanın. Yerelde `node --test test/smoke-runner.test.js` sahte sunucu kullanır.

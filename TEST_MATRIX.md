@@ -67,3 +67,5 @@ Numune hedefleri · 242 Node testi, üç ekran, çevrimdışı erişim ve ayrı 
 Arşiv kapsamı · Dışlama nedenleri sentetik çalışma sayfalarıyla doğrulandı. Geçerli sonuç, normal eşleştirme ile aynı kaldı. 243 yerel test ve Edge kontrolleri geçti. Salt okunur araç kabul ve dışlama toplamını denetler.
 
 Sağlayıcı sınırları · 246 yerel test, üç Edge genişliği, çevrimdışı kabuk ve iki profilli eşitleme geçti. Sahte HTTP ile eşzamanlı bağlantı denemesi, eksik ücretsiz model teyidi, iki sağlayıcının birlikte engellenmesi, yetkisiz erişim ve eksik kullanım bilgisi sınandı. Gerçek API veya müşteri hesabı kullanılmadı.
+
+Bağlantı aracı · 247 test ve Edge kontrolleri geçti. Yerel HTTP sunucusunda gerçek alt süreç çalıştırıldı. Yetkisiz kullanım, seçim yapılmaması, kısa yanıt, 429, 503, yönlendirme, bozuk içerik ve sağlayıcı uyuşmazlığı kontrol edildi. Dış sağlayıcıya bağlanılmadı.

@@ -1653,8 +1653,8 @@ test('single-provider invalid recipe remains incomplete without a second provide
 test('live smoke has no paid fallback and aborts on quota', () => {
   const fs = require('node:fs');
   const script = fs.readFileSync(require('node:path').join(__dirname, '..', 'scripts', 'live-ai-smoke.mjs'), 'utf8');
-  assert.match(script, /attempt <= 3/);
-  assert.match(script, /HTTP \(\?:500\|502\|503\|504\)/);
+  assert.doesNotMatch(script.slice(script.indexOf('async function aiCall')), /retryable|attempt\+\+/);
+  assert.match(script,/await aiCall\(selected,'Test','connection_test'\)/);
   assert.match(script, /CHEMLAB_SMOKE_PROVIDER/);
   assert.match(script, /response.status===429/);
   assert.doesNotMatch(script, /await aiCall\('openai', sauceQuestion/);

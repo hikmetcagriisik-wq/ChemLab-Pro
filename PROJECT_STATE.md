@@ -26,4 +26,5 @@
 - Numune hedefleri ve sürüme bağlı stabilite raporu eklendi. 242 yerel test ve Edge kontrolleri geçti. Eski kayıtlar hedef olmadan açılıyor.
 - Yerel arşiv kapsamı sabit dışlama kategorilerine ayrıldı. Kaynak içerik ve sayılar özel ortamda kaldı. 243 yerel test geçti.
 - Ücretsiz Gemini modeli teyidi ve iki sağlayıcı için süreç bazlı istek sınırları eklendi. Yeni sunucu ayarları README içinde. 246 yerel test ve Edge kontrolleri geçti. Model çağrıları yalnız taklit edildi.
-- Sonraki adım canlı bağlantı deneme aracının tekrar ve kota davranışını sınamak. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- Bağlantı betiği tek deneme ve gizli yanıtları günlüğe yazmama ilkesiyle güncellendi. 247 yerel test ve Edge kontrolleri geçti. Gerçek hesap kotası doğrulanmadı.
+- Sonraki adım ortak rapordaki teknik çelişkilerin ve uygulama onaylarının kapsamını denetlemek. Arşiv için yetkili ana listeyle özel ortamda mutabakat gerekli. Öncesinde eksik başlık ve tek işlevli kayıtlar otomatik reçete sayılmamalı. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

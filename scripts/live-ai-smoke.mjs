@@ -5,6 +5,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function request(path, options = {}) {
   const response = await fetch(base + path, {
     ...options,
+    redirect:'error',
     signal: AbortSignal.timeout(90000),
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
   });
@@ -13,12 +14,24 @@ async function request(path, options = {}) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(path + ' returned non-JSON HTTP ' + response.status + ': ' + text.slice(0, 180));
+    throw new Error(path + ' returned non-JSON HTTP ' + response.status);
   }
   return { response, data };
 }
 
+function balanced(recipe){
+  const rows=recipe?.ingredients;
+  return Array.isArray(rows)&&rows.length>0&&rows.every(r=>typeof r?.name==='string'&&r.name.trim()&&
+    Number.isFinite(r.percent)&&r.percent>=0&&r.percent<=100)&&
+    Math.abs(rows.reduce((s,r)=>s+r.percent,0)-100)<=1e-7&&
+    Number.isFinite(recipe.validation?.totalPercent)&&Math.abs(recipe.validation.totalPercent-100)<=1e-7;
+}
 async function main() {
+  if(!/^[0-9a-f]{40}$/.test(expectedCommit||''))throw Error('A complete GITHUB_SHA is required.');
+  const target=new URL(base);
+  if(target.origin!==base||!(target.protocol==='https:'||
+    (target.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(target.hostname))))
+    throw Error('Use an HTTPS origin or a local test server.');
   let health;
   for (let attempt = 1; attempt <= 18; attempt++) {
     try {
@@ -27,25 +40,22 @@ async function main() {
         health = result.data;
         break;
       }
-      console.log('Waiting for Render commit ' + expectedCommit + '; currently serving ' + String(result.data?.gitCommit || 'unknown'));
+      console.log('Waiting for the requested Render commit.');
     } catch (error) {
-      console.log('Live health attempt ' + attempt + ': ' + error.message);
+      console.log('Health check unavailable on attempt '+attempt);
     }
     await sleep(10000);
   }
   if (!health) throw new Error('Render did not serve the exact GitHub commit ' + expectedCommit + ' within 180 seconds.');
 
   const configuredProviders = Object.entries(health.providers || {})
-    .filter(([, configured]) => configured)
+    .filter(([name, configured]) => ['openai','gemini'].includes(name)&&configured===true)
     .map(([name]) => name);
   console.log('Configured AI providers: ' + (configuredProviders.join(', ') || 'none'));
   // When the Actions secret is absent, verify the production access-token gate
   // without attempting any paid/provider calls. The secret is optional for CI.
   if (!process.env.CHEMLAB_ACCESS_TOKEN) {
-    const authProbe = await request('/api/ai', {
-      method: 'POST',
-      body: JSON.stringify({ question: 'auth probe', mode: 'general', strategy: 'openai', context: {} })
-    });
+    const authProbe = await request('/api/ai/usage');
     if (authProbe.response.status !== 401) {
       throw new Error('Expected unauthenticated AI request to return HTTP 401; received HTTP ' + authProbe.response.status + '. Configure CHEMLAB_ACCESS_TOKEN on Render before enabling live provider calls.');
     }
@@ -54,56 +64,33 @@ async function main() {
   }
 
   const selected = process.env.CHEMLAB_SMOKE_PROVIDER;
-  if (!['gemini','openai'].includes(selected)) {
+  if(selected&&!['gemini','openai'].includes(selected))throw Error('Unsupported smoke provider.');
+  if (!selected) {
     console.log('Health verified. Live model calls require explicit CHEMLAB_SMOKE_PROVIDER.');
     return;
   }
-  const providers = ['openai', 'gemini'].filter(name => name===selected && health.providers?.[name]);
+  const providers = ['openai', 'gemini'].filter(name => name===selected && configuredProviders.includes(name));
   if (!providers.length) throw new Error('No supported AI provider key is configured on the live service.');
   console.log('Live health OK. Configured providers: ' + providers.join(', '));
 
   const failures = [];
-  async function aiCall(strategy, question, mode = 'general', context = {}, recordFailure = true) {
-  let lastError = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const { response, data } = await request('/api/ai', {
-        method: 'POST',
-        body: JSON.stringify({ question, mode, strategy, context }),
-        headers: process.env.CHEMLAB_ACCESS_TOKEN ? { Authorization: 'Bearer ' + process.env.CHEMLAB_ACCESS_TOKEN } : {}
-      });
-      if (response.status===429) throw Error('Quota exhausted');
-      if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
-        throw new Error('HTTP ' + response.status + ': ' + String(data.error || 'empty answer').slice(0, 260));
-      }
-      const active = Array.isArray(data.activeProviders) ? data.activeProviders : [];
-      if (strategy === 'ensemble' ? active.length === 0 : !active.includes(strategy)) {
-        throw new Error('response did not confirm the requested active provider');
-      }
-      console.log(strategy + ' live completion OK.');
-      return data;
-    } catch (error) {
-      if(error.message==='Quota exhausted')throw error;
-      lastError = error;
-      const retryable = /HTTP (?:500|502|503|504)/.test(String(error.message || ''));
-      if (!retryable || attempt === 3) break;
-      const delayMs = attempt * 6000;
-      console.warn(strategy + ' transient provider error; retry ' + (attempt + 1) + '/3 after ' + delayMs + ' ms: ' + error.message);
-      await sleep(delayMs);
-    }
+  async function aiCall(strategy, question, mode = 'general', context = {}) {
+    const { response, data } = await request('/api/ai', {
+      method: 'POST',
+      body: JSON.stringify({ question, mode, strategy, context }),
+      headers: { Authorization: 'Bearer ' + process.env.CHEMLAB_ACCESS_TOKEN }
+    });
+    if(response.status===429)throw Error('Quota exhausted');
+    if(!response.ok||data?.ok!==true||typeof data.answer!=='string'||!data.answer.trim())
+      throw Error('Invalid provider response, HTTP '+response.status);
+    if(!Array.isArray(data.activeProviders)||data.activeProviders.length!==1||data.activeProviders[0]!==strategy)
+      throw Error('Requested provider was not confirmed.');
+    if(mode==='connection_test'&&data.answer!=='OK')throw Error('Unexpected connection test answer.');
+    console.log(strategy+' '+mode+' OK');
+    return data;
   }
-  if (recordFailure) failures.push(strategy + ': ' + String(lastError?.message || 'unknown error'));
-  console.error(strategy + ' live completion FAILED: ' + String(lastError?.message || 'unknown error'));
-  return null;
-}
-
-const providerResults = {};
-  for (const provider of providers) {
-    providerResults[provider] = await aiCall(
-      provider,
-      'Bağlantı testi. Türkçe tek cümleyle gıda Ar-Ge desteği verdiğini doğrula. Sadece kısa yanıt ver.'
-    );
-  }
+  const providerResults = {};
+  providerResults[selected]=await aiCall(selected,'Test','connection_test');
 
   if (!providerResults[selected]) throw Error('Provider unavailable');
   if (process.env.CHEMLAB_EXTENDED_SMOKE !== 'yes') return;
@@ -132,18 +119,12 @@ const providerResults = {};
   if (seasoning && (
     seasoning.productRecipe?.productFamily !== 'seasoning' ||
     seasoning.productRecipe?.validation?.status !== 'balanced_draft' ||
-    Math.abs(Number(seasoning.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+    !balanced(seasoning.productRecipe) ||
     Number(seasoning.productRecipe?.batchKg) !== 500 ||
     !seasoning.productRecipe?.ingredients?.length ||
     !seasoning.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent)))
   )) {
-    failures.push('Seasoning recipe validation failed: ' + JSON.stringify({
-      family: seasoning.productRecipe?.productFamily,
-      batchKg: seasoning.productRecipe?.batchKg,
-      formulaStatus: seasoning.productRecipe?.formulaStatus,
-      validation: seasoning.productRecipe?.validation,
-      ingredients: seasoning.productRecipe?.ingredients
-    }).slice(0, 1800));
+    failures.push('Seasoning recipe validation failed.');
   } else if (seasoning) {
     console.log('Live seasoning recipe OK: 100% mass balance, 500 kg scaling.');
   }
@@ -158,15 +139,11 @@ const providerResults = {};
   if (foodTab && (
     foodTab.productRecipe?.productFamily !== 'seasoning' ||
     foodTab.productRecipe?.validation?.status !== 'balanced_draft' ||
-    Math.abs(Number(foodTab.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+    !balanced(foodTab.productRecipe) ||
     Number(foodTab.productRecipe?.batchKg) !== 100 ||
     !foodTab.productRecipe?.ingredients?.length
   )) {
-    failures.push('Dedicated Food Products tab recipe validation failed: ' + JSON.stringify({
-      family: foodTab.productRecipe?.productFamily,
-      batchKg: foodTab.productRecipe?.batchKg,
-      validation: foodTab.productRecipe?.validation
-    }).slice(0, 1200));
+    failures.push('Dedicated Food Products tab recipe validation failed.');
   } else if (foodTab) {
     console.log('Dedicated Food Products tab live recipe OK: 100% mass balance, 100 kg scaling.');
   }
@@ -184,7 +161,7 @@ const providerResults = {};
     !Array.isArray(extraction.extractionPlan.criticalControls) ||
     !Array.isArray(extraction.extractionPlan.qualityTests)
   )) {
-    failures.push('Extraction line structured plan validation failed: ' + JSON.stringify(extraction.extractionPlan || {}).slice(0, 1200));
+    failures.push('Extraction line structured plan validation failed.');
   } else if (extraction) {
     console.log('Botanical extraction structured plan OK.');
   }
@@ -196,18 +173,12 @@ const sauce = await aiCall(selected, sauceQuestion, 'sales', {...sauceContext,un
 if (sauce && (
     sauce.productRecipe?.productFamily !== 'sauce' ||
     sauce.productRecipe?.validation?.status !== 'balanced_draft' ||
-    Math.abs(Number(sauce.productRecipe?.validation?.totalPercent) - 100) > 0.2 ||
+    !balanced(sauce.productRecipe) ||
     Number(sauce.productRecipe?.batchKg) !== 250 ||
     !sauce.productRecipe?.ingredients?.length ||
     !sauce.productRecipe.ingredients.every(row => row.name && Number.isFinite(Number(row.percent)))
   )) {
-    failures.push('Sauce recipe validation failed: ' + JSON.stringify({
-      family: sauce.productRecipe?.productFamily,
-      batchKg: sauce.productRecipe?.batchKg,
-      formulaStatus: sauce.productRecipe?.formulaStatus,
-      validation: sauce.productRecipe?.validation,
-      ingredients: sauce.productRecipe?.ingredients
-    }).slice(0, 1800));
+    failures.push('Sauce recipe validation failed.');
   } else if (sauce) {
     console.log('Live sauce recipe OK: 100% mass balance, 250 kg scaling.');
   }
@@ -217,6 +188,7 @@ if (sauce && (
 }
 
 main().catch(error => {
-  console.error(error);
+  console.error(error?.message==='Quota exhausted'?'Quota exhausted. No retry.':
+    'Smoke check failed. Verify deployment, access and provider configuration. No model response logged.');
   process.exitCode = 1;
 });
