@@ -10,7 +10,7 @@
 | UHT sarı süt | protein ve ısı kontrolü | kural testi geçti, UHT doğrulaması bekliyor |
 | Paprika emülsiyonu | yağ fazı ve O/W yönü | kural testi geçti, damlacık ölçümü bekliyor |
 | Yüksek kuru madde | taşıyıcısız kütle dengesi ve retansiyon | hesap testi geçti, gerçek kurutucu bekliyor |
-| Tiramisu | kuru karışımda kahve, şeker ve eksik miktarlar | şablon geçti, aroma konsantresi açık |
+| Tiramisu | kuru tatlı karışımı ve toz aroma ön karışımı, bağımsız numune kütle dengesi | sentetik hesap, ticari form ve duyusal deneme bekliyor |
 | Barbekü | işlevler ve %100 giriş toplamı | sentetik geçti, duyusal panel bekliyor |
 | Siyah havuç | kuru baz, belirteç ve proses engeli | Edge geçti, gerçek assay bekliyor |
 | Karamel E150D | dalga boyu ve seyreltme | ön kontrol geçti, cihaz metodu bekliyor |

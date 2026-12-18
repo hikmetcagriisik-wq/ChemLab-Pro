@@ -1267,6 +1267,7 @@
               <option value="seasoning">Toz çeşni / baharat karışımı</option>
               <option value="sauce">Sos / emülsiyon sos</option>
               <option value="beverage_powder">Toz içecek karışımı</option>
+              <option value="flavour">Toz aroma ön karışımı · yerel pilot</option>
             </select>
           </div>
           <div class="field">
@@ -1300,6 +1301,15 @@
               <label>Ölçülen çıkış (kg, isteğe bağlı)<input class="input" inputmode="decimal" id="pilotOutput"></label>
             </div>
             <div id="pilotRows"></div>
+            <div id="trialApplication" hidden>
+              <h4>Uygulama numunesi</h4>
+              <p class="card-sub">Doz nihai kütleye göredir. Şeker bazın içindeyse tekrar eklemeyin. Tedarikçi belgeleriyle doğrulanmış toz formlar kullanın.</p>
+              <div class="form-grid">
+                <label>Nihai tatlı (g)<input id="trialFinalG" class="input" inputmode="decimal"></label>
+                <label>Ön karışım dozu (% k/k)<input id="trialDosePct" class="input" inputmode="decimal"></label>
+                <label>İlave şeker (g)<input id="trialSugarG" class="input" inputmode="decimal"></label>
+              </div>
+            </div>
             <button class="btn btn-sm" id="pilotAdd" type="button">+ Bileşen ekle</button>
             <div role="status" class="callout callout-info" id="pilotSummary"></div>
             <details><summary>Proses, riskler ve alternatifler</summary><p style="white-space:pre-line" id="pilotPlan"></p></details>
@@ -2807,7 +2817,7 @@
       renderProductRecipe(project.productRecipe, document.getElementById('designProductRecipe'));
     }
 
-    if (tabId === 'food' && ['seasoning','sauce','beverage_powder'].includes(family) && brief) {
+    if (tabId === 'food' && ['seasoning','sauce','beverage_powder','flavour'].includes(family) && brief) {
       setField('foodProductFamily', family);
       setField('foodProductBrief', brief);
       setField('foodProductBatch', project.batchKg ?? project.productRecipe?.batchKg ?? '');
@@ -2815,7 +2825,7 @@
     }
 
     if (tabId === 'rnd') {
-      const foodFamily = ['seasoning','sauce','beverage_powder'].includes(family);
+      const foodFamily = ['seasoning','sauce','beverage_powder','flavour'].includes(family);
       const recipeCard = document.getElementById('rndFoodRecipeCard');
       if (recipeCard) recipeCard.classList.toggle('hidden', !foodFamily);
       if (foodFamily) renderProductRecipe(project.productRecipe, document.getElementById('rndFoodProductRecipe'), 'food');
@@ -4164,7 +4174,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         (Array.isArray(ep.regulatoryNotes) ? ep.regulatoryNotes : []).forEach(x => lines.push('Mevzuat: ' + x));
         (Array.isArray(ep.assumptions) ? ep.assumptions : []).forEach(x => lines.push('Eksik veri: ' + x));
       }
-      if (['seasoning','sauce','beverage_powder'].includes(family)) {
+      if (['seasoning','sauce','beverage_powder','flavour'].includes(family)) {
         const foodRecipe = Production.describe(project)?.food||null;
         if (foodRecipe && Array.isArray(foodRecipe.ingredients)) {
           const recipeTotal = foodRecipe.ingredients.reduce((sum, row) => sum + (Number.isFinite(Number(row.percent)) ? Number(row.percent) : 0), 0);
@@ -5525,7 +5535,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       container.classList.toggle('hidden',recipe.length===0);return;
     }
     container.innerHTML = '';
-    if (!recipe || !['seasoning','sauce','beverage_powder'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
+    if (!recipe || !['seasoning','sauce','beverage_powder','flavour'].includes(String(recipe.productFamily || '').toLowerCase()) || !Array.isArray(recipe.ingredients)) {
       container.classList.add('hidden');
       return;
     }
@@ -6176,6 +6186,10 @@ function transferUniversalProjectToRnd(){
         outEl.append(document.createTextNode('\n\nÖnerilmeyen ürün taslağının projeye aktarımı durduruldu.'));
         return;
       }
+    if(mode==='food'&&foodContext.family==='flavour'){
+      outEl.append(document.createTextNode('\n\nAroma pilotu değişmedi. Uygulama dozunu ve ticari formları yerel pilotta doğrulayın.'));
+      return;
+    }
     if(previewOnly){
       const drafts=result.productRecipes?.length?result.productRecipes:result.productRecipe?[result.productRecipe]:[];
       if(technicalAudit?.aiReviewer?.status!=='block'&&drafts.length)renderProductRecipe(drafts,productRecipeEl,mode);
@@ -7569,6 +7583,10 @@ function transferUniversalProjectToRnd(){
       }catch(_){showToast('Sürüm doğrulanamadı.');}
     };
     document.getElementById('btnRunFoodProductAi').onclick = () => {
+      if(document.getElementById('foodProductFamily').value==='flavour'){
+        query3AiSystem('Tiramisu toz aroma ön karışımı için kahve, kakao ve krema profili, taşıyıcı uyumu, uygulama dozu ve duyusal pilot kontrollerini eleştir. Oranları varsayma. Yalnız teknik görüş ver.', 'food',document.getElementById('foodProductAiOutput'),null);
+        return;
+      }
       const brief = String(document.getElementById('foodProductBrief').value || '').trim();
       const family = document.getElementById('foodProductFamily').value;
       const batchRaw = document.getElementById('foodProductBatch').value.trim();

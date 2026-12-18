@@ -263,3 +263,8 @@ Taslağı kontrol edip onaylayın. Ürün Masası, Formülasyon, Proses ve Kalit
 
 ### Aktarımda pazar incelemesi
 Etkin ekranda seçilen yasak veya aşılan üst sınır, Satıştaki seçili çözümün Ar-Ge’ye ve Formülasyondaki renklendiricinin prosese aktarımını durdurur. Üst sınır seçildiğinde eksik girdi, onaylanmamış kaynak ve farklı nihai doz da işlemi durdurur. Belirsiz koşulda proses ekranı pilot planlama uyarısı taşır. Pazar denetimi oturuma ve seçili ürüne aittir. Başka ürünlere ve geçmiş kayıtlara otomatik uygulanmaz. Ayrı üretim izni gereklidir.
+
+### Tiramisu aroması denemesi
+Yerel pilot reçetesinde kuru tatlı karışımını veya toz aroma ön karışımını seçin. Ön karışım için kahve, krema ve kakao aromalarının ve taşıyıcının ticari toz formunu doğrulayın. Giriş partisini ve %100'e ulaşan bileşenleri girin. Sıvı aroma ve tekil aroma kimyasalları bu pilotun kapsamı dışındadır.
+
+Uygulama numunesi ayrı bir tartımdır. Son kütle × doz yüzdesi / 100 kadar ön karışım gerekir. Kalan kütleden yalnız ayrıca eklenen şeker düşülür. Şeker zaten bazdaysa ilave şeker alanına 0 girin. Sonuç toplam şeker içeriğini vermez. Çıkış miktarını ölçmeden aroma verimini veya kullanılabilir miktarı doğrulanmış saymayın. Pilot sürümüyle numune girdileri birlikte geri çağrılır.

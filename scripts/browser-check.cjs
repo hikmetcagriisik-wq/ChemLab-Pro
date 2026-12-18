@@ -647,8 +647,10 @@ async function run() {
       await page.locator('#universalBase').selectOption('oil');
       await page.locator('#universalSolubility').selectOption('oil_soluble');
       await page.locator('#universalForm').selectOption('auto');
-      page.once('dialog',d=>d.accept());
+      const acceptNewContext=d=>d.accept();
+      page.once('dialog',acceptNewContext);
       await page.locator('#acceptBrief').click();
+      page.off('dialog',acceptNewContext);
       await page.locator('#tab-design').waitFor({state:'visible'});
       assert.equal(await page.locator('#designForm').inputValue(),'anhydrous');
       await page.locator('#btnApplyDesignBrief').click();
@@ -721,6 +723,28 @@ async function run() {
         assert.ok(await page.locator('#tab-'+target).isVisible(),target);
       }
       assert.equal(await page.locator('#universalProduct').inputValue(),'Pilot örnek');
+      await page.locator('[data-tab="food"]').click();
+      await page.locator('#pilotProfile').selectOption('tiramisuFlavour');
+      await page.locator('#pilotUnit').selectOption('%');
+      await fill({foodProductBrief:'Tiramisu',foodProductBatch:2,trialFinalG:500,trialDosePct:'0,4'});
+      const flavours=page.locator('#pilotRows [data-field=value]');
+      for(const [i,v] of ['20','10','10','60'].entries())await flavours.nth(i).fill(v);
+      assert.ok(await page.locator('#pilotApply').isDisabled());
+      await fill({trialSugarG:30});
+      assert.match(await content('pilotSummary'),/Tatlı bazı 468 g/);
+      await page.locator('#btnRunFoodProductAi').click();
+      await page.waitForFunction(()=>document.getElementById('foodProductAiOutput').textContent.includes('Aroma pilotu değişmedi'));
+      assert.equal(await page.locator('#trialSugarG').inputValue(),'30');
+      await page.locator('#pilotApply').click();
+      assert.match(await content('prodStepsContainer'),/aroma ön karışımı 2 g/);
+      await page.locator('[data-tab="food"]').click();
+      await fill({trialSugarG:40});
+      page.once('dialog',d=>{
+        assert.match(d.message(),/seçilen sürüm/);
+        return d.accept();
+      });
+      await page.locator('#pilotRestore').click();
+      assert.equal(await page.locator('#trialSugarG').inputValue(),'30');
       assert.deepEqual(errors,[],width+'px '+errors.join(', '));
       console.log(width+'px OK, '+tabs.length+' panels');
       await context.close();

@@ -18,6 +18,20 @@
       ],steps:dry,checks:[...powderQC,'Uygulama yüzdesinde tuzluluk ve tatlılık, renk, kavrulmuş profil. Duman aroması düşünülürse pazar ve kullanım iznini ayrıca doğrulayın.'],
       alternative:'Acı veya tatlı biber seçimi acılığı ve renk yoğunluğunu birlikte değiştirir.'
     },
+    tiramisuFlavour:{
+      title:'Tiramisu aroması · toz ön karışım',family:'flavour',base:'dry_blend',
+      rows:[
+        ['Toz kahve aroması','Kavrulmuş kahve profili'],
+        ['Toz krema aroması','Kremamsı orta nota'],
+        ['Toz kakao aroması','Kakao bitişi'],
+        ['Kuru taşıyıcı','Dağılım ve dozlama için seçilen taşıyıcı']
+      ],
+      steps:[...dry,'Uygulama numunesini ayrı tartın. İlave şekeri ve ön karışımı baz kütlesinden düşün. Aynı tatlı bazında aromasız kontrol ile karşılaştırın.'],
+      checks:[...powderQC,'Ticari aroma ve taşıyıcıların formunu, tedarikçi doz aralıklarını ve hedef gıda kategorisini belgeleyin.',
+        'Aynı sıcaklık ve bekleme süresinde kahve, kakao, krema, tatlılık ve istenmeyen son tadı kör değerlendirin.'],
+      allergen:'Süt, yumurta, taşıyıcı içeriği ve çapraz temas beyanlarını her ticari form için doğrulayın.',
+      alternative:'Kuru aroma yerine sıvı kullanmak farklı bir taşıyıcı ve proses gerektirir. Sıvı formu bu kuru pilotta kullanmayın.'
+    },
     tiramisu:{
       title:'Tiramisu aromalı kuru karışım',family:'seasoning',base:'dry_blend',
       rows:[
@@ -97,6 +111,20 @@
     const out=number(input.outputKg);
     if(input.outputKg!=null&&input.outputKg!==''&&(!hasBatch||!(out>0&&out<=batch)))errors.push('Ölçülen çıkış sıfırdan büyük olmalı ve toplam girişi aşmamalı.');
     const loss=hasBatch&&out>0&&out<=batch?batch-out:null;
+    let trial=null;
+    if(input.profile==='tiramisuFlavour'){
+      const finalG=number(input.finalG),dose=number(input.dosePct),sugarG=number(input.sugarG);
+      if(!hasBatch)errors.push('Ön karışım giriş partisini belirtin.');
+      if(ingredients.some(i=>/\b(liquid|oil)\b|sıvı|şurup|oleoresin/i.test(i.form)))errors.push('Kuru ön karışımda yalnız toz formları kullanın.');
+      if(!(finalG>0&&finalG<=50000000&&dose>0&&dose<100&&sugarG!==null&&sugarG>=0))
+        errors.push('Nihai numune, kullanım dozu ve ilave şeker miktarını girin. Eklenmiyorsa şeker için 0 girin.');
+      else{
+        const premixG=finalG*dose/100,baseG=finalG-premixG-sugarG;
+        if(!(baseG>0))errors.push('Aroma ve ilave şeker sonrasında tatlı bazı için kütle kalmalı.');
+        if(hasBatch&&premixG>(out??batch)*1000)errors.push('Numune için gereken aroma mevcut ön karışım miktarını aşıyor.');
+        if(!errors.length)trial={finalG,dosePct:dose,premixG,baseG,sugarG,measured:loss!==null};
+      }
+    }
     const recipe={productName:p.title,productFamily:p.family,targetBase:p.base,batchKg:hasBatch?batch:null,
       variant:'Pilot · giriş kütlesi',ingredients,processSteps:p.steps,qualityChecks:p.checks,
       criticalParameters:['Ekipman, süre, sıcaklık ve karıştırma hızı pilotta kaydedilmelidir.',p.alternative],
@@ -106,12 +134,21 @@
         loss===null?'Ölçülen çıkış yok. Verim bilinmiyor.':'Ölçülen çıkış '+out+' kg · fark '+Number(loss.toPrecision(8))+' kg · kütle verimi %'+(out/batch*100).toFixed(2)],
       formulaStatus:errors.length?'needs_data':'draft',
       validation:{status:errors.length?'needs_data':'balanced_draft',totalPercent:total,issues:errors}};
+    if(trial){
+      const g=n=>Number(n.toPrecision(10)).toLocaleString('tr-TR',{maximumSignificantDigits:10})+' g';
+      recipe.application=trial;
+      const line='Nihai numune '+g(trial.finalG)+' · Tatlı bazı '+g(trial.baseG)+' + ilave şeker '+g(trial.sugarG)+' + aroma ön karışımı '+g(trial.premixG)+' (%'+trial.dosePct+').';
+      recipe.processSteps=[...p.steps,line];
+      recipe.assumptions.push(line,'Şeker miktarı yalnız ilave şekerdir. Baz ve ticari aroma içindeki miktarlar bilinmiyor.',
+        trial.measured?'Ölçülen çıkış miktarıyla karşılaştırıldı.':'Kullanılabilir çıkış bilinmiyor. Uygulama öncesi tartın.');
+    }
     return {recipe,total,loss,errors};
   }
   function mount(apply){
     const get=id=>document.getElementById(id);
     const profile=get('pilotProfile'),batch=get('foodProductBatch'),unit=get('pilotUnit'),
       rows=get('pilotRows'),measured=get('pilotOutput'),summary=get('pilotSummary'),button=get('pilotApply');
+    const trialFields={finalG:get('trialFinalG'),dosePct:get('trialDosePct'),sugarG:get('trialSugarG')};
     let current='',lastUnit=unit.value;
     for(const [key,p] of Object.entries(profiles))profile.add(new Option(p.title,key));
     function field(text,value,kind){
@@ -136,7 +173,8 @@
       rows.append(row);
     }
     function read(){
-      return {profile:current,batchKg:batch.value,unit:unit.value,outputKg:measured.value,
+      const extra=current==='tiramisuFlavour'?Object.fromEntries(Object.entries(trialFields).map(([k,el])=>[k,el.value])):{};
+      return {...extra,profile:current,batchKg:batch.value,unit:unit.value,outputKg:measured.value,
         rows:Array.from(rows.children,(row,i)=>({
           name:row.querySelector('[data-field=name]').value,
           function:row.querySelector('[data-field=function]')?.value||profiles[current].rows[i]?.[1],
@@ -144,6 +182,7 @@
         }))};
     }
     function refresh(){
+      get('btnRunFoodProductAi').textContent=get('foodProductFamily').value==='flavour'?'Aroma pilotunu değerlendir':'AI ile reçete oluştur';
       if(!current)return;
       const {recipe,total,errors}=check(read());
       if(get('foodProductFamily').value!==recipe.productFamily)errors.unshift('Ürün ailesini seçtiğiniz pilotla eşleştirin.');
@@ -154,12 +193,15 @@
         output.textContent=r.kg!==null?'%'+fmt(r.percent)+' · '+fmt(r.kg*1000)+' g':'—';
       });
       summary.textContent='Toplam %'+fmt(total)+' · '+(errors.length?errors[0]+' ('+errors.length+' kontrol)':recipe.assumptions[1]);
+      if(recipe.application&&!errors.length)summary.textContent+=' '+recipe.assumptions.slice(2).join(' ');
       button.disabled=errors.length!==0;
       return recipe;
     }
     function load(){
       current=profile.value;rows.replaceChildren();measured.value='';
       get('pilotBody').hidden=!current;
+      get('trialApplication').hidden=current!=='tiramisuFlavour';
+      for(const el of Object.values(trialFields))el.value='';
       if(!current)return;
       const p=profiles[current];
       get('foodProductFamily').value=p.family;
@@ -179,7 +221,7 @@
       });refresh();
     };
     get('pilotAdd').onclick=()=>{if(rows.children.length<100){add('','',true);refresh()}};
-    for(const el of [batch,measured,rows,get('foodProductFamily')])el.addEventListener('input',refresh);
+    for(const el of [batch,measured,rows,get('foodProductFamily'),...Object.values(trialFields)])el.addEventListener('input',refresh);
     button.onclick=()=>{
       const recipe=refresh();
       if(!button.disabled&&recipe){
@@ -197,6 +239,7 @@
       get('foodProductBrief').value=brief||p.title;
       load();
       measured.value=input.outputKg??'';
+      if(current==='tiramisuFlavour')for(const [k,el] of Object.entries(trialFields))el.value=input[k]??'';
       input.rows.forEach((row,i)=>{
         if(i>=p.rows.length)add(row.name,row.function,true);
         const el=rows.children[i];

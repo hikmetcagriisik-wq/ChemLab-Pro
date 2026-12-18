@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
-  const families=new Set(['sauce','seasoning','beverage_powder']);
+  const families=new Set(['sauce','seasoning','beverage_powder','flavour']);
   function list(value){
     if(!Array.isArray(value))return [];
     return value.slice(0,40).map(v=>{
@@ -73,7 +73,7 @@
     if(!x&&!families.has(family))return null;
     const food=!x&&project.productRecipe?.productFamily===family?project.productRecipe:null;
     const plan=x?project.extractionPlan:null;
-    const kind=x?'Ekstraksiyon':family==='sauce'?'Sos':family==='seasoning'?'Kuru karışım':'Toz içecek';
+    const kind=x?'Ekstraksiyon':family==='sauce'?'Sos':family==='seasoning'?'Kuru karışım':family==='flavour'?'Toz aroma':'Toz içecek';
     const title=String((x?x.targetExtract:food?.productName)||project.productDesign?.productType||kind);
     const kg=valid(x?x.rawKg:food?food.batchKg:project.batchKg,0.001,50000);
     const ph=valid(x?x.ph:project.targetPh,0,14);

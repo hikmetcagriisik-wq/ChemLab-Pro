@@ -43,3 +43,20 @@ test('bad masses, unsupported units, duplicate forms, fractional shortfalls and 
   assert.equal(kg.recipe.ingredients[1].percent,5);
 });
 
+
+test('Tiramisu dry flavour is separate from the application and added sugar is counted once',()=>{
+  const input={...sample('tiramisuFlavour',[20,10,10,60]),finalG:500,dosePct:'0,4',sugarG:'30',outputKg:1.9};
+  const {errors,recipe}=check(input);
+  assert.deepEqual(errors,[]);
+  assert.equal(recipe.productFamily,'flavour');
+  assert.deepEqual(recipe.application,{finalG:500,dosePct:0.4,premixG:2,baseG:468,sugarG:30,measured:true});
+  assert.equal(recipe.ingredients.reduce((s,i)=>s+i.kg,0),2);
+  assert.equal(check({...input,sugarG:0}).recipe.application.baseG,498);
+  for(const x of [{sugarG:''},{sugarG:498},{finalG:0},{dosePct:100},{outputKg:0.001},{batchKg:''}])
+    assert.equal(check({...input,...x}).recipe.formulaStatus,'needs_data');
+  const work=require('../public/production').describe({family:'flavour',productRecipe:{...recipe,pilotInput:input}});
+  assert.equal(work.kg,2);
+  assert.match(work.steps.join(' '),/Tatlı bazı 468 g/);
+  input.rows[0].name='Sıvı aroma';
+  assert.match(check(input).errors.join(' '),/toz form/);
+});

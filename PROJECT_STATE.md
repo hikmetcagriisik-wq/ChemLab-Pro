@@ -55,3 +55,6 @@ Araştırma notu ve pazar kaydı önizleme, onay, talep sürümü, geçmiş, tak
 
 ### Etkin pazar incelemesinin aktarıma etkisi
 Satış çözümünden Ar-Ge’ye ve renklendirici formülünden prosese aktarımda açık yasak ve üst sınır sorunları işlemi durdurur. Belirsiz durumda üretim izni verilmez, pilot inceleme uyarısı saklanır. 274 Node testi ile üç boyutta Edge, iki profil ve çevrimdışı kontroller geçti. Sıradaki adım tüm endüstriyel senaryolar için ölçülebilir kabul kanıtını ve kalan boşlukları toplamak. Geçmiş pazar kayıtları yeni formüllere otomatik uygulanmaz. Gerçek model, arşiv, saha ve CI doğrulaması açık.
+
+### Tiramisu toz aroma pilotu
+Ayrı aroma partisi ve uygulama numunesi, ek şeker, ölçülmüş çıkış sınırı, proses ve geçmişe geri dönüş eklendi. 275 Node testi, Edge üç ekran, çevrimdışı ve iki profil geçti. Model görüşü sentetik. Tedarikçi ve duyusal doğrulama, sıvı aroma emülsiyonu ve saha kabulü açık. Sonraki adım renk ve stabilite ölçümlerini karşılaştırılabilir koşullarda seri olarak değerlendirmek. CI, arşiv kapsamı ve gerçek model kotaları doğrulanmadı.
