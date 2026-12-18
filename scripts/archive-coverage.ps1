@@ -2,54 +2,7 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string[]]$Folders)
 $ErrorActionPreference='Stop'
-$settings=[System.Xml.XmlReaderSettings]::new()
-$settings.DtdProcessing=[System.Xml.DtdProcessing]::Prohibit
-$settings.XmlResolver=$null
-$settings.MaxCharactersInDocument=32000000
-function Read-WorkbookPart($entry){
-  if(!$entry -or $entry.Length -gt 32000000){throw 'Invalid workbook part'}
-  $inputStream=$entry.Open()
-  $reader=[System.Xml.XmlReader]::Create($inputStream,$settings)
-  try{
-    $doc=[System.Xml.XmlDocument]::new()
-    $doc.XmlResolver=$null
-    $doc.Load($reader)
-    return $doc
-  }finally{$reader.Dispose();$inputStream.Dispose()}
-}
-function Convert-Worksheet($entry,$strings){
-  $xml=Read-WorkbookPart $entry
-  $result=[Collections.Generic.List[object]]::new()
-  $hasFormula=$false
-  $formulaCells=[Collections.Generic.List[object]]::new()
-  foreach($row in $xml.GetElementsByTagName('row')){
-    $values=[object[]]::new(128)
-    $last=0
-    foreach($c in $row.GetElementsByTagName('c')){
-      if($c.GetElementsByTagName('f').Count){
-        $hasFormula=$true
-        if(!$c.GetElementsByTagName('v').Count -or [string]::IsNullOrWhiteSpace([string]$c.v)){throw 'Uncached formula'}
-      }
-      if($c.t -eq 'e'){throw 'Cell error'}
-      if(!$c.v -and !$c.is){continue}
-      if($c.r -notmatch '^([A-Z]{1,3})[0-9]+$'){throw 'Invalid reference'}
-      $num=0
-      foreach($ch in $Matches[1].ToCharArray()){$num=$num*26+[int]$ch-64}
-      if($num -lt 1 -or $num -gt 128){throw 'Unsupported column'}
-      $v=[string]$c.v
-      if($c.t -eq 's'){
-        if($v -notmatch '^\d+$' -or [int]$v -ge $strings.Count){throw 'Invalid string index'}
-        $v=$strings[[int]$v].InnerText
-      }elseif($c.t -eq 'inlineStr'){$v=$c.is.InnerText}
-      if($c.GetElementsByTagName('f').Count){$formulaCells.Add(@($result.Count,($num-1)))}
-      $values[$num-1]=$v
-      $last=[math]::Max($last,$num)
-    }
-    if($last){$result.Add($values[0..($last-1)])}
-    if($result.Count -gt 120){throw 'Long sheet'}
-  }
-  return @{rows=$result.ToArray();cachedFormula=$hasFormula;formulaCells=$formulaCells.ToArray()}
-}
+. (Join-Path $PSScriptRoot 'archive-reader.ps1')
 $files=@(foreach($dir in $Folders){
   if(!(Test-Path -LiteralPath $dir -PathType Container)){throw 'Source unavailable'}
   Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.xlsx' -Force -ErrorAction Stop|Where-Object {!$_.Name.StartsWith('~$')}

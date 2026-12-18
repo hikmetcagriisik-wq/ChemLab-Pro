@@ -426,3 +426,14 @@ Gösterge panelinde eksik veya sıfır başlangıç gücü nedeniyle hesaplanama
 Yerel kapsam raporunda `eligibleWithPackaging` ve `eligibleWithRoundedTotal` kabul edilen sayfaların alt kümeleridir. Aynı sayfa iki koşulu da karşılayabilir. Bir sayfanın toplamı 1 veya 100 değerine yalnız hesaplama hassasiyeti kadar uzaksa standart taban kullanılır. Bileşenler yeniden ölçeklenmez. Toplamın hemen öncesindeki tek ve açık ambalaj gideri etiketi, yüzde hücresi boş veya sıfırsa reçete dışında tutulabilir. Eksik miktarlı diğer satırlar, eksik yüzdeler veya dengesiz tablolar otomatik tamamlanmaz.
 
 Kapsam denetimi formülleri çalıştırmaz. Excel'in son kaydettiği hesap sonuçları güncel olmayabilir. Eşleşen sayfalar ve anonim oran örüntüleri, onaylı reçete envanteri yerine kullanılamaz. Kaynakla birebir kontrol için yetkili özel ortamda bir referans envanteri gerekir.
+
+### Özel arşivi Excel envanteriyle karşılaştırma
+
+Bu denetim veri eklemez, düzeltmez veya silmez. Yetkili özel ortamda `scripts/archive-inventory.sql` sorgusunu bir kez çalıştırın ve tam sonucu JSON dizisi olarak dışarı alın. Çıktı dosya, sayfa ve hücrelerin açık değerlerini içermez. Her çalıştırmaya özel karşılaştırma kodları tahmin edilebilir veriler için gizlilik garantisi sağlamaz. Dosyayı korumalı bir klasörde tutun ve depoya yüklemeyin.
+
+PowerShell 7.2 veya üstünde `./scripts/archive-reconcile.ps1 -Folders $folders -Manifest $privateJson` komutunu kullanın. Çalışma kitabının bulunduğu son klasör ve dosya adı birlikte, büyük küçük harfe duyarlı olarak karşılaştırılır. Envanter denetimi aynı içeriğe sahip dosya kopyalarını ayrı sayar. Kapsam denetimiyse birebir dosya kopyalarını ayırdıktan sonra çalışır.
+
+- `matchedBooks` ve `matchedIssues` içe aktarılan kitaplarla içe aktarma sorunlarını ayrı gösterir. `possibleMoved` yalnız iki envanterde de adı benzersiz olup konumu farklı olan adayları sayar.
+- `sharedTabs` ortak sayfa adlarını sayar. `valuesEqual`, `valuesDifferent` ve `valuesUnavailable` sırasıyla değerleri eşleşen, farklı olan ve karşılaştırılamayan ortak sayfalardır. `valuesNumericOnly` sadece sayısal değerleri farklı olanları ikinci grubun içinde sayar. `candidate` ile başlayan sonuçlar taşınmış olabilecek dosyalara aittir. Kesin eşleşmelere eklenmez.
+- Değer kontrolü sütun konumlarını, dolu satır sırasını, NFC metnini ve çift duyarlıklı sayıları karşılaştırır. Tamamen boş satırlar, biçim, tarih gösterimi ve formül ifadeleri karşılaştırılmaz. Formüller için önbellekteki son değer kullanılır. Sonuçlar reçetenin teknik geçerliliğini ispatlamaz.
+- Denetimin bağımsız testi için PowerShell ve geçici bir test kurulumundaki `@electric-sql/pglite` ile `node scripts/check-archive-inventory.cjs` çalıştırın. Gerçek dosya veya veritabanı bağlantısı gerekmez.

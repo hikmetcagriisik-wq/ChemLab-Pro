@@ -191,3 +191,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Aynı ölçümde iki ihlal, başlangıçtaki hedef ve NTU sapması, eksik E1%, sıfır başlangıç, yüzde sınırında yuvarlama, mükerrer kayıt, geçmiş bağlantısı ve şifreli yedekten geri yükleme denetlenir.
 
 - Yerel arşiv ve sunucu ayrıştırıcısında toplamın iki tarafında makine hassasiyeti, 1 ve 100 tabanı, ambalaj satırının konumu ve miktarı, eksik bileşen, değişmeyen anonim desen anahtarı, çok dilli eş anlamlılar ve çakışan roller sınanır.
+
+- Yerel PostgreSQL ve sentetik XLSX ile envanter denetimi. Aynı metnin Unicode varyantları, sayısal fark, kaymış sütun, farklı sayfa adı, geçersiz formül sonucu, mükerrer ad, eksik dışa aktarım, farklı çalıştırma kodu ve taşınan dosya adayları ayrı sınanır.

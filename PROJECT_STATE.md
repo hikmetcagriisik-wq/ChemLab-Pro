@@ -184,3 +184,6 @@ Saklama serilerinde her ölçüt için ayrı değerlendirme, bağlı uygunsuzluk
 
 ### Arşivde tablo ve rol eşleştirme
 Genel ambalaj gideri etiketleri, Excel toplamının kayan nokta farkı ve Türkçe/İngilizce rol eşleştirmeleri iyileştirildi. Yerel salt okunur kapsam denetimi çalıştırıldı. Özel sonuçlar depoya eklenmedi. Node 20/24/26 üzerinde 314 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Önizlemede 502 görüldü. Sonraki adım son sürümün önizleme sağlığını ve özel envanter karşılaştırmasını doğrulamak. Gerçek API, CI, cihaz ve saha kabulü açık.
+
+### Özel envanterin salt okunur denetimi
+Önizlemedeki önceki 502 son dağıtım sonrası giderildi. Genel Excel okuyucusu, salt okunur SQL karşılaştırma sorgusu ve yerel özet denetimi eklendi. Özel arşiv karşılaştırıldı. Farklar bulundu, kaynaklar değiştirilmedi ve özel sonuçlar paylaşılmadı. Node 20/24/26 üzerinde 314 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Yerel PostgreSQL ile sentetik XLSX denetimi geçti. PostgREST taşıması taklit edildi. Sonraki adım içerik farkı bulunan kayıtları özel ortamda incelemeye ayırmak. Referans envanteri, gerçek cihaz, API, CI ve saha kabulü açık.
