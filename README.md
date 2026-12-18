@@ -281,3 +281,6 @@ Stok saflığı kütle yüzdesidir. Kümülatif miktar stok hacmiyse aynı stoku
 
 ### Numune bazında titrasyon geçmişi
 Seri doğrulandıktan sonra ölçüm sıcaklığını ve varsa ayrı denemenin doğrulama pH değerini girin. Numune için titrasyon kaydı hazırla düğmesiyle talep sürümünü, bu sürümün numunesini ve sorumlu rumuzunu seçin. Kayda ekle düğmesiyle saklayın. Takip raporu ham ölçüm noktalarını, tahmini stok miktarını ve varsa ölçülen pH ile hesaplanan değer arasındaki farkı gösterir. Kayıtlar çevrimdışı geçmişe ve şifreli proje yedeğine dahildir.
+
+### pH ile ticari form kontrolü
+Kalitede “Formülasyonda seçili pigmentlerle karşılaştır” bölümünü açın. Formülasyondaki iki pigmentin kendi ticari formu ve genel katalog aralığı ayrı gösterilir. Başlangıç, hedef veya ara tahmin ve mevcutsa doğrulama ölçümünün aynı matrise ait olduğunu kontrol edin. Bu okuma reçete hedefini değiştirmez. Susuz yağlar ve ticari formu bilinmeyen özel satırlar için otomatik yorum yapılmaz.

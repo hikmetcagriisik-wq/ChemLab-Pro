@@ -141,7 +141,34 @@
     if(!Number.isFinite(minutes))throw Error('Süre hesap aralığı dışında.');
     return {volume,cycles,chargeL,chargeKg,pumping,minutes};
   }
-  const api={describe,capture,compatibility,emulsion,tankPlan};
+  function phReview(r,catalog,points){
+    if(r.mode==='anhydrous')throw Error('Susuz yağda doğrudan sulu pH karşılaştırması yapılmaz.');
+    if(r.aiFormulaOverride?.length)throw Error('Özel reçetedeki ticari formları ve ölçüm matrisini önce doğrulayın.');
+    if(!Array.isArray(points)||!points.length||points.some(p=>!Number.isFinite(p.ph)||p.ph<0||p.ph>14))throw Error('pH ölçümlerini doğrulayın.');
+    const rows=[];
+    for(const side of ['primary','secondary']){
+      const key=r[side+'Key'];
+      if(!key||key==='none')continue;
+      if(!Object.hasOwn(catalog,key))throw Error('Pigment bilgisi bulunamadı.');
+      const pigment=catalog[key];
+      const selected=r[side+'Grade'];
+      const grade=selected?.pigment===key?selected:null;
+      const limits=(source,ph)=>{
+        const min=source?.phMin,max=source?.phMax;
+        if(Number.isFinite(min)&&Number.isFinite(max)&&min>max)return 'sınırlar çelişkili';
+        if(Number.isFinite(min)&&ph<min)return 'alt sınırın altında';
+        if(Number.isFinite(max)&&ph>max)return 'üst sınırın üzerinde';
+        return Number.isFinite(min)&&Number.isFinite(max)?'aralıkta':'sınırlar eksik';
+      };
+      const band=s=>[s?.phMin,s?.phMax].map(v=>Number.isFinite(v)?String(v):'?').join('–');
+      rows.push({side,key,name:pigment.name,grade:grade?.name||'Ticari form seçilmedi',range:band(grade),screen:band(pigment),
+        note:pigment.formulationRules?.[0]||'Aynı matriste renk ve stabiliteyi ölçün.',
+        values:points.map(({label,ph})=>({label,ph,grade:limits(grade,ph),screen:limits(pigment,ph)}))});
+    }
+    if(!rows.length)throw Error('Önce formülasyonda pigment seçin.');
+    return rows;
+  }
+  const api={phReview,describe,capture,compatibility,emulsion,tankPlan};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

@@ -637,6 +637,11 @@ async function run() {
           await page.locator('#acidMode').selectOption('inverse');
           await fill({acidInitPh:6,acidTargetPh:4.5,acidPurity:20,curveSample:100,curveBatch:10,curveTemp:20,curvePoints:'0;6\n0,1;5\n0,5;4',curveCheck:4.4});
           await page.locator('#curveVerified').check();
+          const previousPh=await page.locator('#rndTargetPh').inputValue();
+          await page.locator('#acidReview summary').click();
+          await page.waitForFunction(()=>document.getElementById('acidPigments').textContent.includes('Bağımsız ölçüm'));
+          assert.match(await content('acidPigments'),/Ara tahmin · pH 4,5.*Bağımsız ölçüm · pH 4,4/);
+          assert.equal(await page.locator('#rndTargetPh').inputValue(),previousPh);
           await page.locator('#curveAttach').click();
           await first('briefId');await first('sampleId');
           await fill({project_owner:'QC'});await submit(20);

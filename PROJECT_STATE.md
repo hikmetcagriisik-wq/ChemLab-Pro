@@ -67,3 +67,6 @@ E1% girdileri, pH, iki saklama koşulu için ortak gün karşılaştırması ve 
 
 ### Numuneye bağlanan titrasyon kayıtları
 Ölçüm sıcaklığı, ham seri, parti hesabı ve bağımsız ölçüm ayrıldı. 281 Node testi, üç Edge görünümü, iki profil ve çevrimdışı test geçti. PGlite geçici PostgreSQL üzerinde yetki ve geri yükleme testi geçti, PostgREST taşıması simüle edildi. Üretim DB değişmedi. Sonraki adım pigment için pH değişimini mevcut ticari form ve renk kontrollerine kullanıcı onayıyla taşımak. Gerçek API, arşiv, CI ve saha kabulü açık.
+
+### pH ve pigment karşılaştırması
+İki pigment için kullanıcı tarafından açılan pH kontrolü katalog ve ticari formu ayırır. 282 Node testi, Edge üç görünüm, çevrimdışı ve iki profil geçti. Gerçek renk eğrileri ve fabrika doğrulaması açık. Sıradaki adım eski reçetelerdeki veri bütünlüğü ve kullanıcı kabul akışlarını incelemek. CI, arşiv kapsamı ve gerçek model kotası açık.

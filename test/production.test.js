@@ -115,3 +115,21 @@ test('Do not reinterpret a legacy potassium buffer as carbonate or hydroxide',()
   assert.match(compatibility({...x,buffer:'koh'}).checks.join(' '),/KOH/);
   assert.doesNotMatch(compatibility({...x,buffer:'k2co3'}).checks.join(' '),/KOH/);
 });
+
+test('pH comparison separates the commercial form from generic ranges, with no change to either pigment',()=>{
+  const {phReview}=require('../public/production');
+  const pigments={a:{name:'A',phMin:2,phMax:6},b:{name:'B',phMin:null,phMax:null}};
+  const r={primaryKey:'a',secondaryKey:'b',mode:'liquid',targetPh:3,
+    primaryGrade:{pigment:'a',phMin:3,phMax:4},secondaryGrade:{pigment:'other',phMin:1,phMax:8}};
+  const points=[{label:'measured',ph:3},{label:'estimate',ph:5}];
+  const copy=structuredClone(r);
+  const [a,b]=phReview(r,pigments,points);
+  assert.equal(a.values[0].grade,'aralıkta');
+  assert.equal(a.values[1].grade,'üst sınırın üzerinde');
+  assert.equal(a.values[1].screen,'aralıkta');
+  assert.equal(b.values[0].grade,'sınırlar eksik');
+  assert.equal(b.values[0].screen,'sınırlar eksik');
+  assert.deepEqual(copy,r);
+  for(const patch of [{mode:'anhydrous'},{aiFormulaOverride:[{}]}])assert.throws(()=>phReview({...r,...patch},pigments,points));
+  assert.throws(()=>phReview(r,pigments,[{ph:null}]));
+});
