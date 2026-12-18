@@ -248,6 +248,14 @@ async function run() {
           assert.doesNotMatch(await content('erpReportContent'),/AG-SYNTHETIC/);
         }
         if(tab==='prod'){
+          await page.locator('#phaseTrial summary').click();
+          await page.locator('#phaseType').selectOption('O/W');
+          await fill({phaseOil:1,phaseWater:4});
+          assert.match(await content('phaseResult'),/20.00.*bekleniyor/);
+          await fill({phaseTotal:80,phaseLayer:90,phaseHours:48,phaseTemp:4,phaseLimit:2});
+          assert.match(await content('phaseResult'),/yükseklik/);
+          await fill({phaseLayer:4});
+          assert.match(await content('phaseResult'),/5\.000.*aşıldı/);
           await fill({sdDryMatterKg:40,sdWaterKg:60,sdTargetMoisture:5});
           assert.match(await content('sdResults'),/42\.11 kg/);
           assert.match(await content('sdResults'),/geri kazanımı veri eksik/);
@@ -323,7 +331,10 @@ async function run() {
             await stale.close();
           }
           await op('observation');await first('sampleId');
-          await fill({project_owner:'QC',project_method:'Görsel',project_result:'Ayrışma'});
+          await page.locator('#projectPhase').click();
+          assert.match(await page.locator('#project_result').inputValue(),/5\.000.*aşıldı/);
+          assert.doesNotMatch(await content('projectHistory'),/Yükseklik oranı/);
+          await fill({project_owner:'QC'});
           await submit(3);
           await op('issue');await first('sampleId');
           await page.locator('#project_kind').selectOption('separation');

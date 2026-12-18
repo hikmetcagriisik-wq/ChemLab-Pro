@@ -59,3 +59,5 @@ Arşiv kanıtı · Sentetik dengeli tablolar, sadece üst bilgideki eşleşme, e
 Aktarım · 237 Node testi, iki profilli eşitleme ve üç ekran boyutu geçti. Gıda, ekstraksiyon ve renklendirici projeleri birbirinin parti koşullarını taşımadan kontrol edildi. 40 kg aktarım sonrası Ar-Ge girdisi 100 kg yapılınca kalite planı aktarılan partiyi korudu. İki eski kaynak denetimi yeni sürüm kopyasını ve daha sıkı yüzde kontrolünü doğrulayacak şekilde güncellendi. Sunucu ve istemci %99,99 toplamı engelliyor. Fiziksel üretim ve yazıcı doğrulaması yapılmadı.
 
 Ticari form · 239 yerel test, Edge 1440/390/320 px, çevrimdışı kabuk ve iki profil geçti. Sentetik yağ formu, B oleoresin uyuşmazlığı, eksik çözünürlük ve pH sınırları denendi. Gerçek preparat ve raf ömrü doğrulanmadı.
+
+Emülsiyon · 241 Node testi, üç Edge ekranı, çevrimdışı erişim ve iki profilli eşitleme geçti. O/W ve W/O iç fazları, eksik ve sıfır gözlem ayrımı, iç sınır ve numuneye taslak aktarımı kontrol edildi.

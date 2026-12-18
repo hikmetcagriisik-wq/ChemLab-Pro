@@ -1617,6 +1617,22 @@
             <button id="btnSyncProdToQc" class="btn btn-emerald btn-sm" type="button">Kalite Kontrole Aktar →</button>
           </div>
         </div>
+        <details id="phaseTrial" style="margin:12px 0">
+          <summary style="cursor:pointer">Emülsiyon pilotu · Faz dengesi ve ayrışma</summary>
+          <p>Bağımsız deneme için her katkıyı yalnız bulunduğu ön karışımda tartın. İki fazın toplamı giriş kütlesidir. Hedef emülsiyon tipini deneyle doğrulayın.</p>
+          <div class="form-grid">
+            <label class="field">Hedef sistem<select id="phaseType" class="input"><option value="">Seçin</option><option value="O/W">O/W · Sürekli su</option><option value="W/O">W/O · Sürekli yağ</option></select></label>
+            <label class="field">Yağ ön karışımı (kg)<input class="input" type="number" step="any" id="phaseOil"></label>
+            <label class="field">Su ön karışımı (kg)<input class="input" type="number" step="any" id="phaseWater"></label>
+            <label class="field">Tüp dolum yüksekliği (mm)<input class="input" type="number" step="any" id="phaseTotal"></label>
+            <label class="field">Ayrılan tek tabaka (mm)<input class="input" type="number" step="any" id="phaseLayer"></label>
+            <label class="field">Bekleme (saat)<input class="input" type="number" step="any" id="phaseHours"></label>
+            <label class="field">Sıcaklık (°C)<input class="input" type="number" step="any" id="phaseTemp"></label>
+            <label class="field">İç üst sınır (%) · İsteğe bağlı<input class="input" type="number" step="any" id="phaseLimit"></label>
+          </div>
+          <p id="phaseResult" role="status" class="callout"></p>
+          <small>100 × ayrılan tabaka / toplam yükseklik. Sabit kesitli tüp kullanın. Numune kaydında tabakanın yerini ve niteliğini belirtin. Bu oran raf ömrünü veya ayrışma nedenini göstermez.</small>
+        </details>
         <div id="prodStepsContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
 
@@ -7566,7 +7582,30 @@ function transferUniversalProjectToRnd(){
       showToast('Deneme adayı proje masasında. Aktarmadan önce koşulları gözden geçirin.');
     }
   });
+  function phaseReading(){
+    const data={type:document.getElementById('phaseType').value};
+    for(const name of ['Oil','Water','Total','Layer','Hours','Temp','Limit']){
+      const el=document.getElementById('phase'+name);
+      data[name.toLowerCase()]=el.value===''&&!el.validity.badInput?null:el.valueAsNumber;
+    }
+    return Production.emulsion(data);
+  }
+  function showPhase(){
+    const output=document.getElementById('phaseResult');
+    try{
+      const data=phaseReading();
+      output.textContent=data.result+(data.separation==null?' · Ayrışma ölçümü bekleniyor.':
+        data.exceeds?' · Numuneyi işaretleyin. Faz sırasını, viskoziteyi ve damlacık dağılımını inceleyin.':'');
+    }catch(e){output.textContent=e.message;}
+  }
+  document.getElementById('phaseTrial').addEventListener('input',showPhase);
+  showPhase();
   projectPanel=initProjectPanel({
+    capturePhase(){
+      const data=phaseReading();
+      if(data.separation==null)throw Error('Proses ekranında tabaka ölçümünü tamamlayın.');
+      return data;
+    },
     captureSpectro(){
       const sp=calcSpectro();
       if(!sp||!Number.isFinite(sp.e1))throw Error('Kalite Kontrol bölümünde geçerli bir spektrofotometre ölçümü girin.');

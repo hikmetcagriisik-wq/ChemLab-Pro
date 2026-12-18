@@ -26,3 +26,5 @@ Gıda pilotu için [mayonezde bileşenlerin emülsiyon yapısına etkisi](https:
 PostgreSQL seçeneği için [Supabase erişim anahtarları](https://supabase.com/docs/guides/getting-started/api-keys), [erişim denetimleri](https://supabase.com/docs/guides/database/secure-data) ve [değişiklikler](https://supabase.com/changelog) incelendi. Hizmet anahtarları yalnız sunucuda tutulur. Çalışma alanı izinlerini sunucu doğrular.
 
 [FCC paprika oleoresin](https://doi.usp.org/USPFCC/FCC_F104200_03_01.html) doğal oleoresinin su ve yağdaki davranışı için kullanıldı. Modifiye preparatlar için ayrı TDS gerekir. [İçecek sistemlerinde antosiyaninler](https://pmc.ncbi.nlm.nih.gov/articles/PMC8814286/) renk stabilitesinin kaynağa ve ortama bağlı olduğunu gösterir. Evrensel pH eşiği çıkarılmadı.
+
+[Emülsiyonda tabaka ölçümü, bölüm 2.11](https://pmc.ncbi.nlm.nih.gov/articles/PMC9655322/) serum yüksekliği ile toplam yüksekliği oranlar. Uygulama seçilen tabakanın yüksekliğini raporlar. Ürün ve deney koşuluna özgü eşik aktarılmadı.

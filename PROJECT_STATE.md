@@ -22,4 +22,5 @@
 - Arşiv metin ve bileşen kanıtı ayrıldı. Genel pilot kontrol listesi, iç rapor seçimi ve bir defalık AI onayı eklendi. Salt okunur kapsam taraması hücre önbelleği ve çalışma kitabı ilişkilerini ayırıyor. 233 Node testi ve üç Edge görünümü geçti.
 - Üretim ve kalite aktarımında parti değerleri ve proses türü sabitlendi. Üç rapor kapsamı ayrıldı. 237 Node testi, üç Edge genişliği ve iki profilli eşitleme geçti.
 - A/B ticari form, aile filtreleri, berrak çözelti ve susuz yağ pilotu eklendi. 239 yerel test ve üç ekran genişliği ile iki profilli eşitleme geçti.
-- Sonraki adım emülsiyon faz oranlarını ve pilot ayrışma ölçümlerini denetlemek. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.
+- İki ön karışımın kütle dengesi, tabaka ölçümü ve numune taslağı eklendi. 241 yerel test ve Edge kontrolleri geçti. GitHub işlerinde çalıştırıcı ve adım görünmüyor.
+- Sonraki adım pilot verilerinin ürün matrisi ve kalite hedefleriyle karşılaştırılması. Gerçek arşiv tamlığı, kalıcı sunucu ayarı, sağlayıcılar, CI ve saha kabulü açık.

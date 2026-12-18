@@ -1,6 +1,6 @@
 'use strict';
 
-function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
+function initProjectPanel({capture,captureSpectro,capturePhase,restore,recipes,navigate}) {
   const {repository,summarize,guidance,tests}=ChemProjects;
   const db=repository(window.indexedDB);
   const el=id=>document.getElementById(id);
@@ -126,19 +126,22 @@ function initProjectPanel({capture,captureSpectro,restore,recipes,navigate}) {
       field('date','Ölçüm tarihi','date').value=today();
       const method=field('method','Yöntem ve ölçüm koşulları','area');
       const result=field('result','Sonuç, birim ve bulgu','area');
-      const copy=node('button','Son spektrofotometre ölçümünü getir','btn btn-sm');
-      copy.type='button';copy.id='projectSpectro';
-      copy.onclick=()=>{
-        const sample=el('project_sampleId');
-        try{
-          if(!sample.value)throw Error('Önce ölçümün ait olduğu numuneyi seçin.');
-          const data=captureSpectro();
-          if((method.value||result.value)&&!confirm('Düzenlenen ölçüm alanları cihaz verileriyle değiştirilsin mi?'))return;
-          method.value=data.method;result.value=data.result;
-          status.textContent='Ölçüm taslağı · '+sample.selectedOptions[0].textContent+' · Tarih, yöntem ve numune kimliğini kontrol edip kayda ekleyin.';
-        }catch(e){status.textContent=e.message}
-      };
-      fields.append(copy);
+      for(const [id,label,read] of [['projectSpectro','Son spektrofotometre ölçümünü getir',captureSpectro],
+          ['projectPhase','Emülsiyon pilotunu getir',capturePhase]]){
+        const copy=node('button',label,'btn btn-sm');
+        copy.type='button';copy.id=id;
+        copy.onclick=()=>{
+          const sample=el('project_sampleId');
+          try{
+            if(!sample.value)throw Error('Önce ölçümün ait olduğu numuneyi seçin.');
+            const data=read();
+            if((method.value||result.value)&&!confirm('Düzenlenen alanlar yeni ölçümle değiştirilsin mi?'))return;
+            method.value=data.method;result.value=data.result;
+            status.textContent='Ölçüm taslağı · '+sample.selectedOptions[0].textContent+' · Tarih, yöntem ve numune kimliğini kontrol edip kayda ekleyin.';
+          }catch(e){status.textContent=e.message}
+        };
+        fields.append(copy);
+      }
       const pick=el('project_sampleId');
       let previous=pick.value;
       pick.onchange=()=>{

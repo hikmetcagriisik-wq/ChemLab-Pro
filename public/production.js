@@ -97,7 +97,27 @@
         ph,temp,batchKg:x?null:kg},
       question:[title,conditions,...checks].join(' · ').slice(0,2200)};
   }
-  const api={describe,capture,compatibility};
+  function emulsion({type,oil,water,total,layer,hours,temp,limit}){
+    if(!['O/W','W/O'].includes(type))throw Error('Önce hedef sürekli fazı seçin.');
+    if(![oil,water].every(x=>Number.isFinite(x)&&x>0&&x<=50000)||oil+water>50000)
+      throw Error('İki ön karışımın kütlesini girin. Toplam en fazla 50.000 kg olabilir.');
+    const mass=oil+water;
+    const dispersed=100*((type==='O/W'?oil:water)/mass);
+    const method=type+' · Yağ ön karışımı '+oil+' kg · Su ön karışımı '+water+' kg';
+    const result='Giriş '+mass.toFixed(4)+' kg · İç faz (kütle) %'+dispersed.toFixed(2);
+    if([total,layer,hours,temp,limit].every(x=>x==null))return {mass,dispersed,method,result};
+    if(!Number.isFinite(total)||total<=0||!Number.isFinite(layer)||layer<0||layer>total)
+      throw Error('Toplam yükseklik pozitif, tabaka 0 ile toplam yükseklik arasında olmalı.');
+    if(!Number.isFinite(hours)||hours<0||valid(temp,-60,250)===null)throw Error('Bekleme süresini ve sıcaklığı girin.');
+    if(limit!=null&&valid(limit,0,100)===null)throw Error('İç sınır %0–100 aralığında olmalı.');
+    const separation=100*(layer/total);
+    const exceeds=limit==null?null:separation>limit;
+    const note=exceeds==null?'İç sınır girilmedi':('İç sınır %'+limit+(exceeds?' aşıldı':' aşılmadı'));
+    return {mass,dispersed,separation,exceeds,
+      method:method+' · Sabit kesitli tüp · '+hours+' saat · '+temp+' °C',
+      result:result+' · Ayrılan tabaka '+layer+' / '+total+' mm · Yükseklik oranı %'+separation.toFixed(3)+' · '+note};
+  }
+  const api={describe,capture,compatibility,emulsion};
   if(typeof module!=='undefined')module.exports=api;
   else root.Production=api;
 })(globalThis);

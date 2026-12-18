@@ -68,3 +68,23 @@ test('anhydrous pilot is independent of W/O and has no water phase',()=>{
   assert.match(capture({...oil,mode:'oil_emulsion'},balanced).checks.join(' '),/ayrışma/);
   assert.match(capture({...aq,mode:'oil_from_water'},balanced).checks.join(' '),/İç su/);
 });
+
+const {emulsion}=require('../public/production');
+const trial={type:'O/W',oil:2,water:8};
+test('phase mass follows declared system, blank readings never imply zero separation',()=>{
+  assert.equal(emulsion(trial).dispersed,20);
+  assert.equal(emulsion({...trial,type:'W/O'}).dispersed,80);
+  assert.equal(emulsion(trial).separation,undefined);
+  for(const change of [{oil:0},{water:-1},{type:''},{total:0},{limit:1},{water:'8'}])
+    assert.throws(()=>emulsion({...trial,...change}));
+});
+test('separated layer is a height fraction with an optional user limit',()=>{
+  const data={...trial,total:80,layer:4,hours:24,temp:0};
+  assert.equal(emulsion(data).separation,5);
+  assert.equal(emulsion(data).exceeds,null);
+  assert.equal(emulsion({...data,limit:5}).exceeds,false);
+  assert.equal(emulsion({...data,limit:4.9999}).exceeds,true);
+  assert.equal(emulsion({...data,layer:0}).separation,0);
+  for(const change of [{layer:81},{total:null},{layer:null},{temp:null},{hours:-1},{limit:101}])
+    assert.throws(()=>emulsion({...data,...change}));
+});

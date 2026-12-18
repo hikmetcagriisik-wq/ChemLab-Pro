@@ -191,3 +191,7 @@ Gıda pilotu ile ekstraksiyon kendi proses ve kalite adımlarını kullanır. Ku
 ### Ticari preparatla pilot çalışma
 
 Hammadde bölümünde pigment ailesini ve çözünürlüğü TDS üzerinden kaydedin. Aile atanmayan eski özel kayıtlar korunur ve aile seçildikten sonra ilgili listede görünür. Formülasyonda A ve varsa B için ayrı form seçin. Sulu proseste berrak çözelti koşulunu işaretleyebilirsiniz. Tek fazlı yağ için 5. modu seçin. Bu mod sulu pH girişini temizler. Uyuşmazlık durumunda taslağı saklayabilir ve aktarım uyarılarını inceleyebilirsiniz. Aktarım yalnızca pilot planı hazırlar.
+
+### Emülsiyon denemesi
+
+Proses ekranında iki ön karışımı katkılarıyla birlikte ayrı girin. Toplam giriş ve iç faz kütle oranı otomatik hesaplanır. Sabit kesitli tüpte toplam ve ayrılan tabaka yüksekliklerini, bekleme süresini ve sıcaklığı ekleyin. Proje ölçümünde ilgili numuneyi seçip “Emülsiyon pilotunu getir” ile taslağı kontrol edin. Kayıt için tabakayı tanımlayın ve işlemi onaylayın.
