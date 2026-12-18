@@ -1134,6 +1134,7 @@
           </div>
         </div>
 
+        <div id="salesPending" class="callout callout-warn" role="status" hidden>Müşteri notu değişti. Teklifi ve aktarımı yenilemek için notu alanlara aktarın.</div>
         <div id="salesGateBox" class="callout callout-ok"></div>
 
         <div style="margin-top:12px;">
@@ -1592,6 +1593,13 @@
             <button id="clearClarityTrial" type="button" class="btn btn-sm">Ölçümleri temizle</button></div>
           </details>
           <div id="rndApplication" class="callout callout-info" hidden></div>
+          <div id="rndDoseDecision" class="callout callout-warn" hidden>
+            <p id="rndDoseMessage" role="status"></p>
+            <div class="btn-group">
+              <button type="button" class="btn btn-sm btn-emerald" id="rndUseTarget">Proje dozunu uygula</button>
+              <button type="button" class="btn btn-sm" id="rndKeepDose">Formülasyon dozunu koru</button>
+            </div>
+          </div>
           <div id="rndReview" class="market-review"></div>
           <div id="rndValidationBox" class="callout callout-ok" style="margin-bottom:12px;"></div>
 
@@ -3368,10 +3376,71 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     return 'Nihai üründe preparat %'+fmt(d.pct)+' · '+fmt(d.ppm)+' mg/kg (ppm) · '+fmt(d.g100)+' g/100 kg'+
       (d.finishedKg?' · '+fmt(d.finishedKg)+' kg son ürün için '+fmt(d.netG)+' g net preparat ve '+fmt(d.baseKg)+' kg diğer bileşenler.':'');
   }
+  function reviewApplication(){
+    const project=state.sharedProject;
+    const box=document.getElementById('rndDoseDecision');
+    const field=document.getElementById('universalDose');
+    const current=project?.application;
+    // Only compare targets linked to this formulation. Do not import a different product's draft.
+    const linked=project && Object.hasOwn(project,'application') && !Production.describe(project);
+    box.hidden=true;
+    if(!linked)return {pending:false};
+    let candidate=null,error='';
+    try{
+      if(field.validity.badInput)throw Error('Proje dozu geçersiz.');
+      if(field.value!=='')candidate=ChemEngineering.applicationDose(field.value,'pct',current?.finishedKg);
+    }catch(e){error=e.message}
+    const pending=!!error||candidate?.pct!==current?.pct;
+    box.hidden=!pending;
+    if(pending){
+      document.getElementById('rndDoseMessage').textContent=error||
+        ('Proje masası ve formülasyon farklı. '+(candidate?applicationText(candidate):'Proje dozu silindi. Uygularsanız nihai kütle de kaldırılır.')+
+         ' Prosese geçmeden önce kullanılacak dozu seçin. Önceki proses kaydı korunur.');
+      const use=document.getElementById('rndUseTarget');
+      use.disabled=!!error;
+      use.textContent=candidate?'Proje dozunu uygula':'Dozu kaldır';
+    }
+    return {pending,candidate,error};
+  }
+  function resolveApplication(useTarget){
+    const {pending,candidate,error}=reviewApplication();
+    if(!pending||useTarget&&error)return;
+    const previous=state.sharedProject;
+    if(useTarget){
+      if(recordWorkspaceRevision('Doz değişikliği öncesi')===false)return showToast('Geçmiş kaydedilemedi.');
+      state.sharedProject={...previous,application:candidate};
+      if(previous.productDesign)state.sharedProject.productDesign={...previous.productDesign,targetDosePct:candidate?Number(candidate.pct):null};
+      if(recordWorkspaceRevision('Nihai ürün dozu')===false){
+        state.sharedProject=previous;
+        return showToast('Yeni sürüm kaydedilemedi.');
+      }
+    }else{
+      document.getElementById('universalDose').value=previous.application?.pct??'';
+      readUniversalWorkspace();
+    }
+    renderRnd();
+    showToast('Doz seçildi. Proses kaydını yenilemek için tekrar aktarın.');
+  }
   function bindMarketReview(tab,name,scope){
     const root=document.getElementById(tab+'Review');
-    root.refreshMarket=()=>MarketReview.mount(root.id,name,tab==='sales'?(state.sales.application?.pct??null):tab==='rnd'&&state.sharedProject?.application?state.sharedProject.application.pct:document.getElementById('universalDose').value,scope,prepareProjectNote);
+    root.refreshMarket=()=>{
+      if(tab==='rnd')reviewApplication();
+      const dose=tab==='sales'?(state.sales.application?.pct??null):state.sharedProject?.application?.pct??document.getElementById('universalDose').value;
+      MarketReview.mount(root.id,name,dose,scope,prepareProjectNote);
+    };
     root.refreshMarket();
+  }
+  function checkSalesNote(){
+    const raw=document.getElementById('salesSmartNote').value.trim();
+    const pending=raw!==(state.sales.appliedNote||'');
+    document.getElementById('salesPending').hidden=!pending;
+    for(const id of ['btnTransferToRnd','btnCopySalesPitch','btnDownloadMockup']){
+      document.getElementById(id).disabled=pending;
+    }
+    for(const id of ['salesPitchText','salesDoseLbl','salesReview','salesGateBox']){
+      document.getElementById(id).hidden=pending;
+    }
+    return !pending;
   }
   function renderSales() {
     const s = state.sales;
@@ -3518,6 +3587,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `• Teknik Gerekçe: ${activeSol.reason}`
     ].join('\n');
     document.getElementById('salesPitchText').textContent = pitch;
+    checkSalesNote();
   }
 
   function parseSalesSmartNote(sourceText) {
@@ -3525,6 +3595,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const txt = rawText.toLowerCase().trim();
     if (!txt) { showToast('Lütfen ayrıştırılacak bir müşteri notu yazın.'); return; }
     const s = state.sales;
+    s.appliedNote=document.getElementById('salesSmartNote').value.trim();
+    s.parsedBrief=rawText.trim();
     const manualColor = s.colorSource === 'manual' ? s.mainColor : null;
     const notes = [];
     // Her yeni brief'i bağımsız ele al; önceki müşteriden kalan seçimleri taşımama.
@@ -7629,6 +7701,17 @@ function transferUniversalProjectToRnd(){
         renderSales();
       };
     }
+    const salesNote=document.getElementById('salesSmartNote');
+    function invalidateSalesNote(){
+      if(checkSalesNote())return;
+      const s=state.sales;
+      Object.assign(s,{doseInput:null,doseKnown:false,dosePct:null,application:null,doseError:'',parsedBrief:''});
+      if(!salesNote.value.trim())s.appliedNote='';
+      if(salesNote.value.trim()&&!document.getElementById('salesDosePct').value&&!document.getElementById('salesFinishedKg').value)return;
+      renderSales();
+    }
+    salesNote.addEventListener('input',invalidateSalesNote);
+    salesNote.addEventListener('change',invalidateSalesNote);
     document.getElementById('btnParseSalesNote').onclick = ()=>parseSalesSmartNote();
     document.getElementById('btnCopySalesPitch').onclick = () => copyTextSafe(document.getElementById('salesPitchText').textContent);
     document.getElementById('btnDownloadMockup').onclick = () => {
@@ -7639,6 +7722,7 @@ function transferUniversalProjectToRnd(){
       a.click();
     };
     document.getElementById('btnTransferToRnd').onclick = () => {
+      if(!checkSalesNote())return;
       if(state.sales.doseError){showToast(state.sales.doseError);return}
       const application=state.sales.application?{...state.sales.application}:null;
       const review=document.getElementById('salesReview').transferReview();
@@ -7648,8 +7732,8 @@ function transferUniversalProjectToRnd(){
       const gate = auditSalesGate(sol);
       if (state.sales.app === 'powder' && state.sales.reconstitutionMatrix === 'beverage') {
         if (gate.level === 'DURDUR') { showToast('Ürün taslağı aktarılmadı: ' + gate.issues.join(' ')); return; }
-        const brief = String(document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Toz içecek karışımı').trim();
-        const existingProject = state.sharedProject?.family === 'beverage_powder' ? state.sharedProject : null;
+        const brief = String(state.sales.parsedBrief || state.sales.appliedNote || 'Toz içecek karışımı').trim();
+        const existingProject = state.sharedProject?.family === 'beverage_powder' && state.sharedProject.brief===brief ? state.sharedProject : null;
         const local = existingProject?.productRecipe ? null : buildLocalExpertResponse(brief, 'sales');
         const productDesign = existingProject?.productDesign || local?.productDesign || null;
         const productRecipe = existingProject?.productRecipe || local?.productRecipe || null;
@@ -7676,7 +7760,7 @@ function transferUniversalProjectToRnd(){
       if(recordWorkspaceRevision('Satış aktarımı öncesi')===false){showToast('Geçmiş kaydedilemedi. Aktarım durdu.');return}
       state.sharedProject = {
         source: 'sales',application,
-        brief: document.getElementById('salesSmartNote').value || document.getElementById('salesAiQuery').value || 'Satış çözümü',
+        brief: state.sales.parsedBrief || state.sales.appliedNote || 'Satış çözümü',
         family: state.sales.app,
         targetPh: state.sales.phKnown ? state.sales.ph : null,
         processTemp: state.sales.tempKnown ? state.sales.temp : null,
@@ -7832,7 +7916,14 @@ function transferUniversalProjectToRnd(){
     };
     document.getElementById('btnReviseRndConditions').onclick = reviseRndForConditions;
     document.getElementById('btnAutoFixRnd').onclick = autoFixRnd;
+    document.getElementById('rndUseTarget').onclick=()=>resolveApplication(true);
+    document.getElementById('rndKeepDose').onclick=()=>resolveApplication(false);
+    document.getElementById('universalDose').addEventListener('input',reviewApplication);
     document.getElementById('btnSyncRndToProd').onclick = () => {
+      if(reviewApplication().pending){
+        document.getElementById('rndDoseDecision').scrollIntoView({block:'center'});
+        return showToast('Aktarım durdu · Nihai ürün dozunu seçin.');
+      }
       const marketDecision=document.getElementById('rndReview').transferReview();
       if(marketDecision.blocks.length){showToast('Aktarım durdu · '+marketDecision.blocks.join(' '));return}
       let snapshot;

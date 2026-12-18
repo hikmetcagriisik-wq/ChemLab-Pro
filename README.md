@@ -384,3 +384,5 @@ Satış önerisini Ar-Ge’ye taşıdığınızda uygulama dozunu formülasyon e
 
 
 Müşteri notunda “preparat dozu 1250 ppm, C vitamini 75 ppm, nihai ürün 200 kg” gibi açık etiketler kullanın. Uygulama dozunu, toplam kütleyi ve C vitamini risk seçimini aktarmadan önce kontrol edin. Etiketsiz miktarları ve aralıkları ilgili alana doğruladıktan sonra elle girin.
+
+Satış notunu değiştirince yeni notu **Brief'i Alanlara Aktar** ile yeniden değerlendirin. Önceki doz ve son ürün kütlesi temizlenir. Formülasyona taşıdığınız doz ile proje masasındaki hedef farklıysa formülasyonda birini seçin. Yeni seçim sürüm geçmişine alınır. Mevcut proses raporu, formülasyonu prosese tekrar aktarıncaya kadar önceki değerini korur.

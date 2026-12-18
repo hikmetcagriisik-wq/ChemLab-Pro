@@ -157,3 +157,6 @@ Nihai ürün dozu ve preparat üretim partisi ayrı izleniyor. Node 20/24/26 üz
 
 ### Müşteri notunda farklı dozlar
 Satış ekranı ve tasarım aktarımı etiketli preparat ve C vitamini miktarlarını ayrı okuyor. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım not değiştirildiğinde eski dozun yeni talebe aktarılmasını ve elle değiştirilen dozun kapsamını denetlemek. Gerçek arşiv mutabakatı, cihaz, sağlayıcılar, CI ve saha kabulü açık.
+
+### Satış notu ve doz revizyonu
+Müşteri notu değişiminde önceki doz temizlenir. Bağlı formülasyonda yeni hedef seçimi sürümlenir ve eski proses raporu yeni aktarıma kadar sabit kalır. Node 20/24/26 üzerinde 301 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım doğrudan proje masasındaki nihai kütle ve doz aktarımı. Gerçek arşiv, cihaz, API, CI ve saha kontrolü bekliyor.

@@ -173,3 +173,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 
 - Satış notunda farklı ppm değerleri, etiketli yüzde ve g/100 kg, çift doz ve aralıklar denetlenir. Tarayıcı aynı notta 1250 ppm preparat ve 75 ppm C vitamini için 200 kg üründe 250 g net preparatı ve belirsiz risk seçimini kontrol eder.
+
+- Not değiştiğinde önceki miktarlar temizlenir ve aktarım kapanır. %101 reddedilir. 200 kg üründe %0,125 → %0,15 değişikliğinde önceki 250 g raporu yalnız yeniden aktarımda 300 g olarak yenilenir.
