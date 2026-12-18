@@ -470,6 +470,21 @@ async function run() {
           await fill({project_certId:'C2',project_coaLot:'P1',project_labUnit:'%',project_labMethod:'M',project_measured:'4,0',
             project_owner:'QC',project_reason:'Yeni belge'});
           await submit(12);
+          await op('sample');
+          await fill({project_code:'N2',project_lot:'P2',project_owner:'QC',project_due:'2027-01-11',project_acceptance:'Pilot'});
+          await submit(13);
+          await op('consume');
+          await first('inputId');
+          await page.locator('#project_sampleId').selectOption({index:2});
+          await fill({project_kg:0.45,project_owner:'QC'});
+          await submit(14);
+          await page.locator('#traceDesk summary').click();
+          await page.locator('#traceOrigin').selectOption('P1');
+          assert.match(await content('traceResult'),/Etkilenebilecek partiler · P2/);
+          assert.match(await content('traceResult'),/0,45 kg/);
+          await page.locator('#traceOrigin').selectOption('P2');
+          assert.match(await content('traceResult'),/Kaynak partiler · P1/);
+          assert.match(await content('traceResult'),/Açık uygunsuzluk/);
           assert.match(await content('projectHistory'),/Tekrar kontrol · #10 · Yeni belge/);
           assert.match(await content('trackedProjectReport'),/COA kontrolü #10 .*Uygunsuzluk #11/);
           assert.match(await content('trackedProjectReport'),/Ölçüm #9 .*600\.00 mg\/kg/);
@@ -495,6 +510,7 @@ async function run() {
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('geri yüklendi'),null,{timeout:5000});
             assert.match(await other.locator('#projectHistory').textContent(),/Etkinlik doğrulandı/);
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/Kullanım #14 · P1 → P2/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/COA kontrolü #10 .*Uygunsuzluk #11/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/600\.00 mg\/kg/);
             await other.locator('#projectPassword').fill('synthetic-project-test');
@@ -511,7 +527,7 @@ async function run() {
           await page.locator('#reportScope').selectOption('tracking');
           assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
           assert.equal(await content('erpReportContent'),'');
-          assert.match(await content('trackedProjectReport'),/1 numune · 1 açık uygunsuzluk/);
+          assert.match(await content('trackedProjectReport'),/2 numune · 1 açık uygunsuzluk/);
           await page.locator('[data-tab="projects"]').click();
         }
         const diff=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);

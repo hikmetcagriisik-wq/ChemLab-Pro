@@ -62,6 +62,32 @@
     }
     return out;
   }
+  // Lot aliases are scoped to one project. A lot can have several sample records.
+  function lotGraph(project){
+    const samples=new Map(),cancelled=new Set(),forward=new Map(),reverse=new Map();
+    for(const e of project.events){
+      if(e.type==='sample')samples.set(e.id,e);
+      if(e.type==='unlink')cancelled.add(e.linkId);
+    }
+    const active=project.events.filter(e=>e.type==='consume'&&!cancelled.has(e.id));
+    const add=(map,key,edge)=>{
+      if(!map.has(key))map.set(key,[]);
+      map.get(key).push(edge);
+    };
+    for(const link of active){
+      const from=samples.get(link.inputId).lot,to=samples.get(link.sampleId).lot;
+      add(forward,from,{lot:to,link});
+      add(reverse,to,{lot:from,link});
+    }
+    function visit(lot,map){
+      const seen=new Set([lot]);
+      for(const key of seen)for(const edge of map.get(key)||[])seen.add(edge.lot);
+      seen.delete(lot);
+      return [...seen];
+    }
+    return {active,samples,forward,reverse,inputs:lot=>visit(lot,reverse),outputs:lot=>visit(lot,forward)};
+  }
+
   function append(project,action,id,at=new Date().toISOString()){
     if(!id||project?.events?.some(e=>e.id===id))throw Error('Kayıt kimliği geçersiz.');
     const events=project?.events||[];
@@ -92,6 +118,20 @@
         if(!Number.isSafeInteger(r.version)||r.version<1)throw Error('Reçete sürümü eksik.');
         event.recipe={id:text(r.id,'Reçete kimliği',100),version:r.version,mode:text(r.mode,'Proses',60)};
       }
+    }else if(action.type==='consume'){
+      const graph=lotGraph(project);
+      const from=graph.samples.get(action.inputId)?.lot,to=graph.samples.get(action.sampleId)?.lot;
+      if(!from||!to)throw Error('Kaynak ve hedef numunelerini seçin.');
+      if(from===to||graph.outputs(to).includes(from))throw Error('Parti kendi girdisi olamaz. Döngüyü kontrol edin.');
+      if(graph.forward.get(from)?.some(e=>e.lot===to))throw Error('Bu partiler arasında kayıt var. Toplam kullanım değiştiyse önce bağlantıyı gerekçeyle iptal edin.');
+      const used=date(action.date);
+      if(graph.reverse.get(from)?.some(e=>e.link.date>used)||graph.forward.get(to)?.some(e=>e.link.date<used))
+        throw Error('Kullanım tarihi önceki veya sonraki partiyle çelişiyor.');
+      if(!Number.isFinite(action.kg)||action.kg<=0||action.kg>50000)throw Error('Kullanılan kg miktarını kontrol edin.');
+      Object.assign(event,{inputId:action.inputId,sampleId:action.sampleId,kg:action.kg,date:used,owner:text(action.owner,'Sorumlu',80)});
+    }else if(action.type==='unlink'){
+      if(!lotGraph(project).active.some(e=>e.id===action.linkId))throw Error('Etkin parti bağlantısı bulunamadı.');
+      Object.assign(event,{linkId:action.linkId,reason:text(action.reason,'İptal gerekçesi',300),owner:text(action.owner,'Sorumlu',80)});
     }else if(action.type==='inspection'){
       const sample=find('sample',action.sampleId);
       Object.assign(event,{sampleId:action.sampleId,date:date(action.date),owner:text(action.owner,'Sorumlu',80)},
@@ -296,7 +336,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

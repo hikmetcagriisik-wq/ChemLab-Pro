@@ -140,3 +140,37 @@ test('recheck preserves historical evidence without closing a separate CAPA',()=
   assert.equal(summarize(linked).pending.length,0);
   assert.equal(summarize(append(linked,repeat,'p')).open.length,1);
 });
+
+const {lotGraph,replay:restoreLots}=require('../public/projects');
+const use=(inputId,sampleId,kg=1,date='2027-01-02')=>({type:'consume',inputId,sampleId,kg,date,owner:'Pilot'});
+function lots(){
+  let state=b;
+  for(const [id,lot] of [['n2','P2'],['n3','P3'],['n4','P4'],['n5','P1'],['n6','P6']])
+    state=append(state,{...sample,code:id,lot},id);
+  return state;
+}
+test('lot lineage traces split, merge and shared lot aliases without counting descendants twice',()=>{
+  let state=lots();
+  for(const [i,pair] of [['b','n2'],['n5','n3'],['n2','n4'],['n3','n4']].entries())
+    state=append(state,use(...pair),'link'+i);
+  const g=lotGraph(restoreLots(state));
+  assert.deepEqual(g.outputs('P1'),['P2','P3','P4']);
+  assert.deepEqual(g.inputs('P4'),['P2','P3','P1']);
+  assert.deepEqual(g.outputs('P6'),[]);
+  assert.throws(()=>append(state,use('n4','n5'),'back'),/Döngü/);
+  assert.throws(()=>append(state,use('n5','n2'),'again'),/kayıt var/);
+});
+test('usage links enforce source, date, mass and reasoned corrections during replay',()=>{
+  const state=append(lots(),use('b','n2'),'first');
+  for(const usage of [use('n5','b'),use('unknown','n4'),use('n4','b',1,'2027-01-03'),
+    use('n2','n3',1,'2027-01-01'),...[-1,0,NaN,Infinity,'2'].map(kg=>use('n2','n3',kg))])
+    assert.throws(()=>append(state,usage,'wrong'));
+  const correction={type:'unlink',linkId:'first',owner:'QC',reason:'weighing correction'};
+  assert.throws(()=>append(state,{...correction,reason:''},'empty'));
+  const next=append(state,correction,'void');
+  assert.throws(()=>append(next,correction,'second'));
+  assert.deepEqual(lotGraph(next).outputs('P1'),[]);
+  const fixed=restoreLots(append(next,use('b','n2',2),'fixed'));
+  assert.equal(lotGraph(fixed).active[0].kg,2);
+  assert.equal(fixed.events.find(e=>e.id==='first').kg,1);
+});

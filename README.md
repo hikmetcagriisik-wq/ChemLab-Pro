@@ -235,3 +235,7 @@ En fazla üç senaryoyu aynı para birimi, süre türü ve eşdeğer performans 
 Projeler ve Numuneler ekranında numune açın. Kalite ekranından COA kontrolüne gidin. Belge ve parti rumuzları, şartname revizyonu, ölçülen özellik, birim ve yöntem kodlarını girin. Her özellik ayrı kayıt oluşturur. En az bir sayısal sınır tanımlayın. Sınırlar dahildir. Ondalık ayırıcı nokta veya virgül olabilir. Binlik ayırıcı kullanmayın. Ölçüm belirsizliği ve özel karar kuralları ayrıca değerlendirilmelidir.
 
 Yöntem, birim veya parti eşleşmediğinde sonuç incelemeye kalır. Eksik bilgiler ve eşitsizlikle raporlanan ölçümler otomatik kabul edilmez. Geçmişten yeni belgeyle tekrar kontrol veya tedarikçi uygunsuzluğu hazırlayın. Yeni kontrol gerekçeyle eklenir ve açık CAPA kaydını kapatmaz. Geçmişi eşitleyen cihazların güncel sürümü kullanması gerekir.
+
+### Parti izlenebilirliği
+
+Projeler ve Numuneler bölümünde her girdi ve hedef parti için numune oluşturun. Aynı projede aynı parti rumuzunu yalnız aynı lot için kullanın. Parti kullanımı işlemiyle bir hedefe giren toplam kg ve kullanım tarihini kaydedin. İzlenebilirlik bölümünde seçilen lotun kaynakları, etkilenen partiler ve bağlı kalite bulguları görünür. Toplam kg yalnız o lottan doğrudan kullanılan miktarı kapsar. Hatalı bağlantıyı gerekçeyle iptal edip doğru kaydı ekleyin. Geçmiş silinmez. Arama seçili projeyle sınırlıdır. Dağıtım listesi, stok veya geri çağırma kapsamı kendiliğinden belirlenmez.

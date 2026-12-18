@@ -94,3 +94,13 @@ test('database storage requires dedicated settings and cannot silently select an
     assert.equal(vaultSettings({...env,...extra}),null);
   }
 });
+
+test('two devices cannot introduce a cycle or duplicate charge by merging independent records',()=>{
+  const base=append(project,{...sample,code:'N2',lot:'L2'},'other');
+  const link={type:'consume',inputId:'sample',sampleId:'other',kg:2,date:'2027-01-02',owner:'QC'};
+  const local=append(base,link,'local');
+  assert.throws(()=>reconcile(local,append(base,link,'remote')),/kayıt var/);
+  assert.throws(()=>reconcile(local,append(base,{...link,inputId:'other',sampleId:'sample'},'remote')),/Döngü/);
+  const synced=reconcile(local,base);
+  assert.equal(synced.push.events.at(-1).inputId,'sample');
+});
