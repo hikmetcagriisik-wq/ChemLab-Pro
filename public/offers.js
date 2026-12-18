@@ -46,13 +46,21 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
     const save=document.createElement('button');
     save.type='button';save.className='btn btn-sm';save.id='offer'+letter+'SaveTrial';
     save.textContent='Deneme ve ölçüm kodlarını indir';save.hidden=true;
-    entry.append(evidence,trial,save,clear);
-    const row={letter,material,dose,unit,price,loss,equivalent,output,choose,evidence,trial,clear,save};
+    const verify=document.createElement('button');
+    verify.type='button';verify.className='btn btn-sm';verify.id='offer'+letter+'Verify';verify.hidden=true;
+    verify.textContent='Son üründe renk kontrolü';
+    verify.onclick=()=>{
+      navigate('qc');el('qcTrialColour').open=true;
+      el('trialCandidate').value=letter;
+      el('qcSpace').scrollIntoView({block:'center'});
+    };
+    entry.append(evidence,trial,verify,save,clear);
+    const row={letter,material,dose,unit,price,loss,equivalent,output,choose,evidence,trial,clear,save,verify};
     rows.push(row);
     clear.onclick=()=>{unlink(row);update()};
     material.addEventListener('change',()=>{unlink(row);targets()});
     for(const field of [dose,unit])field.addEventListener('input',()=>{
-      row.derived=false;
+      row.derived=false;row.colour=null;
       if(letter==='A')invalidateTrials();
     });
     el('offerCandidates').append(entry);
@@ -60,16 +68,20 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
   const target=el('qcOfferTarget'),status=el('qcOfferStatus');
   function invalidateTrials(){
     for(const row of rows)if(row.derived){
-      row.derived=false;row.dose.value='';row.equivalent.checked=false;
+      row.derived=false;row.colour=null;row.dose.value='';row.equivalent.checked=false;
     }
   }
   function unlink(row){
     if(row===rows[0])invalidateTrials();
     if(row.derived)row.dose.value='';
-    row.derived=false;row.measurement=null;row.equivalent.checked=false;
+    row.derived=false;row.colour=null;row.measurement=null;row.equivalent.checked=false;
   }
   function targets(){
     target.replaceChildren(new Option('Aday seçin',''));
+    const select=el('trialCandidate');
+    select.replaceChildren(new Option('Deneme seçin',''));
+    for(const r of rows)if(r.derived)select.add(new Option(r.letter+' · %'+r.dose.value.replace('.',','),r.letter));
+    el('trialStatus').textContent='';
     for(const row of rows)if(row.material.value){
       const item=materials().find(m=>m.id===row.material.value);
       if(item)target.add(new Option(row.letter+' · '+item.name,item.id));
@@ -82,6 +94,33 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
   };
   el('qcReturnOffers').onclick=()=>{
     navigate('sales');panel.open=true;panel.scrollIntoView({block:'start'});
+  };
+  el('trialReturn').onclick=el('qcReturnOffers').onclick;
+  el('qcSpace').addEventListener('change',()=>{
+    el('trialLimit').value='';
+    el('trialLimitLabel').textContent=(el('qcSpace').value==='cie'?'CIELAB ΔE00':'Hunter Lab Öklid')+' üst sınırı';
+  });
+  el('trialRecord').onclick=()=>{
+    const info=el('trialStatus');
+    try{
+      const r=rows.find(x=>x.letter===el('trialCandidate').value&&x.derived);
+      if(!r)throw Error('Teknik tekliften eş güç denemesi seçin.');
+      const lab=n=>['L','A','B'].map(c=>number(el('lab'+c+n)));
+      const reading=ChemProjects.trialColour({space:el('qcSpace').value,standard:lab(1),sample:lab(2),
+        referenceCode:el('trialControl').value,sampleCode:el('trialCode').value,
+        limit:number(el('trialLimit')),method:el('trialProtocol').value});
+      const other=rows.find(x=>x!==r&&x.colour)?.colour;
+      if(other&&(['space','referenceCode','method','limit'].some(k=>other[k]!==reading[k])||
+          other.standard.some((v,i)=>v!==reading.standard[i])||other.sampleCode.toUpperCase()===reading.sampleCode.toUpperCase()))
+        throw Error('Aynı kontrol, ölçüm yöntemi ve sınırla ayrı pilot kodu kullanın.');
+      const summary=reading.metric+' '+fmt(reading.distance)+' · Sınır '+fmt(reading.limit)+' · '+(reading.within?'Sınır içinde':'Sınır aşıldı');
+      if(!confirm('Kontrol A '+rows[0].dose.value+' '+labels[rows[0].unit.value]+' ve '+r.letter+' %'+r.dose.value+' aynı uygulamada ölçüldü mü? '+summary+
+          (r.colour?' Önceki ölçüm bu denemenin geçmişinde saklanacak. Yeni kaydı uygula?':'')))return;
+      if(r.colour)r.past=[...(r.past||[]),r.colour];
+      r.colour={...reading,recordedAt:new Date().toISOString()};r.equivalent.checked=false;update();
+      info.textContent=r.letter+' · '+summary+'. Bu kontrol yalnız renk farkını kapsar.';
+      el('trialCode').value='';
+    }catch(error){info.textContent=error.message}
   };
   el('qcBindOffer').onclick=()=>{
     try{
@@ -102,12 +141,18 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
   function reviewTrial(row){
     const a=rows[0],m=row.measurement;
     row.clear.hidden=!m;row.trial.hidden=true;row.trial.onclick=null;
-    row.save.hidden=true;row.save.onclick=null;
+    row.save.hidden=true;row.save.onclick=null;row.verify.hidden=!row.derived;
+    row.equivalent.disabled=!!row.derived&&!row.colour?.within;
+    if(row.equivalent.disabled)row.equivalent.checked=false;
     row.evidence.textContent='';
     if(!m)return;
     const s=m.spectrum;
     row.evidence.textContent=[s.sampleCode,s.methodCode,s.wavelength+' nm',s.solvent,'pH '+fmt(m.ph),
       'Tartılan numune E1% '+fmt(m.asIs),row.derived?'Pilot doz · performans ayrıca doğrulanmalı':''].filter(Boolean).join(' · ');
+    if(row.colour){
+      const c=row.colour;
+      row.evidence.textContent+=' · '+c.metric+' '+fmt(c.distance)+' / '+fmt(c.limit)+' · '+(c.within?'Renk sınır içinde':'Renk sınırı aşıldı. Seçim kapalı.');
+    }
     if(row===a||!a.measurement)return;
     try{
       const dose=ChemProjects.offerTrial(a.measurement,m,a.dose.value,a.unit.value);
@@ -120,7 +165,7 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
             return {candidate:r.letter,commercialForm:materials().find(x=>x.id===r.material.value)?.commercialForm,
               spectrum,ph,asIs,dosePct:amount};
           };
-          const record={schema:'chemlab.offer-trial.v1',exportedAt:new Date().toISOString(),
+          const record={schema:'chemlab.offer-trial.v2',colour:row.colour??null,previousColours:row.past||[],exportedAt:new Date().toISOString(),
             basis:'E1% / tartılan numune',formula:'aday % = A % × E1(A) / E1(aday)',
             assumptions:'Homojen sulu ölçüm, doğrusal aralık ve karşılaştırılabilir hazırlama kullanıcı tarafından beyan edildi.',
             reference:entry(a,ChemEngineering.applicationDose(a.dose.value,a.unit.value).pct),
@@ -135,7 +180,7 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
       row.trial.textContent='A ile eş güç · %'+dose.pct.replace('.',',')+' dene';
       row.trial.onclick=()=>{
         if(!confirm('Her iki ölçüm de homojen sulu ortamda, doğrulanmış doğrusal aralıkta ve karşılaştırılabilir numune hazırlığıyla mı yapıldı? Onaylarsanız pilot doz uygulanır. Performans ayrıca doğrulanmalıdır.'))return;
-        row.dose.value=dose.pct;row.unit.value='pct';row.derived=true;
+        row.dose.value=dose.pct;row.unit.value='pct';row.derived=true;row.colour=null;row.past=[];
         row.equivalent.checked=false;update();
       };
     }catch(error){row.evidence.textContent+=' · '+error.message}
@@ -162,6 +207,7 @@ function initOffers({materials,workspace,apply,family,measure,navigate}){
           'Parti gideri '+fmt(value.batchCost)+' '+currency];
         if(calculation.comparable&&i)lines.push(chosen[0].letter+' adayına göre maliyet farkı %'+fmt(value.changePct));
         row.output.textContent=lines.join('\n');
+        if(row.colour&&!row.colour.within)return;
         row.choose.disabled=false;
         row.choose.onclick=()=>{
           if(!confirm('Proje masasındaki hammadde seçimi, doz ve nihai ürün miktarı bu adayla güncellensin mi? Boş miktar önceki nihai kütleyi temizler. Fiyat ve maliyet aktarılmaz.'))return;

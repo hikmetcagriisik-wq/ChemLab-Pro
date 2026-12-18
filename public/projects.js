@@ -404,6 +404,20 @@
     return {raw,strength:raw.dryBasis?dryStrength:strength,asIs:strength,dryStrength,colourIntensity,calibration};
   }
   // Compare only E1% recalculated on weighed commercial material, never catalogue labels.
+  function trialColour({space,standard,sample,referenceCode,sampleCode,method,limit}){
+    const coords=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=100;
+    if(!['hunter','cie'].includes(space)||!coords(standard)||!coords(sample))
+      throw Error('Renk uzayı ve altı geçerli koordinat gerekli.');
+    if(!Number.isFinite(limit)||limit<0)throw Error('Seçilen renk farkı için onaylı üst sınırı girin.');
+    const ref=text(referenceCode,'Kontrol kodu',60),code=text(sampleCode,'Pilot kodu',60);
+    if(ref.toUpperCase()===code.toUpperCase())throw Error('Kontrol ve pilot kodları farklı olmalı.');
+    const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+    const distance=space==='cie'?engine.deltaE00(standard,sample):Math.hypot(...sample.map((n,i)=>n-standard[i]));
+    if(!Number.isFinite(distance))throw Error('Renk farkı geçersiz.');
+    return {space,metric:space==='cie'?'CIELAB ΔE00':'Hunter Lab Öklid',standard:standard.slice(),sample:sample.slice(),
+      referenceCode:ref,sampleCode:code,method:text(method,'Uygulama ve renk ölçüm yöntemi',120),
+      limit,distance,within:distance<=limit};
+  }
   function offerMeasurement({spectrum:input,ph,materialId,pigment}){
     const {raw,asIs}=spectrum(input);
     if(!raw.window||!raw.sampleCode||!raw.methodCode||asIs<=0)
@@ -614,7 +628,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,spectrum,offerMeasurement,offerTrial,trialColour,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

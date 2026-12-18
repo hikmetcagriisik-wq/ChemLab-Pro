@@ -26,3 +26,17 @@ test('Incompatible or incomplete evidence cannot generate trial doses',()=>{
   assert.throws(()=>offerTrial(b,a,80,'pct'));
   assert.throws(()=>offerTrial(a,b,null,'pct'));
 });
+
+test('Pilot colour uses the selected space and an explicit inclusive tolerance',()=>{
+  const {trialColour}=require('../public/projects');
+  const data={space:'hunter',standard:[50,-1,-2],sample:[50,2,2],referenceCode:'REF',sampleCode:'TEST',method:'M1',limit:5};
+  const hunter=trialColour(data);
+  assert.equal(hunter.distance,5);
+  assert.equal(hunter.within,true);
+  assert.equal(trialColour({...data,limit:4.999999}).within,false);
+  const cie=trialColour({...data,space:'cie',standard:[50,2.6772,-79.7751],sample:[50,0,-82.7485],limit:2});
+  assert.ok(Math.abs(cie.distance-2.0425)<0.00005);
+  assert.equal(cie.within,false);
+  for(const change of [{limit:null},{limit:-1},{sample:[null,1,1]},{standard:[101,0,0]},{method:''},{sampleCode:'REF'},{space:'rgb'}])
+    assert.throws(()=>trialColour({...data,...change}));
+});

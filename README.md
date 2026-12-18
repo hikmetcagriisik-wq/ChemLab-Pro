@@ -399,3 +399,8 @@ Proje masasında renklendirici hazırlarken **Üretilecek reçete partisi** prep
 3. **Teklife dön** ile öneriyi inceleyin. Yalnız aynı pigment, çözücü, yöntem, dalga boyu, küvet, düzeltme, cihaz aralığı ve pH koşullarında hesap yapılır. Ticari numunenin tartım bazındaki E1% değeri ham veriden hesaplanır. Katalog referansları, CU veya ASTA değerleri bu orana girmez.
 4. Homojenlik, doğrusal yanıt ve numune hazırlığının uygunluğunu doğrulayabiliyorsanız deneme dozunu seçin. A dozunu değiştirirseniz önceki hesap silinir. Hedef performans için gerçek üründeki karşılaştırmayı ayrıca yapın.
 5. **Deneme ve ölçüm kodlarını indir** düğmesi yerel JSON dosyası oluşturur. Dosya fiyatları içermez. Numune, yöntem, cihaz ve çözücü bilgilerini içerdiğinden yalnız yetkili ortamda saklayın. Sayfa yenilenince bağlantılar silinir.
+
+### Denemeyi son üründe kontrol etme
+Hesaplanan dozu seçtikten sonra **Son üründe renk kontrolü** ile laboratuvara geçin. A dozu uygulanan kontrolü standart, adayı numune olarak kullanın. Ölçüm uzayını, iki son ürün kodunu, karşılaştırılabilir uygulama ve cihaz protokolünü, müşteri veya ürün spesifikasyonundaki üst sınırı girin. CIELAB için ΔE00, Hunter Lab için Öklid uzaklığı değerlendirilir. Karar, yuvarlanmamış değerle verilir.
+
+Sınır aşılırsa pilotun teklif seçimi kapanır. Renk sınırı sağlanırsa diğer performans kriterlerini ayrıca doğrulayın. Aynı denemede yeni ölçüm önceki sonucu geçmişe taşır. **Dozu veya ticari formu değiştirmeden ve sayfayı yenilemeden önce** yerel deneme dosyasını indirin. Değişiklikte geçersiz kalan ölçümler yeni adaya taşınmaz.

@@ -181,3 +181,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Aynı girdiyle teklif ve üretimde preparat kullanım maliyeti karşılaştırılır. Eksik veya %100 kayıp, net çıkış yetersizliği, değişen doz, son ürün giderine göre sıralama ve müşteri metninde fiyat gizliliği sınanır.
 
 - İki ayrı ölçümden %0,1 → %0,05 pilot doz, kuru bazdan tartım bazına dönüş, hatalı birim, pH ve yöntem farkı, eksik cihaz aralığı, aynı numune kodu, yeniden seçimde hesap iptali ve yerel deneme dosyasında fiyat dışlama kontrol edilir.
+
+- Hunter Lab mesafesi 5 olan pilot 4 sınırında engellenir. Yeni ölçüm 4 olduğunda renk sınırı karşılanır, performans kendiliğinden onaylanmaz. Dosyada her iki sonuç saklanır. CIELAB ΔE00 referans çifti ve eksik tolerans da denetlenir.

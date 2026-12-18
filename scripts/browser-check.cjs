@@ -1129,6 +1129,25 @@ async function run() {
       await page.locator('#offerBTrial').click();
       assert.equal(await page.locator('#offerBDose').inputValue(),'0.05');
       assert.ok(!await page.locator('#offerBEquivalent').isChecked());
+      assert.ok(await page.locator('#offerBEquivalent').isDisabled());
+      await page.locator('#offerBVerify').click();
+      await page.locator('#qcSpace').selectOption('hunter');
+      await fill({labL1:50,labA1:-1,labB1:-2,labL2:50,labA2:2,labB2:2,
+        trialControl:'CONTROL',trialCode:'PILOT-1',trialProtocol:'TEST D65/10',trialLimit:4});
+      page.once('dialog',acceptNewContext);
+      await page.locator('#trialRecord').click();
+      assert.match(await content('trialStatus'),/Sınır aşıldı/);
+      await page.locator('#trialReturn').click();
+      assert.ok(await page.locator('#offerBEquivalent').isDisabled());
+      assert.ok(await page.locator('#offerCandidates .kpi-box').nth(1).getByText('Talep için seç').isDisabled());
+      await page.locator('#offerBVerify').click();
+      await fill({trialCode:'PILOT-2',labA2:-1});
+      page.once('dialog',acceptNewContext);
+      await page.locator('#trialRecord').click();
+      assert.match(await content('trialStatus'),/Sınır içinde/);
+      await page.locator('#trialReturn').click();
+      assert.ok(await page.locator('#offerBEquivalent').isEnabled());
+      assert.ok(!await page.locator('#offerBEquivalent').isChecked());
       await fill({offerBPrice:123.45});
       const [trialDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#offerBSaveTrial').click()]);
       const trialJson=JSON.parse(require('node:fs').readFileSync(await trialDownload.path(),'utf8'));
@@ -1137,6 +1156,9 @@ async function run() {
       assert.equal(trialJson.trial.dosePct,'0.05');
       assert.equal(trialJson.trial.spectrum.dryBasis,true);
       assert.equal(trialJson.performanceDeclared,false);
+      assert.equal(trialJson.colour.distance,4);
+      assert.equal(trialJson.previousColours[0].distance,5);
+      assert.equal(trialJson.previousColours[0].within,false);
       assert.doesNotMatch(JSON.stringify(trialJson),/123\.45|price|starter_black_carrot/i);
       await fill({offerADose:'0.2'});
       assert.equal(await page.locator('#offerBDose').inputValue(),'');

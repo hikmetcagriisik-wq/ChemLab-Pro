@@ -169,3 +169,6 @@ Teklif ile proje masasında nihai ürün kütlesi ayrı tutuluyor. Doğrudan for
 
 ### Spektrofotometre ve teknik teklif
 Ham E1% ölçümlerinin ticari formlara bağlanması, koşullu deneme dozu, onay ve fiyat içermeyen deneme dosyası eklendi. Node 20/24/26 üzerinde 305 test, Edge 1440/390/320, çevrimdışı, iki profil ve yerel PostgreSQL geçti. PostgREST taklit edildi. Sonraki adım deneme dozlarını son üründeki ölçülmüş renk farkına bağlamak. Gerçek arşiv, cihaz, API, CI ve saha doğrulaması açık.
+
+### Son üründe pilot renk kontrolü
+CIELAB ΔE00 ve Hunter Lab ölçümleri teknik teklife bağlandı. Tolerans, geçmiş ve kullanıcı performans beyanı ayrı tutuluyor. Node 20/24/26 üzerinde 306 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sonraki adım pilot ölçüm geçmişini yetkili proje ve numune kayıtlarına bağlayarak sayfa yenilemesinden sonra da doğrulanabilir kılmak. Gerçek arşiv, cihaz, API, CI ve saha kabulü açık.

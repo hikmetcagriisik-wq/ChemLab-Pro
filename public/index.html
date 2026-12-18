@@ -1957,6 +1957,20 @@
           </div>
         </div>
         <div id="qcHunterResult" class="callout callout-ok"></div>
+        <details id="qcTrialColour" style="margin-top:12px">
+          <summary>Son ürün renk farkını denemeye bağla</summary>
+          <p class="card-sub">Standart alanlarına A dozuyla hazırlanmış kontrolün, numune alanlarına seçilen pilotun koordinatlarını girin. Aynı matris, proses ve ölçüm koşullarını kullanın.</p>
+          <div class="form-grid">
+            <label class="field">Uygulanan pilot dozu<select id="trialCandidate" class="input"></select></label>
+            <label class="field">Kontrol kodu<input id="trialControl" class="input" maxlength="60"></label>
+            <label class="field">Pilot kodu<input id="trialCode" class="input" maxlength="60"></label>
+            <label class="field">Matris ve ölçüm protokolü<input id="trialProtocol" class="input" maxlength="120" placeholder="Pilot kodu, cihaz, ışık, gözlemci"></label>
+            <label class="field"><span id="trialLimitLabel">CIELAB ΔE00 üst sınırı</span><input id="trialLimit" class="input" type="number" step="any" min="0" placeholder="Spesifikasyon sınırı"></label>
+          </div>
+          <div class="btn-group"><button type="button" class="btn btn-sm btn-emerald" id="trialRecord">Renk kontrolünü kaydet</button>
+          <button type="button" class="btn btn-sm" id="trialReturn">Teklife dön</button></div>
+          <p id="trialStatus" role="status"></p>
+        </details>
       </div>
 
       <!-- 13-Chemical Acid/Base pH Simulator -->
@@ -6409,7 +6423,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){

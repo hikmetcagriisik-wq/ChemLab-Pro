@@ -74,3 +74,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Kabul edilen preparat maliyeti = üretim gideri / kabul edilen net kg. Gereken preparat = son ürün kg × kütle payı / (1 − uygulama kayıp payı). Üretim kaybı ikinci kez uygulanmaz. İç pigment fiyatı, preparat birim maliyeti yerine kullanılamaz.
 
 - Teknik teklifte eş sinyal denemesi için adayın kütle dozu = A dozu × A'nın tartım bazında E1% değeri / adayın tartım bazında E1% değeri. Doz, katalogdaki güç metninden alınmaz. Aynı ölçüm koşulları ve pozitif sinyal gerekir. Gerçek üründe eşdeğer performans ayrıca doğrulanır.
+
+- Teklifteki ölçüme dayalı pilot için son ürün kontrolü, seçilen renk uzayına özel bir üst sınır kullanır. Sınır dahildir. Renk farkı tek başına performans, raf ömrü veya mevzuat uygunluğunu doğrulamaz.
