@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',assay:'Aktif madde · Parti karşılaştırması',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',specification:'Ürün spesifikasyonu · Belge sürümü',assay:'Aktif madde · Parti karşılaştırması',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -109,6 +109,11 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     if(event.type==='consume')lines.push('Giriş '+project.events.find(e=>e.id===event.inputId).lot+' → '+sample.lot+' · '+event.kg+' kg');
     if(event.type==='unlink')lines.push('İptal · #'+project.events.find(e=>e.id===event.linkId).seq+' · '+event.reason);
     if(event.type==='inspection')lines.push(certificateText(event));
+    if(event.type==='specification'){
+      lines.push(event.reference+' · '+event.date);
+      if(event.previousId)lines.push('Önceki belge #'+project.events.find(e=>e.id===event.previousId).seq);
+      for(const [k,v] of Object.entries(event.properties))lines.push(ChemProjects.specLabels[k]+' · '+v);
+    }
     if(event.type==='assay')lines.push(...ChemAssay.history(project.events,event));
     if(event.recheckOf)lines.push('Tekrar kontrol · #'+project.events.find(e=>e.id===event.recheckOf).seq+' · '+event.reason);
     if(event.stabilityId){
@@ -392,7 +397,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       }
       el('projectHint').textContent='Sayısal hedefler bu numunenin her saklama serisinde başlangıç gününe göre değerlendirilir. Sınırlar iç kontrol içindir.';
     }
-    if(type==='drying'||type==='phase'||type==='observation'||type==='issue'||type==='stability'||type==='inspection'){
+    if(type==='drying'||type==='phase'||type==='observation'||type==='issue'||type==='stability'||type==='inspection'||type==='specification'){
       field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
       if(!samples.length)el('projectHint').textContent='Önce bir numune planı ekleyin.';
     }
@@ -410,6 +415,25 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         '#'+e.seq+' · '+graph.samples.get(e.inputId).lot+' → '+graph.samples.get(e.sampleId).lot+' · '+e.kg+' kg'])]);
       field('reason','İptal gerekçesi','area').maxLength=300;
       el('projectHint').textContent='Önceki bağlantı geçmişte kalır. Doğru kullanım için yeni kayıt ekleyin.';
+    }
+    if(type==='specification'){
+      const choice=el('project_sampleId');
+      const ref=field('reference','Belge rumuzu ve sürümü');ref.maxLength=100;
+      const issued=field('date','Belge tarihi','date');
+      const prior=field('previousId','Önceki sürüm','hidden');
+      prior.parentElement.hidden=true;prior.required=false;
+      const props=Object.entries(ChemProjects.specLabels).map(([k,label])=>{
+        const c=field('spec_'+k,label);c.maxLength=240;c.required=false;
+        return c;
+      });
+      function refresh(){
+        const last=current.events.filter(e=>e.type==='specification'&&e.sampleId===choice.value).at(-1);
+        prior.value=last?.id||'';
+        for(const input of [ref,issued,...props])input.value='';
+        el('projectHint').textContent=(last?'Son belge #'+last.seq+' · '+last.reference+' · '+last.date+'\n':'')+
+          'Yalnız kaynak belgede belirtilen özellikleri girin. Yeni sürüm tüm alanların yerini alır. En az bir özellik gereklidir. Müşteri, tedarikçi ve fiyat bilgisi girmeyin.';
+      }
+      choice.onchange=refresh;refresh();
     }
     if(type==='assay')return assayForm();
     if(type==='inspection'){
@@ -990,7 +1014,49 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     group.onchange();
     trends.prepend(panel);
   }
+  let sheetProject=null;
+  function renderSheet(target=null){
+    const revision=el('tdsBrief'),sample=el('tdsSample'),sheet=el('tdsSheet'),status=el('tdsStatus');
+    const same=sheetProject===current?.id;
+    const previousRevision=target?.briefId||(same?revision.value:'');
+    const previousSample=target?.id||(same?sample.value:'');
+    sheetProject=current?.id;
+    sheet.replaceChildren();sheet.hidden=true;
+    el('btnCopyReport').disabled=true;el('btnPrintReport').disabled=true;
+    const events=current?.events||[];
+    options(revision,[['','Talep seçin'],...events.filter(e=>e.type==='brief').reverse().map(e=>
+      [e.id,'#'+e.seq+' · '+(e.data.product||e.data.matrix||'Talep')])],previousRevision);
+    const samples=events.filter(e=>e.type==='sample'&&e.briefId===revision.value);
+    options(sample,[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])],previousSample);
+    revision.disabled=!current;sample.disabled=!samples.length;
+    status.textContent=!current?'Önce bir takip projesi seçin.':!revision.value?'Proje · '+current.title+' · Talep sürümünü seçin.':
+      !samples.length?'Bu sürüme bir numune bağlayın.':'Belgeyi paylaşmadan önce içerik ve gizliliği inceleyin. İç kullanım için taslaktır.';
+    if(!current||!sample.value)return null;
+    try{
+      const result=ChemProjects.technicalSheet(current,revision.value,sample.value);
+      sheet.append(node('h2',result.title,'card-title'),node('div',result.identity,'sheetIdentity'),
+        node('p',result.notice,'callout callout-info'));
+      const grid=node('div',null,'sheetSections');
+      for(const {heading,rows} of result.sections){
+        const part=node('section');part.append(node('h3',heading));
+        for(const row of rows)part.append(node('p',row));
+        grid.append(part);
+      }
+      sheet.append(grid);
+      if(result.warnings.length){
+        const warn=node('div',null,'callout callout-warn'),list=node('ul');
+        for(const w of result.warnings)list.append(node('li',w));
+        warn.append(node('strong','İnceleme gerekenler'),list);sheet.append(warn);
+      }
+      sheet.hidden=false;
+      el('btnCopyReport').disabled=false;el('btnPrintReport').disabled=false;
+      return result;
+    }catch(e){status.textContent=e.message;return null}
+  }
+  el('tdsBrief').onchange=()=>{el('tdsSample').value='';renderSheet()};
+  el('tdsSample').onchange=()=>renderSheet();
   function render(){
+    if(el('reportScope').value==='tds')renderSheet();
     sync.changed();
     renderTrace();
     options(select,[['','Yeni proje'],...list.map(p=>[p.id,p.title+' · '+(p.account||'İç çalışma')])],current?.id||'');
@@ -1111,6 +1177,18 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         const entry=node('div',null,'kpi-box');
         entry.append(node('div',eventText(event,current)));
         if(event.type==='assay')entry.append(assayCost(event));
+        if(event.type==='sample'){
+          const button=node('button','Teknik veri sayfasını aç','btn btn-sm');
+          button.type='button';button.dataset.sheet=event.id;
+          button.onclick=()=>{
+            navigate('report');
+            el('reportScope').value='tds';
+            el('reportScope').dispatchEvent(new Event('change'));
+            renderSheet(event);
+            el('tdsBrief').focus();
+          };
+          entry.append(button);
+        }
         if(event.type==='offerTrial'){
           const details=node('details');
           details.append(node('summary','Ham ölçümler ve numune partileri'));
@@ -1196,7 +1274,9 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       }
       const d=latest.data;
       report.textContent=['Seçili takip projesi · '+current.title+' · talep #'+latest.seq,
-        'Teknik veri sayfası taslağı · iç inceleme',
+        'İç proje raporu · Tüm sürümler',
+        ...current.events.filter(e=>e.type==='specification').map(e=>'Spesifikasyon #'+e.seq+' · Talep #'+
+          current.events.find(v=>v.id===e.briefId).seq+' · '+samples.find(s=>s.id===e.sampleId).code+' · '+e.reference+' · '+e.date),
         'Uygulama · '+(d.matrix||'belirtilmedi')+' · '+(d.product||'ürün açık'),
         'Hedefler · '+(conditions(d)||'ölçüm koşulları bekleniyor'),
         'Hedef renk ve alt ton · '+([d.color,d.undertone].filter(Boolean).join(' ')||'açık'),
@@ -1301,6 +1381,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     try{
       if(action.type==='brief')action.data=capture();
       if(action.type==='reference')action.note=prepared;
+      if(action.type==='specification'){
+        action.previousId=action.previousId||null;
+        action.properties=Object.fromEntries(Object.keys(ChemProjects.specLabels).map(k=>[k,action['spec_'+k]]));
+      }
       if(action.type==='offerTrial'){
         if(!pendingTrial)throw Error('Önce deneme seçin.');
         delete action.trialFile;
@@ -1406,5 +1490,5 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   };
   document.querySelectorAll('[data-projects]').forEach(btn=>btn.onclick=()=>navigate('projects'));
   load(null).catch(()=>{status.textContent='Proje deposu açılamadı. Tarayıcı izinlerini ve depolamayı kontrol edin.'});
-  return {prepareTrial,protectRecipes:async(current,next)=>ChemForm.protectLinks(current,next,await db.all()),prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
+  return {prepareTrial,renderSheet,protectRecipes:async(current,next)=>ChemForm.protectLinks(current,next,await db.all()),prepareNote,refresh:()=>{if(operation.value==='brief')renderForm()}};
 }

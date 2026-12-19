@@ -223,3 +223,6 @@ COA kontrollerine isteğe bağlı analiz esası eklendi. Aynı talep sürümünd
 
 ### Aktif madde eşdeğerliğinde çift girdi maliyeti
 Aynı hedef partide preparat ve dengeleme gideri, parti ve aktif kg başına fark ile başabaş fiyatı hesaplanıyor. Güncelliği kaybolan kontrolde maliyet kapalı. Fiyatlar kayıt ve rapor dışında, ekran içinde geçici tutuluyor. Node 20/24/26 üzerinde 360 test, Edge 1440/390/320, çevrimdışı çalışma ve iki profil geçti. Sentetik fiyatlar kullanıldı. Gerçek cihaz, lot, saha, arşiv mutabakatı, API erişimi ve GitHub test çalıştırma doğrulamaları açık. Sonraki adım teknik veri sayfasını proje iç raporundan ayırıp yalnız seçili sürüm ve numunenin belgeli özellikleriyle hazırlamak.
+
+### Numuneye özel teknik veri sayfası
+Kaynak belge sürümleri, belgelenmemiş özellikler, güncel COA kontrolleri, numune ölçümleri ve anonim girdi uyarıları ayrı taslakta. Talep hedefleri ölçüm olarak aktarılmıyor. İç rapor ayrı kapsamda kaldı. Node 20/24/26 üzerinde 366 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Pano taklit edildi. A4 baskı görünümü ve PDF üretimi sınandı. Gerçek kalite belgesi, saha, arşiv, sağlayıcı ve GitHub test çalıştırma doğrulamaları açık. Sonraki adım teknik veri sayfası için onay öncesi belge ve kontrol eksiklerini ayrıştırıp her birinden ilgili kayıt adımına bağlanmak.

@@ -844,6 +844,24 @@
 .storagePair .pairBar {height:7px;border-radius:4px;margin:5px 0 8px;background:var(--border)}
 .pairBar span {display:block;height:100%;border-radius:inherit}
 .storagePair [role=status] {line-height:1.55;margin-top:10px;font-variant-numeric:tabular-nums}
+#tdsControls .field,#tdsControls select{min-width:0;max-width:100%}
+#tdsSheet{margin-bottom:16px;overflow-wrap:anywhere;line-height:1.55;text-align:left}
+#tdsSheet .sheetIdentity{font-variant-numeric:tabular-nums;font-weight:600}
+#tdsSheet .sheetSections{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:16px}
+#tdsSheet section{min-width:0}
+#tdsSheet h3{font-size:15px;border-bottom:2px solid var(--border);padding-bottom:6px;margin:0}
+#tdsSheet section p{margin:0;padding:7px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+#tdsSheet .callout{margin-top:12px}
+#tdsSheet .callout ul{padding-left:18px}
+@media print{
+  body:has(#tab-report:not(.hidden) #tdsControls:not([hidden]))>:not(main),
+  body:has(#tab-report:not(.hidden) #tdsControls:not([hidden]))>main>:not(#tab-report),
+  #tab-report:has(#tdsControls:not([hidden]))>:not(#tdsSheet){display:none!important}
+  #tdsSheet{border:0;break-inside:auto;padding:0;font-size:10pt}
+  #tdsSheet .sheetSections{display:block}
+  #tdsSheet p,#tdsSheet .callout{break-inside:avoid}
+  #tdsSheet h3{break-after:avoid;margin-top:12px}
+}
 #projectHistory,#trackedProjectReport,#projectHint {overflow-wrap:anywhere}
 #projectHistory .assayCost{margin-top:12px;text-align:left;white-space:normal}
 #projectHistory .assayCost summary{cursor:pointer;font-weight:600}
@@ -2528,9 +2546,19 @@
       <select class="input" id="reportScope">
         <option value="active">Etkin çalışma</option>
         <option value="tracking">Seçilen numune takip projesi</option>
+        <option value="tds">Teknik veri sayfası · Numune</option>
         <option value="pigment">Renklendirici çalışma alanı</option>
       </select>
     </div>
+    <section id="tdsControls" class="card no-print" style="margin-bottom:14px" hidden>
+      <div class="form-grid">
+        <label class="field">Talep sürümü<select class="input" id="tdsBrief"></select></label>
+        <label class="field">Numune ve parti<select class="input" id="tdsSample"></select></label>
+      </div>
+      <div id="tdsStatus" class="card-sub" role="status"></div>
+      <button type="button" class="btn btn-sm" data-projects>Projeler ve numuneler</button>
+    </section>
+    <article class="card" hidden id="tdsSheet"></article>
     <pre class="card hidden" style="white-space:pre-wrap;margin:0 0 14px" id="trackedProjectReport"></pre>
     <div class="card">
       <div class="card-header">
@@ -5521,6 +5549,15 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const erp=document.getElementById('erpReportContent');
     tracked.classList.toggle('hidden',scope!=='tracking');
     document.querySelector('#tab-report .ai-console').classList.toggle('hidden',scope!=='active');
+    const sheet=scope==='tds';
+    document.getElementById('tdsControls').hidden=!sheet;
+    document.getElementById('tdsSheet').hidden=true;
+    document.getElementById('btnCopyReport').disabled=false;
+    document.getElementById('btnPrintReport').disabled=false;
+    if(sheet){
+      erp.replaceChildren();
+      return projectPanel?.renderSheet();
+    }
     if(scope==='tracking'){
       erp.textContent=tracked.textContent?'':'Projeler ve Numuneler bölümünde bir takip projesi seçin.';
       return;
@@ -6651,7 +6688,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#brixPanel,#qcOfferLink,#qcDryLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#tdsControls,#studyDesk,#acidCurve,#brixPanel,#qcOfferLink,#qcDryLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -8511,15 +8548,22 @@ function transferUniversalProjectToRnd(){
 
     // Report
     document.getElementById('reportScope').onchange=renderFullReport;
-    document.getElementById('btnRefreshReport').onclick = () => { renderFullReport(); showToast('ERP Raporu yenilendi.'); };
+    document.getElementById('btnRefreshReport').onclick = () => { renderFullReport(); showToast('Rapor yenilendi.'); };
     document.getElementById('btnCopyReport').onclick = () => {
-      renderFullReport();
+      const sheet=renderFullReport();
+      if(document.getElementById('reportScope').value==='tds'){
+        if(sheet)copyTextSafe(sheet.text);
+        return;
+      }
       const tracking=document.getElementById('reportScope').value==='tracking';
       const report=document.getElementById(tracking?'trackedProjectReport':'erpReportContent').innerText;
       if(!report.trim()){showToast('Kopyalamak için bir proje seçin.');return;}
       copyTextSafe(report);
     };
-    document.getElementById('btnPrintReport').onclick = () => {renderFullReport();window.print()};
+    document.getElementById('btnPrintReport').onclick = () => {
+      const sheet=renderFullReport();
+      if(document.getElementById('reportScope').value!=='tds'||sheet)window.print();
+    };
 
     // Botanical extraction line
     ['exRawKg','exRatio','exCycles','exSolventRecovery'].forEach(id => {

@@ -215,3 +215,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Aktif madde ve lot karşılaştırmasında kuru baz, kütle birimleri, COA geçmişi ve tarih çelişkileri, kalan dengeleme miktarı, sayısal sınırlar, açık uygunsuzluk, 36 ölçekleme kombinasyonu, şifreli yedek, değişen formülasyon, rapor ve çevrimdışı modül yükleme denetlenir.
 
 - Aktif eşdeğerliğinde malzeme maliyeti, ölçek, başabaş noktası ve ulaşılamayan maliyet, eksik ve sıfır fiyat, COA güncelliği, rapor ayrımı, para birimi ve ekran değişiminde fiyatların silinmesi sınanır.
+
+- Teknik veri sayfasında numune ve sürüm ayrımı, belge yenileme, eşitlemede sürüm çakışması, COA tekrar kontrolü ve parti uyuşmazlığı, eksik belge, stabilite, girdi uyarısı, iptal edilen bağ, şifreli yedek, sıfır ve negatif değerler, ayrı rapor, pano taklidi ve A4 tarayıcı baskısı sınanır.

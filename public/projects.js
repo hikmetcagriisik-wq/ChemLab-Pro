@@ -285,6 +285,24 @@
     }else if(action.type==='unlink'){
       if(!lotGraph(project).active.some(e=>e.id===action.linkId))throw Error('Etkin parti bağlantısı bulunamadı.');
       Object.assign(event,{linkId:action.linkId,reason:text(action.reason,'İptal gerekçesi',300),owner:text(action.owner,'Sorumlu',80)});
+    }else if(action.type==='specification'){
+      const sample=find('sample',action.sampleId);
+      if(!sample)throw Error('Spesifikasyona ait numuneyi seçin.');
+      const versions=events.filter(e=>e.type==='specification'&&e.sampleId===sample.id);
+      const prior=versions.at(-1);
+      if((action.previousId??null)!==(prior?.id??null))throw Error('Spesifikasyon sürümü değişti. Son kaydı inceleyin.');
+      const reference=text(action.reference,'Belge rumuzu ve sürümü',100),issued=date(action.date);
+      if(/[\r\n]/.test(reference)||versions.some(e=>e.reference===reference)||prior&&prior.date>issued)
+        throw Error('Yeni belge rumuzu ve sürümü ile geçerli belge tarihini girin.');
+      const properties={};
+      for(const [k,label] of Object.entries(specLabels)){
+        const value=text(action.properties?.[k],label,240,false);
+        if(/[\r\n]/.test(value))throw Error('Her özelliği tek satıra yazın.');
+        if(value)properties[k]=value;
+      }
+      if(!Object.keys(properties).length)throw Error('Belgeden en az bir ürün özelliği girin.');
+      Object.assign(event,{sampleId:sample.id,briefId:sample.briefId,previousId:prior?.id??null,
+        reference,date:issued,properties,owner:text(action.owner,'Sorumlu',80)});
     }else if(action.type==='assay'){
       const engine=typeof module!=='undefined'&&module.exports?require('./assay'):root.ChemAssay;
       const p=engine.plan(events,action.assay);
@@ -505,6 +523,75 @@
         c.method===prior.method&&c.space===prior.space&&c.limit===prior.limit&&c.standard.every((n,i)=>n===prior.standard[i]);
     });
   }
+  const specLabels={appearance:'Görünüm ve fiziksel form',solubility:'Çözünürlük ve dispersiyon',
+    use:'Kullanım ve hazırlama koşulları',pack:'Ambalaj',storage:'Saklama koşulları',
+    shelf:'Raf ömrü ve dayanağı',allergen:'Alerjen beyanı',label:'Etiket bilgisi'};
+  function technicalSheet(project,briefId,sampleId){
+    const events=project.events,graph=lotGraph(project),sample=graph.samples.get(sampleId);
+    const request=events.find(e=>e.type==='brief'&&e.id===briefId);
+    if(!sample||!request||sample.briefId!==briefId)throw Error('Talep sürümünü ve bağlı numuneyi seçin.');
+    const {data:d}=request;
+    const selected=events.filter(e=>e.sampleId===sample.id);
+    const latest=selected.filter(e=>e.type==='specification').at(-1);
+    const warnings=[],sections=[];
+    const clean=s=>String(s).replace(/[\r\n\u2028\u2029]+/g,' ');
+    const section=(heading,rows)=>sections.push({heading,rows:rows.map(clean)});
+    const fmt=(v,unit='')=>v==null?'belirtilmedi':v.toLocaleString('tr-TR',{maximumSignificantDigits:10})+unit;
+    const identity='Talep #'+request.seq+' · Numune '+clean(sample.code)+' · Parti '+clean(sample.lot)+
+      (sample.recipe?' · Reçete v'+sample.recipe.version:'')+' · Proje sürümü '+project.version;
+    section('Talep hedefleri',[
+      'Uygulama · '+([d.product,d.matrix,d.form].filter(Boolean).join(' / ')||'belirtilmedi'),
+      'Renk ve alt ton · '+([d.color,d.undertone].filter(Boolean).join(' / ')||'belirtilmedi'),
+      'pH '+fmt(d.ph)+' · Sıcaklık '+fmt(d.temp,' °C')+' · Süre '+fmt(d.seconds,' sn')+' · Doz '+fmt(d.dosePct,' %'),
+      'Pazar · '+(d.market||'belirtilmedi')+' · Etiket ve alerjen talebi · '+([d.dietary,d.allergens].filter(Boolean).join(' / ')||'belirtilmedi')]);
+    if(!latest)warnings.push('Ürün spesifikasyonu girilmedi.');
+    else if(Object.keys(latest.properties).length<Object.keys(specLabels).length)
+      warnings.push('Spesifikasyonda belgesi eksik özellikler var.');
+    section('Ürün spesifikasyonu',[
+      latest?'Belge #'+latest.seq+' · '+latest.reference+' · '+latest.date:'Belge bekleniyor',
+      ...Object.entries(specLabels).map(([k,label])=>label+' · '+(latest?.properties[k]||'belgelenmedi'))]);
+    const superseded=new Set(events.filter(e=>e.type==='inspection'&&e.recheckOf).map(e=>e.recheckOf));
+    const current=events.filter(e=>e.type==='inspection'&&!superseded.has(e.id));
+    const certs=current.filter(e=>e.sampleId===sample.id);
+    const metrics=new Set();
+    if(!certs.length)warnings.push('Bu numune için COA kaydı yok.');
+    const results=[];
+    for(const c of certs){
+      const key=c.metric.normalize().toLocaleLowerCase('tr-TR');
+      if(metrics.has(key))warnings.push(c.metric+' için birden fazla bağımsız kontrol var. Belge sürümlerini karşılaştırın.');
+      metrics.add(key);
+      if(c.coaLot!==sample.lot){warnings.push('COA #'+c.seq+' parti rumuzu farklı. Sonuç dışarıda bırakıldı.');continue}
+      if(c.status==='review'){warnings.push('COA #'+c.seq+' · '+c.label);continue}
+      if(c.status==='outside')warnings.push('COA #'+c.seq+' · '+c.label);
+      const basis=({wet:'tartılan üründe aktif',dry:'kuru bazda aktif',solids:'toplam kuru madde'})[c.assayBasis];
+      results.push(c.metric+(basis?' ('+basis+')':'')+' · '+c.measured+' '+c.labUnit+' · '+c.label+
+        ' · Sınır '+(c.low||'—')+' … '+(c.high||'—')+' '+c.specUnit+' · '+c.specId+
+        ' · Yöntem '+c.labMethod+' · COA #'+c.seq+' '+c.certId+' · '+c.date);
+    }
+    section('Parti analiz belgesi',results.length?results:['Gösterilebilir ölçüm yok.']);
+    const readings=selected.filter(e=>e.type==='stability');
+    if(readings.length)section('Numune ölçümleri',readings.map(e=>'#'+e.seq+' · '+e.method+' · '+e.storage+' · Gün '+e.day+
+      ' · CIELAB '+e.lab.map(x=>fmt(x)).join(' / ')+(e.ph!=null?' · pH '+fmt(e.ph):'')+
+      (e.strength!=null?' · E1% '+fmt(e.strength)+(e.spectrum?' · '+e.spectrum.wavelength+' nm · '+(e.spectrum.dryBasis?'kuru baz':'tartılan numune'):' · manuel'):'')
+    ));
+    // Other lots can trigger a warning, but their measurements and identifiers stay out of the sheet.
+    const lots=new Set([sample.lot,...graph.inputs(sample.lot)]);
+    const related=id=>lots.has(graph.samples.get(id)?.lot);
+    const {open,exceptions,review}=summarize(project);
+    if(open.some(e=>related(e.sampleId)))warnings.push('Partide veya bağlı girdilerde açık uygunsuzluk var.');
+    if(current.some(e=>e.sampleId!==sampleId&&related(e.sampleId)&&e.status!=='inside'))
+      warnings.push('İlgili diğer numunelerde COA incelemesi gerekli.');
+    if(exceptions.some(e=>related(e.sample.id)&&e.state!=='Etkinlik doğrulandı'))
+      warnings.push('İlgili pilot renk sapmasının incelemesi tamamlanmadı.');
+    if(events.some(e=>related(e.sampleId)&&review.points.get(e.id)?.checks.some(c=>c.status!=='inside'&&!c.closed)))
+      warnings.push('İlgili stabilite veya faz kontrolleri eksik ya da sınır dışında.');
+    const notice='İç inceleme taslağı · Hedefler ve ölçülen sonuçlar ayrı değerlendirilir. Ürün kabulü, raf ömrü veya mevzuat uygunluğu için yetkili doğrulaması gerekir.';
+    const title='Teknik veri sayfası taslağı';
+    const text=[title,identity,notice,...sections.flatMap(s=>['',s.heading,...s.rows]),
+      ...(warnings.length?['','İnceleme gerekenler',...warnings.map(clean)]:[])].join('\n');
+    return {title,identity,sections,warnings:warnings.map(clean),notice,text};
+  }
+
   function summarize(p){
     const samples=p.events.filter(e=>e.type==='sample');
     const open=p.events.filter(e=>e.type==='issue'&&!p.events.some(v=>v.issueId===e.id&&v.type==='verify'&&v.effective));
@@ -918,7 +1005,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,specLabels,technicalSheet,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

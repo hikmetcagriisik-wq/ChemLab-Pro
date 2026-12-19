@@ -78,6 +78,30 @@ async function checkAssay(page){
   await page.reload();
   await page.locator('[data-tab="projects"]').click();await el('projectPick').selectOption({index:1});
   await page.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Aktif madde karşılaştırması #38'));
+  await op('specification');
+  const selected=await field('sampleId').locator('option').filter({hasText:'L-X1'}).getAttribute('value');
+  await field('sampleId').selectOption(selected);
+  await fill({reference:'TDS-X',date:'2026-10-12',spec_pack:'Pouch',spec_storage:'Dry room',spec_appearance:'Amber'});
+  await submit(39);
+  await page.locator('[data-sheet="'+selected+'"]').click();
+  assert.equal(await el('reportScope').inputValue(),'tds');
+  assert.equal(await el('tdsSample').inputValue(),selected);
+  const text=await el('tdsSheet').innerText();
+  assert.match(text,/Amber/);assert.match(text,/COA #35 C1/);
+  assert.doesNotMatch(text,/L-X2|Aday tartımı|COA #36|Teknik teklif denemesi/);
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.sheetCopy=text}}));
+  await el('btnCopyReport').click();
+  const copied=await page.evaluate(()=>window.sheetCopy);
+  assert.match(copied,/Pouch/);assert.doesNotMatch(copied,/L-X2|Aday tartımı/);
+  await page.emulateMedia({media:'print'});
+  const printed=await page.locator('body').innerText();
+  assert.match(printed,/TDS-X/);assert.doesNotMatch(printed,/L-X2|Aday tartımı|Kurumsal rapor|AI Ürün Öneri Masası/);
+  const pdf=await page.pdf({format:'A4'});
+  assert.equal(pdf.subarray(0,4).toString(),'%PDF');
+  await page.emulateMedia({media:'screen'});
+  await el('tdsSample').selectOption('');
+  assert.equal(await el('tdsSheet').textContent(),'');
+  assert.equal(await el('btnCopyReport').isDisabled(),true);
 }
 async function checkDryingPair(page){
   const el=id=>page.locator('#'+id);
@@ -1171,6 +1195,16 @@ async function run() {
           assert.match(await content('projectHistory'),/Etkinlik doğrulandı/);
           assert.match(await content('projectHistory'),/Reçete v/);
           await page.locator('[data-tab="report"]').click();
+          await page.locator('#reportScope').selectOption('tds');
+          assert.equal(await page.locator('#btnPrintReport').isDisabled(),true);
+          await page.locator('#tdsBrief').selectOption({index:1});
+          await page.locator('#tdsSample').selectOption({index:1});
+          assert.equal(await page.locator('#trackedProjectReport').isVisible(),false);
+          assert.match(await content('tdsSheet'),/Teknik veri sayfası taslağı/);
+          assert.doesNotMatch(await content('tdsSheet'),/Ekstraksiyon · EX-A|Kullanım #14/);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+          await page.locator('#tdsBrief').selectOption('');
+          assert.equal(await page.locator('#tdsSheet').textContent(),'');
           await page.locator('#reportScope').selectOption('tracking');
           assert.equal(await page.locator('#trackedProjectReport').isVisible(),true);
           assert.equal(await content('erpReportContent'),'');
