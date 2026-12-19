@@ -48,6 +48,10 @@
     const status=reasons.length?'review':(a!=null&&x<a)||(b!=null&&x>b)?'outside':'inside';
     const label=status==='review'?'İnceleme gerekli · '+reasons.join(' · '):
       status==='outside'?'Spesifikasyon aralığı dışında':'Girilen sınırlar içinde';
+    if(input.assayBasis!=null&&input.assayBasis!==''){
+      if(!['wet','dry','solids'].includes(input.assayBasis))throw Error('COA analiz esası geçersiz.');
+      fields.assayBasis=input.assayBasis;
+    }
     return {...fields,status,label};
   }
   const acids=['citric','tartaric','malic','phosphoric','lactic','acetic','ascorbic','succinic','gluconic'];
@@ -281,6 +285,12 @@
     }else if(action.type==='unlink'){
       if(!lotGraph(project).active.some(e=>e.id===action.linkId))throw Error('Etkin parti bağlantısı bulunamadı.');
       Object.assign(event,{linkId:action.linkId,reason:text(action.reason,'İptal gerekçesi',300),owner:text(action.owner,'Sorumlu',80)});
+    }else if(action.type==='assay'){
+      const engine=typeof module!=='undefined'&&module.exports?require('./assay'):root.ChemAssay;
+      const p=engine.plan(events,action.assay);
+      if(action.confirmed!==true)throw Error('Aynı aktif maddeyi ve dengeleme bileşenini doğrulayın.');
+      Object.assign(event,{assay:p.raw,sampleId:p.alternative.sample.id,briefId:p.alternative.sample.briefId,
+        owner:text(action.owner,'Sorumlu',80),confirmed:true});
     }else if(action.type==='inspection'){
       const sample=find('sample',action.sampleId);
       Object.assign(event,{sampleId:action.sampleId,date:date(action.date),owner:text(action.owner,'Sorumlu',80)},

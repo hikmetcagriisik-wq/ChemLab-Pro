@@ -217,3 +217,6 @@ Besleme ve toz ölçümleri kullanıcı onayıyla bağlanıyor. Yöntem, pH, cih
 
 ### Brix ve pilot su dengesi
 Ekstraksiyon ekranına bağımsız Brix hesabı, ölçülen ürün kütlesi kopyası, teorik ve ölçülen son durum ayrımı, numune bağlantısı ve takip raporu eklendi. Görünür Brix kuru maddeye aktarılmaz. Node 20/24/26 üzerinde 350 test, Edge 1440/390/320, çevrimdışı çalışma ve iki profil geçti. Saha ve gerçek cihaz, arşiv mutabakatı, model erişimi ve GitHub test yürütücüsü açık. Sonraki adım farklı saflık ve analiz esasına sahip lotlarda aktif madde eşdeğerliğini ve parti kütle dengesini incelemek.
+
+### Aktif maddeye göre parti karşılaştırması
+COA kontrollerine isteğe bağlı analiz esası eklendi. Aynı talep sürümündeki iki lot, aynı aktif ve yöntem üzerinden karşılaştırılıyor. Kuru baz sonucu aynı numunenin kuru maddesiyle çevriliyor. Dengeleme girdisi ve hedef partiyle taslak hazırlanıyor. Önceki hesap saklanıyor ve COA veya kalite durumu değişirse yeniden inceleme gösteriliyor. Node 20/24/26 üzerinde 358 test, Edge 1440/390/320, çevrimdışı yükleme ve iki profil geçti. Sentetik COA kullanıldı. Gerçek lot, cihaz, saha, arşiv, sağlayıcı ve GitHub test çalıştırma doğrulamaları açık. Sonraki adım seçili lot karşılaştırmasında eşit aktif madde için maliyet farkını dengeleme girdisiyle birlikte, fiyatları dışarı aktarmadan değerlendirmek.

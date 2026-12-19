@@ -2,6 +2,61 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 const { app } = require('../server');
+async function checkAssay(page){
+  page.setDefaultTimeout(4500);
+  const el=id=>page.locator('#'+id),field=k=>el('project_'+k);
+  const op=t=>el('projectOp').selectOption(t);
+  async function fill(data){for(const [k,v] of Object.entries(data))await field(k).fill(String(v))}
+  async function submit(n){
+    await field('owner').fill('QC');
+    await el('projectSubmit').click();
+    await page.waitForFunction(i=>document.getElementById('projectFeedback').textContent.includes('#'+i+' '),n,{timeout:5000});
+  }
+  for(const i of [1,2]){
+    await op('sample');
+    await fill({code:'X'+i,lot:'L-X'+i,acceptance:'Pilot',due:'2027-02-11'});
+    await submit(32+i);
+  }
+  for(const [i,basis,measured,n] of [[1,'wet',25,35],[2,'dry',50,36],[2,'solids',40,37]]){
+    await op('inspection');
+    const id=await field('sampleId').locator('option').filter({hasText:'L-X'+i}).getAttribute('value');
+    await field('sampleId').selectOption(id);
+    await field('assayBasis').selectOption(basis);
+    await fill({metric:basis==='solids'?'KM':'X',specId:'S',certId:'C'+i,coaLot:'L-X'+i,
+      specUnit:'%',labUnit:'%',specMethod:'M1',labMethod:'M1',low:0,high:100,measured});
+    await submit(n);
+  }
+  await page.locator('[data-tab="rnd"]').click();
+  await page.locator('#rndModePills [data-mode="liquid"]').click();
+  await el('rndCarrier').selectOption('ro_water');
+  await el('rndGrade').selectOption('starter_black_carrot_liquid');
+  await el('rndActivePct').fill('8');await el('rndBatchKg').fill('100');
+  await el('openAssay').click();
+  assert.equal(await field('origin').inputValue(),'primary');
+  assert.equal(await field('amount').inputValue(),'8',await el('projectFieldsForm').textContent());
+  await field('sourceId').selectOption({index:1});
+  await field('alternativeId').selectOption({index:2});
+  await field('alternativeSolids').selectOption({index:1});
+  await fill({target:250});
+  assert.match(await el('projectFieldsForm').textContent(),/Aday tartımı 25 kg/);
+  await field('confirmed').selectOption('yes');
+  await page.locator('[data-tab="rnd"]').click();await el('rndActivePct').fill('9');
+  await page.locator('[data-tab="projects"]').click();await field('owner').fill('QA');
+  await el('projectSubmit').click();
+  await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('Formülasyon değişti'));
+  await field('origin').selectOption('manual');
+  await fill({batch:100,amount:8,balance:40});
+  await field('confirmed').selectOption('yes');
+  await fill({target:200});
+  assert.equal(await field('confirmed').inputValue(),'');
+  await fill({target:250});
+  await field('confirmed').selectOption('yes');
+  await submit(38);
+  assert.match(await el('trackedProjectReport').textContent(),/Aday tartımı 25 kg · Dengeleme 95 kg/);
+  await page.reload();
+  await page.locator('[data-tab="projects"]').click();await el('projectPick').selectOption({index:1});
+  await page.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Aktif madde karşılaştırması #38'));
+}
 async function checkDryingPair(page){
   const el=id=>page.locator('#'+id);
   const fill=async fields=>{for(const [id,value] of Object.entries(fields))await el(id).fill(String(value))};
@@ -1085,6 +1140,7 @@ async function run() {
             await other.locator('#project_owner').fill('QC');
             await other.locator('#projectSubmit').click();
             await other.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Eklenecek su 75 kg'),null,{timeout:5000});
+            await checkAssay(other);
             await dst.close();
           }
           await page.reload();
@@ -1490,9 +1546,10 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
+    assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');
     assert.match(await page.locator('#briefReview').textContent(),/kırmızıya kayma/);
     assert.equal(await page.evaluate(()=>fetch('/api/health').then(()=>true,()=>false)),false);

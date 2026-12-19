@@ -1631,6 +1631,7 @@
             </table>
           </div>
 
+          <button type="button" class="btn btn-sm" id="openAssay" style="margin-top:12px">Partileri aktif maddeye göre karşılaştır</button>
           <!-- Dual Recipe Grid for Blends (v8) -->
           <div id="rndTwoRecipesBox" class="hidden" style="margin-top:14px;">
             <strong style="font-size:12.5px;display:block;margin-bottom:8px;">Paçal (Blend) A/B Ön Hazırlık ve Tartım Notları</strong>
@@ -2577,6 +2578,7 @@
 <script src="/brief.js"></script>
 <script src="/formulation.js"></script>
 <script src="/role-profile.js"></script>
+<script src="/assay.js"></script>
 <script src="/projects.js"></script>
 <script src="/project-sync.js"></script>
 <script src="/project-panel.js"></script>
@@ -8722,6 +8724,19 @@ function transferUniversalProjectToRnd(){
   showPhase();
   projectPanel=initProjectPanel({
     captureDrying:readDryingTrial,
+    captureAssay(origin){
+      const r=state.rnd,rows=state.lastRndRecipeRows;
+      const row=rows.filter(x=>x.pigmentRow)[origin==='secondary'?1:0];
+      const carrier=rows.find(x=>x.fn==='Ana Taşıyıcı / Baz');
+      const audit=auditRecipeRows(rows);
+      if(r.aiFormulaOverride?.length||!row||!carrier||!(row.pct>0)||!audit.valid||!audit.balanced||
+         !Number.isFinite(r.batchKg)||r.batchKg<1||r.batchKg>50000)
+        throw Error('Seçili pigment, taşıyıcı, geçerli parti ve toplamı %100 olan bir Ar-Ge formülasyonu gerekli.');
+      const blocks=[...Production.compatibility(r).blocks,...Production.matrixReview(r,activeColourReview()).blocks];
+      if(blocks.length)throw Error(blocks[0]);
+      return {batch:r.batchKg,amount:r.batchKg*(row.pct/100),balance:r.batchKg*(carrier.pct/100),
+        labels:row.name+' · '+carrier.name,key:JSON.stringify([r.mode,r.batchKg,rows.map(x=>[x.name,x.fn,x.pct])])};
+    },
     captureClarity(){
       const record=document.getElementById('clarityPanel').record;
       if(!record)throw Error('Formülasyonda tamamlanmış bir berraklık deneyi gerekiyor.');

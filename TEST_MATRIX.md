@@ -211,3 +211,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Taşıyıcı pilotunda viskozite ve koşulları, Tg nem uyumu, artan ve azalan kütle, eşleşmeyen nem deneyi, birikim, kayıt tekrarı, farklı talep sürümleri, elle giriş, yöntem farkı, %100 üzeri renk, yön değişimi, rapor ve geri yükleme sınanır.
 
 - Brix hesabında su ekleme ve uzaklaştırma, 36 gidiş dönüş dengesi, eksik uç ölçümü, sıfır ve aralık kontrolleri, sulu ekstrakt kütle kopyası, kuru maddeden ayrım, numune bağı, yedek ve rapor sınanır.
+
+- Aktif madde ve lot karşılaştırmasında kuru baz, kütle birimleri, COA geçmişi ve tarih çelişkileri, kalan dengeleme miktarı, sayısal sınırlar, açık uygunsuzluk, 36 ölçekleme kombinasyonu, şifreli yedek, değişen formülasyon, rapor ve çevrimdışı modül yükleme denetlenir.

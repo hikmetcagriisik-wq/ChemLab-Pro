@@ -1,6 +1,6 @@
 'use strict';
 
-function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,captureDrying,restore,recipes,navigate}) {
+function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,captureDrying,captureAssay,restore,recipes,navigate}) {
   const {repository,summarize,guidance,tests}=ChemProjects;
   const db=repository(window.indexedDB);
   const el=id=>document.getElementById(id);
@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',assay:'Aktif madde · Parti karşılaştırması',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -50,7 +50,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     return [s.maxDelta!=null?'ΔE00 ≤ '+s.maxDelta:'',s.minRetention!=null?'Retansiyon ≥ %'+s.minRetention:''].filter(Boolean).join(' · ');
   }
   function certificateText(e){
-    return ['COA '+e.certId+' · Parti '+(e.coaLot||'—')+' · '+e.metric,
+    return ['COA '+e.certId+' · Parti '+(e.coaLot||'—')+' · '+e.metric+(e.assayBasis?' · '+ChemAssay.bases[e.assayBasis]:''),
       'Spesifikasyon '+e.specId+' · '+(e.low||'—')+' … '+(e.high||'—')+' '+(e.specUnit||'—')+' · '+(e.specMethod||'—'),
       'Belge sonucu '+(e.measured||'—')+' '+(e.labUnit||'—')+' · '+(e.labMethod||'—'),e.label].join(' | ');
   }
@@ -109,6 +109,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     if(event.type==='consume')lines.push('Giriş '+project.events.find(e=>e.id===event.inputId).lot+' → '+sample.lot+' · '+event.kg+' kg');
     if(event.type==='unlink')lines.push('İptal · #'+project.events.find(e=>e.id===event.linkId).seq+' · '+event.reason);
     if(event.type==='inspection')lines.push(certificateText(event));
+    if(event.type==='assay')lines.push(...ChemAssay.history(project.events,event));
     if(event.recheckOf)lines.push('Tekrar kontrol · #'+project.events.find(e=>e.id===event.recheckOf).seq+' · '+event.reason);
     if(event.stabilityId){
       const source=project.events.find(e=>e.id===event.stabilityId);
@@ -230,7 +231,71 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       select.focus();
     }
   }
+  let readAssay=null;
+  function assayForm(){
+    const checks=current.events.filter(e=>e.type==='inspection'&&e.status==='inside'&&e.assayBasis);
+    const title=e=>'#'+e.seq+' · '+e.coaLot+' · '+e.metric+' · '+e.measured+' '+e.labUnit+' · '+ChemAssay.bases[e.assayBasis];
+    const list=[['','COA seçin'],...checks.filter(e=>e.assayBasis!=='solids').map(e=>[e.id,title(e)])];
+    const pick=(key,label)=>{
+      const menu=field(key+'Id',label,'select',list);
+      const solids=field(key+'Solids',label+' · Kuru madde kontrolü','select',[]);
+      function update(){
+        const c=checks.find(e=>e.id===menu.value);
+        const dry=c?.assayBasis==='dry';
+        solids.parentElement.hidden=!dry;solids.required=dry;solids.disabled=!dry;
+        options(solids,[['','KM seçin'],...checks.filter(x=>dry&&x.assayBasis==='solids'&&x.sampleId===c.sampleId).map(e=>[e.id,title(e)])]);
+      }
+      update();menu.addEventListener('input',update);
+      return {menu,solids};
+    };
+    const guide=node('p','Önce aynı talep sürümündeki iki partiyi ayrı numuneler olarak kaydedin. COA kontrolünde aktif maddeyi ve analiz esasını belirtin. Kuru baz için aynı numunenin toplam kuru madde kontrolü de gerekli.','card-sub full');
+    fields.append(guide);
+    const a=pick('source','Referans parti'),b=pick('alternative','Aday parti');
+    const origin=field('origin','Tartımları al','select',[['manual','Manuel giriş'],['primary','Formülasyon · Ana pigment A'],['secondary','Formülasyon · İkincil pigment B']]);
+    const message=node('p','','muted full');fields.append(message);
+    const masses={};
+    for(const [key,label] of [['batch','Referans parti'],['amount','Referans preparat'],['balance','Aktif içermeyen dengeleme bileşeni'],['target','Hedef parti']]){
+      const control=masses[key]=field(key,label+' (kg)','number');
+      control.min=0;control.max=50000;control.step='any';
+    }
+    field('owner','Sorumlu rumuzu').maxLength=80;
+    const confirm=field('confirmed','Aynı aktif, uyumlu ticari form ve uygun dengeleme bileşeni','select',[['','Kontrol bekliyor'],['yes','Doğruladım · Taslak olarak kaydet']]);
+    const box=node('div',null,'callout full');box.style.whiteSpace='pre-line';box.setAttribute('role','status');fields.append(box);
+    let snapshot=null;
+    function useFormula(){
+      snapshot=null;message.textContent='';
+      for(const k of ['batch','amount','balance']){
+        masses[k].readOnly=origin.value!=='manual';masses[k].value='';
+      }
+      if(origin.value==='manual')return;
+      try{
+        snapshot=captureAssay(origin.value);
+        for(const k of ['batch','amount','balance'])masses[k].value=snapshot[k];
+        message.textContent=snapshot.labels;
+      }catch(e){message.textContent=e.message}
+    }
+    readAssay=()=>{
+      if(origin.value!=='manual'){
+        const next=captureAssay(origin.value);
+        if(!snapshot||snapshot.key!==next.key)throw Error('Formülasyon değişti. Tartım kaynağını tekrar seçin.');
+      }
+      const input={origin:origin.value,sourceId:a.menu.value,alternativeId:b.menu.value,
+        sourceSolids:a.solids.value||null,alternativeSolids:b.solids.value||null};
+      for(const [k,v] of Object.entries(masses))input[k]=v.valueAsNumber;
+      return ChemAssay.plan(current.events,input);
+    };
+    function preview(){
+      confirm.value='';
+      try{
+        box.textContent=ChemAssay.lines(readAssay()).join('\n');box.className='callout callout-info full';
+      }catch(e){box.className='callout callout-warn full';box.textContent=e.message}
+    }
+    origin.addEventListener('input',useFormula);
+    for(const control of [a.menu,b.menu,a.solids,b.solids,origin,...Object.values(masses)])control.addEventListener('input',preview);
+    preview();
+  }
   function renderForm(){
+    readAssay=null;
     dryingDraft=null;
     linkedStability=null;linkedColour=null;linkedInspection=null;recheck=null;linkedSpectrum=null;linkedClarity=null;
     fields.replaceChildren();
@@ -253,7 +318,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     const {samples,open,briefs}=summarize(current);
     if(type==='reference'){
       if(!prepared){
-        el('projectHint').textContent='Araştırma defterinden, pazar incelemesinden veya kalite ekranındaki titrasyondan bir kayıt hazırlayın.';
+        el('projectHint').textContent='Araştırma defteri, pazar incelemesi, titrasyon veya Brix hesabından bir kayıt hazırlayın.';
         el('projectSubmit').disabled=true;
         return;
       }
@@ -305,7 +370,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       field('reason','İptal gerekçesi','area').maxLength=300;
       el('projectHint').textContent='Önceki bağlantı geçmişte kalır. Doğru kullanım için yeni kayıt ekleyin.';
     }
+    if(type==='assay')return assayForm();
     if(type==='inspection'){
+      const basis=field('assayBasis','Analiz esası · Aktif madde hesabı için','select',[['','Diğer özellik'],...Object.entries(ChemAssay.bases)]);
+      basis.required=false;
       field('date','Kontrol tarihi','date').value=today();
       const entries=[['specId','Spesifikasyon rumuzu ve revizyon'],['certId','COA rumuzu'],
         ['metric','Kontrol edilen özellik'],['coaLot','COA parti rumuzu'],
@@ -318,6 +386,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         control.required=['specId','certId','metric'].includes(name);
         return control;
       });
+      inputs.push(basis);
       const warning=node('div',null,'callout full');warning.setAttribute('role','status');fields.append(warning);
       function preview(){
         const sample=samples.find(s=>s.id===el('project_sampleId').value);
@@ -1054,6 +1123,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
             if(!confirm('Açık işlem formunun yerine aynı numune için yeni bir kontrol hazırlansın mı?'))return;
             operation.value='inspection';renderForm();recheck=event;
             for(const k of ['sampleId','metric','specId','specUnit','specMethod','low','high'])el('project_'+k).value=event[k];
+            el('project_assayBasis').value=event.assayBasis||'';
             el('project_metric').readOnly=true;
             field('reason','Tekrar kontrol gerekçesi','area').maxLength=300;
             el('project_sampleId').dispatchEvent(new Event('input'));
@@ -1096,6 +1166,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         ...exceptions.map(x=>'Renk sapması · Deneme #'+x.trial.seq+' · '+x.sample.code+' · '+x.state+(x.issue?' #'+x.issue.seq:'')),
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
+        ...current.events.filter(e=>e.type==='assay').flatMap(e=>['Aktif madde karşılaştırması #'+e.seq+' · '+e.owner,
+          ...ChemAssay.history(current.events,e)]),
         ...allocations.map(group=>group.message),
         ...current.events.filter(e=>e.type==='drying').flatMap(e=>{
           const sample=samples.find(s=>s.id===e.sampleId);
@@ -1159,6 +1231,14 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     pick.addEventListener('change',()=>{if(pick.value)el('phaseImport').click()},{once:true});
     pick.focus();
   };
+  el('openAssay').onclick=()=>{
+    if(current&&operation.value!=='brief'&&!confirm('Açık işlem taslağı kapatılsın mı?'))return;
+    navigate('projects');
+    if(!current){status.textContent='Bir proje seçip Aktif madde · Parti karşılaştırması işlemini açın.';select.focus();return}
+    operation.value='assay';renderForm();
+    el('project_origin').value='primary';el('project_origin').dispatchEvent(new Event('input'));
+    el('project_sourceId').focus();
+  };
   el('openInspection').onclick=()=>{
     navigate('projects');
     if(!current){
@@ -1185,6 +1265,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         Object.assign(action,ChemProjects.trialLinks(current.events,pendingTrial),{record:pendingTrial});
       }
       if(action.type==='consume')action.kg=action.kg===''?null:Number(action.kg);
+      if(action.type==='assay'){
+        try{action.assay=readAssay().raw}catch(e){el('project_confirmed').value='';throw e}
+        action.confirmed=action.confirmed==='yes';
+      }
       if(action.type==='inspection'&&recheck)action.recheckOf=recheck.id;
       if(action.type==='issue'&&linkedInspection)action.inspectionId=linkedInspection.id;
       if(action.type==='issue'&&linkedStability)Object.assign(action,linkedStability);

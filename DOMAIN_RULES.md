@@ -102,3 +102,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Kurutma pilotları aynı talep sürümü içinde B − A yüzde puan farkıyla karşılaştırılır. Kuru madde, renk ve nem deneyi için veri yeterliliği ayrı değerlendirilir. Yalnız eşleşen nemdeki Tg ve ürün sıcaklığı karşılaştırılır. Pozitif kütle farkı kendiliğinden su olarak etiketlenmez. Ekipman sınırını kullanıcı aynı koşullardaki veriden sağlar.
 
 - Görünür Brix ekstraktlarda yalnız pilot su dengesi içindir. Aynı yöntem ve referans sıcaklığı doğrulanır. Kuru maddeye otomatik çevrilemez. Yalnız suyun değiştiği varsayımıyla eşdeğer sabit tutulur. Ölçülen son değerler teorik hesaptan ayrıdır.
+
+- COA kontrolünde aktif madde kütle esası açıkça atanır. Kuru baz kesri aynı numunedeki toplam kuru madde kesriyle bir kez çarpılır. Tartılan üründeki sonuç tekrar düzeltilmez. Aday kütlesi = ölçeklenmiş referans kütlesi × referans aktif kesri / aday aktif kesri. Yalnız aktif içermeyen dengeleme girdisi farkı karşılar. Hesap tek bir girdinin katkısını izler ve bir üretim kararı vermez.
