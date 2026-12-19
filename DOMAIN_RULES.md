@@ -93,3 +93,6 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Kurutmada bütün kütleler kg, yüzdeler kütle bazındadır. Bileşen kuru kütlesi tartım × kuru madde kesridir. İlave su ve girdilerin kendi suları ayrı sayılır. Hedef toplam kuru madde içindeki taşıyıcı kesri f için, yaş taşıyıcı hedefi (ekstrakt ve diğer kuru maddeler toplamı) × f / (1 − f) / taşıyıcı kuru madde kesridir. Hedef, tartılan miktarı değiştiremez.
 - Teorik buharlaşma yalnız su kaybı varsayımına dayanır. Ölçülen toz dışında kalan su diğer çıkışları da içerebilir. Kuru madde geri kazanımı, kuru bazda renk retansiyonu ve toplam renk payı ayrı sonuçlardır. Gerçek ölçüm olmadan senaryo değerleri ölçüm yerine geçmez.
+
+- Sulu ekstrakt aktarımı ölçülen ürün kütlesini ve kuru madde yüzdesini kullanır. Kuru kütle dışındaki kısmın yalnız su olduğu doğrulanmalıdır. Eksik ölçüm sıfır sayılmaz. Bilinen çıkışların girişleri aşması, ekstrakt suyunun bilinen giriş suyunu aşması veya belirteç kütlesinin ekstraktın kuru kütlesini aşması aktarımı engeller.
+- Her kurutma denemesi kaynak ekstraktın en fazla tamamını kullanabilir. Aynı projede aynı rumuzun birden fazla kullanımı çapraz kontrol edilir. Alternatif deneyler stok düşümü gibi yorumlanamaz.

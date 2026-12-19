@@ -483,7 +483,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         try{
           const {reading}=captureDrying();
           hint.textContent=['Proses ekranından alınan taslak · Ölçüm yoksa sonuçlar eksik kalır.',
-            ...dryingDetails(reading),'Renk hesabında aynı yöntem ve olduğu haliyle numune esası gerekir.'].join('\n');
+            ...dryingDetails(reading),...ChemDrying.allocations(current.events,reading).map(x=>x.message),
+            'Renk hesabında aynı yöntem ve olduğu haliyle numune esası gerekir.'].join('\n');
           dryingDraft=reading;
           el('projectSubmit').disabled=false;
         }catch(err){hint.textContent='Proses ekranında kurutma hesabını tamamlayın. '+err.message}
@@ -843,6 +844,10 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     if(current){
       const {latest,samples,open,exceptions,review}=counts[list.indexOf(current)]||summarize(current);
       const stabilityLines=[];
+      const allocations=ChemDrying.allocations(current.events);
+      for(const group of allocations){
+        if(group.status!=='within')trends.append(node('p',group.message,'callout callout-warn'));
+      }
       const references=current.events.filter(e=>e.type==='stability'&&e.day===0);
       compareStandards(trends,stabilityLines);
       comparePanel(trends,references);
@@ -1019,6 +1024,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         ...exceptions.map(x=>'Renk sapması · Deneme #'+x.trial.seq+' · '+x.sample.code+' · '+x.state+(x.issue?' #'+x.issue.seq:'')),
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
+        ...allocations.map(group=>group.message),
         ...current.events.filter(e=>e.type==='drying').flatMap(e=>{
           const sample=samples.find(s=>s.id===e.sampleId);
           return ['Sprey kurutma #'+e.seq+' · '+e.runCode+' · '+sample.code+' / '+sample.lot+

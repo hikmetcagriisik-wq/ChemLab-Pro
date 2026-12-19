@@ -81,3 +81,49 @@ test('sample-linked dryer run replays raw measurements and propagates through en
   assert.deepEqual(restored,saved);
   assert.deepEqual(reconcile(base,restored).pull,saved);
 });
+
+test('measured water extract supplies a partial feed, preserving source closure separately from powder yield',()=>{
+  const source={code:'EX-1',waterOnly:true,solvent:'water',measurements:{
+    feedKg:50,feedSolids:20,productKg:10,productSolids:40,liquidKg:60,cakeKg:35,recycleKg:65,otherKg:0}};
+  const reading={source,moisture:5,streams:{kind:'none',carrierKg:0,addedWater:0,otherKg:0,extractKg:5,extractPct:40}};
+  const t=trial(reading);
+  near(t.feed.water,3);near(t.feed.dry,2);
+  near(t.origin.extractDryKg,4);near(t.origin.remainingKg,5);near(t.origin.closurePct,100);near(t.origin.yieldPct,40);
+  near(t.result.theoretical,2/0.95);
+  assert.equal(t.result.dryRecovery,null);
+  const unknown=trial({...reading,source:{...source,measurements:{productKg:10,productSolids:40}}});
+  assert.match(JSON.stringify(lines(unknown)),/Kütle kapanışı veri eksik/);
+  for(const change of [{extractPct:39},{extractKg:11},{extractKg:0},{extractKg:'5'}]){
+    assert.throws(()=>trial({...reading,streams:{...reading.streams,...change}}));
+  }
+  assert.throws(()=>trial({source,dry:4,water:6,moisture:4}));
+  const project=append(null,{type:'brief',title:'Pilot',data:{brief:'Trial'}},'a');
+  const sample=append(project,{type:'sample',code:'N',lot:'P',test:'pilot',owner:'QC',acceptance:'Test',briefId:'a',due:'2027-01-10'},'b');
+  const saved=append(sample,{type:'drying',sampleId:'b',confirmed:true,owner:'QC',runCode:'SD',method:'Test',date:'2027-01-10',reading},'run');
+  assert.deepEqual(replay(saved),saved);
+  assert.deepEqual(reconcile(sample,saved).pull,saved);
+  for(const key of ['solvent','waterOnly','measurements']){
+    const invalid=structuredClone(saved);
+    const src=invalid.events.at(-1).reading.source;
+    if(key==='measurements')src.measurements.productSolids=50;else delete src[key];
+    assert.throws(()=>replay(invalid));
+  }
+});
+
+test('project allocation warns about overlapping trials and suppresses totals if a run alias is inconsistent',()=>{
+  const {allocations}=require('../public/drying');
+  const part=(code,extractKg,productSolids=55)=>trial({moisture:5,
+    source:{code,solvent:'water',waterOnly:true,measurements:{productKg:10,productSolids}},
+    streams:{kind:'none',carrierKg:0,addedWater:0,otherKg:0,extractKg,extractPct:productSolids}}).reading;
+  const records=[{type:'drying',reading:part('X',6)},{type:'drying',reading:part('Y',9)},{type:'drying',reading:trial(inputs).reading}];
+  assert.equal(allocations(records).length,2);
+  const draft=allocations(records,part('x',5));
+  assert.equal(draft.length,1);
+  assert.equal(draft[0].status,'over');
+  assert.equal(draft[0].used,11);
+  assert.equal(allocations(records,part('X',4))[0].status,'within');
+  const [conflict]=allocations(records,part('X',3,50));
+  assert.equal(conflict.status,'conflict');
+  assert.equal(conflict.used,undefined);
+  assert.equal(allocations(records)[0].used,6);
+});

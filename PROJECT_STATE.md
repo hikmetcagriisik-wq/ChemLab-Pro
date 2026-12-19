@@ -205,3 +205,6 @@ E150b arşiv seçimine eklendi. Kodun farklı yazımları ortak sınıfa çevril
 
 ### Kurutma pilotu, numune ve takip raporu
 Bileşen tartımından besleme dengesi, taşıyıcı hedef senaryosu, toplanmayan kuru madde ve toz dışındaki su ayrımı eklendi. Proje kaydı deneme koduna, numuneye ve ham girdilere bağlı. Taslak değişirse tekrar onay isteniyor. Node 20/24/26 üzerinde 332 test, Edge 1440/390/320, çevrimdışı çalışma, şifreli geri yükleme, iki profil ve yerel PostgreSQL testleri geçti. PostgREST taklit edildi. Gerçek kurutucu, arşiv mutabakatı, sağlayıcı, CI ve saha kabulü açık. Sonraki adım ekstraksiyon sonucu ile kurutma beslemesi arasında ölçülen kütle ve kuru madde aktarımını doğrulamak.
+
+### Ekstraksiyondan kurutmaya ölçüm aktarımı
+Su fazı açıkça doğrulanmış sıvı ekstraktın ölçülen kütlesi ve kuru madde yüzdesi bağımsız kurutma taslağını bozmadan aktarılıyor. Kullanılan kısım, kaynak değişikliği, girdi suyu sınırı ve aynı deneme rumuzundaki toplam kullanım kontrol ediliyor. Kaynak özeti ve ölçüm verileri numune geçmişinde korunuyor. Node 20/24/26 üzerinde 337 test, Edge 1440/390/320, çevrimdışı çalışma, şifreli geri yükleme ve iki profil geçti. Sentetik denemeler kullanıldı. Gerçek cihaz, saha, arşiv, CI ve sağlayıcı testleri açık. Sonraki adım kalite ekranından besleme ve tozun karşılaştırılabilir spektrofotometre ölçümlerini kurutma denemesine bağlamak.

@@ -203,3 +203,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Dört karamel sınıfı için kod, Türkçe ve İngilizce genel ad, farklı ayırıcılar, yanlış sınıf, karışık etiket, başlık, kısmi sayfa, ticari formun başka satırdan gelmesi ve farklı sınıfa taşınan model kontrol izni sentetik testlerle denetlenir. Sonuçsuz aramada sınıf görünür kalır.
 
 - Doğrudan ve bileşen bazlı kurutma hesapları, taşıyıcısız yüksek kuru madde, su içeren taşıyıcı, hedef senaryosu, 27 kombinasyonda kütle dengesi, sıfır ve bilinmeyen veri, geçersiz girdiler, değişmiş taslak, şifreli yedek, takip raporu ve çakışan deneme kodu sınanır.
+
+- Ekstraksiyondan kurutmaya aktarımda sıvı faz onayı, etanol ve yağ dışlama, kısmi ölçüm çelişkileri, kaynak miktarı, yüzde kilidi, bağımsız taslak, kaynak değişikliği, aynı rumuzla aşırı kullanım, şifreli geri yükleme ve rapor sınanır.

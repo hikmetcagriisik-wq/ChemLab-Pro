@@ -42,7 +42,17 @@
     const reading={};
     for(const k of ['moisture','feedStrength','retention','collection','powder','powderMoisture','powderStrength'])
       reading[k]=input[k]??null;
-    let feed;
+    let feed,origin=null;
+    if(input.source!=null){
+      const extraction=typeof module!=='undefined'&&module.exports?require('./extraction-balance'):root.ExtractionBalance;
+      const source=reading.source=extraction.dryingSource(input.source);
+      const {productKg,productSolids}=source.measurements;
+      if(!input.streams||!Number.isFinite(input.streams.extractKg)||input.streams.extractKg<=0||
+        input.streams.extractKg>productKg||input.streams.extractPct!==productSolids)
+        throw Error('Kurutmaya ayrılan miktar ölçülen ekstraktı aşamaz. Kuru madde kaynakla aynı olmalı.');
+      origin={code:source.code,productKg,productSolids,remainingKg:productKg-input.streams.extractKg,
+        ...extraction.evaluate(source.measurements).result};
+    }
     if(input.streams!=null){
       if(['water','dry','extract','carrier'].some(k=>input[k]!=null))throw Error('Tek bir besleme giriş yöntemi seçin.');
       const raw=reading.streams={};
@@ -62,7 +72,7 @@
       warnings.push('Toplanan toz sıfır. Toz ölçümlerinin hangi numuneye ait olduğunu doğrulayın.');
     if(reading.powderMoisture!=null&&reading.powder!==0&&reading.powderMoisture>reading.moisture)
       warnings.push('Ölçülen toz nemi hedefin üzerinde. Numuneyi ve kurutma koşullarını inceleyin.');
-    return {reading,feed,result,parts,warnings};
+    return {reading,feed,result,parts,warnings,origin};
   }
   function lines(t){
     const {reading:r,feed:f,result:x,parts:p}=t;
@@ -70,6 +80,13 @@
     const kg=n=>fmt(n,'kg'),pct=n=>fmt(n,'%'),pot=n=>fmt(n,'E1%');
     const out=[];
     const s=r.streams;
+    if(t.origin){
+      const o=t.origin;
+      out.push(['Ekstraksiyon · '+o.code,'Sulu ekstrakt '+kg(o.productKg)+' · KM '+pct(o.productSolids)+
+        ' · Kuru madde '+kg(o.extractDryKg)+' · Bu denemeye ayrılmayan '+kg(o.remainingKg)]);
+      out.push(['Kaynak kontrolü','Ekstraksiyon kuru madde verimi '+pct(o.yieldPct)+
+        ' · Kütle kapanışı '+pct(o.closurePct)+' · Giriş eksi çıkış '+kg(o.differenceKg)]);
+    }
     if(s){
       out.push(['Tartım', 'Ekstrakt '+kg(s.extractKg)+' · KM '+pct(s.extractPct)+' · İlave su '+kg(s.addedWater)+
         ' · Diğer girdiler '+kg(s.otherKg)+(s.otherKg?' · KM '+pct(s.otherPct):'')]);
@@ -90,6 +107,38 @@
     for(const w of t.warnings)out.push(['Kontrol',w]);
     return out;
   }
-  const api={composition,feedBalance,trial,lines};
+  // Plans and measured trials can share a source. This is an allocation check, never a stock deduction.
+  function allocations(events,draft=null){
+    const groups=new Map();
+    const key=code=>code.normalize().toLocaleLowerCase('tr-TR');
+    function add(reading){
+      if(!reading?.source)return;
+      const {source,streams}=reading;
+      const id=key(source.code),signature=JSON.stringify(source.measurements);
+      if(!groups.has(id))groups.set(id,{signature,code:source.code,count:0,used:0,sourceKg:source.measurements.productKg,conflict:false});
+      const g=groups.get(id);
+      if(g.signature!==signature)g.conflict=true;
+      g.count++;
+      g.used+=streams.extractKg;
+    }
+    for(const event of events)if(event.type==='drying')add(event.reading);
+    if(draft)add(draft);
+    const result=[];
+    for(const [id,g] of groups){
+      if(draft&&(!draft.source||key(draft.source.code)!==id))continue;
+      const label='Ekstraksiyon '+g.code+' · '+g.count+' kurutma kaydı'+(draft?' (taslak dahil)':'');
+      if(g.conflict){
+        result.push({status:'conflict',message:label+' · Aynı rumuzda farklı kaynak ölçümleri var. Toplam verilmedi. Kaynakları inceleyin.'});
+        continue;
+      }
+      const above=g.used-g.sourceKg>16*Number.EPSILON*Math.max(g.used,g.sourceKg);
+      const kg=n=>Number(n.toPrecision(9)).toLocaleString('tr-TR',{maximumSignificantDigits:9})+' kg';
+      result.push({status:above?'over':'within',used:g.used,sourceKg:g.sourceKg,
+        message:label+' · Ayrılan toplam '+kg(g.used)+' / '+kg(g.sourceKg)+
+          (above?' · Kaynak miktarı aşılıyor. Alternatif denemeleri ve mükerrer kayıtları kontrol edin.':' · Stok hareketi oluşturulmadı.')});
+    }
+    return result;
+  }
+  const api={composition,feedBalance,trial,lines,allocations};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemDrying=api;
 })(globalThis);

@@ -1781,7 +1781,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="dryerPanel">
           <div class="card-header">
             <div>
               <h2 class="card-title">Spray Dryer — Kuru Madde, Renk Potensi ve Gerçek Verim</h2>
@@ -1789,8 +1789,12 @@
             </div>
           </div>
           <label class="field">Besleme hesabı
-            <select class="input" id="sdMode"><option value="direct">Toplam su ve kuru madde</option><option value="streams">Tartım ve kuru madde yüzdeleri</option></select>
+            <select class="input" id="sdMode"><option value="direct">Toplam su ve kuru madde</option><option value="streams">Tartım ve kuru madde yüzdeleri</option><option id="sdFromExtraction" value="linked" disabled>Ekstraksiyon pilotundan</option></select>
           </label>
+          <div id="sdLinkPanel" hidden>
+            <p id="sdLinkedSource" class="callout callout-info"></p>
+            <button type="button" class="btn btn-sm" id="sdReviewSource">Ekstraksiyon ölçümlerini aç</button>
+          </div>
           <div id="sdStreams" hidden>
             <p>Her girdiyi bir kez sayın. Tüm kütleler tartıldığı haliyle girilir. İlave su veya başka girdi yoksa 0 yazın.</p>
             <div class="form-grid">
@@ -2268,6 +2272,14 @@
       <div class="form-grid" id="exMeasurements"></div>
       <label>Ülke, ürün kategorisi, çözücü ve belge sürümü<input id="exReference" class="input" maxlength="240"></label>
       <div role="status" id="exObserved" style="white-space:pre-line"></div>
+      <div id="exDryingLink" style="margin-top:16px">
+        <h3>Sprey kurutmaya aktar</h3>
+        <p>Yalnız taşıyıcısız sulu ekstraktlar içindir. Ölçülen ürün miktarını ve kuru madde yüzdesini kullanır. Teorik şarj ve Brix değeri bu ölçümlerin yerine geçmez.</p>
+        <label class="field">Ekstraksiyon deneme rumuzu<input class="input" id="exDryingCode" maxlength="60" placeholder="Müşteri veya ürün adı kullanmayın"></label>
+        <label><input type="checkbox" id="exWaterOnly"> Ekstraktın taşıyıcısız olduğunu ve kuru madde dışındaki kısmın yalnız sudan oluştuğunu doğruladım.</label>
+        <div class="btn-group"><button type="button" class="btn btn-sm" id="exToDrying">Ölçülen ekstraktı kurutmaya aktar</button></div>
+        <p id="exDryingFeedback" role="status" class="card-sub"></p>
+      </div>
       <p class="card-sub">Proje kaydında ölçümler de saklanır. Hesaplar pilot değerlendirmesi içindir. Serbest bırakma kararı kalite yetkilisine aittir.</p>
     </div>
     <div class="card" style="margin-top:14px;">
@@ -4637,6 +4649,22 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     calcSprayDryer();
   }
 
+  // Isolate the measured extraction draft from the independent dryer calculator.
+  const dryingLink={active:false,source:null,key:null,independent:{},linked:{}};
+  function dryingFields(){
+    return Array.from(document.querySelectorAll('#dryerPanel input,#dryerPanel select')).filter(el=>el.id!=='sdMode');
+  }
+  function setDryingMode(linked){
+    if(dryingLink.active===linked)return;
+    const old=linked?'independent':'linked',next=linked?'linked':'independent';
+    const fields=dryingFields();
+    dryingLink[old]=Object.fromEntries(fields.map(el=>[el.id,el.value]));
+    for(const el of fields)el.value=dryingLink[next][el.id]??'';
+    dryingLink.active=linked;
+  }
+  function extractionKey(){
+    return JSON.stringify([readExtractionInputs(),document.getElementById('exDryingCode').value.trim()]);
+  }
   function readDryingTrial(){
     const get=id=>document.getElementById(id);
     const read=id=>{
@@ -4647,7 +4675,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const input={moisture:read('sdTargetMoisture'),feedStrength:read('sdLiquidColorStrength'),
       retention:read('sdColorRetention'),collection:read('sdActualYield'),powder:read('sdMeasured0'),
       powderMoisture:read('sdMeasured1'),powderStrength:read('sdMeasured2')};
-    if(get('sdMode').value==='streams'){
+    if(get('sdMode').value==='linked'){
+      if(!dryingLink.source||dryingLink.key!==extractionKey()||!get('exWaterOnly').checked)
+        throw Error('Ekstraksiyon kaynağı değişti. Ölçümleri doğrulayıp yeniden aktarın.');
+      input.source=dryingLink.source;
+    }
+    if(get('sdMode').value==='streams'||input.source){
       const kind=get('sdKind').value,none=kind==='none',otherKg=read('sdOtherMass');
       input.streams={kind,extractKg:read('sdExtractMass'),extractPct:read('sdExtractPct'),addedWater:read('sdAddedWater'),
         otherKg,otherPct:otherKg===0?null:read('sdOtherPct'),carrierKg:none?0:read('sdCarrierMass'),
@@ -4658,7 +4691,17 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
   function calcSprayDryer(){
     const get=id=>document.getElementById(id);
-    const streams=get('sdMode').value==='streams',kind=get('sdKind').value;
+    const linked=get('sdMode').value==='linked';
+    setDryingMode(linked);
+    const streams=get('sdMode').value==='streams'||linked,kind=get('sdKind').value;
+    get('sdLinkPanel').hidden=!linked;
+    get('sdExtractPct').readOnly=linked;
+    if(linked&&dryingLink.source){
+      const {code,measurements:m}=dryingLink.source;
+      get('sdLinkedSource').textContent=code+' · Ölçülen sulu ekstrakt '+m.productKg+' kg · Kuru madde %'+m.productSolids+
+        '. Bu denemeye ayrılan miktarı girin. Kalan miktar stok kaydı değildir.';
+      get('sdExtractMass').max=m.productKg;
+    }else get('sdExtractMass').removeAttribute('max');
     get('sdDirect').hidden=streams;get('sdStreams').hidden=!streams;
     get('sdOtherPct').disabled=get('sdOtherMass').valueAsNumber===0;
     get('sdCarrierInputs').hidden=!kind||kind==='none';
@@ -6442,7 +6485,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7068,13 +7111,47 @@ function transferUniversalProjectToRnd(){
 
   // ---------- BOTANICAL EXTRACTION LINE ----------
   const measuredExtraction=ExtractionBalance.mount();
+  function invalidateDryingSource(){
+    document.getElementById('exWaterOnly').checked=false;
+    document.getElementById('exDryingFeedback').textContent='';
+    if(dryingLink.key){
+      dryingLink.key=null;
+      if(dryingLink.active)calcSprayDryer();
+    }
+  }
+  document.getElementById('sdReviewSource').onclick=()=>{
+    switchTab('extract');document.getElementById('exDryingCode').focus();
+  };
+  document.getElementById('exToDrying').onclick=()=>{
+    const get=id=>document.getElementById(id),feedback=get('exDryingFeedback');
+    try{
+      const x=readExtractionInputs();
+      const source=ExtractionBalance.dryingSource({code:get('exDryingCode').value,
+        waterOnly:get('exWaterOnly').checked,solvent:x.solvent,measurements:x.measurements});
+      const key=extractionKey();
+      if(dryingLink.source&&key!==dryingLink.key&&
+        !confirm('Önceki ekstraksiyona bağlı kurutma taslağı temizlensin mi? Kaydedilmiş denemeler ve bağımsız hesap korunur.'))return;
+      if(!dryingLink.source||key!==dryingLink.key){
+        dryingLink.source=source;dryingLink.key=key;dryingLink.linked={};
+        setDryingMode(true);
+        for(const el of dryingFields())el.value='';
+        get('sdExtractMass').value=source.measurements.productKg;
+        get('sdExtractPct').value=source.measurements.productSolids;
+      }
+      get('sdFromExtraction').disabled=false;get('sdMode').value='linked';
+      feedback.textContent='Kurutma taslağı hazır. Kaydetmeden önce beslemeyi ve numuneyi kontrol edin.';
+      switchTab('prod');calcSprayDryer();get('sdExtractMass').focus();
+    }catch(err){feedback.textContent=err.message}
+  };
   let extractionPreview=null;
   function currentPlan(x){
     const match=JSON.stringify(x);
     if(extractionPreview&&extractionPreview.key===match)return extractionPreview.plan;
     return JSON.stringify(state.sharedProject?.extractionInputs)===match?state.sharedProject?.extractionPlan??null:null;
   }
-  document.getElementById('tab-extract').addEventListener('input',()=>{
+  document.getElementById('tab-extract').addEventListener('input',event=>{
+    if(event.target.id!=='exWaterOnly')invalidateDryingSource();
+    else if(dryingLink.active)calcSprayDryer();
     renderExtractionPlan(currentPlan(readExtractionInputs()));
     document.getElementById('exAiOutput').classList.add('hidden');
   });
@@ -7393,6 +7470,7 @@ function transferUniversalProjectToRnd(){
     } catch (_) {showToast('Önceki kayıt okunamadı. Üzerine yazılmadı.');return;}
     items.unshift({
       id: Date.now(), savedAt: new Date().toISOString(), inputs: x, summary: buildExtractionSummary(),
+      dryingCode:document.getElementById('exDryingCode').value.trim(),
       extractionPlan: currentPlan(x)
     });
     if(!safeStorage.set('chemlab_extraction_projects_v1', JSON.stringify(items))){
@@ -7446,6 +7524,8 @@ function transferUniversalProjectToRnd(){
     if(recordWorkspaceRevision('Ekstraksiyon yükleme öncesi')===false){showToast('Önceki sürüm kaydedilemedi.');return;}
     extractionPreview=null;
     document.getElementById('exAiOutput').classList.add('hidden');
+    invalidateDryingSource();
+    document.getElementById('exDryingCode').value=typeof item.dryingCode==='string'?item.dryingCode:'';
     measuredExtraction.restore(item.inputs.measurements);
     const map = {
       exRawMaterial:'rawMaterial', exTarget:'targetExtract', exSolvent:'solvent',

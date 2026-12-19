@@ -38,14 +38,20 @@
       calculate('extractDryKg',v.productKg*v.productSolids/100);
       if(result.dryKg>0)calculate('yieldPct',100*result.extractDryKg/result.dryKg);
     }
+    if(has('productMarker','productKg')&&result.extractDryKg!=null&&
+      v.productKg*v.productMarker>result.extractDryKg*1e6+1e-7)
+      issues.push('Belirteç kütlesi ekstrakt kuru maddesini aşıyor.');
     if(has('feedMarker','productMarker','productKg')&&result.dryKg>0){
       const inputMg=result.dryKg*v.feedMarker,outputMg=v.productKg*v.productMarker;
-      if(result.extractDryKg!=null&&outputMg>result.extractDryKg*1e6+1e-7)issues.push('Belirteç kütlesi ekstrakt kuru maddesini aşıyor.');
       calculate('markerPct',outputMg/inputMg*100);
     }
     if(has('liquidKg','solventIn','recycleKg','solventOut')){
       if(v.liquidKg*v.solventIn===0)issues.push('İzlenen çözücünün giriş kütlesi sıfır. Geri kazanım tanımsız.');
       else calculate('recoveryPct',100*v.recycleKg*v.solventOut/(v.liquidKg*v.solventIn));
+    }
+    if(has('feedKg','liquidKg')&&!has('productKg','cakeKg','recycleKg','otherKg')){
+      const known=(v.productKg??0)+(v.cakeKg??0)+(v.recycleKg??0)+(v.otherKg??0);
+      if(known>v.feedKg+v.liquidKg+1e-7)issues.push('Ölçülen çıkışlar giriş kütlesini aşıyor. Eksik çıkışları sıfır varsaymayın.');
     }
     if(has('feedKg','liquidKg','productKg','cakeKg','recycleKg','otherKg')){
       const input=v.feedKg+v.liquidKg,output=v.productKg+v.cakeKg+v.recycleKg+v.otherKg;
@@ -65,6 +71,33 @@
     const lines=Object.entries(result).map(([k,n])=>labels[k]+' · '+Number(n.toPrecision(8)).toLocaleString('tr-TR',{maximumSignificantDigits:8})+(k.endsWith('Pct')?' %':k.endsWith('Kg')?' kg':' ×'));
     for(const k of ['yieldPct','markerPct','recoveryPct','closurePct'])if(result[k]==null)lines.push(labels[k]+' · veri bekliyor');
     return {result,issues,notes,summary:[...issues,...lines,...notes].join('\n')};
+  }
+  // Only a numeric snapshot and a local run alias may accompany a dryer record.
+  function dryingSource(source){
+    if(source?.solvent!=='water'||source.waterOnly!==true)
+      throw Error('Aktarım için suyla ekstraksiyon ve yalnız su içeren sıvı faz doğrulaması gerekir.');
+    const code=typeof source.code==='string'?source.code.trim():'';
+    if(!code||code.length>60)throw Error('Ekstraksiyon deneme rumuzunu girin.');
+    const measurements={};
+    for(const key of Object.keys(fields)){
+      if(key==='scaleDryKg')continue;
+      const n=source.measurements?.[key];
+      if(n!=null&&n!=='')measurements[key]=n;
+    }
+    const check=evaluate(measurements);
+    if(check.issues.length)throw Error(check.issues.join(' '));
+    const m=measurements;
+    if(!(m.productKg>0&&m.productSolids>0&&m.productSolids<100))
+      throw Error('Ölçülen sıvı ekstrakt kütlesi ve %0 ile %100 arasında kuru madde girin.');
+    if([m.solventIn,m.solventOut].some(n=>n!=null&&n!==100)||m.residue>0)
+      throw Error('Çözücü oranları veya kalıntı su varsayımıyla çelişiyor. Kalite incelemesi gerekli.');
+    if(m.feedKg!=null&&m.feedSolids!=null&&m.liquidKg!=null){
+      const incoming=m.feedKg*((100-m.feedSolids)/100)+m.liquidKg;
+      const inExtract=m.productKg*((100-m.productSolids)/100);
+      if(inExtract-incoming>16*Number.EPSILON*Math.max(inExtract,incoming))
+        throw Error('Ekstraktın su kütlesi girişteki toplam suyu aşıyor. Islak kütle ve kuru maddeyi kontrol edin.');
+    }
+    return {code,solvent:'water',waterOnly:true,measurements};
   }
   function mount(){
     const el=id=>document.getElementById(id),area=el('exMeasurements');
@@ -97,7 +130,7 @@
     area.addEventListener('input',refresh);el('exReference').addEventListener('input',refresh);
     refresh();return {read,restore,refresh};
   }
-  const api={evaluate,mount,fields};
+  const api={evaluate,mount,fields,dryingSource};
   if(typeof module!=='undefined')module.exports=api;
   else root.ExtractionBalance=api;
 })(globalThis);

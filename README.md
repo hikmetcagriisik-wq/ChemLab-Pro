@@ -491,3 +491,11 @@ Sadece başlıkta geçen bir kod veya başka hammaddenin ticari formu yeterli de
 Hedef taşıyıcı payı toplam kuru madde bazındadır. Aynı örnekte bu payı %40 seçmek toplam 40 kg yaş taşıyıcı gerektiren ayrı bir senaryo gösterir. Girilmiş tartım değişmez. Bu değer proses için zorunlu taşıyıcı ihtiyacı anlamına gelmez.
 
 **Numuneye kurutma kaydı hazırla** ile projede ilgili numuneyi seçin. Deneme kodu, tarih, kurutma ve analiz koşulları ile sorumlu bilgisini girin. Yöntemleri ve tartımları doğrulayıp kaydedin. Taslakta işlem yaptıktan sonra kurutma girdilerini değiştirdiyseniz **Proses ekranından yeniden al** seçeneğini kullanın. Ham girdiler kaydedilir. Geçmişte ve takip raporunda sonuçlar bu girdilerden hesaplanır. Yeni denemeye ayrı kod verin.
+
+### Ekstraksiyon ölçümünü kurutmaya aktarma
+
+1. **Ekstraksiyon → Pilot ölçümleri** bölümünde taşıyıcısız ekstraktın tartımını ve ölçülen kuru madde yüzdesini girin. Kuru hammadde miktarı, planlanan çözücü şarjı veya Brix bu alanların yerini tutmaz.
+2. Her ekstraksiyon denemesi için aynı takip projesinde benzersiz bir rumuz kullanın. Çözücü olarak yalnız su kullanılan ve kuru madde dışındaki kısmının su olduğu doğrulanan sıvı ekstraktlarda onay kutusunu işaretleyip **Ölçülen ekstraktı kurutmaya aktar** düğmesine basın. Yağ, etanol, karışık veya bilinmeyen çözücülü sistemler bu hesaba aktarılamaz. Girdilerdeki çelişkileri kaynağında inceleyin.
+3. Kurutmaya ayrılan miktar başlangıçta tüm ekstrakttır. Kısmi kullanım için daha düşük miktarı yazın. Kuru madde yüzdesi kaynağa bağlıdır. Örneğin %40 kuru maddeli 10 kg ekstraktın 5 kg kısmı, beslemeye 2 kg kuru madde ve 3 kg su getirir. Bu suyu ilave su alanına tekrar girmeyin.
+4. Ekstraksiyon ekranındaki ölçümler değişirse eski taslakla kurutma kaydı oluşturulamaz. Yeni aktarımda önceki kurutma girdilerini temizlemek için onay istenir. Bağımsız hesap aynı sekmedeki oturumda ayrı tutulur. Kalıcı saklama için denemeyi numuneye bağlayıp kaydedin.
+5. Deneme raporunda ekstraksiyon verimi ve kurutma geri kazanımı ayrı verilir. Aynı rumuzla kaydedilen kurutma denemelerinin toplamı kaynağı aşarsa alternatif denemeleri ve olası çift kayıtları inceleyin. Rumuz aynı fakat kaynak ölçümleri farklıysa toplam gösterilmez. Kontrol yalnız seçili projede çalışır ve stok miktarını değiştirmez.
