@@ -1,5 +1,6 @@
 
 'use strict';
+process.env.SUPABASE_URL='https://aaaaaaaaaaaaaaaaaaaa.supabase.co';
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');

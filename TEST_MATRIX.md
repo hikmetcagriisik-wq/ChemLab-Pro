@@ -221,3 +221,6 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Teknik taslaktan spesifikasyon ve COA kontrolüne geçiş, numune ve önceki sürüm bağlantısı, eski sonuçların taşınmaması, tekrar gerekçesi, taslağa dönüş, eksiklerin yeniden hesaplanması ve ilgili başka lotlarda kimliksiz izleme sınanır.
 
 - Pazar incelemesi ve numune eşleşmesinde iki ayrı bölge, eksik kanıt, yasak, sayısal olmayan koşullar, çoklu kaynak, doz ve yoğunluk, toplam kütle sınırı, farklı sürüm, mükerrer eşleşme, onay yenileme, gerekçeli ayırma ve şifreli geri yükleme denetlenir. Mevzuat sonucu sentetik girdilerle hesaplanır.
+
+## Dağıtım ve erişim
+test/release.test.js geçersiz proje adresi ve eş anahtarlarla dış isteği durdurur, yetkisiz ve eksik bağlantıda yerel arayüzü sınar. npm run check:release yerel üretim kipinde ve HTTPS önizlemesinde sürümü, içerik türlerini, yetki kontrolünü ve çevrimdışı dosyaları denetler.

@@ -1,4 +1,5 @@
 'use strict';
+process.env.SUPABASE_URL='https://aaaaaaaaaaaaaaaaaaaa.supabase.co';
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createEvidenceStore,matching}=require('../archive-evidence');

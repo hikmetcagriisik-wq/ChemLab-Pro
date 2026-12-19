@@ -1,0 +1,17 @@
+
+# Yayın öncesi kontrol
+
+## Aday sürümü sınayın
+
+1. İncelenen dalı temiz bir dizinde açın. Node 24 ile `npm ci --ignore-scripts`, `npm audit --omit=dev`, `npm test` ve `npm run check:release` çalıştırın. Son komut geçici bir yerel sunucu açar. Kimlik doğrulamayı, sürümü, önbelleği ve çevrimdışı dosyaları sınar. Projenin ortam ayarlarını kullanmaz.
+2. Ayrı bir test ortamında tarayıcı kontrollerini ve iki profille eşitlemeyi README'ye göre tamamlayın. Test verisi kullanın. Gerçek arşiv veya müşteri içeriğini kayıt ve ekran görüntülerine almayın.
+3. Önizleme dağıtımından sonra aynı kaynak dizininde `npm run check:release -- --url https://ornek.onrender.com --commit TAM_GIT_SHA` çalıştırın. URL ve 40 haneli sürüm kodunu değiştirin. Komut yalnızca herkese açık dosyaları ve durum bilgisini okur, korunan sayaçtan 401 bekler. Kod ve dosya uyuşmazlığında durur. Birleştirme yeni sürüm kodu oluşturursa hedef sürümü yeniden kontrol edin.
+4. Gerekli özellikler için komuta `--require-archive`, `--require-gemini` veya `--require-openai` ekleyin. Bu seçenekler yapılandırma bildirimini ve bildirilen beklemeyi denetler. Erişim yetkisini, sağlayıcı bakiyesini veya gerçek model yanıtını kanıtlamaz. CI çalışmadıysa kayda geçirin ve başarılı saymayın.
+
+## Hizmet ayarları
+
+- Render hizmetinin dalını, otomatik dağıtımını, Node sürümünü, kurulum komutunu, `npm start` ve `/api/health` ayarlarını ayrıca kontrol edin. Depodaki şablon, mevcut hizmetin ayarlarını tek başına doğrulamaz.
+- `NODE_ENV=production` ve bağımsız bir `CHEMLAB_ACCESS_TOKEN` kullanın. Özel arşiv için `SUPABASE_URL=https://<20 karakterlik proje kodu>.supabase.co` ve farklı bir `CHEMLAB_ARCHIVE_TOKEN` gerekir. Yetkili ortamda arşiv durumunu ve bilinen bir örneği doğrulayın. Eksik, tekrarlanan ve okunamayan kayıtları kaynak envanteriyle karşılaştırın. Arama hizmetiyle [şifreli proje eşitlemesini](project-sync.md) ayrı sınayın.
+- Gemini için sağlayıcı panelinden ücretsiz erişimi ve geçerli model sınırlarını doğrulayın. `GEMINI_API_KEY`, `GEMINI_MODEL`, aynı model adıyla `CHEMLAB_GEMINI_FREE_MODEL`, pozitif `CHEMLAB_GEMINI_RPM` ve `CHEMLAB_GEMINI_RPD` gerekir. Yerel sayaç yeniden başlatmada sıfırlanır ve birden çok sunucuyu kapsamaz. Ücret sınırı kesinleşmedikçe kapalı tutun. OpenAI ve ücretli işlemler ayrı onay gerektirir. Gerçek bağlantı denemelerinde yalnızca sentetik bilgi kullanın.
+- Herhangi bir ana dal değişikliği otomatik yayın başlatabilir. Birleştirme ve canlıya geçiş onaylarını önceden alın. Son çalışan sürümü, ortam ayarlarının güvenli yedeğini ve geri yüklemesi sınanmış veri yedeğini saklayın. Bu değişiklik için veritabanı göçü gerekmez.
+- Canlı doğrulama başarısızsa yayını durdurun. Yetkili işletmeciyle son doğrulanmış sürüme dönün, erişim ve dosya kontrollerini yineleyin. Kullanıcı kayıtlarını silmeyin veya otomatik olarak eski yedekle değiştirmeyin.

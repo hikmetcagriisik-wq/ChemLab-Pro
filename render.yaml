@@ -3,7 +3,7 @@ services:
     name: chemlab-enterprise-ultimate
     env: node
     plan: free
-    buildCommand: npm install
+    buildCommand: npm ci --ignore-scripts
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

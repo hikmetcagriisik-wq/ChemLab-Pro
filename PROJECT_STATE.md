@@ -232,3 +232,6 @@ Belge sürümü, COA kontrolü, inceleme, izlenebilirlik ve CAPA için ilgili ad
 
 ### Numune ve pazar incelemesi
 Kullanıcı onayıyla aynı talep sürümündeki pazar kaydı numuneye bağlanabilir. Analit, farklı nihai doz, ek kaynaklar, yoğunluk, eksik ülke ve belgeler teknik taslakta kontrol edilir. Bağlantı gerekçeli ayrılabilir. Önceki kayıt korunur. Node 20/24/26 üzerinde 372 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek mevzuat onayı, saha, arşiv mutabakatı, sağlayıcı ve GitHub çalıştırıcısı doğrulanmadı. Sırada yayına hazırlık için tekrarlanabilir kurulum ve aday sürüm kontrolleri var.
+
+## Yayın hazırlığı ve arşiv yalıtımı
+Bağımlılıklar sabitlendi. Üretimde sunucu işlemleri erişim anahtarı gerektirir. Özel arşivde örtük proje adresi kaldırıldı. Yerel ve uzak sürüm denetimi için docs/release.md eklendi. Node 20, 24 ve 26 üzerinde 375 test geçti. Gerçek sağlayıcı çağrıları ve canlı veri doğrulaması ayrı kabul adımlarıdır.

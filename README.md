@@ -44,7 +44,7 @@ AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; ku
 
 ## Yerel doğrulama ve gizlilik
 
-Node 18+ ile npm install, ardından npm test ve npm start çalıştırın. İsteğe bağlı tarayıcı kontrolü için playwright-core paketini npm install --no-save playwright-core ile yerel olarak kurun. Edge yüklüyken node scripts/browser-check.cjs çalıştırın. Başka bir Chromium yürütülebilir dosyası için BROWSER_PATH belirleyin. Bu kontrol dış istekleri engeller.
+Node 24 ile `npm ci --ignore-scripts`, ardından `npm test`, `npm run check:release` ve `npm start` çalıştırın. [Yayın öncesi denetim](docs/release.md) sayfasını izleyin. İsteğe bağlı tarayıcı kontrolü için playwright-core paketini npm install --no-save playwright-core ile yerel olarak kurun. Edge yüklüyken node scripts/browser-check.cjs çalıştırın. Başka bir Chromium yürütülebilir dosyası için BROWSER_PATH belirleyin. Bu kontrol dış istekleri engeller.
 
 Arşiv yalnız sayımları ve en az üç sonuçta ortak genel terimleri gösterir. AI tarafına yalnız tanınan teknik kavramlar ve izin verilen sayısal proje alanları iletilir. Serbest metindeki özel ayrıntılar kaybolabilir. Yerel mühendislik seçeneği model çağırmaz. Varsayılan sağlayıcı Gemini'dir. Ücretsiz kullanım hesap ve kota doğrulaması gerektirir. Canlı deneme betiği için CHEMLAB_SMOKE_PROVIDER açıkça seçilmelidir. Ek senaryolar CHEMLAB_EXTENDED_SMOKE ayarına bağlıdır.
 
@@ -73,7 +73,7 @@ Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılar�
 ## Render kurulumu
 
 1. GitHub deposunu Render Web Service veya Blueprint olarak bağlayın.
-2. Build command: `npm install`
+2. Kurulum için `npm ci --ignore-scripts` kullanın.
 3. Start command: `npm start`
 4. Kullanılacak sağlayıcı anahtarlarını ve `CHEMLAB_ACCESS_TOKEN` değerini Render Environment Variables bölümüne ekleyin.
 5. `/api/health` servis ve sunucu tarafında yapılandırılmış sağlayıcı durumunu gösterir; yetkili token kullanım sayacı `/api/ai/usage` adresindedir.
@@ -81,13 +81,14 @@ Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılar�
 
 ### Şirket reçete arşivi bağlantısı
 
-Reçete Arşivi sekmesi mevcut Supabase Edge Function'ına salt okunur arama yapar. `CHEMLAB_ARCHIVE_TOKEN` yalnız Render sunucu ortamında tutulur; tarayıcıya verilmez. Uygulama isteği ayrıca `CHEMLAB_ACCESS_TOKEN` ile doğrular. Arşiv bağlantısı yapılandırılmamışsa AI ve yerel formül araçları çalışmayı sürdürür, arşiv araması açıkça kullanılamaz olarak bildirilir. Arama sonuçları AI'a otomatik gönderilmez. Mevcut `SUPABASE_URL` değişkeni tanımlı değilse ChemLab Pro arşiv projesi URL'si kullanılır.
+Reçete Arşivi sekmesi mevcut Supabase Edge Function'ına salt okunur arama yapar. `CHEMLAB_ARCHIVE_TOKEN` yalnız Render sunucu ortamında tutulur; tarayıcıya verilmez. Uygulama isteği ayrıca `CHEMLAB_ACCESS_TOKEN` ile doğrular. Arşiv bağlantısı yapılandırılmamışsa AI ve yerel formül araçları çalışmayı sürdürür, arşiv araması açıkça kullanılamaz olarak bildirilir. Arama sonuçları AI'a otomatik gönderilmez. `SUPABASE_URL` için yalnızca ilgili projenin HTTPS adresini kullanın. Adres eksik veya geçersizse ya da iki anahtar aynıysa dış arşiv kapalı kalır.
 
 ## Geliştirme ve test
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm test
+npm run check:release
 node --check server.js
 ```
 

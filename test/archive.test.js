@@ -1,4 +1,5 @@
 const test = require('node:test');
+process.env.SUPABASE_URL='https://aaaaaaaaaaaaaaaaaaaa.supabase.co';
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { app } = require('../server');

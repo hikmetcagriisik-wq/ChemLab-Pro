@@ -13,6 +13,13 @@ const evidence=createEvidenceStore();
 const verification=require('./archive-verification').loadVerification(process.env.CHEMLAB_ARCHIVE_VERIFIED_FILE);
 const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
+app.disable('x-powered-by');
+app.use((req,res,next)=>{
+  res.set('X-Content-Type-Options','nosniff');
+  res.set('Referrer-Policy','no-referrer');
+  res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+  next();
+});
 const quotaUntil = new Map();
 const {policy,createBudget}=require('./provider-budget');
 const budget=createBudget();
@@ -72,7 +79,17 @@ app.use('/api', (req,res,next)=>{ res.set('Cache-Control','no-store'); next(); }
 app.use('/api/project-sync',require('./project-sync').syncRouter());
 app.use(express.json({ limit: '2mb' }));
 app.use((err,req,res,next)=>res.status(err.status===413?413:400).json({ok:false,error:'Geçersiz istek gövdesi.'}));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'),{
+  setHeaders(res){res.set('Cache-Control','no-cache')}
+}));
+
+function archiveEndpoint(env=process.env){
+  const base=String(env.SUPABASE_URL||'').trim().replace(/\/+$/,'');
+  const access=String(env.CHEMLAB_ACCESS_TOKEN||'').trim();
+  const token=String(env.CHEMLAB_ARCHIVE_TOKEN||'').trim();
+  if(!access||!token||token===access||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(base))return null;
+  return base+'/functions/v1/chemlab-archive-search';
+}
 
 
 function safeCompareAccessToken(supplied, expected) {
@@ -84,11 +101,10 @@ function safeCompareAccessToken(supplied, expected) {
 function requireAiAccessToken(req, res, next) {
   const expected = String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim();
   if (!expected) {
-    const hasServerProvider = Object.values(getProviderStatus()).some(Boolean);
-    if (req.path === '/api/archive' || req.path === '/api/ai/usage' || (process.env.NODE_ENV === 'production' && hasServerProvider)) {
-      return res.status(503).json({ ok: false, error: 'AI sağlayıcıları etkin ancak CHEMLAB_ACCESS_TOKEN yapılandırılmamış.' });
+    if (req.path === '/api/archive' || req.path === '/api/ai/usage' || process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ ok: false, error: 'Sunucu erişimi yapılandırılmamış. Yerel araçlar kullanılabilir.' });
     }
-    return next(); // Local development and provider-free deployments remain usable.
+    return next(); // Local development without server credentials.
   }
   const authorization = String(req.get('authorization') || '');
   const supplied = authorization.replace(/^Bearer\s+/i, '').trim();
@@ -412,7 +428,7 @@ app.get('/api/health', (req, res) => {
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
     authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
-    archiveConfigured: Boolean(String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim()),
+    archiveConfigured: Boolean(archiveEndpoint())&&verification.mode!=='unavailable',
     activeCount,
     providers,
     geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
@@ -447,8 +463,8 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
   }
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
   if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
-  const projectUrl = String(process.env.SUPABASE_URL || 'https://kpfavcpqlpukbtcmjafo.supabase.co').replace(/\/+$/, '');
-  const endpoint = `${projectUrl}/functions/v1/chemlab-archive-search`;
+  const endpoint=archiveEndpoint();
+  if(!endpoint)return res.status(503).json({ok:false,error:'Şirket arşivi bağlantı ayarları eksik veya geçersiz.'});
   // One bounded search. Apply source and commercial-form checks before the display limit.
   const candidateLimit=verification.mode==='matched'?15:validated.limit;
   try {
@@ -1177,7 +1193,7 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   }
   const requestedRef=validated.context?.approvedArchiveRef;
   if(requestedRef!=null){
-    const controls=process.env.CHEMLAB_ACCESS_TOKEN?.trim()&&process.env.CHEMLAB_ARCHIVE_TOKEN?.trim()&&
+    const controls=archiveEndpoint()&&
       typeof requestedRef==='string'&&evidence.resolve(requestedRef,question,context);
     if(!controls)return res.status(409).json({ok:false,error:'Arşiv kontrol listesi bu taleple eşleşmedi veya süresi doldu. Arşivde yeniden arayın.'});
     context.publicEngineeringChecks=controls;
@@ -1496,7 +1512,10 @@ ${schemaInstruction}`;
   }
 });
 
+app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
+  if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
+  res.set('Cache-Control','no-cache');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
