@@ -26,7 +26,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
 
       - name: Check server syntax
         run: node --check server.js
@@ -46,3 +46,5 @@ jobs:
           node --check /tmp/chemlab-inline.js
       - name: Run regression tests
         run: npm test
+      - name: Verify production-mode shell and access controls
+        run: npm run check:release

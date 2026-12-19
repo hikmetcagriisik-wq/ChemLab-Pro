@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: 26
       - name: Install dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
       - name: Run automated tests
         run: npm test
+      - name: Verify production-mode shell and access controls
+        run: npm run check:release
