@@ -52,6 +52,28 @@ async function checkAssay(page){
   await fill({target:250});
   await field('confirmed').selectOption('yes');
   await submit(38);
+  const costs=page.locator('#projectHistory .assayCost');
+  const price=key=>costs.locator('[data-price="'+key+'"]');
+  const prices=async()=>{
+    await price('source').fill('10');
+    await price('candidate').fill('9');
+    await price('balance').fill('2');
+  };
+  await costs.locator('summary').click();
+  await prices();
+  assert.match(await costs.textContent(),/400 TRY.*415 TRY.*15 TRY.*8,4 TRY/);
+  assert.doesNotMatch(await el('trackedProjectReport').textContent(),/415 TRY|başabaş fiyatı/);
+  await costs.locator('select').selectOption('EUR');
+  assert.equal(await price('candidate').inputValue(),'');
+  await prices();
+  await costs.locator('button').click();
+  assert.equal(await price('source').inputValue(),'');
+  await prices();
+  await page.locator('[data-tab="report"]').click();
+  await page.locator('[data-tab="projects"]').click();
+  await costs.locator('summary').click();
+  assert.equal(await price('balance').inputValue(),'');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.match(await el('trackedProjectReport').textContent(),/Aday tartımı 25 kg · Dengeleme 95 kg/);
   await page.reload();
   await page.locator('[data-tab="projects"]').click();await el('projectPick').selectOption({index:1});

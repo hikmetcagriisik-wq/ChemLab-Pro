@@ -538,3 +538,11 @@ Son tartım ve okuma isteğe bağlı bir çifttir. Ölçüm eksi hedef farkı il
 5. Önizlemeyi onaylayıp **Kayda ekle** ile taslağı saklayın. Rapor kütle eşdeğerliğini gösterir. Reçete, onay ve stok kayıtları değişmez. Toplam ürün aktif derişimini bulmak için başka kaynaklardan gelen aktifleri de değerlendirin. Faz uyumu, su yükü, renk, proses ve stabilite için ayrıca pilot yapın.
 
 Açık uygunsuzluk, eksik veya sınır dışı kontrol, aynı özelliğin daha yeni kaydı ya da daha ileri kontrol tarihi yeni karşılaştırmayı durdurur. Tekrar kontrolünü gerekçesiyle kaydedin. Sonraki değişikliklerde önceki hesap proje geçmişinde korunur ve yeniden değerlendirme uyarısı verilir.
+
+### Eşit aktif miktarında maliyet karşılaştırması
+
+Kayıtlı **Aktif madde · Parti karşılaştırması** altında **Eşit aktif miktarında maliyeti karşılaştır** bölümünü açın. Tek para birimi seçip referans, aday ve dengeleme girdisinin kg fiyatlarını girin. Bedelsiz bir malzeme için 0 yazın. Geçmişteki COA kontrolü artık geçerli değilse önce belge ve kalite durumunu yeniden inceleyin.
+
+Hesap yalnız değişen iki girdiyi içerir. Diğer girdilerin, prosesin ve verimin aynı kaldığını varsayar. Başabaş fiyatı, aday ve dengeleme giderleri toplamını referans ve dengeleme giderleri toplamına eşitleyen aday kg fiyatıdır. Örneğin referansta 20 kg × 10 TL ve 100 kg × 2 TL toplam 400 TL eder. Adayda 25 kg × 9 TL ve 95 kg × 2 TL toplam 415 TL eder. Bu durumda aday kg fiyatı 8,40 TL olduğunda iki tutar eşitlenir.
+
+Fiyatlar açık karşılaştırmada kalır. Bölümü kapatmak, uygulama sekmesini değiştirmek, para birimini değiştirmek veya temizleme düğmesine basmak fiyatları sıfırlar. Fiyatlar ve maliyet sonuçları takip raporuna, şifreli proje yedeğine ve eşitleme kayıtlarına eklenmez.

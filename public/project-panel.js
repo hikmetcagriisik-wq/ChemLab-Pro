@@ -231,6 +231,47 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       select.focus();
     }
   }
+  function assayCost(event){
+    const area=node('details','','assayCost');
+    area.append(node('summary','Eşit aktif miktarında maliyeti karşılaştır'));
+    try{ChemAssay.plan(current.events,event.assay)}catch(e){
+      area.append(node('p',e.message,'callout callout-warn'));return area;
+    }
+    area.append(node('p','Yalnız preparat ve dengeleme girdisi karşılaştırılır. Diğer girdiler, proses ve verim aynı varsayılır. Fiyatlar kaydedilmez.','muted'));
+    const grid=node('div',null,'form-grid'),values={};
+    const currency=node('select',null,'input'),currencyBox=node('label','Para birimi','field');
+    options(currency,['TRY','EUR','USD'].map(k=>[k,k]));
+    currencyBox.append(currency);grid.append(currencyBox);
+    for(const [key,title] of [['source','Referans'],['candidate','Aday'],['balance','Dengeleme']]){
+      const label=node('label',title+' · kg fiyatı','field');
+      const input=values[key]=node('input',null,'input');
+      input.autocomplete='off';input.type='number';input.inputMode='decimal';input.step='any';input.min=0;
+      input.dataset.price=key;label.append(input);grid.append(label);
+    }
+    const output=node('div',null,'callout callout-info'),clear=node('button','Fiyatları temizle','btn btn-sm');
+    output.setAttribute('role','status');clear.type='button';
+    function update(){
+      output.replaceChildren();
+      try{
+        const prices=Object.fromEntries(Object.entries(values).map(([key,el])=>[key,el.valueAsNumber]));
+        const r=ChemAssay.cost(current.events,event.assay,prices);
+        const money=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:8})+' '+currency.value;
+        const add=s=>output.append(node('div',s));
+        add('İki girdinin gideri · Referans '+money(r.reference)+' · Aday '+money(r.alternative));
+        add('Aday − referans · '+money(r.difference)+' · '+money(r.perKg)+'/kg parti · '+money(r.perActive)+'/kg aktif');
+        add(r.breakEven==null?'Aday bedelsiz olsa bile dengeleme maliyeti referansı aşıyor.':'Adayın başabaş fiyatı '+money(r.breakEven)+'/kg');
+      }catch(e){output.textContent=e.message}
+    }
+    function reset(){
+      for(const input of Object.values(values))input.value='';
+      update();
+    }
+    for(const input of Object.values(values))input.oninput=update;
+    currency.onchange=reset;clear.onclick=reset;
+    area.ontoggle=()=>{if(!area.open)reset()};
+    area.append(grid,output,clear);update();
+    return area;
+  }
   let readAssay=null;
   function assayForm(){
     const checks=current.events.filter(e=>e.type==='inspection'&&e.status==='inside'&&e.assayBasis);
@@ -1069,6 +1110,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
         entry.append(node('div',eventText(event,current)));
+        if(event.type==='assay')entry.append(assayCost(event));
         if(event.type==='offerTrial'){
           const details=node('details');
           details.append(node('summary','Ham ölçümler ve numune partileri'));

@@ -91,6 +91,22 @@
     try{plan(events,event.assay)}catch(err){out.push('Geçmiş hesap · Yeniden değerlendirin. '+err.message)}
     return out;
   }
-  const api={plan,lines,history,bases};
+  // Prices are transient. Recheck current evidence before computing a paired material cost.
+  function cost(events,input,prices){
+    const r=plan(events,input);
+    const {source,candidate,balance}=prices||{};
+    if(![source,candidate,balance].every(n=>Number.isFinite(n)&&n>=0))
+      throw Error('Üç kg fiyatını aynı para biriminde girin. Bedelsiz girdi için 0 yazın.');
+    const baselineBalance=r.raw.balance/r.raw.batch*r.raw.target;
+    const reference=r.scaled*source+baselineBalance*balance;
+    const alternative=r.replacementKg*candidate+r.balanceKg*balance;
+    const rawDifference=alternative-reference;
+    const difference=Math.abs(rawDifference)<=16*Number.EPSILON*Math.max(reference,alternative)?0:rawDifference;
+    const perKg=difference/r.raw.target,perActive=difference/r.activeKg;
+    const limit=(reference-r.balanceKg*balance)/r.replacementKg;
+    if(![reference,alternative,perKg,perActive,limit].every(Number.isFinite))throw Error('Maliyet aralık dışında. Fiyat ve miktarları inceleyin.');
+    return {reference,alternative,difference,perKg,perActive,breakEven:limit<0?null:limit};
+  }
+  const api={plan,lines,history,bases,cost};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemAssay=api;
 })(globalThis);

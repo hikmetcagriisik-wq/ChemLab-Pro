@@ -104,3 +104,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Görünür Brix ekstraktlarda yalnız pilot su dengesi içindir. Aynı yöntem ve referans sıcaklığı doğrulanır. Kuru maddeye otomatik çevrilemez. Yalnız suyun değiştiği varsayımıyla eşdeğer sabit tutulur. Ölçülen son değerler teorik hesaptan ayrıdır.
 
 - COA kontrolünde aktif madde kütle esası açıkça atanır. Kuru baz kesri aynı numunedeki toplam kuru madde kesriyle bir kez çarpılır. Tartılan üründeki sonuç tekrar düzeltilmez. Aday kütlesi = ölçeklenmiş referans kütlesi × referans aktif kesri / aday aktif kesri. Yalnız aktif içermeyen dengeleme girdisi farkı karşılar. Hesap tek bir girdinin katkısını izler ve bir üretim kararı vermez.
+
+- Eşit aktif kütlesi için adayın başabaş kg fiyatı = (ölçeklenmiş referans ve dengeleme giderleri toplamı − adayın dengeleme gideri) / aday kg. Negatif sonuçta bedelsiz adayın dahi referans maliyetini karşılayamadığı belirtilir. Hesap yalnız iki girdinin gideridir ve fiyat verisi saklanmaz.

@@ -845,6 +845,12 @@
 .pairBar span {display:block;height:100%;border-radius:inherit}
 .storagePair [role=status] {line-height:1.55;margin-top:10px;font-variant-numeric:tabular-nums}
 #projectHistory,#trackedProjectReport,#projectHint {overflow-wrap:anywhere}
+#projectHistory .assayCost{margin-top:12px;text-align:left;white-space:normal}
+#projectHistory .assayCost summary{cursor:pointer;font-weight:600}
+#projectHistory .assayCost .field{min-width:0}
+#projectHistory .assayCost input{min-width:0;width:100%}
+#projectHistory .assayCost [role=status]{line-height:1.55;font-variant-numeric:tabular-nums}
+@media print{.assayCost{display:none!important}}
 #syncDownload[hidden]{display:none}
 #projectSync .btn {white-space:normal;overflow-wrap:anywhere}
 #projectSync .field {min-width:0}
@@ -3140,6 +3146,7 @@
 
   let projectPanel,offers,foodPilot,batchCost;
   function switchTab(tabId) {
+    if(tabId!=='projects')document.querySelectorAll('#projectHistory .assayCost[open]').forEach(panel=>{panel.open=false});
     hydrateSharedProjectToTab(tabId);
     // Sekme değişiminde önceki panelin kaydırma konumu yeni panelde kalmasın.
     state.activeTab = tabId;

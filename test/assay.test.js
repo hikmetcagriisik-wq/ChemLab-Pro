@@ -93,3 +93,27 @@ test('a complete two-ingredient charge can use decimal masses without a negative
   assert.equal(r.otherKg,0);
   assert.throws(()=>assay.plan(setup().events,{...input,batch:0.3,amount:0.1,balance:0.200001}));
 });
+
+test('lot cost isolates changed inputs and derives the break-even price at equal active mass',()=>{
+  const {events}=setup();
+  const before=JSON.stringify(events);
+  const estimate=(candidate,extra={})=>assay.cost(events,input,{source:10,candidate,balance:2,...extra});
+  const r=estimate(9);
+  near(r.reference,400);near(r.alternative,415);near(r.difference,15);
+  near(r.perKg,0.06);near(r.perActive,3);near(r.breakEven,8.4);
+  near(estimate(r.breakEven).difference,0);
+  near(estimate(7).difference,-35);
+  assert.equal(JSON.stringify(events),before);
+  for(const patch of [{candidate:-1},{candidate:null},{source:NaN},{balance:undefined},{source:Number.MAX_VALUE}])
+    assert.throws(()=>estimate(5,patch));
+  assert.equal(estimate(0,{source:0,balance:0}).difference,0);
+});
+test('negative break-even shows that even a free candidate cannot offset the balancing ingredient',()=>{
+  const {events}=setup();
+  const reverse={...input,sourceId:'b',alternativeId:'a',sourceSolids:'c',alternativeSolids:null};
+  const r=assay.cost(events,reverse,{source:1,candidate:0,balance:20});
+  assert.equal(r.breakEven,null);
+  assert.ok(r.difference>0);
+  const newer=append(setup(),{...other,recheckOf:'b',reason:'Repeat'},'d');
+  assert.throws(()=>assay.cost(newer.events,input,{source:1,candidate:0,balance:20}));
+});
