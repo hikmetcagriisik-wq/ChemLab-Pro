@@ -3,7 +3,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createBudget,policy}=require('../provider-budget');
-const limits={CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'1',CHEMLAB_GEMINI_RPD:'2',CHEMLAB_OPENAI_ENABLED:'true'};
+const limits={GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'1',CHEMLAB_GEMINI_RPD:'2',CHEMLAB_OPENAI_ENABLED:'true'};
 
 test('key presence, free tier confirmation and local ceilings are independent',()=>{
   for(const edit of [{GEMINI_MODEL:'changed'},{CHEMLAB_GEMINI_RPM:'0'},{CHEMLAB_GEMINI_RPD:'1.2'},
@@ -58,4 +58,18 @@ test('HTTP mock prevents an unconfirmed key and concurrent probes from spending 
   assert.equal(usage.limits.gemini.dayLeft,1);
   assert.equal(usage.providers.gemini.requestsWithoutUsage,1);
   assert.equal((await local(base+'/api/ai/usage')).status,401);
+});
+
+test('no implicit provider model, arbitrary endpoint paths or invalid output caps',()=>{
+  for(const name of ['gemini','openai']){
+    const key=name.toUpperCase()+'_MODEL';
+    for(const id of [undefined,'','  ','../unsafe','secret?key=private']){
+      const env={...limits,[key]:id};
+      if(name==='gemini')env.CHEMLAB_GEMINI_FREE_MODEL=id;
+      assert.equal(policy(name,env).ready,false);
+    }
+    const cap='CHEMLAB_'+name.toUpperCase()+'_MAX_OUTPUT_TOKENS';
+    for(const n of ['-1','0','1.5','128','30000','1e4'])assert.equal(policy(name,{...limits,[cap]:n}).ready,false);
+    assert.equal(policy(name,{...limits,[cap]:'2048'}).maxOutput,2048);
+  }
 });

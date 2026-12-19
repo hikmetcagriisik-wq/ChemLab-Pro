@@ -230,3 +230,6 @@ scripts/browser-check.cjs masaüstü ve iki dar ekranda altı aracı, etkin alan
 
 ## Yöntem seçimi ve kayıt güvenliği
 test/formulation-method.test.js seçimi, bileşim farkını, yanlış ticari formu ve eski kaynağı sınar. node scripts/browser-method.cjs iki yerel sekmede ayrı kayıt, revizyon, taslak sıfırlama ve güncellik korumasını doğrular. scripts/browser-check.cjs kaynak açmayı iptal etmeyi ve harman payı eksikliğini de denetler.
+
+## Sağlayıcı beklemesi
+test/provider-gate.test.js yinelenen uçuş hâlindeki istekleri, ağ hatası sonrası serbest bırakmayı, HTTP 429 yanıtını ve sayaç süresini sınar. test/provider-budget.test.js model adı ve yanıt üst sınırlarını doğrular. Ortak yanıt ve bağlantı kontrollerinde gerçek sağlayıcı yerine test yanıtları kullanılır.

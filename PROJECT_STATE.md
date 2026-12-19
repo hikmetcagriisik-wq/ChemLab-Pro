@@ -241,3 +241,6 @@ Bağımlılıklar sabitlendi. Üretimde sunucu işlemleri erişim anahtarı gere
 
 ## Formülasyon yöntemleri
 Otomatik seçim, yeni taslak, son sürümün iyileştirilmesi ve yerel arşiv harmanı ayrı işlenir. Aynı başlık yeni bir çalışmayı eski sürüme bağlamaz. İki sekmede değişen kaynak, proje bağlamı, proses ve pigment uyumsuzluğu denetlenir. Uzak arşiv salt okunur ve ham içerik yerel harman motoruna verilmez.
+
+## Sağlayıcı isteği ve bekleme koruması
+Sunucu açık model seçimi gerektirir. Geçersiz yanıt sınırında sağlayıcı kapalı kalır. Yerel başlangıç, ortak inceleme, bağlantı denemesi ve sunucu reddi sırasında otomatik ücretli geçiş yoktur. Kota beklemesi tarayıcıda ve sunucuda denetlenir. Bağlantı durumu ile model yanıtı ayrı gösterilir.

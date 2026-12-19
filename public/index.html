@@ -1016,6 +1016,7 @@
       <div>
         <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
         <p id="connectionSummary" role="status"></p>
+        <div id="providerReadiness" aria-live="polite"></div>
         <div class="card-sub">AI sağlayıcı anahtarları yalnızca sunucunun ortam değişkenlerinde saklanır. Paylaşılan AI erişimi için <code>CHEMLAB_ACCESS_TOKEN</code> gerekir.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
@@ -2658,6 +2659,7 @@
 <script src="/market-review.js"></script>
 <script src="/batch-cost.js"></script>
 <script src="/extraction-balance.js"></script>
+<script src="/provider-gate.js"></script>
 <script src="/workspace.js"></script>
 <script>
 (function() {
@@ -5835,7 +5837,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
-      const response = await fetch(base + '/api/ai', {
+      const response = await ChemGate.run(strategy,()=>fetch(base + '/api/ai', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -5844,9 +5846,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
           strategy,
           context: {}
         })
-      });
+      }));
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || data.ok !== true || typeof data.answer !== 'string' || !data.answer.trim()) {
+      const expected=strategy==='ensemble'?['gemini','openai']:[strategy];
+      if (!response.ok || data.ok !== true || data.answer!=='OK'||!Array.isArray(data.activeProviders)||
+          data.activeProviders.length!==expected.length||!expected.every(name=>data.activeProviders.includes(name))) {
         throw new Error(data.error || ('AI testi HTTP ' + response.status));
       }
       const providers = Array.isArray(data.activeProviders) ? data.activeProviders.map(x => String(x).toUpperCase()) : [];
@@ -5861,7 +5865,33 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
   }
 
+  function providerReadiness(health){
+    const el=document.getElementById('providerReadiness');
+    const line=(title,message)=>{
+      const row=document.createElement('div'),name=document.createElement('strong');
+      name.textContent=title;
+      row.append(name,document.createTextNode(message));
+      el.append(row);
+    };
+    el.replaceChildren();
+    if(!health)return line('Yerel çalışma','Sunucunun durumu doğrulanamadı.');
+    const token=safeStorage.get('chemlab_access_token','');
+    line('Sunucu erişimi',state.aiUsage?'Kullanım sayacı doğrulandı.':
+      !health.authRequired?'Erişim koruması doğrulanamadı.':token?'Anahtar veya sayaç doğrulanamadı.':'Oturum anahtarı gerekli.');
+    for(const key of ['gemini','openai']){
+      const budget=state.aiUsage?.limits?.[key];
+      const paused=health.quota?.paused?.includes(key)||Math.max(budget?.retryAt||0,budget?.pausedUntil||0)>Date.now();
+      const status=paused?'Kota beklemesinde.':health.providers?.[key]?
+        'Yapılandırıldı. Yanıt sınırı '+(health.outputLimits?.[key]||'bilinmiyor')+' token.':
+        key==='gemini'&&health.geminiPolicy==='pending'?'Ücretsiz model ve sınırlar doğrulanmalı.':'Kapalı.';
+      line(key==='gemini'?'Gemini':'OpenAI',status);
+    }
+    line('Şirket arşivi',health.archiveConfigured?'Ayarlar mevcut. Arşiv ekranında erişimi sınayın.':'Bağlantı ayarları eksik.');
+  }
+  let healthSequence=0;
   async function checkServerHealth() {
+    const sequence=++healthSequence;
+    providerReadiness(null);
     const base = getApiBase();
     const label = document.getElementById('aiStatusLabel');
     const dG = document.getElementById('dotGemini');
@@ -5881,6 +5911,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const resp = await fetch(base + '/api/health', { method: 'GET' });
       if (!resp.ok) throw new Error('Health HTTP ' + resp.status);
       const data = await resp.json();
+      if(sequence!==healthSequence)return;
       const providers = data.providers || {};
       state.aiHealth = {
         gemini: Boolean(providers.gemini),
@@ -5896,14 +5927,22 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if (accessToken) {
         try {
           const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:{ Authorization:'Bearer ' + accessToken } });
-          if (usageResp.ok) { const usageData = await usageResp.json(); if (usageData?.ok && usageData?.providers) state.aiUsage = usageData; }
+          if (usageResp.ok) {
+            const usageData=await usageResp.json();
+            if(sequence!==healthSequence)return;
+            if(usageData?.ok&&usageData?.providers)state.aiUsage=usageData;
+          }
         } catch (_) {}
       }
+      if(sequence!==healthSequence)return;
+      ChemGate.observe(state.aiUsage?.limits);
+      providerReadiness(data);
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : state.aiHealth.geminiPending?'Gemini ücretsiz model ve sınır teyidi bekliyor':'Etkin sağlayıcı yapılandırılmadı';
       renderDashboard();
     } catch (error) {
+      if(sequence!==healthSequence)return;
       label.textContent = 'AI sunucusuna ulaşılamıyor';
       setDots(false, false, false);
       state.aiHealth = { gemini:false, openai:false, aiConfigured:false };
@@ -6954,10 +6993,13 @@ function transferUniversalProjectToRnd(){
     let result = null;
     let connectionError = '';
     let responseSource = strategy === 'local' ? 'local' : 'online';
+    const healthAtStart=healthSequence;
+    let dispatched=false;
     const requestAccessToken = String(document.getElementById('apiAccessToken')?.value || safeStorage.get('chemlab_access_token', '') || '').trim();
 
     if (base && strategy !== 'local') {
       try {
+        ChemGate.check(strategy);
         const requestHeaders = { 'Content-Type': 'application/json' };
         if (requestAccessToken) requestHeaders.Authorization = 'Bearer ' + requestAccessToken;
         context.researchRequested=universal.research===true;
@@ -6969,11 +7011,12 @@ function transferUniversalProjectToRnd(){
           context.approvedArchiveRef=archiveEvidence.ticket;
           approve.disabled=true;
         }
-        const resp = await fetch(`${base}/api/ai`, {
+        dispatched=true;
+        const resp = await ChemGate.run(strategy,()=>fetch(`${base}/api/ai`, {
           method: 'POST',
           headers: requestHeaders,
           body: JSON.stringify({ question, mode, strategy, context })
-        });
+        }));
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || data.ok === false) {
           throw new Error(data.error || `AI sunucu hatası (HTTP ${resp.status})`);
@@ -7002,17 +7045,29 @@ function transferUniversalProjectToRnd(){
       result = null;
     }
 
-    if (base && strategy !== 'local' && requestAccessToken) {
+    if (dispatched&&healthAtStart===healthSequence&&base&&strategy!=='local'&&requestAccessToken) {
       try {
         const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:{ Authorization:'Bearer ' + requestAccessToken } });
-        if (usageResp.ok) { const usageData = await usageResp.json(); if (usageData?.ok && usageData?.providers) { state.aiUsage = usageData; renderDashboard(); } }
+        if (usageResp.ok) {
+          const usageData=await usageResp.json();
+          if(healthAtStart===healthSequence&&usageData?.ok&&usageData?.providers){
+            state.aiUsage=usageData;
+            ChemGate.observe(usageData.limits);
+            renderDashboard();
+          }
+        }
       } catch (_) {}
     }
 
     if(outEl.activeRequest!==requestId)return;
+    if(dispatched&&healthAtStart!==healthSequence){
+      outEl.textContent='Erişim ayarları değişti. Önceki yanıt uygulanmadı.';
+      outEl.classList.remove('hidden');
+      return;
+    }
     if (!result && connectionError) {
       outEl.classList.remove('hidden');
-      outEl.textContent = '[GEMINI / OPENAI BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. API Ayarı bölümünde Render CHEMLAB_ACCESS_TOKEN değerini kontrol edin; sunucuda Gemini veya OpenAI anahtarlarından en az biri etkin olmalıdır.';
+      outEl.textContent = '[GEMINI / OPENAI BAĞLANTISI KURULAMADI]\n' + connectionError + '\n\nYerel tahmin gösterilmedi. Yerel inceleme için üst menüden Yerel mühendislik seçin. Sağlayıcı durumunu API Ayarı bölümünde kontrol edebilirsiniz.';
       if (altsEl) altsEl.innerHTML = '';
       if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
       showToast('Çevrim içi AI bağlantısı kurulamadı; yanlış yerel öneri gösterilmedi.');

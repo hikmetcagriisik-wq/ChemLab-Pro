@@ -307,8 +307,13 @@ async function run() {
       assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
       await page.waitForFunction(()=>document.getElementById('dashboardAiDetails').textContent.includes('8/10'));
       assert.match(await page.locator('#dashboardAiDetails').textContent(),/Token bilgisi yok.*0\/2.*Bekleme sonu/);
+      assert.match(await page.locator('#providerReadiness').textContent(),/Kota beklemesinde/);
+      await page.locator('#btnTestAiConnection').click();
+      await page.waitForFunction(()=>document.getElementById('apiConnectionTestResult').textContent.includes('Kota beklemesi'));
       await page.locator('#btnResetApiBase').click();
       await page.locator('#btnCloseApiConfig').click();
+      await page.reload();
+      await page.locator('#globalAiStrategy').selectOption('gemini');
       if(process.env.CHEMLAB_CHECK_IMAGE==='1')await page.screenshot({path:'../local-'+width+'.png'});
       const nav=page.locator('.nav-tab[data-tab]');
       const tabs=await nav.evaluateAll(nodes=>nodes.map(n=>n.dataset.tab));
@@ -1694,7 +1699,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
+    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/provider-gate.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');

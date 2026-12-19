@@ -34,7 +34,7 @@ test('HTTP proxy redacts prompt, blocks partial ensemble and pauses after quota'
   const real=global.fetch;
   process.env.CHEMLAB_ACCESS_TOKEN='test-only';
   process.env.GEMINI_API_KEY='test-only';
-Object.assign(process.env,{CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100'});
+Object.assign(process.env,{GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100'});
   delete process.env.OPENAI_API_KEY;
   const {app}=require('../server');
   const server=app.listen(0,'127.0.0.1');

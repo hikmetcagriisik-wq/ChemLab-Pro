@@ -17,7 +17,7 @@ test('every alternative must balance and use numeric percentages',()=>{
 
 test('mock joint review has a two POST limit, identical safe inputs and no hidden repair calls',async t=>{
   const saved=process.env;
-  process.env={...saved,OPENAI_API_KEY:'mock-openai',CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock-google',
+  process.env={...saved,OPENAI_API_KEY:'mock-openai',GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock-google',
     CHEMLAB_ACCESS_TOKEN:'local-test',CHEMLAB_OPENAI_ENABLED:'true'};
   const local=global.fetch;
   const server=app.listen(0,'127.0.0.1');
@@ -51,7 +51,7 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
       body:JSON.stringify({strategy,mode:probe?'connection_test':'food',question:'Domates sosu deneme SyntheticPrivate99 '+extra,
         context:{food:{customer:'SyntheticPrivate99',price:99999}}})
     });
-    return {status:r.status,...await r.json()};
+    return {status:r.status,headers:r.headers,...await r.json()};
   }
   const mismatch=await ask();
   assert.equal(mismatch.status,200);
@@ -88,7 +88,9 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
   assert.equal((await ask('gemini')).status,502);
   assert.equal(calls.length,1);
   error=429;
-  assert.equal((await ask('gemini')).status,429);
+  const throttled=await ask('gemini');
+  assert.equal(throttled.status,429);
+  assert.ok(Number(throttled.headers.get('retry-after'))>0);
   assert.equal(calls.length,1);
   assert.equal((await ask()).status,429);
   assert.equal(calls.length,0);

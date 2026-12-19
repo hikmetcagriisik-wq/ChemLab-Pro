@@ -53,8 +53,8 @@ Arşiv yalnız sayımları ve en az üç sonuçta ortak genel terimleri gösteri
 ## AI sağlayıcıları ve API anahtarları
 
 Desteklenen sağlayıcılar:
-- Gemini için sunucuda `GEMINI_API_KEY` ile birlikte üç ayar gerekir. [AI Studio](https://aistudio.google.com/rate-limit) üzerinden projenin ücretsiz olduğunu ve seçilen modelin [ücretsiz kullanım koşullarını](https://ai.google.dev/gemini-api/docs/pricing) doğrulayın. Bu doğrulamadan sonra `CHEMLAB_GEMINI_FREE_MODEL` değerini kullanılan tam model adına ayarlayın. Modele ayrılan istek tavanlarını `CHEMLAB_GEMINI_RPM` ve `CHEMLAB_GEMINI_RPD` ile pozitif tamsayı olarak girin. Eksik ayar veya model değişikliğinde çağrı kapanır. Önceki sürümde yalnız anahtarla çalışan kurulumlar da bu ayarları gerektirir.
-- OpenAI Responses API — `OPENAI_API_KEY` ve ayrıca `CHEMLAB_OPENAI_ENABLED=true` gerekir. Varsayılan kapalıdır. Ücret ve hesap yetkisi onaylanmadan açmayın. Codex aboneliği API kotası sağlamaz.
+- Gemini için sunucuda `GEMINI_API_KEY` ve `GEMINI_MODEL` ile birlikte üç doğrulama ayarı gerekir. [AI Studio](https://aistudio.google.com/rate-limit) üzerinden projenin ücretsiz olduğunu ve seçilen modelin [ücretsiz kullanım koşullarını](https://ai.google.dev/gemini-api/docs/pricing) doğrulayın. Bu doğrulamadan sonra `CHEMLAB_GEMINI_FREE_MODEL` değerini kullanılan tam model adına ayarlayın. Modele ayrılan istek tavanlarını `CHEMLAB_GEMINI_RPM` ve `CHEMLAB_GEMINI_RPD` ile pozitif tamsayı olarak girin. Eksik ayar veya model değişikliğinde çağrı kapanır. Önceki sürümde yalnız anahtarla çalışan kurulumlar da bu ayarları gerektirir.
+- OpenAI Responses API — `OPENAI_API_KEY`, `OPENAI_MODEL` ve ayrıca `CHEMLAB_OPENAI_ENABLED=true` gerekir. Varsayılan kapalıdır. Ücret ve hesap yetkisi onaylanmadan açmayın. Codex aboneliği API kotası sağlamaz.
 
 - OpenAI etkinleştirilirse `CHEMLAB_OPENAI_RPM` ve `CHEMLAB_OPENAI_RPD` varsayılanı ayrı ayrı 1’dir. İstek sayısı para veya token üst sınırı sağlamaz.
 
@@ -66,9 +66,9 @@ API anahtarları yalnızca Render Environment Variables gibi sunucu ortamlarınd
 
 Render'da sunucu sağlayıcı anahtarlarından biri tanımlıysa AI çağrılarında `CHEMLAB_ACCESS_TOKEN` Bearer anahtarı gerekir. Anahtarlar kaynak koda veya GitHub'a eklenmemelidir. Üretimde AI anahtarı tanımlı olup erişim token'ı yoksa istekler reddedilir. Yetkili `GET /api/ai/usage` uç noktası servis sürecinde başlayan istekleri ve sağlayıcının döndürdüğü giriş/çıkış token sayılarını raporlar; bu sayaçlar yeniden başlatmada sıfırlanır ve kalan sağlayıcı kotasını göstermez. Sağlayıcı HTTP 429 kota yanıtları tekrar denenmez; AI uç noktaları ayrıca süreç içi istek hızı sınırı uygular.
 
-İsteğe bağlı model değişkenleri:
-- `GEMINI_MODEL` (varsayılan: `gemini-3.8-flash`)
-- `OPENAI_MODEL` (varsayılan: `gpt-6.3-astra`)
+Her sağlayıcı için hesabın desteklediği tam model kimliğini açıkça girin. Model adı boşsa o sağlayıcı çalışmaz. Modelin özellikleri doğrulanmadan zorunlu bir akıl yürütme düzeyi gönderilmez. **API Ayarı** panelindeki durumlar sunucu yapılandırmasını gösterir. İki modelin bağlantı testinde her ikisi de beklenen kısa yanıtı vermelidir.
+
+Yanıt başına yerel üst sınır varsayılan 8192 tokendır. `CHEMLAB_GEMINI_MAX_OUTPUT_TOKENS` için 512–24576, `CHEMLAB_OPENAI_MAX_OUTPUT_TOKENS` için 512–16384 aralığında tam sayı girilebilir. Bunlar uygulamanın kabul ettiği aralıklardır. Modelin kendi sınırlarını ayrıca kontrol edin. Bağlantı denemesi 512 ile sınırlıdır. Bu ayarlar harcama garantisi vermez. Kota beklemesinde tarayıcı aynı sağlayıcıya ve onu içeren ortak incelemeye yeni istek başlatmaz. Bir sonraki çağrıyı kullanıcı başlatır.
 
 ## Render kurulumu
 

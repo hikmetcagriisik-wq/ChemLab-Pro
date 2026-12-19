@@ -9,7 +9,7 @@ test('OpenAI adapter uses Responses API and extracts structured output without a
   const previousFetch = global.fetch;
   let request;
   process.env.OPENAI_API_KEY = 'test-only-api-key';
-  process.env.OPENAI_MODEL = 'gpt-6.3-astra';
+  process.env.OPENAI_MODEL = 'gpt-lab-test';
   global.fetch = async (url, options) => {
     request = { url, options, body: JSON.parse(options.body) };
     return new Response(JSON.stringify({
@@ -26,8 +26,9 @@ test('OpenAI adapter uses Responses API and extracts structured output without a
     assert.equal(request.url, 'https://api.openai.com/v1/responses');
     assert.equal(request.options.headers.Authorization, 'Bearer test-only-api-key');
     assert.equal(request.body.store,false);
-    assert.equal(request.body.model, 'gpt-6.3-astra');
-    assert.deepEqual(request.body.reasoning, { effort: 'high' });
+    assert.equal(request.body.model, 'gpt-lab-test');
+    assert.equal(request.body.reasoning,undefined);
+    assert.equal(request.body.max_output_tokens,8192);
     assert.deepEqual(request.body.text, { format: { type: 'json_object' } });
     assert.equal(request.body.input[0].role, 'system');
     assert.equal(request.body.input[1].role, 'user');

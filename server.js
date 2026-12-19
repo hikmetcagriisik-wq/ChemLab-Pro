@@ -31,6 +31,11 @@ function admit(names,res,reserve=false){
   res.status(refusal.code).json({ok:false,error:refusal.error,retryAt:refusal.retryAt});
   return false;
 }
+function quotaResponse(res,selected){
+  const retryAt=Math.max(Date.now()+1000,...selected.map(name=>quotaUntil.get(name)||0));
+  res.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+  return res.status(429).json({ok:false,error:'Sağlayıcı kotası doldu. Yerel hesaplar ve arşiv kullanılabilir.',retryAt});
+}
 function providerReady(name) {
   if(quotaUntil.get(name)>Date.now()) throw Object.assign(Error(name+' kota beklemesinde.'),{status:429});
 }
@@ -435,7 +440,7 @@ app.get('/api/health', (req, res) => {
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
-    models: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', openai: process.env.OPENAI_MODEL || 'gpt-6.3-astra' },
+    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null},
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
@@ -558,7 +563,9 @@ function extractStructuredResponse(rawText) {
 async function callGemini(systemPrompt, userPrompt, {probe=false} = {}) {
   const apiKey = normalizeProviderApiKey(process.env.GEMINI_API_KEY);
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const controls=policy('gemini');
+  if(!controls.ready)throw Error('Gemini modeli ve sınırlar doğrulanmadı.');
+  const model = process.env.GEMINI_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   providerReady('gemini');
   aiUsageTracker.recordRequest('gemini');
@@ -569,7 +576,7 @@ async function callGemini(systemPrompt, userPrompt, {probe=false} = {}) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: probe ? {responseMimeType:'application/json',maxOutputTokens:512} : { temperature: 0.3, responseMimeType: 'application/json', maxOutputTokens: 24576, thinkingConfig: { thinkingLevel: 'HIGH' } }
+      generationConfig: probe ? {responseMimeType:'application/json',maxOutputTokens:512} : { responseMimeType:'application/json',maxOutputTokens:controls.maxOutput }
     })
   });
   checkProvider('gemini',resp);
@@ -595,7 +602,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     openai: {
       label: 'OpenAI',
       envKey: 'OPENAI_API_KEY',
-      model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
+      model: process.env.OPENAI_MODEL,
       endpoint: 'https://api.openai.com/v1/responses'
     },
 
@@ -603,6 +610,8 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   if(provider==='openai'&&process.env.CHEMLAB_OPENAI_ENABLED!=='true')throw Error('OpenAI çağrısı sunucuda kapalı.');
   const config = configurations[provider];
   if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
+  const controls=policy(provider);
+  if(!controls.ready)throw Error('OpenAI modeli ve sınırlar doğrulanmadı.');
   const apiKey = normalizeProviderApiKey(process.env[config.envKey]);
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
@@ -613,11 +622,9 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
       { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
       { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
     ],
-    max_output_tokens: 16384,
-    reasoning: { effort: 'high' },
+    max_output_tokens: probe?512:controls.maxOutput,
     text: { format: { type: 'json_object' } }
   };
-  if(probe){payload.max_output_tokens=512;delete payload.reasoning;}
   providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {
@@ -1187,7 +1194,7 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     const prompt='{"answer":"OK"}';
     const results=await Promise.allSettled(selected.map(name=>name==='gemini'
       ?callGemini(system,prompt,{probe}):callCompatibleProvider(name,system,prompt,{probe})));
-    if(results.some(r=>r.reason?.status===429))return res.status(429).json({ok:false,error:'Kota beklemesinde.'});
+    if(results.some(r=>r.reason?.status===429))return quotaResponse(res,selected);
     if(results.some(r=>r.value?.answer!=='OK'))return res.status(502).json({ok:false,error:'Beklenen kısa yanıt alınamadı.'});
     return res.json({ok:true,answer:'OK',activeProviders:selected});
   }
@@ -1383,7 +1390,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Çeşni/sos reçetelerinde yalnız bileşen listesi verme: kuru ön karışım, baharat/ekstrakt hazırlama, yağ veya su fazı hazırlama, hidrokolloid ön dispersiyonu/hidrasyonu, emülsifikasyon veya pişirme, asit ilavesi, son standardizasyon, dolum/soğutma ve ambalaj adımlarını ürün tipine göre sırala. Her adımın amacı, ekipman seçimi, izlenecek parametre, olası hata ve kontrolünü açıkla.
 - Ekstraksiyon sorularında maserasyon/bekletme, perkolasyon, karıştırmalı tank, ultrasonik veya diğer uygun ekstraksiyon seçeneklerini hedef bileşik ve hammadde yapısına göre karşılaştır. Solvent polaritesi, gıda sınıfı ve hedef pazar uygunluğunu gerekçelendir; çözücü oranı, sıcaklık, süre ve pH için dayanak yoksa sayısal reçete uydurma. Ön işlem, solventle ıslatma, ekstraksiyon kademeleri, filtrasyon, konsantrasyon, geri kazanım ve pigment standardizasyonunu adım adım açıkla.
 - Kullanıcı eksik detay verse bile işi durdurma: makul teknik varsayımları açıkça etiketle, güvenli başlangıç tasarımı sun, bilinmeyenleri ayrı listele ve hangi laboratuvar/pilot testinin kararı netleştireceğini yaz. Kullanıcı verisini varsayımla değiştirme.
-- Her renklendirici talebinde en az iki teknik alternatif öner; her alternatifte en fazla iki pigment kullan. Yalnız hedefle uyumlu ve gerçek ticari preparat formuyla uygulanabilir seçenekleri ver. İkinci alternatif teknik olarak mümkün değilse zorla uydurma; nedenini ve gereken preparat doğrulamasını açıkla.
+- En fazla üç teknik alternatif sun. Birden çok seçenek varsa teknik farklarını açıkla. Her alternatifte en fazla iki pigment kullan. Uygun aday yoksa alternatives alanını boş liste olarak döndür. Yalnız hedefle uyumlu ve gerçek ticari preparat formuyla uygulanabilir seçenekleri ver. İkinci alternatif teknik olarak mümkün değilse zorla uydurma; nedenini ve gereken preparat doğrulamasını açıkla.
 - Askorbik asit + sodyum benzoat kombinasyonunda benzen riskini değerlendir. Emülgatör, koruyucu, solvent ve katkıların yasal uygunluğunu güncel pazar/kategori bazında doğrula; katalog bilgisi yasal onay değildir.
 - Varsayımları, eksik verileri ve karar öncesi testleri belirt. Reçete yüzdesi %100 kütle dengesi ve birim kontrolünden geçmelidir.
 ${schemaInstruction}`;
@@ -1398,7 +1405,7 @@ ${schemaInstruction}`;
     const settled = await Promise.allSettled(tasks);
     const successes = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
     const failures = settled.filter(r=>r.status==='rejected');
-    if(failures.some(r=>r.reason?.status===429))return res.status(429).json({ok:false,error:'Sağlayıcı kotası doldu. Yerel hesaplar ve arşiv kullanılabilir.'});
+    if(failures.some(r=>r.reason?.status===429))return quotaResponse(res,selected);
     if(failures.length && reqStrategy==='ensemble')return res.status(502).json({ok:false,error:'İki bağımsız görüş alınamadı. Ortak rapor üretilemedi.'});
 
     if (successes.length === 0) {
@@ -1481,7 +1488,7 @@ ${schemaInstruction}`;
       ok: true,
       strategy: reqStrategy,
       activeProviders: successes.map(s=>s.provider),
-      providerModels: { gemini: process.env.GEMINI_MODEL || 'gemini-3.8-flash', openai: process.env.OPENAI_MODEL || 'gpt-6.3-astra' },
+      providerModels: Object.fromEntries(selected.map(name=>[name,process.env[name.toUpperCase()+'_MODEL']])),
       officialSourcesLive: regulatorySources.filter(source => source.liveStatus === 'fetched').length,
       officialSourcesTotal: regulatorySources.length,
       answer: comparisonReport || consensusHeader + successes[0].answer,

@@ -1,7 +1,7 @@
 const test = require('node:test');
 // Provider tests below use stubbed HTTP responses only.
 process.env.CHEMLAB_OPENAI_ENABLED='true';
-Object.assign(process.env,{CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100'});
+Object.assign(process.env,{GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100'});
 const assert = require('node:assert/strict');
 const { reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, validateProductRecipe, validateArchiveRequest } = require('../server');
 
@@ -153,7 +153,7 @@ test('does not present local fallback alternatives as online AI recommendations'
   assert.match(html, /\$\{alternativesNotice\}/);
   assert.match(html, /responseSource = 'connection-error'/);
   assert.match(html, /Yerel tahmin gösterilmedi/);
-  assert.match(html, /Render CHEMLAB_ACCESS_TOKEN/);
+  assert.match(html, /Sağlayıcı durumunu API Ayarı bölümünde kontrol/);
 });
 
 
@@ -1499,13 +1499,13 @@ test('live smoke script waits for the exact commit served by Render', () => {
   assert.match(script, /result\.data\.gitCommit === expectedCommit/);
 });
 
-test('Gemini uses the current high-reasoning Flash model by default', () => {
-  const fs = require('node:fs');
-  const server = fs.readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-3\.8-flash'/);
-  assert.match(server, /thinkingLevel: 'HIGH'/);
-  assert.match(server, /maxOutputTokens: 24576/);
-  assert.doesNotMatch(server, /process\.env\.GEMINI_MODEL \|\| 'gemini-2\.5-flash'/);
+test('Gemini runs only with a confirmed model and a bounded output budget', () => {
+  const {policy}=require('../provider-budget');
+  const env={GEMINI_MODEL:'gemini-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-test',CHEMLAB_GEMINI_RPM:'1',CHEMLAB_GEMINI_RPD:'2'};
+  assert.equal(policy('gemini',env).ready,true);
+  assert.equal(policy('gemini',env).maxOutput,8192);
+  assert.equal(policy('gemini',{...env,GEMINI_MODEL:''}).ready,false);
+  assert.equal(policy('gemini',{...env,CHEMLAB_GEMINI_MAX_OUTPUT_TOKENS:'999999'}).ready,false);
 });
 
 test('only Gemini and OpenAI are supported AI providers', () => {
@@ -2039,7 +2039,7 @@ test('Dashboard loads only access-token-protected server usage and discloses pro
   assert.match(server,/app\.get\('\/api\/ai\/usage', requireAiAccessToken/);
   assert.match(server,/scope:'process_memory'/);
   assert.match(html,/fetch\(base \+ '\/api\/ai\/usage'[\s\S]*?Authorization:'Bearer ' \+ accessToken/);
-  assert.match(html,/if \(base && strategy !== 'local' && requestAccessToken\)[\s\S]*?fetch\(base \+ '\/api\/ai\/usage'/);
+  assert.match(html,/if \(dispatched&&healthAtStart===healthSequence&&base&&strategy!=='local'&&requestAccessToken\)[\s\S]*?fetch\(base \+ '\/api\/ai\/usage'/);
   assert.match(html,/Sayaçlar süreç belleğindedir ve yeniden başlatmada sıfırlanır/);
   assert.match(html,/kalan sağlayıcı kotası doğrulanamaz/);
   assert.match(html,/if \(!base\) \{[\s\S]*?state\.aiUsage = null/);

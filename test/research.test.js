@@ -5,7 +5,7 @@ const {app}=require('../server');
 
 test('opt-in research uses public terms, cached server records and validated citation identities',async t=>{
   const saved=process.env;
-  process.env={...saved,CHEMLAB_ACCESS_TOKEN:'synthetic',CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock-only'};
+  process.env={...saved,CHEMLAB_ACCESS_TOKEN:'synthetic',GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock-only'};
   const local=global.fetch,server=app.listen(0,'127.0.0.1');
   t.after(()=>{global.fetch=local;process.env=saved;server.close()});
   await new Promise(resolve=>server.once('listening',resolve));

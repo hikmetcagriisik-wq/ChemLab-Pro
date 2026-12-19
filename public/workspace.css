@@ -142,3 +142,7 @@ body #universalWorkspace{padding:14px}
 #methodPreview{font-size:14px;line-height:1.5;color:#96e8d9;margin:12px 0}
 #activeStudy{margin-top:8px;overflow-wrap:anywhere}
 #methodPanel details[open]{padding-bottom:14px;border-bottom:1px solid #315064}
+
+#providerReadiness{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;margin:10px 0}
+#providerReadiness>div{padding:12px 14px;background:#0d1c2b;border:1px solid #273e54;border-radius:10px;font-size:13px;color:#b4c8da;line-height:1.5}
+#providerReadiness strong{display:block;color:#85e6d0}

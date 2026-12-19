@@ -11,10 +11,16 @@ function policy(name,env=process.env){
     return Number(raw);
   }
   const rpm=read('RPM',10000),rpd=read('RPD',100000);
-  const approved=name==='gemini'
-    ?env.CHEMLAB_GEMINI_FREE_MODEL===(env.GEMINI_MODEL||'gemini-3.8-flash')
-    :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true';
-  return {approved,ready:Boolean(approved&&rpm&&rpd),rpm,rpd};
+  const model=env[name.toUpperCase()+'_MODEL'];
+  const valid=typeof model==='string'&&/^[a-z0-9][a-z0-9_.:-]{0,127}$/i.test(model)&&
+    model!==env.GEMINI_API_KEY&&model!==env.OPENAI_API_KEY;
+  const raw=env[key+'MAX_OUTPUT_TOKENS']??'8192';
+  const maxOutput=/^[1-9][0-9]{2,4}$/.test(raw)&&Number(raw)>=512&&
+    Number(raw)<=(name==='gemini'?24576:16384)?Number(raw):null;
+  const approved=valid&&(name==='gemini'
+    ?env.CHEMLAB_GEMINI_FREE_MODEL===model
+    :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true');
+  return {approved,ready:Boolean(approved&&rpm&&rpd&&maxOutput),rpm,rpd,maxOutput};
 }
 function createBudget(now=Date.now,env){
   const ledger={gemini:[],openai:[]};

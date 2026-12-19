@@ -29,7 +29,7 @@ test('archive controls require ingredient matches in three distinct complete bal
 });
 test('consented AI checks exclude archive values, identifiers and untrusted text',async t=>{
   const old=process.env,local=global.fetch;
-  process.env={...old,CHEMLAB_ARCHIVE_TOKEN:'archive-synthetic',CHEMLAB_ACCESS_TOKEN:'test-only',CHEMLAB_GEMINI_FREE_MODEL:'gemini-3.8-flash',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock'};
+  process.env={...old,CHEMLAB_ARCHIVE_TOKEN:'archive-synthetic',CHEMLAB_ACCESS_TOKEN:'test-only',GEMINI_MODEL:'gemini-lab-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-lab-test',OPENAI_MODEL:'gpt-lab-test',CHEMLAB_GEMINI_RPM:'50',CHEMLAB_GEMINI_RPD:'100',CHEMLAB_OPENAI_RPM:'50',CHEMLAB_OPENAI_RPD:'100',GEMINI_API_KEY:'mock'};
   const server=app.listen(0,'127.0.0.1');
   t.after(()=>{process.env=old;global.fetch=local;server.close()});
   await new Promise(resolve=>server.once('listening',resolve));
