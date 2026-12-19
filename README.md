@@ -576,3 +576,13 @@ Sınır, istisna, kaynak güncelliği ve ürünün hangi kategoriye girdiği kul
 Masaüstünde sol menüyü, telefonda yatay bölüm listesini kullanın. **Araç ara** düğmesi veya Ctrl K (Mac’te ⌘ K) ile bölüm adını ya da “kütle dengesi”, “BBI”, “titrasyon” gibi bir terimi yazın. Yön tuşlarıyla seçin, Enter ile açın. Escape aramayı kapatır. Arama yalnızca uygulamanın sabit menü başlıklarında yapılır.
 
 Genel bakıştaki altı araç, ilgili ölçüm alanına gider. Proje masası talebi yerelde değerlendirir. Sayfa her açıldığında yerel mühendislik seçilir. Dış inceleme için sağlayıcıyı bilinçli olarak seçin ve **API Ayarı** bölümünde bağlantı durumunu kontrol edin. Paylaşılmaması gereken müşteri ve şirket bilgilerini girmeyin.
+
+## Formülasyon yöntemi ve revizyon kaynağı
+
+**Formülasyon → Formülasyon yöntemi** üzerinden seçim yapın. Otomatik yöntem yalnızca seçtiğiniz kaynakları dikkate alır.
+
+- Kaynak yoksa yeni bir taslak açar. Kaydedilmemiş değişiklikleri değiştirmeden önce onay ister. Ekrandaki değerleri koruyarak bağımsız bir reçete açmak için **Ekrandaki taslağı ayrı kaydetmeye hazırla** ardından **Kütüphaneye Kaydet** düğmesini kullanın.
+- Tek kaynakla düzenleme son sürümden başlar. Mevcut sürüm korunur. Başka bir sekmede kaynak değişirse kaydetme durur. Eski bir sürüm kütüphaneden yüklenirse yeni bir çalışma olarak açılır.
+- İki yerel kaynak seçilirse uyumlu ticari form ve proses koşulları karşılaştırılır. Bileşim farkı, bileşen bazındaki mutlak yüzde puan farklarının yarım toplamıdır. Eşleşen bileşenler aynı ad, işlev ve ticari forma sahip olmalıdır. Bu gösterge renk gücü veya duyusal benzerlik ölçmez. A payı girilmeden harman kaydedilemez. Şirket arşivinin ham içeriği bu yönteme aktarılmaz.
+
+Kaydetme hedefini yöntem kartındaki bilgi satırından kontrol edin. Proje veya pigment değiştiyse kaynağı yeniden değerlendirin. Kütüphanedeki sürüm zinciri bir üretim onayı değildir.

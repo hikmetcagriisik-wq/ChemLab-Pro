@@ -238,3 +238,6 @@ Bağımlılıklar sabitlendi. Üretimde sunucu işlemleri erişim anahtarı gere
 
 ## Laboratuvar menüsü ve yerel başlangıç
 13 bölüme klavye ve dokunmayla erişim, altı doğrudan araç ve proje takip özeti eklendi. Aramada özel kayıtlar taranmaz. Uygulama yenilendiğinde yerel mühendislik moduna döner. Bağlantı ayarları sağlayıcı durumunu ayrıca gösterir.
+
+## Formülasyon yöntemleri
+Otomatik seçim, yeni taslak, son sürümün iyileştirilmesi ve yerel arşiv harmanı ayrı işlenir. Aynı başlık yeni bir çalışmayı eski sürüme bağlamaz. İki sekmede değişen kaynak, proje bağlamı, proses ve pigment uyumsuzluğu denetlenir. Uzak arşiv salt okunur ve ham içerik yerel harman motoruna verilmez.

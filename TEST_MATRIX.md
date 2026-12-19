@@ -227,3 +227,6 @@ test/release.test.js geçersiz proje adresi ve eş anahtarlarla dış isteği du
 
 ## Laboratuvar menüsü
 scripts/browser-check.cjs masaüstü ve iki dar ekranda altı aracı, etkin alanı, taslak korumasını, boş arama sonucunu, Türkçe karakter eşleşmesini ve klavye seçimini denetler. Yerel çalışma başlangıçta ve yenilemede varsayılandır. Sağlayıcı senaryolarında sahte yanıtlar kullanılır.
+
+## Yöntem seçimi ve kayıt güvenliği
+test/formulation-method.test.js seçimi, bileşim farkını, yanlış ticari formu ve eski kaynağı sınar. node scripts/browser-method.cjs iki yerel sekmede ayrı kayıt, revizyon, taslak sıfırlama ve güncellik korumasını doğrular. scripts/browser-check.cjs kaynak açmayı iptal etmeyi ve harman payı eksikliğini de denetler.

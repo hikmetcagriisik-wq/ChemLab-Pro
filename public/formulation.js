@@ -13,9 +13,8 @@
     return rows;
   }
 
-  function compare(a,b,share){
+  function sourceRows(a,b){
     if(!a?.id||!b?.id||a.id===b.id)throw Error('İki farklı yerel sürüm seçin.');
-    if(!Number.isFinite(share)||share<=0||share>=100)throw Error('A payı %0 ile %100 arasında olmalı.');
     if(a.data.mode!==b.data.mode||a.data.primaryKey!==b.data.primaryKey||a.data.secondaryKey!==b.data.secondaryKey)
       throw Error('Proses veya pigmentler uyuşmuyor. Ayrı pilot çalışma gerekiyor.');
     if(['carrier','emulsifier','buffer','preservative','equipment'].some(k=>a.data[k]!==b.data[k]))
@@ -32,7 +31,12 @@
         map.get(id)[key]+=row.pct;
       }
     }
-    const rows=[...map.values()].map(r=>({...r,pct:(r.a*share+r.b*(100-share))/100}));
+    return [...map.values()];
+  }
+  function compare(a,b,share){
+    const inputs=sourceRows(a,b);
+    if(!Number.isFinite(share)||share<=0||share>=100)throw Error('A payı %0 ile %100 arasında olmalı.');
+    const rows=inputs.map(r=>({...r,pct:(r.a*share+r.b*(100-share))/100}));
     return validateRows(rows);
   }
 
@@ -96,10 +100,10 @@
     if(result.length>100)throw Error('100 kayıt sınırı aşıldı.');
     return result;
   }
+  const group=r=>String(r.revisionKey||((r.title||'').trim()+'|'+r.mode)).trim().toLocaleLowerCase('tr-TR');
   function history(records){
     if(!Array.isArray(records)||records.length>100)throw Error('Kütüphane biçimi veya kayıt sayısı geçersiz.');
     const ids=new Map(),versions=new Set(),links=new Map();
-    const group=r=>String(r.revisionKey||((r.title||'').trim()+'|'+r.mode)).trim().toLocaleLowerCase('tr-TR');
     for(const r of records){
       if(!r?.data||Array.isArray(r.data)||typeof r.data!=='object'||typeof r.title!=='string'||!r.title.trim())
         throw Error('Eksik reçete kaydı. Özgün veriler korundu.');
@@ -196,7 +200,45 @@
     }).filter(r=>Math.abs(r.points)>1e-10||Math.abs(r.kg)>1e-10);
     return {conditions,rows};
   }
-  const api={validateRows,compare,validateImport,merge,history,protectLinks,revisionDiff};
+  function method(records,choice,left='',right=''){
+    history(records);
+    const mode=choice==='auto'?(right?'blend_archive':left?'improve_existing':'from_scratch'):choice;
+    if(mode==='from_scratch'){
+      if(left||right)throw Error('Yeni çalışma için kaynak seçimlerini temizleyin.');
+      return {mode};
+    }
+    const a=left&&records.find(x=>x.id===left);
+    const b=right&&records.find(x=>x.id===right);
+    if(mode==='blend_archive'){
+      if(!a||!b)throw Error('Harman için A ve B kaynaklarını seçin.');
+      // Compare composition only. Never infer a blend share from the two sources.
+      const rows=sourceRows(a,b);
+      const delta=rows.reduce((sum,r)=>sum+Math.abs(r.a-r.b),0)/2;
+      return {mode,left,right,delta};
+    }
+    if(mode!=='improve_existing'||!a||right)throw Error('İyileştirme için yalnızca kaynak A seçin.');
+    validateRows(a.rows);
+    if(!a.version||records.some(x=>group(x)===group(a)&&x.version>a.version))
+      throw Error('İyileştirme için bu reçetenin son sürümünü seçin.');
+    return {mode,left,snapshot:JSON.stringify(a),version:a.version};
+  }
+
+  function saveTarget(records,target,data,idFactory=()=>globalThis.crypto.randomUUID()){
+    if(!target)return undefined;
+    if(target.mode==='from_scratch'){
+      const key='study-'+idFactory().toLowerCase();
+      if(records.some(x=>group(x)===key))throw Error('Çalışma kimliği kullanımda.');
+      return key;
+    }
+    if(target.mode!=='improve_existing')throw Error('Harmanı kaynak karşılaştırmasından kaydedin.');
+    const current=method(records,target.mode,target.left);
+    if(current.snapshot!==target.snapshot)throw Error('Kaynak değişti. Güncel sürümü yeniden açın.');
+    const source=records.find(x=>x.id===target.left);
+    if(['mode','primaryKey','secondaryKey'].some(k=>data[k]!==source.data[k]))
+      throw Error('Proses tipi veya pigment değişti. Mevcut taslakla ayrı bir çalışma başlatın.');
+    return group(source);
+  }
+  const api={method,saveTarget,validateRows,compare,validateImport,merge,history,protectLinks,revisionDiff};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemForm=api;
 })(globalThis);

@@ -1410,6 +1410,28 @@
 
   <!-- ==================== TAB 4: R&D ==================== -->
   <section id="tab-rnd" class="tab-panel hidden">
+    <div class="card" id="methodPanel" style="margin-bottom:14px">
+      <details>
+        <summary>Formülasyon yöntemi</summary>
+        <p class="card-sub">Otomatik seçimde iki kaynak harman, tek kaynak iyileştirme, kaynak yoksa yeni taslak açar. Yalnız bu cihazdaki sürümler kullanılır. Özel arşivden ham reçete aktarılmaz.</p>
+        <div class="form-grid">
+          <label class="field">Yöntem<select id="methodChoice" class="input">
+            <option value="auto">Otomatik</option>
+            <option value="improve_existing">Mevcut reçeteyi iyileştir</option>
+            <option value="blend_archive">Yerel arşivden harmanla</option>
+            <option value="from_scratch">Sıfırdan tasarla</option>
+          </select></label>
+          <label class="field">Kaynak A<select id="methodA" class="input"></select></label>
+          <label class="field">Kaynak B<select id="methodB" class="input"></select></label>
+        </div>
+        <p id="methodPreview" role="status"></p>
+        <div class="btn-group">
+          <button type="button" id="startMethod" class="btn btn-primary" disabled>Yöntemi uygula</button>
+          <button type="button" id="detachStudy" class="btn">Ekrandaki taslağı ayrı kaydetmeye hazırla</button>
+        </div>
+      </details>
+      <div id="activeStudy" class="card-sub" role="status"></div>
+    </div>
     <div id="rndFoodRecipeCard" class="card hidden" style="margin-bottom:14px;border:1px solid var(--primary);">
       <div class="card-header"><div><h2 class="card-title">Aktarılan Ürün Reçetesi</h2><div class="card-sub">Ürün Önerisi Masası'ndan seçilen çeşni, sos veya toz içecek reçetesi burada açılır.</div></div><span class="badge badge-violet">SATIŞ → FORMÜLASYON</span></div>
       <div id="rndFoodProductRecipe"></div>
@@ -1417,7 +1439,7 @@
     <div class="card" style="margin-bottom:14px;">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Formülasyon Teknolojisi &amp; Mod Seçimi (4 Mod)</h2>
+          <h2 class="card-title">Formülasyon teknolojisi</h2>
           <div class="card-sub">Su bazlı, Spray Dryer toz, O/W emülsiyon veya W/O dispersiyon tasarımı. Dispersiyon, yağda moleküler çözünürlük sağlamaz.</div>
         </div>
         <div class="btn-group">
@@ -3208,6 +3230,7 @@
     document.querySelectorAll('.tab-panel').forEach(sec => {
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
     });
+    if (tabId === 'rnd') indicateStudy();
     if (tabId === 'qc') calcAcid();
     if (tabId === 'prod') renderProd();
     if (tabId === 'extract') { renderSavedExtractionProjects(); calcExtractionMassBalance(); }
@@ -4458,6 +4481,122 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     }
   }
 
+  const blankRecipe=Object.freeze({...state.rnd});
+  let currentStudy={mode:'from_scratch'},studyContext;
+  const contextForStudy=()=>JSON.stringify([state.sharedProject?.brief,state.sharedProject?.family,state.sharedProject?.productName]);
+  function activateStudy(plan){
+    currentStudy=plan;
+    studyContext=contextForStudy();
+    indicateStudy();
+  }
+  function restoreRecipeDraft(item){
+    const savedData = { ...blankRecipe,holdSeconds:null,primaryGrade:null,secondaryGrade:null,clearSolution:false,blendSources:null,...item.data };
+    state.rnd={...savedData};
+    setRndMode(state.rnd.mode);
+    // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
+    Object.assign(state.rnd, savedData);
+    document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
+    document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
+    document.getElementById('rndBlendPct').value = state.rnd.blendPct;
+    document.getElementById('rndBatchKg').value = state.rnd.batchKg ?? '';
+    document.getElementById('rndActivePct').value = state.rnd.activePct ?? '';
+    document.getElementById('rndTargetE1').value = state.rnd.targetE1 ?? '';
+    document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
+    document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
+    document.getElementById('rndEmulsifier').value = state.rnd.emulsifier || 'none';
+    document.getElementById('rndEmulsifierPct').value = state.rnd.emulsifierPct ?? 0;
+    document.getElementById('rndPreservative').value = state.rnd.preservative || 'none';
+    document.getElementById('rndPreservativePct').value = state.rnd.preservativePct ?? 0;
+    document.getElementById('rndBuffer').value = state.rnd.buffer || 'none';
+    document.getElementById('rndBufferPct').value = state.rnd.bufferPct ?? 0;
+    document.getElementById('rndEquipment').value = state.rnd.equipment || 'rotor_stator';
+    document.getElementById('rndCarrier').value = state.rnd.carrier || '';
+    renderRnd();
+  }
+  function indicateStudy(){
+    const el=document.getElementById('activeStudy');
+    const parent=currentStudy.left&&readSavedRecipeList().find(x=>x.id===currentStudy.left);
+    el.textContent=currentStudy.left&&studyContext!==contextForStudy()
+      ?'Etkin proje değişti. Kaynağı yeniden açın veya ekrandaki taslağı ayrı kaydetmeye hazırlayın.'
+      :currentStudy.mode==='from_scratch'
+      ?'Sonraki kayıt bağımsız bir reçete olarak başlayacak.'
+      :parent?'Revizyon kaynağı · '+parent.title+' · v'+currentStudy.version:'Kaynak eksik. Kaydetmeden önce yeniden seçim yapın.';
+  }
+  function setupMethod(list){
+    const el=id=>document.getElementById(id);
+    const a=el('methodA'),b=el('methodB'),choice=el('methodChoice'),note=el('methodPreview'),start=el('startMethod');
+    for(const select of [a,b]){
+      select.replaceChildren(new Option('Seçilmedi',''));
+      for(const item of list.filter(x=>x.id&&x.rows&&x.version)){
+        select.add(new Option(item.title+' · v'+item.version+' · '+item.date+' · '+item.id.slice(-6),item.id));
+      }
+    }
+    const preview=()=>{
+      start.disabled=true;
+      try{
+        const plan=ChemForm.method(list,choice.value,a.value,b.value);
+        const source=list.find(x=>x.id===plan.left);
+        if(plan.mode==='blend_archive'){
+          note.textContent='Harman · Bileşim farkı '+plan.delta.toLocaleString('tr-TR',{maximumFractionDigits:4})+' yüzde puan. Payı ve proses farklarını karşılaştırma ekranında değerlendirin.';
+          start.textContent='Harmanı karşılaştır';
+        }else if(plan.mode==='improve_existing'){
+          note.textContent='İyileştirme · v'+source.version+' kaynak alınır. pH '+(source.data.targetPh??'—')+' · '+(source.data.processTemp??'—')+' °C. Değişiklikleri inceleyip yeni sürüm olarak kaydedin.';
+          start.textContent='Kaynağı taslak olarak aç';
+        }else{
+          note.textContent='Sıfırdan · Yerel kaynağa bağlanmadan başlar. Hazır seçimler örnektir. Pigmenti, ticari formu, taşıyıcıyı ve ölçümleri doğrulayın.';
+          start.textContent='Yeni taslak aç';
+        }
+        start.disabled=false;
+        return plan;
+      }catch(error){note.textContent=error.message;}
+    };
+    function refreshIfChanged(){
+      if(JSON.stringify(list)===JSON.stringify(readSavedRecipeList()))return false;
+      renderSavedRecipes();
+      showToast('Kütüphane değişti. Kaynakları yeniden seçin.');
+      return true;
+    }
+    choice.onchange=()=>{
+      if(choice.value==='from_scratch')a.value='';
+      if(['from_scratch','improve_existing'].includes(choice.value))b.value='';
+      a.disabled=choice.value==='from_scratch';
+      b.disabled=a.disabled||choice.value==='improve_existing';
+      preview();
+    };
+    a.onchange=b.onchange=preview;
+    choice.onchange();
+    start.onclick=()=>{
+      if(refreshIfChanged())return;
+      const plan=preview();
+      if(!plan)return;
+      if(plan.mode==='blend_archive'){
+        el('blendDesk').open=true;
+        el('blendA').value=plan.left;
+        el('blendB').value=plan.right;
+        el('blendShare').value='';
+        el('blendA').onchange();
+        el('blendShare').focus();
+        el('blendDesk').scrollIntoView({block:'center'});
+        return;
+      }
+      if(!confirm('Formülasyon ekranındaki kaydedilmemiş değişiklikler değiştirilecek. Kayıtlı reçeteler korunur. Devam edilsin mi?'))return;
+      if(refreshIfChanged())return;
+      const source=plan.left&&list.find(x=>x.id===plan.left);
+      restoreRecipeDraft(source||{data:blankRecipe});
+      activateStudy(plan);
+      el('rndModePills').scrollIntoView({block:'center'});
+    };
+    el('detachStudy').onclick=()=>{
+      currentStudy={mode:'from_scratch'};
+      a.value=b.value='';
+      choice.value='from_scratch';
+      choice.onchange();
+      indicateStudy();
+      showToast('Ekrandaki taslak korundu. Sonraki kayıt yeni bir çalışma başlatır.');
+    };
+    indicateStudy();
+  }
+
   function setupBlendDesk(list){
     const by=id=>document.getElementById(id);
     const left=by('blendA'),right=by('blendB'),input=by('blendShare'),box=by('blendPreview'),save=by('saveBlend');
@@ -4503,7 +4642,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const data={...a.data,activePct:null,targetE1:null,batchKg:null,targetPh:null,processTemp:null,
         aiFormulaOverride:rows.map(row=>({ingredient:row.name,function:row.fn,percent:row.pct})),
         blendSources:[{id:a.id,share},{id:b.id,share:100-share}]};
-      const revision=createRecipeRevision(list,{title:'Yerel harman · '+dyeData[data.primaryKey].name,
+      const revision=createRecipeRevision(list,{revisionKey:'blend-'+crypto.randomUUID(),title:'Yerel harman · '+dyeData[data.primaryKey].name,
         mode:data.mode,date:new Date().toLocaleString('tr-TR'),batchKg:null,rows:rows.map(({name,fn,pct})=>({name,fn,pct})),data});
       if(!writeRecipes(list,revision.list))return;
       renderSavedRecipes();showToast('Kaynak sürümler korundu. Harman ayrı kaydedildi.');
@@ -4552,6 +4691,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function renderSavedRecipes() {
     const list = readSavedRecipeList();
     setupBlendDesk(list);
+    setupMethod(list);
     const count=document.getElementById('savedRecipeCount');
     count.textContent = `${list.length} Kayıt`;
     try{
@@ -4584,29 +4724,16 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       `;
       renderRevisionDiff(list,item,row);
       row.querySelector('[data-load]').onclick = () => {
-        const savedData = { holdSeconds:activeColourReview()?.seconds??null,primaryGrade:null,secondaryGrade:null,clearSolution:false,blendSources:null,...item.data };
-        Object.assign(state.rnd, savedData);
-        setRndMode(state.rnd.mode);
-        // setRndMode resets mode-specific defaults; restore the saved recipe after rebuilding controls.
-        Object.assign(state.rnd, savedData);
-        document.getElementById('rndPrimaryDye').value = state.rnd.primaryKey;
-        document.getElementById('rndSecondaryDye').value = state.rnd.secondaryKey;
-        document.getElementById('rndBlendPct').value = state.rnd.blendPct;
-        document.getElementById('rndBatchKg').value = state.rnd.batchKg ?? '';
-        document.getElementById('rndActivePct').value = state.rnd.activePct ?? '';
-        document.getElementById('rndTargetE1').value = state.rnd.targetE1 ?? '';
-        document.getElementById('rndTargetPh').value = state.rnd.targetPh ?? '';
-        document.getElementById('rndProcessTemp').value = state.rnd.processTemp ?? '';
-        document.getElementById('rndEmulsifier').value = state.rnd.emulsifier || 'none';
-        document.getElementById('rndEmulsifierPct').value = state.rnd.emulsifierPct ?? 0;
-        document.getElementById('rndPreservative').value = state.rnd.preservative || 'none';
-        document.getElementById('rndPreservativePct').value = state.rnd.preservativePct ?? 0;
-        document.getElementById('rndBuffer').value = state.rnd.buffer || 'none';
-        document.getElementById('rndBufferPct').value = state.rnd.bufferPct ?? 0;
-        document.getElementById('rndEquipment').value = state.rnd.equipment || 'rotor_stator';
-        document.getElementById('rndCarrier').value = state.rnd.carrier || '';
-        renderRnd();
-        showToast('Reçete yüklendi.');
+        if(JSON.stringify(list)!==JSON.stringify(readSavedRecipeList())){
+          renderSavedRecipes();
+          return showToast('Kütüphane değişti. Sürümü yeniden seçin.');
+        }
+        let plan;
+        try{plan=ChemForm.method(list,'improve_existing',item.id)}
+        catch{plan={mode:'from_scratch'}}
+        restoreRecipeDraft(item);
+        activateStudy(plan);
+        showToast(currentStudy.left?'Reçete yüklendi.':'Geçmiş sürüm bağımsız taslak olarak açıldı.');
       };
       row.querySelector('[data-del]').onclick = async () => {
         try{
@@ -8457,7 +8584,15 @@ function transferUniversalProjectToRnd(){
       const list = readSavedRecipeList();
       const p1 = dyeData[state.rnd.primaryKey];
       if(list.length>=100)return showToast('100 kayıt sınırı dolu. Önce yedek alın.');
+      if(currentStudy.left&&studyContext!==contextForStudy()){
+        indicateStudy();
+        return showToast('Proje değişti. Formülasyon yönteminden kayıt hedefini yeniden seçin.');
+      }
+      let revisionKey;
+      try{revisionKey=ChemForm.saveTarget(list,currentStudy,state.rnd)}
+      catch(error){showToast(error.message);return;}
       const revision = createRecipeRevision(list, {
+        revisionKey,
         title: `${state.rnd.primaryGrade?.pigment===state.rnd.primaryKey?state.rnd.primaryGrade.name:p1.name} (${state.rnd.mode})`,
         date: new Date().toLocaleString('tr-TR'),
         mode: state.rnd.mode,
@@ -8466,6 +8601,7 @@ function transferUniversalProjectToRnd(){
         data: { ...state.rnd }
       });
       if(!writeRecipes(list,revision.list))return;
+      activateStudy(ChemForm.method(revision.list,'improve_existing',revision.record.id));
       renderSavedRecipes();
       showToast('Reçete kütüphaneye kaydedildi.');
     };
