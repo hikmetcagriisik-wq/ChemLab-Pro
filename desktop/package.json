@@ -1,0 +1,8 @@
+{
+  "name": "chemlab-local",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

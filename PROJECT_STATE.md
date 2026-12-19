@@ -244,3 +244,5 @@ Otomatik seçim, yeni taslak, son sürümün iyileştirilmesi ve yerel arşiv ha
 
 ## Sağlayıcı isteği ve bekleme koruması
 Sunucu açık model seçimi gerektirir. Geçersiz yanıt sınırında sağlayıcı kapalı kalır. Yerel başlangıç, ortak inceleme, bağlantı denemesi ve sunucu reddi sırasında otomatik ücretli geçiş yoktur. Kota beklemesi tarayıcıda ve sunucuda denetlenir. Bağlantı durumu ile model yanıtı ayrı gösterilir.
+
+Kişisel bağlantı ve taslak sunucusu ayrı geliştirme dalında. Başlangıç ve sunucu değişikliği sonrası 381 test geçti. Gerçek hesap bağlantısı doğrulanmadı.
