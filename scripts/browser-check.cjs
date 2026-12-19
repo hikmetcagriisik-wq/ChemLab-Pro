@@ -2,6 +2,34 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 const { app } = require('../server');
+async function checkDryingPair(page){
+  const el=id=>page.locator('#'+id);
+  const fill=async fields=>{for(const [id,value] of Object.entries(fields))await el(id).fill(String(value))};
+  await page.locator('[data-tab="prod"]').click();
+  await fill({sdWaterKg:60,sdDryMatterKg:40,sdTargetMoisture:5,sdMeasured0:40,sdLiquidColorStrength:7});
+  await el('sdOpenOptics').click();
+  await el('qcPigment').selectOption('anthocyanin');
+  await fill({qcSampleCode:'F1',qcMethodCode:'M1',qcWeight:0.1,qcPrepVolume:100,qcSolvent:'Su',qcPathLength:1,
+    qcMeasuredNm:520,qcBlank:0.05,qcDilution:2,qcAbs:0.55,qcSolids:40,qcInstrument:'S1',qcWindowLow:0.1,qcWindowHigh:0.8,qcDryPh:3});
+  await el('qcBasis').selectOption('dry');
+  await el('qcStageFeed').click();
+  assert.match(await el('qcDryStatus').textContent(),/F1 · 10 E1%/);
+  await fill({qcSampleCode:'P1',qcSolids:90,qcDilution:3,qcAbs:0.65,qcDryPh:3.1});
+  await el('qcStagePowder').click();
+  assert.match(await el('qcDryError').textContent(),/eşleşmeli/);
+  await fill({qcDryPh:3});
+  await el('qcStagePowder').click();
+  await el('qcReturnDry').click();
+  await el('sdAttachPair').click();
+  assert.match(await el('sdResults').textContent(),/M1 .*F1.*P1.*80\.00 % .*72\.00 %/);
+  assert.equal(await el('sdLiquidColorStrength').isVisible(),false);
+  await fill({sdWaterKg:61});
+  assert.match(await el('sdResults').textContent(),/Besleme değişti/);
+  assert.equal(await el('openDrying').isDisabled(),true);
+  await el('sdDetachPair').click();
+  assert.equal(await el('sdLiquidColorStrength').inputValue(),'7');
+  assert.doesNotMatch(await el('sdResults').textContent(),/Ortak ölçüm/);
+}
 async function checkPhaseRepeat(page){
   // Run only in a disposable profile that restored the synthetic backup.
   const op=kind=>page.locator('#projectOp').selectOption(kind);
@@ -1016,6 +1044,7 @@ async function run() {
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Ekstraksiyon · EX-A .*35\.00 % .*3\.50 kg/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Ekstraksiyon EX-A .*Ayrılan toplam 5 kg \/ 10 kg/);
             await checkPhaseRepeat(other);
+            await checkDryingPair(other);
             await dst.close();
           }
           await page.reload();

@@ -127,3 +127,41 @@ test('project allocation warns about overlapping trials and suppresses totals if
   assert.equal(conflict.used,undefined);
   assert.equal(allocations(records)[0].used,6);
 });
+
+const raw={pigment:'anthocyanin',methodCode:'M1',sampleCode:'F1',solvent:'Su',wavelength:520,pathLength:1,
+  massG:0.1,prepVolume:100,df:2,abs:0.55,blank:0.05,window:{instrument:'S1',low:0.1,high:0.8},solids:40,dryBasis:true};
+const optics={feed:{spectrum:raw,ph:3},powder:{spectrum:{...raw,sampleCode:'P1',df:3,abs:0.65,solids:90,dryBasis:false},ph:3}};
+const measured={streams,moisture:5,powder:40,optics};
+test('paired readings use as-weighed E1% across different dilutions and display bases',()=>{
+  const t=trial(measured);
+  near(t.reading.feedStrength,10);near(t.reading.powderStrength,18);
+  near(t.reading.powderMoisture,10);near(t.result.retained,80);near(t.result.colourRecovery,72);
+  assert.deepEqual(trial(t.reading),t);
+  const report=lines(t).flat().join(' ');
+  for(const text of ['M1','F1','P1','S1','520 nm','DF 3','pH 3','Blank 0.05'])assert.ok(report.includes(text));
+  const unknown=trial({...measured,powder:null,optics:{...optics,powder:{ph:3,spectrum:{...optics.powder.spectrum,solids:null}}}});
+  assert.equal(unknown.result.retained,null);assert.equal(unknown.result.colourRecovery,null);
+});
+test('reject mixed measurement methods, incomplete identity and out-of-range absorbance',()=>{
+  const check=patch=>trial({...measured,optics:{...optics,feed:{ph:3,spectrum:{...raw,...patch}}}});
+  for(const patch of [{sampleCode:'p1'},{methodCode:null},{methodCode:'M2'},{window:null},{window:{...raw.window,low:0.2}},
+      {abs:0.9},{abs:0.05},{pigment:'caramel'},{wavelength:521},{solvent:'Other'},{pathLength:2},{solids:39}])
+    assert.throws(()=>check(patch));
+  for(const ph of [null,3.1,15])assert.throws(()=>trial({...measured,optics:{...optics,feed:{spectrum:raw,ph}}}));
+  for(const patch of [{optics:{}},{powder:0},{powderMoisture:9},{feedStrength:25},{powderStrength:20}])
+    assert.throws(()=>trial({...measured,...patch}));
+});
+test('drying history stores raw optical evidence, recomputes on replay and rejects changed strength',async()=>{
+  const p=append(null,{type:'brief',title:'Pilot',data:{brief:'Trial'}},'a');
+  const base=append(p,{type:'sample',code:'N',lot:'L',test:'pilot',owner:'QC',acceptance:'Test',briefId:'a',due:'2027-01-10'},'b');
+  const reading=structuredClone(measured);
+  reading.optics.feed.spectrum.internal='PRIVATE';
+  const saved=append(base,{type:'drying',sampleId:'b',confirmed:true,owner:'QC',runCode:'SD-2',method:'Test',date:'2027-01-10',reading},'run');
+  assert.doesNotMatch(JSON.stringify(saved),/PRIVATE/);
+  const password='synthetic-testing-passphrase';
+  const restored=await decrypt(await encrypt(saved,password),password);
+  assert.deepEqual(reconcile(base,restored).pull,saved);
+  near(trial(restored.events.at(-1).reading).result.retained,80);
+  restored.events.at(-1).reading.optics.feed.spectrum.df=3;
+  assert.throws(()=>replay(restored),/ölçüm/);
+});

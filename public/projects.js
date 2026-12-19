@@ -628,23 +628,32 @@
       referenceCode:ref,sampleCode:code,method:text(method,'Uygulama ve renk ölçüm yöntemi',120),
       limit,distance,within:distance<=limit};
   }
-  function offerMeasurement({spectrum:input,ph,materialId,pigment}){
+  function measuredSpectrum({spectrum:input,ph}={}){
+    if(!input)throw Error('Spektrofotometre ölçümünü girin.');
     const {raw,asIs}=spectrum(input);
     if(!raw.window||!raw.sampleCode||!raw.methodCode||asIs<=0)
       throw Error('Pozitif E1%, numune kodu, yöntem sürümü ve doğrulanmış cihaz aralığı gerekli.');
-    if(!materialId||!pigment||pigment!==raw.pigment)
-      throw Error('Ticari formun pigment ailesi ölçümle eşleşmiyor.');
-    if(pigment==='caramel'&&!raw.caramelClass)throw Error('Karamel sınıfı gerekli.');
+    if(raw.pigment==='caramel'&&!raw.caramelClass)throw Error('Karamel sınıfı gerekli.');
     if(!Number.isFinite(ph)||ph<0||ph>14)throw Error('Ölçüm ortamının pH değerini girin (0–14).');
-    return {spectrum:raw,ph,materialId,pigment,asIs};
+    return {spectrum:raw,ph,asIs};
   }
-  function offerTrial(reference,candidate,dose,unit){
-    const a=offerMeasurement(reference),b=offerMeasurement(candidate);
-    if(a.materialId===b.materialId||a.spectrum.sampleCode.toUpperCase()===b.spectrum.sampleCode.toUpperCase())
+  function checkMeasuredPair(a,b){
+    if(a.spectrum.sampleCode.normalize().toUpperCase()===b.spectrum.sampleCode.normalize().toUpperCase())
       throw Error('İki ayrı kayıt ve farklı numune kodları gerekli.');
     const key=x=>opticalKey({spectrum:{...x.spectrum,dryBasis:false}});
     if(a.ph!==b.ph||key(a)!==key(b))
       throw Error('Pigment, yöntem, çözücü, pH, dalga boyu, küvet, düzeltme ve cihaz aralığı eşleşmeli.');
+  }
+  function offerMeasurement({spectrum:input,ph,materialId,pigment}){
+    const {spectrum:raw,asIs}=measuredSpectrum({spectrum:input,ph});
+    if(!materialId||!pigment||pigment!==raw.pigment)
+      throw Error('Ticari formun pigment ailesi ölçümle eşleşmiyor.');
+    return {spectrum:raw,ph,materialId,pigment,asIs};
+  }
+  function offerTrial(reference,candidate,dose,unit){
+    const a=offerMeasurement(reference),b=offerMeasurement(candidate);
+    if(a.materialId===b.materialId)throw Error('İki ayrı kayıt ve farklı numune kodları gerekli.');
+    checkMeasuredPair(a,b);
     const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
     const base=engine.applicationDose(dose,unit);
     if(!base)throw Error('A adayının dozunu girin.');
@@ -894,7 +903,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

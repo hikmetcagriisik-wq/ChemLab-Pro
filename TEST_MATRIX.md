@@ -205,3 +205,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Doğrudan ve bileşen bazlı kurutma hesapları, taşıyıcısız yüksek kuru madde, su içeren taşıyıcı, hedef senaryosu, 27 kombinasyonda kütle dengesi, sıfır ve bilinmeyen veri, geçersiz girdiler, değişmiş taslak, şifreli yedek, takip raporu ve çakışan deneme kodu sınanır.
 
 - Ekstraksiyondan kurutmaya aktarımda sıvı faz onayı, etanol ve yağ dışlama, kısmi ölçüm çelişkileri, kaynak miktarı, yüzde kilidi, bağımsız taslak, kaynak değişikliği, aynı rumuzla aşırı kullanım, şifreli geri yükleme ve rapor sınanır.
+
+- Kaliteden kurutmaya ölçüm aktarımında farklı seyreltmeler, kuru bazda gösterim, ölçüm pH farkı, numune kodu, cihaz aralığı, çelişen nem, eksik kütle, değişen besleme, manuel girişe dönüş, şifreli yedek ve proje geçmişinin yeniden hesaplanması sınanır.

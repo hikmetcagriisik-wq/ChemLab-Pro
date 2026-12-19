@@ -96,3 +96,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 
 - Sulu ekstrakt aktarımı ölçülen ürün kütlesini ve kuru madde yüzdesini kullanır. Kuru kütle dışındaki kısmın yalnız su olduğu doğrulanmalıdır. Eksik ölçüm sıfır sayılmaz. Bilinen çıkışların girişleri aşması, ekstrakt suyunun bilinen giriş suyunu aşması veya belirteç kütlesinin ekstraktın kuru kütlesini aşması aktarımı engeller.
 - Her kurutma denemesi kaynak ekstraktın en fazla tamamını kullanabilir. Aynı projede aynı rumuzun birden fazla kullanımı çapraz kontrol edilir. Alternatif deneyler stok düşümü gibi yorumlanamaz.
+
+- Kurutma renk hesabında yalnız karşılaştırılabilir bir çiftin ham verilerinden hesaplanan tartılan numune E1% değerleri kullanılır. Kuru madde düzeltmesi retansiyonda tek kez uygulanır. Hedef nem, ölçülmemiş toz neminin yerini alamaz. Elle girilmiş güçler cihaz ölçümü gibi işaretlenmez.

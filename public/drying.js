@@ -37,6 +37,28 @@
     if(!Number.isFinite(water+dry)||dry<=0)throw Error('Besleme miktarı geçersiz.');
     return {water,dry,extract,carrier,targetKg};
   }
+  function bindMeasurements(reading,optics,feed){
+    const projects=typeof module!=='undefined'&&module.exports?require('./projects'):root.ChemProjects;
+    const a=projects.measuredSpectrum(optics.feed),b=projects.measuredSpectrum(optics.powder);
+    projects.checkMeasuredPair(a,b);
+    if(reading.powder===0)throw Error('Toplanan toz sıfırken toz ölçümü bağlanamaz.');
+    const match=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<=32*Number.EPSILON*Math.max(1,x,y);
+    if(a.spectrum.solids!=null&&!match(a.spectrum.solids,feed.dry/(feed.water+feed.dry)*100))
+      throw Error('Spektro numunesinin kuru maddesi besleme dengesiyle uyuşmuyor.');
+    if(b.spectrum.solids!=null){
+      if(reading.powderMoisture!=null&&!match(100-b.spectrum.solids,reading.powderMoisture))
+        throw Error('Toz nemi spektro numunesinin kuru maddesiyle uyuşmuyor.');
+      reading.powderMoisture??=100-b.spectrum.solids;
+    }
+    reading.optics={};
+    for(const [role,m] of [['feed',a],['powder',b]]){
+      // E1% on weighed material only. spray() performs the single dry matter correction.
+      const key=role+'Strength';
+      if(reading[key]!=null&&!match(reading[key],m.asIs))throw Error('Renk gücü ham ölçümle uyuşmuyor.');
+      reading[key]=m.asIs;
+      reading.optics[role]={spectrum:m.spectrum,ph:m.ph};
+    }
+  }
   function trial(input){
     if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Kurutma girdileri eksik.');
     const reading={};
@@ -63,6 +85,7 @@
       for(const k of ['water','dry','extract','carrier'])reading[k]=input[k]??null;
       feed={water:reading.water,dry:reading.dry,extract:reading.extract,carrier:reading.carrier,targetKg:null};
     }
+    if(input.optics!=null)bindMeasurements(reading,input.optics,feed);
     const result=engine.spray({...reading,water:feed.water,dry:feed.dry});
     const parts=composition(feed.dry,feed.extract,feed.carrier);
     const warnings=[];
@@ -95,6 +118,17 @@
         ' · Tartıma göre fark '+kg(f.targetKg-s.carrierKg)+' · Beslemeye uygulanmadı']);
     }
     out.push(['Besleme',kg(x.feed)+' · Su '+kg(f.water)+' · Kuru madde '+kg(f.dry)+' · '+pct(x.solids)+' · Renk '+pot(r.feedStrength)]);
+    if(r.optics){
+      const {feed:a,powder:b}=r.optics,s=a.spectrum;
+      out.push(['Ortak ölçüm',s.methodCode+' · '+(s.caramelClass||s.pigment)+' · '+s.solvent+' · pH '+a.ph+
+        ' · '+s.wavelength+' nm · '+s.pathLength+' cm · '+s.window.instrument+' · Net A '+s.window.low+'–'+s.window.high]);
+      for(const [label,m] of [['Besleme',a],['Toz',b]]){
+        const q=m.spectrum;
+        out.push([label+' · '+q.sampleCode,q.massG+' g / '+q.prepVolume+' mL · DF '+q.df+' · A '+q.abs+
+          ' · Blank '+q.blank+(q.a700==null?'':' · A700 '+q.a700)+(q.solids==null?'':' · KM %'+q.solids)]);
+      }
+      out.push(['Ölçüm esası','Tartılan numune E1% kullanıldı. Kuru baz düzeltmesi retansiyon için bir kez uygulanır.']);
+    }
     if(p.specified)out.push(['Kuru bileşenler','Ekstrakt '+kg(p.extractKg)+' · Taşıyıcı '+kg(p.carrierKg)+' · Diğer '+kg(p.otherKg)+
       ' · Taşıyıcı / toplam '+pct(p.carrierKg/f.dry*100)+' · Taşıyıcı / ekstrakt '+(p.extractKg?pct(p.carrierKg/p.extractKg*100):'tanımsız')]);
     else out.push(['Kuru bileşenler','Ekstrakt ve taşıyıcı payları belirtilmedi.']);

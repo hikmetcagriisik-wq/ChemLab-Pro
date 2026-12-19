@@ -1829,6 +1829,16 @@
             <div class="field"><label for="sdMeasured1">Ölçülen toz nemi (%)</label><input id="sdMeasured1" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
             <div class="field"><label for="sdMeasured2">Ölçülen toz potensi (E1% / 1 cm)</label><input id="sdMeasured2" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
           </div>
+          <div class="field full">
+            <strong>Renk ölçümleri</strong>
+            <p id="sdOpticalStatus" class="card-sub" role="status"></p>
+            <div class="btn-group">
+              <button type="button" id="sdOpenOptics" class="btn btn-sm">Kalitede ölçüm hazırla</button>
+              <button type="button" id="sdAttachPair" class="btn btn-sm btn-emerald" disabled>İki ölçümü bağla</button>
+              <button type="button" id="sdDetachPair" class="btn btn-sm" hidden>Manuel değerlere dön</button>
+            </div>
+            <span id="sdOpticalError" role="alert"></span>
+          </div>
           <div id="sdResults" class="callout callout-info" role="status"></div>
           <div class="btn-group"><button class="btn btn-sm" type="button" id="openDrying" disabled>Numuneye kurutma kaydı hazırla</button></div>
           <details><summary>Hesap yöntemi ve sınırlar</summary>
@@ -1936,6 +1946,19 @@
           <div class="field full"><label for="qcBbiFormula">Blue/Brown Index formülü (metodunuza göre düzenleyin)</label><input id="qcBbiFormula" class="input tabular" type="text" maxlength="120" placeholder="Formül girilmedi; örn. A580/A420" aria-describedby="qcBbiHelp"/><small id="qcBbiHelp" class="muted">Desteklenen değişkenler: A420, A520 (yalnız antosiyanin yöntemi), A580, A700. + − × ÷ ve parantez desteklenir. Evrensel bir formül varsayılmaz; seçilen ifade bu tarayıcıda saklanır.</small></div>
         </div>
         <div id="qcSpectroResult" class="callout callout-info"></div>
+        <details id="qcDryLink" class="card" style="margin-top:12px">
+          <summary>Kurutma için besleme ve toz ölçümleri</summary>
+          <p class="card-sub">Aynı denemeden iki farklı numune kodu kullanın. Sulu ölçüm ortamı, pH, yöntem ve cihaz aralığı eşleşmeli. Her numunenin değerlerini yukarıda girip ayrı ayrı hazırlayın. Yalnız bu oturumda tutulur.</p>
+          <label class="field">Ölçüm ortamının pH değeri<input type="number" class="input" step="any" min="0" max="14" id="qcDryPh"></label>
+          <div class="btn-group">
+            <button type="button" id="qcStageFeed" class="btn btn-sm">Beslemeyi hazırla</button>
+            <button type="button" id="qcStagePowder" class="btn btn-sm">Tozu hazırla</button>
+            <button type="button" id="qcClearDry" class="btn btn-sm">Hazırlığı temizle</button>
+            <button type="button" id="qcReturnDry" class="btn btn-sm btn-emerald">Kurutmaya dön</button>
+          </div>
+          <p id="qcDryStatus" class="card-sub" role="status"></p>
+          <span id="qcDryError" role="alert"></span>
+        </details>
         <details id="qcOfferLink" class="card" style="margin-top:12px">
           <summary>Teknik teklife E1% ölçümü bağla</summary>
           <p class="card-sub">Sulu ortamda aynı yöntemle ölçülen ticari numuneler içindir. Satış ekranından adayları seçin. Kod ve ölçüm yalnız bu oturumdaki adaya bağlanır.</p>
@@ -4665,16 +4688,74 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   function extractionKey(){
     return JSON.stringify([readExtractionInputs(),document.getElementById('exDryingCode').value.trim()]);
   }
-  function readDryingTrial(){
+  const dryOptics={staged:{},independent:null,linked:null};
+  const dryerSlot=()=>dryingLink.active?'linked':'independent';
+  function renderDryOptics(){
+    const get=id=>document.getElementById(id);
+    const pair=dryOptics.staged,bound=dryOptics[dryerSlot()];
+    const describe=m=>m?m.spectrum.sampleCode+' · '+Number(m.asIs.toPrecision(6))+' E1% · pH '+m.ph:'bekleniyor';
+    const status=p=>'Besleme '+describe(p.feed)+' / Toz '+describe(p.powder);
+    get('qcDryStatus').textContent=status(pair);
+    get('sdOpticalStatus').textContent=bound?'Bağlı ölçümler · '+status(bound.pair)+
+      (bound.pair.powder.spectrum.solids==null?'':' · Toz nemi kalite ölçümünden doğrulanır.'):
+      'Manuel giriş etkin. Hazırlanan ölçümler · '+status(pair);
+    get('sdAttachPair').disabled=!!bound||!pair.feed||!pair.powder||!!get('qcDryError').textContent;
+    if(!bound&&get('qcDryError').textContent)get('sdOpticalStatus').textContent+=' · Ölçümleri kalite ekranında kontrol edin.';
+    get('sdDetachPair').hidden=!bound;
+    for(const id of ['sdLiquidColorStrength','sdMeasured2'])get(id).parentElement.hidden=!!bound;
+  }
+  function initDryOptics(){
+    const get=id=>document.getElementById(id);
+    function stage(role){
+      const err=get('qcDryError');
+      err.textContent='';
+      dryOptics.staged={...dryOptics.staged,[role]:null};
+      try{
+        const sp=calcSpectro();
+        if(!sp)throw Error(get('qcSpectroResult').textContent);
+        const m=ChemProjects.measuredSpectrum({spectrum:sp.spectrum,ph:get('qcDryPh').valueAsNumber});
+        dryOptics.staged={...dryOptics.staged,[role]:m};
+        get('qcDryPh').value='';
+        const {feed,powder}=dryOptics.staged;
+        if(feed&&powder)ChemProjects.checkMeasuredPair(feed,powder);
+      }catch(error){err.textContent=error.message}
+      renderDryOptics();
+    }
+    get('qcStageFeed').onclick=()=>stage('feed');
+    get('qcStagePowder').onclick=()=>stage('powder');
+    get('qcClearDry').onclick=()=>{
+      dryOptics.staged={};get('qcDryPh').value='';get('qcDryError').textContent='';renderDryOptics();
+    };
+    get('sdOpenOptics').onclick=()=>{
+      switchTab('qc');get('qcDryLink').open=true;get('qcWindow').open=true;
+      get('qcPigment').scrollIntoView({block:'center'});
+    };
+    get('qcReturnDry').onclick=()=>{
+      switchTab('prod');calcSprayDryer();get('sdOpticalStatus').scrollIntoView({block:'center'});
+    };
+    get('sdAttachPair').onclick=()=>{
+      try{
+        const bound={pair:dryOptics.staged};
+        readDryingTrial(bound);
+        if(!confirm('Besleme ve toz aynı denemeye mi ait? Sulu ölçüm ortamını ve yöntemi doğrulayın. Manuel renk değerleri korunur.'))return;
+        dryOptics[dryerSlot()]=bound;
+        dryOptics.staged={};
+        calcSprayDryer();
+      }catch(error){get('sdOpticalError').textContent=error.message}
+    };
+    get('sdDetachPair').onclick=()=>{dryOptics[dryerSlot()]=null;calcSprayDryer()};
+    renderDryOptics();
+  }
+  function readDryingTrial(bound=dryOptics[dryerSlot()]){
     const get=id=>document.getElementById(id);
     const read=id=>{
       const input=get(id);
       if(input.validity.badInput)throw Error('Geçersiz sayı. Girdileri kontrol edin.');
       return input.value===''?null:input.valueAsNumber;
     };
-    const input={moisture:read('sdTargetMoisture'),feedStrength:read('sdLiquidColorStrength'),
+    const input={moisture:read('sdTargetMoisture'),feedStrength:bound?null:read('sdLiquidColorStrength'),
       retention:read('sdColorRetention'),collection:read('sdActualYield'),powder:read('sdMeasured0'),
-      powderMoisture:read('sdMeasured1'),powderStrength:read('sdMeasured2')};
+      powderMoisture:read('sdMeasured1'),powderStrength:bound?null:read('sdMeasured2')};
     if(get('sdMode').value==='linked'){
       if(!dryingLink.source||dryingLink.key!==extractionKey()||!get('exWaterOnly').checked)
         throw Error('Ekstraksiyon kaynağı değişti. Ölçümleri doğrulayıp yeniden aktarın.');
@@ -4687,12 +4768,21 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         carrierPct:none?null:read('sdCarrierPct'),targetPct:none?null:read('sdTargetShare')};
     }else Object.assign(input,{water:read('sdWaterKg'),dry:read('sdDryMatterKg'),
       extract:read('sdExtractDryMatterKg'),carrier:read('sdCarrierDryMatterKg')});
+    if(bound){
+      const {source,streams,water,dry,extract,carrier}=input;
+      const key=JSON.stringify([source,streams&&{...streams,targetPct:null},water,dry,extract,carrier]);
+      if(bound.key&&bound.key!==key)throw Error('Besleme değişti. Ölçümleri ayırın ve numuneleri yeniden doğrulayın.');
+      bound.key=key;
+      input.optics=bound.pair;
+    }
     return ChemDrying.trial(input);
   }
   function calcSprayDryer(){
     const get=id=>document.getElementById(id);
     const linked=get('sdMode').value==='linked';
     setDryingMode(linked);
+    get('sdOpticalError').textContent='';
+    renderDryOptics();
     const streams=get('sdMode').value==='streams'||linked,kind=get('sdKind').value;
     get('sdLinkPanel').hidden=!linked;
     get('sdExtractPct').readOnly=linked;
@@ -6485,7 +6575,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcDryLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7132,7 +7222,7 @@ function transferUniversalProjectToRnd(){
       if(dryingLink.source&&key!==dryingLink.key&&
         !confirm('Önceki ekstraksiyona bağlı kurutma taslağı temizlensin mi? Kaydedilmiş denemeler ve bağımsız hesap korunur.'))return;
       if(!dryingLink.source||key!==dryingLink.key){
-        dryingLink.source=source;dryingLink.key=key;dryingLink.linked={};
+        dryingLink.source=source;dryingLink.key=key;dryingLink.linked={};dryOptics.linked=null;
         setDryingMode(true);
         for(const el of dryingFields())el.value='';
         get('sdExtractMass').value=source.measurements.productKg;
@@ -8204,6 +8294,7 @@ function transferUniversalProjectToRnd(){
     };
 
     // Production / Spray Dryer
+    initDryOptics();
     ['sdMode','sdKind','sdExtractMass','sdExtractPct','sdAddedWater','sdOtherMass','sdOtherPct','sdCarrierMass','sdCarrierPct','sdTargetShare',
       'sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield','sdMeasured0','sdMeasured1','sdMeasured2'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);

@@ -208,3 +208,6 @@ Bileşen tartımından besleme dengesi, taşıyıcı hedef senaryosu, toplanmaya
 
 ### Ekstraksiyondan kurutmaya ölçüm aktarımı
 Su fazı açıkça doğrulanmış sıvı ekstraktın ölçülen kütlesi ve kuru madde yüzdesi bağımsız kurutma taslağını bozmadan aktarılıyor. Kullanılan kısım, kaynak değişikliği, girdi suyu sınırı ve aynı deneme rumuzundaki toplam kullanım kontrol ediliyor. Kaynak özeti ve ölçüm verileri numune geçmişinde korunuyor. Node 20/24/26 üzerinde 337 test, Edge 1440/390/320, çevrimdışı çalışma, şifreli geri yükleme ve iki profil geçti. Sentetik denemeler kullanıldı. Gerçek cihaz, saha, arşiv, CI ve sağlayıcı testleri açık. Sonraki adım kalite ekranından besleme ve tozun karşılaştırılabilir spektrofotometre ölçümlerini kurutma denemesine bağlamak.
+
+### Kalite ölçümlerini kurutma pilotuna bağlama
+Besleme ve toz ölçümleri kullanıcı onayıyla bağlanıyor. Yöntem, pH, cihaz, numune ve kuru madde uyuşmazlıkları denetleniyor. Ham girdiler numune geçmişinde saklanıyor. Renk hesabında kuru madde düzeltmesi bir kez uygulanıyor. Node 20/24/26 üzerinde 340 test, Edge 1440/390/320, mobil ölçüm aktarımı, çevrimdışı çalışma ve iki profil geçti. Ölçümler sentetik. Gerçek cihaz, saha, arşiv mutabakatı, sağlayıcı ve CI kontrolleri açık. Sonraki adım aynı projede birden çok kurutma pilotunun ölçüm koşulları ve geri kazanımlarını karşılaştırmak.
