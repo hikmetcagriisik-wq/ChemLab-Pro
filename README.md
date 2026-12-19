@@ -520,3 +520,11 @@ Hedef taşıyıcı payı toplam kuru madde bazındadır. Aynı örnekte bu payı
 Aynı talep sürümünde iki kurutma kaydı oluştuğunda **Proje geçmişi** üzerinde karşılaştırma açılır. A referanstır. Örneğin %90 ile %72 kuru madde geri kazanımında B − A farkı −18 yüzde puandır. Renk hesabı için iki kayıtta da eşleşen yöntem ve ortamda spektrofotometre ölçümleri gerekir. Nem deneyi karşılaştırması için süre, sıcaklık ve bağıl nem eşleşmelidir. Her ölçüt ayrı değerlendirilir.
 
 Seçili çift takip raporuna eklenir. Seçim oturuma özgüdür. Kayıtlar şifreli proje yedeğinden geri yüklenince çift yeniden seçilebilir. Farklı bileşim, parti ve ekipman kullanılan denemeler tek başına bir taşıyıcının üstünlüğünü göstermez.
+
+### Brix ile su dengesi
+
+**Ekstraksiyon → Brix** bölümünde sakkaroz çözeltisi veya sulu ekstrakt seçin. Yöntem ve cihaz rumuzunu, başlangıç tartımını, başlangıç ve hedef °Bx değerlerini girin. Sulu sıvı ekstraktın ölçülen ürün kütlesi tek seferlik kopyalanabilir. Kaynaktaki sonraki değişiklikler için yeniden kopyalayın. Okumalar aynı yöntemle 20 °C referansına düzeltilmiş olmalıdır. Uygulama sıcaklık dönüşümü yapmaz.
+
+Yalnız su miktarının değiştiği varsayımıyla son kütle = ilk kütle × başlangıç °Bx / hedef °Bx. Örneğin 75 kg %40 sakkaroz çözeltisini 20 °Bx düzeyine seyreltmek için teorik olarak 75 kg su eklenir. Çözünürlüğü ve prosesin uygulanabilirliğini ayrıca kontrol edin. Ekstraktlarda görünür Brix ile elde edilen tahmini refraktometrede yeniden doğrulayın. Kuru madde, aktif madde ve şeker analizlerini ayrı tutun.
+
+Son tartım ve okuma isteğe bağlı bir çifttir. Ölçüm eksi hedef farkı ile başlangıca göre sakkaroz eşdeğeri farkı raporlanır. **Numune kaydını hazırla** ile o andaki girdilerin bir kopyasını seçili projeye taşıyın. Talep sürümünü, numuneyi ve sorumluyu seçerek onaylayın. Ham verilerden hesap tekrar üretilir. Kurutma taslağı ve reçete değişmez.

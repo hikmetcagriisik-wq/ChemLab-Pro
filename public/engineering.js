@@ -255,7 +255,44 @@
     return {doseInput,ascorbicPpm:acid?Number(acid[1].replace(',','.')):null};
   }
 
-  const api={salesDoses,applicationDose,absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
+  // Mass-basis water adjustment. Apparent extract Brix is a pilot proxy only.
+  function brix(data){
+    if(!data||!['sucrose','extract'].includes(data.basis))throw Error('Şeker çözeltisi veya sulu ekstrakt seçin.');
+    const {basis,mass,start,target,actualMass=null,actualBrix=null}=data;
+    const method=typeof data.method==='string'?data.method.trim():'';
+    if(!method||method.length>80||/[\r\n]/.test(method))throw Error('Ölçüm yöntemi ve cihaz rumuzunu girin.');
+    if(data.confirmed!==true)throw Error('Su esasını ve aynı referans sıcaklığındaki ölçüm yöntemini doğrulayın.');
+    const positive=n=>Number.isFinite(n)&&n>0;
+    if(!positive(mass)||!positive(start)||!positive(target)||start>=100||target>=100)
+      throw Error('Pozitif tartım ve 0 ile 100 arasında başlangıç ve hedef °Bx girin. Uç değerler dahil değildir.');
+    const input={basis,method,mass,start,target,confirmed:true,actualMass,actualBrix};
+    const equivalent=mass*(start/100);
+    const finalMass=start===target?mass:mass*(start/target);
+    if(!positive(finalMass)||!positive(equivalent)||finalMass<=equivalent)throw Error('Kütle hesabı aralık dışında.');
+    const change=finalMass-mass;
+    let observed=null;
+    if(actualMass!=null||actualBrix!=null){
+      if(!positive(actualMass)||!Number.isFinite(actualBrix)||actualBrix<0||actualBrix>=100)
+        throw Error('Ölçülen son kütle ve son °Bx birlikte girilmelidir. Kütle pozitif, okuma 0 ile 100 arasında olmalı (100 hariç).');
+      observed={massGap:actualMass-finalMass,offset:actualBrix-target,equivalentGap:actualMass*(actualBrix/100)-equivalent};
+    }
+    return {input,equivalent,finalMass,change,observed};
+  }
+  function brixLines(data){
+    const {input:i,equivalent,finalMass,change,observed:o}=brix(data);
+    const n=x=>Number(x.toPrecision(8)).toLocaleString('tr-TR',{maximumSignificantDigits:8}),
+      kg=x=>n(x)+' kg',bx=x=>n(x)+' °Bx';
+    const lines=['Brix · '+(i.basis==='extract'?'Sulu ekstrakt · görünür değer':'Sakkaroz ve su')+' · '+i.method+' · 20 °C referansı',
+      'Başlangıç '+kg(i.mass)+' · '+bx(i.start)+' → hedef '+bx(i.target)+' · Sakkaroz eşdeğeri '+kg(equivalent),
+      'Teorik son kütle '+kg(finalMass)+' · '+(change>0?'Eklenecek su '+kg(change):change<0?'Uzaklaştırılacak su '+kg(-change):'Su değişimi yok')];
+    if(o)lines.push('Ölçülen son durum '+kg(i.actualMass)+' · '+bx(i.actualBrix),
+      'Ölçüm eksi hedef · '+kg(o.massGap)+' · '+bx(o.offset)+' · Başlangıca göre eşdeğer farkı '+kg(o.equivalentGap));
+    else lines.push('Son tartım ve Brix ölçümü bekleniyor.');
+    if(i.basis==='extract')lines.push('Ekstrakt için pilot tahminidir. Toplam kuru madde veya gerçek şeker miktarını vermez. Matrise özgü ölçümlerle doğrulayın.');
+    lines.push('Yalnız su değişimi ve sabit sakkaroz eşdeğeri varsayıldı. Çözünürlük ve proses uygulanabilirliğini doğrulayın.');
+    return lines;
+  }
+  const api={brix,brixLines,salesDoses,applicationDose,absorbanceWindow,checkAbsorbance,titration,deltaE00,spray,calibrate,concentration,parseStandards,evaluateOffers};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemEngineering=api;
 })(globalThis);

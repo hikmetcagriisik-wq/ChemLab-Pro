@@ -214,3 +214,6 @@ Besleme ve toz ölçümleri kullanıcı onayıyla bağlanıyor. Yöntem, pH, cih
 
 ### Kurutma pilotları ve taşıyıcı değerlendirmesi
 Ölçüm koşullarıyla viskozite, cam geçişi, nem ortamında kütle değişimi, duvar birikimi ve kapsülleme hedefi deneme geçmişine eklendi. Aynı talep sürümünde karşılaştırma ve takip raporu B − A farkını gösteriyor. Uyumsuz ölçümler ilgili farkı engelliyor. Node 20/24/26 üzerinde 346 test, Edge 1440/390/320, çevrimdışı çalışma ve iki profil geçti. Gerçek cihaz, saha, arşiv, sağlayıcı ve CI doğrulamaları açık. Sonraki adım Brix seyreltme ve konsantrasyon hesabını kuru maddeden ayrı tutarak eklemek.
+
+### Brix ve pilot su dengesi
+Ekstraksiyon ekranına bağımsız Brix hesabı, ölçülen ürün kütlesi kopyası, teorik ve ölçülen son durum ayrımı, numune bağlantısı ve takip raporu eklendi. Görünür Brix kuru maddeye aktarılmaz. Node 20/24/26 üzerinde 350 test, Edge 1440/390/320, çevrimdışı çalışma ve iki profil geçti. Saha ve gerçek cihaz, arşiv mutabakatı, model erişimi ve GitHub test yürütücüsü açık. Sonraki adım farklı saflık ve analiz esasına sahip lotlarda aktif madde eşdeğerliğini ve parti kütle dengesini incelemek.

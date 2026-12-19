@@ -505,6 +505,19 @@ async function run() {
           assert.match(await content('exObserved'),/kapanışı · veri bekliyor/);
           await fill({measure_otherKg:0});
           assert.match(await content('exObserved'),/kapanışı · 100 %/);
+          await page.locator('#exWaterOnly').check();
+          await page.locator('#bxCopy').click();
+          assert.equal(await page.locator('#bxMass').inputValue(),'10');
+          assert.equal(await page.locator('#bxStart').inputValue(),'');
+          await fill({bxStart:15,bxTarget:30,bxMethod:'REF-1'});
+          await page.locator('#bxConfirmed').check();
+          assert.match(await content('bxResult'),/Teorik son kütle 5 kg · Uzaklaştırılacak su 5 kg/);
+          assert.equal(await page.locator('#exWaterOnly').isChecked(),true);
+          await fill({bxFinal:4});
+          assert.equal(await page.locator('#bxAttach').isDisabled(),true);
+          await fill({bxEnd:32});
+          assert.match(await content('bxResult'),/Ölçüm eksi hedef · -1 kg · 2 °Bx/);
+          assert.equal(await page.locator('#measure_productSolids').inputValue(),'40');
           await fill({exDryingCode:'EX-A'});
           await page.locator('#btnSaveExtraction').click();
           await fill({measure_productMarker:600});
@@ -1058,6 +1071,20 @@ async function run() {
             assert.match(await other.locator('#dryerComparison').textContent(),/SD-A.*170 mPa.*SD-B/);
             await checkPhaseRepeat(other);
             await checkDryingPair(other);
+            await other.locator('[data-tab="extract"]').click();
+            await other.locator('#exSolvent').selectOption('oil');
+            await other.locator('#bxCopy').click();
+            assert.match(await other.locator('#bxCopyStatus').textContent(),/Sulu sıvı/);
+            await other.locator('#bxBasis').selectOption('sucrose');
+            for(const [id,value] of Object.entries({bxMass:75,bxStart:40,bxTarget:20,bxMethod:'REF-1'}))
+              await other.locator('#'+id).fill(String(value));
+            await other.locator('#bxConfirmed').check();
+            await other.locator('#bxAttach').click();
+            await other.locator('#project_briefId').selectOption({index:1});
+            await other.locator('#project_sampleId').selectOption({index:1});
+            await other.locator('#project_owner').fill('QC');
+            await other.locator('#projectSubmit').click();
+            await other.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Eklenecek su 75 kg'),null,{timeout:5000});
             await dst.close();
           }
           await page.reload();

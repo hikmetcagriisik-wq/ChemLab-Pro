@@ -58,3 +58,6 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 ### Sabit kesitli tüpte tabaka yüksekliği
 [Çift emülsiyon çalışmasının 2.6.6 bölümünde](https://pmc.ncbi.nlm.nih.gov/articles/PMC13205174/) ayrılan alt serum yüksekliğinin toplam emülsiyon yüksekliğine oranı yüzde olarak izlenir. ChemLab Pro aynı geometrik oranı kullanıcı tarafından seçilen tek tabaka için raporlar. Üst serbest yağ veya üst kremalaşma ölçümüne bu çalışmanın yöntem adını, koşullarını veya bir kabul sınırını atamaz. Karşılaştırma tek serideki ilk gerçek okumaya göredir.
+
+### Refraktometre ve görünür Brix
+[USDA teknik kılavuzu, işlenmiş meyve ürünleri](https://www.ams.usda.gov/sites/default/files/media/TechnicalProceduresManual.pdf#page=27) şeker dışındaki bileşenlerin de okumaya etkisini açıklıyor. [OIV yöntem derlemesi, refraktometri](https://www.oiv.int/sites/default/files/publication/2023-05/Compendium%20MA%20complet_EN.pdf#page=65) üzüm şırası kapsamındaki sakkaroz kütle yüzdesi okumasını ve 20 °C referansına düzeltmeyi açıklıyor. Bu kaynaklardaki ürüne özgü tablolar başka ekstraktlara aktarılmadı. Kullanıcı aynı yönteme göre düzeltilmiş okumaları girer. Sulu ekstrakt için sabit sakkaroz eşdeğeri bir pilot varsayımıdır.

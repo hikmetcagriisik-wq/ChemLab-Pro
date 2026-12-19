@@ -2347,6 +2347,26 @@
       </div>
       <p class="card-sub">Proje kaydında ölçümler de saklanır. Hesaplar pilot değerlendirmesi içindir. Serbest bırakma kararı kalite yetkilisine aittir.</p>
     </div>
+    <section class="card" id="brixPanel" style="margin-top:14px">
+      <h2 class="card-title">Brix · Seyreltme ve konsantrasyon</h2>
+      <p class="card-sub">Yalnız su eklenen veya uzaklaştırılan sistemler içindir. Sulu ekstraktın görünür Brix değeri toplam kuru madde yerine kullanılmaz.</p>
+      <div class="form-grid">
+        <label class="field">Ölçüm esası<select class="input" id="bxBasis"><option value="">Seçin</option><option value="sucrose">Sakkaroz ve su</option><option value="extract">Sulu ekstrakt · yaklaşık</option></select></label>
+        <label class="field">Yöntem ve cihaz rumuzu<input class="input" id="bxMethod" maxlength="80"></label>
+        <label class="field">Başlangıç kütlesi (kg)<input id="bxMass" class="input" type="number" min="0" step="any"></label>
+        <label class="field">Başlangıç (°Bx)<input id="bxStart" class="input" type="number" min="0" max="100" step="any"></label>
+        <label class="field">Hedef (°Bx)<input id="bxTarget" class="input" type="number" min="0" max="100" step="any"></label>
+      </div>
+      <button type="button" class="btn btn-sm" id="bxCopy">Ekstraktın ölçülen kütlesini kopyala</button>
+      <p id="bxCopyStatus" class="card-sub" role="status"></p>
+      <div class="form-grid">
+        <label class="field">Ölçülen son kütle (kg, isteğe bağlı)<input id="bxFinal" type="number" class="input" min="0" step="any"></label>
+        <label class="field">Son ölçüm (°Bx, isteğe bağlı)<input id="bxEnd" type="number" class="input" min="0" max="100" step="any"></label>
+      </div>
+      <label><input id="bxConfirmed" type="checkbox"> Sulu sistemi, aynı yöntemi ve 20 °C referansına göre düzeltilmiş değerleri doğruladım.</label>
+      <div id="bxResult" class="callout callout-info" role="status" style="white-space:pre-line;overflow-wrap:anywhere"></div>
+      <button type="button" class="btn btn-sm btn-emerald" id="bxAttach" disabled>Numune kaydını hazırla</button>
+    </section>
     <div class="card" style="margin-top:14px;">
       <div class="card-header">
         <div>
@@ -6622,7 +6642,7 @@ function rollbackWorkspaceRevision(){
 }
 function collectActiveTabFields(){
  const p=document.getElementById('tab-'+state.activeTab);if(!p || state.activeTab==="archive")return{};if(state.activeTab==='projects')return{};const o={};
- Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#qcOfferLink,#qcDryLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
+ Array.from(p.querySelectorAll('input,select,textarea')).filter(e=>!e.closest('#costPanel,.market-review,#studyDesk,#acidCurve,#brixPanel,#qcOfferLink,#qcDryLink,#qcTrialColour')).slice(0,70).forEach((e,i)=>{if(!e.id||e.closest('#offerDesk,#pilotDesk,#exMeasurements,#exDryingLink,#dryerPanel')||e.id==='exReference'||e.type==='password'||e.type==='file'||/customer|cost|price|lot|archive|qualityEvidence|supplier/i.test(e.id))return;const x=e.type==='checkbox'?e.checked:e.value;const val=typeof x==='string'?x.trim().slice(0,1200):x;if(val!==''&&val!==null&&val!==undefined)o[e.id||('field'+i)]=val;});return o;
 }
 function normalizeWorkspaceMode(id){return({extract:'extraction',food:'food',design:'design',sales:'sales',rnd:'rnd',prod:'prod',qc:'qc',catalog:'catalog',report:'report'})[id]||'general';}
 function applyAiSuggestionsToUniversal(result){
@@ -7248,6 +7268,45 @@ function transferUniversalProjectToRnd(){
 
   // ---------- BOTANICAL EXTRACTION LINE ----------
   const measuredExtraction=ExtractionBalance.mount();
+  function initBrix(){
+    const get=id=>document.getElementById(id);
+    const panel=get('brixPanel'),box=get('bxResult'),attach=get('bxAttach'),confirmBox=get('bxConfirmed');
+    function update(){
+      attach.disabled=true;
+      try{
+        const read=id=>{
+          if(get(id).validity.badInput)throw Error('Sayısal alanları kontrol edin.');
+          return get(id).value===''?null:get(id).valueAsNumber;
+        };
+        const input={basis:get('bxBasis').value,method:get('bxMethod').value,mass:read('bxMass'),start:read('bxStart'),
+          target:read('bxTarget'),actualMass:read('bxFinal'),actualBrix:read('bxEnd'),confirmed:confirmBox.checked};
+        box.textContent=ChemEngineering.brixLines(input).join('\n');
+        box.className='callout callout-info';
+        attach.disabled=false;
+        return input;
+      }catch(err){box.className='callout callout-warn';box.textContent=err.message}
+    }
+    panel.addEventListener('input',e=>{
+      if(['bxBasis','bxMethod','bxMass','bxStart'].includes(e.target.id))confirmBox.checked=false;
+      if(['bxMass','bxBasis'].includes(e.target.id))get('bxCopyStatus').textContent='';
+      update();
+    });
+    get('bxCopy').onclick=()=>{
+      const message=get('bxCopyStatus'),mass=measuredExtraction.read().productKg;
+      if(get('exSolvent').value!=='water'||get('exProductForm').value!=='liquid'||!Number.isFinite(mass)||mass<=0){
+        message.textContent='Sulu sıvı ekstrakt ve pozitif ölçülen ürün kütlesi gerekir. Brix girdileri değişmedi.';return;
+      }
+      if(['bxMass','bxStart','bxFinal','bxEnd'].some(id=>get(id).value!=='')&&
+        !confirm('Başlangıç kütlesi değiştirilsin ve önceki Brix ölçümleri temizlensin mi?'))return;
+      get('bxMass').value=mass;get('bxBasis').value='extract';confirmBox.checked=false;
+      for(const id of ['bxStart','bxFinal','bxEnd'])get(id).value='';
+      message.textContent=mass+' kg kopyalandı. Sonraki tartım değişiklikleri bu kopyayı güncellemez.';
+      update();
+    };
+    attach.onclick=()=>{const input=update();if(input)prepareProjectNote({category:'brix',input})};
+    update();
+  }
+  initBrix();
   function invalidateDryingSource(){
     document.getElementById('exWaterOnly').checked=false;
     document.getElementById('exDryingFeedback').textContent='';
@@ -7287,6 +7346,7 @@ function transferUniversalProjectToRnd(){
     return JSON.stringify(state.sharedProject?.extractionInputs)===match?state.sharedProject?.extractionPlan??null:null;
   }
   document.getElementById('tab-extract').addEventListener('input',event=>{
+    if(event.target.closest('#brixPanel'))return;
     if(event.target.id!=='exWaterOnly')invalidateDryingSource();
     else if(dryingLink.active)calcSprayDryer();
     renderExtractionPlan(currentPlan(readExtractionInputs()));

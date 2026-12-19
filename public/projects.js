@@ -80,7 +80,11 @@
       note.measured===null?'Bağımsız pH doğrulaması yok':'Bağımsız ölçülen pH '+fmt(note.measured)+' · Ölçülen − hesaplanan '+fmt(note.measured-result.ph),
       'Pilot inceleme. Üretim onayı vermez.'];
   }
+  function brixEngine(){
+    return typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+  }
   function evidenceSnapshot(input){
+    if(input?.category==='brix')return {category:'brix',input:brixEngine().brix(input.input).input};
     if(input?.category==='titration')return curveNote(input).note;
     if(!input||!['study','market'].includes(input.category))throw Error('Önce araştırma veya pazar kaydı seçin.');
     if(input.category==='study'){
@@ -125,6 +129,7 @@
     return typeof module!=='undefined'&&module.exports?require('./market-review'):MarketReview;
   }
   function evidenceLines(note){
+    if(note.category==='brix')return brixEngine().brixLines(note.input);
     if(note.category==='titration')return curveLines(note);
     if(note.category==='study')return [note.kind+' · '+note.topic,note.title,note.date,note.url,
       note.checked?'Kaynak kontrolü kullanıcı tarafından işaretlendi.':'Kaynak doğrulanmadı.',
@@ -232,7 +237,7 @@
       event.briefId=origin.id;
       event.owner=text(action.owner,'Sorumlu',80);
       event.note=evidenceSnapshot(action.note);
-      if(event.note.category==='titration'){
+      if(['titration','brix'].includes(event.note.category)){
         const sample=find('sample',action.sampleId);
         if(!sample||sample.briefId!==event.briefId)throw Error('İlgili talep sürümüne ait numuneyi seçin.');
         event.sampleId=sample.id;

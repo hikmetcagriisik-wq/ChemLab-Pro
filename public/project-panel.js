@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -259,8 +259,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       }
       const versions=briefs.reverse().map(e=>[e.id,'#'+e.seq+' · '+[e.data.product||e.data.matrix||e.data.brief,e.data.market].filter(Boolean).join(' · ').slice(0,120)]);
       const target=field('briefId','Bağlanacak talep sürümü','select',[['','Talep seçin'],...versions]);
-      if(prepared.category==='titration'){
-        const sample=field('sampleId','Titrasyon numunesi','select',[['','Önce talep seçin']]);
+      if(['titration','brix'].includes(prepared.category)){
+        const sample=field('sampleId',prepared.category==='brix'?'Brix numunesi':'Titrasyon numunesi','select',[['','Önce talep seçin']]);
         target.onchange=()=>{
           const candidates=samples.filter(s=>s.briefId===target.value);
           options(sample,[['',candidates.length?'Numune seçin':'Önce bu talebe numune ekleyin'],...candidates.map(s=>[s.id,s.code+' · '+s.lot])]);
