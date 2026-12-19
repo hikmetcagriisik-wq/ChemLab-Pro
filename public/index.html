@@ -963,6 +963,7 @@
           <div id="salesAiAlts" class="alt-grid"></div>
         </div>
 
+<details id="pilotReview" class="card no-print" style="margin-bottom:12px"><summary>Teknik taslak</summary></details>
 <details id="universalWorkspace" class="card" open>
 <summary>Proje masası <span>Yerel inceleme</span></summary>
 <div class="brief-grid">
@@ -2661,6 +2662,7 @@
 <script src="/extraction-balance.js"></script>
 <script src="/provider-gate.js"></script>
 <script src="/workspace.js"></script>
+<script defer src="/draft.js"></script>
 <script>
 (function() {
   'use strict';
@@ -6476,7 +6478,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     if (!container) return;
     if (Array.isArray(recipe)) {
       container.innerHTML='';
-      recipe.slice(0,3).forEach((option,index)=>{const holder=document.createElement('div');holder.dataset.recipeOption=String(index);container.appendChild(holder);renderProductRecipe(option,holder,mode);});
+      recipe.slice(0,4).forEach((option,index)=>{const holder=document.createElement('div');holder.dataset.recipeOption=String(index);container.appendChild(holder);renderProductRecipe(option,holder,mode);});
       container.classList.toggle('hidden',recipe.length===0);return;
     }
     container.innerHTML = '';
