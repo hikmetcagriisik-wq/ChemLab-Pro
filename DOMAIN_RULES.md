@@ -108,3 +108,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Eşit aktif kütlesi için adayın başabaş kg fiyatı = (ölçeklenmiş referans ve dengeleme giderleri toplamı − adayın dengeleme gideri) / aday kg. Negatif sonuçta bedelsiz adayın dahi referans maliyetini karşılayamadığı belirtilir. Hesap yalnız iki girdinin gideridir ve fiyat verisi saklanmaz.
 
 - Teknik veri sayfası taslağında tek talep sürümü ile ona bağlı tek numune seçilir. Talep hedefleri, belgedeki bilgiler ve ölçümler ayrı tutulur. Eksik özellikler eski belgeden taşınmaz. Girdi ve aynı parti kalite bulguları kimlik ve değer paylaşmadan uyarı üretir. Taslak onay veya uygunluk belgesi değildir.
+
+- Talep sürümüne kaydedilen bir pazar incelemesi yalnız açıkça bağlandığı numunede görünür. Farklı talep dozu sadece ana preparatta değişir. Ek kaynaklar ve yoğunluk aynı kalır. Yasağın, limit aşımının ve belge eksiklerinin her biri korunur. Bağlantı iptali gerekçeli geçmiş kaydıdır.

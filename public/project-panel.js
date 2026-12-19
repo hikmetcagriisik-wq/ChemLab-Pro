@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',specification:'Ürün spesifikasyonu · Belge sürümü',assay:'Aktif madde · Parti karşılaştırması',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar, titrasyon veya Brix kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',specification:'Ürün spesifikasyonu · Belge sürümü',marketLink:'Pazar incelemesini numuneye bağla',marketUnlink:'Pazar bağlantısını ayır',assay:'Aktif madde · Parti karşılaştırması',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -78,6 +78,13 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   function dryingDetails(reading){
     return ChemDrying.lines(ChemDrying.trial(reading)).map(([name,value])=>name+' · '+value);
   }
+  function marketHistory(event,project){
+    const find=id=>project.events.find(e=>e.id===id);
+    const link=event.type==='marketLink'?event:find(event.linkId);
+    const reference=find(link.referenceId);
+    const label='Pazar bağlantısı #'+link.seq+' · '+find(link.sampleId).code+' · '+reference.note.region+' · İnceleme #'+reference.seq;
+    return event===link?label:label+' · Ayrıldı #'+event.seq+' · '+event.reason;
+  }
   function eventText(event,project){
     const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
     lines.push('Kayıt kimliği · '+event.id);
@@ -91,6 +98,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     if(event.briefId)lines.push('Talep #'+project.events.find(e=>e.id===event.briefId).seq);
     if(event.type==='offerTrial')lines.push(...trialDetails(event.record));
     if(event.type==='reference')lines.push(...ChemProjects.evidenceLines(event.note));
+    if(event.type==='marketLink'||event.type==='marketUnlink')
+      lines.push(marketHistory(event,project));
     if(event.test)lines.push(tests[event.test]);
     if(targets(event))lines.push(targets(event));
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
@@ -415,6 +424,45 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         '#'+e.seq+' · '+graph.samples.get(e.inputId).lot+' → '+graph.samples.get(e.sampleId).lot+' · '+e.kg+' kg'])]);
       field('reason','İptal gerekçesi','area').maxLength=300;
       el('projectHint').textContent='Önceki bağlantı geçmişte kalır. Doğru kullanım için yeni kayıt ekleyin.';
+    }
+    if(type==='marketLink'||type==='marketUnlink'){
+      const linking=type==='marketLink';
+      const choice=field('sampleId','Numune ve parti','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
+      const selected=field(linking?'referenceId':'linkId',linking?'Kaynak inceleme':'Etkin bağlantı','select',[]);
+      const confirmation=linking?field('confirmed','Numune, ticari form, ülke, kategori ve amaç','select',
+        [['','Kapsamı kontrol edin'],['yes','İnceleme bu numuneye ait']]):field('reason','Ayırma gerekçesi','area');
+      if(!linking)confirmation.maxLength=300;
+      const preview=node('div',null,'callout full');preview.style.whiteSpace='pre-line';preview.setAttribute('role','status');fields.append(preview);
+      const hint=el('projectHint');
+      let entries=[];
+      function inspect(){
+        confirmation.value='';
+        preview.replaceChildren();
+        const ref=entries.find(x=>x.key===selected.value)?.reference;
+        if(!ref)return;
+        const request=briefs.find(e=>e.id===ref.briefId);
+        const review=MarketReview.sampleAssessment(ref.note.review,request.data.dosePct);
+        preview.className='callout full '+(review.blocked?'callout-stop':review.warnings.length?'callout-warn':'callout-info');
+        preview.textContent=['Talep #'+request.seq+' · '+(request.data.product||request.data.matrix||'Ürün')+
+          ' · Hedef doz '+(request.data.dosePct==null?'belirtilmedi':'%'+request.data.dosePct),
+          ...ChemProjects.evidenceLines(ref.note),...review.lines,...review.warnings,
+          'Bağlantı incelemeyi kaydeder. Üretim veya mevzuat onayı vermez.'].join('\n');
+      }
+      function refresh(){
+        const sample=samples.find(s=>s.id===choice.value);
+        const active=sample?ChemProjects.marketLinks(current.events,sample.id):[];
+        entries=!sample?[]:linking?current.events.filter(e=>e.type==='reference'&&e.note.category==='market'&&
+          e.briefId===sample.briefId&&!active.some(x=>x.reference.id===e.id)).map(reference=>({key:reference.id,reference})):
+          active.map(x=>({key:x.link.id,reference:x.reference}));
+        options(selected,[['','İnceleme seçin'],...entries.map(({key,reference:r})=>[key,
+          '#'+r.seq+' · '+r.note.region+' · '+r.note.review.country+' · '+r.note.review.category+' · '+r.note.review.identity])]);
+        hint.textContent=!sample?'İnceleme yalnız numunenin talep sürümünden seçilebilir.':
+          !entries.length?(linking?'Bağlanabilecek kayıt yok. Satış veya formülasyon incelemesini aynı talep sürümüne kaydedin.':'Bu numunede etkin bağlantı yok.'):
+          linking?'Yasak ve sınır aşımı dahil bulgular teknik taslağa yansır. İlgili her pazarı ayrı inceleyin.':
+          'Ayırma yalnız numune bağlantısını kaldırır. İnceleme ve gerekçe proje geçmişinde kalır.';
+        inspect();
+      }
+      choice.onchange=refresh;selected.onchange=inspect;refresh();
     }
     if(type==='specification'){
       const choice=el('project_sampleId');
@@ -1062,7 +1110,8 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     const pick=el(issue?'project_issueId':'project_sampleId');
     pick.value=issue?id:selected.id;
     pick.dispatchEvent(new Event('input'));pick.dispatchEvent(new Event('change'));
-    const focus={specification:'reference',inspection:'specId',plan:'cause',verify:'effective'}[kind];
+    const focus={specification:'reference',inspection:'specId',plan:'cause',verify:'effective',
+      marketLink:'referenceId',marketUnlink:'linkId'}[kind];
     el('project_'+focus).focus();
   }
   function renderSheet(target=null){
@@ -1320,6 +1369,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       const d=latest.data;
       report.textContent=['Seçili takip projesi · '+current.title+' · talep #'+latest.seq,
         'İç proje raporu · Tüm sürümler',
+        ...current.events.filter(e=>e.type==='marketLink'||e.type==='marketUnlink').map(e=>marketHistory(e,current)),
         ...current.events.filter(e=>e.type==='specification').map(e=>'Spesifikasyon #'+e.seq+' · Talep #'+
           current.events.find(v=>v.id===e.briefId).seq+' · '+samples.find(s=>s.id===e.sampleId).code+' · '+e.reference+' · '+e.date),
         'Uygulama · '+(d.matrix||'belirtilmedi')+' · '+(d.product||'ürün açık'),
@@ -1426,6 +1476,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     try{
       if(action.type==='brief')action.data=capture();
       if(action.type==='reference')action.note=prepared;
+      if(action.type==='marketLink')action.confirmed=action.confirmed==='yes';
       if(action.type==='specification'){
         action.previousId=action.previousId||null;
         action.properties=Object.fromEntries(Object.keys(ChemProjects.specLabels).map(k=>[k,action['spec_'+k]]));

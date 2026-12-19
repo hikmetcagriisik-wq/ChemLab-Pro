@@ -96,6 +96,47 @@ const MarketReview = (() => {
     }
     return {blocks,checks};
   }
+  // Sample-specific desk review, never a regulatory approval or an update to the source.
+  function sampleAssessment(x,dose){
+    const lines=[],warnings=[];
+    let blocked=false;
+    const ready=evidenceReady(x);
+    if(!ready)warnings.push('Kaynak, tarih ve kapsam kontrolü eksik.');
+    const missing=['label','allergen','purity'].filter(k=>!x[k])
+      .map(k=>({label:'etiket',allergen:'alerjen',purity:'saflık ve belgeler'})[k]);
+    if(missing.length)warnings.push('Bekleyen kontroller · '+missing.join(', '));
+    const target=typeof dose==='number'&&dose>0&&dose<=100&&Number(dose.toFixed(12))===dose?
+      dose.toFixed(12).replace(/0+$/,'').replace(/\.$/,''):null;
+    const recorded=decimal(x.dose,100);
+    if(!target)warnings.push('Geçerli talep dozu yok. İnceleme yalnız senaryodur.');
+    if(!recorded)warnings.push('İnceleme dozu eksik veya geçersiz.');
+    const mismatch=!!(target&&recorded&&decimal(target,100)!==recorded);
+    if(mismatch)warnings.push('İnceleme ve talep dozları farklı. Kaydı güncel koşullarda doğrulayın.');
+    if(x.rule==='Yasak'){
+      blocked=true;warnings.push('Durdur · Kullanım yasak olarak işaretlendi.');
+    }else if(x.rule==='Üst sınır'){
+      const initial=calculate(x);
+      if(initial.error){blocked=true;warnings.push(initial.error)}
+      else{
+        lines.push(x.basis+' · Girilen sınır '+x.limit+' '+x.unit+(x.unit==='mg/L'?' · Yoğunluk '+x.density+' kg/L':''));
+        lines.push('İnceleme dozu %'+x.dose+' · '+initial.status);
+        if(initial.exceeded){warnings.push('Durdur · İnceleme dozunda girilen sınır aşıldı.');blocked=true}
+        if(mismatch){
+          const revised=calculate({...x,dose:target});
+          if(revised.error){warnings.push(revised.error);blocked=true}
+          else{
+            lines.push('Talep dozunda %'+target+' · '+revised.status);
+            if(revised.exceeded){blocked=true;warnings.push('Durdur · Talep dozunda girilen sınır aşıldı.')}
+          }
+        }
+        if(x.sources?.length)lines.push('Diğer kaynak sayısı '+x.sources.length+' · Katkıları sabit tutuldu.');
+      }
+    }else if(['Quantum satis','GMP'].includes(x.rule)){
+      lines.push(x.rule+' · Sayısal kıyas yok.'+(recorded?' İnceleme dozu %'+x.dose:''));
+      warnings.push('Teknolojik ihtiyacı ve en düşük etkili dozu belgeleyin.');
+    }else warnings.push('Kullanım izni belirsiz.');
+    return {lines,warnings,blocked};
+  }
   function mount(id,name,dose,scope,prepareNote) {
     const root=document.getElementById(id);
     const market=document.getElementById('universalMarket').value;
@@ -224,6 +265,6 @@ const MarketReview = (() => {
       update();
     }
   }
-  return {assess,calculate,markets,mount,handoff};
+  return {assess,calculate,markets,mount,handoff,sampleAssessment};
 })();
 if(typeof module!=='undefined')module.exports=MarketReview;

@@ -219,3 +219,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Teknik veri sayfasında numune ve sürüm ayrımı, belge yenileme, eşitlemede sürüm çakışması, COA tekrar kontrolü ve parti uyuşmazlığı, eksik belge, stabilite, girdi uyarısı, iptal edilen bağ, şifreli yedek, sıfır ve negatif değerler, ayrı rapor, pano taklidi ve A4 tarayıcı baskısı sınanır.
 
 - Teknik taslaktan spesifikasyon ve COA kontrolüne geçiş, numune ve önceki sürüm bağlantısı, eski sonuçların taşınmaması, tekrar gerekçesi, taslağa dönüş, eksiklerin yeniden hesaplanması ve ilgili başka lotlarda kimliksiz izleme sınanır.
+
+- Pazar incelemesi ve numune eşleşmesinde iki ayrı bölge, eksik kanıt, yasak, sayısal olmayan koşullar, çoklu kaynak, doz ve yoğunluk, toplam kütle sınırı, farklı sürüm, mükerrer eşleşme, onay yenileme, gerekçeli ayırma ve şifreli geri yükleme denetlenir. Mevzuat sonucu sentetik girdilerle hesaplanır.

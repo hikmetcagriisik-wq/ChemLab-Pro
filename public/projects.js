@@ -285,6 +285,22 @@
     }else if(action.type==='unlink'){
       if(!lotGraph(project).active.some(e=>e.id===action.linkId))throw Error('Etkin parti bağlantısı bulunamadı.');
       Object.assign(event,{linkId:action.linkId,reason:text(action.reason,'İptal gerekçesi',300),owner:text(action.owner,'Sorumlu',80)});
+    }else if(action.type==='marketLink'){
+      const sample=find('sample',action.sampleId);
+      const source=find('reference',action.referenceId);
+      if(!sample||source?.note.category!=='market'||sample.briefId!==source.briefId)
+        throw Error('Aynı talep sürümünden bir numune ve pazar incelemesi seçin.');
+      if(action.confirmed!==true)throw Error('Numune, ticari form, ürün kategorisi ve kullanım kapsamını doğrulayın.');
+      if(marketLinks(events,sample.id).some(x=>x.reference.id===source.id))
+        throw Error('Pazar incelemesi zaten bu numuneye bağlı.');
+      Object.assign(event,{briefId:sample.briefId,sampleId:sample.id,referenceId:source.id,
+        owner:text(action.owner,'Sorumlu',80),confirmed:true});
+    }else if(action.type==='marketUnlink'){
+      const link=find('marketLink',action.linkId);
+      if(!link||events.some(e=>e.type==='marketUnlink'&&e.linkId===link.id))
+        throw Error('Etkin pazar bağlantısı seçin.');
+      Object.assign(event,{briefId:link.briefId,sampleId:link.sampleId,linkId:link.id,
+        reason:text(action.reason,'Ayırma gerekçesi',300),owner:text(action.owner,'Sorumlu',80)});
     }else if(action.type==='specification'){
       const sample=find('sample',action.sampleId);
       if(!sample)throw Error('Spesifikasyona ait numuneyi seçin.');
@@ -526,6 +542,12 @@
   const specLabels={appearance:'Görünüm ve fiziksel form',solubility:'Çözünürlük ve dispersiyon',
     use:'Kullanım ve hazırlama koşulları',pack:'Ambalaj',storage:'Saklama koşulları',
     shelf:'Raf ömrü ve dayanağı',allergen:'Alerjen beyanı',label:'Etiket bilgisi'};
+  function marketLinks(events,sampleId){
+    const inactive=new Set(events.filter(e=>e.type==='marketUnlink').map(e=>e.linkId));
+    const references=new Map(events.filter(e=>e.type==='reference').map(e=>[e.id,e]));
+    return events.filter(e=>e.type==='marketLink'&&(!sampleId||e.sampleId===sampleId)&&!inactive.has(e.id))
+      .map(link=>({link,reference:references.get(link.referenceId)}));
+  }
   function technicalSheet(project,briefId,sampleId){
     const events=project.events,graph=lotGraph(project),sample=graph.samples.get(sampleId);
     const request=events.find(e=>e.type==='brief'&&e.id===briefId);
@@ -587,6 +609,28 @@
       ' · CIELAB '+e.lab.map(x=>fmt(x)).join(' / ')+(e.ph!=null?' · pH '+fmt(e.ph):'')+
       (e.strength!=null?' · E1% '+fmt(e.strength)+(e.spectrum?' · '+e.spectrum.wavelength+' nm · '+(e.spectrum.dryBasis?'kuru baz':'tartılan numune'):' · manuel'):'')
     ));
+    const links=marketLinks(events,sampleId);
+    const reviews=events.filter(e=>e.type==='reference'&&e.note.category==='market'&&e.briefId===briefId);
+    if(d.market||reviews.length){
+      const rows=[];
+      const targets=d.market&&d.market!=='Global / pazar bazlı'?marketEngine().markets(d.market):[];
+      if(!targets.length)warnings.push('Hedef ülkeyi ve pazar kapsamını ayrıca doğrulayın.');
+      for(const region of targets)if(!links.some(x=>x.reference.note.region===region))
+        warnings.push(region+' · Numuneye bağlı inceleme yok.');
+      for(const {reference} of links){
+        const {region,review:r}=reference.note;
+        const tag=region+' #'+reference.seq+' · ';
+        rows.push(tag+r.country+' · '+r.category+' · '+r.identity+' · '+r.purpose+' · '+r.rule+' · '+r.date);
+        const assessment=marketEngine().sampleAssessment(r,d.dosePct);
+        rows.push(...assessment.lines);
+        warnings.push(...assessment.warnings.map(w=>tag+w));
+        if(assessment.warnings.length)task('record',tag+'İncelemeyi aç',reference);
+      }
+      if(reviews.length>links.length)task('marketLink','Pazar incelemesi bağla');
+      if(links.length)task('marketUnlink','Pazar bağlantısını gözden geçir');
+      section('Pazar ön incelemesi',rows.length?[...rows,'Girilen koşullar geçerlilik veya izin onayı sağlamaz. Kaynakları iç rapordaki inceleme numaralarıyla kontrol edin.']:
+        ['Numuneye inceleme bağlanmadı. Satış veya formülasyondan kayıt hazırlayın.']);
+    }
     // Other lots can trigger a warning, but their measurements and identifiers stay out of the sheet.
     const lots=new Set([sample.lot,...graph.inputs(sample.lot)]);
     const related=id=>lots.has(graph.samples.get(id)?.lot);
@@ -1036,7 +1080,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,specLabels,technicalSheet,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

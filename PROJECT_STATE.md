@@ -229,3 +229,6 @@ Kaynak belge sürümleri, belgelenmemiş özellikler, güncel COA kontrolleri, n
 
 ### Teknik taslaktan belge ve kalite işlemlerine dönüş
 Belge sürümü, COA kontrolü, inceleme, izlenebilirlik ve CAPA için ilgili adımlara yönlendirme eklendi. Mobil akışta yeni spesifikasyon, sınır dışı COA, tekrar kontrolü, taslağa dönüş ve sonuçların güncellenmesi denetlendi. Node 20/24/26 üzerinde 368 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sentetik belgeler kullanıldı. Gerçek kalite belgesi, saha, arşiv, model erişimi ve GitHub test yürütücüsü açık. Sonraki adım talep sürümündeki pazar incelemelerini numune ile açıkça ilişkilendirip kategori, uygulama dozu ve kanıt eksiklerini teknik taslakta ayırmak.
+
+### Numune ve pazar incelemesi
+Kullanıcı onayıyla aynı talep sürümündeki pazar kaydı numuneye bağlanabilir. Analit, farklı nihai doz, ek kaynaklar, yoğunluk, eksik ülke ve belgeler teknik taslakta kontrol edilir. Bağlantı gerekçeli ayrılabilir. Önceki kayıt korunur. Node 20/24/26 üzerinde 372 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Gerçek mevzuat onayı, saha, arşiv mutabakatı, sağlayıcı ve GitHub çalıştırıcısı doğrulanmadı. Sırada yayına hazırlık için tekrarlanabilir kurulum ve aday sürüm kontrolleri var.

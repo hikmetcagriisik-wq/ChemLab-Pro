@@ -130,6 +130,26 @@ async function checkAssay(page){
   assert.match(await el('tdsSheet').textContent(),/COA-B/);
   assert.doesNotMatch(await el('tdsSheet').textContent(),/COA-A/);
   assert.equal(await step('recheck').count(),0);
+  await step('marketLink').click();
+  assert.equal(await field('sampleId').inputValue(),selected);
+  await field('referenceId').selectOption({index:1});
+  assert.match(await el('projectFieldsForm').textContent(),/Kaynak ABC/);
+  await field('confirmed').selectOption('yes');
+  await field('referenceId').selectOption('');
+  assert.equal(await field('confirmed').inputValue(),'');
+  await field('referenceId').selectOption({index:1});
+  await field('confirmed').selectOption('yes');
+  await submit(43);
+  await el('backToSheet').click();
+  assert.match(await el('tdsSheet').textContent(),/#16 .*GMP/);
+  assert.doesNotMatch(await el('tdsSheet').textContent(),/Kaynak ABC/);
+  await step('marketUnlink').click();
+  await field('linkId').selectOption({index:1});
+  await field('reason').fill('Scope corrected');
+  await submit(44);
+  await el('backToSheet').click();
+  assert.doesNotMatch(await el('tdsSheet').textContent(),/#16 .*GMP/);
+  assert.match(await el('trackedProjectReport').textContent(),/Pazar bağlantısı #43 .*Ayrıldı #44 .*Scope corrected/);
 }
 async function checkDryingPair(page){
   const el=id=>page.locator('#'+id);

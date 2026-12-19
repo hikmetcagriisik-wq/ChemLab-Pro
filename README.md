@@ -560,3 +560,12 @@ Fiyatlar açık karşılaştırmada kalır. Bölümü kapatmak, uygulama sekmesi
 Teknik veri sayfasındaki işlem düğmeleri o numuneye göre hazırlanır. Belge gerekiyorsa spesifikasyonu, eksik analiz için COA kontrolünü, sınır dışı veya belirsiz COA için tekrar kontrolünü açın. Tekrar kontrolünde önceki özelliğin ve şartnamenin bilgileri taşınır. Yeni belge sonucu ve tekrar gerekçesi kullanıcıya bırakılır. Açık uygunsuzlukta plan veya etkinlik adımı gösterilir. Diğer numunelerin sorunlarını incelemek için parti izini açın.
 
 İşlemi kaydettikten sonra **Teknik veri sayfasına dön** düğmesi aynı numuneyi yeniden açar. Yeni kayıtlar uyarı listesini günceller. İşlem düğmelerinin kalmaması onay anlamına gelmez. İç yönlendirmeler baskı ve kopya metnine eklenmez.
+
+### Pazar incelemesini numuneye bağlama
+
+1. Satış veya formülasyonda hedef ülke, kategori, katkı kimliği, kullanım amacı, kaynak, kontrol tarihi ve koşulu girin. **Proje kaydını hazırla** ile incelemeyi uygun talep sürümüne kaydedin. Birden fazla hedef pazarda her pazarın kanıtı ayrı tutulur.
+2. İlgili numunenin teknik veri sayfasında **Pazar incelemesi bağla** işlemini açın. Projelerde de **Pazar incelemesini numuneye bağla** işlemini seçebilirsiniz. Yalnız aynı talep sürümündeki kayıtlar sunulur. Ticari formu, numuneyi, kategoriyi ve kullanım kapsamını kontrol edin. Bağlantı yasak ve sınır aşımı dahil tüm bulguları korur.
+3. Sayısal bir sınır girildiğinde ilk incelemenin preparat dozu talep dozundan farklıysa ikinci senaryo hesaplanır. Yalnız ana preparatın dozu değişir. Ek kaynaklar, analit yüzdeleri ve varsa ürün yoğunluğu sabit kalır. Hedef doz yoksa yerine varsayılan doz konmaz. Kontrol edilen form veya analit değişmişse yeni inceleme hazırlayın.
+4. Taslakta belge ve ürün ayrıntıları için inceleme numarası kullanılır. Kaynak metni ve girdi adları iç raporda kalır. **Pazar bağlantısını ayır** ile hatalı eşleşmeyi gerekçeyle iptal edebilirsiniz. İlk kayıt silinmez. Bağlantıyı kaldırmak bir sorunun çözüldüğü anlamına gelmez.
+
+Sınır, istisna, kaynak güncelliği ve ürünün hangi kategoriye girdiği kullanıcı tarafından doğrulanır. Hesap ve belge bağlantısı hukuki uygunluk ya da üretim onayı vermez.
