@@ -98,3 +98,5 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Her kurutma denemesi kaynak ekstraktın en fazla tamamını kullanabilir. Aynı projede aynı rumuzun birden fazla kullanımı çapraz kontrol edilir. Alternatif deneyler stok düşümü gibi yorumlanamaz.
 
 - Kurutma renk hesabında yalnız karşılaştırılabilir bir çiftin ham verilerinden hesaplanan tartılan numune E1% değerleri kullanılır. Kuru madde düzeltmesi retansiyonda tek kez uygulanır. Hedef nem, ölçülmemiş toz neminin yerini alamaz. Elle girilmiş güçler cihaz ölçümü gibi işaretlenmez.
+
+- Kurutma pilotları aynı talep sürümü içinde B − A yüzde puan farkıyla karşılaştırılır. Kuru madde, renk ve nem deneyi için veri yeterliliği ayrı değerlendirilir. Yalnız eşleşen nemdeki Tg ve ürün sıcaklığı karşılaştırılır. Pozitif kütle farkı kendiliğinden su olarak etiketlenmez. Ekipman sınırını kullanıcı aynı koşullardaki veriden sağlar.

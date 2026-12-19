@@ -949,6 +949,13 @@ async function run() {
           await page.locator('#project_confirmed').selectOption('yes');
           await page.locator('[data-tab="prod"]').click();
           await fill({sdMeasured2:16});
+          await page.locator('#sdConditions summary').click();
+          await fill({sdCond_viscosity:170});
+          assert.ok(await page.locator('#openDrying').isDisabled());
+          await fill({sdCond_feedC:25,sdCond_shear:65,sdCond_limit:150,sdCond_tg:30,sdCond_productC:34,sdCond_tgMoisture:10,
+            sdCond_initialG:20,sdCond_finalG:21,sdCond_humidity:65,sdCond_hours:24,sdCond_ambientC:22});
+          await page.locator('#sdCond_sticking').selectOption('yes');
+          assert.match(await content('sdResults'),/Kütle değişimi 5\.00 %.*Viskozite girilen ekipman sınırını aşıyor/);
           await page.locator('[data-tab="projects"]').click();
           await page.locator('#projectSubmit').click();
           await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('Kurutma hesabı değişti'));
@@ -971,6 +978,7 @@ async function run() {
           assert.equal(await page.locator('#sdExtractPct').isEditable(),false);
           assert.equal(await page.locator('#sdExtractMass').inputValue(),'10');
           assert.equal(await page.locator('#sdMeasured2').inputValue(),'');
+          assert.equal(await page.locator('#sdCond_viscosity').inputValue(),'');
           await page.locator('#sdKind').selectOption('none');
           await fill({sdAddedWater:0,sdOtherMass:0,sdTargetMoisture:5,sdExtractMass:11});
           assert.ok(await page.locator('#openDrying').isDisabled());
@@ -992,7 +1000,7 @@ async function run() {
           assert.equal(await page.locator('#sdExtractPct').inputValue(),'35');
           assert.equal(await page.locator('#sdTargetMoisture').inputValue(),'');
           await page.locator('#sdKind').selectOption('none');
-          await fill({sdAddedWater:0,sdOtherMass:0,sdTargetMoisture:5,sdExtractMass:5});
+          await fill({sdAddedWater:0,sdOtherMass:0,sdTargetMoisture:5,sdExtractMass:5,sdMeasured0:1.4,sdMeasured1:10});
           page.once('dialog',d=>d.accept());
           await page.locator('#openDrying').click();
           await first('sampleId');
@@ -1000,6 +1008,10 @@ async function run() {
           await fill({project_runCode:'SD-B',project_method:'Pilot',project_owner:'QC'});
           await page.locator('#project_confirmed').selectOption('yes');
           await submit(27);
+          assert.match(await content('dryerComparison'),/SD-A.*170 mPa.*SD-B.*Manuel veya eksik/);
+          assert.match(await content('trackedProjectReport'),/Kuru madde geri kazanımı · 90 · 72 · -18/);
+          await page.locator('#dryerLeft').selectOption({index:1});
+          assert.match(await content('trackedProjectReport'),/Kuru madde geri kazanımı · 72 · 90 · 18/);
           assert.match(await content('trackedProjectReport'),/Sprey kurutma #27 · SD-B · N1/);
           assert.match(await content('trackedProjectReport'),/Ekstraksiyon · EX-A .*35\.00 % .*3\.50 kg/);
           if(width===1440){
@@ -1043,6 +1055,7 @@ async function run() {
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Kuru bazda renk retansiyonu 71\.11 % .*64\.00 %/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Ekstraksiyon · EX-A .*35\.00 % .*3\.50 kg/);
             assert.match(await other.locator('#trackedProjectReport').textContent(),/Ekstraksiyon EX-A .*Ayrılan toplam 5 kg \/ 10 kg/);
+            assert.match(await other.locator('#dryerComparison').textContent(),/SD-A.*170 mPa.*SD-B/);
             await checkPhaseRepeat(other);
             await checkDryingPair(other);
             await dst.close();

@@ -165,3 +165,77 @@ test('drying history stores raw optical evidence, recomputes on replay and rejec
   restored.events.at(-1).reading.optics.feed.spectrum.df=3;
   assert.throws(()=>replay(restored),/ölçüm/);
 });
+
+const {compareTrials}=require('../public/drying');
+const conditions={viscosity:170,feedC:25,shear:65,limit:150,tg:30,productC:34,tgMoisture:10,
+  initialG:20,finalG:21,humidity:65,hours:24,ambientC:22,sticking:'yes',encapsulation:'yes'};
+function twoTrials(a,b){
+  const p=append(null,{type:'brief',title:'Pilot',data:{brief:'Trial'}},'a');
+  const base=append(p,{type:'sample',code:'N',lot:'L',test:'pilot',owner:'QC',acceptance:'Test',briefId:'a',due:'2027-01-10'},'b');
+  const action={type:'drying',sampleId:'b',confirmed:true,owner:'QC',method:'Test',date:'2027-01-10'};
+  const first=append(base,{...action,reading:a,runCode:'SD-1'},'r1');
+  return append(first,{...action,reading:b,runCode:'SD-2'},'r2');
+}
+test('pilot conditions preserve measurements, mark limits and never change the recipe',()=>{
+  const t=trial({...measured,conditions:{...conditions,privateNote:'PRIVATE'}});
+  assert.deepEqual(t.result,trial(measured).result);
+  assert.deepEqual(t.reading.conditions,conditions);
+  assert.deepEqual(trial(t.reading),t);
+  near(t.assessment.massChange,5);near(t.assessment.gap,4);
+  assert.match(t.warnings.join(' '),/viskozite.*Tg.*birikim/i);
+  assert.match(lines(t).flat().join(' '),/170 mPa.*24 saat.*kapsülleme/i);
+  const q=twoTrials({...measured,conditions},inputs);
+  assert.deepEqual(replay(q),q);
+});
+test('conditions distinguish missing, incomplete and incompatible evidence',()=>{
+  assert.equal(trial(inputs).assessment,null);
+  const t=trial({...inputs,conditions:{...conditions,finalG:19,tgMoisture:8}});
+  assert.equal(t.assessment.gap,null);near(t.assessment.massChange,-5);
+  assert.match(t.warnings.join(' '),/Tg/);
+  for(const patch of [{limit:12},{initialG:5},{tg:34},{sticking:'maybe'},{...conditions,humidity:101},
+    {...conditions,shear:0},{...conditions,ambientC:-280},{...conditions,hours:0},{...conditions,finalG:0}])
+    assert.throws(()=>trial({...inputs,conditions:patch}));
+});
+test('paired pilot comparison shows measured percentage point gaps with matched optics',()=>{
+  const next=structuredClone(measured);
+  next.powder=35;next.optics.powder.spectrum.abs=0.55;
+  next.optics.powder.spectrum.sampleCode='P2';next.optics.feed.spectrum.sampleCode='F2';
+  const p=twoTrials({...measured,conditions},next);
+  const result=compareTrials(p.events,'r1','r2');
+  near(result.delta.dryRecovery,-11.25);near(result.delta.retained, -13.33333333333333);
+  near(result.delta.colourRecovery,-19.5);assert.equal(result.reason,null);
+  near(compareTrials(p.events,'r2','r1').delta.dryRecovery,11.25);
+  assert.throws(()=>compareTrials(p.events,'r1','r1'));
+  assert.throws(()=>compareTrials(p.events,'r1','absent'));
+});
+test('pilot comparison separates manual, different protocols, missing data and different revisions',()=>{
+  const next=structuredClone(measured);
+  for(const side of Object.values(next.optics))side.ph=4;
+  const pair=b=>compareTrials(twoTrials(measured,b).events,'r1','r2');
+  assert.match(pair(next).reason,/pH/);
+  assert.equal(pair(next).delta.retained,null);near(pair(next).delta.dryRecovery,0);
+  assert.match(pair(inputs).reason,/manuel/i);
+  assert.equal(pair({...inputs,powder:null,collection:80}).delta.dryRecovery,null);
+  const events=twoTrials(measured,next).events;
+  events.push({...events[1],id:'other',briefId:'otherRevision'});
+  events[3].sampleId='other';
+  assert.throws(()=>compareTrials(events,'r1','r2'),/talep/);
+});
+
+test('humidity comparison uses signed mass change only at shared exposure conditions',()=>{
+  const pair=c=>compareTrials(twoTrials({...inputs,conditions},{...inputs,conditions:c}).events,'r1','r2');
+  near(pair({...conditions,finalG:19}).delta.massChange,-10);
+  for(const patch of [{hours:48},{ambientC:23},{humidity:60}]){
+    const q=pair({...conditions,...patch});
+    assert.equal(q.delta.massChange,null);assert.match(q.notices.join(' '),/Nem deneyi/);
+  }
+});
+test('protocol differences and outlying readings suppress only the optical comparison',()=>{
+  const pair=opts=>compareTrials(twoTrials(measured,{...measured,optics:opts}).events,'r1','r2');
+  const other=structuredClone(optics);
+  for(const m of Object.values(other))Object.assign(m.spectrum,{methodCode:'M2',wavelength:521});
+  assert.match(pair(other).reason,/dalga boyu.*yöntem/);
+  const high=structuredClone(optics);high.powder.spectrum.df=6;
+  assert.match(pair(high).reason,/%100/);
+  assert.equal(pair(high).delta.retained,null);near(pair(high).delta.dryRecovery,0);
+});

@@ -717,6 +717,78 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     };
     menu.onchange();
   }
+  let selectedRuns=null;
+  function dryingComparison(trends,report,samples){
+    const records=new Map(samples.map(s=>[s.id,s]));
+    const groups=new Map();
+    for(const run of current.events.filter(e=>e.type==='drying')){
+      const revision=records.get(run.sampleId).briefId;
+      if(!groups.has(revision))groups.set(revision,[]);
+      groups.get(revision).push(run);
+    }
+    const revisions=current.events.filter(e=>e.type==='brief'&&groups.get(e.id)?.length>=2).reverse();
+    if(!revisions.length)return;
+    const panel=node('section','','storagePair');
+    panel.id='dryerCompare';
+    const title='Kurutma denemelerini karşılaştır';
+    panel.append(node('h3',title,'card-title'),
+      node('p','Aynı talep sürümünden iki kayıt seçin. Seçili çift takip raporuna yansır.','muted'));
+    const pick=(key,label)=>{
+      const wrap=node('label',label,'field'),menu=node('select','','input');
+      menu.id='dryer'+key;
+      wrap.append(menu);panel.append(wrap);return menu;
+    };
+    const group=pick('Revision','Talep sürümü'),a=pick('Left','A · Referans'),b=pick('Right','B · Karşılaştırma');
+    const output=node('div'),copy=node('span');
+    output.id='dryerComparison';output.setAttribute('role','status');
+    panel.append(output);trends.append(panel);report.append(copy);
+    const remember=selectedRuns?.project===current.id?selectedRuns:null;
+    options(group,revisions.map(r=>[r.id,'Talep #'+r.seq+' · '+groups.get(r.id).length+' deneme']),remember?.revision);
+    const name=e=>'#'+e.seq+' · '+e.runCode+' · '+records.get(e.sampleId).code+' · '+e.date;
+    const choices=()=>groups.get(group.value).map(e=>[e.id,name(e)]);
+    function draw(){
+      selectedRuns={project:current.id,revision:group.value,left:a.value,right:b.value};
+      const pair=ChemDrying.compareTrials(current.events,a.value,b.value);
+      const summary=[title+' · Talep #'+revisions.find(r=>r.id===group.value).seq];
+      output.replaceChildren();
+      function note(s,style){
+        output.append(node('p',s,style));summary.push(s);
+      }
+      for(const [label,t] of [['A',pair.a],['B',pair.b]]){
+        const details=ChemDrying.lines(t).filter(([k])=>['Taşıyıcı','Kuru bileşenler','Görünür viskozite','Cam geçişi','Taşıyıcı incelemesi','Nem deneyi'].includes(k));
+        note(label+' · '+name(t.run)+' · '+t.run.method+' · Besleme KM %'+t.result.solids.toFixed(2)+' · '+
+          details.map(([k,v])=>k+' '+v).join(' · '),'muted');
+      }
+      const fmt=v=>v==null?'—':v.toLocaleString('tr-TR',{maximumSignificantDigits:5});
+      const row=(...cells)=>{
+        const line=node('div',null,'comparison');
+        cells.forEach((s,i)=>line.append(node(i?'span':'strong',s)));
+        output.append(line);summary.push(cells.join(' · '));
+      };
+      row('Ölçüt','A (%)','B (%)','B − A (puan)');
+      for(const [key,label] of [['dryRecovery','Kuru madde geri kazanımı'],['retained','Kuru bazda renk retansiyonu'],
+        ['colourRecovery','Toplanan renk payı'],['massChange','Nem deneyinde kütle değişimi']]){
+        const value=t=>key==='massChange'?t.assessment?.massChange:t.result[key];
+        if(key==='massChange'&&value(pair.a)==null&&value(pair.b)==null)continue;
+        row(label,fmt(value(pair.a)),fmt(value(pair.b)),fmt(pair.delta[key]));
+      }
+      if(pair.reason)note('Renk farkı hesaplanmadı. '+pair.reason,'callout callout-warn');
+      for(const msg of pair.notices)note(msg,'callout callout-info');
+      note('— Eksik veya karşılaştırılamayan ölçüm. Farklar yüzde puandır. Taşıyıcı etkisini ayırmak için diğer proses koşullarını sabit tutun.','muted');
+      copy.textContent='\\n\\n'+summary.join('\\n');
+    }
+    function setB(prefer){
+      const rest=choices().filter(([id])=>id!==a.value);
+      options(b,rest,prefer||rest.at(-1)[0]);draw();
+    }
+    function reset(saved){
+      options(a,choices(),saved?.left);setB(saved?.right);
+    }
+    group.onchange=()=>reset(null);
+    a.onchange=()=>setB(b.value);
+    b.onchange=draw;
+    reset(remember);
+  }
   function compareStandards(trends,lines){
     const groups=ChemProjects.compareTargets(current);
     if(!groups.length)return;
@@ -1052,6 +1124,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
           return 'Ölçüm #'+e.seq+' · '+sample.code+' · Talep #'+current.events.find(b=>b.id===sample.briefId).seq+' · '+e.date+' · '+e.method+' · '+e.result;
         }),
         'Performans, raf ömrü ve uygunluk için onaylı TDS, COA ve pilot kanıtı gerekir.'].join('\n');
+      dryingComparison(trends,report,samples);
     }
     renderForm();
   }

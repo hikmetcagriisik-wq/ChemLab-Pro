@@ -829,6 +829,16 @@
 .formulaChanges p{margin:4px 0}
 #projectHistory .btn {margin-top:10px}
 #curveAttach[hidden],#acidSafety[hidden],#acidCurve[hidden],#tab-qc label[hidden],#tab-qc .field[hidden] {display:none!important}
+#dryerCompare .comparison {display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,.74fr));gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+#dryerCompare .comparison>:not(:first-child){text-align:right}
+#dryerCompare .comparison span{font-size:13px}
+#dryerCompare .field{min-width:0}
+#dryerCompare .input{max-width:100%;min-width:0}
+@media(max-width:540px){
+  #dryerCompare .comparison{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dryerCompare .comparison>:first-child{grid-column:1/-1}
+  #dryerCompare .comparison>:not(:first-child){text-align:left}
+}
 #projectTrends {min-width:0;overflow-wrap:anywhere}
 #projectTrends .storagePair {text-align:left;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px}
 .storagePair .pairBar {height:7px;border-radius:4px;margin:5px 0 8px;background:var(--border)}
@@ -1829,6 +1839,38 @@
             <div class="field"><label for="sdMeasured1">Ölçülen toz nemi (%)</label><input id="sdMeasured1" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
             <div class="field"><label for="sdMeasured2">Ölçülen toz potensi (E1% / 1 cm)</label><input id="sdMeasured2" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
           </div>
+          <details id="sdConditions" class="card" style="margin:12px 0">
+            <summary>Taşıyıcı ihtiyacı ve pilot ölçümleri</summary>
+            <p class="card-sub">Yalnız ölçtüğünüz grupları doldurun. Ekipman ve yöntem bilgilerini deneme kaydına ekleyin. Hesap reçeteyi değiştirmez.</p>
+            <div class="form-grid">
+              <label class="field">Duvarda birikim gözlendi mi?<select class="input" id="sdCond_sticking"><option value="">Bilinmiyor</option><option value="yes">Evet</option><option value="no">Hayır</option></select></label>
+              <label class="field">Kapsülleme hedefleniyor mu?<select class="input" id="sdCond_encapsulation"><option value="">Bilinmiyor</option><option value="yes">Evet</option><option value="no">Hayır</option></select></label>
+            </div>
+            <h4>Besleme viskozitesi</h4>
+            <p class="card-sub">Ekipman sınırını yalnız aynı ölçüm koşullarında geçerliyse girin.</p>
+            <div class="form-grid">
+              <label class="field">Görünür viskozite (mPa·s)<input class="input" type="number" step="any" id="sdCond_viscosity"></label>
+              <label class="field">Ölçüm sıcaklığı (°C)<input class="input" type="number" step="any" id="sdCond_feedC"></label>
+              <label class="field">Kesme hızı (s⁻¹)<input class="input" type="number" step="any" id="sdCond_shear"></label>
+              <label class="field">İsteğe bağlı ekipman üst sınırı (mPa·s)<input class="input" type="number" step="any" id="sdCond_limit"></label>
+            </div>
+            <h4>Cam geçişi</h4>
+            <p class="card-sub">Aynı tozun ölçülen sıcaklığını kullanın. Kurutma havasının sıcaklığı bu alana girilmez.</p>
+            <div class="form-grid">
+              <label class="field">Ölçülen Tg (°C)<input class="input" type="number" step="any" id="sdCond_tg"></label>
+              <label class="field">Tg numunesinin nemi (%)<input class="input" type="number" step="any" id="sdCond_tgMoisture"></label>
+              <label class="field">Ölçülen ürün sıcaklığı (°C)<input class="input" type="number" step="any" id="sdCond_productC"></label>
+            </div>
+            <h4>Nem ortamında kütle değişimi</h4>
+            <p class="card-sub">Kap darası çıkarılmış aynı numuneyi önce ve sonra tartın.</p>
+            <div class="form-grid">
+              <label class="field">Başlangıç (g)<input class="input" type="number" step="any" id="sdCond_initialG"></label>
+              <label class="field">Son tartım (g)<input class="input" type="number" step="any" id="sdCond_finalG"></label>
+              <label class="field">Süre (saat)<input class="input" type="number" step="any" id="sdCond_hours"></label>
+              <label class="field">Bağıl nem (%)<input class="input" type="number" step="any" id="sdCond_humidity"></label>
+              <label class="field">Ortam sıcaklığı (°C)<input class="input" type="number" step="any" id="sdCond_ambientC"></label>
+            </div>
+          </details>
           <div class="field full">
             <strong>Renk ölçümleri</strong>
             <p id="sdOpticalStatus" class="card-sub" role="status"></p>
@@ -4768,6 +4810,11 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         carrierPct:none?null:read('sdCarrierPct'),targetPct:none?null:read('sdTargetShare')};
     }else Object.assign(input,{water:read('sdWaterKg'),dry:read('sdDryMatterKg'),
       extract:read('sdExtractDryMatterKg'),carrier:read('sdCarrierDryMatterKg')});
+    input.conditions={};
+    for(const k of ChemDrying.conditionKeys){
+      const id='sdCond_'+k;
+      input.conditions[k]=get(id).tagName==='SELECT'?(get(id).value||null):read(id);
+    }
     if(bound){
       const {source,streams,water,dry,extract,carrier}=input;
       const key=JSON.stringify([source,streams&&{...streams,targetPct:null},water,dry,extract,carrier]);
@@ -8295,7 +8342,7 @@ function transferUniversalProjectToRnd(){
 
     // Production / Spray Dryer
     initDryOptics();
-    ['sdMode','sdKind','sdExtractMass','sdExtractPct','sdAddedWater','sdOtherMass','sdOtherPct','sdCarrierMass','sdCarrierPct','sdTargetShare',
+    [...ChemDrying.conditionKeys.map(k=>'sdCond_'+k),'sdMode','sdKind','sdExtractMass','sdExtractPct','sdAddedWater','sdOtherMass','sdOtherPct','sdCarrierMass','sdCarrierPct','sdTargetShare',
       'sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield','sdMeasured0','sdMeasured1','sdMeasured2'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);
       document.getElementById(id).addEventListener('change', calcSprayDryer);

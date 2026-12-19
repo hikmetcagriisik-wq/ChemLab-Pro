@@ -59,6 +59,47 @@
       reading.optics[role]={spectrum:m.spectrum,ph:m.ph};
     }
   }
+  const conditionKeys=['viscosity','feedC','shear','limit','tg','productC','tgMoisture','initialG','finalG','humidity','hours','ambientC','sticking','encapsulation'];
+  function assess(raw,reading,warnings){
+    if(raw==null)return null;
+    if(typeof raw!=='object'||Array.isArray(raw))throw Error('Pilot koşullarını kontrol edin.');
+    const c={};
+    for(const k of conditionKeys)if(raw[k]!=null)c[k]=raw[k];
+    if(!Object.keys(c).length)return null;
+    const positive=n=>Number.isFinite(n)&&n>0;
+    const temp=n=>Number.isFinite(n)&&n> -273.15;
+    const any=(...keys)=>keys.some(k=>c[k]!=null);
+    const a={gap:null,massChange:null};
+    for(const k of ['sticking','encapsulation'])if(c[k]!=null&&!['yes','no'].includes(c[k]))
+      throw Error('Birikim ve kapsülleme seçimlerini doğrulayın.');
+    if(any('viscosity','feedC','shear','limit')){
+      if(!positive(c.viscosity)||!temp(c.feedC)||!positive(c.shear)||(c.limit!=null&&!positive(c.limit)))
+        throw Error('Görünür viskozite, ölçüm sıcaklığı ve pozitif kesme hızı gerekir. Ekipman sınırı isteğe bağlıdır.');
+      if(c.limit!=null&&c.viscosity>c.limit)
+        warnings.push('Viskozite girilen ekipman sınırını aşıyor. Taşıyıcı ilavesinden önce besleme ve atomizasyon koşullarını pilotta doğrulayın.');
+    }
+    if(any('tg','productC','tgMoisture')){
+      if(!temp(c.tg)||!temp(c.productC)||!Number.isFinite(c.tgMoisture)||c.tgMoisture<0||c.tgMoisture>=100)
+        throw Error('Tg, Tg numunesinin nemi ve ölçülen ürün sıcaklığını birlikte girin.');
+      if(reading.powderMoisture==null||Math.abs(c.tgMoisture-reading.powderMoisture)>1e-10)
+        warnings.push('Tg numunesinin nemi ile toz nemi eşleşmedi. Sıcaklık farkı hesaplanmadı.');
+      else{
+        a.gap=c.productC-c.tg;
+        if(!Number.isFinite(a.gap))throw Error('Sıcaklık farkı aralık dışında.');
+        if(a.gap>=0)warnings.push('Ürün sıcaklığı Tg düzeyinde veya üzerinde. Yapışmayı inceleyin. Bu fark tek başına bir kabul sınırı değildir.');
+      }
+    }
+    if(any('initialG','finalG','hours','humidity','ambientC')){
+      if(!positive(c.initialG)||!positive(c.finalG)||!positive(c.hours)||!temp(c.ambientC)||
+         !Number.isFinite(c.humidity)||c.humidity<0||c.humidity>100)
+        throw Error('Nem deneyi için başlangıç ve son tartımı, süreyi, %0–100 bağıl nemi ve ortam sıcaklığını girin.');
+      a.massChange=(c.finalG-c.initialG)/c.initialG*100;
+      if(!Number.isFinite(a.massChange))throw Error('Kütle değişimi aralık dışında.');
+    }
+    if(c.sticking==='yes')warnings.push('Duvar birikimi gözlendi. Taşıyıcı kontrolünü, sıcaklıkları, atomizasyonu ve kayıp kütleyi birlikte inceleyin.');
+    reading.conditions=c;
+    return a;
+  }
   function trial(input){
     if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Kurutma girdileri eksik.');
     const reading={};
@@ -95,7 +136,8 @@
       warnings.push('Toplanan toz sıfır. Toz ölçümlerinin hangi numuneye ait olduğunu doğrulayın.');
     if(reading.powderMoisture!=null&&reading.powder!==0&&reading.powderMoisture>reading.moisture)
       warnings.push('Ölçülen toz nemi hedefin üzerinde. Numuneyi ve kurutma koşullarını inceleyin.');
-    return {reading,feed,result,parts,warnings,origin};
+    const assessment=assess(input.conditions,reading,warnings);
+    return {reading,feed,result,parts,warnings,origin,assessment};
   }
   function lines(t){
     const {reading:r,feed:f,result:x,parts:p}=t;
@@ -138,6 +180,18 @@
     if(x.recoveredDry!=null)out.push(['Toplanan toz dengesi','Kuru madde '+kg(x.recoveredDry)+' · Su '+kg(x.powderWater)+
       ' · Toplanmayan kuru madde '+kg(x.uncollectedDry)+' · Toz dışında kalan su '+kg(x.unaccountedWater)+' (buhar ve diğer çıkışlar)']);
     out.push(['Ölçümlerden hesaplanan','Kuru madde geri kazanımı '+pct(x.dryRecovery)+' · Kuru bazda renk retansiyonu '+pct(x.retained)+' · Toplanan toplam renk payı '+pct(x.colourRecovery)]);
+    if(t.assessment){
+      const c=r.conditions,a=t.assessment;
+      const answer=key=>c[key]==null?'bilinmiyor':c[key]==='yes'?'evet':'hayır';
+      if(c.viscosity!=null)out.push(['Görünür viskozite',c.viscosity+' mPa·s · '+c.feedC+' °C · '+c.shear+' s⁻¹ · Ekipman üst sınırı '+(c.limit==null?'girilmedi':c.limit+' mPa·s')]);
+      if(c.tg!=null)out.push(['Cam geçişi','Tg '+c.tg+' °C · Nem %'+c.tgMoisture+' · Ürün '+c.productC+' °C · Ürün − Tg '+fmt(a.gap,'°C')]);
+      if(a.massChange!=null)out.push(['Nem deneyi',c.initialG+' → '+c.finalG+' g · '+c.hours+' saat · %'+c.humidity+' bağıl nem · '+c.ambientC+' °C · Kütle değişimi '+pct(a.massChange)+
+        ' · Nem alımı yorumu için diğer kütle değişimlerini dışlayın.']);
+      out.push(['Taşıyıcı incelemesi','Duvar birikimi '+answer('sticking')+' · Kapsülleme hedefi '+answer('encapsulation')]);
+      if(c.encapsulation==='yes')out.push(['Kapsülleme','Gam arabik ve mevcut taşıyıcı sistemini eşit kuru madde ve aktif yükünde karşılaştırın. Yüzeydeki ve toplam aktif maddeyi ayrı ölçün.']);
+      if(c.sticking==='yes'||a.massChange>0||a.gap!=null&&a.gap>=0)
+        out.push(['Kontrol denemesi','Taşıyıcısız kontrol ile maltodekstrin ve gam arabik adaylarını aynı koşullarda sınayın. Viskozite, toz nemi, yapışma ve renk kaybını kaydedin. Otomatik ilave yapılmadı.']);
+    }
     for(const w of t.warnings)out.push(['Kontrol',w]);
     return out;
   }
@@ -173,6 +227,47 @@
     }
     return result;
   }
-  const api={composition,feedBalance,trial,lines,allocations};
+  function compareTrials(events,left,right){
+    if(left===right)throw Error('İki ayrı kurutma denemesi seçin.');
+    const get=id=>{
+      const run=events.find(e=>e.id===id&&e.type==='drying');
+      const sample=run&&events.find(e=>e.id===run.sampleId&&e.type==='sample');
+      if(!sample)throw Error('Kurutma denemesini ve numuneyi kontrol edin.');
+      return {run,sample,...trial(run.reading)};
+    };
+    const a=get(left),b=get(right);
+    if(!a.sample.briefId||a.sample.briefId!==b.sample.briefId)throw Error('Aynı talep sürümündeki denemeleri seçin.');
+    const notices=[];
+    if(a.sample.id!==b.sample.id)notices.push('Farklı numuneler seçildi. Reçete ve parti farklarını inceleyin.');
+    if(a.run.method!==b.run.method)notices.push('Proses veya analiz notları farklı. Koşulları doğrulayın.');
+    const fa=a.reading.optics?.feed,fb=b.reading.optics?.feed;
+    let reason=null;
+    if(!fa||!fb)reason='Manuel veya eksik renk verisi. İki denemeye de spektrofotometre ölçümlerini bağlayın.';
+    else{
+      const projects=typeof module!=='undefined'&&module.exports?require('./projects'):root.ChemProjects;
+      const key=x=>projects.opticalKey({spectrum:{...x.spectrum,dryBasis:false}});
+      if(fa.ph!==fb.ph||key(fa)!==key(fb)){
+        const mismatch=[];
+        if(fa.ph!==fb.ph)mismatch.push('pH');
+        const x=fa.spectrum,y=fb.spectrum;
+        for(const [k,label] of Object.entries({pigment:'pigment',caramelClass:'karamel sınıfı',wavelength:'dalga boyu',pathLength:'küvet',
+          methodCode:'yöntem',solvent:'çözücü',window:'cihaz veya aralık'}))
+          if(JSON.stringify(x[k])!==JSON.stringify(y[k]))mismatch.push(label);
+        if((x.a700==null)!==(y.a700==null)||!!x.jecfa!==!!y.jecfa)mismatch.push('düzeltme');
+        reason='Ölçüm koşulları farklı · '+mismatch.join(', ');
+      }else if([a,b].some(t=>t.result.retained>100.00001||t.result.colourRecovery>100.00001))
+        reason='Renk sonucu %100 üzerinde. Ölçümleri doğrulayın.';
+    }
+    const diff=k=>a.result[k]==null||b.result[k]==null?null:b.result[k]-a.result[k];
+    const delta={dryRecovery:diff('dryRecovery'),retained:reason?null:diff('retained'),colourRecovery:reason?null:diff('colourRecovery'),massChange:null};
+    const ca=a.reading.conditions,cb=b.reading.conditions;
+    if(a.assessment?.massChange!=null&&b.assessment?.massChange!=null){
+      if(['hours','humidity','ambientC'].every(k=>ca[k]===cb[k]))
+        delta.massChange=b.assessment.massChange-a.assessment.massChange;
+      else notices.push('Nem deneyi sıcaklığı, süresi veya bağıl nemi farklı. Kütle değişimleri karşılaştırılmadı.');
+    }
+    return {a,b,delta,reason,notices};
+  }
+  const api={composition,feedBalance,trial,lines,allocations,compareTrials,conditionKeys};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemDrying=api;
 })(globalThis);

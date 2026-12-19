@@ -211,3 +211,6 @@ Su fazı açıkça doğrulanmış sıvı ekstraktın ölçülen kütlesi ve kuru
 
 ### Kalite ölçümlerini kurutma pilotuna bağlama
 Besleme ve toz ölçümleri kullanıcı onayıyla bağlanıyor. Yöntem, pH, cihaz, numune ve kuru madde uyuşmazlıkları denetleniyor. Ham girdiler numune geçmişinde saklanıyor. Renk hesabında kuru madde düzeltmesi bir kez uygulanıyor. Node 20/24/26 üzerinde 340 test, Edge 1440/390/320, mobil ölçüm aktarımı, çevrimdışı çalışma ve iki profil geçti. Ölçümler sentetik. Gerçek cihaz, saha, arşiv mutabakatı, sağlayıcı ve CI kontrolleri açık. Sonraki adım aynı projede birden çok kurutma pilotunun ölçüm koşulları ve geri kazanımlarını karşılaştırmak.
+
+### Kurutma pilotları ve taşıyıcı değerlendirmesi
+Ölçüm koşullarıyla viskozite, cam geçişi, nem ortamında kütle değişimi, duvar birikimi ve kapsülleme hedefi deneme geçmişine eklendi. Aynı talep sürümünde karşılaştırma ve takip raporu B − A farkını gösteriyor. Uyumsuz ölçümler ilgili farkı engelliyor. Node 20/24/26 üzerinde 346 test, Edge 1440/390/320, çevrimdışı çalışma ve iki profil geçti. Gerçek cihaz, saha, arşiv, sağlayıcı ve CI doğrulamaları açık. Sonraki adım Brix seyreltme ve konsantrasyon hesabını kuru maddeden ayrı tutarak eklemek.

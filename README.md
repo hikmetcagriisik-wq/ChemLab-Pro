@@ -507,3 +507,16 @@ Hedef taşıyıcı payı toplam kuru madde bazındadır. Aynı örnekte bu payı
 3. **Kurutmaya dön** ve **İki ölçümü bağla** ile kodları kontrol edip onaylayın. Yöntem, pigment, çözücü, pH, optik yol, dalga boyu, düzeltme ve cihaz aralığı eşleşmelidir. Sulu ortam ve aynı denemeye ait olma bilgisini operatör doğrular. Beslemenin kuru maddesi girilmişse tartım dengesiyle uyuşmalıdır. Toz kuru maddesi girildiyse nemi tamamlar. Çelişen ölçümleri kaynağında kontrol edin.
 4. Tartılan numune üzerinden hesaplanan E1% kullanılır. Kuru bazda retansiyon için toz nemi, toplanan renk payı için toz kütlesi gerekir. İki değer farklı soruları yanıtlar. Örneğin 100 kg besleme (%40 kuru madde, E1% 10) ve 40 kg toz (%10 nem, E1% 18) için kuru bazda retansiyon %80, toplanan renk payı %72 olur.
 5. Hazırlanan ölçümler sayfa yenilenince silinir. Takip projesindeki numuneye kaydedilen denemede ham ölçümler saklanır. **Manuel değerlere dön** ile hesap makinesinde önceki girdilerinizi geri getirebilirsiniz.
+
+### Taşıyıcı ihtiyacı ve pilot karşılaştırması
+
+**Üretim → Taşıyıcı ihtiyacı ve pilot ölçümleri** bölümünde yalnız yapabildiğiniz deneyleri kaydedin. Bir ölçüm grubuna başlarsanız o grubu tamamlayın. Deneme notuna ekipman, analiz yöntemi, malzeme lotu ve proses koşullarını yazın.
+
+- Görünür viskoziteyi sıcaklık ve kesme hızıyla kaydedin. Aynı koşullar için tanımlanmış ekipman sınırı varsa girin. Sistem kendiliğinden bir eşik seçmez.
+- Cam geçiş sıcaklığı (Tg) ile ölçülen ürün sıcaklığı arasındaki fark ancak aynı tozun nem değerleri eşleşirse gösterilir. Tesisinizdeki yapışma sınırını ayrıca doğrulayın.
+- Nem deneyinde kütle değişimi (%) = 100 × (son tartım − ilk tartım) / ilk tartım. Kayıp negatif görünür. Numune kaybını, uçucu kaybını ve diğer etkileri inceleyin. Kütle farkı tek başına nem alımını kanıtlamaz.
+- Duvarda birikim ve kapsülleme hedefi taşıyıcı incelemesine yön verir. Öneri ve senaryo değerleri tartılmış bileşenlere eklenmez.
+
+Aynı talep sürümünde iki kurutma kaydı oluştuğunda **Proje geçmişi** üzerinde karşılaştırma açılır. A referanstır. Örneğin %90 ile %72 kuru madde geri kazanımında B − A farkı −18 yüzde puandır. Renk hesabı için iki kayıtta da eşleşen yöntem ve ortamda spektrofotometre ölçümleri gerekir. Nem deneyi karşılaştırması için süre, sıcaklık ve bağıl nem eşleşmelidir. Her ölçüt ayrı değerlendirilir.
+
+Seçili çift takip raporuna eklenir. Seçim oturuma özgüdür. Kayıtlar şifreli proje yedeğinden geri yüklenince çift yeniden seçilebilir. Farklı bileşim, parti ve ekipman kullanılan denemeler tek başına bir taşıyıcının üstünlüğünü göstermez.

@@ -207,3 +207,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Ekstraksiyondan kurutmaya aktarımda sıvı faz onayı, etanol ve yağ dışlama, kısmi ölçüm çelişkileri, kaynak miktarı, yüzde kilidi, bağımsız taslak, kaynak değişikliği, aynı rumuzla aşırı kullanım, şifreli geri yükleme ve rapor sınanır.
 
 - Kaliteden kurutmaya ölçüm aktarımında farklı seyreltmeler, kuru bazda gösterim, ölçüm pH farkı, numune kodu, cihaz aralığı, çelişen nem, eksik kütle, değişen besleme, manuel girişe dönüş, şifreli yedek ve proje geçmişinin yeniden hesaplanması sınanır.
+
+- Taşıyıcı pilotunda viskozite ve koşulları, Tg nem uyumu, artan ve azalan kütle, eşleşmeyen nem deneyi, birikim, kayıt tekrarı, farklı talep sürümleri, elle giriş, yöntem farkı, %100 üzeri renk, yön değişimi, rapor ve geri yükleme sınanır.
