@@ -90,3 +90,26 @@ test('specification versions cannot cross samples or be silently changed on merg
   assert.throws(()=>reconcile(left,right),/Spesifikasyon sürümü değişti/);
   assert.throws(()=>reconcile(right,left),/Spesifikasyon sürümü değişti/);
 });
+
+test('technical draft links ready the right follow-up without disclosing a related lot',()=>{
+  const kinds=p=>sheet(p).actions.map(t=>t.kind);
+  let p=base();
+  assert.deepEqual(kinds(p),['specification','inspection']);
+  p=append(p,{...cert,measured:'8'},'out');
+  assert.deepEqual(kinds(p),['specification','recheck']);
+  assert.equal(sheet(p).actions[1].id,'out');
+  p=append(p,{...cert,certId:'C2',recheckOf:'out',reason:'Repeat'},'again');
+  assert.deepEqual(kinds(p),['specification']);
+  p=append(p,{type:'issue',sampleId:'b',kind:'separation',finding:'PRIVATE',containment:'PRIVATE',owner:'QA',due:'2027-01-10'},'issue');
+  assert.ok(kinds(p).includes('plan'));
+  p=append(p,{...sample,code:'ANOTHER',lot:'L1'},'other');
+  p=append(p,{type:'issue',sampleId:'other',kind:'separation',finding:'PRIVATE',containment:'PRIVATE',owner:'QA',due:'2027-01-10'},'SECRET');
+  assert.ok(kinds(p).includes('trace'));
+  assert.doesNotMatch(JSON.stringify(sheet(p)),/PRIVATE|SECRET|ANOTHER/);
+});
+test('a complete specification removes the document prompt without granting quality approval',()=>{
+  const properties=Object.fromEntries(Object.keys(require('../public/projects').specLabels).map(k=>[k,'Documented']));
+  const p=append(append(base(),{...spec,properties},'spec'),cert,'pass');
+  assert.deepEqual(sheet(p).actions,[]);
+  assert.match(sheet(p).text,/yetkili doğrulaması gerekir/);
+});

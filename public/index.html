@@ -2521,6 +2521,7 @@
         <div class="field"><label for="projectPick">Takip projesi</label><select class="input" id="projectPick"></select></div>
         <div class="field"><label for="projectOp">İşlem</label><select class="input" id="projectOp"></select></div>
       </div>
+      <button id="backToSheet" type="button" class="btn btn-sm no-print" style="margin-top:10px" hidden>Teknik veri sayfasına dön</button>
       <details id="traceDesk" style="margin-top:12px;overflow-wrap:anywhere">
         <summary style="cursor:pointer">Parti izlenebilirliği · Girdiler ve etkilenen partiler</summary>
         <p>Seçili projede aynı parti rumuzunu taşıyan numuneler birlikte izlenir. Farklı lotlara benzersiz rumuz verin. Kapsam yalnız kaydedilmiş kullanımlardır.</p>
@@ -2556,6 +2557,7 @@
         <label class="field">Numune ve parti<select class="input" id="tdsSample"></select></label>
       </div>
       <div id="tdsStatus" class="card-sub" role="status"></div>
+      <div class="btn-group" style="margin:10px 0;flex-wrap:wrap" id="tdsActions"></div>
       <button type="button" class="btn btn-sm" data-projects>Projeler ve numuneler</button>
     </section>
     <article class="card" hidden id="tdsSheet"></article>

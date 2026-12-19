@@ -226,3 +226,6 @@ Aynı hedef partide preparat ve dengeleme gideri, parti ve aktif kg başına far
 
 ### Numuneye özel teknik veri sayfası
 Kaynak belge sürümleri, belgelenmemiş özellikler, güncel COA kontrolleri, numune ölçümleri ve anonim girdi uyarıları ayrı taslakta. Talep hedefleri ölçüm olarak aktarılmıyor. İç rapor ayrı kapsamda kaldı. Node 20/24/26 üzerinde 366 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Pano taklit edildi. A4 baskı görünümü ve PDF üretimi sınandı. Gerçek kalite belgesi, saha, arşiv, sağlayıcı ve GitHub test çalıştırma doğrulamaları açık. Sonraki adım teknik veri sayfası için onay öncesi belge ve kontrol eksiklerini ayrıştırıp her birinden ilgili kayıt adımına bağlanmak.
+
+### Teknik taslaktan belge ve kalite işlemlerine dönüş
+Belge sürümü, COA kontrolü, inceleme, izlenebilirlik ve CAPA için ilgili adımlara yönlendirme eklendi. Mobil akışta yeni spesifikasyon, sınır dışı COA, tekrar kontrolü, taslağa dönüş ve sonuçların güncellenmesi denetlendi. Node 20/24/26 üzerinde 368 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Sentetik belgeler kullanıldı. Gerçek kalite belgesi, saha, arşiv, model erişimi ve GitHub test yürütücüsü açık. Sonraki adım talep sürümündeki pazar incelemelerini numune ile açıkça ilişkilendirip kategori, uygulama dozu ve kanıt eksiklerini teknik taslakta ayırmak.

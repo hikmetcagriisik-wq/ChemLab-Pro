@@ -554,3 +554,9 @@ Fiyatlar açık karşılaştırmada kalır. Bölümü kapatmak, uygulama sekmesi
 3. Numunenin geçmişindeki **Teknik veri sayfasını aç** düğmesine basın. Alternatif olarak **Raporlama → Teknik veri sayfası · Numune** altında talep sürümünü ve numuneyi seçin. Talep hedefleri, ürün spesifikasyonu, parti analiz belgesi ve ölçümler ayrı gösterilir. Taslak her açıldığında kayıtlı bilgilerden yeniden hesaplanır.
 4. Parti kimliği farklı veya incelemesi eksik COA sonuçları sayı olarak yayımlanmaz. Tekrar kontrolü yapılan sonuçların son kayıtları kullanılır. Aynı özelliğin bağımsız kontrolleri açıkça işaretlenir. Aynı partide veya kaydedilmiş girdi partilerinde açık sorun varsa inceleme uyarısı çıkar. Diğer partilerin ölçümleri bu belgeye eklenmez.
 5. **Raporu Kopyala** veya **Yazdır / PDF Al** seçili taslağı kullanır. Taslak iç inceleme içindir. Kullanıcının girdiği teknik alanlar ve rumuzlar çıktıda bulunabilir. Paylaşmadan önce gizliliği, yöntemleri, belge geçerliliğini ve uygunluğu yetkili ekiple doğrulayın. Tüm sürümler ve proje içi bulgular için ayrı takip projesi raporunu kullanın.
+
+#### Taslaktan eksik kayda dönme
+
+Teknik veri sayfasındaki işlem düğmeleri o numuneye göre hazırlanır. Belge gerekiyorsa spesifikasyonu, eksik analiz için COA kontrolünü, sınır dışı veya belirsiz COA için tekrar kontrolünü açın. Tekrar kontrolünde önceki özelliğin ve şartnamenin bilgileri taşınır. Yeni belge sonucu ve tekrar gerekçesi kullanıcıya bırakılır. Açık uygunsuzlukta plan veya etkinlik adımı gösterilir. Diğer numunelerin sorunlarını incelemek için parti izini açın.
+
+İşlemi kaydettikten sonra **Teknik veri sayfasına dön** düğmesi aynı numuneyi yeniden açar. Yeni kayıtlar uyarı listesini günceller. İşlem düğmelerinin kalmaması onay anlamına gelmez. İç yönlendirmeler baskı ve kopya metnine eklenmez.

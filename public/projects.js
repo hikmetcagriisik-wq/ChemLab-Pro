@@ -533,7 +533,11 @@
     const {data:d}=request;
     const selected=events.filter(e=>e.sampleId===sample.id);
     const latest=selected.filter(e=>e.type==='specification').at(-1);
-    const warnings=[],sections=[];
+    const warnings=[],sections=[],actions=[];
+    function task(kind,label,event){
+      if(!actions.some(t=>t.kind===kind&&t.id===event?.id))
+        actions.push(event?{kind,label,id:event.id}:{kind,label});
+    }
     const clean=s=>String(s).replace(/[\r\n\u2028\u2029]+/g,' ');
     const section=(heading,rows)=>sections.push({heading,rows:rows.map(clean)});
     const fmt=(v,unit='')=>v==null?'belirtilmedi':v.toLocaleString('tr-TR',{maximumSignificantDigits:10})+unit;
@@ -547,6 +551,8 @@
     if(!latest)warnings.push('Ürün spesifikasyonu girilmedi.');
     else if(Object.keys(latest.properties).length<Object.keys(specLabels).length)
       warnings.push('Spesifikasyonda belgesi eksik özellikler var.');
+    if(!latest||Object.keys(latest.properties).length<Object.keys(specLabels).length)
+      task('specification',latest?'Spesifikasyonu güncelle':'Spesifikasyon ekle');
     section('Ürün spesifikasyonu',[
       latest?'Belge #'+latest.seq+' · '+latest.reference+' · '+latest.date:'Belge bekleniyor',
       ...Object.entries(specLabels).map(([k,label])=>label+' · '+(latest?.properties[k]||'belgelenmedi'))]);
@@ -554,11 +560,18 @@
     const current=events.filter(e=>e.type==='inspection'&&!superseded.has(e.id));
     const certs=current.filter(e=>e.sampleId===sample.id);
     const metrics=new Set();
-    if(!certs.length)warnings.push('Bu numune için COA kaydı yok.');
+    if(!certs.length){
+      warnings.push('Bu numune için COA kaydı yok.');
+      task('inspection','COA kontrolü ekle');
+    }
     const results=[];
     for(const c of certs){
       const key=c.metric.normalize().toLocaleLowerCase('tr-TR');
-      if(metrics.has(key))warnings.push(c.metric+' için birden fazla bağımsız kontrol var. Belge sürümlerini karşılaştırın.');
+      if(metrics.has(key)){
+        warnings.push(c.metric+' için birden fazla bağımsız kontrol var. Belge sürümlerini karşılaştırın.');
+        task('record','COA #'+c.seq+' incele',c);
+      }
+      if(c.status!=='inside')task('recheck','COA #'+c.seq+' tekrar kontrolü',c);
       metrics.add(key);
       if(c.coaLot!==sample.lot){warnings.push('COA #'+c.seq+' parti rumuzu farklı. Sonuç dışarıda bırakıldı.');continue}
       if(c.status==='review'){warnings.push('COA #'+c.seq+' · '+c.label);continue}
@@ -585,11 +598,29 @@
       warnings.push('İlgili pilot renk sapmasının incelemesi tamamlanmadı.');
     if(events.some(e=>related(e.sampleId)&&review.points.get(e.id)?.checks.some(c=>c.status!=='inside'&&!c.closed)))
       warnings.push('İlgili stabilite veya faz kontrolleri eksik ya da sınır dışında.');
+    const trace=()=>task('trace','Parti izini incele');
+    for(const issue of open){
+      if(!related(issue.sampleId))continue;
+      if(issue.sampleId!==sample.id){trace();continue}
+      const verify=events.filter(e=>e.issueId===issue.id).at(-1)?.type==='plan';
+      task(verify?'verify':'plan','#'+issue.seq+(verify?' etkinliğini kontrol et':' için CAPA hazırla'),issue);
+    }
+    if(current.some(e=>e.sampleId!==sampleId&&related(e.sampleId)&&e.status!=='inside'))trace();
+    for(const item of exceptions){
+      if(!related(item.sample.id)||item.state==='Etkinlik doğrulandı'||item.issue)continue;
+      if(item.sample.id!==sampleId)trace();
+      else task('record','Pilot #'+item.trial.seq+' incele',item.trial);
+    }
+    for(const e of events){
+      if(!related(e.sampleId)||!review.points.get(e.id)?.checks.some(c=>c.status!=='inside'&&!c.closed&&!c.issueId))continue;
+      if(e.sampleId!==sampleId)trace();
+      else task('reading','Ölçüm #'+e.seq+' incele',e);
+    }
     const notice='İç inceleme taslağı · Hedefler ve ölçülen sonuçlar ayrı değerlendirilir. Ürün kabulü, raf ömrü veya mevzuat uygunluğu için yetkili doğrulaması gerekir.';
     const title='Teknik veri sayfası taslağı';
     const text=[title,identity,notice,...sections.flatMap(s=>['',s.heading,...s.rows]),
       ...(warnings.length?['','İnceleme gerekenler',...warnings.map(clean)]:[])].join('\n');
-    return {title,identity,sections,warnings:warnings.map(clean),notice,text};
+    return {title,identity,sections,warnings:warnings.map(clean),notice,text,actions};
   }
 
   function summarize(p){

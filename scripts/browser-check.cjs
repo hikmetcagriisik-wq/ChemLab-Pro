@@ -102,6 +102,34 @@ async function checkAssay(page){
   await el('tdsSample').selectOption('');
   assert.equal(await el('tdsSheet').textContent(),'');
   assert.equal(await el('btnCopyReport').isDisabled(),true);
+  await el('tdsSample').selectOption(selected);
+  const step=kind=>page.locator('#tdsActions [data-step="'+kind+'"]').first();
+  await step('specification').click();
+  assert.equal(await field('sampleId').inputValue(),selected);
+  assert.equal(await field('spec_pack').inputValue(),'');
+  assert.match(await el('projectHint').textContent(),/TDS-X/);
+  await fill({reference:'TDS-Y',date:'2026-10-13',spec_appearance:'Updated'});
+  await submit(40);
+  await el('backToSheet').click();
+  assert.equal(await el('tdsSample').inputValue(),selected);
+  assert.match(await el('tdsSheet').textContent(),/TDS-Y/);
+  assert.doesNotMatch(await el('tdsSheet').textContent(),/TDS-X|Pouch/);
+  await page.locator('[data-tab="projects"]').click();
+  await op('inspection');
+  await field('sampleId').selectOption(selected);
+  await fill({metric:'KM',specId:'K',certId:'COA-A',coaLot:'L-X1',specUnit:'%',labUnit:'%',specMethod:'KM1',labMethod:'KM1',low:10,high:40,measured:42});
+  await submit(41);
+  await el('backToSheet').click();
+  await step('recheck').click();
+  assert.equal(await field('metric').inputValue(),'KM');
+  assert.equal(await field('sampleId').inputValue(),selected);
+  assert.equal(await field('measured').inputValue(),'');
+  await fill({certId:'COA-B',coaLot:'L-X1',labUnit:'%',labMethod:'KM1',measured:39,reason:'Repeat'});
+  await submit(42);
+  await el('backToSheet').click();
+  assert.match(await el('tdsSheet').textContent(),/COA-B/);
+  assert.doesNotMatch(await el('tdsSheet').textContent(),/COA-A/);
+  assert.equal(await step('recheck').count(),0);
 }
 async function checkDryingPair(page){
   const el=id=>page.locator('#'+id);

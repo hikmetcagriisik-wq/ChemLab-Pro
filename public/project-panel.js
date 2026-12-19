@@ -1014,14 +1014,64 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     group.onchange();
     trends.prepend(panel);
   }
-  let sheetProject=null;
+  let sheetProject=null,returnToSheet=null;
+  function showSheet(sample){
+    navigate('report');
+    el('reportScope').value='tds';
+    el('reportScope').dispatchEvent(new Event('change'));
+    renderSheet(sample);
+    el('tdsBrief').focus();
+  }
+  function openRecheck(event,confirmed=false){
+    if(!confirmed&&!confirm('Açık işlem formunun yerine aynı numune için yeni bir kontrol hazırlansın mı?'))return;
+    operation.value='inspection';renderForm();recheck=event;
+    for(const k of ['sampleId','metric','specId','specUnit','specMethod','low','high'])el('project_'+k).value=event[k];
+    el('project_assayBasis').value=event.assayBasis||'';
+    el('project_metric').readOnly=true;
+    field('reason','Tekrar kontrol gerekçesi','area').maxLength=300;
+    el('project_sampleId').dispatchEvent(new Event('input'));
+    el('project_certId').focus();
+  }
+  el('backToSheet').onclick=()=>{
+    const sample=current?.events.find(e=>e.type==='sample'&&e.id===returnToSheet?.sample);
+    if(sample&&current.id===returnToSheet.project)showSheet(sample);
+  };
+  function sheetStep(step,selected,project){
+    if(project!==current)return;
+    const {kind,id}=step;
+    const view=['trace','record','reading'].includes(kind);
+    if(!view&&operation.value!=='brief'&&!confirm('Açık işlem taslağı yerine seçili inceleme adımı hazırlansın mı?'))return;
+    returnToSheet={project:project.id,sample:selected.id};
+    const back=el('backToSheet');
+    back.textContent=selected.code+' · Teknik veri sayfasına dön';back.hidden=false;
+    navigate('projects');
+    if(kind==='trace'){
+      const menu=el('traceOrigin');
+      el('traceDesk').open=true;menu.value=selected.lot;menu.onchange();menu.focus();
+      return;
+    }
+    if(view){
+      const row=[...el('tab-projects').querySelectorAll('[data-reading],[data-entry]')]
+        .find(r=>kind==='reading'?r.dataset.reading===id:r.dataset.entry===id);
+      if(row){row.tabIndex=-1;row.focus();row.scrollIntoView({block:'center'})}
+      return;
+    }
+    if(kind==='recheck')return openRecheck(project.events.find(e=>e.id===id),true);
+    operation.value=kind;renderForm();
+    const issue=kind==='plan'||kind==='verify';
+    const pick=el(issue?'project_issueId':'project_sampleId');
+    pick.value=issue?id:selected.id;
+    pick.dispatchEvent(new Event('input'));pick.dispatchEvent(new Event('change'));
+    const focus={specification:'reference',inspection:'specId',plan:'cause',verify:'effective'}[kind];
+    el('project_'+focus).focus();
+  }
   function renderSheet(target=null){
     const revision=el('tdsBrief'),sample=el('tdsSample'),sheet=el('tdsSheet'),status=el('tdsStatus');
     const same=sheetProject===current?.id;
     const previousRevision=target?.briefId||(same?revision.value:'');
     const previousSample=target?.id||(same?sample.value:'');
     sheetProject=current?.id;
-    sheet.replaceChildren();sheet.hidden=true;
+    sheet.replaceChildren();sheet.hidden=true;el('tdsActions').replaceChildren();
     el('btnCopyReport').disabled=true;el('btnPrintReport').disabled=true;
     const events=current?.events||[];
     options(revision,[['','Talep seçin'],...events.filter(e=>e.type==='brief').reverse().map(e=>
@@ -1033,7 +1083,14 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       !samples.length?'Bu sürüme bir numune bağlayın.':'Belgeyi paylaşmadan önce içerik ve gizliliği inceleyin. İç kullanım için taslaktır.';
     if(!current||!sample.value)return null;
     try{
-      const result=ChemProjects.technicalSheet(current,revision.value,sample.value);
+      const project=current;
+      const selected=samples.find(s=>s.id===sample.value);
+      const result=ChemProjects.technicalSheet(project,revision.value,sample.value);
+      for(const step of result.actions){
+        const btn=node('button',step.label,'btn btn-sm');
+        btn.type='button';btn.dataset.step=step.kind;btn.onclick=()=>sheetStep(step,selected,project);
+        el('tdsActions').append(btn);
+      }
       sheet.append(node('h2',result.title,'card-title'),node('div',result.identity,'sheetIdentity'),
         node('p',result.notice,'callout callout-info'));
       const grid=node('div',null,'sheetSections');
@@ -1056,6 +1113,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
   el('tdsBrief').onchange=()=>{el('tdsSample').value='';renderSheet()};
   el('tdsSample').onchange=()=>renderSheet();
   function render(){
+    if(current?.id!==returnToSheet?.project){returnToSheet=null;el('backToSheet').hidden=true}
     if(el('reportScope').value==='tds')renderSheet();
     sync.changed();
     renderTrace();
@@ -1108,6 +1166,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
           const value=missing?'hesaplanamadı':String(check.value).replace('.',',');
           const rule=check.label+' · '+value+' · Koşul '+(check.lower?'≥ ':'≤ ')+String(check.limit).replace('.',',');
           const row=node('div',null,missing?'callout callout-info':'callout callout-warn');
+          row.dataset.reading=point.id;
           row.append(node('div',rule+' · '+decision));
           stabilityLines.push(time+' · '+rule+' · '+decision);
           if(!missing&&!check.issueId){
@@ -1175,18 +1234,13 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       }
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
+        entry.dataset.entry=event.id;
         entry.append(node('div',eventText(event,current)));
         if(event.type==='assay')entry.append(assayCost(event));
         if(event.type==='sample'){
           const button=node('button','Teknik veri sayfasını aç','btn btn-sm');
           button.type='button';button.dataset.sheet=event.id;
-          button.onclick=()=>{
-            navigate('report');
-            el('reportScope').value='tds';
-            el('reportScope').dispatchEvent(new Event('change'));
-            renderSheet(event);
-            el('tdsBrief').focus();
-          };
+          button.onclick=()=>showSheet(event);
           entry.append(button);
         }
         if(event.type==='offerTrial'){
@@ -1239,16 +1293,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
         if(latestCheck){
           const retry=node('button','Tekrar kontrolü hazırla','btn btn-sm');
           retry.type='button';retry.dataset.recheck=event.id;
-          retry.onclick=()=>{
-            if(!confirm('Açık işlem formunun yerine aynı numune için yeni bir kontrol hazırlansın mı?'))return;
-            operation.value='inspection';renderForm();recheck=event;
-            for(const k of ['sampleId','metric','specId','specUnit','specMethod','low','high'])el('project_'+k).value=event[k];
-            el('project_assayBasis').value=event.assayBasis||'';
-            el('project_metric').readOnly=true;
-            field('reason','Tekrar kontrol gerekçesi','area').maxLength=300;
-            el('project_sampleId').dispatchEvent(new Event('input'));
-            el('project_certId').focus();
-          };
+          retry.onclick=()=>openRecheck(event);
           entry.append(retry);
         }
         if(latestCheck&&event.status!=='inside'&&!current.events.some(e=>e.inspectionId===event.id)){

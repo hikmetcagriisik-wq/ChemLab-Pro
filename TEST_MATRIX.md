@@ -217,3 +217,5 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 - Aktif eşdeğerliğinde malzeme maliyeti, ölçek, başabaş noktası ve ulaşılamayan maliyet, eksik ve sıfır fiyat, COA güncelliği, rapor ayrımı, para birimi ve ekran değişiminde fiyatların silinmesi sınanır.
 
 - Teknik veri sayfasında numune ve sürüm ayrımı, belge yenileme, eşitlemede sürüm çakışması, COA tekrar kontrolü ve parti uyuşmazlığı, eksik belge, stabilite, girdi uyarısı, iptal edilen bağ, şifreli yedek, sıfır ve negatif değerler, ayrı rapor, pano taklidi ve A4 tarayıcı baskısı sınanır.
+
+- Teknik taslaktan spesifikasyon ve COA kontrolüne geçiş, numune ve önceki sürüm bağlantısı, eski sonuçların taşınmaması, tekrar gerekçesi, taslağa dönüş, eksiklerin yeniden hesaplanması ve ilgili başka lotlarda kimliksiz izleme sınanır.
