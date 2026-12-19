@@ -1,6 +1,6 @@
 'use strict';
 
-function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,restore,recipes,navigate}) {
+function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,captureDrying,restore,recipes,navigate}) {
   const {repository,summarize,guidance,tests}=ChemProjects;
   const db=repository(window.indexedDB);
   const el=id=>document.getElementById(id);
@@ -9,7 +9,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
   const select=el('projectPick');
   const operation=el('projectOp');
   const fields=el('projectFieldsForm');
-  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
+  const labels={brief:'Talep sürümü',offerTrial:'Teknik teklif denemesi',reference:'Araştırma, pazar veya titrasyon kaydı',sample:'Numune planı',consume:'Parti kullanımını kaydet',unlink:'Parti bağlantısını iptal et',inspection:'Hammadde · COA kontrolü',observation:'Ölçüm / bulgu',stability:'Stabilite ve renk takibi',phase:'Faz ayrılması takibi',drying:'Sprey kurutma denemesi',issue:'Uygunsuzluk',plan:'Kök neden ve CAPA',verify:'Etkinlik kontrolü'};
   const names={code:'Numune',lot:'Parti',due:'Termin',owner:'Sorumlu',acceptance:'Kabul ölçütü',date:'Ölçüm tarihi',
     method:'Yöntem',result:'Sonuç',finding:'Bulgu',containment:'İlk önlem',cause:'Kök neden',proof:'Kanıt',
     corrective:'Düzeltici faaliyet',preventive:'Önleyici faaliyet',evidence:'Etkinlik kanıtı'};
@@ -75,6 +75,9 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     summary.push(event.effective?'Etkinlik doğrulandı':'Etkin değil',event.owner,event.evidence);
     return summary.join(' · ');
   }
+  function dryingDetails(reading){
+    return ChemDrying.lines(ChemDrying.trial(reading)).map(([name,value])=>name+' · '+value);
+  }
   function eventText(event,project){
     const lines=['#'+event.seq+' · '+labels[event.type]+' · '+new Date(event.at).toLocaleString('tr-TR')];
     lines.push('Kayıt kimliği · '+event.id);
@@ -91,6 +94,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     if(event.test)lines.push(tests[event.test]);
     if(targets(event))lines.push(targets(event));
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
+    if(event.type==='drying')lines.push('Kurutma denemesi '+event.runCode,...dryingDetails(event.reading));
     if(event.type==='phase'){
       const data=ChemProjects.phaseResult(event.reading);
       lines.push(ChemProjects.phaseBands[event.band],data.method,data.result);
@@ -145,7 +149,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       s.wavelength+' nm',s.solvent,s.pathLength+' cm',s.massG+' g / '+s.prepVolume+' mL',
       'DF '+s.df,'A '+s.abs,'Blank '+s.blank,s.a700!=null?'A700 '+s.a700:''].filter(Boolean).join(' · ');
   }
-  let pendingTrial=null,linkedColour=null,linkedStability=null;
+  let pendingTrial=null,linkedColour=null,linkedStability=null,dryingDraft=null;
   function trialDetails(record){
     const lines=[record.reference,record.trial].map(e=>e.candidate+' · '+e.spectrum.sampleCode+' · '+e.commercialForm+
       ' · Ortam pH '+e.ph+' · Tartım bazında E1% '+Number(e.asIs.toPrecision(8))+' · Doz %'+e.dosePct);
@@ -227,6 +231,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     }
   }
   function renderForm(){
+    dryingDraft=null;
     linkedStability=null;linkedColour=null;linkedInspection=null;recheck=null;linkedSpectrum=null;linkedClarity=null;
     fields.replaceChildren();
     const type=operation.value;
@@ -281,7 +286,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       }
       el('projectHint').textContent='Sayısal hedefler bu numunenin her saklama serisinde başlangıç gününe göre değerlendirilir. Sınırlar iç kontrol içindir.';
     }
-    if(type==='phase'||type==='observation'||type==='issue'||type==='stability'||type==='inspection'){
+    if(type==='drying'||type==='phase'||type==='observation'||type==='issue'||type==='stability'||type==='inspection'){
       field('sampleId','İlgili numune','select',[['','Numune seçin'],...samples.map(s=>[s.id,s.code+' · '+s.lot])]);
       if(!samples.length)el('projectHint').textContent='Önce bir numune planı ekleyin.';
     }
@@ -459,6 +464,36 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       el('projectHint').textContent='Aynı numune, yöntem ve saklama koşulunda 0. güne göre ΔE00 ve renk retansiyonu hesaplanır. Farklı bir koşul ayrı bir seri başlatır. Ölçümler raf ömrü garantisi sağlamaz.';
     }
     if(type==='phase')phaseForm(open);
+    if(type==='drying'){
+      const pick=el('project_sampleId');
+      const code=field('runCode','Kurutma deneme kodu');code.maxLength=60;
+      field('date','Deneme tarihi','date').value=today();
+      const method=field('method','Kurutucu, proses koşulları ve analiz yöntemi','area');
+      const confirmed=field('confirmed','Numune, tartım ve analiz esasları','select',
+        [['','Doğrulama bekleniyor'],['yes','Verileri ve ölçüm esaslarını kontrol ettim']]);
+      const hint=el('projectHint');
+      const refresh=node('button','Proses ekranından yeniden al','btn btn-sm');
+      refresh.type='button';refresh.id='refreshDrying';
+      const back=node('button','Kurutma hesabına dön','btn btn-sm');
+      back.type='button';back.onclick=()=>{navigate('prod');el('sdMode').focus()};
+      fields.append(refresh,back);
+      function update(){
+        dryingDraft=null;confirmed.value='';el('projectSubmit').disabled=true;
+        if(!samples.length){hint.textContent='Önce bir numune planı oluşturun.';return}
+        try{
+          const {reading}=captureDrying();
+          hint.textContent=['Proses ekranından alınan taslak · Ölçüm yoksa sonuçlar eksik kalır.',
+            ...dryingDetails(reading),'Renk hesabında aynı yöntem ve olduğu haliyle numune esası gerekir.'].join('\n');
+          dryingDraft=reading;
+          el('projectSubmit').disabled=false;
+        }catch(err){hint.textContent='Proses ekranında kurutma hesabını tamamlayın. '+err.message}
+      }
+      pick.onchange=()=>{
+        confirmed.value='';code.value='';method.value='';
+        status.textContent=pick.value?'Kurutma taslağının bu numune ve partiye ait olduğunu kontrol edin.':'';
+      };
+      refresh.onclick=update;update();
+    }
     if(type==='observation'){
       field('date','Ölçüm tarihi','date').value=today();
       const method=field('method','Yöntem ve ölçüm koşulları','area');
@@ -984,6 +1019,12 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
         ...exceptions.map(x=>'Renk sapması · Deneme #'+x.trial.seq+' · '+x.sample.code+' · '+x.state+(x.issue?' #'+x.issue.seq:'')),
         ...ChemProjects.lotGraph(current).active.map(e=>'Kullanım #'+e.seq+' · '+samples.find(s=>s.id===e.inputId).lot+
           ' → '+samples.find(s=>s.id===e.sampleId).lot+' · '+e.kg+' kg · '+e.date),
+        ...current.events.filter(e=>e.type==='drying').flatMap(e=>{
+          const sample=samples.find(s=>s.id===e.sampleId);
+          return ['Sprey kurutma #'+e.seq+' · '+e.runCode+' · '+sample.code+' / '+sample.lot+
+            ' · Talep #'+current.events.find(b=>b.id===sample.briefId).seq+' · '+e.date+' · '+e.owner,
+            e.method,...dryingDetails(e.reading)];
+        }),
         ...stabilityLines,
         ...current.events.filter(e=>e.type==='verify'&&current.events.some(i=>i.id===e.issueId&&i.criterion==='separation'))
           .map(e=>phaseDecision(e,current)),
@@ -1013,6 +1054,16 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
     current=list.find(p=>p.id===id)||null;
     render();
   }
+  el('openDrying').onclick=()=>{
+    if(current&&operation.value!=='brief'&&!confirm('Açık işlem taslağı kapatılıp kurutma kaydı hazırlansın mı?'))return;
+    navigate('projects');
+    if(!current){
+      status.textContent='Proje seçin ve Sprey kurutma denemesi işlemini açın.';select.focus();return;
+    }
+    operation.value='drying';renderForm();
+    if(el('project_sampleId').options.length>1)el('project_sampleId').focus();
+    else operation.focus();
+  };
   el('openPhase').onclick=()=>{
     if(current&&operation.value!=='brief'&&!confirm('Açık işlem taslağı kapatılıp faz ölçümü hazırlansın mı?'))return;
     navigate('projects');
@@ -1065,6 +1116,14 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,re
       if(action.type==='sample'&&action.recipeId){
         action.recipe=recipes().find(r=>r.id===action.recipeId);
         if(!action.recipe)throw Error('Reçete artık bulunamıyor. Listeyi yenileyin.');
+      }
+      if(action.type==='drying'){
+        if(!dryingDraft||JSON.stringify(dryingDraft)!==JSON.stringify(captureDrying().reading)){
+          el('project_confirmed').value='';
+          throw Error('Kurutma hesabı değişti. Proses ekranından yeniden alın ve numuneyi doğrulayın.');
+        }
+        action.confirmed=action.confirmed==='yes';
+        action.reading=dryingDraft;
       }
       if(action.type==='phase'){
         if(action.startId?.startsWith('plan:')){

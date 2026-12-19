@@ -1,0 +1,95 @@
+
+'use strict';
+(function(root){
+  const engine=typeof module!=='undefined'&&module.exports?require('./engineering'):root.ChemEngineering;
+  const carriers={none:'Taşıyıcısız',maltodextrin:'Maltodekstrin',gum:'Gam arabik',other:'Diğer taşıyıcı'};
+  function composition(dry,extract,carrier){
+    if(extract==null&&carrier==null)return {specified:false};
+    if(!Number.isFinite(extract)||!Number.isFinite(carrier))
+      throw Error('Taşıyıcı/ekstrakt oranı için iki kuru madde değerini de girin veya ikisini de boş bırakın.');
+    const sum=extract+carrier;
+    if(!Number.isFinite(dry)||dry<=0||!Number.isFinite(sum)||extract<0||carrier<0||sum-dry>16*Number.EPSILON*Math.max(sum,dry))
+      throw Error('Ekstrakt ve taşıyıcı kuru maddeleri negatif olamaz ve toplam besleme kuru maddesini aşamaz.');
+    return {specified:true,extractKg:extract,carrierKg:carrier,otherKg:Math.max(0,dry-sum)};
+  }
+  function feedBalance(s){
+    const mass=n=>Number.isFinite(n)&&n>=0;
+    const pct=n=>mass(n)&&n>0&&n<=100;
+    if(!mass(s.extractKg)||s.extractKg===0||!pct(s.extractPct))throw Error('Ekstrakt kütlesi ve %0 üzerinde, en fazla %100 kuru madde gerekir.');
+    if(!mass(s.addedWater)||!mass(s.otherKg)||(s.otherKg>0?!pct(s.otherPct):s.otherPct!=null))
+      throw Error('İlave su ve diğer girdilerin kütlelerini girin. Diğer girdiler varsa kuru madde yüzdesini belirtin.');
+    if(typeof s.kind!=='string'||!Object.hasOwn(carriers,s.kind))throw Error('Taşıyıcı türünü veya taşıyıcısız denemeyi seçin.');
+    const none=s.kind==='none';
+    if(none?(s.carrierKg!==0||s.carrierPct!=null||s.targetPct!=null):(!mass(s.carrierKg)||!pct(s.carrierPct)))
+      throw Error('Taşıyıcısız denemede taşıyıcı kütlesi sıfır olmalı. Taşıyıcı varsa kütlesini ve kuru madde yüzdesini girin.');
+    const extract=s.extractKg*(s.extractPct/100);
+    const other=s.otherKg*((s.otherPct??0)/100);
+    const carrier=s.carrierKg*((s.carrierPct??0)/100);
+    const dry=extract+other+carrier;
+    const water=s.addedWater+(s.extractKg-extract)+(s.otherKg-other)+(s.carrierKg-carrier);
+    // Target on total dry basis. The measured feed and its carrier mass never change.
+    let targetKg=null;
+    if(s.targetPct!=null){
+      if(!mass(s.targetPct)||s.targetPct>=100)throw Error('Hedef taşıyıcı payı %0 ile %100 arasında olmalı (%100 hariç).');
+      targetKg=(extract+other)*(s.targetPct/(100-s.targetPct))/(s.carrierPct/100);
+      if(!Number.isFinite(targetKg))throw Error('Taşıyıcı hedefi hesaplama aralığını aşıyor.');
+    }
+    if(!Number.isFinite(water+dry)||dry<=0)throw Error('Besleme miktarı geçersiz.');
+    return {water,dry,extract,carrier,targetKg};
+  }
+  function trial(input){
+    if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Kurutma girdileri eksik.');
+    const reading={};
+    for(const k of ['moisture','feedStrength','retention','collection','powder','powderMoisture','powderStrength'])
+      reading[k]=input[k]??null;
+    let feed;
+    if(input.streams!=null){
+      if(['water','dry','extract','carrier'].some(k=>input[k]!=null))throw Error('Tek bir besleme giriş yöntemi seçin.');
+      const raw=reading.streams={};
+      for(const k of ['extractKg','extractPct','addedWater','otherKg','otherPct','kind','carrierKg','carrierPct','targetPct'])
+        raw[k]=input.streams[k]??null;
+      feed=feedBalance(raw);
+    }else{
+      for(const k of ['water','dry','extract','carrier'])reading[k]=input[k]??null;
+      feed={water:reading.water,dry:reading.dry,extract:reading.extract,carrier:reading.carrier,targetKg:null};
+    }
+    const result=engine.spray({...reading,water:feed.water,dry:feed.dry});
+    const parts=composition(feed.dry,feed.extract,feed.carrier);
+    const warnings=[];
+    if(result.retained>100.00001||result.colourRecovery>100.00001)
+      warnings.push('Renk hesabı %100 üzerinde. Numune bazını, homojenliği ve yöntemi doğrulayın.');
+    if(reading.powder===0&&(reading.powderMoisture!=null||reading.powderStrength!=null))
+      warnings.push('Toplanan toz sıfır. Toz ölçümlerinin hangi numuneye ait olduğunu doğrulayın.');
+    if(reading.powderMoisture!=null&&reading.powder!==0&&reading.powderMoisture>reading.moisture)
+      warnings.push('Ölçülen toz nemi hedefin üzerinde. Numuneyi ve kurutma koşullarını inceleyin.');
+    return {reading,feed,result,parts,warnings};
+  }
+  function lines(t){
+    const {reading:r,feed:f,result:x,parts:p}=t;
+    const fmt=(n,u)=>n==null?'veri eksik':(Math.abs(n)>0&&Math.abs(n)<0.005?n.toPrecision(4):n.toFixed(2))+' '+u;
+    const kg=n=>fmt(n,'kg'),pct=n=>fmt(n,'%'),pot=n=>fmt(n,'E1%');
+    const out=[];
+    const s=r.streams;
+    if(s){
+      out.push(['Tartım', 'Ekstrakt '+kg(s.extractKg)+' · KM '+pct(s.extractPct)+' · İlave su '+kg(s.addedWater)+
+        ' · Diğer girdiler '+kg(s.otherKg)+(s.otherKg?' · KM '+pct(s.otherPct):'')]);
+      out.push(['Taşıyıcı',carriers[s.kind]+(s.kind==='none'?'':' · '+kg(s.carrierKg)+' · KM '+pct(s.carrierPct))]);
+      if(f.targetKg!=null)out.push(['Hedef senaryosu',pct(s.targetPct)+' kuru baz payı için toplam taşıyıcı '+kg(f.targetKg)+
+        ' · Tartıma göre fark '+kg(f.targetKg-s.carrierKg)+' · Beslemeye uygulanmadı']);
+    }
+    out.push(['Besleme',kg(x.feed)+' · Su '+kg(f.water)+' · Kuru madde '+kg(f.dry)+' · '+pct(x.solids)+' · Renk '+pot(r.feedStrength)]);
+    if(p.specified)out.push(['Kuru bileşenler','Ekstrakt '+kg(p.extractKg)+' · Taşıyıcı '+kg(p.carrierKg)+' · Diğer '+kg(p.otherKg)+
+      ' · Taşıyıcı / toplam '+pct(p.carrierKg/f.dry*100)+' · Taşıyıcı / ekstrakt '+(p.extractKg?pct(p.carrierKg/p.extractKg*100):'tanımsız')]);
+    else out.push(['Kuru bileşenler','Ekstrakt ve taşıyıcı payları belirtilmedi.']);
+    out.push(['Teorik toz miktarı',kg(x.theoretical)+' · Hedef nem '+pct(r.moisture)+' · Uzaklaştırılacak su '+kg(x.evaporated)]);
+    out.push(['Senaryo','Toplama '+pct(r.collection)+' · Retansiyon '+pct(r.retention)+' · Toplanacak toz '+kg(x.estimate)+' · Toz potensi '+pot(x.potency)]);
+    out.push(['Ölçümler','Toplanan toz '+kg(r.powder)+' · Nem '+pct(r.powderMoisture)+' · Renk '+pot(r.powderStrength)]);
+    if(x.recoveredDry!=null)out.push(['Toplanan toz dengesi','Kuru madde '+kg(x.recoveredDry)+' · Su '+kg(x.powderWater)+
+      ' · Toplanmayan kuru madde '+kg(x.uncollectedDry)+' · Toz dışında kalan su '+kg(x.unaccountedWater)+' (buhar ve diğer çıkışlar)']);
+    out.push(['Ölçümlerden hesaplanan','Kuru madde geri kazanımı '+pct(x.dryRecovery)+' · Kuru bazda renk retansiyonu '+pct(x.retained)+' · Toplanan toplam renk payı '+pct(x.colourRecovery)]);
+    for(const w of t.warnings)out.push(['Kontrol',w]);
+    return out;
+  }
+  const api={composition,feedBalance,trial,lines};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemDrying=api;
+})(globalThis);

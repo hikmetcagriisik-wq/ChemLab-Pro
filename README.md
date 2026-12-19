@@ -478,3 +478,16 @@ Ayrı tüp veya farklı koşul için yeni kod kullanın. Yükseklik oranı kütl
 Reçete Arşivi ekranında tek bir sınıf girin. Örneğin **Karamel E150b**, **E 150 B** ve **E-150-B** aynı sınıfı arar. E150a, E150b, E150c ve E150d ayrı değerlendirilir. Sınıf belirtirseniz yalnız dengesi ve tablosu okunabilen, ilgili kodu pigment satırında bulunan adaylar kapsama girer. Form da seçtiyseniz aynı satırda doğrulanması gerekir.
 
 Sadece başlıkta geçen bir kod veya başka hammaddenin ticari formu yeterli değildir. Birden çok karamel sınıfı içeren adayların ayrı teknik incelemesi gerekir. Karşılaştırma için her sınıfı ayrı arayın. Sonuç olmaması, hizmetin sınırlı aday kümesi dışındaki arşivde bu sınıfın bulunmadığını göstermez.
+
+### Sprey kurutma denemesi ve kütle dengesi
+
+**Proses → Spray Dryer** bölümünden besleme yöntemini seçin.
+
+- **Toplam su ve kuru madde** ile bileşen kırılımını bilmiyorsanız ekstrakt ve taşıyıcı kuru madde alanlarını birlikte boş bırakın. İkisini de girerseniz toplamdan kalan miktar diğer kuru maddeler olarak gösterilir.
+- **Tartım ve kuru madde yüzdeleri** ile ekstraktı, taşıyıcıyı ve diğer girdileri tartıldıkları haliyle girin. Her birinin kendi kuru madde yüzdesini kullanın. İlave suya, bu girdilerin içindeki suyu tekrar eklemeyin. Kullanmıyorsanız ilave su ve diğer girdiler için 0 girin. Taşıyıcısız deneme ayrıca seçilir.
+
+Örneğin %50 kuru maddeli 60 kg ekstrakt ve %50 kuru maddeli 20 kg taşıyıcıya 20 kg su eklenirse besleme 100 kg olur. Ekstrakttan 30 kg, taşıyıcıdan 10 kg kuru madde gelir. İçerdiği su dahil toplam su 60 kg olur. Hedef nem %5 ise teorik toz 42,11 kg'dır. Gerçekte %10 nemli 40 kg toz toplandıysa kuru madde geri kazanımı %90 olur. Toz dışında kalan 56 kg su, ölçülmeyen çıkışları da içerir.
+
+Hedef taşıyıcı payı toplam kuru madde bazındadır. Aynı örnekte bu payı %40 seçmek toplam 40 kg yaş taşıyıcı gerektiren ayrı bir senaryo gösterir. Girilmiş tartım değişmez. Bu değer proses için zorunlu taşıyıcı ihtiyacı anlamına gelmez.
+
+**Numuneye kurutma kaydı hazırla** ile projede ilgili numuneyi seçin. Deneme kodu, tarih, kurutma ve analiz koşulları ile sorumlu bilgisini girin. Yöntemleri ve tartımları doğrulayıp kaydedin. Taslakta işlem yaptıktan sonra kurutma girdilerini değiştirdiyseniz **Proses ekranından yeniden al** seçeneğini kullanın. Ham girdiler kaydedilir. Geçmişte ve takip raporunda sonuçlar bu girdilerden hesaplanır. Yeni denemeye ayrı kod verin.

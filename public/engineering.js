@@ -39,23 +39,31 @@
       throw Error('Negatif kütle, negatif potens veya aralık dışı yüzde girilemez.');
     const feed=water+dry;
     const theoretical=dry/(1-moisture/100);
-    if(theoretical>feed+1e-9)throw Error('Hedef nem beslemedekinden fazla su gerektiriyor.');
+    if(!Number.isFinite(feed)||!Number.isFinite(theoretical))throw Error('Kütle değerleri hesaplama aralığı dışında.');
+    const excess=(a,b)=>a-b>16*Number.EPSILON*Math.max(a,b);
+    if(excess(theoretical,feed))throw Error('Hedef nem beslemedekinden fazla su gerektiriyor.');
     const result={feed,solids:dry/feed*100,theoretical,evaporated:Math.max(0,feed-theoretical),
       estimate:collection==null?null:theoretical*collection/100,
       potency:feedStrength==null||retention==null?null:feedStrength*feed/theoretical*retention/100,
-      dryRecovery:null,colourRecovery:null,retained:null};
-    if(powder!=null && powder>feed)throw Error('Toplanan toz besleme kütlesini aşıyor.');
+      dryRecovery:null,colourRecovery:null,retained:null,recoveredDry:null,powderWater:null,uncollectedDry:null,unaccountedWater:null};
+    if(powder!=null && excess(powder,feed))throw Error('Toplanan toz besleme kütlesini aşıyor.');
     if(powder!=null && powderMoisture!=null){
       const recovered=powder*(1-powderMoisture/100);
-      if(recovered>dry+1e-9||powder-recovered>water+1e-9)
+      const wet=powder*(powderMoisture/100);
+      if(excess(recovered,dry)||excess(wet,water))
         throw Error('Toplanan kuru madde veya su beslemedekinden fazla. Tartım ve nemi kontrol edin.');
+      result.recoveredDry=recovered;
+      result.powderWater=wet;
+      result.uncollectedDry=Math.max(0,dry-recovered);
+      result.unaccountedWater=Math.max(0,water-wet);
       result.dryRecovery=recovered/dry*100;
     }
-    if(feedStrength>0&&powderStrength!=null){
+    if(feedStrength>0&&powderStrength!=null&&powder!==0){
       if(powder!=null)result.colourRecovery=powderStrength*powder/(feedStrength*feed)*100;
       if(powderMoisture!=null&&powder!==0)
         result.retained=powderStrength/(1-powderMoisture/100)/(feedStrength*feed/dry)*100;
     }
+    if(Object.values(result).some(v=>v!=null&&!Number.isFinite(v)))throw Error('Hesaplama aralığı aşıldı. Birimleri doğrulayın.');
     return result;
   }
 

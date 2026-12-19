@@ -90,3 +90,6 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Faz sapmasının etkinlik değerlendirmesinde ilk aşım, aynı talep sürümündeki yeni numunenin aynı yöntem, tabaka, hedef faz, ön karışım kütleleri, dolum, bekleme süresi, sıcaklık ve iç sınırla ölçülen sonucu ile karşılaştırılır. Uygulama zamanından itibaren tam deney süresi geçmelidir. Farkın azalması tek başına kapanış ölçütü değildir. Bağlı ölçüm ve harici metin kanıtı raporda ayrılır.
 
 - Arşivde sınıfı açıkça verilen karamel için genel ad ikinci bir pigment sayılmaz. Bileşen satırı, sınıf ve talep edilen ticari form birlikte eşleşmelidir. Başka karamel sınıfı içeren sınıflandırılmış karışımlar tek sınıf eşdeğeri sayılmaz.
+
+- Kurutmada bütün kütleler kg, yüzdeler kütle bazındadır. Bileşen kuru kütlesi tartım × kuru madde kesridir. İlave su ve girdilerin kendi suları ayrı sayılır. Hedef toplam kuru madde içindeki taşıyıcı kesri f için, yaş taşıyıcı hedefi (ekstrakt ve diğer kuru maddeler toplamı) × f / (1 − f) / taşıyıcı kuru madde kesridir. Hedef, tartılan miktarı değiştiremez.
+- Teorik buharlaşma yalnız su kaybı varsayımına dayanır. Ölçülen toz dışında kalan su diğer çıkışları da içerebilir. Kuru madde geri kazanımı, kuru bazda renk retansiyonu ve toplam renk payı ayrı sonuçlardır. Gerçek ölçüm olmadan senaryo değerleri ölçüm yerine geçmez.

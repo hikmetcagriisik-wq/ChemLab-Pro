@@ -1788,20 +1788,49 @@
               <div class="card-sub">Besleme kuru maddesi tüm pigment, taşıyıcı ve yardımcı katıları kapsar; teorik renk potensi ile gerçek toz verimi ayrı hesaplanır.</div>
             </div>
           </div>
-          <div class="form-grid" style="grid-template-columns:repeat(2,1fr);">
+          <label class="field">Besleme hesabı
+            <select class="input" id="sdMode"><option value="direct">Toplam su ve kuru madde</option><option value="streams">Tartım ve kuru madde yüzdeleri</option></select>
+          </label>
+          <div id="sdStreams" hidden>
+            <p>Her girdiyi bir kez sayın. Tüm kütleler tartıldığı haliyle girilir. İlave su veya başka girdi yoksa 0 yazın.</p>
+            <div class="form-grid">
+              <label class="field">Ekstrakt (kg)<input class="input" id="sdExtractMass" type="number" min="0" step="any"></label>
+              <label class="field">Ekstrakt kuru maddesi (%)<input class="input" id="sdExtractPct" type="number" min="0" max="100" step="any"></label>
+              <label class="field">İlave su (kg)<input class="input" id="sdAddedWater" type="number" min="0" step="any"></label>
+              <label class="field">Diğer girdiler (kg)<input class="input" id="sdOtherMass" type="number" min="0" step="any"></label>
+              <label class="field">Diğer girdilerin birleşik kuru maddesi (%)<input class="input" id="sdOtherPct" type="number" min="0" max="100" step="any"></label>
+              <label class="field">Taşıyıcı seçimi<select id="sdKind" class="input"><option value="">Seçin</option><option value="none">Taşıyıcısız deneme</option><option value="maltodextrin">Maltodekstrin</option><option value="gum">Gam arabik</option><option value="other">Diğer taşıyıcı</option></select></label>
+            </div>
+            <div id="sdCarrierInputs" hidden>
+              <div class="form-grid">
+                <label class="field">Tartılan taşıyıcı (kg)<input class="input" id="sdCarrierMass" type="number" min="0" step="any"></label>
+                <label class="field">Taşıyıcı kuru maddesi (%)<input class="input" id="sdCarrierPct" type="number" min="0" max="100" step="any"></label>
+                <label class="field">Senaryo · Toplam kuru maddede hedef taşıyıcı payı (%)<input class="input" id="sdTargetShare" type="number" min="0" max="100" step="any" placeholder="İsteğe bağlı"></label>
+              </div>
+            </div>
+            <p id="sdCarrierNote" class="muted"></p>
+          </div>
+          <div id="sdDirect"><div class="form-grid">
             <div class="field"><label for="sdWaterKg">Toplam Besleme Suyu (kg)</label><input id="sdWaterKg" class="input tabular" type="number" min="0" step="0.1" value="" /></div>
             <div class="field"><label for="sdDryMatterKg">Toplam Besleme Kuru Maddesi (kg)</label><input id="sdDryMatterKg" class="input tabular" type="number" min="0.1" step="0.1" value="" /></div>
             <div class="field"><label for="sdExtractDryMatterKg">Ekstrakt Kuru Maddesi (kg, opsiyonel)</label><input id="sdExtractDryMatterKg" class="input tabular" type="number" min="0" step="0.1" placeholder="Bilinmiyorsa boş bırakın" /></div>
             <div class="field"><label for="sdCarrierDryMatterKg">Taşıyıcı Kuru Maddesi (kg, opsiyonel)</label><input id="sdCarrierDryMatterKg" class="input tabular" type="number" min="0" step="0.1" placeholder="Bilinmiyorsa boş bırakın" /></div>
+          </div></div>
+          <div class="form-grid">
             <div class="field"><label for="sdLiquidColorStrength">Sıvı Besleme Renk Potensi (E1% / 1 cm)</label><input id="sdLiquidColorStrength" class="input tabular" type="number" min="0" step="0.1" value="" /></div>
-            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="20" step="0.1" value="" /></div>
+            <div class="field"><label for="sdTargetMoisture">Hedef Toz Nemi (%)</label><input id="sdTargetMoisture" class="input tabular" type="number" min="0" max="100" step="any" value="" /></div>
             <div class="field"><label for="sdColorRetention">Senaryo · renk retansiyonu (%, isteğe bağlı)</label><input id="sdColorRetention" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
             <div class="field"><label for="sdActualYield">Senaryo · toplama verimi (%, isteğe bağlı)</label><input id="sdActualYield" class="input tabular" type="number" min="0" max="100" step="0.5" value="" /></div>
             <div class="field"><label for="sdMeasured0">Toplanan toz (kg)</label><input id="sdMeasured0" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
             <div class="field"><label for="sdMeasured1">Ölçülen toz nemi (%)</label><input id="sdMeasured1" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
             <div class="field"><label for="sdMeasured2">Ölçülen toz potensi (E1% / 1 cm)</label><input id="sdMeasured2" class="input tabular" type="number" step="any" min="0" placeholder="Ölçülmediyse boş bırakın"/></div>
           </div>
-          <div id="sdResults" class="callout callout-info"></div>
+          <div id="sdResults" class="callout callout-info" role="status"></div>
+          <div class="btn-group"><button class="btn btn-sm" type="button" id="openDrying" disabled>Numuneye kurutma kaydı hazırla</button></div>
+          <details><summary>Hesap yöntemi ve sınırlar</summary>
+            <p>Teorik toz, toplam kuru maddenin hedef tozdaki kuru madde payına bölümüdür. Hesap yalnız suyun uzaklaştığını varsayar. Senaryo toz potensi, besleme E1% değeri × besleme kütlesi / teorik toz kütlesi × retansiyon kesridir. Homojen kayıpta toplama verimi potensi değiştirmez.</p>
+            <p>E1% değerlerini aynı metotla, girdilerin olduğu haliyle ölçün. Kuru bazda retansiyon, kuru maddeye göre düzeltilmiş toz ve besleme potenslerinin oranıdır. Toplam renk payı toplanan kütleyi de hesaba katar. Yalnız bu değerlerden raf ömrü veya su aktivitesi çıkarılamaz.</p>
+          </details>
         </div>
 
         <div class="card ai-console" style="margin-top:0;">
@@ -2447,6 +2476,7 @@
 <div id="toast" class="toast"></div>
 
 <script src="/engineering.js"></script>
+<script src="/drying.js"></script>
 <script src="/brief.js"></script>
 <script src="/formulation.js"></script>
 <script src="/role-profile.js"></script>
@@ -4607,60 +4637,48 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     calcSprayDryer();
   }
 
-  function calcSprayDryer() {
-    const read = id => {
-      const raw = document.getElementById(id).value;
-      if (raw === '' || raw === null || raw === undefined) return NaN;
-      const value = Number(raw);
-      return Number.isFinite(value) ? value : NaN;
+  function readDryingTrial(){
+    const get=id=>document.getElementById(id);
+    const read=id=>{
+      const input=get(id);
+      if(input.validity.badInput)throw Error('Geçersiz sayı. Girdileri kontrol edin.');
+      return input.value===''?null:input.valueAsNumber;
     };
-    const waterKg = read('sdWaterKg');
-    const dryMatterKg = read('sdDryMatterKg');
-    const extractDryMatterKg = read('sdExtractDryMatterKg');
-    const carrierDryMatterKg = read('sdCarrierDryMatterKg');
-    const optional=id=>document.getElementById(id).value===''?null:read(id);
-    const moisturePct=read('sdTargetMoisture');
-    const el = document.getElementById('sdResults');
-    let result;
-    try{
-      result=ChemEngineering.spray({water:waterKg,dry:dryMatterKg,moisture:moisturePct,
-        feedStrength:optional('sdLiquidColorStrength'),retention:optional('sdColorRetention'),
-        collection:optional('sdActualYield'),powder:optional('sdMeasured0'),
-        powderMoisture:optional('sdMeasured1'),powderStrength:optional('sdMeasured2')});
-    }catch(error){
-      el.className='callout callout-warn';
-      el.textContent=error.message;
-      return;
-    }
-    const format=(value,unit)=>value==null?'veri eksik':value.toFixed(2)+' '+unit;
-    const composition = evaluateSprayDryerComposition(dryMatterKg, extractDryMatterKg, carrierDryMatterKg);
-    if (composition.error) {
-      el.className = 'callout callout-stop';
-      el.textContent = composition.error;
-      return;
-    }
-
-    el.className = 'callout callout-info';
-    el.innerHTML = `
-      <strong>Besleme</strong> ${format(result.feed,'kg')} · Kuru madde ${format(result.solids,'%')}<br>
-      <strong>Teorik toz miktarı</strong> ${format(result.theoretical,'kg')} · Uzaklaştırılacak su ${format(result.evaporated,'kg')}<br>
-      <strong>Senaryo</strong> · Toplanacak toz ${format(result.estimate,'kg')} · Toz potensi ${format(result.potency,'E1%')}<br>
-      <strong>Ölçümlerden hesaplanan</strong> · Kuru madde geri kazanımı ${format(result.dryRecovery,'%')} · Kuru bazda renk retansiyonu ${format(result.retained,'%')} · Toplanan toplam renk payı ${format(result.colourRecovery,'%')}
-      ${result.retained>100.00001||result.colourRecovery>100.00001?'<br><strong>Renk hesabı %100 üzerinde. Numune bazını, homojenliği ve metodu doğrulayın.</strong>':''}
-      ${composition.specified ? `<br><strong>Taşıyıcı / ekstrakt kuru madde oranı:</strong> <b class="tabular">${composition.extractKg > 0 ? (composition.carrierKg / composition.extractKg * 100).toFixed(1) + '%' : 'hesaplanamadı (ekstrakt kuru maddesi 0)'}</b> | <strong>Taşıyıcı / toplam kuru madde:</strong> <b class="tabular">${(composition.carrierKg / dryMatterKg * 100).toFixed(1)}%</b> | <strong>Diğer kuru maddeler:</strong> <b class="tabular">${composition.otherKg.toFixed(2)} kg</b>` : ''}
-      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Teorik renk potensi: sıvı besleme E1% × (toplam besleme kütlesi / teorik toz kütlesi) × renk retansiyonu. E1% aynı ölçüm metodu ve numune bazında beslemenin olduğu haliyle belirlenmelidir; aktif pigment veya kuru madde bazlı sonuçla karıştırmayın. Gerçek toplama verimi toz kütlesini etkiler; homojen kayıp varsayımıyla potensi ayrıca değiştirmez. Renk retansiyonu, aynı yöntemle ölçülen toz ve beslemenin kuru bazdaki potens oranıdır. Toplam renk payı kütle kaybını da içerir. Taşıyıcı oranı yalnız ekstrakt ve taşıyıcının kuru madde kütleleri girildiğinde hesaplanır; bilinmeyen bileşim tahmin edilmez. Hedef nem, retansiyon ve verim ürün/pilot verisiyle doğrulanmalıdır.</div>
-    `;
+    const input={moisture:read('sdTargetMoisture'),feedStrength:read('sdLiquidColorStrength'),
+      retention:read('sdColorRetention'),collection:read('sdActualYield'),powder:read('sdMeasured0'),
+      powderMoisture:read('sdMeasured1'),powderStrength:read('sdMeasured2')};
+    if(get('sdMode').value==='streams'){
+      const kind=get('sdKind').value,none=kind==='none',otherKg=read('sdOtherMass');
+      input.streams={kind,extractKg:read('sdExtractMass'),extractPct:read('sdExtractPct'),addedWater:read('sdAddedWater'),
+        otherKg,otherPct:otherKg===0?null:read('sdOtherPct'),carrierKg:none?0:read('sdCarrierMass'),
+        carrierPct:none?null:read('sdCarrierPct'),targetPct:none?null:read('sdTargetShare')};
+    }else Object.assign(input,{water:read('sdWaterKg'),dry:read('sdDryMatterKg'),
+      extract:read('sdExtractDryMatterKg'),carrier:read('sdCarrierDryMatterKg')});
+    return ChemDrying.trial(input);
   }
-
-  function evaluateSprayDryerComposition(totalDryMatterKg, extractDryMatterKg, carrierDryMatterKg) {
-    const hasExtract = Number.isFinite(extractDryMatterKg);
-    const hasCarrier = Number.isFinite(carrierDryMatterKg);
-    if (!hasExtract && !hasCarrier) return { specified: false };
-    if (!hasExtract || !hasCarrier) return { error: 'Taşıyıcı/ekstrakt oranı için iki kuru madde değerini de girin veya ikisini de boş bırakın.' };
-    if (extractDryMatterKg < 0 || carrierDryMatterKg < 0 || extractDryMatterKg + carrierDryMatterKg > totalDryMatterKg + 0.0001) {
-      return { error: 'Ekstrakt ve taşıyıcı kuru maddeleri negatif olamaz ve toplam besleme kuru maddesini aşamaz.' };
-    }
-    return { specified: true, extractKg: extractDryMatterKg, carrierKg: carrierDryMatterKg, otherKg: Math.max(0, totalDryMatterKg - extractDryMatterKg - carrierDryMatterKg) };
+  function calcSprayDryer(){
+    const get=id=>document.getElementById(id);
+    const streams=get('sdMode').value==='streams',kind=get('sdKind').value;
+    get('sdDirect').hidden=streams;get('sdStreams').hidden=!streams;
+    get('sdOtherPct').disabled=get('sdOtherMass').valueAsNumber===0;
+    get('sdCarrierInputs').hidden=!kind||kind==='none';
+    get('sdCarrierNote').textContent=({
+      none:'Taşıyıcısız pilotta besleme viskozitesini, duvar birikimini ve tozun nem alma eğilimini kaydedin.',
+      maltodextrin:'DE değeri ve kuru maddeyi tedarikçi belgesiyle kontrol edin. Besleme viskozitesini ve yapışmayı pilotta karşılaştırın.',
+      gum:'Hidrasyon, viskozite ve emülsiyon kararlılığını pilotta doğrulayın.',
+      other:'Taşıyıcının kimliğini, kuru maddesini ve kullanım koşullarını doğrulayın.'
+    })[kind]||'Yüksek kuru madde tek başına taşıyıcı ihtiyacını belirlemez. Viskozite, cam geçişi, yapışma ve kapsülleme ihtiyacını inceleyin.';
+    const result=get('sdResults'),open=get('openDrying');
+    open.disabled=true;result.replaceChildren();
+    try{
+      const trial=readDryingTrial();
+      result.className='callout '+(trial.warnings.length?'callout-warn':'callout-info');
+      for(const [name,value] of ChemDrying.lines(trial)){
+        const row=document.createElement('div'),label=document.createElement('strong');
+        label.textContent=name+' ';row.append(label,value);result.append(row);
+      }
+      open.disabled=false;
+    }catch(err){result.className='callout callout-warn';result.textContent=err.message}
   }
 
   // ---------- QUALITY CONTROL (SPECTRO, HUNTERLAB, 13-CHEM pH, COA) ----------
@@ -8106,7 +8124,8 @@ function transferUniversalProjectToRnd(){
     };
 
     // Production / Spray Dryer
-    ['sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield','sdMeasured0','sdMeasured1','sdMeasured2'].forEach(id => {
+    ['sdMode','sdKind','sdExtractMass','sdExtractPct','sdAddedWater','sdOtherMass','sdOtherPct','sdCarrierMass','sdCarrierPct','sdTargetShare',
+      'sdWaterKg','sdDryMatterKg','sdExtractDryMatterKg','sdCarrierDryMatterKg','sdLiquidColorStrength','sdTargetMoisture','sdColorRetention','sdActualYield','sdMeasured0','sdMeasured1','sdMeasured2'].forEach(id => {
       document.getElementById(id).addEventListener('input', calcSprayDryer);
       document.getElementById(id).addEventListener('change', calcSprayDryer);
     });
@@ -8424,6 +8443,7 @@ function transferUniversalProjectToRnd(){
   document.getElementById('phaseTrial').addEventListener('input',showPhase);
   showPhase();
   projectPanel=initProjectPanel({
+    captureDrying:readDryingTrial,
     captureClarity(){
       const record=document.getElementById('clarityPanel').record;
       if(!record)throw Error('Formülasyonda tamamlanmış bir berraklık deneyi gerekiyor.');

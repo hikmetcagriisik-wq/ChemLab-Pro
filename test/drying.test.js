@@ -1,0 +1,83 @@
+
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {trial,lines,feedBalance}=require('../public/drying');
+const {append,replay,encrypt,decrypt}=require('../public/projects');
+const {reconcile}=require('../public/project-sync');
+const streams={kind:'gum',extractKg:60,extractPct:50,otherKg:0,addedWater:20,carrierKg:20,carrierPct:50,targetPct:40};
+const inputs={streams,moisture:5,powder:40,powderMoisture:10,powderStrength:18,feedStrength:10};
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9, x+' ≠ '+y);
+test('wet carrier contributes both water and solids while its target never changes the feed',()=>{
+  const t=trial(inputs);
+  assert.deepEqual(t.feed,{water:60,dry:40,extract:30,carrier:10,targetKg:40});
+  const x=t.result;
+  near(x.theoretical,40/0.95);near(x.evaporated,100-x.theoretical);
+  assert.equal(x.estimate,null);assert.equal(x.potency,null);
+  near(x.recoveredDry,36);near(x.powderWater,4);
+  near(x.uncollectedDry,4);near(x.unaccountedWater,56);
+  near(x.dryRecovery,90);near(x.retained,80);near(x.colourRecovery,72);
+  assert.match(t.warnings.join(' '),/nem/);
+  assert.deepEqual(trial({...inputs,streams:{...streams,targetPct:null}}).result,x);
+  const other=feedBalance({...streams,otherKg:20,otherPct:25});
+  near(other.dry,45);near(other.water,75);near(other.targetKg,35*2/3/0.5);
+});
+test('carrier-free high solids input keeps unknown performance blank and no automatic additions',()=>{
+  const raw={streams:{kind:'none',extractKg:100,extractPct:72,addedWater:0,otherKg:0,carrierKg:0},moisture:4};
+  const t=trial(raw);
+  near(t.result.theoretical,75);near(t.result.evaporated,25);near(t.feed.carrier,0);
+  assert.equal(t.feed.targetKg,null);
+  for(const k of ['dryRecovery','retained','colourRecovery','estimate','potency','recoveredDry','unaccountedWater'])
+    assert.equal(t.result[k],null);
+  assert.doesNotMatch(JSON.stringify(lines(t)),/Maltodekstrin|NaN|Infinity/);
+  const zero=trial({...raw,powder:0,powderMoisture:4,feedStrength:10,powderStrength:30});
+  assert.equal(zero.result.dryRecovery,0);
+  assert.equal(zero.result.retained,null);assert.equal(zero.result.colourRecovery,null);
+  assert.match(zero.warnings[0],/sıfır/);
+});
+test('stream inputs reject incomplete, double counted and physically impossible records',()=>{
+  for(const patch of [{kind:''},{kind:'none'},{carrierKg:-1},{carrierPct:0},{extractPct:105},{addedWater:null},
+    {targetPct:100},{otherKg:1},{otherPct:20},{otherKg:-1},{otherKg:1,otherPct:NaN},{targetPct:-1}])
+    assert.throws(()=>trial({...inputs,streams:{...streams,...patch}}));
+  for(const extra of [{dry:42},{carrier:3},{powderMoisture:100},{powder:70},{powder:NaN},{water:20}])
+    assert.throws(()=>trial({...inputs,...extra}));
+  const direct={water:1,dry:0.001,moisture:0};
+  assert.throws(()=>trial({...direct,extract:0.001,carrier:0.00001}));
+  assert.throws(()=>trial({...direct,powder:0.0010000001,powderMoisture:0}));
+  assert.throws(()=>trial({...direct,water:Number.MAX_VALUE,dry:Number.MAX_VALUE}));
+  assert.throws(()=>trial({...direct,dry:0.00000000001,water:0,moisture:40}));
+  assert.equal(trial({...direct,carrier:0,extract:0.001}).parts.specified,true);
+  assert.equal(trial(direct).parts.specified,false);
+});
+test('feed, collected powder and uncollected material close across dry fractions',()=>{
+  for(const extractPct of [12,47.5,80])for(const carrierPct of [35,75,99])for(const targetPct of [0,20,50]){
+    const raw={...streams,kind:'maltodextrin',extractPct,carrierPct,targetPct};
+    const f=feedBalance(raw);
+    const powder=f.dry*0.8/0.94;
+    const t=trial({streams:raw,moisture:6,powder,powderMoisture:6});
+    near(t.result.feed,100);
+    near(t.result.unaccountedWater+t.result.uncollectedDry+powder,100);
+    near(t.result.dryRecovery,80);
+    const adjusted=feedBalance({...raw,carrierKg:f.targetKg});
+    near(adjusted.carrier/adjusted.dry*100,targetPct);
+  }
+});
+test('sample-linked dryer run replays raw measurements and propagates through encrypted backup and sync',async()=>{
+  const p=append(null,{type:'brief',title:'Pilot',data:{brief:'Trial'}},'a');
+  const base=append(p,{type:'sample',code:'N',lot:'L',test:'pilot',owner:'QC',acceptance:'Test',briefId:'a',due:'2027-01-10'},'b');
+  const data={type:'drying',sampleId:'b',confirmed:true,owner:'QC',runCode:'SD-1',method:'Test',date:'2027-01-10',
+    reading:{...inputs,streams:{...streams,privateNote:'PRIVATE'},colourRecovery:999}};
+  const saved=append(base,data,'run');
+  assert.doesNotMatch(JSON.stringify(saved),/PRIVATE|999\}/);
+  assert.equal(saved.events.at(-1).reading.colourRecovery,undefined);
+  for(const patch of [{sampleId:'x'},{confirmed:false},{runCode:''},{method:''},{date:'2027-04-31'}])
+    assert.throws(()=>append(base,{...data,...patch},'bad'));
+  assert.throws(()=>append(saved,{...data,runCode:'sd-1'},'dupe'));
+  const invalid=structuredClone(saved);
+  invalid.events.at(-1).reading.powder=90;
+  assert.throws(()=>replay(invalid));
+  const password='synthetic-testing-passphrase';
+  const restored=await decrypt(await encrypt(saved,password),password);
+  assert.deepEqual(restored,saved);
+  assert.deepEqual(reconcile(base,restored).pull,saved);
+});

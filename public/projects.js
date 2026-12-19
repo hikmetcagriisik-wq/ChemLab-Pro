@@ -296,6 +296,17 @@
       if(events.some(e=>e.type==='offerTrial'&&e.sampleId===links.sampleId&&e.record.colour.recordedAt===record.colour.recordedAt))
         throw Error('Bu pilot ölçümü proje geçmişinde zaten var.');
       Object.assign(event,links,{owner:text(action.owner,'Sorumlu',80),record});
+    }else if(action.type==='drying'){
+      if(!find('sample',action.sampleId))throw Error('Kurutma denemesi için numune seçin.');
+      const runCode=text(action.runCode,'Kurutma deneme kodu',60);
+      if(events.some(e=>e.type==='drying'&&e.sampleId===action.sampleId&&
+          e.runCode.toLocaleLowerCase('tr-TR')===runCode.toLocaleLowerCase('tr-TR')))
+        throw Error('Bu numunede kurutma deneme kodu zaten kullanıldı.');
+      const engine=typeof module!=='undefined'&&module.exports?require('./drying'):root.ChemDrying;
+      const {reading}=engine.trial(action.reading);
+      if(action.confirmed!==true)throw Error('Numune ve ölçüm esaslarını doğrulayın.');
+      Object.assign(event,{sampleId:action.sampleId,runCode,reading,confirmed:true,
+        method:text(action.method,'Kurutma ve analiz koşulları'),owner:text(action.owner,'Sorumlu',80),date:date(action.date)});
     }else if(action.type==='phase'){
       if(!find('sample',action.sampleId))throw Error('Numune seçin.');
       Object.assign(event,phaseRecord(events,action));

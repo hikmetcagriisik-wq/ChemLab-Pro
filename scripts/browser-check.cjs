@@ -16,22 +16,22 @@ async function checkPhaseRepeat(page){
     await page.waitForFunction(n=>document.getElementById('projectFeedback').textContent.includes('#'+n+' '),seq,{timeout:5000});
   }
   await op('plan');await choose('issueId',/^#25 /);
-  await save(26,{cause:'Test',proof:'Test',corrective:'A',preventive:'B',owner:'QC',due:'2027-02-05'});
+  await save(27,{cause:'Test',proof:'Test',corrective:'A',preventive:'B',owner:'QC',due:'2027-02-05'});
   await op('sample');await choose('briefId',/^#1 /);
-  await save(27,{code:'N3',lot:'P3',acceptance:'Pilot',owner:'QC',due:'2027-02-06'});
+  await save(28,{code:'N3',lot:'P3',acceptance:'Pilot',owner:'QC',due:'2027-02-06'});
   const base=Date.now();
   const date=h=>new Date(base+h*3600000);
   const local=h=>date(h).toISOString().slice(0,19);
   await page.clock.setFixedTime(date(52));
   await op('phase');await choose('sampleId',/^N3 /);
-  await choose('startId',/^Plan #26 /);
+  await choose('startId',/^Plan #27 /);
   assert.equal(await field('hours').inputValue(),'48');
   assert.equal(await field('layer').inputValue(),'');
   assert.equal(await field('limit').isEditable(),false);
   await field('confirmPhase').selectOption('yes');
-  await save(28,{layer:'1',owner:'QC'});
+  await save(29,{layer:'1',owner:'QC'});
   await op('verify');await choose('issueId',/^#25 /);
-  await choose('followUpId',/^#28 /);
+  await choose('followUpId',/^#29 /);
   assert.match(await page.locator('#phaseComparison').textContent(),/%5 → %1,25 .*Fark -3,75/);
   await field('effective').selectOption('yes');
   await field('implementedAt').fill(local(1));
@@ -39,13 +39,13 @@ async function checkPhaseRepeat(page){
   await field('owner').fill('QA');await field('evidence').fill('Pilot');
   await page.locator('#projectSubmit').click();
   await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('bekleme süresini'));
-  await save(29,{observedAt:local(49)});
-  assert.match(await page.locator('#trackedProjectReport').textContent(),/Faz etkinlik kontrolü #29 .*Plan #26 .*N1 .*N3 .*%5 → %1,25 .*Etkinlik doğrulandı/);
+  await save(30,{observedAt:local(49)});
+  assert.match(await page.locator('#trackedProjectReport').textContent(),/Faz etkinlik kontrolü #30 .*Plan #27 .*N1 .*N3 .*%5 → %1,25 .*Etkinlik doğrulandı/);
   assert.match(await page.locator('#projectTrends').textContent(),/48 saat .*Tabaka .*Etkinlik doğrulandı #25/);
   await page.reload();
   await page.locator('[data-tab="projects"]').click();
   await page.locator('#projectPick').selectOption({index:1});
-  await page.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Faz etkinlik kontrolü #29'));
+  await page.waitForFunction(()=>document.getElementById('trackedProjectReport').textContent.includes('Faz etkinlik kontrolü #30'));
 }
 async function run() {
   const server=app.listen(0,'127.0.0.1');
@@ -559,6 +559,15 @@ async function run() {
           assert.match(await content('sdResults'),/geri kazanımı veri eksik/);
           await fill({sdLiquidColorStrength:10,sdMeasured0:40,sdMeasured1:10,sdMeasured2:18});
           assert.match(await content('sdResults'),/90\.00 %.*80\.00 %.*72\.00 %/);
+          await fill({sdExtractDryMatterKg:40,sdCarrierDryMatterKg:0.00001});
+          assert.match(await content('sdResults'),/aşamaz/);
+          assert.ok(await page.locator('#openDrying').isDisabled());
+          await page.locator('#sdMode').selectOption('streams');
+          await fill({sdExtractMass:60,sdExtractPct:50,sdOtherMass:0,sdAddedWater:20});
+          await page.locator('#sdKind').selectOption('gum');
+          await fill({sdCarrierMass:20,sdCarrierPct:50,sdTargetShare:40});
+          assert.match(await content('sdResults'),/toplam taşıyıcı 40\.00 kg/);
+          assert.match(await content('sdResults'),/Toplanmayan kuru madde 4\.00 kg/);
         }
         if(tab==='qc'){
           await page.locator('#acidChem').selectOption('citric');
@@ -896,6 +905,25 @@ async function run() {
           await fill({project_owner:'QC',project_due:'2027-01-12',project_containment:'Partiyi incele'});await submit(25);
           assert.equal(await phaseIssue.count(),0);
           assert.match(await content('projectHistory'),/Faz ölçümü #23 · 48 saat/);
+          await page.locator('[data-tab="prod"]').click();
+          page.once('dialog',d=>d.accept());
+          await page.locator('#openDrying').click();
+          assert.equal(await page.locator('#projectOp').inputValue(),'drying');
+          await first('sampleId');
+          assert.match(await content('projectHint'),/Gam arabik .*20\.00 kg/);
+          await fill({project_runCode:'SD-A',project_method:'Pilot / E1',project_owner:'QC'});
+          await page.locator('#project_confirmed').selectOption('yes');
+          await page.locator('[data-tab="prod"]').click();
+          await fill({sdMeasured2:16});
+          await page.locator('[data-tab="projects"]').click();
+          await page.locator('#projectSubmit').click();
+          await page.waitForFunction(()=>document.getElementById('projectFeedback').textContent.includes('Kurutma hesabı değişti'));
+          await page.locator('#refreshDrying').click();
+          assert.equal(await page.locator('#project_confirmed').inputValue(),'');
+          await page.locator('#project_confirmed').selectOption('yes');
+          await submit(26);
+          assert.match(await content('projectHistory'),/Sprey kurutma denemesi/);
+          assert.match(await content('trackedProjectReport'),/Sprey kurutma #26 · SD-A · N1/);
           if(width===1440){
             await page.locator('#tab-projects details:has(#projectPassword) summary').click();
             await fill({projectPassword:'synthetic-project-test'});
@@ -934,6 +962,7 @@ async function run() {
             await other.locator('#projectPassword').fill('synthetic-project-test');
             await other.locator('#projectFile').setInputFiles(await file.path());
             await other.waitForFunction(()=>document.getElementById('projectBackupStatus').textContent.includes('korundu'),null,{timeout:5000});
+            assert.match(await other.locator('#trackedProjectReport').textContent(),/Kuru bazda renk retansiyonu 71\.11 % .*64\.00 %/);
             await checkPhaseRepeat(other);
             await dst.close();
           }
@@ -1340,7 +1369,7 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');

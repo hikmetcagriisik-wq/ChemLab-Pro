@@ -202,3 +202,6 @@ Aynı talepteki yeni numune ve eş koşullar için plan sonrası tekrar ölçüm
 
 ### Karamel sınıfı ve ticari form
 E150b arşiv seçimine eklendi. Kodun farklı yazımları ortak sınıfa çevrilir. Genel ad ve kod tek hedef sayılır. Sınıf koşulu form seçilmediğinde de özet, karşılaştırma ve teknik kontrol izni öncesinde uygulanır. Node 20/24/26 üzerinde 327 test, Edge 1440/390/320, çevrimdışı ve iki profil geçti. Yerel kapsam taraması salt okunur çalıştı. Gerçek API, cihaz, arşiv mutabakatı, CI ve saha kabulü açık. Sonraki adım sprey kurutma pilotunda besleme bileşenlerinin kütle dengesini ve numune kaydına aktarımı doğrulamak.
+
+### Kurutma pilotu, numune ve takip raporu
+Bileşen tartımından besleme dengesi, taşıyıcı hedef senaryosu, toplanmayan kuru madde ve toz dışındaki su ayrımı eklendi. Proje kaydı deneme koduna, numuneye ve ham girdilere bağlı. Taslak değişirse tekrar onay isteniyor. Node 20/24/26 üzerinde 332 test, Edge 1440/390/320, çevrimdışı çalışma, şifreli geri yükleme, iki profil ve yerel PostgreSQL testleri geçti. PostgREST taklit edildi. Gerçek kurutucu, arşiv mutabakatı, sağlayıcı, CI ve saha kabulü açık. Sonraki adım ekstraksiyon sonucu ile kurutma beslemesi arasında ölçülen kütle ve kuru madde aktarımını doğrulamak.
