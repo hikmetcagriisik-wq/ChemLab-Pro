@@ -224,3 +224,6 @@ COA · 261 Node testi, üç Edge genişliği, çevrimdışı açılış ve iki p
 
 ## Dağıtım ve erişim
 test/release.test.js geçersiz proje adresi ve eş anahtarlarla dış isteği durdurur, yetkisiz ve eksik bağlantıda yerel arayüzü sınar. npm run check:release yerel üretim kipinde ve HTTPS önizlemesinde sürümü, içerik türlerini, yetki kontrolünü ve çevrimdışı dosyaları denetler.
+
+## Laboratuvar menüsü
+scripts/browser-check.cjs masaüstü ve iki dar ekranda altı aracı, etkin alanı, taslak korumasını, boş arama sonucunu, Türkçe karakter eşleşmesini ve klavye seçimini denetler. Yerel çalışma başlangıçta ve yenilemede varsayılandır. Sağlayıcı senaryolarında sahte yanıtlar kullanılır.

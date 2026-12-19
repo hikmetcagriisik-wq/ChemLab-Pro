@@ -887,28 +887,30 @@
 .pilotRow output{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-bottom:8px}
 @media(max-width:620px){.pilotRow{grid-template-columns:1fr 1fr}.pilotRow label:first-child{grid-column:1/-1}#pilotDesk{padding:12px}}
 </style>
+<link rel="stylesheet" href="/workspace.css">
 </head>
 <body>
 
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="brand-logo">CL</div>
+      <img class="brand-logo" src="/icon.svg" alt="">
       <div>
         <div class="brand-title">ChemLab Pro</div>
-        <div class="brand-sub">Gıda Ar-Ge ve formülasyon laboratuvarı</div>
+        <div class="brand-sub">Gıda Ar-Ge laboratuvarı</div>
       </div>
     </div>
+    <button type="button" id="findTool" aria-haspopup="dialog" aria-controls="labFinder"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a7.5 7.5 0 1 0-15 0 7.5 7.5 0 1 0 15 0M16 16l5 5"/></svg><span>Araç ara</span><kbd>Ctrl K</kbd></button>
     <div class="header-actions">
-      <div class="ai-pill-group" title="AI API Durumu">
+      <div class="ai-pill-group" title="Sağlayıcı ayarları">
         <span class="dot" id="dotGemini"></span><span>Gemini</span>
         <span class="dot" id="dotOpenAI"></span><span>OpenAI</span>
         <span class="badge badge-info" id="aiStatusLabel">Yerel Uzman</span>
       </div>
-      <select id="globalAiStrategy" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
-        <option value="local">Yerel mühendislik</option>
+      <select id="globalAiStrategy" aria-label="Yapay zekâ çalışma modu" aria-describedby="aiStatusLabel" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
+        <option value="local" selected>Yerel mühendislik</option>
         <option value="ensemble">Gemini + OpenAI · ortak inceleme</option>
-        <option value="gemini" selected>Sadece Gemini</option>
+        <option value="gemini">Sadece Gemini</option>
         <option value="openai">Sadece OpenAI</option>
       </select>
       <button id="floatingAiToggle" class="btn btn-sm no-print" type="button" aria-controls="floatingAiPanel">Ar-Ge asistanı</button>
@@ -917,32 +919,32 @@
     </div>
   </div>
   <nav class="nav-tabs" aria-label="Bölümler">
-    
-    
-    
-    
-    
-    
-    
-    
-    
-  <button class="nav-tab active" data-tab="dashboard" type="button">1. Dashboard</button>
-<button class="nav-tab" data-tab="sales" type="button">2. Ürün Önerisi &amp; Müşteri</button>
-<button class="nav-tab" data-tab="rnd" type="button">3. Formülasyon &amp; Ar-Ge</button>
-<button class="nav-tab" data-tab="prod" type="button">4. Proses &amp; Üretim</button>
-<button class="nav-tab" data-tab="qc" type="button">5. Kalite Kontrol</button>
-<button class="nav-tab" data-tab="design" type="button">6. Yeni Ürün Tasarımı</button>
-<button class="nav-tab" data-tab="food" type="button">7. Çeşni &amp; Sos Reçeteleri</button>
-<button class="nav-tab" data-tab="extract" type="button">8. Bitkisel Ekstraksiyon</button>
-<button class="nav-tab" data-tab="catalog" type="button">9. Pigment &amp; Mevzuat</button>
-<button class="nav-tab" data-tab="knowledge" type="button">10. Hammadde &amp; Teknoloji</button>
-<button class="nav-tab" data-tab="archive" type="button">11. Reçete Arşivi</button>
-<button class="nav-tab" data-tab="report" type="button">12. Kurumsal Rapor</button>
-<button class="nav-tab" data-tab="projects" type="button">13. Projeler ve Numuneler</button>
+<span class="nav-label">Çalışma alanı</span><button class="nav-tab active" data-tab="dashboard" type="button" data-terms="Dashboard proje masası"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Genel bakış</button>
+<button class="nav-tab" data-tab="sales" type="button" data-terms="Müşteri teklif"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19H21M7 14l5-5 3 3 6-7M16 5h5v5"/></svg>Satış ve öneriler</button>
+<button class="nav-tab" data-tab="rnd" type="button" data-terms="Ar-Ge renk reçete"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg>Formülasyon</button>
+<button class="nav-tab" data-tab="prod" type="button" data-terms="Parti maliyet"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l6 4V9l6 4V3h4l2 18zM7 17h1m4 0h1m4 0h1"/></svg>Proses ve üretim</button>
+<button class="nav-tab" data-tab="qc" type="button" data-terms="COA kalite kontrol"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8.5 12l2.5 2.5 5-5"/></svg>Kalite kontrol</button>
+<span class="nav-label">Ürün geliştirme</span><button class="nav-tab" data-tab="design" type="button" data-terms="Ürün tasarımı"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9"/></svg>Yeni ürün talebi</button>
+<button class="nav-tab" data-tab="food" type="button" data-terms="Gıda pilot reçete"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18q-1 8-9 8t-9-8zM8 21h8M14 11l6-8M7 7V5M11 7V3"/></svg>Çeşni ve soslar</button>
+<button class="nav-tab" data-tab="extract" type="button" data-terms="Bitkisel ekstraksiyon"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18C-1 6 13 7 20 3c2 10-2 20-13 16M3 22L15 10"/></svg>Ekstraksiyon</button>
+<span class="nav-label">Kaynaklar ve takip</span><button class="nav-tab" data-tab="catalog" type="button" data-terms="Renk analiz mevzuat"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20q3 0 2-3t3-4q6 0 5-5T12 2zM6 12h1m1-5h1m4-1h1m3 4h1"/></svg>Pigment ve mevzuat</button>
+<button class="nav-tab" data-tab="knowledge" type="button" data-terms="Teknoloji kütüphane"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3-1 3 15-3 1z"/></svg>Hammaddeler</button>
+<button class="nav-tab" data-tab="archive" type="button" data-terms="Şirket reçeteleri"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>Reçete arşivi</button>
+<button class="nav-tab" data-tab="report" type="button" data-terms="Kurumsal rapor geçmiş TDS"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 13h6M9 17h4"/></svg>Raporlar</button>
+<button class="nav-tab" data-tab="projects" type="button" data-terms="Proje numune takibi yedek eşitleme"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6q0-2 2-2h5l2 3h7q2 0 2 2v11H3zM3 11h18"/></svg>Projeler ve numuneler</button>
 </nav>
 </header>
 
+<dialog id="labFinder" aria-labelledby="finderTitle">
+  <div><h2 id="finderTitle">Araçlar ve bölümler</h2><button type="button" class="btn" id="closeFinder" aria-label="Kapat">×</button></div>
+  <input type="search" autocomplete="off" id="toolQuery" aria-label="Araç veya bölüm ara" placeholder="pH, renk, numune…" autofocus>
+  <p id="toolCount" role="status"></p><section id="toolMatches"></section>
+</dialog>
 <main class="container">
+  <div id="deskHeading" class="no-print">
+    <h1 id="deskTitle" tabindex="-1">Genel bakış</h1>
+    <button data-projects type="button" class="btn"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6q0-2 2-2h5l2 3h7q2 0 2 2v11H3zM3 11h18"/></svg>Projeler ve numuneler</button>
+  </div>
 <div id="salesConsult" class="card ai-console" style="margin-top:0;">
           <div class="card-header" style="margin-bottom:8px;">
             <div>
@@ -962,7 +964,7 @@
         </div>
 
 <details id="universalWorkspace" class="card" open>
-<summary>Proje masası <span>Yerel teknik inceleme</span></summary>
+<summary>Proje masası <span>Yerel inceleme</span></summary>
 <div class="brief-grid">
   <div class="field">
     <label for="universalBrief">Ürün talebi veya teknik sorun</label>
@@ -1013,6 +1015,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
+        <p id="connectionSummary" role="status"></p>
         <div class="card-sub">AI sağlayıcı anahtarları yalnızca sunucunun ortam değişkenlerinde saklanır. Paylaşılan AI erişimi için <code>CHEMLAB_ACCESS_TOKEN</code> gerekir.</div>
       </div>
       <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
@@ -1041,12 +1044,20 @@
   </section>
 
   <section id="tab-dashboard" class="tab-panel">
+    <section class="toolShelf" aria-label="Laboratuvar araçları">
+      <h2>Laboratuvar araçları</h2><div><button type="button" data-jump="qcPigment" data-section="qc" data-terms="dalga boyu renk analizi"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20V4M3 20h18M4 15q3-10 6-3t6-1 5-6"/></svg><span><strong>Spektrofotometre</strong><small>Absorbans ve renk gücü</small></span></button>
+<button type="button" data-jump="qcSpace" data-section="qc" data-terms="CIELAB delta e"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9a5 5 0 1 0-10 0 5 5 0 1 0 10 0M13 15a5 5 0 1 0-10 0 5 5 0 1 0 10 0M21 15a5 5 0 1 0-10 0 5 5 0 1 0 10 0"/></svg><span><strong>HunterLab</strong><small>L, a, b ve renk farkı</small></span></button>
+<button type="button" data-jump="acidMode" data-section="qc" data-terms="alkali sitrik"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2Q4 12 5 15a7 7 0 0 0 14 0q1-3-7-13zM9 15q0 2 2 3"/></svg><span><strong>pH ve asit-baz</strong><small>Titrasyon hesabı</small></span></button>
+<button type="button" data-jump="sdMode" data-section="prod" data-terms="spray dryer toz nem taşıyıcı"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v11l-6 5v2h-4v-2l-6-5zM12 3v4M8 9l-1 2m10 0-1-2m-4 1v3"/></svg><span><strong>Sprey kurutma</strong><small>Kütle dengesi ve verim</small></span></button>
+<button type="button" data-jump="phaseType" data-section="prod" data-terms="yağ su homojenizasyon"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M7 3v14a5 5 0 0 0 10 0V3M7 10q2-2 5 0t5 0M7 15h10"/></svg><span><strong>Emülsiyon</strong><small>Faz ayrımı ve stabilite</small></span></button>
+<button type="button" data-jump="qcBbiFormula" data-section="qc" data-terms="bbi kahverengileşme"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-6 2v4"/></svg><span><strong>Blue Brown Index</strong><small>Metot ve formül</small></span></button></div>
+    </section>
     <div class="card" style="margin-bottom:14px"><div class="card-header" style="margin:0">
       <div><h2 class="card-title">Proje takibi</h2><div class="card-sub" id="dashboardTracking">Yerel kayıtlar okunuyor…</div></div>
-      <button data-projects class="btn btn-sm" type="button">Projeler ve numuneler</button>
+      <button data-projects class="btn btn-sm" type="button">Takibi aç →</button>
     </div></div>
     <div class="card">
-      <div class="card-header"><div><h2 class="card-title">ChemLab Pro Dashboard</h2><div class="card-sub">Aktif proje, yerel kayıtlar ve servis durumu. Servis anahtarı durumu gerçek API isteği yapıldığı anlamına gelmez.</div></div></div>
+      <div class="card-header"><h2 class="card-title">Çalışma özeti</h2></div>
       <div class="grid-2">
         <div class="kpi-box"><div class="muted">Aktif proje</div><strong id="dashboardProjectName">Henüz proje yok</strong><div id="dashboardProjectDetails" class="card-sub">Başlamak için bir iş akışı seçin.</div></div>
         <div class="kpi-box"><div class="muted">AI yapılandırması ve kullanım</div><strong id="dashboardAiStatus">Kontrol bekleniyor</strong><div id="dashboardAiDetails" class="card-sub">Sağlayıcı anahtarları, gerçek çağrı veya kalan kota anlamına gelmez. Yetkili kullanım sayaçları servis belleğinde tutulur.</div></div>
@@ -2592,8 +2603,8 @@
 <div id="floatingAiPanel" class="floating-ai-panel hidden no-print">
   <div class="card-header" style="margin-bottom:8px;">
     <div>
-      <h3 class="card-title">AI Ortak Sektör Uzmanı (Gemini + OpenAI)</h3>
-      <div class="card-sub">Aktif sekme verilerini okuyarak ortak konsensüs üretir</div>
+      <h3 class="card-title">Ar-Ge asistanı</h3>
+      <div class="card-sub">Seçtiğiniz çalışma moduyla açık bölümü değerlendirir.</div>
     </div>
     <button id="floatingAiClose" class="btn btn-sm" type="button">✕</button>
   </div>
@@ -2625,6 +2636,7 @@
 <script src="/market-review.js"></script>
 <script src="/batch-cost.js"></script>
 <script src="/extraction-balance.js"></script>
+<script src="/workspace.js"></script>
 <script>
 (function() {
   'use strict';
@@ -3184,7 +3196,14 @@
     document.querySelectorAll('.nav-tab').forEach(btn => {
       const active = btn.dataset.tab === tabId;
       btn.classList.toggle('active', active);
-      if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+      if (active) {
+        btn.setAttribute('aria-current','page');
+        document.getElementById('deskTitle').textContent=btn.textContent.trim();
+        document.body.dataset.section=tabId;
+        const nav=btn.parentElement;
+        if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=btn.offsetLeft-(nav.clientWidth-btn.offsetWidth)/2;
+        else if(nav.scrollHeight>nav.clientHeight)nav.scrollTop=btn.offsetTop-(nav.clientHeight-btn.offsetHeight)/2;
+      } else btn.removeAttribute('aria-current');
     });
     document.querySelectorAll('.tab-panel').forEach(sec => {
       sec.classList.toggle('hidden', sec.id !== 'tab-' + tabId);
@@ -3204,7 +3223,7 @@
     document.getElementById('universalWorkspace').open=tabId==='dashboard';
     const activePanel = document.getElementById('tab-' + tabId);
     if(tabId==='dashboard')window.scrollTo({top:0,behavior:'instant'});
-    else if(activePanel)activePanel.scrollIntoView({ behavior: 'auto', block: 'start' });
+    else if(activePanel)window.scrollTo({top:0,behavior:'instant'});
   }
 
   function renderDashboard() {
@@ -6577,8 +6596,8 @@ function initBriefReview(){
     };
     if(!ready){
       line('Teknik inceleme','strong');
-      line('Talebinizi yazdığınızda ürün matrisi, işlem koşulları ve eksik ölçümler burada görünür.');
-      line('Yerel kurallar kullanılır. Bu adım model çağırmaz ve kayıtlı reçeteyi değiştirmez.');
+      line('Talebinizi yazdıkça ürün matrisi, proses koşulları ve eksik ölçümler burada görünür.');
+      line('Bu inceleme yapay zekâ kotası tüketmez ve reçeteyi değiştirmez.');
       return;
     }
     line([plan.matrix||'Matris açık',plan.ph!=null?'pH '+plan.ph:'',plan.temp!=null?plan.temp+' °C':'',
@@ -8050,7 +8069,10 @@ function transferUniversalProjectToRnd(){
 
     // API Config Bar
     getLocalProviderKeys();
-    document.getElementById('btnToggleApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.toggle('hidden');
+    document.getElementById('btnToggleApiConfig').onclick = () => {
+      const bar=document.getElementById('apiConfigBar');
+      if(!bar.classList.toggle('hidden'))bar.scrollIntoView({block:'center',behavior:'instant'});
+    };
     document.getElementById('btnCloseApiConfig').onclick = () => document.getElementById('apiConfigBar').classList.add('hidden');
     document.getElementById('customApiBase').value = getApiBase();
     // Discard the legacy persistent access credential. Sign in again in each new session.

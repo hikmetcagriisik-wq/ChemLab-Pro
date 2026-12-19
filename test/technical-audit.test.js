@@ -680,7 +680,7 @@ test('document and header use full-page scrolling with no sticky top navigation'
   assert.match(theme, /\.container,\.tab-panel,main\s*\{[\s\S]*overflow:visible !important/);
   const switchStart = html.indexOf('function switchTab(tabId)');
   const switchEnd = html.indexOf('// ---------- SALES ENGINE', switchStart);
-  assert.match(html.slice(switchStart, switchEnd), /activePanel\.scrollIntoView\(\{ behavior: 'auto', block: 'start' \}\)/);
+  assert.match(html.slice(switchStart, switchEnd), /if\(activePanel\)window\.scrollTo\(\{top:0,behavior:'instant'\}\)/);
 });
 
 test('workspace theme uses accessible dark laboratory palette rather than white cards', () => {
@@ -1791,7 +1791,7 @@ test('enterprise report includes active food product recipes and botanical extra
   assert.match(report, /Nihai çeşni \/ sos ürün reçetesi/);
   assert.match(report, /Bitkisel ekstraksiyon hattı tasarımı/);
   assert.match(report, /extractionPlan\.unitOperations/);
-  assert.match(html, /9\. Pigment &amp; Mevzuat/);
+  assert.match(html, /data-tab="catalog"[^>]*>.*Pigment ve mevzuat<\/button>/);
 });
 
 test('botanical extraction workspace is wired to AI, mass balance, process and QC handoff', () => {
@@ -2030,7 +2030,7 @@ test('primary navigation follows product recommendation, formulation, process an
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('id="universalWorkspace"'));
   assert.ok(html.indexOf('id="salesAiQuery"') < html.indexOf('class="grid-sales"'));
   for(const id of ['btnSalesToProductDesk','btnSalesToFormulation','btnSalesToProcess','btnSalesToQc'])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(html,/activePanel\.scrollIntoView/);
+  assert.match(html,/document\.getElementById\('deskTitle'\)\.textContent=btn\.textContent\.trim\(\)/);
 });
 
 test('Dashboard loads only access-token-protected server usage and discloses process-memory limits', () => {

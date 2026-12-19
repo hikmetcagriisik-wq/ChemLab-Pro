@@ -25,7 +25,7 @@ async function verify(base,options){
     check(res.headers.get('x-content-type-options')==='nosniff',route+' içerik koruması eksik');
     const api=route.startsWith('/api/');
     check((api?/no-store/:/no-cache|no-store/).test(res.headers.get('cache-control')),route+' önbellek ayarı hatalı');
-    const type=api?'application/json':route.endsWith('.js')?'javascript':route.endsWith('.svg')?'image/svg+xml':route.endsWith('webmanifest')?'manifest+json':'text/html';
+    const type=api?'application/json':route.endsWith('.css')?'text/css':route.endsWith('.js')?'javascript':route.endsWith('.svg')?'image/svg+xml':route.endsWith('webmanifest')?'manifest+json':'text/html';
     check(res.headers.get('content-type')?.includes(type),route+' içerik türü hatalı');
     return (await res.text()).replace(/\r\n/g,'\n');
   }

@@ -1187,8 +1187,16 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     const colourQueue=counts.reduce((n,group)=>n+group.exceptions.filter(x=>!x.issue).length,0);
     const stabilityQueue=counts.reduce((n,x)=>n+x.review.pending,0);
     const missing=counts.reduce((n,x)=>n+x.review.missing,0);
-    el('dashboardTracking').textContent=summary+' · '+queue+' işlem bekleyen COA kontrolü · '+colourQueue+' incelenecek pilot renk sapması · '+
-      stabilityQueue+' incelenecek stabilite sapması · '+missing+' hesaplanamayan retansiyon';
+    const pending=[queue+' işlem bekleyen COA kontrolü',colourQueue+' incelenecek pilot renk sapması',
+      stabilityQueue+' incelenecek stabilite sapması',missing+' hesaplanamayan retansiyon'];
+    const tracking=el('dashboardTracking');
+    tracking.replaceChildren();
+    for(const value of [...summary.split(' · '),...pending]){
+      const stat=document.createElement('span');
+      stat.textContent=value;
+      if(tracking.childElementCount>=2&&!value.startsWith('0 '))stat.className='needs-review';
+      tracking.append(stat);
+    }
     el('projectMetrics').replaceChildren(...metrics.map((value,i)=>{
       const card=node('div',null,'kpi-box');
       card.append(node('span',['Projeler','Numuneler','Açık uygunsuzluk','Gecikmiş takip'][i],'muted'),node('div',String(value),'kpi-val'));

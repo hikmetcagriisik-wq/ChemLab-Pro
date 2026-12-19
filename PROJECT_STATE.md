@@ -235,3 +235,6 @@ Kullanıcı onayıyla aynı talep sürümündeki pazar kaydı numuneye bağlanab
 
 ## Yayın hazırlığı ve arşiv yalıtımı
 Bağımlılıklar sabitlendi. Üretimde sunucu işlemleri erişim anahtarı gerektirir. Özel arşivde örtük proje adresi kaldırıldı. Yerel ve uzak sürüm denetimi için docs/release.md eklendi. Node 20, 24 ve 26 üzerinde 375 test geçti. Gerçek sağlayıcı çağrıları ve canlı veri doğrulaması ayrı kabul adımlarıdır.
+
+## Laboratuvar menüsü ve yerel başlangıç
+13 bölüme klavye ve dokunmayla erişim, altı doğrudan araç ve proje takip özeti eklendi. Aramada özel kayıtlar taranmaz. Uygulama yenilendiğinde yerel mühendislik moduna döner. Bağlantı ayarları sağlayıcı durumunu ayrıca gösterir.

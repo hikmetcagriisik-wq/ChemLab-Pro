@@ -232,7 +232,8 @@ async function run() {
     const origin='http://127.0.0.1:'+server.address().port;
     browser=await chromium.launch({headless:true,...(process.env.BROWSER_PATH
       ?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'})});
-    for(const [width,height] of [[1440,900],[390,844],[320,680]]) {
+    const screens=process.argv.includes('--only-offline')?[]:[[1440,900],[390,844],[320,680]];
+    for(const [width,height] of screens) {
       const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
       const page=await context.newPage();
       const errors=[];
@@ -274,6 +275,31 @@ async function run() {
       await page.addInitScript(()=>localStorage.setItem('chemlab_access_token','synthetic-expired'));
       await page.goto(origin);
       assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
+      assert.equal(await page.locator('#globalAiStrategy').inputValue(),'local');
+      await page.locator('#universalBrief').fill('Deneme ürünü pH 4');
+      for(const id of ['qcPigment','qcSpace','acidMode','sdMode','phaseType','qcBbiFormula']){
+        await page.locator('[data-jump="'+id+'"]').click();
+        assert.equal(await page.evaluate(()=>document.activeElement.id),id);
+        assert.equal(await page.locator('#'+id).isVisible(),true);
+        if(id==='phaseType')await page.locator('#phaseTrial summary').click();
+        await page.locator('[data-tab="dashboard"]').click();
+        assert.equal(await page.evaluate(()=>scrollY),0);
+      }
+      assert.equal(await page.locator('#universalBrief').inputValue(),'Deneme ürünü pH 4');
+      await page.locator('#universalBrief').fill('');
+      await page.keyboard.press('Control+k');
+      assert.equal(await page.locator('#toolMatches button').count(),20);
+      await page.locator('#toolQuery').fill('kutle dengesi');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'sdMode');
+      await page.locator('#findTool').click();
+      await page.locator('#toolQuery').fill('bilinmeyen999');
+      assert.equal(await page.locator('#toolMatches button').count(),0);
+      await page.locator('#toolQuery').fill('genel bakis');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#tab-dashboard').isVisible(),true);
+      await page.locator('#globalAiStrategy').selectOption('gemini');
       await page.locator('#btnToggleApiConfig').click();
       await page.locator('#apiAccessToken').fill('synthetic-session');
       await page.locator('#btnSaveApiBase').click();
@@ -1367,6 +1393,7 @@ async function run() {
       assert.match(await content('costResult'),/16,4 USD\/kg/);
       const privateAmount='243.75691';
       await page.locator('#costHourly').fill(privateAmount);
+      await page.locator('#globalAiStrategy').selectOption('gemini');
       const request=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/ai');
       await page.locator('#prodAiQuery').fill('Proses');
       await page.locator('#btnRunProdAi').click();
@@ -1378,6 +1405,8 @@ async function run() {
       assert.doesNotMatch(await content('prodStepsContainer'),/Proses suyu|Isıl işlem 30 sn/);
       await page.reload();
       await page.locator('[data-tab="sales"]').click();
+      assert.equal(await page.locator('#globalAiStrategy').inputValue(),'local');
+      await page.locator('#globalAiStrategy').selectOption('gemini');
       const askSales=async text=>{
         await fill({salesAiQuery:text});
         await page.locator('#btnRunSalesAi').click();
@@ -1650,10 +1679,15 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js']);
+    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');
+    await page.locator('#findTool').click();
+    await page.locator('#toolQuery').fill('HunterLab');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'qcSpace');
+    await page.locator('[data-tab="dashboard"]').click();
     await page.locator('#universalBrief').fill('Berrak mor içecek pH 3,1');
     assert.match(await page.locator('#briefReview').textContent(),/kırmızıya kayma/);
     assert.equal(await page.evaluate(()=>fetch('/api/health').then(()=>true,()=>false)),false);

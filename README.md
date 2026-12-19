@@ -570,3 +570,9 @@ Teknik veri sayfasındaki işlem düğmeleri o numuneye göre hazırlanır. Belg
 4. Taslakta belge ve ürün ayrıntıları için inceleme numarası kullanılır. Kaynak metni ve girdi adları iç raporda kalır. **Pazar bağlantısını ayır** ile hatalı eşleşmeyi gerekçeyle iptal edebilirsiniz. İlk kayıt silinmez. Bağlantıyı kaldırmak bir sorunun çözüldüğü anlamına gelmez.
 
 Sınır, istisna, kaynak güncelliği ve ürünün hangi kategoriye girdiği kullanıcı tarafından doğrulanır. Hesap ve belge bağlantısı hukuki uygunluk ya da üretim onayı vermez.
+
+## Çalışma alanında gezinme
+
+Masaüstünde sol menüyü, telefonda yatay bölüm listesini kullanın. **Araç ara** düğmesi veya Ctrl K (Mac’te ⌘ K) ile bölüm adını ya da “kütle dengesi”, “BBI”, “titrasyon” gibi bir terimi yazın. Yön tuşlarıyla seçin, Enter ile açın. Escape aramayı kapatır. Arama yalnızca uygulamanın sabit menü başlıklarında yapılır.
+
+Genel bakıştaki altı araç, ilgili ölçüm alanına gider. Proje masası talebi yerelde değerlendirir. Sayfa her açıldığında yerel mühendislik seçilir. Dış inceleme için sağlayıcıyı bilinçli olarak seçin ve **API Ayarı** bölümünde bağlantı durumunu kontrol edin. Paylaşılmaması gereken müşteri ve şirket bilgilerini girmeyin.

@@ -1,0 +1,134 @@
+
+/* Workspace navigation, independent of printable reports. */
+@media screen {
+:root { --rail:236px; --accent:#55e3c3; --rim:#293b50; }
+html body { background:#0b1420!important; color:#e6edf5; font-family:"Segoe UI",system-ui,sans-serif; }
+body :is(input,select,button,textarea){font-family:inherit}
+body :is(button,a,input,select,textarea,summary):focus-visible { outline:2px solid var(--accent)!important;outline-offset:3px }
+body .topbar { background:#101c2a!important;box-shadow:none;border-color:#25364a!important }
+body .topbar-inner{padding:14px 26px;max-width:none;gap:14px;align-items:center}
+.topbar .brand-logo{width:36px;height:36px;border-radius:11px;background:none;box-shadow:none}
+.topbar .brand-title{font-size:18px;font-weight:700;letter-spacing:-.6px}
+.topbar .brand-sub{font-size:11px;letter-spacing:.2px;color:#a4b6ca}
+.topbar .header-actions{margin-left:auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.topbar .ai-pill-group{border:0;background:none;gap:5px;padding:0 6px;font-size:12px;max-width:100%}
+.topbar .ai-pill-group span:not(.dot):not(.badge){margin-right:4px}
+.topbar .ai-pill-group .badge{display:none}
+.topbar :is(.btn,#globalAiStrategy,#findTool){height:38px;margin:0;max-width:100%;border-radius:9px;font-size:13px}
+.topbar #globalAiStrategy{max-width:168px;background:#142335!important}
+.topbar #floatingAiToggle{background:#173c3d!important;border-color:#2c655c!important;color:#93f0d6!important}
+#findTool{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:140px;width:225px;color:#c2d0e1;background:#0b1624;border:1px solid #2d4258;padding:0 10px;cursor:pointer}
+#findTool kbd{font:11px inherit;font-family:inherit;margin-left:auto;border:1px solid #36475d;padding:2px 5px;border-radius:4px}
+#findTool:hover{border-color:var(--accent)}
+.nav-label{display:none}
+.topbar .nav-tab{display:flex;align-items:center;gap:11px;border-color:transparent;padding:10px 12px;background:none!important;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap;box-shadow:none}
+.topbar .nav-tab svg{color:#8fa6be;flex-shrink:0}
+.topbar .nav-tab:hover,.topbar .nav-tab:focus-visible{background:#1c3042!important;border-color:transparent;color:#fff!important}
+.topbar .nav-tab.active{background:#16403f!important;border-color:transparent;color:#85f1d6!important;font-weight:600;box-shadow:none}
+.topbar .nav-tab.active svg{color:var(--accent)}
+body main.container{padding:22px 26px 52px;margin-inline:auto}
+#deskHeading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
+#deskHeading h1{font-size:27px;letter-spacing:-.9px;line-height:1.2;margin:0;font-weight:650;outline:0}
+body[data-section]:not([data-section=dashboard]) #deskHeading .btn{display:none}
+body .card,body .ai-console{border-radius:15px;box-shadow:none;background:#121f30!important;border:1px solid var(--rim)!important}
+body .card-title{font-size:17px}
+body :is(.btn,.input){border-radius:9px}
+body .btn.btn-primary,body .btn.btn-emerald{background:#55dfbe!important;border-color:#55dfbe!important;color:#072e2d!important;box-shadow:none}
+body .btn.btn-primary:enabled:hover,body .btn.btn-emerald:enabled:hover{background:#85f3d7!important}
+body .btn{min-height:37px;gap:8px;font-size:13px;line-height:1.35;font-weight:600}
+body :is(.card-sub,.field label,.muted){color:#adbed1!important;line-height:1.52}
+body #universalWorkspace{background:linear-gradient(113deg,#132936,#112034 70%)!important;border-color:#2b4856!important;margin:0 0 20px;padding:20px 22px}
+body #universalWorkspace:not([open]){padding:10px 16px;margin-bottom:14px}
+#universalWorkspace>summary{font-size:19px;letter-spacing:-.3px;line-height:1.4}
+#universalWorkspace>summary::marker{color:#6ee7c8;font-size:.77em}
+#universalWorkspace>summary span{display:inline-flex;align-items:center;font-size:12px;letter-spacing:0;gap:6px}
+#universalWorkspace>summary span:before{content:"";background:var(--accent);width:6px;height:6px;border-radius:50%}
+#universalWorkspace .brief-grid{grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:22px}
+#universalBrief{border-radius:10px;background:#0b1825!important;min-height:92px;padding:12px 14px;font-size:15px;line-height:1.55;resize:vertical}
+#briefReview{border-radius:10px;background:#102131;border:1px solid #2a4251;padding:16px 18px;color:#c1d1e2}
+#briefReview strong{font-size:15px}
+#projectFields{border-color:#2c4657}
+#projectFields>summary{font-weight:500;font-size:13px}
+#tab-dashboard .toolShelf{margin:24px 0}
+.toolShelf h2{font-size:18px;font-weight:600;margin:0 0 13px;letter-spacing:-.3px}
+.toolShelf>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.toolShelf button,#toolMatches button{display:flex;align-items:center;gap:13px;text-align:left;color:#dce8f2!important;background:#132132!important;border:1px solid var(--rim);border-radius:12px;cursor:pointer;font-size:14px;min-width:0;line-height:1.4;padding:14px 16px}
+.toolShelf button:after{content:"";width:6px;height:6px;transform:rotate(-45deg);border-right:1.5px solid #93abc0;border-bottom:1.5px solid #93abc0;margin-left:auto;flex:none}
+.toolShelf button:hover,#toolMatches button:hover{border-color:#4b978e;background:#182c3b!important}
+.toolShelf button small{display:block;color:#acbfd4;font-size:12px;margin-top:2px}
+.toolShelf button strong{font-weight:600}
+.toolShelf svg{width:39px;height:39px;padding:9px;color:#7fe8cc;background:#163d3d;border-radius:11px;flex:none}
+.toolShelf button:nth-child(2) svg,.toolShelf button:nth-child(5) svg{color:#c9b3ff;background:#302d4c}
+.toolShelf button:nth-child(3) svg{color:#92cafc;background:#193952}
+.toolShelf button:nth-child(4) svg,.toolShelf button:nth-child(6) svg{color:#f6c683;background:#3b3229}
+#labFinder{background:#101e2d;color:#e5eef8;max-width:calc(100vw - 22px);width:500px;margin:auto;max-height:90dvh;padding:18px;border:1px solid #405971;border-radius:16px;box-shadow:0 24px 90px #0009}
+#labFinder::backdrop{background:#030913bb}
+#labFinder>div{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#labFinder h2{font-size:18px;margin:0}
+#labFinder #closeFinder{font-size:22px;width:40px}
+#toolQuery{width:100%;font-size:16px;padding:12px;border:1px solid #425e77;border-radius:8px}
+#toolCount{color:#b5c8dc;font-size:13px;margin:12px 0}
+#toolMatches{overflow:auto;max-height:calc(85dvh - 175px);padding:5px;overscroll-behavior:contain}
+#toolMatches button{width:100%;margin-bottom:5px;padding:11px;min-height:44px}
+#toolMatches button small{margin-left:auto;color:#abc0d5}
+#toolMatches svg{color:#77dfcb;flex-shrink:0}
+}
+@media screen and (min-width:1160px){
+body .topbar,body main.container{margin-left:var(--rail);width:calc(100% - var(--rail));max-width:calc(100% - var(--rail))!important}
+.topbar .brand{position:fixed;left:0;top:0;width:var(--rail);height:70px;background:#101c2a;padding:0 18px;z-index:20;border-right:1px solid #25364a}
+.topbar .nav-tabs{position:fixed;left:0;top:70px;bottom:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px;width:var(--rail);max-width:var(--rail);margin:0;padding:0 12px 22px;background:#101c2a;overflow-x:hidden!important;overflow-y:auto!important;z-index:20;border-right:1px solid #25364a;scrollbar-width:thin}
+.topbar .nav-tab{flex:none;width:100%;justify-content:flex-start;min-height:41px}
+.nav-label{display:block;color:#93a8be;font-size:11px;letter-spacing:1.3px;font-weight:600;margin:20px 0 8px 12px;text-transform:uppercase}
+.topbar .nav-label:first-child{margin-top:12px}
+}
+@media screen and (max-width:1159px){
+.topbar .nav-tabs{position:relative;display:flex;flex-wrap:nowrap;padding:0 14px 10px;gap:3px}
+.topbar .nav-tab{flex:none}
+.topbar .ai-pill-group{display:none}
+body .topbar-inner{padding:12px 16px;gap:10px;flex-wrap:wrap}
+#findTool{width:auto;min-width:0;margin-left:auto}
+body main.container{padding:16px 16px 38px}
+.toolShelf>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:850px){
+.topbar .header-actions{width:100%;justify-content:flex-start;gap:6px;margin:0}
+.topbar #globalAiStrategy{max-width:300px;flex:1 1 80px;min-width:0}
+#universalWorkspace .brief-grid{grid-template-columns:1fr;gap:12px}
+#deskHeading h1{font-size:22px}
+#deskHeading .btn{font-size:12px;max-width:49%;white-space:normal}
+#deskHeading .btn svg{display:none}
+#universalWorkspace>summary span{margin-left:8px}
+}
+@media screen and (max-width:600px){
+.topbar .brand-logo{width:30px;height:30px}
+#findTool kbd,.topbar .nav-tab svg{display:none}
+.topbar .nav-tabs{padding:0 10px 8px}
+.topbar .nav-tab{font-size:13px;padding:8px 10px;min-height:40px}
+.topbar .header-actions .btn{padding:6px 8px;font-size:12px;min-height:40px}
+.topbar #globalAiStrategy{max-width:100%}
+body main.container{padding:14px 12px 42px}
+#deskHeading{margin-bottom:14px}
+body #universalWorkspace{padding:14px}
+#universalWorkspace>summary{font-size:16px}
+#briefReview{font-size:13px;padding:12px}
+#universalWorkspace .btn-group{gap:7px}
+#universalWorkspace .btn-group .btn{font-size:12px;padding:8px;flex:auto}
+.toolShelf>div{gap:8px}
+.toolShelf button{flex-direction:column;align-items:start;padding:12px;gap:9px;overflow-wrap:anywhere;font-size:13px}
+.toolShelf button:after{display:none}
+.toolShelf button small{font-size:11px}
+.toolShelf svg{width:33px;height:33px;padding:7px}
+}
+@media screen and (max-width:360px){
+.toolShelf>div{grid-template-columns:1fr}
+.toolShelf button{flex-direction:row;align-items:center}
+#labFinder{padding:12px}
+}
+
+#dashboardTracking{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:9px}
+#dashboardTracking .needs-review{color:#ffd18c;font-weight:600}
+#tab-dashboard .card:has(#dashboardTracking) .card-header{padding:0;border:0}
+#connectionSummary{font-size:14px;color:#87e7d4;margin:6px 0}
+@media screen and (min-width:1160px){.topbar .nav-tab{scroll-margin:4px}}
+@media screen and (max-width:850px){.topbar .nav-tabs{scroll-padding:12px}}
+@media screen and (max-width:380px){.topbar #globalAiStrategy{font-size:12px!important}}
