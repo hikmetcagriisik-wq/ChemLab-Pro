@@ -146,3 +146,10 @@ body #universalWorkspace{padding:14px}
 #providerReadiness{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;margin:10px 0}
 #providerReadiness>div{padding:12px 14px;background:#0d1c2b;border:1px solid #273e54;border-radius:10px;font-size:13px;color:#b4c8da;line-height:1.5}
 #providerReadiness strong{display:block;color:#85e6d0}
+#pilotReview{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;padding:12px;background:#102131;color:#e6edf5}
+#pilotReview select{min-width:0;flex:1 1 165px}#pilotReview summary,.pilotStrip summary{cursor:pointer;font-weight:650}
+#reviewSafe,#planHint{font-size:12px;line-height:1.6}
+#proposal .btn{white-space:normal;margin:4px 6px 0 0}
+#proposal details,.pilotStrip{padding:12px;border:1px solid #86bcb7;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.pilotStrip div{white-space:pre-line;font-size:14px;line-height:1.5;margin-top:10px}
+.pilotStrip[hidden]{display:none!important}

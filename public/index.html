@@ -909,9 +909,9 @@
       </div>
       <select id="globalAiStrategy" aria-label="Yapay zekâ çalışma modu" aria-describedby="aiStatusLabel" class="input" style="width:auto;padding:5px 8px;font-size:12px;" title="AI Çalışma Stratejisi">
         <option value="local" selected>Yerel mühendislik</option>
-        <option value="ensemble">Gemini + OpenAI · ortak inceleme</option>
+        <option value="ensemble">Gemini + OpenAI API · ortak inceleme</option>
         <option value="gemini">Sadece Gemini</option>
-        <option value="openai">Sadece OpenAI</option>
+        <option value="openai">OpenAI API · ayrı ücret</option>
       </select>
       <button id="floatingAiToggle" class="btn btn-sm no-print" type="button" aria-controls="floatingAiPanel">Ar-Ge asistanı</button>
       <button class="btn btn-sm" id="pwaInstallButton" type="button" hidden>Uygulamayı Yükle</button>
@@ -1412,6 +1412,11 @@
 
   <!-- ==================== TAB 4: R&D ==================== -->
   <section id="tab-rnd" class="tab-panel hidden">
+    <details class="card" id="doePlan"><summary>Deney tasarımı · 8 kombinasyon ve 3 merkez tekrarı</summary>
+    <p class="card-sub">Laboratuvarda uygunluğunu doğruladığınız alt ve üst sınırları girin. Dozu son ürünün kütle yüzdesi olarak belirtin. Plan, deney sonucunu veya proses uygunluğunu tahmin etmez.</p>
+    <div class="form-grid" id="doeFields"></div>
+    <button id="buildDoe" type="button" class="btn btn-sm">Sırayı rastgele oluştur</button>
+    <div id="doeRows" role="status" style="overflow:auto;white-space:pre-wrap"></div></details>
     <div class="card" id="methodPanel" style="margin-bottom:14px">
       <details>
         <summary>Formülasyon yöntemi</summary>
@@ -2271,6 +2276,13 @@
               <label>Yayın veya deney tarihi<input name="date" class="input" placeholder="Yıl veya tarih"></label>
               <label class="full">Kaynak veya DOI bağlantısı<input type="url" name="url" class="input" placeholder="https://doi.org/…"></label>
               <label class="full">Bulgu veya varsayım<textarea name="claim" required class="input"></textarea></label>
+              <label>Okuma düzeyi<select name="reading" class="input"><option>Yalnız özet</option><option>Tam metin</option><option>Yalnız bibliyografik kayıt</option></select></label>
+              <label>Yöntem<input name="method" class="input" maxlength="300"></label>
+              <label>Matris<input name="matrix" class="input" maxlength="200"></label>
+              <label>pH aralığı<input name="phRange" class="input" maxlength="60"></label>
+              <label>Sıcaklık aralığı<input name="temperatureRange" class="input" maxlength="60"></label>
+              <label>Sınırlamalar<input name="limits" class="input" maxlength="400"></label>
+              <label>Desteklenen iddia<input name="supports" class="input" maxlength="400"></label>
               <label>Güvenilirlik gerekçesi<textarea name="reliability" required class="input"></textarea></label>
               <label>Hangi koşullarda uygulanabilir?<textarea name="scope" required class="input"></textarea></label>
               <label><input type="checkbox" name="checked"> Kaynağı, varsa DOI eşleşmesini ve bulguyu kontrol ettim</label>
@@ -2464,7 +2476,7 @@
         <div class="field"><label for="rawHeatRef">Teknik belge kodu ve sürümü</label><input id="rawHeatRef" class="input" maxlength="64" placeholder="Kurum içi kod"/></div>
         <div class="field full"><label for="rawMaterialNotes">Teknik not / doğrulama koşulu</label><textarea id="rawMaterialNotes" class="input" rows="2" maxlength="600" placeholder="Metot, CoA gereği veya proses sınırlaması; gizli bilgi girmeyin"></textarea></div>
       </div>
-      <div class="btn-group" style="margin-top:10px"><button id="btnSaveRawMaterial" class="btn btn-primary btn-sm" type="button">Hammaddeyi kaydet</button><button id="btnCancelRawMaterialEdit" class="btn btn-sm hidden" type="button">Düzenlemeyi iptal et</button><span class="muted" id="rawMaterialStatus" role="status" aria-live="polite"></span></div>
+      <div class="btn-group" style="margin-top:10px"><button id="btnSaveRawMaterial" class="btn btn-primary btn-sm" type="button">Hammaddeyi kaydet</button><button id="btnCancelRawMaterialEdit" class="btn btn-sm hidden" type="button">Düzenlemeyi iptal et</button><button type="button" class="btn btn-sm" id="addGrades">Ek pigment referanslarını yükle</button><span class="muted" id="rawMaterialStatus" role="status" aria-live="polite"></span></div>
       <div id="rawMaterialList" class="grid-2" style="margin-top:12px"></div>
     </div>
     <div class="card">
@@ -2475,6 +2487,14 @@
   </section>
 
   <section id="tab-archive" class="tab-panel hidden">
+    <div class="card">
+      <h2 class="card-title">Cihazdaki reçete arşivi</h2>
+      <p class="card-sub">Tek bir çalışma kitabı arşivi (.json) seçin. İçerik bu sekmede kalır ve modele gönderilmez. Sayfalar onaylı reçete sayılmaz.</p>
+      <input class="input" type="file" id="privateFile" accept=".json">
+      <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button></div>
+      <input class="input" id="privateQuery" placeholder="Sayfa, pigment veya hammadde ara" aria-label="Yerel arşivde ara">
+      <p id="privateCount" role="status"></p><div id="privateHits" style="overflow-wrap:anywhere"></div>
+    </div>
     <div class="card">
       <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. Türkçe ve İngilizce teknik terimler birlikte aranır. Aynı içeriğin tekrarları elenir. En az üç farklı içerikte geçen kavramlar gösterilir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
       <div class="btn-group" style="margin-bottom:12px"><button id="btnArchiveStatus" class="btn btn-sm" type="button">Arşiv durumunu kontrol et</button><span id="archiveStatusText" class="muted" role="status" aria-live="polite">Şirket arşivi bu sunucuda yapılandırılmışsa erişim anahtarı gerekir.</span></div>
@@ -2662,6 +2682,7 @@
 <script src="/extraction-balance.js"></script>
 <script src="/provider-gate.js"></script>
 <script src="/workspace.js"></script>
+<script src="/pilot.js"></script>
 <script defer src="/draft.js"></script>
 <script>
 (function() {
@@ -4764,6 +4785,30 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
   }
 
   // ---------- PRODUCTION & SPRAY DRYER ----------
+  window.pilotContext=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales]);
+  window.applyTechnicalPilot=function(project){
+    const old=state.sharedProject,oldRnd=structuredClone(state.rnd);
+    if(recordWorkspaceRevision('Teknik pilot öncesi')===false)throw Error('Önceki proje kaydedilemedi.');
+    const alt=project.selectedAlternative;
+    try{
+      state.sharedProject=project;
+      if(!project.productRecipe){
+        const d=project.productDesign;
+        const mode=d.targetForm==='Toz'?'powder_sd':({o_w:'oil_emulsion',w_o:'oil_from_water',oil:'anhydrous'}[d.targetBase]||'liquid');
+        restoreRecipeDraft({data:{mode,carrier:'',aiFormulaOverride:alt.formula,batchKg:project.batchKg,
+          targetPh:project.targetPh,processTemp:project.processTemp,holdSeconds:project.seconds,
+          clearSolution:d.targetApplication==='Berrak içecek'}});
+        activateStudy({mode:'from_scratch'});
+      }else renderProductRecipe(project.productRecipe,document.getElementById('foodProductRecipe'),'food');
+      updateProjectContextPanels();
+      if(recordWorkspaceRevision('Teknik pilot · '+alt.title)===false)throw Error('Yeni sürüm kaydedilemedi.');
+    }catch(e){
+      state.sharedProject=old;restoreRecipeDraft({data:oldRnd});updateProjectContextPanels();
+      renderProductRecipe(old?.productRecipe,document.getElementById('foodProductRecipe'),'food');throw e;
+    }
+    switchTab(project.productRecipe?'food':'rnd');
+    showToast('Pilot taslağı aktarıldı. Üretim onayı verilmedi.');
+  };
   function updateProjectContextPanels() {
     const project = state.sharedProject || null;
     const design = project?.productDesign || {};
@@ -5826,6 +5871,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const output = document.getElementById('apiConnectionTestResult');
     const base = getApiBase();
     const strategyValue = document.getElementById('globalAiStrategy').value;
+    if(['plan','pair'].includes(strategyValue)){output.textContent='Plan bağlantısını Teknik taslak bölümünden doğrulayın.';return;}
     if(strategyValue==='local'){output.textContent='Yerel modda dış istek yapılmaz.';return;}
     const strategy = strategyValue;
     const token = String(document.getElementById('apiAccessToken').value || safeStorage.get('chemlab_access_token', '') || '').trim();
@@ -6737,6 +6783,32 @@ function saveRawMaterial(){
  if(!safeStorage.set('chemlab_raw_materials_v1',JSON.stringify(next))){showToast('Tarayıcı depolaması yazmayı reddetti; kayıt değişmedi.');return;}
  state.rawMaterials=next;renderRnd();const status=document.getElementById('rawMaterialStatus');if(status)status.textContent='Kayıt bu tarayıcıya kaydedildi.';renderRawMaterialLibrary();resetRawMaterialForm();
 }
+document.getElementById('addGrades').onclick=()=>{
+ const file=document.createElement('input');file.type='file';file.accept='.json';
+ file.onchange=async()=>{
+ const source=file.files[0];if(!source||source.size>100000)return showToast('En fazla 100 KB referans dosyası seçin.');
+ let list;
+ try{
+  list=JSON.parse(await source.text());
+  if(!Array.isArray(list)||!list.length||list.length>500||list.some(row=>!Array.isArray(row)||row.length<3||row.length>6||
+   typeof row[0]!=='string'||!row[0].trim()||row[0].length>160||typeof row[1]!=='string'||row[1]&&!Object.hasOwn(dyeData,row[1])||
+   !Object.hasOwn(rawMaterialFormLabels,row[2])||row[3]!==undefined&&(typeof row[3]!=='string'||row[3].length>80)||
+   row[4]!=null&&(!Number.isFinite(row[4])||row[4]<0||row[4]>100)||row[5]!=null&&!Object.hasOwn(rawMaterialSolubilityLabels,row[5])))throw Error();
+ }catch{return showToast('Referans dosyası geçersiz. Kayıtlar korundu.')}
+ const key='chemlab_raw_materials_v1';
+ const old=readSavedRawMaterials();
+ if(JSON.stringify(old)!==JSON.stringify(state.rawMaterials))return showToast('Kayıtlar değişti. Sayfayı yenileyin.');
+ const added=list.map(([name,pigment,commercialForm,strength='',activePercent=null,solubility='unspecified'],i)=>({
+ id:'grade_'+crypto.randomUUID(),name,pigment,commercialForm,strength,activePercent,solubility,dryMatterPercent:null,phMin:null,phMax:null,
+ technicalNotes:'Başlangıç referansı. Birim, yöntem, aktif madde bazı ve kimliği CoA ile doğrulayın.'
+ })).filter(x=>!old.some(y=>x.id===y.id||x.name.toLocaleLowerCase('tr')===y.name.trim().toLocaleLowerCase('tr')));
+ if(!added.length)return showToast('Referanslar zaten mevcut.');
+ const next=old.concat(added);
+ if(next.length>500||!safeStorage.set(key,JSON.stringify(next)))return showToast('Kayıt sınırı veya depolama hatası.');
+ state.rawMaterials=next;renderRawMaterialLibrary();renderRnd();
+ document.getElementById('rawMaterialStatus').textContent=added.length+' başlangıç referansı eklendi. CoA ile doğrulayın.';
+ };file.click();
+};
 function deleteRawMaterial(id){
  const item=state.rawMaterials.find(row=>row.id===id);if(!item||!window.confirm('“'+item.name+'” hammadde kaydı silinsin mi?'))return;
  const next=state.rawMaterials.filter(row=>row.id!==id);if(!safeStorage.set('chemlab_raw_materials_v1',JSON.stringify(next))){showToast('Kayıt silinemedi; mevcut kayıtlar korundu.');return;}
@@ -6966,6 +7038,10 @@ function transferUniversalProjectToRnd(){
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
     const strategy = document.getElementById('globalAiStrategy').value;
+    if(['plan','pair'].includes(strategy)){
+      const desk=document.getElementById('pilotReview');desk.open=true;desk.scrollIntoView();
+      outEl.textContent='Kişisel plan yalnız Proje masasında, onaylanan anonim teknik özetle çalışır.';return;
+    }
     const base = getApiBase();
     const revisionKey=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales,readUniversalWorkspace(),
       mode==='sales'?[document.getElementById('salesSmartNote').value,document.getElementById('salesAiQuery').value]:null]);

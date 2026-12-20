@@ -14,67 +14,215 @@ box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 for(const [id,name] of [['plan','ChatGPT planım'],['pair','ChatGPT + Gemini']])mode.add(new Option(name,id));
 const out=el('proposal'),model=el('personalModel'),run=el('runPilot'),key='chemPilotVersions1',field=el('universalBrief');
 let account={},draft,job,revision=0;
+const ids=['universalColor','universalFamily','universalBase','universalPh','universalTemp','universalBatch','universalMatrix'];
+function input(){
+ const [color,family,base,ph,temp,batchKg,matrix]=ids.map(k=>el(k).value.trim());
+ return {brief:field.value,color,family,base,ph,temp,batchKg,matrix};
+}
 function read(){
- const a=ChemBrief.analyse({brief:field.value});
- const matrix=a.clearSolution?'Berrak içecek':/tiramisu/i.test(field.value)?'Tiramisu':/ketçap/i.test(field.value)?'Ketçap':/mayonez/i.test(field.value)?'Mayonez':/emülsiyon/i.test(field.value)?'Emülsiyon':/toz/i.test(field.value)?'Toz karışım':'Diğer';
- return {matrix,ph:a.ph??null,temp:a.temp??null,seconds:a.seconds??null,batchKg:a.batchKg??null,form:el('reviewForm').value};
+ const data=input();
+ return Pilot.summary(data,ChemBrief.analyse(data),el('reviewForm').value);
 }
 function preview(){
  const b=read();
- el('reviewSafe').textContent=(mode.value==='local'?'Yerel hesap · Dış istek yok':'Gönderilecek özet · Kullanım kotası veya ücret doğabilir')+' · '+Object.entries(b).map(([k,v])=>k+' '+(v??'—')).join(' · ');
+ el('planHint').hidden=!['plan','pair'].includes(mode.value);
+ el('reviewSafe').textContent=(mode.value==='local'?'Yerel hesap · Dış istek yok':({plan:'Kişisel plan kotası · kredi ayarını kontrol edin',pair:'Kişisel plan + Gemini API · iki ayrı kota',gemini:'Gemini API · teyitli ücretsiz model gerekir',openai:'OpenAI API · ayrıca ücretli',ensemble:'İki API · OpenAI ayrıca ücretli'}[mode.value]+' · Gönderilecek özet'))+' · '+Object.entries(b).map(([k,v])=>({matrix:'Matris',ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg',form:'Ticari form',color:'Renk',phase:'Faz',family:'Aile'}[k])+' '+(v||v===0?v:'—')).join(' · ');
 }
-function reset(){revision++;job?.abort();job=null;draft=null;run.disabled=false;out.replaceChildren();preview()}
+function reset(){revision++;job?.abort();job=null;draft=null;run.disabled=false;out.replaceChildren();restore();preview()}
 async function info(){
  try{const r=await fetch('/api/personal');if(!r.ok)return;
- const next=await r.json();if(account.epoch!==next.epoch)reset();account=next;
- el('planHint').textContent=account.remote?'Kişisel plan için Windows paketini bilgisayarında çalıştır. Ortak sunucuda plan paylaşılmaz.':!account.enabled?'Plan kapalı · Kullanım izni ve kredi ayarı doğrulanmalı.':account.granted?'Plan izni alındı.':account.signed?'Giriş var, plan izni eksik.':'Kişisel giriş bekleniyor.';
+ const next=await r.json();if(account.epoch!==next.epoch&&['pair','plan'].includes(mode.value))reset();account=next;
+ el('planHint').textContent=account.remote?'Kişisel plan için Windows’ta Kur-ve-Calistir.cmd açın. Ortak sunucuda Plus kimliği kullanılmaz.':!account.enabled?'Plan kapalı · Kullanım izni ve kredi ayarı doğrulanmalı.':account.granted?'Plan izni alındı.':account.signed?'Giriş var, plan izni eksik.':'Kişisel giriş bekleniyor.';
  el('signPlan').hidden=!account.enabled;el('endPlan').hidden=!account.signed;
  model.hidden=!account.granted;const last=model.value;
- model.replaceChildren(...(account.models||[]).map(x=>new Option(x,x)));if(account.models?.includes(last))model.value=last;
+ model.replaceChildren(...(account.models||[]).map(x=>new Option(account.names?.[x]||x,x)));if(account.models?.includes(last))model.value=last;
  }catch{}
 }
 const post=path=>fetch('/api/personal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
 el('signPlan').onclick=async()=>{reset();const r=await post('login');if(r.ok)window.open((await r.json()).url,'_blank','noopener,noreferrer')};
 el('endPlan').onclick=async()=>{reset();const r=await post('logout');await info();if(!r.ok)out.textContent='Yerel oturum kapandı. Uzak izni ChatGPT ayarlarında kontrol edin.'};
 window.addEventListener('focus',()=>{if(account.enabled)info()});
-function history(){return JSON.parse(localStorage.getItem(key)||'[]')}
+function history(){
+ const h=JSON.parse(localStorage.getItem(key)||'[]');
+ if(!Array.isArray(h))throw Error('Sürüm geçmişi okunamadı.');
+ return h;
+}
+let context,identity,raw;
+const references=[];
+window.addEventListener('pilot-evidence',e=>{
+ const item=e.detail;
+ if(!item.checked||item.kind!=='Bilimsel kaynak'||!/^https:\/\//.test(item.url))return;
+ if(!references.some(v=>v.id===item.id))references.push(structuredClone(item));
+ reset();
+});
+const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
+const token=()=>sessionStorage.getItem('chemlab_access_token');
+const live=()=>JSON.stringify([window.pilotContext(),field.value,read(),mode.value,model.value,el('reviewDepth').value]);
+const panels=[...document.querySelectorAll('.tab-panel')].map(tab=>{
+ const d=document.createElement('details');d.className='pilotStrip';d.hidden=true;tab.prepend(d);return d;
+});
+function display(a,saved=false){
+ const b=a.brief,o=a.draftPatch.option;
+ const lines=[b.matrix+' · '+(b.color||b.family)+' · '+(b.batchKg??'—')+' kg · pH '+(b.ph??'—')+' · '+(b.temp??'—')+' °C · '+(b.seconds??'—')+' sn',
+ 'Satış · '+(o?.reason||a.local.alternative||'Talep incelemesi')+' · Performans doğrulanmadı.',
+ 'Formülasyon · '+(o?o.rows.map(r=>r.name+' ('+r.form+') · %'+r.pct+' · '+r.grams+' g · '+r.role).join('\n'):a.local.rows.join('\n')||'Kesin doz hesaplanmadı.'),
+ 'Proses · '+(o?[o.equipment,o.process]:a.local.steps).join('\n'),
+ 'Kalite · '+(o?[o.test,o.criterion]:a.local.qc).join('\n'),
+ 'Risk · '+[o?.risk,...a.checks,...a.missingInputs,...a.conflicts].filter(Boolean).join(' · '),
+ 'Mevzuat ve raf ömrü doğrulanmadı. Laboratuvar ölçümü veya üretim onayı değildir.'];
+ for(const d of panels){
+  d.hidden=false;d.replaceChildren();
+  const s=document.createElement('summary');s.textContent=(saved?'Kayıt':'Taslak')+' · '+a.requestId.slice(0,8)+' · '+(o?.title||b.matrix)+' · '+labels[a.mode];
+  const v=document.createElement('div');v.textContent=lines.join('\n\n');d.append(s,v);
+  if(d.parentElement.id==='tab-report')d.open=true;
+ }
+}
+function restore(){
+ panels.forEach(p=>p.hidden=true);
+ try{const h=history()[0];if(h?.version===2&&h.local)display(h,true)}catch{}
+}
+function current(a){
+ return a===draft&&context===live()&&identity===token()&&a.baseRevision===(history()[0]?.requestId||null);
+}
 function show(a){
  out.replaceChildren();
- const p=document.createElement('p');p.textContent=[a.providers.map(x=>x.name+' '+(x.model||'')+' '+x.status+' '+(x.usage?JSON.stringify(x.usage):'')).join(' · '),...a.conflicts,...a.missingInputs,...a.checks,...a.notes].join('\n').slice(0,580);out.append(p);
- const button=(title,fn)=>{const b=document.createElement('button');b.className='btn';b.textContent=title;b.onclick=fn;out.append(b)};
- const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');
+ const p=document.createElement('p');out.append(p);
+ const button=(title,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=title;b.onclick=fn;out.append(b);return b};
+ const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
  summary.textContent='Farkları gör';details.append(summary,body);out.append(details);
  function choose(option){
- a.draftPatch={...a.brief,option};a.corrections=option?.corrections||[];
- body.textContent=JSON.stringify({önce:history()[0]?.draftPatch||null,taslak:a.draftPatch},null,2);
+  a.draftPatch={...a.brief,option};a.corrections=option?.corrections||[];
+  const ok=a.providers.filter(v=>v.status==='fulfilled');
+  const title=ok.length===1?ok[0].name+' · tek görüş':ok.length===2?'İki bağımsız görüş':'Yerel ön inceleme';
+  p.textContent=[title,option?.title||a.brief.matrix,option?.reason,option?.risk,...a.conflicts,...a.missingInputs,...a.checks.slice(0,2),option?.test||a.local.qc[0]].filter(Boolean).join(' · ').split(/\s+/).slice(0,115).join(' ');
+  const old=history()[0]?.draftPatch;
+  for(const x of out.querySelectorAll('a'))x.remove();
+  for(const e of a.evidence){
+   const link=document.createElement('a');link.href=e.url;link.textContent=e.id+' · '+e.title;link.target='_blank';link.rel='noreferrer noopener';out.append(link);
+  }
+  body.textContent=[...a.providers.map(x=>[x.name,x.model,x.status,x.errorCode,x.usage?JSON.stringify(x.usage):'Kullanım bilinmiyor','Maliyet doğrulanmadı'].filter(Boolean).join(' · ')),
+    ...a.notes,...a.checks,...a.corrections,...a.local.rows,...a.local.steps,...a.local.qc,
+    'Önceki seçim · '+(old?.option?.title||'—'),'Yeni seçim · '+(option?.title||'Yerel inceleme'),
+    ...(option?[...option.rows.map(r=>r.name+' · '+r.form+' · %'+r.pct+' · '+r.grams+' g · '+r.role),option.equipment,option.process,option.test,option.criterion]:['Kesin reçete yok.'])].join('\n');
+  display(a);
  }
  for(const option of a.alternatives)button(option.title,()=>{choose(option);details.open=true});
  choose(a.alternatives[0]||null);
- if(!a.conflicts.length)button('Onayla ve yeni sürüm kaydet',async()=>{
- if(a.mode==='plan'||a.mode==='pair')await info();
- const h=history();if(a!==draft||a.baseRevision!==(h[0]?.requestId||null))return reset();
- localStorage.setItem(key,JSON.stringify([a,...h]));reset();out.textContent='Teknik taslak kaydedildi. Üretim onayı verilmedi.'});
+ if(a.conflicts.length||(!a.alternatives.length&&a.mode!=='local'))return;
+ const save=button('Onayla ve yeni sürüm kaydet',async()=>{
+  save.disabled=true;
+  try{
+   if(!current(a))throw Error('Talep veya oturum değişti. Yeniden inceleyin.');
+   if(['plan','pair'].includes(a.mode)){
+    const check=await fetch('/api/personal/check',{method:'POST',headers:{'Content-Type':'application/json','X-ChemLab-Model':model.value},body:'{}'});
+    if(!check.ok)throw Error('Plan veya model izni doğrulanmadı.');
+    await info();
+   }
+   if(!current(a))throw Error('Proje değişti. Yeniden inceleyin.');
+   const h=history(),snapshot=structuredClone(a);
+   if(a.draftPatch.option)Pilot.project(a.brief,a.draftPatch.option,raw,a.requestId);
+   localStorage.setItem(key,JSON.stringify([snapshot,...h]));
+   reset();out.textContent='Sürüm kaydedildi · '+a.requestId.slice(0,8)+' · Bölüm taslakları hazır. Mevcut ölçümler korundu.';
+   if(a.draftPatch.option)button('Etkin çalışma alanına yükle',()=>{
+     if(history()[0]?.requestId!==a.requestId||context!==live()||identity!==token())return reset();
+     try{window.applyTechnicalPilot(Pilot.project(snapshot.brief,snapshot.draftPatch.option,raw,snapshot.requestId))}
+     catch(e){out.textContent=e.message}
+   });
+  }catch(e){if(draft===a){p.textContent=e.message;save.disabled=false}}
+ });
 }
 run.onclick=async()=>{
- reset();const rev=revision,brief=read(),plan=ChemBrief.analyse({brief:field.value}),m=mode.value;
+ if(run.disabled)return;
+ reset();const rev=revision,brief=read(),plan=ChemBrief.analyse(input()),m=mode.value;
  if(!field.value.trim()||plan.errors.length){out.textContent=plan.errors.join(' ')||'Proje masasına talep yazın.';return}
- const requestId=crypto.randomUUID(),h=history(),a={version:1,requestId,projectId:h[0]?.projectId||crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,providers:[],evidence:[],alternatives:[],conflicts:[],checks:plan.warnings,notes:plan.checks,missingInputs:[...plan.missing,...(brief.form==='Belirsiz'?['Ticari formu doğrulayın.']:[])].slice(0,3)};
+ const gaps=Pilot.gaps(brief);
+ const profile=FoodLab.profiles[({'Mayonez':'mayo','Ketçap':'ketchup','Tiramisu':brief.family==='flavour'?'tiramisuFlavour':'tiramisu'})[brief.matrix]];
+ const local={alternative:profile?.alternative||'',rows:(profile?.rows||[]).map(x=>x.join(' · ')),steps:profile?.steps||plan.checks,qc:profile?.checks||plan.checks};
+ context=live();identity=token();raw=field.value;
+ const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.projectId||crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:plan.checks,missingInputs:[...gaps,...plan.missing].slice(0,3)};
  try{
- if(m!=='local'){
+ if(m!=='local'&&!gaps.length&&brief.family!=='extraction'){
+ if(['plan','pair'].includes(m)&&(!account.granted||!model.value))throw Error('Kişisel plan izni yok.');
  if(!confirm(el('reviewSafe').textContent+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
- job=new AbortController();run.disabled=true;
- const token=sessionStorage.getItem('chemlab_access_token');
- const r=await fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({requestId,mode:m,brief,model:model.value,depth:el('reviewDepth').value,epoch:account.epoch??null})});
- if(!r.ok)throw Error(r.status);
- const result=await r.json();if(rev!==revision||result.requestId!==requestId)return;
- Object.assign(a,result,{checks:[...plan.warnings,...result.checks]});
- }
+ job=new AbortController();run.disabled=true;out.textContent='İnceleme sürüyor…';
+ const r=await fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})},body:JSON.stringify({requestId,mode:m,brief,model:['pair','plan'].includes(m)?model.value:'',depth:el('reviewDepth').value,epoch:account.epoch??null})});
+ if(!r.ok)throw Error('İstek durdu · HTTP '+r.status+' · Otomatik tekrar yok.');
+ const result=await r.json();if(rev!==revision)return;
+ if(result.requestId!==requestId||context!==live()||identity!==token())return reset();
+ for(const k of ['providers','alternatives','conflicts','checks','notes'])if(!Array.isArray(result[k]))throw Error('Yanıt sözleşmesi geçersiz.');
+ for(const option of result.alternatives)Pilot.project(brief,option,raw,requestId);
+ a.providers=result.providers;a.alternatives=result.alternatives;a.conflicts=result.conflicts;a.checks.push(...result.checks);a.notes.push(...result.notes);
+ }else if(m!=='local'){a.checks.unshift('Dış istek yapılmadı. Eksik alanları veya ekstraksiyon planını kontrol edin.')}
  draft=a;show(a);
- }catch{if(rev===revision)out.textContent='İnceleme tamamlanmadı. İzin, kota ve model ayarlarını kontrol edin. Yerel çalışma açık.'}
+ }catch(e){if(rev===revision)out.textContent=e.message+' Yerel araçlar açık.'}
  finally{if(revision===rev)run.disabled=false}
 };
 el('dropPilot').onclick=reset;
-el('undoPilot').onclick=()=>{const h=history();if(h.length>1&&confirm('Önceki taslağı yeni sürüm olarak geri yükle?')){localStorage.setItem(key,JSON.stringify([{...h[1],requestId:crypto.randomUUID(),baseRevision:h[0].requestId},...h]));reset();out.textContent='Önceki taslak geri yüklendi.'}};
-for(const ctrl of [mode,field,model,el('reviewForm'),el('reviewDepth')])ctrl.addEventListener('input',reset);
-window.addEventListener('storage',reset);preview();info();
+el('undoPilot').onclick=()=>{const h=history();if(h.length<2){out.textContent='Geri alınacak eski taslak yok.';return}
+ if(confirm('Önceki bölüm taslağı yeni sürüm olarak geri yüklensin mi?')){
+ localStorage.setItem(key,JSON.stringify([{...h[1],requestId:crypto.randomUUID(),baseRevision:h[0].requestId},...h]));reset();out.textContent='Bölüm taslağı geri yüklendi.'}};
+for(const ctrl of [mode,field,model,...ids.map(el),el('reviewForm'),el('reviewDepth')])ctrl.addEventListener('input',reset);
+window.addEventListener('storage',reset);el('apiAccessToken').addEventListener('input',reset);preview();info();restore();
+el('briefReview').after(box);
+box.open=true;
+})();
+(()=>{
+ const el=id=>document.getElementById(id),file=el('privateFile'),query=el('privateQuery'),count=el('privateCount'),hits=el('privateHits');
+ const normalize=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i')
+   .replace(/black carrot/g,'siyah havuc').replace(/red beet/g,'pancar').replace(/beetroot/g,'pancar').replace(/phycocyanin|fikosiyanin/g,'spirulina').replace(/safflower/g,'aspir').replace(/curcumin/g,'kurkumin');
+ let pages=[],label='',epoch=0;
+ function close(){
+  epoch++;pages=[];file.value='';query.value='';label='';count.textContent='';hits.replaceChildren();
+ }
+ function show(){
+  hits.replaceChildren();
+  const terms=[...new Set(normalize(query.value).split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!['icin','bir','parti','olan','renk','hedef'].includes(t)))].slice(0,24);
+  const ranked=pages.map(p=>({p,n:terms.filter(t=>p.text.includes(t)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  count.textContent=label+(terms.length?' · '+ranked.length+' eşleşme · İlk 20 sayfa gösterilir':'');
+  for(const {p,n} of ranked.slice(0,20)){
+   const d=document.createElement('details'),title=document.createElement('summary');
+   title.textContent=p.title+' · '+n+'/'+terms.length+' terim';d.append(title);
+   d.ontoggle=()=>{
+    if(!d.open||d.childElementCount>1)return;
+    const v=document.createElement('div');v.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto';
+    v.textContent=p.rows.map(r=>r.map(c=>c??'').join('  |  ')).join('\n');d.append(v);
+   };hits.append(d);
+  }
+ }
+ file.onchange=async()=>{
+  const f=file.files[0];close();const id=epoch;
+  if(!f)return;
+  try{
+   if(f.size>20000000)throw Error();
+   const archive=JSON.parse(await f.text());if(epoch!==id)return;
+   const books=archive.workbooks;
+   if(!Array.isArray(books)||!books.length)throw Error();
+   const items=books.flatMap((b,i)=>b.sheets.map((s,j)=>{
+    if(!Array.isArray(s.rows)||!s.rows.every(Array.isArray))throw Error();
+    const title='Kitap '+(i+1)+' / '+(j+1)+' · '+String(b.source||'').split(/[\\/]/).pop()+' · '+s.name;
+    return {title,rows:s.rows,text:normalize([title,...s.rows.flat()].join(' '))};
+   }));
+   pages=items;label=books.length+' kitap · '+items.length+' sayfa · okunamayan dosya '+(archive.unreadable?.length??'bilinmiyor');show();
+  }catch{if(id===epoch){close();count.textContent='Arşiv açılamadı. workbooks içeren en fazla 20 MB JSON seçin.'}}
+ };
+ el('privateMatch').onclick=()=>{if(!pages.length){count.textContent='Önce arşiv seçin.';return}query.value=el('universalBrief').value;show()};
+ el('privateClose').onclick=close;query.oninput=show;
+})();
+
+(()=>{
+ const fields=document.getElementById('doeFields'),out=document.getElementById('doeRows');
+ const names=['pH','Sıcaklık (°C)','Doz (%)'];
+ const controls=names.map((name,i)=>['Alt','Üst'].map(k=>{
+  const label=document.createElement('label'),v=document.createElement('input');
+  label.className='field';label.textContent=name+' · '+k;
+  v.className='input';v.type='number';v.min=0;v.max=[14,250,100][i];v.step='any';v.required=true;
+  v.oninput=()=>out.replaceChildren();label.append(v);fields.append(label);return v;
+ }));
+ document.getElementById('buildDoe').onclick=()=>{
+  try{
+   for(const v of controls.flat())if(!v.reportValidity())return;
+   const rows=Pilot.design(controls.map(pair=>pair.map(v=>v.valueAsNumber)));
+   out.textContent=['Sıra · '+names.join(' · '),...rows.map((r,i)=>[i+1,...r].join(' · '))].join('\n');
+  }catch(e){out.textContent=e.message}
+ };
 })();

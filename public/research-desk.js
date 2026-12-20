@@ -104,10 +104,16 @@ const ResearchDesk=(()=>{
         status.textContent='Yayın yılı veya yıl içeren bir yayın tarihi girin.';return;
       }
       item.savedAt=new Date().toISOString();
+      item.id='K-'+crypto.randomUUID().slice(0,8);
       notes.push(item);
       const row=node(byId('studyNotes'),'details','');
       node(row,'summary',item.kind+' · '+item.topic+' · '+item.title);
       for(const value of [item.date,item.url,item.claim,item.reliability,item.scope,item.checked?'Kaynak kullanıcı tarafından kontrol edildi.':'Doğrulanmadı.'])if(value)node(row,'p',value);
+      if(item.kind==='Bilimsel kaynak'&&item.checked){
+        const use=node(row,'button','Teknik taslağa yerel kaynak ekle');
+        use.type='button';use.className='btn btn-sm';
+        use.onclick=()=>{window.dispatchEvent(new CustomEvent('pilot-evidence',{detail:item}));use.disabled=true;use.textContent='Eklendi · '+item.id};
+      }
       const attach=node(row,'button','Proje kaydını hazırla');
       attach.type='button';attach.className='btn btn-sm';
       attach.onclick=()=>prepareNote({...item,category:'study',checked:item.checked==='on'});
