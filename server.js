@@ -497,6 +497,49 @@ app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
   res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits});
 });
 
+const LOCAL_RECIPES_PATH = require('path').join(__dirname, 'data', 'recipes.json');
+function loadLocalRecipes() {
+  try { const d = JSON.parse(require('fs').readFileSync(LOCAL_RECIPES_PATH, 'utf8')); return Array.isArray(d.recipes) ? d.recipes : []; }
+  catch { return []; }
+}
+function searchLocalRecipes(query, limit = 10) {
+  const terms = String(query || '').toLocaleLowerCase('tr').split(/[\s,;]+/).filter(t => t.length > 1);
+  if (!terms.length) return [];
+  return loadLocalRecipes().map(r => {
+    const hay = JSON.stringify(r).toLocaleLowerCase('tr');
+    return { r, score: terms.filter(t => hay.includes(t)).length };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.min(Number(limit) || 10, 25)).map(x => x.r);
+}
+function parseRecipeCsv(text) {
+  const lines = String(text).split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return [];
+  const sep = lines[0].includes(';') ? ';' : ',';
+  const head = lines[0].split(sep).map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const cols = line.split(sep); const o = {};
+    head.forEach((h, i) => { o[h] = (cols[i] || '').trim(); });
+    if (typeof o.pigments === 'string') o.pigments = o.pigments.split('|').filter(Boolean).map(p => { const [name, percent] = p.split(':'); return { name: name.trim(), percent: Number(percent) || null }; });
+    if (typeof o.auxiliaries === 'string') o.auxiliaries = o.auxiliaries.split('|').map(s => s.trim()).filter(Boolean);
+    if (o.pH !== undefined) o.pH = Number(o.pH) || null;
+    return o;
+  });
+}
+app.post('/api/archive/import', requireAiAccessToken, archiveRateLimit, (req, res) => {
+  const { format, data } = req.body || {};
+  let incoming;
+  try { incoming = format === 'csv' ? parseRecipeCsv(data) : (Array.isArray(data) ? data : data?.recipes); }
+  catch { return res.status(400).json({ ok: false, error: 'İçe aktarma verisi okunamadı.' }); }
+  if (!Array.isArray(incoming) || !incoming.length) return res.status(400).json({ ok: false, error: 'İçe aktarılacak reçete bulunamadı. JSON dizisi veya CSV gönderin.' });
+  if (incoming.length > 2000) return res.status(413).json({ ok: false, error: 'Tek seferde en fazla 2000 reçete içe aktarılabilir.' });
+  const valid = incoming.filter(r => r && typeof r.name === 'string' && r.name.trim());
+  const existing = loadLocalRecipes();
+  const names = new Set(existing.map(r => r.name));
+  let added = 0;
+  for (const r of valid) { if (names.has(r.name)) continue; names.add(r.name); existing.push({ id: 'imp-' + Date.now().toString(36) + '-' + added, ...r }); added++; }
+  try { require('fs').writeFileSync(LOCAL_RECIPES_PATH, JSON.stringify({ version: 1, recipes: existing }, null, 1)); }
+  catch { return res.status(500).json({ ok: false, error: 'Reçete arşivi diske yazılamadı.' }); }
+  return res.json({ ok: true, added, skipped: incoming.length - added, total: existing.length, message: added + ' reçete içe aktarıldı.' });
+});
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
   const validated = validateArchiveRequest(req.body);
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
@@ -510,7 +553,12 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
     return res.status(503).json({ok:false,error:'Kaynak doğrulama listesi okunamadı. Özel arşiv araması kapalı. Yerel araçları kullanabilirsiniz.'});
   }
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
-  if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
+  if (!archiveToken) {
+    // Harici arşiv yoksa yerel JSON arşivinde ara (data/recipes.json).
+    if (validated.action !== 'search') return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
+    const recipes = searchLocalRecipes(validated.query, validated.limit || 10);
+    return res.json({ ok: true, source: 'local', connected: false, sourceLabel: 'Yerel reçete arşivi (doğrulanmamış başlangıç verisi)', results: recipes });
+  }
   const endpoint=archiveEndpoint();
   if(!endpoint)return res.status(503).json({ok:false,error:'Şirket arşivi bağlantı ayarları eksik veya geçersiz.'});
   // One bounded search. Apply source and commercial-form checks before the display limit.

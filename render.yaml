@@ -16,6 +16,10 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: CHEMLAB_OPENAI_ENABLED
-        value: "false"
+        value: "true"
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: CHEMLAB_ARCHIVE_TOKEN
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
