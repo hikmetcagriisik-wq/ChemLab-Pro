@@ -198,7 +198,7 @@ async function checkPhaseRepeat(page){
   await save(29,{code:'N3',lot:'P3',acceptance:'Pilot',owner:'QC',due:'2027-02-06'});
   const base=Date.now();
   const date=h=>new Date(base+h*3600000);
-  const local=h=>date(h).toISOString().slice(0,19);
+  const local=h=>date(h).toISOString().slice(0,19).replace(/:00$/,'');
   await page.clock.setFixedTime(date(52));
   await op('phase');await choose('sampleId',/^N3 /);
   await choose('startId',/^Plan #28 /);
