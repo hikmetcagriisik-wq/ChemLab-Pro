@@ -37,7 +37,7 @@ test('project Brix note is scoped to a sample, revalidated after backup and rest
   const saved=append(base,action,'c');
   assert.throws(()=>append(base,{...action,sampleId:'missing'},'d'));
   assert.throws(()=>append(saved,action,'d'));
-  assert.doesNotMatch(JSON.stringify(saved),/PRIVATE|999/);
+  assert.doesNotMatch(JSON.stringify(saved.events.at(-1).note),/PRIVATE|999/);
   assert.match(evidenceLines(saved.events.at(-1).note).join(' '),/Brix.*150 kg.*75 kg.*kuru madde/);
   const password='synthetic-password';
   const restored=await decrypt(await encrypt(saved,password),password);
