@@ -40,6 +40,10 @@ async function info(){
  try{const r=await fetch('/api/personal');if(!r.ok)return;
  const next=await r.json();if(account.epoch!==next.epoch&&['pair','plan'].includes(mode.value))reset();account=next;
  el('planHint').textContent=account.remote?'Kişisel plan için Windows’ta Kur-ve-Calistir.cmd açın. Ortak sunucuda Plus kimliği kullanılmaz.':!account.enabled?'Plan kapalı · Kullanım izni ve kredi ayarı doğrulanmalı.':account.granted?'Plan izni alındı.':account.signed?'Giriş var, plan izni eksik.':'Kişisel giriş bekleniyor.';
+ for(const value of ['plan','pair']){
+  const opt=[...mode.options].find(o=>o.value===value);
+  if(opt){opt.disabled=account.remote===true;opt.textContent=account.remote===true?(value==='plan'?'ChatGPT planım · yalnız Windows':'ChatGPT planım + Gemini · yalnız Windows'):(value==='plan'?'ChatGPT planım':'ChatGPT + Gemini');}
+ }
  el('signPlan').hidden=!account.enabled;el('endPlan').hidden=!account.signed;
  model.hidden=!account.granted;const last=model.value;
  model.replaceChildren(...(account.models||[]).map(x=>new Option(account.names?.[x]||x,x)));if(account.models?.includes(last))model.value=last;
@@ -86,10 +90,10 @@ el('connectionGuide').ontoggle=async()=>{
   if(!r.ok)throw Error();
   const h=await r.json(),access=h.deviceSession||!!token();
   panel.textContent=[h.deviceSession?'Windows · Cihaz oturumu':access?'Sunucu · Oturum anahtarı girildi':'Sunucu · API Ayarı bölümüne ChemLab erişim anahtarını girin.',
-   'Gemini · '+(h.providers.gemini?'Yapılandırıldı':h.geminiPolicy==='pending'?'Ücretsiz model ve kota teyidi eksik':'Bağlantı yapılandırılmadı'),
+   'Gemini · '+({missing_key:'Anahtar kayıtlı değil',model_or_limits:'Model adı, ücretsiz model eşleşmesi veya kota sınırları eksik',key_hint_mismatch:'Anahtarın maskeli proje işareti eşleşmiyor',multi_instance:'Ortak kota sayacı eksik',cooldown:'Kota beklemesinde',catalog_unavailable:'Model kataloğu yanıtı doğrulanamadı',catalog_pending:'Model kataloğu teyidi bekleniyor',configured:'Yapılandırıldı'}[h.geminiDiagnostic]||(h.providers.gemini?'Yapılandırıldı':'Bağlantı yapılandırılmadı')),
    'OpenAI API · '+(h.providers.openai?'Ücretli yol yapılandırıldı':'Kapalı'),
    'Özel arşiv · '+(h.archiveConfigured?'Erişimi Arşiv bölümünde sınayın':'Yerel JSON ile çalışabilirsiniz')].join('\n');
-  catalog.disabled=!(access&&h.providers.gemini);
+  catalog.disabled=!(access&&(h.geminiCatalogRetryAllowed||h.providers.gemini));
  }catch{panel.textContent='Sunucuya ulaşılamadı. Yerel çalışma açık.'}
 };
 catalog.onclick=async()=>{
@@ -238,6 +242,8 @@ run.onclick=async()=>{
  const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.brief&&Pilot.sameStudy(h[0].brief,brief)?h[0].projectId:crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:plan.checks,missingInputs:[...gaps,...plan.missing].slice(0,3)};
  try{
  const matches=window.matchLocalPilot?.(raw)||0;
+ const archiveChecks=el('privateChecks').checked?(window.localPilotChecks?.(raw)||[]):[];
+ if(archiveChecks.length)a.checks.push(...ChemArchiveLocal.checkTexts(archiveChecks).map(v=>'Arşivden genel pilot kontrolü · '+v));
  if(matches)a.checks.push('Cihaz arşivinde '+matches+' sayfa eşleşti. Arşiv bölümünde inceleyin. Oranlar doğrulanmadı.');
  const prev=h.filter(x=>x.version===2&&x.brief&&Pilot.sameStudy(x.brief,brief)&&x.draftPatch?.option&&!x.conflicts?.length);
  if(prev.length)a.notes.push('Aynı teknik koşullarda '+prev.length+' önceki taslak var. Laboratuvar onayını ayrıca kontrol edin.');
@@ -256,9 +262,9 @@ run.onclick=async()=>{
  }
  if(m!=='local'&&!gaps.length&&brief.family!=='extraction'){
  if(['plan','pair'].includes(m)&&(!account.granted||!model.value))throw Error('Kişisel plan izni yok.');
- if(!confirm(el('reviewSafe').textContent+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
+ if(!confirm(el('reviewSafe').textContent+(archiveChecks.length?'\nGenel arşiv kontrolleri: '+ChemArchiveLocal.checkTexts(archiveChecks).join(' · '):'')+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
  job=new AbortController();run.disabled=true;out.textContent='İnceleme sürüyor…';
- const r=await fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})},body:JSON.stringify({requestId,mode:m,brief,model:['pair','plan'].includes(m)?model.value:'',depth:el('reviewDepth').value,epoch:account.epoch??null})});
+ const r=await fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})},body:JSON.stringify({requestId,mode:m,brief,model:['pair','plan'].includes(m)?model.value:'',depth:el('reviewDepth').value,epoch:account.epoch??null,archiveChecks})});
  if(!r.ok)throw Error('İstek durdu · HTTP '+r.status+' · Otomatik tekrar yok.');
  const result=await r.json();if(rev!==revision)return;
  if(result.requestId!==requestId||context!==live()||identity!==token())return reset();
@@ -276,22 +282,20 @@ el('undoPilot').onclick=()=>{const h=history();if(h.length<2){out.textContent='G
  if(confirm('Önceki bölüm taslağı yeni sürüm olarak geri yüklensin mi?')){
  localStorage.setItem(key,JSON.stringify([{...h[1],requestId:crypto.randomUUID(),baseRevision:h[0].requestId},...h]));fillFields(history()[0]);reset();out.textContent='Bölüm taslağı geri yüklendi.'}};
 for(const ctrl of [mode,field,model,...ids.map(el),el('reviewForm'),el('reviewDepth')])ctrl.addEventListener('input',reset);
-window.addEventListener('storage',reset);el('apiAccessToken').addEventListener('input',reset);preview();info();restore();
+window.addEventListener('storage',reset);window.addEventListener('private-archive-change',reset);el('apiAccessToken').addEventListener('input',reset);preview();info();restore();
 el('briefReview').after(box);
 box.open=true;
 })();
 (()=>{
  const el=id=>document.getElementById(id),file=el('privateFile'),query=el('privateQuery'),count=el('privateCount'),hits=el('privateHits');
- const normalize=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i')
-   .replace(/black carrot/g,'siyah havuc').replace(/red beet/g,'pancar').replace(/beetroot/g,'pancar').replace(/phycocyanin|fikosiyanin/g,'spirulina').replace(/safflower/g,'aspir').replace(/curcumin/g,'kurkumin');
+ const normalize=ChemArchiveLocal.norm;
  let pages=[],label='',epoch=0;
  function close(){
-  epoch++;pages=[];file.value='';query.value='';label='';count.textContent='';hits.replaceChildren();
+  epoch++;pages=[];file.value='';query.value='';label='';el('privateChecks').checked=false;window.dispatchEvent(new Event('private-archive-change'));count.textContent='';hits.replaceChildren();
  }
  function show(){
   hits.replaceChildren();
-  const terms=[...new Set(normalize(query.value).split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!['icin','bir','parti','olan','renk','hedef'].includes(t)))].slice(0,24);
-  const ranked=pages.map(p=>({p,n:terms.filter(t=>p.text.includes(t)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  const terms=ChemArchiveLocal.terms(query.value),ranked=ChemArchiveLocal.rank(pages,query.value);
   count.textContent=label+(terms.length?' · '+ranked.length+' eşleşme · İlk 20 sayfa gösterilir':'');
   for(const {p,n} of ranked.slice(0,20)){
    const d=document.createElement('details'),title=document.createElement('summary');
@@ -300,10 +304,21 @@ box.open=true;
     if(!d.open||d.childElementCount>1)return;
     const v=document.createElement('div');v.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto';
     v.textContent=p.rows.map(r=>r.map(c=>c??'').join('  |  ')).join('\n');d.append(v);
+    const values=ChemArchiveLocal.parse(p.rows,p.truncated||p.unverifiedCache);
+    const note=document.createElement('p');
+    note.textContent=values?'Açık yüzde tablosu · %100 dengeli. Kaynak güncelliği ve ticari onay ayrıca doğrulanmalı.':'Otomatik ölçekleme yok: açık ve tek %100 tablosu veya önbellek doğrulaması yetersiz.';
+    d.append(note);
+    if(values){
+      const kg=document.createElement('input');kg.className='input';kg.type='number';kg.min='0.001';kg.max='50000';kg.step='any';kg.placeholder='Hedef parti kg';kg.setAttribute('aria-label','Hedef parti kg');
+      const scaled=document.createElement('pre');scaled.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';
+      kg.oninput=()=>{const n=kg.valueAsNumber;scaled.textContent=Number.isFinite(n)&&n>=.001&&n<=50000?values.map(r=>r.name+' · '+r.pct.toFixed(4)+' % · '+(n*r.pct/100).toFixed(6)+' kg').join('\n'):'';};
+      d.append(kg,scaled);
+    }
    };hits.append(d);
   }
   return ranked.length;
  }
+ window.localPilotChecks=value=>ChemArchiveLocal.signals(pages,value);
  window.matchLocalPilot=value=>{if(!pages.length)return 0;query.value=value;return show()};
  file.onchange=async()=>{
   const f=file.files[0];close();const id=epoch;
@@ -316,13 +331,13 @@ box.open=true;
    const items=books.flatMap((b,i)=>b.sheets.map((s,j)=>{
     if(!Array.isArray(s.rows)||!s.rows.every(Array.isArray))throw Error();
     const title='Kitap '+(i+1)+' / '+(j+1)+' · '+String(b.source||'').split(/[\\/]/).pop()+' · '+s.name;
-    return {title,rows:s.rows,text:normalize([title,...s.rows.flat()].join(' '))};
+    return {title,rows:s.rows,truncated:!!s.rows_truncated,unverifiedCache:!!s.unverified_cache,text:normalize([title,...s.rows.flat()].join(' '))};
    }));
-   pages=items;label=books.length+' kitap · '+items.length+' sayfa · okunamayan dosya '+(archive.unreadable?.length??'bilinmiyor');show();
+   pages=items;window.dispatchEvent(new Event('private-archive-change'));label=books.length+' kitap · '+items.length+' sayfa · okunamayan dosya '+(archive.unreadable?.length??'bilinmiyor');show();
   }catch{if(id===epoch){close();count.textContent='Arşiv açılamadı. workbooks içeren en fazla 20 MB JSON seçin.'}}
  };
  el('privateMatch').onclick=()=>{if(!pages.length){count.textContent='Önce arşiv seçin.';return}query.value=el('universalBrief').value;show()};
- el('privateClose').onclick=close;query.oninput=show;
+ el('privateClose').onclick=close;el('privateChecks').onchange=()=>window.dispatchEvent(new Event('private-archive-change'));query.oninput=show;
 })();
 
 (()=>{

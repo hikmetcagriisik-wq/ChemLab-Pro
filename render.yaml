@@ -19,3 +19,4 @@ services:
         value: "false"
       - key: OPENAI_API_KEY
         sync: false
+

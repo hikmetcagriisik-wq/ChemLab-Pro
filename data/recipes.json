@@ -1,0 +1,626 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "id": "seed-001",
+   "name": "Siyah havuç antosiyanini – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Kırmızı-mor",
+   "pigments": [
+    {
+     "name": "Siyah havuç antosiyanini",
+     "code": "black_carrot",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Sitrik asit",
+    "Askorbik asit"
+   ],
+   "pH": 3.2,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-002",
+   "name": "Siyah havuç antosiyanini – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Kırmızı-mor",
+   "pigments": [
+    {
+     "name": "Siyah havuç antosiyanini",
+     "code": "black_carrot",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Sitrik asit",
+    "Askorbik asit"
+   ],
+   "pH": 3.2,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-003",
+   "name": "Siyah havuç antosiyanini – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Kırmızı-mor",
+   "pigments": [
+    {
+     "name": "Siyah havuç antosiyanini",
+     "code": "black_carrot",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Sitrik asit",
+    "Askorbik asit"
+   ],
+   "pH": 3.2,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-004",
+   "name": "Kırmızı pancar (betanin) – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Pembe-kırmızı",
+   "pigments": [
+    {
+     "name": "Kırmızı pancar (betanin)",
+     "code": "red_beet",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Askorbik asit",
+    "Sitrik asit"
+   ],
+   "pH": 5.5,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-005",
+   "name": "Kırmızı pancar (betanin) – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Pembe-kırmızı",
+   "pigments": [
+    {
+     "name": "Kırmızı pancar (betanin)",
+     "code": "red_beet",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Askorbik asit",
+    "Sitrik asit"
+   ],
+   "pH": 5.5,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-006",
+   "name": "Kırmızı pancar (betanin) – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Pembe-kırmızı",
+   "pigments": [
+    {
+     "name": "Kırmızı pancar (betanin)",
+     "code": "red_beet",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Askorbik asit",
+    "Sitrik asit"
+   ],
+   "pH": 5.5,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-007",
+   "name": "Spirulina (fikosiyanin) – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Mavi",
+   "pigments": [
+    {
+     "name": "Spirulina (fikosiyanin)",
+     "code": "spirulina",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Trehaloz",
+    "Sodyum sitrat"
+   ],
+   "pH": 6.5,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-008",
+   "name": "Spirulina (fikosiyanin) – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Mavi",
+   "pigments": [
+    {
+     "name": "Spirulina (fikosiyanin)",
+     "code": "spirulina",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Trehaloz",
+    "Sodyum sitrat"
+   ],
+   "pH": 6.5,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-009",
+   "name": "Spirulina (fikosiyanin) – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Mavi",
+   "pigments": [
+    {
+     "name": "Spirulina (fikosiyanin)",
+     "code": "spirulina",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Trehaloz",
+    "Sodyum sitrat"
+   ],
+   "pH": 6.5,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-010",
+   "name": "Lutein – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Limon sarısı",
+   "pigments": [
+    {
+     "name": "Lutein",
+     "code": "lutein",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-011",
+   "name": "Lutein – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Limon sarısı",
+   "pigments": [
+    {
+     "name": "Lutein",
+     "code": "lutein",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-012",
+   "name": "Lutein – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Limon sarısı",
+   "pigments": [
+    {
+     "name": "Lutein",
+     "code": "lutein",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-013",
+   "name": "Beta-karoten – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Turuncu-sarı",
+   "pigments": [
+    {
+     "name": "Beta-karoten",
+     "code": "beta_carotene",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Gam arabik",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-014",
+   "name": "Beta-karoten – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Turuncu-sarı",
+   "pigments": [
+    {
+     "name": "Beta-karoten",
+     "code": "beta_carotene",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Gam arabik",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-015",
+   "name": "Beta-karoten – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Turuncu-sarı",
+   "pigments": [
+    {
+     "name": "Beta-karoten",
+     "code": "beta_carotene",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Gam arabik",
+    "Tokoferol"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-016",
+   "name": "Aspir (kartamin) – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Sarı",
+   "pigments": [
+    {
+     "name": "Aspir (kartamin)",
+     "code": "safflower",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Maltodekstrin"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-017",
+   "name": "Aspir (kartamin) – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Sarı",
+   "pigments": [
+    {
+     "name": "Aspir (kartamin)",
+     "code": "safflower",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Maltodekstrin"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-018",
+   "name": "Aspir (kartamin) – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Sarı",
+   "pigments": [
+    {
+     "name": "Aspir (kartamin)",
+     "code": "safflower",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Maltodekstrin"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-019",
+   "name": "Paprika oleoresin – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Turuncu-kırmızı",
+   "pigments": [
+    {
+     "name": "Paprika oleoresin",
+     "code": "paprika",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Rozmarin ekstraktı"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-020",
+   "name": "Paprika oleoresin – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Turuncu-kırmızı",
+   "pigments": [
+    {
+     "name": "Paprika oleoresin",
+     "code": "paprika",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Rozmarin ekstraktı"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-021",
+   "name": "Paprika oleoresin – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Turuncu-kırmızı",
+   "pigments": [
+    {
+     "name": "Paprika oleoresin",
+     "code": "paprika",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Rozmarin ekstraktı"
+   ],
+   "pH": 6.0,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-022",
+   "name": "Kurkumin – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Parlak sarı",
+   "pigments": [
+    {
+     "name": "Kurkumin",
+     "code": "curcumin",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Propilen glikol"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-023",
+   "name": "Kurkumin – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Parlak sarı",
+   "pigments": [
+    {
+     "name": "Kurkumin",
+     "code": "curcumin",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Propilen glikol"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-024",
+   "name": "Kurkumin – Meyveli yoğurt",
+   "product_type": "Süt ürünü",
+   "target_color": "Parlak sarı",
+   "pigments": [
+    {
+     "name": "Kurkumin",
+     "code": "curcumin",
+     "percent": 0.15
+    }
+   ],
+   "auxiliaries": [
+    "Polisorbat 80",
+    "Propilen glikol"
+   ],
+   "pH": 5.0,
+   "food_matrix": "Meyveli yoğurt",
+   "process_notes": "Meyve hazırlığına katın; soğuk zincirde saklayın.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-025",
+   "name": "Bakır klorofilin – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Yeşil",
+   "pigments": [
+    {
+     "name": "Bakır klorofilin",
+     "code": "chlorophyll",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Sodyum sitrat"
+   ],
+   "pH": 7.0,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-026",
+   "name": "Bakır klorofilin – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Yeşil",
+   "pigments": [
+    {
+     "name": "Bakır klorofilin",
+     "code": "chlorophyll",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Sodyum sitrat"
+   ],
+   "pH": 7.0,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-027",
+   "name": "Kırmızı turp antosiyanini – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Turuncu-kırmızı",
+   "pigments": [
+    {
+     "name": "Kırmızı turp antosiyanini",
+     "code": "red_radish",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Sitrik asit"
+   ],
+   "pH": 3.5,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-028",
+   "name": "Kırmızı turp antosiyanini – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Turuncu-kırmızı",
+   "pigments": [
+    {
+     "name": "Kırmızı turp antosiyanini",
+     "code": "red_radish",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Sitrik asit"
+   ],
+   "pH": 3.5,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-029",
+   "name": "Karamel (E150) – Gazlı içecek",
+   "product_type": "İçecek",
+   "target_color": "Kahverengi",
+   "pigments": [
+    {
+     "name": "Karamel (E150)",
+     "code": "caramel",
+     "percent": 0.05
+    }
+   ],
+   "auxiliaries": [
+    "Su"
+   ],
+   "pH": 4.5,
+   "food_matrix": "Gazlı içecek",
+   "process_notes": "Pastörizasyon 85 °C / 30 sn; ışıktan koruyun.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  },
+  {
+   "id": "seed-030",
+   "name": "Karamel (E150) – Jelibon",
+   "product_type": "Şekerleme",
+   "target_color": "Kahverengi",
+   "pigments": [
+    {
+     "name": "Karamel (E150)",
+     "code": "caramel",
+     "percent": 0.1
+    }
+   ],
+   "auxiliaries": [
+    "Su"
+   ],
+   "pH": 4.5,
+   "food_matrix": "Jelibon",
+   "process_notes": "Pektin jelleşmesinden sonra 70 °C altında ekleyin.",
+   "source": "başlangıç örnek reçetesi (doğrulanmamış, şirket arşivi değildir)"
+  }
+ ]
+}

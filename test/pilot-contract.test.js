@@ -27,15 +27,17 @@ test('pH conflict, duplicates, mass imbalance, phase and form',()=>{
  assert.equal(Pilot.summary({brief},analyse({brief}),'Toz').phase,phase);
 });
 test('HTTP pair, replay, invalid citation, offline, 401, 429 and only one provider',async t=>{
- const app=express();app.use(express.json());let err=0,calls=0,wrong=false;
- const provider=async()=>{calls++;if(err)throw Object.assign(Error(),{status:err});return {answer:JSON.stringify(result(2))}};
+ const app=express();app.use(express.json());let err=0,calls=0,wrong=false,systems=[];
+ const provider=async(system)=>{calls++;systems.push(system);if(err)throw Object.assign(Error(),{status:err});return {answer:JSON.stringify(result(2))}};
  const pass=(q,r,next)=>next();
  mount(app,{auth:(q,r,next)=>q.headers.authorization?next():r.sendStatus(401),limit:pass,admit:()=>true,status:()=>({gemini:true,openai:true}),gemini:provider,openai:()=>wrong?{answer:JSON.stringify({...result(1),answer:'https://fake.invalid'})}:provider()});
  const srv=app.listen(0,'127.0.0.1');await new Promise(r=>srv.once('listening',r));t.after(()=>srv.close());
- const send=(requestId=crypto.randomUUID(),auth=true,mode='ensemble')=>fetch('http://127.0.0.1:'+srv.address().port+'/api/draft',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{authorization:'synthetic'}:{})},body:JSON.stringify({requestId,mode,brief:b,model:'',depth:'balanced',epoch:null})});
+ const send=(requestId=crypto.randomUUID(),auth=true,mode='ensemble',archiveChecks=[])=>fetch('http://127.0.0.1:'+srv.address().port+'/api/draft',{method:'POST',headers:{'Content-Type':'application/json',...(auth?{authorization:'synthetic'}:{})},body:JSON.stringify({requestId,mode,brief:b,model:'',depth:'balanced',epoch:null,archiveChecks})});
  const id=crypto.randomUUID();assert.equal((await send(id,false)).status,401);
  assert.equal((await (await send(id)).json()).providers.length,2);assert.equal((await send(id)).status,409);assert.equal(calls,2);
- wrong=true;assert.equal((await (await send()).json()).providers.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal((await send(undefined,true,'gemini',['PRIVATE NAME'])).status,422);assert.equal(calls,2);
+ assert.equal((await send(undefined,true,'gemini',['carrier'])).status,200);assert.match(systems.at(-1),/Taşıyıcı ve pigment/);
+ wrong=true;const partial=await (await send()).json();assert.equal(partial.providers.filter(x=>x.status==='fulfilled').length,1);assert.equal(partial.alternatives.length,0);assert.match(partial.conflicts.join(' '),/Ortak inceleme tamamlanmadı/);
  assert.equal((await send(undefined,true,'openai')).status,502);
  err=429;assert.equal((await send(undefined,true,'gemini')).status,429);err=503;assert.equal((await send(undefined,true,'gemini')).status,502);
 });

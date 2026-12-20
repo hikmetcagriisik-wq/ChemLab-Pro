@@ -425,6 +425,21 @@ let catalogState='manual';
 function matchesProject(key,hint){
   return typeof hint==='string'&&/^[a-zA-Z0-9_-]{4}$/.test(hint)&&key.length>20&&key.endsWith(hint);
 }
+function geminiPreflight() {
+  const key=normalizeProviderApiKey(process.env.GEMINI_API_KEY);
+  const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
+  if(!key)return 'missing_key';
+  if(!policy('gemini').ready)return 'model_or_limits';
+  if(hint!==undefined&&!matchesProject(key,hint))return 'key_hint_mismatch';
+  if(process.env.CHEMLAB_MULTI_INSTANCE==='true')return 'multi_instance';
+  return 'ready';
+}
+function geminiDiagnostic() {
+  const preflight=geminiPreflight();
+  if(preflight!=='ready')return preflight;
+  if(quotaUntil.get('gemini')>Date.now())return 'cooldown';
+  return process.env.CHEMLAB_GEMINI_KEY_HINT===undefined?'configured':catalogState==='verified'?'configured':catalogState==='unavailable'?'catalog_unavailable':'catalog_pending';
+}
 function getProviderStatus() {
   const key = envName => normalizeProviderApiKey(process.env[envName]);
   return {
@@ -448,6 +463,8 @@ app.get('/api/health', (req, res) => {
     activeCount,
     providers,
     geminiCatalog:catalogState,
+    geminiDiagnostic:geminiDiagnostic(),
+    geminiCatalogRetryAllowed:geminiPreflight()==='ready',
     geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
@@ -476,18 +493,17 @@ async function checkPinnedCatalog(){
   const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
   if(hint===undefined)return;
   catalogState='pending';
-  if(!matchesProject(normalizeProviderApiKey(process.env.GEMINI_API_KEY),hint)||
-     process.env.CHEMLAB_MULTI_INSTANCE==='true'||quotaUntil.get('gemini')>Date.now()||budget.check(['gemini'],true))return;
+  if(geminiPreflight()!=='ready'||quotaUntil.get('gemini')>Date.now()||budget.check(['gemini'],true))return;
   try{await catalogEntry();catalogState='verified'}
   catch(e){catalogState=e.status===429?'paused':'unavailable'}
 }
 
 app.post('/api/gemini/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>{
   res.set('Cache-Control','no-store');
-  if(!req.is('application/json')||!req.body||Object.keys(req.body).length||!getProviderStatus().gemini)return res.sendStatus(409);
+  if(!req.is('application/json')||!req.body||Object.keys(req.body).length||geminiPreflight()!=='ready')return res.sendStatus(409);
   if(!admit(['gemini'],res,true))return;
-  try{res.json(await catalogEntry())}
-  catch(e){res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
+  try{const entry=await catalogEntry();if(process.env.CHEMLAB_GEMINI_KEY_HINT!==undefined)catalogState='verified';res.json(entry)}
+  catch(e){if(process.env.CHEMLAB_GEMINI_KEY_HINT!==undefined)catalogState=e.status===429?'paused':'unavailable';res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
@@ -1397,7 +1413,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez; yalnızca bu kategorilere bakarak W/O varsayma. W/O'yu ancak brief açıkça sürekli yağ fazını/su içinde yağı tarif ediyorsa seç; mayonez gibi sistemlerde O/W'yi, ketçap/berrak sos gibi sistemlerde sulu fazı ürün tanımına göre değerlendir. Faz belirsizse phaseSystem='unknown' seç, uyumluluk onayı verme ve faz doğrulaması uyarısı ekle.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
 - Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
-- Sıvı formdaki doğal renklendirici preparatlarında maltodekstrini birincil taşıyıcı adayı olarak kullan ve uyumluysa reçetede yüzdeyle göster; berraklık, düşük viskozite, düşük kuru madde veya filtrasyon hedefiyle çelişiyorsa teknik gerekçeyle hariç tutup uygun alternatif taşıyıcıyı belirt. Maltodekstrini pigment çözücüsü gibi tanımlama; çözünürlük formunu değiştirdiğini iddia etme. Konsantre renklendirici preparatı ile son tüketici içeceğinin formülünü birbirine karıştırma.
+- Sıvı doğal renklendirici ekstraktlarında maltodekstrini varsayılan olarak kullanma; yalnız kullanıcı açıkça ister ve teknik ihtiyacı doğrulanırsa değerlendir. Yüksek kuru maddeli sıvı ekstraktlarda ilave taşıyıcıyı otomatik önerme. Maltodekstrini pigment çözücüsü gibi tanımlama; çözünürlük formunu değiştirdiğini iddia etme. Konsantre renklendirici preparatı ile son tüketici içeceğinin formülünü birbirine karıştırma.
 - Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
 - Formülasyon yüzdeleri veriyorsan tüm bileşenleri dahil ederek kütle dengesini %100 yap; pigment blend oranını toplam ürün dozajıyla karıştırma. Dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
 - Her pigment için ticari preparatın gerçek formunu açıkça belirt: WS (gerçek suda çözünür), OS, suda dağılabilir veya emülsiyon. Suda dağılabilir/emülsifiye formu berrak içecekte gerçek çözünürlük gibi sunma.
@@ -1427,8 +1443,8 @@ ZORUNLU TEKNİK KURALLAR:
 - Çeşni/sos talebinde productRecipe ile birlikte productRecipes alanında gerekçesi varsa iki, en fazla dört farklı reçete üret. Her alternatif %100 kütle dengesi sağlamalı; her bileşenin fonksiyonunu ve neden seçildiğini yaz, ingredientAlternatives içinde en az bir ikame ve seçim koşulunu belirt.
 - Reçetede proses parametreleri, duyusal hedef, yeniden hazırlama, toz performansı, olası arıza modları, stabilite/raf ömrü deneme planı, ambalaj önerisi ve teknik metrikleri ekle. Veri yoksa rakam uydurma; hangi ölçümün gerektiğini belirt.
 - Ekstraksiyon planında en az iki proses alternatifi, bilinen/veri bekleyen girdileri ayıran kütle dengesi, ekipman seçim kriterleri ve laboratuvar→pilot doğrulama planı ver. Assay/pilot olmadan ekstrakt verimi veya kapasite garanti etme.
-- Sıvı doğal renklendirici preparatlarında maltodekstrini taşıyıcı adayı olarak değerlendir; berraklık/viskozite hedefiyle çelişirse gerekçeyle dışla. Maltodekstrini pigment çözücüsü gibi tanımlama.
-- Formülasyon kütüphanesi başlangıç rehberi: O/W için MCT/yüksek oleik yağ + Polisorbat 80/60, gam arabik veya OSA nişasta; W/O için PGPR + Span 60/80 ve/veya lesitin; misel sistemlerde seyreltme berraklığı ve tat; OS için MCT/yağ + tokoferol/Tocobiol, askorbil palmitat veya biberiye; toz için maltodekstrin DE10-12, gam arabik, OSA nişasta, trehaloz, inülin/pirinç nişastası ve izinli akış/topaklanma yardımcıları. DATEM/CITREM, ksantan/pektin/CMC, sitrat/asit/baz, koruyucu ve şelatörleri yalnız teknik ihtiyaç, pazar ve kategoriye göre seç.
+- Sıvı doğal renklendirici ekstraktlarında maltodekstrin varsayılan değildir. Kuru preparatlarda taşıyıcı ihtiyacını pilot ölçümlere göre değerlendir. Maltodekstrini pigment çözücüsü gibi tanımlama.
+- Formülasyon kütüphanesi başlangıç rehberi: O/W için MCT/yüksek oleik yağ + Polisorbat 80/60, gam arabik veya OSA nişasta; W/O için PGPR + Span 60/80 ve/veya lesitin; misel sistemlerde seyreltme berraklığı ve tat; OS için MCT/yağ + tokoferol/Tocobiol, askorbil palmitat; biberiye varsayılan stok değildir; toz için maltodekstrin DE10-12, gam arabik, OSA nişasta, trehaloz, inülin/pirinç nişastası ve izinli akış/topaklanma yardımcıları. DATEM/CITREM, ksantan/pektin/CMC, sitrat/asit/baz, koruyucu ve şelatörleri yalnız teknik ihtiyaç, pazar ve kategoriye göre seç.
 - Her AI yanıtında kullanılan temel hammaddeleri ingredientKnowledge alanında ayrı ayrı açıkla. Renklendiricide pigmentin kimliği/fraksiyonu, ticari formu, renk gücü/CoA gereği, çözünürlük, ışık/ısı/pH/oksijen duyarlılığı; taşıyıcı, emülgatör, antioksidan, koruyucu, tampon ve proses yardımcısının ayrı fonksiyonlarını yaz. Çeşni/sos için tuz, şeker, baharat, aroma, ekstrakt, yağ/su, asit, kıvam verici, stabilizatör, emülgatör ve taşıyıcıları ürün tipine göre değerlendir. Ekstraksiyonda bitki kısmı, ön işlem, solvent, ekstraksiyon yardımcıları, katı-sıvı ayırma, konsantrasyon, solvent geri kazanımı ve standardizasyon hammaddelerini/operasyonlarını açıkla.
 - Her hammadde kaydında neden seçildiğini, hangi uygulamalarda kullanıldığını, hangi faza ve hangi proses aşamasında ekleneceğini, ön işlem/hidrasyon/dispersiyon sırasını, uygun ikameleri ve ikamelerin ödünleşimlerini açıkla. En az bir alternatif sun; teknik olarak ikame edilemiyorsa nedenini belirt. Tedarikçi spesifikasyonu, saflık/aktif madde, DE/HLB/viskozite/renk gücü gibi ilgili parametreleri ve CoA/TDS gereğini yaz.
 - Su bazlı, yağ bazlı, O/W ve W/O preparatları birbirine karıştırma. Hidrofilik pigmenti yağda moleküler çözünmüş gibi gösterme; gerekiyorsa W/O içinde su damlacığı olarak dispersiyon/enkapsülasyon olduğunu açıkla. Lipofilik pigmentlerde yağ fazı çözündürme/dağıtma adımını, O/W emülsiyonda yağ fazının suya emülsifikasyonunu ve W/O'da su fazının yağ fazına kontrollü ilavesini ayrı ayrı tarif et. Hedef berrak çözeltiyse emülsiyon/süspansiyon önermeden önce bulanıklık ve filtrasyon kriterini koru.
@@ -1586,3 +1602,4 @@ if (require.main === module) {
 }
 
 module.exports = { app, checkPinnedCatalog, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, decodeRegulatoryPage, matchesRegulatoryDocument, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+
