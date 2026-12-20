@@ -10,8 +10,24 @@ test('device gates and local secret boundary',()=>{
  const e=config({gemini},()=> 'synthetic'.repeat(3));
  assert.equal(e.CHEMLAB_GEMINI_FREE_MODEL,gemini.model);assert.equal(e.CHEMLAB_OPENAI_ENABLED,'false');
 });
+test('pinned deployment stays off until masked project hint and catalog match',async t=>{
+ const {checkPinnedCatalog,getProviderStatus}=require('../server');
+ Object.assign(process.env,{CHEMLAB_GEMINI_KEY_HINT:'demo',GEMINI_API_KEY:'synthetic-local-value-wrong',GEMINI_MODEL:'gemini-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-test',CHEMLAB_GEMINI_RPM:'10',CHEMLAB_GEMINI_RPD:'20'});
+ let calls=0;
+ t.mock.method(global,'fetch',async(url,opts)=>{
+   calls++;assert.equal(opts.body,undefined);
+   return Response.json({name:'models/gemini-test',supportedGenerationMethods:['generateContent'],outputTokenLimit:8192});
+ });
+ assert.equal(getProviderStatus().gemini,false);
+ await checkPinnedCatalog();assert.equal(calls,0);
+ process.env.GEMINI_API_KEY='synthetic-local-value-demo';
+ await checkPinnedCatalog();assert.equal(calls,1);assert.equal(getProviderStatus().gemini,true);
+ process.env.GEMINI_API_KEY='synthetic-local-value-changed';
+ assert.equal(getProviderStatus().gemini,false);
+});
 test('authenticated Google catalog without prompts or inference, mismatches and 429',async t=>{
  Object.assign(process.env,{CHEMLAB_ACCESS_TOKEN:'synthetic',GEMINI_API_KEY:'test',GEMINI_MODEL:'gemini-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-test',CHEMLAB_GEMINI_RPM:'10',CHEMLAB_GEMINI_RPD:'20'});
+ delete process.env.CHEMLAB_GEMINI_KEY_HINT;
  const {app}=require('../server'),srv=app.listen(0,'127.0.0.1');
  await new Promise(r=>srv.once('listening',r));t.after(()=>srv.close());
  const http=global.fetch;let calls=0,status=200,limit=8192;
@@ -25,4 +41,19 @@ test('authenticated Google catalog without prompts or inference, mismatches and 
  assert.deepEqual(await (await send()).json(),{model:'gemini-test',maxOutput:8192});
  limit=10;assert.equal((await send()).status,422);status=429;
  assert.equal((await send()).status,429);assert.equal((await send()).status,429);assert.equal(calls,3);
+});
+test('pinned deployment stays off until masked project hint and catalog match',async t=>{
+ const {checkPinnedCatalog,getProviderStatus}=require('../server');
+ Object.assign(process.env,{CHEMLAB_GEMINI_KEY_HINT:'demo',GEMINI_API_KEY:'synthetic-local-value-wrong',GEMINI_MODEL:'gemini-test',CHEMLAB_GEMINI_FREE_MODEL:'gemini-test',CHEMLAB_GEMINI_RPM:'10',CHEMLAB_GEMINI_RPD:'20'});
+ let calls=0;
+ t.mock.method(global,'fetch',async(url,opts)=>{
+   calls++;assert.equal(opts.body,undefined);
+   return Response.json({name:'models/gemini-test',supportedGenerationMethods:['generateContent'],outputTokenLimit:8192});
+ });
+ assert.equal(getProviderStatus().gemini,false);
+ await checkPinnedCatalog();assert.equal(calls,0);
+ process.env.GEMINI_API_KEY='synthetic-local-value-demo';
+ await checkPinnedCatalog();assert.equal(calls,1);assert.equal(getProviderStatus().gemini,true);
+ process.env.GEMINI_API_KEY='synthetic-local-value-changed';
+ assert.equal(getProviderStatus().gemini,false);
 });

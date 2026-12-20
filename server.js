@@ -419,10 +419,17 @@ function validateAiRequestBody(body) {
   };
 }
 
+// Optional deployment pin from the masked identifier shown in AI Studio.
+// This is a configuration check, never a credential or proof of billing.
+let catalogState='manual';
+function matchesProject(key,hint){
+  return typeof hint==='string'&&/^[a-zA-Z0-9_-]{4}$/.test(hint)&&key.length>20&&key.endsWith(hint);
+}
 function getProviderStatus() {
   const key = envName => normalizeProviderApiKey(process.env[envName]);
   return {
-    gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready,
+    gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready&&
+      (process.env.CHEMLAB_GEMINI_KEY_HINT===undefined||catalogState==='verified'&&matchesProject(key('GEMINI_API_KEY'),process.env.CHEMLAB_GEMINI_KEY_HINT)),
     openai: policy('openai').ready && Boolean(key('OPENAI_API_KEY')),
   };
 }
@@ -440,6 +447,7 @@ app.get('/api/health', (req, res) => {
     archiveConfigured: Boolean(archiveEndpoint())&&verification.mode!=='unavailable',
     activeCount,
     providers,
+    geminiCatalog:catalogState,
     geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
@@ -451,23 +459,35 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+async function catalogEntry(){
+  const model=process.env.GEMINI_MODEL;
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model),{
+    headers:{'x-goog-api-key':normalizeProviderApiKey(process.env.GEMINI_API_KEY)},
+    signal:AbortSignal.timeout(10000),redirect:'error'
+  });
+  checkProvider('gemini',r);
+  const entry=await r.json();
+  if(entry.name!=='models/'+model||!Array.isArray(entry.supportedGenerationMethods)||
+     !entry.supportedGenerationMethods.includes('generateContent')||!Number.isInteger(entry.outputTokenLimit)||
+     entry.outputTokenLimit<policy('gemini').maxOutput)throw Object.assign(Error('model'),{status:422});
+  return {model,maxOutput:policy('gemini').maxOutput};
+}
+async function checkPinnedCatalog(){
+  const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
+  if(hint===undefined)return;
+  catalogState='pending';
+  if(!matchesProject(normalizeProviderApiKey(process.env.GEMINI_API_KEY),hint)||
+     process.env.CHEMLAB_MULTI_INSTANCE==='true'||quotaUntil.get('gemini')>Date.now()||budget.check(['gemini'],true))return;
+  try{await catalogEntry();catalogState='verified'}
+  catch(e){catalogState=e.status===429?'paused':'unavailable'}
+}
+
 app.post('/api/gemini/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>{
   res.set('Cache-Control','no-store');
   if(!req.is('application/json')||!req.body||Object.keys(req.body).length||!getProviderStatus().gemini)return res.sendStatus(409);
   if(!admit(['gemini'],res,true))return;
-  const model=process.env.GEMINI_MODEL;
-  try{
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model),{
-      headers:{'x-goog-api-key':normalizeProviderApiKey(process.env.GEMINI_API_KEY)},
-      signal:AbortSignal.timeout(10000),redirect:'error'
-    });
-    checkProvider('gemini',r);
-    const entry=await r.json();
-    if(entry.name!=='models/'+model||!Array.isArray(entry.supportedGenerationMethods)||
-       !entry.supportedGenerationMethods.includes('generateContent')||!Number.isInteger(entry.outputTokenLimit)||
-       entry.outputTokenLimit<policy('gemini').maxOutput)return res.sendStatus(422);
-    res.json({model,maxOutput:policy('gemini').maxOutput});
-  }catch(e){res.sendStatus([401,403,404,429].includes(e.status)?e.status:502)}
+  try{res.json(await catalogEntry())}
+  catch(e){res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
@@ -587,7 +607,7 @@ async function callGemini(systemPrompt, userPrompt, {probe=false,draft=false,sig
   const apiKey = normalizeProviderApiKey(process.env.GEMINI_API_KEY);
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const controls=policy('gemini');
-  if(!controls.ready)throw Error('Gemini modeli ve sınırlar doğrulanmadı.');
+  if(!getProviderStatus().gemini)throw Error('Gemini modeli ve sınırlar doğrulanmadı.');
   const model = process.env.GEMINI_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   providerReady('gemini');
@@ -1553,6 +1573,7 @@ app.get('*', (req, res) => {
 });
 
 if (require.main === module) {
+  void checkPinnedCatalog();
   fetchOfficialRegulatorySources('gıda katkı maddeleri renklendirici aroma ekstraksiyon çözücüleri')
     .then(sources => {
       const fetched = sources.filter(source => source.liveStatus === 'fetched').length;
@@ -1564,4 +1585,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, decodeRegulatoryPage, matchesRegulatoryDocument, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+module.exports = { app, checkPinnedCatalog, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, decodeRegulatoryPage, matchesRegulatoryDocument, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
