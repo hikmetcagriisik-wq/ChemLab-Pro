@@ -1255,8 +1255,17 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     const prompt='{"answer":"OK"}';
     const results=await Promise.allSettled(selected.map(name=>name==='gemini'
       ?callGemini(system,prompt,{probe}):callCompatibleProvider(name,system,prompt,{probe})));
-    if(results.some(r=>r.reason?.status===429))return quotaResponse(res,selected);
-    if(results.some(r=>r.value?.answer!=='OK'))return res.status(502).json({ok:false,error:'Beklenen kısa yanıt alınamadı.'});
+    const probeResults=results.map((r,i)=>({provider:selected[i],ok:r.status==='fulfilled'&&r.value?.answer==='OK',httpStatus:Number.isInteger(r.reason?.status)?r.reason.status:null}));
+    if(probeResults.some(r=>!r.ok)){
+      const reason=r=>({400:'model/istek uyumsuz',401:'API anahtarı geçersiz',403:'model veya proje yetkisi yok',404:'model bulunamadı',429:'kota veya API bakiyesi yetersiz'}[r.httpStatus]||'beklenen JSON yanıtı alınamadı');
+      const error=probeResults.filter(r=>!r.ok).map(r=>r.provider.toUpperCase()+': '+reason(r)).join('; ');
+      if(probeResults.some(r=>r.httpStatus===429)){
+        const retryAt=Math.max(Date.now()+1000,...selected.map(name=>quotaUntil.get(name)||0));
+        res.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+        return res.status(429).json({ok:false,error,probeResults,retryAt});
+      }
+      return res.status(502).json({ok:false,error,probeResults});
+    }
     return res.json({ok:true,answer:'OK',activeProviders:selected});
   }
   const requestedRef=validated.context?.approvedArchiveRef;
