@@ -252,3 +252,6 @@ Kişisel bağlantı ve taslak sunucusu ayrı geliştirme dalında. Başlangıç 
 
 ## PR 176 sonrası inceleme • 20 Aralık 2026
 Yerel pilot devralındı. Hedef form, hammadde formu, renk ve faz ayrıldı. Taslak önizlemesi ve kayıt geçmişi, cihaz arşivi, dört aday, kaynak alanları ve kişisel oturum kontrolleri eklendi. BASLA.md ile docs/baseline-176.md inceleyin. Kişisel bağlantı ve ücretli yollar kapalı. Uygulama yayımlanmadı.
+
+## Ana dal için sürüm adayı • 20 Aralık 2026
+Pilot geri bildirimi ve geçmişten ölçekleme, rapor indirme, teknik alanların korunarak doldurulması ve ölçüm arası ΔE76 tahmini eklendi. Gerçek hesap ve cihaz kabulü açık. Ücretli geçiş kapalı. Önceki ana dal 20c441031b6640718610d4ebe2bdb2ced4d74bad.

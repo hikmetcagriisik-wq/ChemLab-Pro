@@ -36,6 +36,21 @@ await p.locator('#undoPilot').click();assert.equal((await versions())[0].draftPa
 await p.locator('#runPilot').click();await save.waitFor();
 await p.locator('#universalBrief').fill('Yeni talep');assert.equal(await save.count(),0);
 await p.locator('[data-tab=report]').click();assert.match(await p.locator('#tab-report .pilotStrip').innerText(),/Pilot A/);
+await p.locator('[data-tab=dashboard]').click();
+await p.locator('#globalAiStrategy').selectOption('local');
+await p.locator('#universalBrief').fill('Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 125 kg');
+await p.locator('#privateFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({workbooks:[{sheets:[{name:'mor',rows:[['berrak']]}]}]}))});
+await p.waitForFunction(()=>document.getElementById('privateCount').textContent.includes('1 kitap'));
+const before=calls;
+await p.locator('#runPilot').click();await save.click();assert.equal(calls,before);
+const copy=(await versions())[0];assert.equal(copy.draftPatch.option.rows[0].grams,125000);
+assert.match(copy.checks.join(' '),/1 sayfa/);
+assert.equal(await p.locator('#designBatch').inputValue(),'125');
+await p.locator('[data-tab=qc]').click();
+await p.locator('#pilotOutcome').selectOption('fail');
+await p.locator('[data-tab=dashboard]').click();
+await p.locator('#runPilot').click();await save.click();
+assert.equal((await versions())[0].alternatives.some(x=>x.rows[0].name===copy.draftPatch.option.rows[0].name),false);
 console.log('Synthetic paired review, 13 views, correction, cancel, save, restore, stale request and report passed.');
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>srv.close());

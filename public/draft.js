@@ -59,9 +59,34 @@ const tr=v=>({auto:'Belirsiz',colorant:'Renklendirici',seasoning:'Kuru karışı
 const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
 const token=()=>sessionStorage.getItem('chemlab_access_token');
 const live=()=>JSON.stringify([window.pilotContext(),field.value,read(),mode.value,model.value,el('reviewDepth').value]);
+const managed=new Map();
+function fillFields(a){
+ const b=a.brief,o=a.draftPatch.option;
+ const desc=[b.matrix,b.color,b.ph==null?'':'pH '+b.ph,b.temp==null?'':b.temp+' °C',b.seconds==null?'':b.seconds+' sn',b.batchKg?'parti '+b.batchKg+' kg':''].filter(Boolean).join(' · ');
+ const map={designBrief:desc,designColor:b.color,designPh:b.ph,designTemp:b.temp,designBatch:b.batchKg,salesSmartNote:desc,
+   prodAiQuery:desc+' · '+(o?.process||a.local.steps.join(' ')),qcAiQuery:desc+' · '+(o?.test||a.local.qc.join(' '))};
+ if(['sauce','seasoning','flavour','beverage_powder'].includes(b.family))Object.assign(map,{foodProductBrief:desc,foodProductBatch:b.batchKg});
+ if(b.family==='extraction')Object.assign(map,{exTarget:desc,exPh:b.ph,exTemp:b.temp});
+ for(const [id,old] of managed)if(el(id).value===old)el(id).value='';
+ managed.clear();
+ for(const [id,v] of Object.entries(map)){
+  const node=el(id);
+  if(!node||node.value!==''||v==null||v==='')continue;
+  if(node.type==='number'&&(node.min&&v<Number(node.min)||node.max&&v>Number(node.max)))continue;
+  node.value=String(v);managed.set(id,node.value);
+ }
+}
 const panels=[...document.querySelectorAll('.tab-panel')].map(tab=>{
  const d=document.createElement('details');d.className='pilotStrip';d.hidden=true;tab.prepend(d);return d;
 });
+function outcomeKey(a){
+ const b=a.brief;
+ return 'chemPilotResult1:'+JSON.stringify([b.matrix,b.family,b.phase,b.color,b.targetForm,b.form,b.ph,b.temp,b.seconds,
+   a.draftPatch.option.rows.map(r=>[r.name,r.form,r.pct]).sort()]);
+}
+function outcome(a){
+ try{return JSON.parse(localStorage.getItem(outcomeKey(a))||'{}').status||'pending'}catch{return 'pending'}
+}
 function display(a,saved=false){
  const b=a.brief,o=a.draftPatch.option;
  const lines=[b.matrix+' · '+(b.color||tr(b.family))+' · '+tr(b.targetForm)+' · '+(b.batchKg??'—')+' kg · pH '+(b.ph??'—')+' · '+(b.temp??'—')+' °C · '+(b.seconds??'—')+' sn',
@@ -75,7 +100,32 @@ function display(a,saved=false){
   d.hidden=false;d.replaceChildren();
   const s=document.createElement('summary');s.textContent=(saved?'Kayıt':'Taslak')+' · '+a.requestId.slice(0,8)+' · '+(o?.title||b.matrix)+' · '+labels[a.mode];
   const v=document.createElement('div');v.textContent=lines.join('\n\n');d.append(s,v);
-  if(d.parentElement.id==='tab-report')d.open=true;
+  if(saved&&o&&d.parentElement.id==='tab-qc'){
+    d.open=true;
+    const label=document.createElement('label'),status=document.createElement('select'),msg=document.createElement('p');
+    label.textContent='Yerel pilot sonucu · aynı teknik koşullardaki önerilere uygulanır';
+    status.className='input';status.id='pilotOutcome';
+    for(const [k,v] of [['pending','Henüz değerlendirilmedi'],['pass','Pilotta uygun · önce göster'],['fail','Pilotta uygunsuz · önerme']])status.add(new Option(v,k));
+    status.value=outcome(a);
+    status.onchange=()=>{
+     if(history()[0]?.requestId!==a.requestId)return reset();
+     try{
+      localStorage.setItem(outcomeKey(a),JSON.stringify({status:status.value,source:a.requestId,at:new Date().toISOString()}));
+      msg.textContent='Yerel geri bildirim kaydedildi. Seri üretim kabulü verilmedi.';
+     }catch{status.value=outcome(a);msg.textContent='Kayıt yapılamadı.'}
+    };
+    label.append(status);d.append(label,msg);
+  }
+  if(d.parentElement.id==='tab-report'){
+   d.open=true;
+   if(saved){
+    const download=document.createElement('button');download.className='btn btn-sm';download.textContent='Taslak raporunu indir';
+    download.onclick=()=>{
+     const url=URL.createObjectURL(new Blob([s.textContent+'\n'+v.textContent+'\n'+a.evidence.map(e=>[e.id,e.title,e.url].join(' · ')).join('\n')],{type:'text/plain;charset=utf-8'}));
+     const link=document.createElement('a');link.href=url;link.download='ChemLab-'+a.requestId.slice(0,8)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };d.append(download);
+   }
+  }
  }
 }
 function restore(){
@@ -113,6 +163,7 @@ function show(a){
  const save=button('Onayla ve yeni sürüm kaydet',async()=>{
   save.disabled=true;
   try{
+   if(a.draftPatch.option&&outcome(a)==='fail')throw Error('Aynı bileşim için uygunsuz pilot kaydı var. Kalite sonucunu inceleyin.');
    if(!current(a))throw Error('Talep veya oturum değişti. Yeniden inceleyin.');
    if(['plan','pair'].includes(a.mode)){
     const check=await fetch('/api/personal/check',{method:'POST',headers:{'Content-Type':'application/json','X-ChemLab-Model':model.value},body:'{}'});
@@ -122,7 +173,7 @@ function show(a){
    if(!current(a))throw Error('Proje değişti. Yeniden inceleyin.');
    const h=history(),snapshot=structuredClone(a);
    if(a.draftPatch.option)Pilot.project(a.brief,a.draftPatch.option,raw,a.requestId);
-   localStorage.setItem(key,JSON.stringify([snapshot,...h]));
+   localStorage.setItem(key,JSON.stringify([snapshot,...h]));fillFields(snapshot);
    reset();out.textContent='Sürüm kaydedildi · '+a.requestId.slice(0,8)+' · Bölüm taslakları hazır. Mevcut ölçümler korundu.';
    if(a.draftPatch.option)button('Etkin çalışma alanına yükle',()=>{
      if(history()[0]?.requestId!==a.requestId||context!==live()||identity!==token())return reset();
@@ -140,8 +191,25 @@ run.onclick=async()=>{
  const profile=FoodLab.profiles[({'Mayonez':'mayo','Ketçap':'ketchup','Tiramisu':brief.family==='flavour'?'tiramisuFlavour':'tiramisu'})[brief.matrix]];
  const local={alternative:profile?.alternative||'',rows:(profile?.rows||[]).map(x=>x.join(' · ')),steps:profile?.steps||plan.checks,qc:profile?.checks||plan.checks};
  context=live();identity=token();raw=field.value;
- const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.projectId||crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:plan.checks,missingInputs:[...gaps,...plan.missing].slice(0,3)};
+ const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.brief&&Pilot.sameStudy(h[0].brief,brief)?h[0].projectId:crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:plan.checks,missingInputs:[...gaps,...plan.missing].slice(0,3)};
  try{
+ const matches=window.matchLocalPilot?.(raw)||0;
+ if(matches)a.checks.push('Cihaz arşivinde '+matches+' sayfa eşleşti. Arşiv bölümünde inceleyin. Oranlar doğrulanmadı.');
+ const prev=h.filter(x=>x.version===2&&x.brief&&Pilot.sameStudy(x.brief,brief)&&x.draftPatch?.option&&!x.conflicts?.length);
+ if(prev.length)a.notes.push('Aynı teknik koşullarda '+prev.length+' önceki taslak var. Laboratuvar onayını ayrıca kontrol edin.');
+ if(m==='local'&&!gaps.length&&brief.matrix!=='Diğer'&&prev.length){
+   const unique=new Set();
+   for(const x of prev.sort((a,b)=>Number(outcome(b)==='pass')-Number(outcome(a)==='pass'))){
+    if(outcome(x)==='fail'){a.notes.push('Uygunsuz pilot geçmişi nedeniyle aday dışlandı.');continue}
+    const o=x.draftPatch.option;
+    const k=JSON.stringify(o.rows.map(r=>[r.name,r.form,r.pct]).sort());
+    if(unique.has(k))continue;
+    const copy={...o,provider:outcome(x)==='pass'?'yerel pilot · uygun':'yerel geçmiş · doğrulanmadı',title:'Önceki pilot · '+o.title.replace(/^(Önceki pilot · )+/,''),
+     rows:Pilot.scale(o.rows,brief.batchKg),corrections:['Önceki parti '+x.brief.batchKg+' kg → '+brief.batchKg+' kg · yüzdeler korunarak yeniden hesaplandı.']};
+    Pilot.project(brief,copy,raw,requestId);
+    unique.add(k);a.alternatives.push(copy);if(unique.size===4)break;
+   }
+ }
  if(m!=='local'&&!gaps.length&&brief.family!=='extraction'){
  if(['plan','pair'].includes(m)&&(!account.granted||!model.value))throw Error('Kişisel plan izni yok.');
  if(!confirm(el('reviewSafe').textContent+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
@@ -152,7 +220,8 @@ run.onclick=async()=>{
  if(result.requestId!==requestId||context!==live()||identity!==token())return reset();
  for(const k of ['providers','alternatives','conflicts','checks','notes'])if(!Array.isArray(result[k]))throw Error('Yanıt sözleşmesi geçersiz.');
  for(const option of result.alternatives)Pilot.project(brief,option,raw,requestId);
- a.providers=result.providers;a.alternatives=result.alternatives;a.conflicts=result.conflicts;a.checks.push(...result.checks);a.notes.push(...result.notes);
+ a.providers=result.providers;a.alternatives=result.alternatives.filter(option=>outcome({...a,draftPatch:{option}})!=='fail');
+ if(a.alternatives.length<result.alternatives.length)a.notes.push('Uygunsuz pilot sonucu bulunan bileşimler dışlandı.');a.conflicts=result.conflicts;a.checks.push(...result.checks);a.notes.push(...result.notes);
  }else if(m!=='local'){a.checks.unshift('Dış istek yapılmadı. Eksik alanları veya ekstraksiyon planını kontrol edin.')}
  draft=a;show(a);
  }catch(e){if(rev===revision)out.textContent=e.message+' Yerel araçlar açık.'}
@@ -161,7 +230,7 @@ run.onclick=async()=>{
 el('dropPilot').onclick=reset;
 el('undoPilot').onclick=()=>{const h=history();if(h.length<2){out.textContent='Geri alınacak eski taslak yok.';return}
  if(confirm('Önceki bölüm taslağı yeni sürüm olarak geri yüklensin mi?')){
- localStorage.setItem(key,JSON.stringify([{...h[1],requestId:crypto.randomUUID(),baseRevision:h[0].requestId},...h]));reset();out.textContent='Bölüm taslağı geri yüklendi.'}};
+ localStorage.setItem(key,JSON.stringify([{...h[1],requestId:crypto.randomUUID(),baseRevision:h[0].requestId},...h]));fillFields(history()[0]);reset();out.textContent='Bölüm taslağı geri yüklendi.'}};
 for(const ctrl of [mode,field,model,...ids.map(el),el('reviewForm'),el('reviewDepth')])ctrl.addEventListener('input',reset);
 window.addEventListener('storage',reset);el('apiAccessToken').addEventListener('input',reset);preview();info();restore();
 el('briefReview').after(box);
@@ -189,7 +258,9 @@ box.open=true;
     v.textContent=p.rows.map(r=>r.map(c=>c??'').join('  |  ')).join('\n');d.append(v);
    };hits.append(d);
   }
+  return ranked.length;
  }
+ window.matchLocalPilot=value=>{if(!pages.length)return 0;query.value=value;return show()};
  file.onchange=async()=>{
   const f=file.files[0];close();const id=epoch;
   if(!f)return;
@@ -225,5 +296,22 @@ box.open=true;
    const rows=Pilot.design(controls.map(pair=>pair.map(v=>v.valueAsNumber)));
    out.textContent=['Sıra · '+names.join(' · '),...rows.map((r,i)=>[i+1,...r].join(' · '))].join('\n');
   }catch(e){out.textContent=e.message}
+ };
+})();
+
+(()=>{
+ const host=document.createElement('details');
+ host.className='card';host.style.marginBottom='12px';
+ host.innerHTML='<summary>Doz ve renk farkı · Ölçümlerden ara değer hesapla</summary><p>Aynı matris, lot, pH, proses, referans ve ölçüm yöntemiyle elde edilmiş iki farklı noktayı girin. Hesap yalnız bu aralıkta doğrusal bir tahmin verir. En uygun dozu veya raf ömrünü göstermez.</p><div class="form-grid"></div><p role="status"></p>';
+ document.getElementById('qcProjectContext').after(host);
+ const fields=['A dozu (%)','A · ölçülen ΔE76','B dozu (%)','B · ölçülen ΔE76','Denenecek doz (%)'].map((name,i)=>{
+  const l=document.createElement('label'),v=document.createElement('input');
+  l.className='field';l.textContent=name;v.className='input';v.type='number';v.step='any';v.min=0;if(i%2===0)v.max=100;
+  l.append(v);host.querySelector('.form-grid').append(l);return v;
+ });
+ host.oninput=()=>{
+  const [a,b,c,d,x]=fields.map(v=>v.valueAsNumber);
+  const value=Pilot.estimate([{dose:a,delta:b},{dose:c,delta:d}],x);
+  host.querySelector('[role=status]').textContent=value===null?'Farklı iki ölçüm dozu ve aralarında bir deneme dozu girin.':'Hesaplanan ΔE76 ≈ '+value.toLocaleString('tr-TR',{maximumFractionDigits:3})+' · Pilot numunede ölçerek doğrulayın.';
  };
 })();

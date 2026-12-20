@@ -54,6 +54,26 @@
    if(b.matrix==='Mayonez'&&b.phase!=='o_w'||b.matrix==='Ketçap'&&b.phase!=='water')items.push('Sürekli fazı doğrulayın.');
    return items.slice(0,3);
  }
- const api={gaps,summary,valid,project,design};
+ // Compare only matched process conditions. No shelf-life extrapolation.
+ function sameStudy(a,b){
+   return ['matrix','family','targetForm','color','phase','form','ph','temp','seconds'].every(k=>a[k]===b[k]);
+ }
+ function scale(rows,kg){
+   if(!Number.isFinite(kg)||kg<0.001||kg>50000||!Array.isArray(rows)||!rows.length||
+      rows.some(r=>!Number.isFinite(r.pct)||r.pct<=0||r.pct>100)||
+      Math.abs(rows.reduce((n,r)=>n+r.pct,0)-100)>1e-7)throw Error('Geçersiz parti veya yüzde dengesi.');
+   return rows.map(r=>({...r,grams:Number((kg*10*r.pct).toFixed(6))}));
+ }
+ function estimate(values,x){
+   if(!Number.isFinite(x)||x<0||x>100||values.length<2)return null;
+   const points=[...values].sort((a,b)=>a.dose-b.dose);
+   if(points.some((v,i)=>!Number.isFinite(v.dose)||v.dose<0||v.dose>100||
+    !Number.isFinite(v.delta)||v.delta<0||(i&&v.dose===points[i-1].dose)))return null;
+   const pos=points.findIndex(v=>v.dose>=x);
+   if(pos<0||points[pos].dose===x||!pos)return null;
+   const a=points[pos-1],b=points[pos];
+   return a.delta+(x-a.dose)*(b.delta-a.delta)/(b.dose-a.dose);
+ }
+ const api={sameStudy,scale,estimate,gaps,summary,valid,project,design};
  if(typeof module!=='undefined')module.exports=api;else root.Pilot=api;
 })(globalThis);

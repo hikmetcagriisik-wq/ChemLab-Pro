@@ -26,3 +26,17 @@ test('factorial design includes every corner and three center replicates',()=>{
  assert.equal(rows.filter(r=>String(r)==='3.5,30,0.2').length,3);
  assert.throws(()=>Pilot.design([[4,3],[20,40],[0,1]]));
 });
+test('interpolates measured points only inside a valid bracket',()=>{
+ const values=[{dose:1,delta:2},{dose:0,delta:6}];
+ assert.equal(Pilot.estimate(values,.5),4);
+ for(const x of [1.1,-1,NaN,null,1,0])assert.equal(Pilot.estimate(values,x),null);
+ assert.equal(Pilot.estimate([values[0],values[0]],.5),null);
+});
+test('history scaling keeps method conditions, recomputes mass without editing original',()=>{
+ const rows=[{pct:20,grams:5},{pct:80,grams:20}];
+ assert.deepEqual(Pilot.scale(rows,10).map(r=>r.grams),[2000,8000]);
+ assert.equal(rows[0].grams,5);
+ assert.throws(()=>Pilot.scale(rows.slice(1),2));
+ assert.ok(Pilot.sameStudy(b,{...b,batchKg:50}));
+ for(const k of ['matrix','form','ph','temp','phase','seconds','targetForm','color','family'])assert.ok(!Pilot.sameStudy(b,{...b,[k]:'changed'}));
+});
