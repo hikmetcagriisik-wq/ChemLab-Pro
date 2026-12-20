@@ -1,0 +1,23 @@
+'use strict';
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),express=require('express');
+const {mount}=require('../expert');const app=express();app.use(express.json());let calls=0;
+const report={title:'Antosiyanin pilotu',summary:'Önce hammaddeyi hazırla',recommendation:'Sulu pilot',parameters:[{name:'pH',value:'pilot aralık',reason:'stabilite',verify:'kalibre cihaz'}],formulations:[{title:'Pilot şarjı',rows:[{name:'Su',role:'çözücü',pct:90},{name:'Hammadde',role:'marker',pct:10}]}],process:[{step:'Filtrele',equipment:'filtre',settings:'pilot',reason:'ayırma',check:'bulanıklık'}],quality:[{test:'pH',method:'pH metre',target:'pilot'}],verification:['ölç'],alternatives:[{title:'ikinci yöntem',why:'fark',tradeoff:'risk'}]};
+const next=(_q,_r,n)=>n();
+mount(app,{auth:next,limit:next,status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:()=>{},openai:async(_s,input)=>{calls++;const b=JSON.parse(input);assert.equal(b.extraction,true);assert.deepEqual(b.known,{});assert.doesNotMatch(input,/PRIVATE/);return {answer:JSON.stringify(report)}},gemini:async()=>{calls++;return {answer:JSON.stringify({verdict:'approve',summary:'Pilot doğrulanmalı',findings:[]})}}});
+app.use(express.static('public'));const srv=app.listen(0,'127.0.0.1');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,args:['--no-sandbox']});try{
+ const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const origin='http://127.0.0.1:'+srv.address().port;
+ p.on('dialog',d=>d.accept());await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+ await p.goto(origin);await p.evaluate(()=>sessionStorage.setItem('chemlab_access_token','synthetic-only'));
+ await p.locator('#universalBrief').fill('PRIVATE Black carrot antosiyanin ekstraksiyonu');
+ await p.getByRole('button',{name:/Uzman raporu hazırla ·/}).click();
+ await p.locator('#expertProjectOut').getByText('Antosiyanin pilotu',{exact:true}).waitFor();
+ assert.equal(calls,2);assert.match(await p.locator('#expertProjectOut').innerText(),/referans senaryo/);
+ await p.locator('[data-tab=extract]').click();assert.match(await p.locator('#expert-report-extract').innerText(),/Filtrele/);
+ assert.equal(await p.locator('#exPh').inputValue(),'');
+ await p.locator('[data-tab=rnd]').click();assert.match(await p.locator('#expert-report-rnd').innerText(),/100 g|100/);
+ assert.equal(await p.locator('#rndBatchKg').inputValue(),'');
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
+ console.log('390px: minimal request, both mock providers, report transfer, measured fields unchanged.');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>srv.close());

@@ -1591,6 +1591,7 @@ ${schemaInstruction}`;
 
 require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,filterQuestion:(question,context)=>publicBrief(String(question||''),context||{}).question,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
+require('./expert').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
@@ -1599,6 +1600,11 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='expert'){
+    const result=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN});
+    console.log('[AI_EXPERT_PROBE] '+JSON.stringify(result));
+    return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='full'){
     const before=aiUsageTracker.snapshot().providers;
     const result=await require('./ai-live-smoke').runDeliberationSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN});

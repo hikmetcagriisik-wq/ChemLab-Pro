@@ -153,3 +153,16 @@ body #universalWorkspace{padding:14px}
 #proposal details,.pilotStrip{padding:12px;border:1px solid #86bcb7;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
 .pilotStrip div{white-space:pre-line;font-size:14px;line-height:1.5;margin-top:10px}
 .pilotStrip[hidden]{display:none!important}
+
+/* Guided expert reports keep analytical suggestions separate from actual measurements. */
+.expertPanel,.expertStrip{min-width:0;max-width:100%;margin:12px 0;padding:12px;line-height:1.55;overflow-wrap:break-word;border:1px solid #327a78;border-radius:12px}
+.expertPanel textarea{width:100%;min-height:76px;margin-bottom:8px}
+.expertPanel .btn,.expertStrip .btn{white-space:normal;margin:6px 6px 6px 0}
+.expertPanel h3,.expertStrip h3{font-size:16px;color:#83e0d1;margin-top:16px}
+.expertPanel li,.expertStrip li{white-space:pre-line;margin-bottom:10px}
+.expertRecipe{margin:12px 0;border:1px solid #35556b;padding:10px;border-radius:9px}
+.expertTable{width:100%;min-width:340px;table-layout:auto;word-break:normal;overflow-wrap:normal}
+.expertTable th,.expertTable td{padding:8px;vertical-align:top;word-break:normal;overflow-wrap:normal}
+.expertTable th:first-child,.expertTable td:first-child{min-width:200px}
+.expertTable th:not(:first-child),.expertTable td:not(:first-child){white-space:nowrap}
+@media(max-width:600px){.table-wrap>table{min-width:520px;table-layout:auto}.table-wrap th,.table-wrap td{word-break:normal;overflow-wrap:normal}.expertRecipe .expertTable{min-width:340px}}

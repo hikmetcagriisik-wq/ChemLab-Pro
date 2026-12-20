@@ -20,3 +20,12 @@ test('live deliberation smoke evaluates actual endpoint without logging payload 
 test('live smoke reports only status for a failed upstream request',async()=>{
   assert.deepEqual(await runDeliberationSmoke({port:10000,token:'x',fetchImpl:async()=>({ok:false,status:429,json:()=>assert.fail('must not read failed bodies')})}),{ok:false,httpStatus:429});
 });
+
+test('expert smoke requests a minimal extraction brief and logs counts only',async()=>{
+ const {runExpertSmoke}=require('../ai-live-smoke');
+ const r=await runExpertSmoke({port:10000,token:'secret',fetchImpl:async(url,opts)=>{
+  assert.equal(url,'http://127.0.0.1:10000/api/expert');const b=JSON.parse(opts.body);assert.equal(b.mode,'ensemble');assert.ok(!b.known);
+  return {ok:true,status:200,json:async()=>({ok:true,brief:{extraction:true,known:{},basisSource:'reference'},report:{parameters:[{}],formulations:[{}],process:[{}],quality:[{}],verification:[{}],alternatives:[{}]},audit:{verdict:'approve'},providers:['openai','gemini'],balanced:true})};
+ }});
+ assert.equal(r.ok,true);assert.equal(r.knownFields,0);assert.equal(r.modelCount,2);assert.doesNotMatch(JSON.stringify(r),/secret|Black carrot/);
+});

@@ -23,4 +23,22 @@ async function runDeliberationSmoke({port,token,fetchImpl=globalThis.fetch}){
       qualityChecks:count(recipe?.qualityChecks),rounds:count(data?.deliberation?.rounds),unresolved:count(data?.deliberation?.unresolved)};
   }catch(e){return {ok:false,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'request_failed'};}
 }
-module.exports={runDeliberationSmoke};
+async function runExpertSmoke({port,token,fetchImpl=globalThis.fetch}){
+  if(!String(token||'').trim())return {ok:false,status:'access_not_configured'};
+  try{
+    const response=await fetchImpl('http://127.0.0.1:'+port+'/api/expert',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(150000),
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+String(token).trim()},
+      body:JSON.stringify({mode:'ensemble',question:'Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.'})
+    });
+    if(!response.ok)return {ok:false,httpStatus:response.status};
+    const d=await response.json(),r=d.report||{};
+    const count=a=>Array.isArray(a)?a.length:0;
+    return {ok:d.ok===true&&count(r.parameters)>0&&count(r.process)>0&&count(r.quality)>0&&count(r.verification)>0,
+      httpStatus:response.status,extraction:d.brief?.extraction===true,knownFields:Object.keys(d.brief?.known||{}).length,
+      referenceBasis:d.brief?.basisSource==='reference',parameters:count(r.parameters),formulations:count(r.formulations),
+      balanced:d.balanced===true,processSteps:count(r.process),qualityChecks:count(r.quality),verification:count(r.verification),
+      alternatives:count(r.alternatives),audit:d.audit?.verdict||null,modelCount:count(d.providers)};
+  }catch(e){return {ok:false,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'request_failed'};}
+}
+module.exports={runDeliberationSmoke,runExpertSmoke};
