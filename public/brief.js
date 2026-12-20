@@ -32,7 +32,7 @@
     }
     const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat|seconds?|sec|s)\b/g,
       0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
-    const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
+    const clear=input.solubility==='clear_solution'||has(/berrak|şeffaf(?!\s+ambalaj)|(?:clear|transparent) (?:beverage|drink)/);
     const dryOil=input.form==='anhydrous'||has(/susuz yağ|anhydrous/);
     const dairy=input.base==='dairy'||has(/süt|dairy|milk|yoğurt/);
     const sauce=input.family==='sauce'||has(/sos|ketçap|ketchup|mayonez|sauce/);
