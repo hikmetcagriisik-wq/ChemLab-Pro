@@ -24,8 +24,7 @@ await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.
 p.on('dialog',d=>d.accept());await p.goto(origin);
 await p.locator('#globalAiStrategy').selectOption('ensemble');
 await p.locator('#universalBrief').fill('PRIVATE Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg');
-await p.locator('#runPilot').click();assert.equal(calls,0);
-await p.locator('#reviewForm').selectOption('Ekstrakt');
+assert.match(await p.locator('#reviewSafe').innerText(),/Pilot varsayımı/);
 const versions=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('chemPilotVersions1')||'[]'));
 const save=p.getByText('Onayla ve yeni sürüm kaydet',{exact:true});
 await p.locator('#runPilot').click();await save.waitFor();assert.equal(calls,5);

@@ -2,6 +2,7 @@
 const Pilot=require('./public/pilot');
 const {compareAssessments}=require('./ai-review');
 const {checkTexts}=require('./public/archive-local');
+const Consensus=require('./consensus');
 const modes={gemini:['gemini'],openai:['openai'],ensemble:['openai','gemini'],plan:['plan'],pair:['plan','gemini']};
 function shape(o,keys){
  if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).sort().join()!==keys.split(' ').sort().join())throw Error('schema');
@@ -41,6 +42,8 @@ function merge(b,results){
       b.matrix==='Berrak içecek'&&(b.ph==null||b.temp==null||b.seconds==null||b.form==='Oleoresin')){
     checks.push(a.title+' · Denge veya teknik veri yetersiz.');continue;
    }
+   const mismatch=Pilot.candidateIssues(b,rows);
+   if(mismatch.length){checks.push(a.title+' · '+mismatch.join(' '));continue;}
    if(b.matrix==='Berrak içecek'&&rows.some(r=>/oleoresin|yağda çözünür|oil.soluble/i.test(r.form))){
     checks.push(a.title+' · Berrak sistem için faz uyumu doğrulanmadı.');continue;
    }
@@ -60,9 +63,11 @@ function mount(app,{auth,limit,status,admit,gemini,openai,research}){
  app.post('/api/draft',auth,limit,async(req,res)=>{
   let id,controller,lock;
   try{
-   shape(req.body,Object.hasOwn(req.body||{},'archiveChecks')?'requestId mode brief model depth epoch archiveChecks':'requestId mode brief model depth epoch');
+   const modern=Object.hasOwn(req.body||{},'pilotAssumptions');
+   shape(req.body,'requestId mode brief model depth epoch'+(Object.hasOwn(req.body||{},'archiveChecks')?' archiveChecks':'')+(modern?' pilotAssumptions':''));
    const archiveChecks=checkTexts(req.body.archiveChecks??[]);
    const {requestId,mode,model,epoch,depth}=req.body,b=brief(req.body.brief);
+   const assumptions=Pilot.assumptionNotes(b,req.body.pilotAssumptions||[]);
    if(!Object.hasOwn(modes,mode)||!['balanced','detail'].includes(depth)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('request');
    const plan=app.locals.plan,names=modes[mode],keys=names.filter(k=>k!=='plan');
    if(keys.some(k=>!status()[k])||names.includes('plan')&&(!plan?.info().granted||plan.info().epoch!==epoch||!plan.info().models.includes(model)))return res.sendStatus(409);
@@ -82,6 +87,25 @@ function mount(app,{auth,limit,status,admit,gemini,openai,research}){
      }catch(e){return res.sendStatus([401,403,429].includes(e.status)?e.status:502)}
    }
    if(keys.length&&!admit(keys,res,true))return;
+   if(modern&&names.length===1){
+     const name=names[0];
+     const system=Consensus.designPrompt('Tek uzman: ürün talebini çöz, farklı gerçek teknik seçenekler geliştir. Mor berrak içeceğe sıcak tonlu pigment veya standart yağlı dispersiyon önerme; asidik ortamda mavi fikosiyanini uygun kabul etme. Gerekirse yalnız bir makul aday ver. Hedef ton mümkün değilse açıkça belirt.',depth);
+     let literature=[],researchNote='';
+     if(depth==='detail'&&research){
+       try{
+         const sources=await research([b.matrix,b.color,b.form,b.targetForm,'stability pH'].join(' '));
+         literature=sources.filter(s=>typeof s.title==='string'&&/^https:\/\/(?:doi\.org\/10\.\d{4,9}\/[^\s?#]+|openalex\.org\/W\d+)$/i.test(s.url)).slice(0,3).map((s,i)=>({id:'K'+(i+1),title:s.title.slice(0,240),year:s.year,url:s.url,abstract:String(s.abstract||'').slice(0,600)}));
+         researchNote=literature.length?'Açık literatür kaydı · özet taraması; tam metin veya iddia doğrulaması değil.':'Uygun açık kaynak bulunamadı.';
+       }catch{researchNote='Literatüre erişilemedi; bilimsel kaynak doğrulaması eksik.'}
+     }
+     if(signal.aborted)return res.sendStatus(409);
+     const input=JSON.stringify({brief:b,pilotAssumptions:assumptions,archiveChecks,...(literature.length?{publicLiterature:literature.map(({id,title,year,abstract})=>({id,title,year,abstract}))}:{})});
+     const result=name==='plan'?await plan.review(system+'\n'+input,model,signal,epoch):await (name==='gemini'?gemini:openai)(system,input,{draft:true,signal});
+     if(signal.aborted||name==='plan'&&plan.info().epoch!==epoch)return res.sendStatus(409);
+     const clean=Consensus.cleanDesign(result.answer,name,b,merge);
+     const alternatives=clean.data.alternatives.map((a,i)=>({...a,provider:name,corrections:clean.candidateCorrections[i]||[]}));
+     return res.json({requestId,providers:[{name,model:name==='plan'?model:process.env[name.toUpperCase()+'_MODEL'],status:'fulfilled',usage:result.usage||null}],alternatives,checks:[...clean.checks,...clean.corrections],conflicts:clean.conflicts,notes:[clean.data.answer,...assumptions,...(researchNote?[researchNote]:[]),'Tek sağlayıcı görüşü; bağımsız çift AI denetimi yapılmadı.'],review:literature.length?{sources:literature.map(({id,title,year,url})=>({id,title,year,url}))}:null});
+   }
    const task='Türkçe pilot inceleme. Mevzuat onayı ve kaynak uydurma. Bilinmeyeni belirt. Hedef renk, faz ve ürün ailesine göre gerekçeyle iki, anlamlı fark varsa en çok dört farklı pilot öner. form hammaddenin ticari formu, targetForm hedef ürün formudur. Girdi fazını, ısıyı, pH değerini, oksijen ve ambalaj riskini incele. Bilinmeyenleri answer içinde belirt. Atıf veya bağlantı yazma. colorant için preparat, diğer gıda ailelerinde nihai ürün tasarla. Ekstraksiyon veya belirsiz ailede reçete üretme. Eksik veri varsa kesin doz verme, alternatives boş olabilir. Sadece JSON. dose yüzde veya null, grams gram veya null. Şema '+JSON.stringify({ph:null,answer:'gerekçe ve varsayım',dose:null,alternatives:[{title:'ad',reason:'fark',equipment:'ekipman',process:'sıra ve koşullar',risk:'kritik risk',test:'yöntem',criterion:'ölçüt',rows:[{name:'madde',form:'ticari form',role:'işlev',pct:100,grams:null}]}]})+' '+(depth==='detail'?'Ayrıntılı risk analizi.':'Kısa analiz.');
    const settled=await Promise.allSettled(names.map(async name=>{
      const system=task+' Sıvı ekstraktlara maltodekstrin otomatik ekleme; biberiye varsayılan değildir. Her ham maddenin işlevi, kullanım sırası ve ikamesini gerekçelendir. Arşiv kaynaklı genel pilot kontrolleri (doz onayı değildir): '+archiveChecks.join(' · ')+(name==='gemini'?' Bağımsız karşı tasarım ve hata taraması.':' Teknik tasarım.');
@@ -103,7 +127,7 @@ function mount(app,{auth,limit,status,admit,gemini,openai,research}){
      merged.conflicts.push('Ortak inceleme tamamlanmadı: tüm sağlayıcılardan geçerli yanıt alınmalı. Tek model sonucu ortak reçete değildir.');
    }
    res.json({requestId,providers,...merged});
-  }catch{if(!res.headersSent)res.sendStatus(422)}
+  }catch(e){if(!res.headersSent)res.sendStatus([401,403,429].includes(e?.status)?e.status:422)}
   finally{if(id){busy.delete(id);busy.delete(lock)}}
  });
 }

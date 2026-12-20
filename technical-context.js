@@ -20,7 +20,7 @@ const concepts = [
   ['sauce',/sos|sauce/],['ketchup',/ketçap|ketchup/],['mayonnaise',/mayonez|mayonnaise/],
   ['beverage',/içecek|beverage|drink/],['dairy',/süt|milk|dairy/],['ice cream',/dondurma|ice cream/],
   ['pistachio',/fıstık|pistachio/],['tiramisu',/tiramisu/],['barbecue',/barbekü|bbq|barbecue/],
-  ['flavour',/aroma|flavou?r/],['clear',/berrak|şeffaf(?!\s+ambalaj)|clear|transparent (?:beverage|drink)/],['cloudy',/bulanık|cloudy/],
+  ['flavour',/aroma|flavou?r/],['clear',/berrak|şeffaf(?!\s+ambalaj)|clear|transparent (?:beverage|drink)/],['carbonated beverage',/gazlı içecek|soda|karbonatlı içecek/],['cloudy',/bulanık|cloudy/],
   ['anhydrous',/susuz|anhydrous/],['oil',/yağ|oil/],['aqueous',/su baz|water|aqueous/],
   ['oleoresin',/oleoresin/],['emulsion',/emüls|emuls/],['UHT',/uht/],['pasteurization',/pastör|pasteur/],
   ['water dispersible',/cwd|water_dispersible|suda dağıl/],['oil soluble',/\bos\b|oil_soluble|yağda çöz/],

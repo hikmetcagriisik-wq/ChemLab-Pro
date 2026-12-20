@@ -264,3 +264,9 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 ## İleri çift uzman önizlemesi • 20 Aralık 2026
 Önceki tamamlanan modüllere dokunmadan aşamalı bağımsız tasarım/denetim/revizyon ve tekrar denetim, son aday kapısı, satır gerekçeleri, yerel ağırlıklı arşiv eşleştirmesi, derin modda açık literatür kaydı ve mevcut 13 görünüm aktarımı eklendi. Profesyonel 5, derin en çok 7 çağrı; ücretli geçiş kapalı. Gerçek model oturumu ve çıkarımı, bilimsel kaynak iddiası, fiziksel iPhone ve saha doğrulaması açık. Ayrıntılar docs/advanced-review.md. 414/414 yerel Node testi geçti. Sentetik Chromium çift uzman ve şifreli arşiv senaryoları geçti.
  Şeffaf içecek eşanlamlısı için asidik pigment matrisi ve genel literatür terimi doğrulandı; 1440/390/320 px ve çevrimdışı temel arayüz testleri geçti.
+
+### 20.12.2026 — PR #180 kullanıcı kabul hataları
+- Gemini konfigürasyonu mevcut, OpenAI kapalı olduğunda tek Gemini seçilir; ortak inceleme seçeneği ancak iki API etkin olduğunda kullanılabilir. Kısa bağlantı testi ayrı olarak Gemini'ye yöneltilir. Sağlayıcı API anahtarı ve ücretli modlar değiştirilmedi.
+- Yeni satış/ürün renk talepleri yapılandırılmış teknik pilot motoruna yöneltilir. Eksik değerler ayrı etiketli laboratuvar varsayımıdır; belirtilmiş müşteri değeri korunur. Berrak mora paprika/sıcak renk/yağ dispersiyonu ve asidik sistemde standart fikosiyanin aktarılmaz. Renk veya stabilite garantisi yoktur.
+- Tek sağlayıcı aynı açıklamalı JSON sözleşmesini ve deterministik kütle/faz kontrolünü kullanır. Derin Ar-Ge modunda izin listeli genel literatür araması; erişilemezse açık belirti. Bağımsız iki uzman ancak iki sağlayıcı gerçek yetkili ise çalışır.
+- Cihaz içi arşivden genel kontrol çıkarımı korunmuştur. Preview sunucu arşivi/ChatGPT hesabı bağlı sayılmaz. Üretim ve doğrulanmış şirket kayıtları değiştirilmedi.

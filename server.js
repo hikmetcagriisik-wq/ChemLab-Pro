@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const {topics,publicBrief,archiveSummary,archiveQuery,memoizeSearch}=require('./technical-context');
 const {compareAssessments,recipeKey,alternativeKey}=require('./ai-review');
 const {analyse:analyseTechnicalBrief}=require('./public/brief');
+const Pilot=require('./public/pilot');
 const {compareProfiles}=require('./archive-profile');
 const {requestedForm,matching,createEvidenceStore,caramelClassFor}=require('./archive-evidence');
 const evidence=createEvidenceStore();
@@ -827,6 +828,10 @@ function reviewAlternative(alt, context, question) {
   const warnings = [];
   const checks = [];
   const keys = [alt.primaryKey, alt.secondaryKey].filter(k => k && k !== 'none');
+  if(/\b(?:mor|purple|lila|violet)\b/.test(q)){
+    const issue=Pilot.candidateIssues({family:'colorant',color:'mor',matrix:clearMatrix?'Berrak içecek':'Diğer',ph:Number.isFinite(Number(sales.ph))&&sales.phKnown!==false&&sales.ph!==null?Number(sales.ph):null},keys.map(k=>({name:PIGMENT_TECH[k]?.name||k,form:alt.solubilityForm})));
+    blockers.push(...issue);
+  }
 
   if(alt.secondaryKey&&alt.secondaryKey!=='none'&&(!Number.isFinite(alt.blendPct)||alt.blendPct<50||alt.blendPct>=100))
     blockers.push('İkinci pigment için geçerli A payı gerekli. Otomatik oran atanmadı.');
@@ -1407,7 +1412,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Hedef form bilinmiyorsa auto yaz; ekipman veya portföyde bulunmayan bileşenleri mevcut varsayma.
 - Müşteri brief'inde açıkça verilmeyen hedef pH ve proses sıcaklığını uydurma; productDesign.targetPh ve targetTemp alanlarını null bırak, varsayım gerekiyorsa notes/warnings içinde açıkla. Hedef batch miktarını da uydurma; targetBatchKg null kalsın, hedef renk belirtilmemişse targetColor boş olsun.
 - context.sales.phKnown veya tempKnown true değilse context.sales.ph/temp alanları yalnızca uygulama varsayılanıdır; müşteri hedefi gibi kullanma ve productDesign alanlarını null bırak.
-- Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse sayısal varsayım üretme; ilgili alanı null/boş bırak ve eksik bilgiyi notes/warnings içinde açıkla.
+- Müşteri brief'inde pH, sıcaklık, batch veya hedef renk belirtilmemişse müşteri alanını null/boş bırak; fakat notes/warnings içinde açıkça etiketli, mantıklı pilot senaryolarını (asitli/nötr, ısıl/soğuk, 1 kg laboratuvar ölçeği) ve doğrulama deneylerini geliştir. Eksik kritik gıda güvenliği verisi hiçbir zaman doğrulanmış üretim şartı değildir. Önerileri hedef renge ve gerçek faza göre ele; mor hedef için paprika, karotenoid veya sıcak tonlu pigment önerme.
 - Berrak sulu içeceklerde yağda çözünen pigmentlerin standart formlarını doğrudan önermemelisin; çözünürlük, bulanıklık, halka, filtrasyon kaybı ve stabiliteyi değerlendir.
 - Antosiyanin, betalain ve fikosiyanin gibi hidrofilik pigmentleri gerçek anlamda yağda çözünür diye tanımlama. W/O sistemde ancak su damlacıklarının yağ fazında dispersiyonu/enkapsülasyonu olarak tarif et; bunun moleküler yağ çözünürlüğü olmadığını belirt.
 - Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez; yalnızca bu kategorilere bakarak W/O varsayma. W/O'yu ancak brief açıkça sürekli yağ fazını/su içinde yağı tarif ediyorsa seç; mayonez gibi sistemlerde O/W'yi, ketçap/berrak sos gibi sistemlerde sulu fazı ürün tanımına göre değerlendir. Faz belirsizse phaseSystem='unknown' seç, uyumluluk onayı verme ve faz doğrulaması uyarısı ekle.
