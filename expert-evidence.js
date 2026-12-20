@@ -48,17 +48,26 @@ function queries(terms){
  const key=terms.filter(t=>!discard.has(t));
  return key.slice(0,4).length?key.slice(0,4):terms.slice(0,3);
 }
+function targetedQueries(brief){
+ const i=brief.intent||{};
+ // Controlled public scientific topic vocabulary independent of private raw text.
+ const derived=[];
+ if(i.phase==='oil_solution'||i.phase==='oil_continuous'){derived.push(i.color==='green'?['copper chlorophyll','food','oil']:['natural pigment','oil','food']);if(i.phase==='oil_continuous')derived.push(['water in oil','food','emulsifier']);}
+ if(i.phase==='water_continuous'&&['paprika','carotene','curcumin'].includes(i.pigment))derived.push(['food emulsion','carotenoid','stability']);
+ if(i.target==='extraction'){const material={black_carrot:'black carrot',red_cabbage:'red cabbage',beet:'beetroot',spirulina:'phycocyanin'}[i.raw]||'natural pigment';derived.push([material,'extraction'],[material,'concentration']);}
+ if(i.form==='powder_sd')derived.push(['anthocyanin','spray drying','encapsulation']);
+ if(i.target==='seasoning')derived.push(['food powder','blending','segregation']);
+ if(i.target==='glaze')derived.push(['food coating','wax','gloss']);
+ return derived.slice(0,2);
+}
 async function collectEvidence(brief,{searchLiterature,searchRegulatory,industry=industrySources,fallback=europePmc}={}){
  const q=queries(brief.terms), search=q.join(' ');
  const lookup=async()=>{
-  let results=[];try{results=await searchLiterature(search)}catch{}
-  if(!Array.isArray(results)||!results.length){
-   try{results=await fallback(q.slice(0,2));}catch{}
-  }
-  return Array.isArray(results)?results:[];
+  const list=[q,...targetedQueries(brief)];const out=await Promise.allSettled(list.map(async terms=>{let results=[];try{results=await searchLiterature(terms.join(' '))}catch{}if(!Array.isArray(results)||!results.length)try{results=await fallback(terms.slice(0,2))}catch{}return Array.isArray(results)?results:[]}));
+  const unique=new Map();for(const item of out)if(item.status==='fulfilled')for(const paper of item.value)if(paper?.url&&!unique.has(paper.url))unique.set(paper.url,paper);return [...unique.values()];
  };
  const [l,r,m]=await Promise.allSettled([lookup(),searchRegulatory?searchRegulatory(search):[],industry()]);
- const papers=(l.status==='fulfilled'?l.value:[]).filter(x=>safeUrl(x?.url)&&x.title).slice(0,5).map((x,i)=>({id:'L'+(i+1),type:'literature',title:clean(x.title,300),url:x.url,year:x.year||null,liveStatus:'retrieved',excerpt:clean(x.abstract,1200)}));
+ const papers=(l.status==='fulfilled'?l.value:[]).filter(x=>safeUrl(x?.url)&&x.title).slice(0,8).map((x,i)=>({id:'L'+(i+1),type:'literature',title:clean(x.title,300),url:x.url,year:x.year||null,liveStatus:'retrieved',excerpt:clean(x.abstract,1200)}));
  const legal=(r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]).filter(x=>typeof x?.url==='string'&&x.url.startsWith('https://')&&x.title).sort((a,b)=>{
   const rank=x=>/ADDITIVES|1333-2008|EXTRACTION|2009-32|SPECS/.test(x.id)?0:1;return rank(a)-rank(b);
  }).slice(0,7).map((x,i)=>({id:'R'+(i+1),type:'regulatory',title:clean(x.title,300),url:x.url,liveStatus:x.liveStatus==='fetched'?'fetched':'link_only',excerpt:x.liveStatus==='fetched'?clean((x.excerpts||[]).join(' '),1000):'',scope:clean(x.scope,350)}));
@@ -73,4 +82,4 @@ function validateReferences(report,evidence){
  });
  return claims;
 }
-module.exports={collectEvidence,epmcRecords,queries,validateReferences};
+module.exports={collectEvidence,epmcRecords,queries,targetedQueries,validateReferences};
