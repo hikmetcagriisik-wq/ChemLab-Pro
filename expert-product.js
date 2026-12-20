@@ -56,6 +56,7 @@ const IDENTITIES=[
 ];
 function identity(name){
  const q=String(name||'').toLocaleLowerCase('tr');
+ if(/^(?:taze|kuru|kurutulmuş|ham|fresh|dried|raw)\s/.test(q)&&!/ekstrakt|extract|preparat|concentrate|konsantre|pigment/.test(q))return {code:'—',status:'ingredient',note:'Ham gıda veya biyokütle; doğrudan bir renklendirici katkı kimliği değildir.'};
  const hits=IDENTITIES.filter(([re])=>re.test(q));
  if(/\+|\/|\bve\b|\band\b/.test(q)&&new Set(hits.map(x=>x[1])).size>1)return {code:'Bileşen bazında doğrula',note:'Karışımın tek E numarası yok; her bileşenin ayrı ticari kimliğini doğrula.',status:'check',source:SRC,specs:SPECS};
  const hit=hits[0];
