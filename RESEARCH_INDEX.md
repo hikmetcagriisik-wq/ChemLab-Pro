@@ -61,3 +61,6 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 ### Refraktometre ve görünür Brix
 [USDA teknik kılavuzu, işlenmiş meyve ürünleri](https://www.ams.usda.gov/sites/default/files/media/TechnicalProceduresManual.pdf#page=27) şeker dışındaki bileşenlerin de okumaya etkisini açıklıyor. [OIV yöntem derlemesi, refraktometri](https://www.oiv.int/sites/default/files/publication/2023-05/Compendium%20MA%20complet_EN.pdf#page=65) üzüm şırası kapsamındaki sakkaroz kütle yüzdesi okumasını ve 20 °C referansına düzeltmeyi açıklıyor. Bu kaynaklardaki ürüne özgü tablolar başka ekstraktlara aktarılmadı. Kullanıcı aynı yönteme göre düzeltilmiş okumaları girer. Sulu ekstrakt için sabit sakkaroz eşdeğeri bir pilot varsayımıdır.
+
+### Unified R&D studio
+The curated local reference catalogue in public/rd-engine.js explicitly tags references as offline. Online evidence adds bounded focused searches for phase, emulsion, extraction and related technology; retrieved abstracts, official texts and public supplier pages are distinct evidence types. The client shelf stores up to 80 unique public records and retrieval dates, not confidential recipes. A catalogued URL does not establish authorization or a tested recipe.

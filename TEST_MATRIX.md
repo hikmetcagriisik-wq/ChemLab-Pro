@@ -244,5 +244,6 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 - Kişisel model izni yokken Gemini rezervasyonu ve iki değerlendirme de başlamıyor. İzinli çiftte bir rezervasyon ve iki değerlendirme var.
 - Windows ayar koşulları ve hatalı şifre çözme sentetik test edildi. Gerçek DPAPI, sistem tarayıcısı, proje faturası, plan yetkisi ve kişisel cihaz testleri açık.
 
-## Eksik girdiden uzman raporu · 21 Aralık 2026
-- Siyah havuç antosiyanin ekstraksiyonu ve glikoz talebi yalnız cümleyle; özel adlar filtre dışı; kullanıcının verdiği pH korunur, ölçülmeyen alan doldurulmaz, 1 kg referans ve %100 denge ayrı. Kuru hammadde/solvent oranı/çevrim belirliyse teorik solvent şarjı. Tek/çift sağlayıcı ve kota kapısı. `scripts/browser-expert.cjs` 390 px sentetik arayüz senaryosu; Chromium eksikliği nedeniyle yerelde çalıştırılamadı. `CHEMLAB_STARTUP_PROBE=expert` ile açık izinli sentetik canlı kontrol; normal kullanımda kapalı tutulur.
+### R&D studio phase regressions
+- test/rd-engine.test.js: exact waffle cream/pistachio green request, true oil vs conditional W/O, incompatible hydrophilic and wrong E-code grade, O/W emulsifier steps, independent 100 kg alternatives and teaching fields, extraction Brix/charge basis, unsupported targets, server rejection, preserved sanitized follow-up intent, expanded seasoning and aqueous green.
+- scripts/browser-rd-studio.cjs: select an oil recipe online or offline without AI, keep active recipe and project through navigation/reload, start a minimal black carrot extraction request and inspect Brix stage. Local automated node: 440 passing; run browser with installed Chromium separately.
