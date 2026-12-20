@@ -2,6 +2,7 @@
 (function(root){
  const colors=['mor','kırmızı','sarı','yeşil','mavi','turuncu','pembe','bordo','kahverengi','siyah','beyaz','lila','turkuaz'];
  const matrices=['Berrak içecek','Tiramisu','Mayonez','Ketçap','Toz karışım','Emülsiyon','Diğer','Susuz yağ','Dondurma','UHT süt','Sütlü içecek','Süt matrisi','Sos','Bulanık içecek','Aroma sistemi','Kuru karışım','Yağ fazı','Şekerleme','Fırıncılık','İçecek','Sulu faz'];
+ const targetForms=['auto','dry_blend','liquid','liquid_ws','liquid_os','anhydrous','water_dispersible','powder_sd','oil_emulsion','oil_from_water','micellar','encapsulated'];
  const phases=['','water','oil','o_w','w_o','powder','dairy','protein','dry_blend','other'];
  const families=['colorant','seasoning','sauce','beverage_powder','flavour','other','extraction'];
  function summary(input,a,form){
@@ -12,10 +13,11 @@
    const matrix=a.clearSolution?'Berrak içecek':s.includes('tiramisu')?'Tiramisu':matrices.includes(a.matrix)?a.matrix:/toz/.test(s)?'Toz karışım':'Diğer';
    const family=input.family&&input.family!=='auto'?input.family:matrix==='Tiramisu'?(/kuru karış|tatlı/.test(s)?'seasoning':'flavour'):a.family;
    const phase=input.base||({Mayonez:'o_w','Ketçap':'water',Tiramisu:'dry_blend'}[matrix])||({oil_emulsion:'o_w',oil_from_water:'w_o',anhydrous:'oil',liquid:'water'}[a.pilotMode]||'');
-   return {matrix,ph:a.ph??null,temp:a.temp??null,seconds:a.seconds??null,batchKg:a.batchKg??null,form,color:hits.join(' '),phase,family};
+   const targetForm=input.form&&input.form!=='auto'?input.form:({Mayonez:'oil_emulsion','Ketçap':'liquid',Tiramisu:'dry_blend','Berrak içecek':'liquid'}[matrix]||'auto');
+   return {targetForm,matrix,ph:a.ph??null,temp:a.temp??null,seconds:a.seconds??null,batchKg:a.batchKg??null,form,color:hits.join(' '),phase,family};
  }
  function valid(b){
-   return matrices.includes(b.matrix)&&phases.includes(b.phase)&&families.includes(b.family)&&typeof b.color==='string'&&b.color.length<150&&(!b.color||b.color.split(' ').every(x=>colors.includes(x)));
+   return targetForms.includes(b.targetForm)&&matrices.includes(b.matrix)&&phases.includes(b.phase)&&families.includes(b.family)&&typeof b.color==='string'&&b.color.length<150&&(!b.color||b.color.split(' ').every(x=>colors.includes(x)));
  }
  function project(b,o,brief,id){
    if(gaps(b).length||!valid(b)||!Number.isFinite(b.batchKg)||b.batchKg<=0||b.form==='Belirsiz'||b.matrix==='Diğer'||!o?.rows?.length||
@@ -26,7 +28,7 @@
    const formula=o.rows.map(r=>({ingredient:r.name+' · '+r.form,function:r.role,percent:r.pct}));
    const steps=[o.equipment,o.process],checks=[o.test,o.criterion];
    return {source:food?'food-product':'technical-pilot',seconds:b.seconds,requestId:id,family:b.family,brief,batchKg:b.batchKg,targetPh:b.ph,processTemp:b.temp,
-    productDesign:{productFamily:b.family,productType:o.title,targetApplication:b.matrix,targetBase:b.phase,targetColor:b.color,targetForm:b.form,targetBatchKg:b.batchKg,feasibility:'Pilot doğrulaması gerekli'},
+    productDesign:{productFamily:b.family,productType:o.title,targetApplication:b.matrix,targetBase:b.phase,targetColor:b.color,targetForm:b.targetForm,commercialForm:b.form,targetBatchKg:b.batchKg,feasibility:'Pilot doğrulaması gerekli'},
     selectedAlternative:{title:o.title,formula,processSteps:steps,processParameters:b.seconds==null?[]:[b.seconds+' sn'],criticalParameters:[o.risk],qualityChecks:checks},
     warnings:['Pilot taslağı · '+o.provider+' · '+o.reason],
     productRecipe:food?{productName:o.title,productFamily:b.family,batchKg:b.batchKg,ingredients:formula.map(r=>({...r,name:r.ingredient})),processSteps:steps,criticalParameters:[o.risk],qualityChecks:checks,formulaStatus:'draft'}:null};
@@ -48,6 +50,7 @@
    if(b.family==='colorant'&&!b.color)items.push('Hedef renk nedir?');
    if(b.matrix==='Berrak içecek'&&[b.ph,b.temp,b.seconds].includes(null))items.push('pH, sıcaklık ve süre nedir?');
    if(b.matrix==='Berrak içecek'&&(b.form==='Oleoresin'||['oil','w_o'].includes(b.phase)))items.push('Berraklık ve faz uyumunu doğrulayın.');
+   if(b.targetForm==='anhydrous'&&(b.ph!==null||b.phase==='water')||b.targetForm==='oil_emulsion'&&b.phase==='w_o'||b.targetForm==='oil_from_water'&&b.phase==='o_w')items.push('Hedef form ve sürekli faz çelişiyor.');
    if(b.matrix==='Mayonez'&&b.phase!=='o_w'||b.matrix==='Ketçap'&&b.phase!=='water')items.push('Sürekli fazı doğrulayın.');
    return items.slice(0,3);
  }

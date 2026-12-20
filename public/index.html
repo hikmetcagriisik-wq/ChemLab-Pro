@@ -4794,7 +4794,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.sharedProject=project;
       if(!project.productRecipe){
         const d=project.productDesign;
-        const mode=d.targetForm==='Toz'?'powder_sd':({o_w:'oil_emulsion',w_o:'oil_from_water',oil:'anhydrous'}[d.targetBase]||'liquid');
+        const mode=['powder_sd','dry_blend'].includes(d.targetForm)?'powder_sd':({o_w:'oil_emulsion',w_o:'oil_from_water',oil:'anhydrous'}[d.targetBase]||'liquid');
         restoreRecipeDraft({data:{mode,carrier:'',aiFormulaOverride:alt.formula,batchKg:project.batchKg,
           targetPh:project.targetPh,processTemp:project.processTemp,holdSeconds:project.seconds,
           clearSolution:d.targetApplication==='Berrak içecek'}});
@@ -4830,6 +4830,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       lines.push((project.source==='extraction'?'Ekstraksiyon özeti · ':'Müşteri brief’i · ') + (project.brief || '—'));
       lines.push('Hedef uygulama: ' + (design.targetApplication || '—'));
       lines.push('Hedef form: ' + (design.targetForm || '—'));
+      if(design.commercialForm)lines.push('Hammadde formu · '+design.commercialForm);
       lines.push('Hedef renk: ' + (design.targetColor || 'Belirtilmedi'));
       lines.push('Uygulanabilirlik: ' + (design.feasibility || 'Deneyle doğrulanmalı'));
       lines.push('Hedef pH: ' + (project.targetPh ?? 'Belirtilmedi'));

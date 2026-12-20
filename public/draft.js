@@ -3,7 +3,7 @@
 const el=id=>document.getElementById(id),mode=el('globalAiStrategy'),box=el('pilotReview');
 box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-<select class="input" id="reviewForm" aria-label="Ticari form"><option>Belirsiz</option><option>Ekstrakt</option><option>Toz</option><option>Sıvı konsantre</option><option>Oleoresin</option></select>
+<select class="input" id="reviewForm" aria-label="Hammadde ticari formu"><option value="Belirsiz">Hammadde formu seçin</option><option>Ekstrakt</option><option>Toz</option><option>Sıvı konsantre</option><option>Oleoresin</option></select>
 <select class="input" id="reviewDepth" aria-label="İnceleme"><option value="balanced">Dengeli · 40 sn</option><option value="detail">Ayrıntılı · 60 sn</option></select>
 <select id="personalModel" class="input" aria-label="Plan modeli" hidden></select>
 <button id="signPlan" class="btn" hidden>Continue with ChatGPT</button><button id="endPlan" class="btn" hidden>Bağlantıyı kes</button></div>
@@ -14,10 +14,10 @@ box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 for(const [id,name] of [['plan','ChatGPT planım'],['pair','ChatGPT + Gemini']])mode.add(new Option(name,id));
 const out=el('proposal'),model=el('personalModel'),run=el('runPilot'),key='chemPilotVersions1',field=el('universalBrief');
 let account={},draft,job,revision=0;
-const ids=['universalColor','universalFamily','universalBase','universalPh','universalTemp','universalBatch','universalMatrix'];
+const ids=['universalColor','universalFamily','universalBase','universalPh','universalTemp','universalBatch','universalMatrix','universalForm'];
 function input(){
- const [color,family,base,ph,temp,batchKg,matrix]=ids.map(k=>el(k).value.trim());
- return {brief:field.value,color,family,base,ph,temp,batchKg,matrix};
+ const [color,family,base,ph,temp,batchKg,matrix,form]=ids.map(k=>el(k).value.trim());
+ return {brief:field.value,color,family,base,ph,temp,batchKg,matrix,form};
 }
 function read(){
  const data=input();
@@ -26,7 +26,7 @@ function read(){
 function preview(){
  const b=read();
  el('planHint').hidden=!['plan','pair'].includes(mode.value);
- el('reviewSafe').textContent=(mode.value==='local'?'Yerel hesap · Dış istek yok':({plan:'Kişisel plan kotası · kredi ayarını kontrol edin',pair:'Kişisel plan + Gemini API · iki ayrı kota',gemini:'Gemini API · teyitli ücretsiz model gerekir',openai:'OpenAI API · ayrıca ücretli',ensemble:'İki API · OpenAI ayrıca ücretli'}[mode.value]+' · Gönderilecek özet'))+' · '+Object.entries(b).map(([k,v])=>({matrix:'Matris',ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg',form:'Ticari form',color:'Renk',phase:'Faz',family:'Aile'}[k])+' '+(v||v===0?v:'—')).join(' · ');
+ el('reviewSafe').textContent=(mode.value==='local'?'Yerel hesap · Dış istek yok':({plan:'Kişisel plan kotası · kredi ayarını kontrol edin',pair:'Kişisel plan + Gemini API · iki ayrı kota',gemini:'Gemini API · teyitli ücretsiz model gerekir',openai:'OpenAI API · ayrıca ücretli',ensemble:'İki API · OpenAI ayrıca ücretli'}[mode.value]+' · Gönderilecek özet'))+' · '+Object.entries(b).map(([k,v])=>({matrix:'Matris',ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg',form:'Hammadde',targetForm:'Hedef form',color:'Renk',phase:'Faz',family:'Aile'}[k])+' '+(v||v===0?tr(v):'—')).join(' · ');
 }
 function reset(){revision++;job?.abort();job=null;draft=null;run.disabled=false;out.replaceChildren();restore();preview()}
 async function info(){
@@ -39,7 +39,7 @@ async function info(){
  }catch{}
 }
 const post=path=>fetch('/api/personal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-el('signPlan').onclick=async()=>{reset();const r=await post('login');if(r.ok)window.open((await r.json()).url,'_blank','noopener,noreferrer')};
+el('signPlan').onclick=async()=>{reset();const r=await post('login');if(r.ok){const url=new URL((await r.json()).url);if(url.origin==='https://auth.openai.com')window.open(url.href,'_blank','noopener,noreferrer')}};
 el('endPlan').onclick=async()=>{reset();const r=await post('logout');await info();if(!r.ok)out.textContent='Yerel oturum kapandı. Uzak izni ChatGPT ayarlarında kontrol edin.'};
 window.addEventListener('focus',()=>{if(account.enabled)info()});
 function history(){
@@ -55,6 +55,7 @@ window.addEventListener('pilot-evidence',e=>{
  if(!references.some(v=>v.id===item.id))references.push(structuredClone(item));
  reset();
 });
+const tr=v=>({auto:'Belirsiz',colorant:'Renklendirici',seasoning:'Kuru karışım',flavour:'Aroma',sauce:'Sos',beverage_powder:'Toz içecek',extraction:'Ekstraksiyon',other:'Diğer',water:'Sulu',oil:'Yağ',o_w:'O/W',w_o:'W/O',dry_blend:'Kuru karışım',liquid:'Sıvı',oil_emulsion:'O/W',oil_from_water:'W/O',powder_sd:'Sprey kurutma',dairy:'Süt',powder:'Toz',anhydrous:'Susuz yağ'}[v]||v);
 const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
 const token=()=>sessionStorage.getItem('chemlab_access_token');
 const live=()=>JSON.stringify([window.pilotContext(),field.value,read(),mode.value,model.value,el('reviewDepth').value]);
@@ -63,7 +64,7 @@ const panels=[...document.querySelectorAll('.tab-panel')].map(tab=>{
 });
 function display(a,saved=false){
  const b=a.brief,o=a.draftPatch.option;
- const lines=[b.matrix+' · '+(b.color||b.family)+' · '+(b.batchKg??'—')+' kg · pH '+(b.ph??'—')+' · '+(b.temp??'—')+' °C · '+(b.seconds??'—')+' sn',
+ const lines=[b.matrix+' · '+(b.color||tr(b.family))+' · '+tr(b.targetForm)+' · '+(b.batchKg??'—')+' kg · pH '+(b.ph??'—')+' · '+(b.temp??'—')+' °C · '+(b.seconds??'—')+' sn',
  'Satış · '+(o?.reason||a.local.alternative||'Talep incelemesi')+' · Performans doğrulanmadı.',
  'Formülasyon · '+(o?o.rows.map(r=>r.name+' ('+r.form+') · %'+r.pct+' · '+r.grams+' g · '+r.role).join('\n'):a.local.rows.join('\n')||'Kesin doz hesaplanmadı.'),
  'Proses · '+(o?[o.equipment,o.process]:a.local.steps).join('\n'),

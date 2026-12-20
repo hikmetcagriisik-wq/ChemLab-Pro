@@ -246,3 +246,9 @@ Otomatik seçim, yeni taslak, son sürümün iyileştirilmesi ve yerel arşiv ha
 Sunucu açık model seçimi gerektirir. Geçersiz yanıt sınırında sağlayıcı kapalı kalır. Yerel başlangıç, ortak inceleme, bağlantı denemesi ve sunucu reddi sırasında otomatik ücretli geçiş yoktur. Kota beklemesi tarayıcıda ve sunucuda denetlenir. Bağlantı durumu ile model yanıtı ayrı gösterilir.
 
 Kişisel bağlantı ve taslak sunucusu ayrı geliştirme dalında. Başlangıç ve sunucu değişikliği sonrası 381 test geçti. Gerçek hesap bağlantısı doğrulanmadı.
+
+## Yerel pilot aktarımı
+385 sentetik ve yerel test geçti. 25 yayın dosyası kontrol edildi. 390 px Chromium üzerinde sentetik yanıtlarla berrak içecek ve mayonez aktarımı, yerel arama, referans ekleme ve 11 koşullu faktöriyel plan denendi. Canlı sağlayıcılar ve uzak arşiv denenmedi. BASLA.md dosyasına bakın.
+
+## PR 176 sonrası inceleme • 20 Aralık 2026
+Yerel pilot devralındı. Hedef form, hammadde formu, renk ve faz ayrıldı. Taslak önizlemesi ve kayıt geçmişi, cihaz arşivi, dört aday, kaynak alanları ve kişisel oturum kontrolleri eklendi. BASLA.md ile docs/baseline-176.md inceleyin. Kişisel bağlantı ve ücretli yollar kapalı. Uygulama yayımlanmadı.

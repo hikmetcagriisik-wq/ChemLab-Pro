@@ -39,7 +39,7 @@ AI yapılandırılmış ürün taslağıyla boş alanları otomatik doldurur; ku
 - Açık erişim literatür araması OpenAlex üzerinden yapılır; yayın bilgileri ve DOI/URL bağlantıları uygulamada gösterilir.
 - Reçetelerde yüzde kütle dengesi, pigment/matris uyumu ve yapılandırılmış alanlar kontrol edilir.
 - Çoklu sağlayıcı modunda ikinci AI sağlayıcısı teknik hakemlik yapar; tek sağlayıcı modunda aynı sağlayıcı ek öz-denetim çağrısı yapar.
-- Çeşni/sos için ekonomik, yüksek performans ve temiz etiket odaklı üç tam reçete alternatifi; hammadde fonksiyonu, ikame seçenekleri, proses parametreleri, stabilite ve ambalaj önerileri üretilir.
+- Çeşni/sos için ekonomik, yüksek performans ve temiz etiket odaklı teknik gerekçeye göre en çok dört reçete alternatifi; hammadde fonksiyonu, ikame seçenekleri, proses parametreleri, stabilite ve ambalaj önerileri üretilir.
 - Ekstraksiyon planında proses alternatifleri, kütle dengesi, ekipman seçim temeli ve pilot doğrulama planı bulunur.
 
 ## Yerel doğrulama ve gizlilik

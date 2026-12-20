@@ -5,7 +5,7 @@ const b=Pilot.summary(input,analyse(input),'Toz');
 const o={title:'Pilot',reason:'Deneme',equipment:'Tank',process:'Karıştır',risk:'Isı',test:'Renk',criterion:'Hedef',
  rows:[{name:'A',role:'Test',form:'Toz',pct:100,grams:1}]};
 test('pilot preserves color and controls without copying free text',()=>{
- assert.deepEqual(brief(b),{matrix:'Berrak içecek',ph:3.2,temp:85,seconds:30,batchKg:10,form:'Toz',color:'mor',phase:'water',family:'colorant'});
+ assert.deepEqual(brief(b),{targetForm:'liquid',matrix:'Berrak içecek',ph:3.2,temp:85,seconds:30,batchKg:10,form:'Toz',color:'mor',phase:'water',family:'colorant'});
  assert.throws(()=>brief({...b,color:'mor private'}));assert.throws(()=>brief({...b,customer:'x'}));
 });
 test('pilot checks grams, duplicates and shared QC',()=>{

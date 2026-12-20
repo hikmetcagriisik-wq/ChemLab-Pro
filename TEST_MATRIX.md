@@ -233,3 +233,6 @@ test/formulation-method.test.js seçimi, bileşim farkını, yanlış ticari for
 
 ## Sağlayıcı beklemesi
 test/provider-gate.test.js yinelenen uçuş hâlindeki istekleri, ağ hatası sonrası serbest bırakmayı, HTTP 429 yanıtını ve sayaç süresini sınar. test/provider-budget.test.js model adı ve yanıt üst sınırlarını doğrular. Ortak yanıt ve bağlantı kontrollerinde gerçek sağlayıcı yerine test yanıtları kullanılır.
+
+## Teknik taslak • 20 Aralık 2026
+Temiz kurulum sonrası başlangıç 385, geliştirme sonrası 394 Node testi geçti. Yerel yayın kontrolü 25 dosya. Chromium 1440, 390, 320 px ve çevrimdışı, iki profil eşitleme ve yöntem denetimleri çalıştırıldı. scripts/browser-pilot.cjs sentetik sağlayıcılarla 13 bölüme aktarım, düzeltme, vazgeçme, geri alma, eski yanıt ve raporu sınar. desktop/check-session.cjs için desktop klasöründe npm ci --ignore-scripts gerekir. Hesap yanıtları ve kimlik doğrulama test çiftleridir. Gerçek Windows çalıştırması, iPhone Safari, hesap izinleri, üretim eşitlemesi ve sağlayıcı ücretleri doğrulanmadı.

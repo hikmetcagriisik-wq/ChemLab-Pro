@@ -7,7 +7,7 @@ function shape(o,keys){
 }
 function text(s){if(typeof s!=='string'||!s.trim()||s.length>800)throw Error('text');return s}
 function brief(b){
- shape(b,'matrix ph temp seconds batchKg form color phase family');
+ shape(b,'matrix ph temp seconds batchKg form color phase family targetForm');
  if(!Pilot.valid(b)||
  !['Belirsiz','Ekstrakt','Toz','Sıvı konsantre','Oleoresin'].includes(b.form))throw Error('type');
  for(const [k,min,max] of [['ph',0,14],['temp',-50,250],['seconds',.001,864000],['batchKg',.001,50000]])
@@ -73,7 +73,7 @@ function mount(app,{auth,limit,status,admit,gemini,openai}){
    controller=new AbortController();
    res.once('close',()=>controller.abort());
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(depth==='detail'?60000:40000)]);
-   const task='Türkçe pilot inceleme. Mevzuat onayı ve kaynak uydurma. Bilinmeyeni belirt. Hedef renk, faz ve ürün ailesine göre Gerekçeyle iki, anlamlı fark varsa en çok dört farklı pilot öner. colorant için preparat, diğer gıda ailelerinde nihai ürün tasarla. Ekstraksiyon veya belirsiz ailede reçete üretme. Eksik veri varsa kesin doz verme, alternatives boş olabilir. Sadece JSON. dose yüzde veya null, grams gram veya null. Şema '+JSON.stringify({ph:null,answer:'gerekçe ve varsayım',dose:null,alternatives:[{title:'ad',reason:'fark',equipment:'ekipman',process:'sıra ve koşullar',risk:'kritik risk',test:'yöntem',criterion:'ölçüt',rows:[{name:'madde',form:'ticari form',role:'işlev',pct:100,grams:null}]}]})+' '+(depth==='detail'?'Ayrıntılı risk analizi.':'Kısa analiz.');
+   const task='Türkçe pilot inceleme. Mevzuat onayı ve kaynak uydurma. Bilinmeyeni belirt. Hedef renk, faz ve ürün ailesine göre gerekçeyle iki, anlamlı fark varsa en çok dört farklı pilot öner. form hammaddenin ticari formu, targetForm hedef ürün formudur. Girdi fazını, ısıyı, pH değerini, oksijen ve ambalaj riskini incele. Bilinmeyenleri answer içinde belirt. Atıf veya bağlantı yazma. colorant için preparat, diğer gıda ailelerinde nihai ürün tasarla. Ekstraksiyon veya belirsiz ailede reçete üretme. Eksik veri varsa kesin doz verme, alternatives boş olabilir. Sadece JSON. dose yüzde veya null, grams gram veya null. Şema '+JSON.stringify({ph:null,answer:'gerekçe ve varsayım',dose:null,alternatives:[{title:'ad',reason:'fark',equipment:'ekipman',process:'sıra ve koşullar',risk:'kritik risk',test:'yöntem',criterion:'ölçüt',rows:[{name:'madde',form:'ticari form',role:'işlev',pct:100,grams:null}]}]})+' '+(depth==='detail'?'Ayrıntılı risk analizi.':'Kısa analiz.');
    const settled=await Promise.allSettled(names.map(async name=>{
      const system=task+(name==='gemini'?' Bağımsız karşı tasarım ve hata taraması.':' Teknik tasarım.');
      const input=JSON.stringify(b);
