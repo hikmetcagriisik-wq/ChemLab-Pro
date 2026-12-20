@@ -52,11 +52,39 @@
   if(!wanted.length)return [];
   return pages.map(p=>({p,n:wanted.filter(t=>p.text.includes(t)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
  }
- function signals(pages,query){
+ // Weighted matching of explicit technical clues, never an experimental
+ // equivalence claim. A missing field is unknown, not a zero or a mismatch.
+ function rankContext(pages,query,b){
+  if(!b)return rank(pages,query);
+  const wanted=terms(query);
+  const phase={water:/\b(su bazli|sulu faz|water based|aqueous)\b/,oil:/\b(yag bazli|yag fazi|oil based|oil phase)\b/,o_w:/\b(o\/w|suda yag|su icinde yag|oil in water)\b/,w_o:/\b(w\/o|water in oil|yagda su|yag icinde su)\b/,dry_blend:/\b(kuru karisim|dry blend)\b/,powder:/\b(toz|powder)\b/,dairy:/\b(sut|milk|dairy)\b/}[b.phase];
+  function explicitNumbers(text,pattern){
+   return [...text.matchAll(pattern)].map(m=>Number(m[1].replace(',','.'))).filter(Number.isFinite);
+  }
+  return pages.map(p=>{
+   const t=p.text||'',n=wanted.filter(w=>t.includes(w)).length,facets=[],differences=[];
+   let score=n*2;
+   const hit=(label,weight,match)=>{if(match){score+=weight;facets.push(label)}};
+   hit('Matris',5,b.matrix&&b.matrix!=='Diğer'&&t.includes(norm(b.matrix)));
+   hit('Hedef renk',3,b.color&&terms(b.color).length>0&&terms(b.color).every(w=>t.includes(w)));
+   hit('Ticari form',3,b.form&&b.form!=='Belirsiz'&&t.includes(norm(b.form)));
+   hit('Faz',4,phase?.test(t));
+   const number=(label,target,values,tolerance)=>{
+    if(!Number.isFinite(target)||!values.length)return;
+    if(values.some(v=>Math.abs(v-target)<=tolerance)){hit(label,4,true);}
+    else if(values.length===1){score-=3;differences.push(label+' farklı');}
+   };
+   number('pH',b.ph,explicitNumbers(t,/\bph\s*[:=]?\s*(\d{1,2}(?:[.,]\d+)?)/g).filter(x=>x>=0&&x<=14),.25);
+   number('Sıcaklık',b.temp,explicitNumbers(t,/(-?\d{1,3}(?:[.,]\d+)?)\s*°\s*c\b/g),5);
+   if(parse(p.rows,p.truncated||p.unverifiedCache))score+=1;
+   return {p,n,score,facets,differences};
+  }).filter(x=>x.n>0||x.facets.length>=2).sort((a,b)=>b.score-a.score||b.n-a.n);
+ }
+ function signals(pages,query,b){
   const wanted=terms(query);
   if(!wanted.length)return [];
   const profiles=new Map();
-  for(const {p,n} of rank(pages,query).slice(0,50)){
+  for(const {p,n} of rankContext(pages,query,b).slice(0,50)){
    if(n<Math.min(wanted.length,2)||p.unverifiedCache)continue;
    const rows=parse(p.rows,p.truncated),bins=rows&&Roles.profile(rows);
    if(!bins)continue;
@@ -69,6 +97,6 @@
   if(!Array.isArray(ids)||ids.length>Object.keys(rules).length||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!Object.hasOwn(rules,id)))throw Error('archive checks');
   return ids.map(id=>rules[id][2]);
  }
- const api={norm,terms,parse,rank,signals,checkTexts};
+ const api={norm,terms,parse,rank,rankContext,signals,checkTexts};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChemArchiveLocal=api;
 })(globalThis);

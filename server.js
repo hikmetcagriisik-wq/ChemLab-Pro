@@ -1580,7 +1580,7 @@ ${schemaInstruction}`;
   }
 });
 
-require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),research:cachedSearch});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');

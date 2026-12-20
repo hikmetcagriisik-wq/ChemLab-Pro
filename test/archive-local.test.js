@@ -21,3 +21,12 @@ test('only distinct balanced matching pages yield generic public checks',()=>{
  assert.throws(()=>A.checkTexts(['PRIVATE RECIPE']));
  assert.throws(()=>A.checkTexts(['carrier','carrier']));
 });
+test('local context ranking prefers explicit comparable conditions; missing fields remain unknown',()=>{
+ const b={matrix:'Berrak içecek',color:'mor',form:'Ekstrakt',phase:'water',ph:3.2,temp:85};
+ const make=(s)=>({text:A.norm(s),rows:rows(5)});
+ const correct=make('Berrak içecek mor ekstrakt sulu faz pH:3,2 85 °C');
+ const mismatch=make('Berrak içecek mor ekstrakt sulu faz pH:6,0 120 °C');
+ const missing=make('Berrak içecek mor ekstrakt sulu faz');
+ const ranked=A.rankContext([mismatch,missing,correct],'mor içecek',b);
+ assert.equal(ranked[0].p,correct);assert.ok(ranked[0].facets.includes('pH'));assert.ok(ranked[0].facets.includes('Sıcaklık'));assert.equal(ranked[1].p,missing);assert.deepEqual(ranked[1].differences,[]);assert.equal(ranked[2].p,mismatch);assert.deepEqual(ranked[2].differences,['pH farklı','Sıcaklık farklı']);
+});

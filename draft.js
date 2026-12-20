@@ -53,7 +53,8 @@ function merge(b,results){
  if(results.length===2&&new Set(results.map(r=>r.data.dose)).size>1)conflicts.push('Doz uyuşmuyor. Pilot doğrulaması gerekli.');
  return {alternatives:alternatives.sort((a,b)=>a.corrections.length-b.corrections.length).slice(0,4),checks,conflicts,notes:sources.map(x=>x.provider+' · '+x.answer)};
 }
-function mount(app,{auth,limit,status,admit,gemini,openai}){
+function mount(app,{auth,limit,status,admit,gemini,openai,research}){
+ require('./consensus').install(app,{auth,limit,status,admit,gemini,openai,brief,merge,research});
  const busy=new Set(),recent=new Map();
  app.get('/api/personal',(_req,res)=>res.json(app.locals.plan?.info()||{enabled:false,remote:true}));
  app.post('/api/draft',auth,limit,async(req,res)=>{

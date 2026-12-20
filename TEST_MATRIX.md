@@ -243,3 +243,6 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 - Sentetik model kataloğu ile kimlik, kapalı istek gövdesi, uyumsuz çıktı sınırı, 429 ve bekleme denetlendi.
 - Kişisel model izni yokken Gemini rezervasyonu ve iki değerlendirme de başlamıyor. İzinli çiftte bir rezervasyon ve iki değerlendirme var.
 - Windows ayar koşulları ve hatalı şifre çözme sentetik test edildi. Gerçek DPAPI, sistem tarayıcısı, proje faturası, plan yetkisi ve kişisel cihaz testleri açık.
+
+### İleri çift uzman önizlemesi
+test/consensus.test.js: bağımsız girdi (ilk taslak bulunmaz), eleştiri ve yeniden denetim, 5/7 çağrı sınırı, yanlış gramın kodla hesabı, yanlış %100 dengesi, çelişkili denetim, geçersiz kapsam, 429 yerel bekleme ve gerçek sağlayıcı hatası ayrımı, iptal/oturum yetkisi, tekrar ve eski aşama, derin modda izinli açık kaynak kaydı. test/archive-local.test.js: teknik facet eşleşmesi ve bilinmeyen parametre. 413/413 Node testi geçti. scripts/browser-pilot.cjs: sentetik çift uzman, 13 görünüm, düzeltme, iptal, kayıt, geri yükleme ve eski istek. scripts/browser-vault.cjs: şifreli arşiv, mobil Chromium, ağda ham kayıt yok. Gerçek AI çıkarımı ve fiziksel iPhone ayrı kabul.
