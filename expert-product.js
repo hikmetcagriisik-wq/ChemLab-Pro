@@ -8,14 +8,7 @@ const PHASES=['water','oil','o_w','w_o','powder','dry_blend'];
 function targetFor(body,question){
  if(body?.scope==='extraction')return 'extraction';
  if(TARGETS.includes(body?.manufacturingTarget))return body.manufacturingTarget;
- const q=String(question||'').toLocaleLowerCase('tr');
- if(/ekstraksiyon|ekstrakte|\bextraction\b/.test(q))return 'extraction';
- if(!/renklendirici|pigment|colorant|colourant|renk verici|için|icin/.test(q)){
-  if(/parlatıcı|parlatici|glazür|glaze/.test(q))return 'glaze';
-  if(/(?:çeşni|cesni|seasoning).*(?:üret|hazırla|reçete|formül)/.test(q))return 'seasoning';
-  if(/(?:\bsos\b|sauce).*(?:üret|hazırla|reçete|formül)/.test(q))return 'sauce';
- }
- return 'colorant';
+ return require('./public/rd-engine').intent(question).target;
 }
 const SRC='https://eur-lex.europa.eu/eli/reg/2008/1333/2026-08-18/eng';
 const SPECS='https://eur-lex.europa.eu/eli/reg/2012/231/oj/eng';
@@ -28,7 +21,8 @@ const IDENTITIES=[
  [/kurkumin|curcumin|zerdeçal|turmeric/,'E100','Kurkumin kimliği; zerdeçalın kendisi otomatik E100 değildir.'],
  [/riboflavin/,'E101','Riboflavin kimliği.'],
  [/karmin|carmine|carminic|koşnil/,'E120','Karmin; hayvansal/böcek kaynaklı, müşteri etiket şartı kontrol edilmeli.'],
- [/bakır.{0,30}klorofil|copper.{0,30}chlorophyll/,'E141','Bakır kompleksleri; ticari kimlik doğrulanmalı.'],
+ [/bakır.{0,30}klorofilin|copper.{0,30}chlorophyllin|e141\s*\(?ii/,'E141(ii)','Suda çözünür tuz formu; gerçek yağ çözeltisi değildir.'],
+ [/bakır.{0,30}klorofil|copper.{0,30}chlorophyll|e141\s*\(?i/,'E141(i)','Bakır kompleksleri; ticari kimlik doğrulanmalı.'],
  [/klorofil|chlorophyll/,'E140 / E141','Bakır kompleksi olup olmadığı ve tuz formu TDS ile ayrılmalı.'],
  [/karamel.{0,15}e?150a|plain caramel/,'E150a','Sade karamel; sınıf doğrulanmalı.'],
  [/karamel.{0,15}e?150b|caustic sulphite caramel/,'E150b','Kostik sülfit karameli; sınıf doğrulanmalı.'],
