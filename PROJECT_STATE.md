@@ -268,19 +268,9 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Her OpenAI/Gemini deliberasyon çağrısı kota kontrolüne dahildir; isteğe bağlı başlangıç testi yalnız sentetik OK istekleri ve güvenli durum günlüğü üretir. Danışmanlık çıktısı üretim onayı değildir.
 - 5 hedefli Node testi ve 3 dosya sözdizimi kontrolü geçti; tüm depo test paketi ve gerçek saha doğrulaması bekliyor.
 
-### Canlı ortak reçete doğrulaması · 21 Aralık 2026
-- Render'da OpenAI ve Gemini kısa gerçek çıkarım çağrıları başarıyla yanıtladı. Şirket verisi kullanılmadan yalnızca açıkça etkinleştirilen `CHEMLAB_STARTUP_PROBE=full` gerçek `/api/deliberate` akışını yerel sunucu üzerinden sınar; varsayılan kapalıdır. Gizli anahtar, talep veya model yanıtı günlüklenmez; yalnızca HTTP durumu, çağrı sayıları, reçete dengesi, alternatif/proses/QC sayıları ve denetim durumu yazılır. Test tamamlandıktan sonra ayar kapatılmalıdır.
-- 415/415 Node testi geçti. Bu değişiklik gerçek ortak reçete çıktısı ve saha kabulü testini mümkün kılar; laboratuvar onayı değildir.
-
-### Uzman rehber modu · 21 Aralık 2026
-- Serbest teknik hedeften eksik pH, süre, parti veya ekstraksiyon nedeniyle bloke olmadan uzman raporu. Açıkça seçilen API kipinde OpenAI taslağı, Gemini bağımsız kontrolü; tek sağlayıcı sonucu açıkça ayrılır. Ölçülen değer üretmez, referans 1 kg pilotu gerekçeli öneri olarak işaretler, sadece dengeli yüzde tablosundan gram hesaplar. Ekstraksiyon solvent şarjı girilen kuru kütle ve oran üzerinden hesaplanır; verim uydurulmaz. Yalnız izinli genel terimler ve sayısal teknik hedefler modele gider.
-- Proje masası, ortak AI, ürün, formülasyon, ekstraksiyon, proses, QC ve diğer bölümlerde uzman raporu gösterilir; ölçü alanları değiştirilmez. Eski kesin hesap ve ölçülü pilot akışı korunur. Mobil tablo önbelleği güncellendi. 422/422 Node testi, 29 yayın dosyası geçti. Yerel Chromium ikilisi eksik olduğundan yeni sentetik tarayıcı senaryosu burada çalışmadı; canlı arayüz kabulü ayrı doğrulanır.
-
-- 21 Aralık 2026 · Uzman danışman: tek cümle aplikasyon, ayrık preparat / nihai doz / ekstraksiyon şarjı, ölçeklenebilir pilot, kaynak arama ve atıf kimliği filtresi, Gemini yapılandırılmış revizyonu, takip sorusu ve cihazda seçilmiş pilot kaydı. 427/427 Node testi, 29 dağıtım dosyası doğrulandı. Gerçek kaynak erişimi, laboratuvar, mevzuat ve saha onayı ayrı.
-
-
-## 2026-12-21 — Colorant-first guided R&D workflow
-- Manufacturing target is explicit; customer application is not the laboratory product. Default is colorant preparation; explicit extraction, sauce, seasoning and glaze remain supported.
-- All initial formulations use 100 kg total input; multiple distinct alternatives, own manufacturing and QC, independent customer doses. Ingredient teaching fields, deterministic E-number identity candidates and source links; no implied legal permission.
-- Six guided steps in the existing project workspace; advanced controls remain accessible. Selected recipe transfer preserves measured inputs.
-- Local verification: 430/430 Node tests, release check passed. Browser mock scenario updated; live verification tracked in deploy logs.
+### 2026-12-21 — Unified R&D studio / phase-safe local pilots
+- Single active project, free-text request, 100 kg reference, selection and six linked stages. Existing laboratory tools remain accessible in the advanced workspace; no customer data or keys committed.
+- New shared deterministic intent and phase gate (true oil solution vs oil-continuous dispersion/W/O vs aqueous solution/O/W). Unsupported or contradictory requests are not silently substituted; a structurally balanced but incompatible candidate is rejected.
+- Offline pilot families: oil greens and other oil colors, water colors, O/W, conditional W/O, dry blends, selected spray feeds, carrot/beet/spirulina extraction, selected seasonings, sauces and glazes. 100 kg is extraction charge/spray feed, not guaranteed output. Every returned alternative has its own process, mass balance, teaching notes, QC and conditional identity.
+- Public source shelf is local and bounded; online expert retrieval and independent review retain existing access controls. Offline references are not fresh retrieval or manufacturing/legal validation.
+- Local verification: 440/440 node tests, release asset/access check 30 files. Browser and live AI are separate checks; release status must be verified after deployment.
