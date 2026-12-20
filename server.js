@@ -1599,6 +1599,14 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='full'){
+    const before=aiUsageTracker.snapshot().providers;
+    const result=await require('./ai-live-smoke').runDeliberationSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN});
+    const after=aiUsageTracker.snapshot().providers;
+    const calls=Object.fromEntries(['openai','gemini'].map(name=>[name,after[name].requests-before[name].requests]));
+    console.log('[AI_FULL_PROBE] '+JSON.stringify({...result,calls}));
+    return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE!=='true')return;
   const names=['gemini','openai'];
   const results=await Promise.all(names.map(async name=>{
