@@ -4,18 +4,18 @@ const assert=require('node:assert/strict');
 const {prepare,normalize,mount}=require('../expert');
 test('one sentence extraction works with no numeric data, only safe terms',()=>{
  const b=prepare({question:'Black carrot antosiyanin ekstraksiyonu yapmak istiyorum. Gizli müşteri ABC-123.'});
- assert.equal(b.extraction,true);assert.equal(b.basisKg,1);assert.equal(b.basisSource,'reference');
+ assert.equal(b.extraction,true);assert.equal(b.basisKg,100);assert.equal(b.basisSource,'reference');
  assert.deepEqual(b.known,{});assert.ok(b.terms.includes('black carrot'));assert.ok(b.terms.includes('anthocyanin'));
  assert.doesNotMatch(JSON.stringify(b),/ABC|Gizli/);
 });
 test('glucose and a simple goal work without fill-in fields; user facts preserved',()=>{
  const b=prepare({question:'Glikoz ile berrak içecek pH 3,2, 85 °C, 30 sn',known:{ph:3.5,batchKg:2},technicalContext:'sıvı, sitrik asit; özel kod ABC'});
  assert.ok(b.terms.includes('glucose'));assert.equal(b.known.ph,3.5);assert.equal(b.known.temp,85);assert.equal(b.known.seconds,30);
- assert.equal(b.basisKg,2);assert.doesNotMatch(JSON.stringify(b),/ABC/);
+ assert.equal(b.basisKg,100);assert.doesNotMatch(JSON.stringify(b),/ABC/);
 });
 const report=()=>({title:'Pilot',summary:'Önce test et',recommendation:'Sulu pilot',parameters:[{name:'pH',value:'pilot aralık',reason:'gerekçe',verify:'ölç'}],process:[{step:'Hazırla',equipment:'tank',settings:'pilot',reason:'gerekçe',check:'ölç'}],quality:[{test:'pH',method:'kalibre cihaz',target:'pilot hedef'}],verification:['ölç'],formulations:[{title:'pilot',rows:[{name:'Su',role:'çözücü',pct:90},{name:'Ekstrakt',role:'pigment',pct:10}]}]});
 test('reference formula grams calculated only for balanced actual percentage rows',()=>{
- const b=prepare({question:'mor içecek'});const r=normalize(report(),b);assert.equal(r.formulations[0].rows[1].grams,100);
+ const b=prepare({question:'mor içecek'});const r=normalize(report(),b);assert.equal(r.formulations[0].rows[1].grams,10000);
  const broken=report();broken.formulations[0].rows[1].pct=8;assert.equal(normalize(broken,b).formulations[0].rows[0].grams,null);
 });
 test('dual expert endpoint calls both models without asking for missing fields and preserves review status',async()=>{
@@ -33,5 +33,5 @@ test('missing provider blocks before calls; no implicit paid path',async()=>{
 
 test('known dry feed and ratio compute theoretical solvent, not extract yield',()=>{
  const b=prepare({question:'siyah havuç ekstraksiyonu',known:{rawKg:10,ratio:8,cycles:2}});
- assert.deepEqual(b.charge,{perCycleKg:80,totalKg:160});assert.equal(b.basisKg,1);assert.equal(b.basisSource,'reference');
+ assert.deepEqual(b.charge,{perCycleKg:80,totalKg:160});assert.equal(b.basisKg,100);assert.equal(b.basisSource,'reference');
 });

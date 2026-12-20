@@ -277,3 +277,10 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Proje masası, ortak AI, ürün, formülasyon, ekstraksiyon, proses, QC ve diğer bölümlerde uzman raporu gösterilir; ölçü alanları değiştirilmez. Eski kesin hesap ve ölçülü pilot akışı korunur. Mobil tablo önbelleği güncellendi. 422/422 Node testi, 29 yayın dosyası geçti. Yerel Chromium ikilisi eksik olduğundan yeni sentetik tarayıcı senaryosu burada çalışmadı; canlı arayüz kabulü ayrı doğrulanır.
 
 - 21 Aralık 2026 · Uzman danışman: tek cümle aplikasyon, ayrık preparat / nihai doz / ekstraksiyon şarjı, ölçeklenebilir pilot, kaynak arama ve atıf kimliği filtresi, Gemini yapılandırılmış revizyonu, takip sorusu ve cihazda seçilmiş pilot kaydı. 427/427 Node testi, 29 dağıtım dosyası doğrulandı. Gerçek kaynak erişimi, laboratuvar, mevzuat ve saha onayı ayrı.
+
+
+## 2026-12-21 — Colorant-first guided R&D workflow
+- Manufacturing target is explicit; customer application is not the laboratory product. Default is colorant preparation; explicit extraction, sauce, seasoning and glaze remain supported.
+- All initial formulations use 100 kg total input; multiple distinct alternatives, own manufacturing and QC, independent customer doses. Ingredient teaching fields, deterministic E-number identity candidates and source links; no implied legal permission.
+- Six guided steps in the existing project workspace; advanced controls remain accessible. Selected recipe transfer preserves measured inputs.
+- Local verification: 430/430 Node tests, release check passed. Browser mock scenario updated; live verification tracked in deploy logs.

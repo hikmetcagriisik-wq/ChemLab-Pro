@@ -4,7 +4,7 @@ const {prepare,normalizeDosages,normalize,mount}=require('../expert');
 const {collectEvidence,epmcRecords}=require('../expert-evidence');
 test('minimal application names cover user product families without requiring numeric inputs',()=>{
  for(const [q,term] of [['mor gazlı içecek','carbonated beverage'],['mavi fırıncılık ürünü','bakery'],['sıvı renklendirici','liquid colorant'],['mor toz renklendirici','powder colorant'],['toz çeşni','seasoning'],['sos','sauce'],['parlatıcı','glaze'],['siyah havuç ekstraksiyonu','extraction'],['sprey kurutucu besleme','feed solution']]){
-  const b=prepare({question:q});assert.ok(b.terms.includes(term),q);assert.deepEqual(b.known,{});assert.equal(b.basisKg,1);
+  const b=prepare({question:q});assert.ok(b.terms.includes(term),q);assert.deepEqual(b.known,{});assert.equal(b.basisKg,100);
  }
 });
 test('follow-up retains only public topics and does not leak private strings',()=>{

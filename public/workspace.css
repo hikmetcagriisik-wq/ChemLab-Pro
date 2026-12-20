@@ -174,3 +174,33 @@ body #universalWorkspace{padding:14px}
 .expertRecipe .expertTable th:first-child,.expertRecipe .expertTable td:first-child{min-width:115px}
 .expertRecipe .expertTable th:nth-child(2),.expertRecipe .expertTable td:nth-child(2){white-space:normal;min-width:180px}
 .expertPanel a,.expertStrip a{color:#83e0d1;overflow-wrap:anywhere}
+
+/* Focused guided workspace: one stage at a time, advanced calculators remain collapsible. */
+.expertWizard{min-width:0;margin-top:18px}
+.expertWizardHead{padding:14px 12px;border:1px solid #32596a;border-radius:14px;background:linear-gradient(135deg,#14323b,#142031)}
+.expertWizardHead h2{font-size:clamp(19px,3.2vw,26px);line-height:1.3;margin:5px 0}
+.expertEyebrow{font-size:12px;color:#83e0d1;font-weight:700;letter-spacing:.035em}
+.expertSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.expertStep{border:1px solid #395568;background:#182838;color:#b9cedd;font-size:12px;border-radius:9px;padding:10px 5px;min-width:0;white-space:normal;line-height:1.3;cursor:pointer}
+.expertStep.current{background:#246e65;color:#fff;border-color:#77ddce;font-weight:700}
+.expertStage{min-width:0;padding:12px 0}
+.expertStage>h3{margin:4px 0 12px;font-size:18px}
+.expertOption,.expertProcess>li{background:#142635;border:1px solid #314c60;border-radius:10px;padding:12px;margin:10px 0}
+.expertOption h3{margin-top:0}
+.expertSelected{background:#123a39;padding:8px 12px;border-radius:8px;color:#9cebdc}
+.expertMore{border:1px solid #314b60;border-radius:9px;margin:9px 0;padding:9px;min-width:0}
+.expertMore>summary{font-weight:650;cursor:pointer;color:#a1e7d9}
+.expertMore>div{padding-top:8px}
+.expertBottom{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;border-top:1px solid #36566b;padding-top:8px}
+.expertRecipe .expertTable{min-width:0;width:100%;table-layout:fixed}
+.expertRecipe .expertTable th:first-child,.expertRecipe .expertTable td:first-child{min-width:0;width:62%;white-space:normal}
+.expertRecipe .expertTable th:nth-child(2),.expertRecipe .expertTable td:nth-child(2),.expertRecipe .expertTable th:nth-child(3),.expertRecipe .expertTable td:nth-child(3){width:19%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.expertRecipe .expertTable td[colspan="3"]{width:100%;white-space:normal}
+.expertRecipe .expertTable td{overflow-wrap:anywhere}
+.expertRecipe .expertTable th,.expertRecipe .expertTable td{padding:7px 5px}
+.expertRecipe .expertTable tfoot{font-weight:700;color:#a0e9d7;background:#153b38}
+.expertCode{display:block;font-weight:650;color:#8ce3d0;margin-top:3px}
+.expertRecipe small{display:block}
+#expertTarget{width:100%;margin:6px 0 10px}
+#clai3-box .expertWizard,#clai3-box .expertRecipe{color:#e5edf5;background:#132334}
+@media(min-width:900px){.expertSteps{grid-template-columns:repeat(6,minmax(0,1fr))}.expertStep{font-size:13px}.expertRecipe .expertTable th:first-child,.expertRecipe .expertTable td:first-child{width:60%}}
