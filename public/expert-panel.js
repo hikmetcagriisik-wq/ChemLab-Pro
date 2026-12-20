@@ -194,6 +194,7 @@
   paint();
  }
  function distribute(d){
+  document.body.classList.add('rd-active');
   const mapping={rnd:1,prod:2,qc:3,sales:4,design:0,report:5,extract:2,food:1};
   for(const scope of Object.keys(mapping)){
    const tab=el('tab-'+scope);if(!tab)continue;let section=el('expert-report-'+scope);
@@ -251,7 +252,7 @@
   const examples=make('div',null,'rdExamples');for(const q of ['Yağda çözünür fıstık yeşili waffle kreması','Siyah havuç antosiyanin ekstraksiyonu','Tavuk çeşnisi','Yağ bazlı parlatıcı']){const b=button(q,()=>{brief.value=q;target.value='';detected();brief.focus()});b.className='btn rdExample';examples.append(b);}home.append(examples);
   const homeOut=make('div');homeOut.id='expertProjectOut';homeOut.setAttribute('role','status');
   const history=make('select');history.setAttribute('aria-label','Kaydedilmiş pilot çalışmalar');const refresh=()=>{history.replaceChildren(new Option('Kayıtlı pilot seçin',''));stored().forEach((x,i)=>history.add(new Option(x.data.report.title+' · '+new Date(x.date).toLocaleString('tr-TR'),String(i))))};refresh();
-  const options=make('div',null,'rdActions');const reset=button('Yeni çalışma',()=>{latest=null;mainStage=0;try{localStorage.removeItem(activeKey)}catch{}homeOut.replaceChildren();brief.value='';target.value='';detected();brief.focus();document.querySelectorAll('.expertStrip').forEach(x=>x.remove())});reset.className='btn';options.append(reset);
+  const options=make('div',null,'rdActions');const reset=button('Yeni çalışma',()=>{latest=null;mainStage=0;document.body.classList.remove('rd-active');try{localStorage.removeItem(activeKey)}catch{}homeOut.replaceChildren();brief.value='';target.value='';detected();brief.focus();document.querySelectorAll('.expertStrip').forEach(x=>x.remove())});reset.className='btn';options.append(reset);
   collapse(home,'Kayıtlı çalışmalar ve geçmiş',holder=>holder.append(history,button('Kayıtlı pilotu aç',()=>{const item=stored()[Number(history.value)];if(history.value!==''&&item)showReport(item.data,0)})));history.addEventListener('focus',refresh);home.append(options,homeOut);
   const advanced=make('details',null,'expertMore rdAdvanced');advanced.append(make('summary','Gelişmiş eski form ve hesap araçları'));
   // Preserve legacy DOM and events. Move existing content behind one explicit disclosure.
