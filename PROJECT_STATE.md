@@ -260,3 +260,10 @@ Pilot geri bildirimi ve geçmişten ölçekleme, rapor indirme, teknik alanları
 ChatLLM'nin PR 178 eklemeleri ana dalın üzerine iki commit olarak tespit edildi. Üçüncü/rezervasyonsuz model ve ham arşiv sunucu yazımı yerine iki sağlayıcılı açık izinli değerlendirme, yerel XLSX→JSON hazırlığı, yüzde tablosu ölçekleme ve izinli genel arşiv kontrolü kullanılır. Eksik çift değerlendirme uygulanamaz. Sıvı ekstraktta maltodekstrin varsayılan değildir. 403 Node testi ve 26 yayın dosyası, sentetik 390 px Chromium pilot akışı doğrulandı. Üretim AI bağlantısı ve gerçek saha kabulü açık. docs/consolidation-178.md.
 
 Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi ve kota beklemesi tanısı ayrı alanlara ayrıldı; yetkili katalog tekrar denetimi gerçek çıkarım yapmaz. Render ortak sunucuda kişisel plan seçenekleri kapalı. 405/405 Node testi, 26 dosyalı yerel yayın denetimi geçti.
+
+
+### 21 Aralık 2026 · Canlı AI entegrasyonu
+- ChemLab-Pro-1 hizmetinde iki sağlayıcı konfigürasyonu etkinleştirildi; gerçek kısa sağlayıcı yanıtları ayrı doğrulanır.
+- Deliberasyon penceresinde reçete ve alternatiflerin satırları, proses, QC ve riskler görünür; miktar ve faz varsayılmaz. Ana reçete ve alternatifler 100% kütle dengesi kontrolünden geçer; açık denetçi onayı olmadan ortak onay verilmez.
+- Her OpenAI/Gemini deliberasyon çağrısı kota kontrolüne dahildir; isteğe bağlı başlangıç testi yalnız sentetik OK istekleri ve güvenli durum günlüğü üretir. Danışmanlık çıktısı üretim onayı değildir.
+- 5 hedefli Node testi ve 3 dosya sözdizimi kontrolü geçti; tüm depo test paketi ve gerçek saha doğrulaması bekliyor.

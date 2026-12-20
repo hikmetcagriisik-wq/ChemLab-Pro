@@ -1255,8 +1255,17 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     const prompt='{"answer":"OK"}';
     const results=await Promise.allSettled(selected.map(name=>name==='gemini'
       ?callGemini(system,prompt,{probe}):callCompatibleProvider(name,system,prompt,{probe})));
-    if(results.some(r=>r.reason?.status===429))return quotaResponse(res,selected);
-    if(results.some(r=>r.value?.answer!=='OK'))return res.status(502).json({ok:false,error:'Beklenen kısa yanıt alınamadı.'});
+    const probeResults=results.map((r,i)=>({provider:selected[i],ok:r.status==='fulfilled'&&r.value?.answer==='OK',httpStatus:Number.isInteger(r.reason?.status)?r.reason.status:null}));
+    if(probeResults.some(r=>!r.ok)){
+      const reason=r=>({400:'model/istek uyumsuz',401:'API anahtarı geçersiz',403:'model veya proje yetkisi yok',404:'model bulunamadı',429:'kota veya API bakiyesi yetersiz'}[r.httpStatus]||'beklenen JSON yanıtı alınamadı');
+      const error=probeResults.filter(r=>!r.ok).map(r=>r.provider.toUpperCase()+': '+reason(r)).join('; ');
+      if(probeResults.some(r=>r.httpStatus===429)){
+        const retryAt=Math.max(Date.now()+1000,...selected.map(name=>quotaUntil.get(name)||0));
+        res.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
+        return res.status(429).json({ok:false,error,probeResults,retryAt});
+      }
+      return res.status(502).json({ok:false,error,probeResults});
+    }
     return res.json({ok:true,answer:'OK',activeProviders:selected});
   }
   const requestedRef=validated.context?.approvedArchiveRef;
@@ -1581,13 +1590,25 @@ ${schemaInstruction}`;
 });
 
 require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
-require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
+require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,filterQuestion:(question,context)=>publicBrief(String(question||''),context||{}).question,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
   res.set('Cache-Control','no-cache');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE!=='true')return;
+  const names=['gemini','openai'];
+  const results=await Promise.all(names.map(async name=>{
+    if(!getProviderStatus()[name])return {provider:name,status:'not_configured'};
+    const refusal=budget.check([name],true);if(refusal)return {provider:name,status:'quota_guard'};
+    try{const system='Return only this JSON object: {"answer":"OK"}';const prompt='{"answer":"OK"}';const value=await (name==='gemini'?callGemini(system,prompt,{probe:true}):callCompatibleProvider(name,system,prompt,{probe:true}));return {provider:name,status:value?.answer==='OK'?'ok':'unexpected_response'};}
+    catch(error){return {provider:name,status:'failed',httpStatus:Number.isInteger(error?.status)?error.status:null};}
+  }));
+  console.log('[AI_STARTUP_PROBE] '+JSON.stringify(results));
+}
 
 if (require.main === module) {
   void checkPinnedCatalog();
@@ -1599,6 +1620,7 @@ if (require.main === module) {
     .catch(error => console.warn('[REGULATORY_SOURCES] ilk yenileme başarısız:', String(error?.message || error).slice(0,180)));
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`CHEMLAB ENTERPRISE ULTIMATE v10 sunucusu ${PORT} portunda çalışıyor.`);
+    void startupAiProbe().catch(()=>console.warn('[AI_STARTUP_PROBE] unavailable'));
   });
 }
 
