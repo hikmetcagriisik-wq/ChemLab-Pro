@@ -166,3 +166,11 @@ body #universalWorkspace{padding:14px}
 .expertTable th:first-child,.expertTable td:first-child{min-width:200px}
 .expertTable th:not(:first-child),.expertTable td:not(:first-child){white-space:nowrap}
 @media(max-width:600px){.table-wrap>table{min-width:520px;table-layout:auto}.table-wrap th,.table-wrap td{word-break:normal;overflow-wrap:normal}.expertRecipe .expertTable{min-width:340px}}
+.expertFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px;margin:10px 0}
+.expertFacts>div{border:1px solid #35556b;border-radius:9px;background:#102333;padding:10px}
+.expertFacts strong,.expertFacts span{display:block}.expertFacts strong{color:#83e0d1;margin-bottom:4px}
+.expertRecipe input[type=number]{max-width:150px;margin:5px;padding:6px;display:inline-block}
+.expertRecipe .expertTable{min-width:530px}
+.expertRecipe .expertTable th:first-child,.expertRecipe .expertTable td:first-child{min-width:115px}
+.expertRecipe .expertTable th:nth-child(2),.expertRecipe .expertTable td:nth-child(2){white-space:normal;min-width:180px}
+.expertPanel a,.expertStrip a{color:#83e0d1;overflow-wrap:anywhere}
