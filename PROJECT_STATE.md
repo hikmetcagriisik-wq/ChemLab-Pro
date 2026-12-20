@@ -267,3 +267,7 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Deliberasyon penceresinde reçete ve alternatiflerin satırları, proses, QC ve riskler görünür; miktar ve faz varsayılmaz. Ana reçete ve alternatifler 100% kütle dengesi kontrolünden geçer; açık denetçi onayı olmadan ortak onay verilmez.
 - Her OpenAI/Gemini deliberasyon çağrısı kota kontrolüne dahildir; isteğe bağlı başlangıç testi yalnız sentetik OK istekleri ve güvenli durum günlüğü üretir. Danışmanlık çıktısı üretim onayı değildir.
 - 5 hedefli Node testi ve 3 dosya sözdizimi kontrolü geçti; tüm depo test paketi ve gerçek saha doğrulaması bekliyor.
+
+### Canlı ortak reçete doğrulaması · 21 Aralık 2026
+- Render'da OpenAI ve Gemini kısa gerçek çıkarım çağrıları başarıyla yanıtladı. Şirket verisi kullanılmadan yalnızca açıkça etkinleştirilen `CHEMLAB_STARTUP_PROBE=full` gerçek `/api/deliberate` akışını yerel sunucu üzerinden sınar; varsayılan kapalıdır. Gizli anahtar, talep veya model yanıtı günlüklenmez; yalnızca HTTP durumu, çağrı sayıları, reçete dengesi, alternatif/proses/QC sayıları ve denetim durumu yazılır. Test tamamlandıktan sonra ayar kapatılmalıdır.
+- 415/415 Node testi geçti. Bu değişiklik gerçek ortak reçete çıktısı ve saha kabulü testini mümkün kılar; laboratuvar onayı değildir.
