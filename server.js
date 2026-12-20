@@ -378,7 +378,7 @@ async function fetchOfficialRegulatorySources(query) {
   });
 }
 
-const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai', 'abacus']);
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai']);
 
 function validateAiRequestBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -431,7 +431,6 @@ function getProviderStatus() {
     gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready&&
       (process.env.CHEMLAB_GEMINI_KEY_HINT===undefined||catalogState==='verified'&&matchesProject(key('GEMINI_API_KEY'),process.env.CHEMLAB_GEMINI_KEY_HINT)),
     openai: policy('openai').ready && Boolean(key('OPENAI_API_KEY')),
-    abacus: policy('abacus').ready && Boolean(key('ABACUS_API_KEY')),
   };
 }
 
@@ -453,7 +452,7 @@ app.get('/api/health', (req, res) => {
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
-    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null,abacus:providers.abacus?policy('abacus').maxOutput:null},
+    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null},
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
@@ -498,49 +497,6 @@ app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
   res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits});
 });
 
-const LOCAL_RECIPES_PATH = require('path').join(__dirname, 'data', 'recipes.json');
-function loadLocalRecipes() {
-  try { const d = JSON.parse(require('fs').readFileSync(LOCAL_RECIPES_PATH, 'utf8')); return Array.isArray(d.recipes) ? d.recipes : []; }
-  catch { return []; }
-}
-function searchLocalRecipes(query, limit = 10) {
-  const terms = String(query || '').toLocaleLowerCase('tr').split(/[\s,;]+/).filter(t => t.length > 1);
-  if (!terms.length) return [];
-  return loadLocalRecipes().map(r => {
-    const hay = JSON.stringify(r).toLocaleLowerCase('tr');
-    return { r, score: terms.filter(t => hay.includes(t)).length };
-  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.min(Number(limit) || 10, 25)).map(x => x.r);
-}
-function parseRecipeCsv(text) {
-  const lines = String(text).split(/\r?\n/).filter(l => l.trim());
-  if (lines.length < 2) return [];
-  const sep = lines[0].includes(';') ? ';' : ',';
-  const head = lines[0].split(sep).map(h => h.trim());
-  return lines.slice(1).map(line => {
-    const cols = line.split(sep); const o = {};
-    head.forEach((h, i) => { o[h] = (cols[i] || '').trim(); });
-    if (typeof o.pigments === 'string') o.pigments = o.pigments.split('|').filter(Boolean).map(p => { const [name, percent] = p.split(':'); return { name: name.trim(), percent: Number(percent) || null }; });
-    if (typeof o.auxiliaries === 'string') o.auxiliaries = o.auxiliaries.split('|').map(s => s.trim()).filter(Boolean);
-    if (o.pH !== undefined) o.pH = Number(o.pH) || null;
-    return o;
-  });
-}
-app.post('/api/archive/import', requireAiAccessToken, archiveRateLimit, (req, res) => {
-  const { format, data } = req.body || {};
-  let incoming;
-  try { incoming = format === 'csv' ? parseRecipeCsv(data) : (Array.isArray(data) ? data : data?.recipes); }
-  catch { return res.status(400).json({ ok: false, error: 'İçe aktarma verisi okunamadı.' }); }
-  if (!Array.isArray(incoming) || !incoming.length) return res.status(400).json({ ok: false, error: 'İçe aktarılacak reçete bulunamadı. JSON dizisi veya CSV gönderin.' });
-  if (incoming.length > 2000) return res.status(413).json({ ok: false, error: 'Tek seferde en fazla 2000 reçete içe aktarılabilir.' });
-  const valid = incoming.filter(r => r && typeof r.name === 'string' && r.name.trim());
-  const existing = loadLocalRecipes();
-  const names = new Set(existing.map(r => r.name));
-  let added = 0;
-  for (const r of valid) { if (names.has(r.name)) continue; names.add(r.name); existing.push({ id: 'imp-' + Date.now().toString(36) + '-' + added, ...r }); added++; }
-  try { require('fs').writeFileSync(LOCAL_RECIPES_PATH, JSON.stringify({ version: 1, recipes: existing }, null, 1)); }
-  catch { return res.status(500).json({ ok: false, error: 'Reçete arşivi diske yazılamadı.' }); }
-  return res.json({ ok: true, added, skipped: incoming.length - added, total: existing.length, message: added + ' reçete içe aktarıldı.' });
-});
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
   const validated = validateArchiveRequest(req.body);
   if (validated.error) return res.status(validated.status).json({ ok: false, error: validated.error });
@@ -554,12 +510,7 @@ app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res
     return res.status(503).json({ok:false,error:'Kaynak doğrulama listesi okunamadı. Özel arşiv araması kapalı. Yerel araçları kullanabilirsiniz.'});
   }
   const archiveToken = String(process.env.CHEMLAB_ARCHIVE_TOKEN || '').trim();
-  if (!archiveToken) {
-    // Harici arşiv yoksa yerel JSON arşivinde ara (data/recipes.json).
-    if (validated.action !== 'search') return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
-    const recipes = searchLocalRecipes(validated.query, validated.limit || 10);
-    return res.json({ ok: true, source: 'local', connected: false, sourceLabel: 'Yerel reçete arşivi (doğrulanmamış başlangıç verisi)', results: recipes });
-  }
+  if (!archiveToken) return res.status(503).json({ ok: false, error: 'Şirket reçete arşivi bu sunucuda yapılandırılmamış.' });
   const endpoint=archiveEndpoint();
   if(!endpoint)return res.status(503).json({ok:false,error:'Şirket arşivi bağlantı ayarları eksik veya geçersiz.'});
   // One bounded search. Apply source and commercial-form checks before the display limit.
@@ -696,53 +647,28 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
       label: 'OpenAI',
       envKey: 'OPENAI_API_KEY',
       model: process.env.OPENAI_MODEL,
-      endpoint: 'https://api.openai.com/v1/responses',
-      format: 'responses'
+      endpoint: 'https://api.openai.com/v1/responses'
     },
-    abacus: {
-      label: 'Abacus AI',
-      envKey: 'ABACUS_API_KEY',
-      model: process.env.ABACUS_MODEL || 'claude-3-5-sonnet',
-      endpoint: (process.env.ABACUS_API_BASE || 'https://api.abacus.ai/api/v0') + '/chat/completions',
-      format: 'chat'
-    },
+
   };
   if(provider==='openai'&&process.env.CHEMLAB_OPENAI_ENABLED!=='true')throw Error('OpenAI çağrısı sunucuda kapalı.');
-  if(provider==='abacus'&&process.env.CHEMLAB_ABACUS_ENABLED!=='true')throw Error('Abacus AI çağrısı sunucuda kapalı.');
   const config = configurations[provider];
-  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini, OpenAI veya Abacus AI kullanılabilir.');
+  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
   const controls=policy(provider);
-  if(!controls.ready)throw Error(config.label+' modeli ve sınırlar doğrulanmadı.');
+  if(!controls.ready)throw Error('OpenAI modeli ve sınırlar doğrulanmadı.');
   const apiKey = normalizeProviderApiKey(process.env[config.envKey]);
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
-
-  let payload;
-  if (config.format === 'chat') {
-    // OpenAI Chat Completions API format (used by Abacus AI and compatible providers)
-    payload = {
-      model: config.model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      max_tokens: probe ? 512 : (controls.maxOutput || 8192),
-      response_format: { type: 'json_object' }
-    };
-  } else {
-    // OpenAI Responses API format
-    payload = {
-      model: config.model,
-      store: false,
-      input: [
-        { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
-        { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
-      ],
-      max_output_tokens: probe ? 512 : controls.maxOutput,
-      text: { format: { type: 'json_object' } }
-    };
-  }
-
+  const payload = {
+    model: config.model,
+    store:false,
+    input: [
+      { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
+      { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
+    ],
+    max_output_tokens: probe?512:controls.maxOutput,
+    text: { format: { type: 'json_object' } }
+  };
   providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {signal,
@@ -753,24 +679,11 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   });
   checkProvider(provider,resp);
   const data = await resp.json();
-
-  let responseText, inputTokens, outputTokens;
-  if (config.format === 'chat') {
-    // Chat Completions response format
-    inputTokens = data?.usage?.prompt_tokens;
-    outputTokens = data?.usage?.completion_tokens;
-    responseText = data?.choices?.[0]?.message?.content;
-  } else {
-    // Responses API format
-    inputTokens = data?.usage?.input_tokens;
-    outputTokens = data?.usage?.output_tokens;
-    if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
-    responseText = extractOpenAiResponseText(data);
-  }
-
-  aiUsageTracker.recordUsage(provider, { inputTokens, outputTokens });
+  aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
+  if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
+  const responseText = extractOpenAiResponseText(data);
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
-  if(draft)return {answer:responseText,usage:{input:inputTokens,output:outputTokens}};
+  if(draft)return {answer:responseText,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
   return { provider, ...extractStructuredResponse(responseText) };
 }
 
@@ -1484,7 +1397,7 @@ ZORUNLU TEKNİK KURALLAR:
 - Sos ve fırın uygulaması ürün ailesi tek başına sürekli fazı belirlemez; yalnızca bu kategorilere bakarak W/O varsayma. W/O'yu ancak brief açıkça sürekli yağ fazını/su içinde yağı tarif ediyorsa seç; mayonez gibi sistemlerde O/W'yi, ketçap/berrak sos gibi sistemlerde sulu fazı ürün tanımına göre değerlendir. Faz belirsizse phaseSystem='unknown' seç, uyumluluk onayı verme ve faz doğrulaması uyarısı ekle.
 - Toz renklendirici spray-dryer reçetesi ile toz çeşni reçetesini ayır; taşıyıcı ve proses mantığını ürün ailesine göre seç.
 - Sıvı ürünlerde taşıyıcı, su/yağ fazı, koruyucu, antioksidan, şelatör ve pH sistemini amaca göre gerekçelendir.
-- Sıvı formdaki doğal renklendirici preparatlarında maltodekstrini birincil taşıyıcı adayı olarak kullan ve uyumluysa reçetede yüzdeyle göster; berraklık, düşük viskozite, düşük kuru madde veya filtrasyon hedefiyle çelişiyorsa teknik gerekçeyle hariç tutup uygun alternatif taşıyıcıyı belirt. Maltodekstrini pigment çözücüsü gibi tanımlama; çözünürlük formunu değiştirdiğini iddia etme. Konsantre renklendirici preparatı ile son tüketici içeceğinin formülünü birbirine karıştırma.
+- Sıvı doğal renklendirici ekstraktlarında maltodekstrini varsayılan olarak kullanma; yalnız kullanıcı açıkça ister ve teknik ihtiyacı doğrulanırsa değerlendir. Yüksek kuru maddeli sıvı ekstraktlarda ilave taşıyıcıyı otomatik önerme. Maltodekstrini pigment çözücüsü gibi tanımlama; çözünürlük formunu değiştirdiğini iddia etme. Konsantre renklendirici preparatı ile son tüketici içeceğinin formülünü birbirine karıştırma.
 - Yasal limit, E-kod ve Coloring Food statüsünü ürün kategorisi ve ülke doğrulanmadan kesin hüküm gibi sunma.
 - Formülasyon yüzdeleri veriyorsan tüm bileşenleri dahil ederek kütle dengesini %100 yap; pigment blend oranını toplam ürün dozajıyla karıştırma. Dozaj ve pH miktarlarını pilot titrasyon/analiz olmadan kesin değer gibi sunma.
 - Her pigment için ticari preparatın gerçek formunu açıkça belirt: WS (gerçek suda çözünür), OS, suda dağılabilir veya emülsiyon. Suda dağılabilir/emülsifiye formu berrak içecekte gerçek çözünürlük gibi sunma.
@@ -1514,8 +1427,8 @@ ZORUNLU TEKNİK KURALLAR:
 - Çeşni/sos talebinde productRecipe ile birlikte productRecipes alanında gerekçesi varsa iki, en fazla dört farklı reçete üret. Her alternatif %100 kütle dengesi sağlamalı; her bileşenin fonksiyonunu ve neden seçildiğini yaz, ingredientAlternatives içinde en az bir ikame ve seçim koşulunu belirt.
 - Reçetede proses parametreleri, duyusal hedef, yeniden hazırlama, toz performansı, olası arıza modları, stabilite/raf ömrü deneme planı, ambalaj önerisi ve teknik metrikleri ekle. Veri yoksa rakam uydurma; hangi ölçümün gerektiğini belirt.
 - Ekstraksiyon planında en az iki proses alternatifi, bilinen/veri bekleyen girdileri ayıran kütle dengesi, ekipman seçim kriterleri ve laboratuvar→pilot doğrulama planı ver. Assay/pilot olmadan ekstrakt verimi veya kapasite garanti etme.
-- Sıvı doğal renklendirici preparatlarında maltodekstrini taşıyıcı adayı olarak değerlendir; berraklık/viskozite hedefiyle çelişirse gerekçeyle dışla. Maltodekstrini pigment çözücüsü gibi tanımlama.
-- Formülasyon kütüphanesi başlangıç rehberi: O/W için MCT/yüksek oleik yağ + Polisorbat 80/60, gam arabik veya OSA nişasta; W/O için PGPR + Span 60/80 ve/veya lesitin; misel sistemlerde seyreltme berraklığı ve tat; OS için MCT/yağ + tokoferol/Tocobiol, askorbil palmitat veya biberiye; toz için maltodekstrin DE10-12, gam arabik, OSA nişasta, trehaloz, inülin/pirinç nişastası ve izinli akış/topaklanma yardımcıları. DATEM/CITREM, ksantan/pektin/CMC, sitrat/asit/baz, koruyucu ve şelatörleri yalnız teknik ihtiyaç, pazar ve kategoriye göre seç.
+- Sıvı doğal renklendirici ekstraktlarında maltodekstrin varsayılan değildir. Kuru preparatlarda taşıyıcı ihtiyacını pilot ölçümlere göre değerlendir. Maltodekstrini pigment çözücüsü gibi tanımlama.
+- Formülasyon kütüphanesi başlangıç rehberi: O/W için MCT/yüksek oleik yağ + Polisorbat 80/60, gam arabik veya OSA nişasta; W/O için PGPR + Span 60/80 ve/veya lesitin; misel sistemlerde seyreltme berraklığı ve tat; OS için MCT/yağ + tokoferol/Tocobiol, askorbil palmitat; biberiye varsayılan stok değildir; toz için maltodekstrin DE10-12, gam arabik, OSA nişasta, trehaloz, inülin/pirinç nişastası ve izinli akış/topaklanma yardımcıları. DATEM/CITREM, ksantan/pektin/CMC, sitrat/asit/baz, koruyucu ve şelatörleri yalnız teknik ihtiyaç, pazar ve kategoriye göre seç.
 - Her AI yanıtında kullanılan temel hammaddeleri ingredientKnowledge alanında ayrı ayrı açıkla. Renklendiricide pigmentin kimliği/fraksiyonu, ticari formu, renk gücü/CoA gereği, çözünürlük, ışık/ısı/pH/oksijen duyarlılığı; taşıyıcı, emülgatör, antioksidan, koruyucu, tampon ve proses yardımcısının ayrı fonksiyonlarını yaz. Çeşni/sos için tuz, şeker, baharat, aroma, ekstrakt, yağ/su, asit, kıvam verici, stabilizatör, emülgatör ve taşıyıcıları ürün tipine göre değerlendir. Ekstraksiyonda bitki kısmı, ön işlem, solvent, ekstraksiyon yardımcıları, katı-sıvı ayırma, konsantrasyon, solvent geri kazanımı ve standardizasyon hammaddelerini/operasyonlarını açıkla.
 - Her hammadde kaydında neden seçildiğini, hangi uygulamalarda kullanıldığını, hangi faza ve hangi proses aşamasında ekleneceğini, ön işlem/hidrasyon/dispersiyon sırasını, uygun ikameleri ve ikamelerin ödünleşimlerini açıkla. En az bir alternatif sun; teknik olarak ikame edilemiyorsa nedenini belirt. Tedarikçi spesifikasyonu, saflık/aktif madde, DE/HLB/viskozite/renk gücü gibi ilgili parametreleri ve CoA/TDS gereğini yaz.
 - Su bazlı, yağ bazlı, O/W ve W/O preparatları birbirine karıştırma. Hidrofilik pigmenti yağda moleküler çözünmüş gibi gösterme; gerekiyorsa W/O içinde su damlacığı olarak dispersiyon/enkapsülasyon olduğunu açıkla. Lipofilik pigmentlerde yağ fazı çözündürme/dağıtma adımını, O/W emülsiyonda yağ fazının suya emülsifikasyonunu ve W/O'da su fazının yağ fazına kontrollü ilavesini ayrı ayrı tarif et. Hedef berrak çözeltiyse emülsiyon/süspansiyon önermeden önce bulanıklık ve filtrasyon kriterini koru.
@@ -1532,7 +1445,6 @@ ${schemaInstruction}`;
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callCompatibleProvider('openai', systemPrompt, userPrompt));
-  if ((reqStrategy === 'ensemble' || reqStrategy === 'abacus') && status.abacus) tasks.push(callCompatibleProvider('abacus', systemPrompt, userPrompt));
 
   try {
     const settled = await Promise.allSettled(tasks);
@@ -1674,3 +1586,4 @@ if (require.main === module) {
 }
 
 module.exports = { app, checkPinnedCatalog, reviewAlternative, auditNarrativeAnswer, normalizeAlternative, extractStructuredResponse, validateProductRecipe, validateExtractionPlan, validateArchiveRequest, getProviderStatus, normalizeProviderApiKey, callCompatibleProvider, extractOpenAiResponseText, safeCompareAccessToken, requireAiAccessToken, createFixedWindowRateLimiter, createFetchWithTimeout, createAiUsageTracker, validateAiRequestBody, createCorsOptions, resolvePort, regulatoryHtmlToText, decodeRegulatoryPage, matchesRegulatoryDocument, extractRegulatoryExcerpts, fetchOfficialRegulatorySources, REGULATORY_REFERENCE_PACK, REGULATORY_HTML_SOURCES };
+

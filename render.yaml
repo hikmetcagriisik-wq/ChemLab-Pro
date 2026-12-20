@@ -10,28 +10,13 @@ services:
       - key: NODE_ENV
         value: production
       - key: AI_STRATEGY
-        value: ensemble
+        value: gemini
       - key: CHEMLAB_ACCESS_TOKEN
         sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: CHEMLAB_OPENAI_ENABLED
-        value: "true"
-      - key: OPENAI_MODEL
-        value: gpt-4o-mini
-      - key: CHEMLAB_ARCHIVE_TOKEN
-        sync: false
+        value: "false"
       - key: OPENAI_API_KEY
         sync: false
-      - key: CHEMLAB_ABACUS_ENABLED
-        value: "true"
-      - key: ABACUS_API_KEY
-        sync: false
-      - key: ABACUS_MODEL
-        value: claude-3-5-sonnet
-      - key: CHEMLAB_ABACUS_RPM
-        value: "10"
-      - key: CHEMLAB_ABACUS_RPD
-        value: "500"
-      - key: CHEMLAB_ABACUS_MAX_OUTPUT_TOKENS
-        value: "8192"
+

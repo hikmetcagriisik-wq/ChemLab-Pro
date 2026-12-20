@@ -2489,11 +2489,11 @@
   <section id="tab-archive" class="tab-panel hidden">
     <div class="card">
       <h2 class="card-title">Cihazdaki reçete arşivi</h2>
-      <p class="card-sub">Tek bir çalışma kitabı arşivi (.json) seçin. İçerik bu sekmede kalır ve modele gönderilmez. Sayfalar onaylı reçete sayılmaz.</p>
+      <p class="card-sub">Özel çalışma kitabı arşivini (.json) seçin. Ham hücreler ve reçeteler cihazda kalır. Açık yüzde tablosu ve toplamı bulunan sayfalarda parti ölçeklemesi yapılabilir; bu üretim onayı değildir.</p>
       <input class="input" type="file" id="privateFile" accept=".json">
       <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button></div>
       <input class="input" id="privateQuery" placeholder="Sayfa, pigment veya hammadde ara" aria-label="Yerel arşivde ara">
-      <p id="privateCount" role="status"></p><div id="privateHits" style="overflow-wrap:anywhere"></div>
+      <label><input type="checkbox" id="privateChecks" style="width:auto"> Taslak incelemesinde yalnız genel arşiv kontrol önerilerini kullan (ham reçete paylaşılmaz).</label><p id="privateCount" role="status"></p><div id="privateHits" style="overflow-wrap:anywhere"></div>
     </div>
     <div class="card">
       <div class="card-header"><div><h2 class="card-title">Şirket Reçete Arşivi</h2><div class="card-sub">Erişim anahtarıyla arama yapın. Türkçe ve İngilizce teknik terimler birlikte aranır. Aynı içeriğin tekrarları elenir. En az üç farklı içerikte geçen kavramlar gösterilir. Reçete içeriği paylaşılmaz.</div></div><span id="archiveConnectionBadge" class="badge badge-info">Bağlantı kontrol edilmedi</span></div>
@@ -2683,6 +2683,7 @@
 <script src="/provider-gate.js"></script>
 <script src="/workspace.js"></script>
 <script src="/pilot.js"></script>
+<script src="/archive-local.js"></script>
 <script defer src="/draft.js"></script>
 <script>
 (function() {

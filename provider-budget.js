@@ -19,13 +19,11 @@ function policy(name,env=process.env){
     Number(raw)<=(name==='gemini'?24576:16384)?Number(raw):null;
   const approved=valid&&(name==='gemini'
     ?env.CHEMLAB_GEMINI_FREE_MODEL===model
-    :name==='openai'?env.CHEMLAB_OPENAI_ENABLED==='true'
-    :name==='abacus'?env.CHEMLAB_ABACUS_ENABLED==='true'
-    :false);
+    :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true');
   return {approved,ready:Boolean(approved&&rpm&&rpd&&maxOutput),rpm,rpd,maxOutput};
 }
 function createBudget(now=Date.now,env){
-  const ledger={gemini:[],openai:[],abacus:[]};
+  const ledger={gemini:[],openai:[]};
   const minute=60000,day=86400000;
   function status(name,time=now()){
     const config=policy(name,env);
@@ -54,3 +52,4 @@ function createBudget(now=Date.now,env){
   return {status,check};
 }
 module.exports={policy,createBudget};
+
