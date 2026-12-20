@@ -29,11 +29,11 @@ async function stream(response){
       }
     }
   }
-  if(!done||!answer.trim())throw Error('incomplete');
+  if(buf.trim()||!done||!answer.trim())throw Error('incomplete');
   return {answer,usage};
 }
-function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=verify,clock=Date.now}){
-  let pending,session,epoch=0,refreshing,registered;
+function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=verify,clock=Date.now,registration,saveRegistration=()=>{}}){
+  let pending,session,epoch=0,refreshing,registered=registration;
   const reset=()=>{epoch++;pending=null;session=null;refreshing=null};
   async function call(url,options={}){
     const r=await request(url,{redirect:'error',signal:AbortSignal.timeout(20000),...options});
@@ -55,7 +55,7 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
   }
   async function access(){
     const s=session;
-    if(!s?.granted)throw Error('permission');
+    if(!enabled||!s?.granted)throw Error('permission');
     if(s.until>clock()+30000)return s;
     if(!refreshing)refreshing=(async()=>{
       try{
@@ -74,11 +74,12 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
     const s=await access(),r=await call(resource+'/models',{headers:{Authorization:'Bearer '+s.access}});
     const data=await r.json();
     if(s!==session)throw Error('session');
-    s.models=data.models.filter(m=>m.visibility==='list'&&/^[\w.:-]{1,100}$/.test(m.slug)).map(m=>m.slug);
+    s.names={};s.models=data.models.filter(m=>m.visibility==='list'&&/^[\w.:-]{1,100}$/.test(m.slug)).map(m=>{s.names[m.slug]=String(m.display_name||m.slug).slice(0,120);return m.slug});
     return s.models;
   }
   return {
-    info:()=>({enabled,signed:!!session,granted:!!session?.granted,models:session?.models||[],epoch}),
+    info:()=>({enabled,signed:!!session,granted:!!session?.granted,models:session?.models||[],names:session?.names||{},epoch}),
+    async validate(model){return (await models()).includes(model)},
     start(){
       if(!enabled)throw Error('disabled');
       reset();
@@ -98,12 +99,12 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
       const data=await token({grant_type:'authorization_code',code:q.code,code_verifier:p.verifier,redirect_uri:redirect},id);
       const sub=await verifyToken(data.id_token,id,p.nonce);
       if(current!==epoch||registered&&registered.sub!==sub)throw Error('identity');
-      registered={id,sub};
+      registered={id,sub};saveRegistration(registered);
       session={id,sub,...credentials(data),granted:grant(data)};
       if(session.granted)await models();
     },
     async disconnect(){
-      const s=session;reset();registered=null;
+      const s=session;reset();registered=null;saveRegistration(null);
       if(!s?.refresh)return;
       const meta=await (await call(issuer+'/.well-known/openid-configuration')).json();
       if(!meta.revocation_endpoint||new URL(meta.revocation_endpoint).origin!==issuer)throw Error('revoke');

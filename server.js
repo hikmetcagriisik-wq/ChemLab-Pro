@@ -24,6 +24,9 @@ const quotaUntil = new Map();
 const {policy,createBudget}=require('./provider-budget');
 const budget=createBudget();
 function admit(names,res,reserve=false){
+  if(process.env.CHEMLAB_MULTI_INSTANCE==='true'){
+    res.status(409).json({error:'Kalıcı ortak kota sayacı yapılandırılmadı.'});return false;
+  }
   const pause=Math.max(...names.map(n=>quotaUntil.get(n)||0));
   const refusal=pause>Date.now()?{code:429,retryAt:pause,error:'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.'}:budget.check(names,reserve);
   if(!refusal)return true;

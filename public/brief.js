@@ -21,8 +21,15 @@
     }
     const ph=read('ph','pH',/\bp\s*h\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)(?![\d.,]*\d)/g,0,14);
     const temp=read('temp','Sıcaklık',/(-?\d+(?:[.,]\d+)?)\s*(?:°\s*c|derece|c\b)/g,0,250);
-    const batchKg=read('batchKg','Parti (kg)',/(?:parti|batch|toplam|üretim)\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)\s*(kg|kilogram|g|gram|ton)\b(?!\s*\/)/g,
+    let batchKg=read('batchKg','Parti (kg)',/(?:parti|batch|toplam|üretim)\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)\s*(kg|kilogram|g|gram|ton)\b(?!\s*\/)/g,
       0.001,50000,u=>u==='ton'?1000:/^g/.test(u)?0.001:1);
+    if(batchKg===null&&!input.batchKg&&!errors.length){
+      const weights=[...source.matchAll(/(?:^|[,;·]\s*)(\d+(?:[.,]\d+)?)\s*kg\s*[.!]?$/g)];
+      if(weights.length===1&&!/(doz|girdi|hammadde|kg.*kg|tartım|ekle|stok|numune)/.test(source)){
+        const n=Number(weights[0][1].replace(',','.'));
+        if(n>=0.001&&n<=50000)batchKg=n;
+      }
+    }
     const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat|seconds?|sec|s)\b/g,
       0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
     const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);

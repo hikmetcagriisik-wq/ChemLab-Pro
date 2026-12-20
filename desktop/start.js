@@ -20,13 +20,22 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
       used=true;res.setHeader('Set-Cookie','cl='+secret+'; Path=/; HttpOnly; SameSite=Strict');
       res.setHeader('Location','/');return end(303);
     }
-    if(req.url.startsWith('/auth/callback?')){
+    if(req.method==='GET'&&req.url.startsWith('/auth/callback?')){
       try{await plan.callback(Object.fromEntries(new URL(req.url,origin).searchParams));return end(200,'ChemLab Pro - uygulamaya donun.')}
       catch{return end(403,'Baglanti dogrulanamadi.')}
     }
+    const sync=req.url.startsWith('/api/project-sync/');
+    if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/ai','/api/draft','/api/research','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
     if(!req.headers.cookie?.split('; ').includes('cl='+secret)||
-       req.method!=='GET'&&(req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json')))return end(403);
-    req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
+       req.method!=='GET'&&(req.headers.origin!==origin||!req.headers['content-type']?.startsWith(sync?'application/octet-stream':'application/json')))return end(403);
+    if(!sync)req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
+    if(req.url==='/api/personal/check'&&req.method==='POST'){
+      try{
+        const m=req.headers['x-chemlab-model'];
+        if(!m||!plan.info().models.includes(m))return end(403);
+        return end(await plan.validate(m)?204:403);
+      }catch{return end(403)}
+    }
     if(req.url==='/api/personal/login'&&req.method==='POST'){
       try{res.setHeader('Content-Type','application/json');return end(200,JSON.stringify({url:plan.start()}))}catch{return end(403)}
     }
@@ -35,10 +44,16 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
     }
     app(req,res);
   });
-  server.listen(device.port,'127.0.0.1',()=>{
-    device.port=server.address().port;fs.writeFileSync(file,JSON.stringify(device));
-    origin='http://127.0.0.1:'+device.port;
-    plan=createPlan({hostId:device.host,redirect:origin+'/auth/callback',
+  server.listen(device.port||0,'127.0.0.1',()=>{
+    device.port=server.address().port;
+    const persist=registration=>{
+      device.registration=registration;
+      fs.writeFileSync(file+'.new',JSON.stringify(device),{mode:0o600});
+      fs.renameSync(file+'.new',file);
+    };
+    persist(device.registration);
+    origin='http://127.0.0.1:'+server.address().port;
+    plan=createPlan({registration:device.registration,saveRegistration:persist,hostId:device.host,redirect:origin+'/auth/callback',
       enabled:process.env.CHEMLAB_PERSONAL_AUTHORIZED==='yes'&&process.env.CHEMLAB_PLAN_CREDITS_OFF==='yes'});
     app.locals.plan=plan;
     const url=origin+'/start/'+ticket;
