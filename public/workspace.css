@@ -250,3 +250,6 @@ body.rd-modern{--studio-bg:#0a1220;--studio-surface:#121e30;--studio-line:#2b405
 .rd-modern:not(.rd-legacy) #clai3-box{display:none!important}
 .rd-modern:not(.rd-legacy) #tab-dashboard .dashboardTracking,.rd-modern:not(.rd-legacy) #tab-dashboard .dashboard-summary{max-width:100%}
 @media(max-width:600px){.rd-modern .rdMain{padding:12px;border-radius:14px}.rd-modern .expertSteps{grid-template-columns:repeat(2,minmax(0,1fr));position:relative}.rd-modern .expertRecipe{padding:10px}.rd-modern .expertTable th,.rd-modern .expertTable td{padding:8px 4px}.rd-modern .rdActions .btn{flex-basis:100%}.rd-modern .rdExamples .rdExample{flex-basis:calc(50% - 5px)}.rd-modern .grid-sales .grid-3{grid-template-columns:1fr!important}}
+
+/* Old engineering dashboard project does not represent the active studio pilot. */
+body.rd-modern.rd-active:not(.rd-legacy) .kpi-box:has(#dashboardProjectName){display:none!important}
