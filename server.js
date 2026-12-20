@@ -378,7 +378,7 @@ async function fetchOfficialRegulatorySources(query) {
   });
 }
 
-const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai']);
+const ALLOWED_AI_STRATEGIES = new Set(['ensemble', 'gemini', 'openai', 'abacus']);
 
 function validateAiRequestBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -431,6 +431,7 @@ function getProviderStatus() {
     gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready&&
       (process.env.CHEMLAB_GEMINI_KEY_HINT===undefined||catalogState==='verified'&&matchesProject(key('GEMINI_API_KEY'),process.env.CHEMLAB_GEMINI_KEY_HINT)),
     openai: policy('openai').ready && Boolean(key('OPENAI_API_KEY')),
+    abacus: policy('abacus').ready && Boolean(key('ABACUS_API_KEY')),
   };
 }
 
@@ -452,7 +453,7 @@ app.get('/api/health', (req, res) => {
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
-    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null},
+    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null,abacus:providers.abacus?policy('abacus').maxOutput:null},
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
@@ -695,28 +696,53 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
       label: 'OpenAI',
       envKey: 'OPENAI_API_KEY',
       model: process.env.OPENAI_MODEL,
-      endpoint: 'https://api.openai.com/v1/responses'
+      endpoint: 'https://api.openai.com/v1/responses',
+      format: 'responses'
     },
-
+    abacus: {
+      label: 'Abacus AI',
+      envKey: 'ABACUS_API_KEY',
+      model: process.env.ABACUS_MODEL || 'claude-3-5-sonnet',
+      endpoint: (process.env.ABACUS_API_BASE || 'https://api.abacus.ai/api/v0') + '/chat/completions',
+      format: 'chat'
+    },
   };
   if(provider==='openai'&&process.env.CHEMLAB_OPENAI_ENABLED!=='true')throw Error('OpenAI çağrısı sunucuda kapalı.');
+  if(provider==='abacus'&&process.env.CHEMLAB_ABACUS_ENABLED!=='true')throw Error('Abacus AI çağrısı sunucuda kapalı.');
   const config = configurations[provider];
-  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
+  if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini, OpenAI veya Abacus AI kullanılabilir.');
   const controls=policy(provider);
-  if(!controls.ready)throw Error('OpenAI modeli ve sınırlar doğrulanmadı.');
+  if(!controls.ready)throw Error(config.label+' modeli ve sınırlar doğrulanmadı.');
   const apiKey = normalizeProviderApiKey(process.env[config.envKey]);
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
-  const payload = {
-    model: config.model,
-    store:false,
-    input: [
-      { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
-      { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
-    ],
-    max_output_tokens: probe?512:controls.maxOutput,
-    text: { format: { type: 'json_object' } }
-  };
+
+  let payload;
+  if (config.format === 'chat') {
+    // OpenAI Chat Completions API format (used by Abacus AI and compatible providers)
+    payload = {
+      model: config.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ],
+      max_tokens: probe ? 512 : (controls.maxOutput || 8192),
+      response_format: { type: 'json_object' }
+    };
+  } else {
+    // OpenAI Responses API format
+    payload = {
+      model: config.model,
+      store: false,
+      input: [
+        { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
+        { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
+      ],
+      max_output_tokens: probe ? 512 : controls.maxOutput,
+      text: { format: { type: 'json_object' } }
+    };
+  }
+
   providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {signal,
@@ -727,11 +753,24 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   });
   checkProvider(provider,resp);
   const data = await resp.json();
-  aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
-  if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
-  const responseText = extractOpenAiResponseText(data);
+
+  let responseText, inputTokens, outputTokens;
+  if (config.format === 'chat') {
+    // Chat Completions response format
+    inputTokens = data?.usage?.prompt_tokens;
+    outputTokens = data?.usage?.completion_tokens;
+    responseText = data?.choices?.[0]?.message?.content;
+  } else {
+    // Responses API format
+    inputTokens = data?.usage?.input_tokens;
+    outputTokens = data?.usage?.output_tokens;
+    if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
+    responseText = extractOpenAiResponseText(data);
+  }
+
+  aiUsageTracker.recordUsage(provider, { inputTokens, outputTokens });
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
-  if(draft)return {answer:responseText,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
+  if(draft)return {answer:responseText,usage:{input:inputTokens,output:outputTokens}};
   return { provider, ...extractStructuredResponse(responseText) };
 }
 
@@ -1493,6 +1532,7 @@ ${schemaInstruction}`;
   const tasks = [];
   if ((reqStrategy === 'ensemble' || reqStrategy === 'gemini') && status.gemini) tasks.push(callGemini(systemPrompt, userPrompt));
   if ((reqStrategy === 'ensemble' || reqStrategy === 'openai') && status.openai) tasks.push(callCompatibleProvider('openai', systemPrompt, userPrompt));
+  if ((reqStrategy === 'ensemble' || reqStrategy === 'abacus') && status.abacus) tasks.push(callCompatibleProvider('abacus', systemPrompt, userPrompt));
 
   try {
     const settled = await Promise.allSettled(tasks);
