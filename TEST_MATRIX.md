@@ -243,3 +243,6 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 - Sentetik model kataloğu ile kimlik, kapalı istek gövdesi, uyumsuz çıktı sınırı, 429 ve bekleme denetlendi.
 - Kişisel model izni yokken Gemini rezervasyonu ve iki değerlendirme de başlamıyor. İzinli çiftte bir rezervasyon ve iki değerlendirme var.
 - Windows ayar koşulları ve hatalı şifre çözme sentetik test edildi. Gerçek DPAPI, sistem tarayıcısı, proje faturası, plan yetkisi ve kişisel cihaz testleri açık.
+
+## Eksik girdiden uzman raporu · 21 Aralık 2026
+- Siyah havuç antosiyanin ekstraksiyonu ve glikoz talebi yalnız cümleyle; özel adlar filtre dışı; kullanıcının verdiği pH korunur, ölçülmeyen alan doldurulmaz, 1 kg referans ve %100 denge ayrı. Kuru hammadde/solvent oranı/çevrim belirliyse teorik solvent şarjı. Tek/çift sağlayıcı ve kota kapısı. `scripts/browser-expert.cjs` 390 px sentetik arayüz senaryosu; Chromium eksikliği nedeniyle yerelde çalıştırılamadı. `CHEMLAB_STARTUP_PROBE=expert` ile açık izinli sentetik canlı kontrol; normal kullanımda kapalı tutulur.
