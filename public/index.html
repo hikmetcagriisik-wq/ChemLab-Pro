@@ -2492,6 +2492,11 @@
       <p class="card-sub">Özel çalışma kitabı arşivini (.json) seçin. Ham hücreler ve reçeteler cihazda kalır. Açık yüzde tablosu ve toplamı bulunan sayfalarda parti ölçeklemesi yapılabilir; bu üretim onayı değildir.</p>
       <input class="input" type="file" id="privateFile" accept=".json">
       <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button></div>
+      <details style="margin:12px 0"><summary>Şifreli cihaz kasası</summary>
+        <p class="card-sub">İsteğe bağlı. Arşiv yalnız bu tarayıcıda şifreli saklanır, sunucuya gönderilmez. En az 12 karakterli benzersiz parola kullanın; parola kurtarılamaz. Tarayıcı verileri silinirse kayıt kaybolabilir; orijinal dosyanızı koruyun.</p>
+        <label for="vaultPassword">Arşiv parolası</label><input id="vaultPassword" class="input" type="password" autocomplete="new-password" maxlength="1024">
+        <div class="btn-group" style="margin:12px 0"><button class="btn btn-sm" id="vaultSave">Cihaza şifrele ve kaydet</button><button class="btn btn-sm" id="vaultUnlock">Şifreli arşivi aç</button><button class="btn btn-sm" id="vaultDelete">Cihaz kaydını sil</button></div><p id="vaultStatus" role="status"></p>
+      </details>
       <input class="input" id="privateQuery" placeholder="Sayfa, pigment veya hammadde ara" aria-label="Yerel arşivde ara">
       <label><input type="checkbox" id="privateChecks" style="width:auto"> Taslak incelemesinde yalnız genel arşiv kontrol önerilerini kullan (ham reçete paylaşılmaz).</label><p id="privateCount" role="status"></p><div id="privateHits" style="overflow-wrap:anywhere"></div>
     </div>
@@ -2684,6 +2689,7 @@
 <script src="/workspace.js"></script>
 <script src="/pilot.js"></script>
 <script src="/archive-local.js"></script>
+<script src="/archive-vault.js"></script>
 <script defer src="/draft.js"></script>
 <script>
 (function() {
