@@ -1581,6 +1581,7 @@ ${schemaInstruction}`;
 });
 
 require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
