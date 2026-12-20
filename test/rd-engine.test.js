@@ -52,3 +52,10 @@ test('aqueous green and expanded seasoning profiles keep the actual requested fa
  assert.ok(options('Aspir sarısı su bazlı renklendirici').every(x=>x.targetPhase!=='o_w'));
  assert.ok(options('Kurkumin su bazlı renklendirici').every(x=>x.rows.some(r=>/Kurkumin/i.test(r.name))));
 });
+test('raw botanical extraction feed is not labelled as the additive it may yield',()=>{
+ const raw=options('Siyah havuç ekstraksiyonu')[0].rows[0];
+ assert.equal(raw.identity.code,'—');assert.equal(raw.identity.status,'ingredient');
+ const Product=require('../expert-product');
+ assert.equal(Product.identity('Taze siyah havuç').code,'—');
+ assert.equal(Product.identity('Siyah havuç antosiyanin ekstraktı').code,'E163');
+});
