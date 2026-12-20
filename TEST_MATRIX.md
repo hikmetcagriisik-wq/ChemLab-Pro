@@ -238,3 +238,8 @@ test/provider-gate.test.js yinelenen uçuş hâlindeki istekleri, ağ hatası so
 Temiz kurulum sonrası başlangıç 385, geliştirme sonrası 394 Node testi geçti. Yerel yayın kontrolü 25 dosya. Chromium 1440, 390, 320 px ve çevrimdışı, iki profil eşitleme ve yöntem denetimleri çalıştırıldı. scripts/browser-pilot.cjs sentetik sağlayıcılarla 13 bölüme aktarım, düzeltme, vazgeçme, geri alma, eski yanıt ve raporu sınar. desktop/check-session.cjs için desktop klasöründe npm ci --ignore-scripts gerekir. Hesap yanıtları ve kimlik doğrulama test çiftleridir. Gerçek Windows çalıştırması, iPhone Safari, hesap izinleri, üretim eşitlemesi ve sağlayıcı ücretleri doğrulanmadı.
 
 Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik koşul testleriyle 396/396. Sentetik tarayıcı akışı, cihaz arşivi eşleşmesi, 250 kg → 125 kg ölçekleme, uygunsuz pilotun dışlanması ve yeniden model çağrılmaması geçti. Yayın kontrolü 25 dosya.
+
+### 20.12.2026 • Cihaz ve sağlayıcı bağlantıları
+- Sentetik model kataloğu ile kimlik, kapalı istek gövdesi, uyumsuz çıktı sınırı, 429 ve bekleme denetlendi.
+- Kişisel model izni yokken Gemini rezervasyonu ve iki değerlendirme de başlamıyor. İzinli çiftte bir rezervasyon ve iki değerlendirme var.
+- Windows ayar koşulları ve hatalı şifre çözme sentetik test edildi. Gerçek DPAPI, sistem tarayıcısı, proje faturası, plan yetkisi ve kişisel cihaz testleri açık.

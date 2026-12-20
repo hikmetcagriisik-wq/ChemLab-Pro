@@ -6,6 +6,7 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
   const file=path.join(home,'device.json');
   const device=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{host:'urn:uuid:'+crypto.randomUUID(),port:0};
   process.env.NODE_ENV='production';
+  require('./settings').load(home);
   process.env.CHEMLAB_ACCESS_TOKEN=crypto.randomUUID();
   const {app}=require('../server');
   const ticket=crypto.randomUUID(),secret=crypto.randomUUID();
@@ -21,11 +22,17 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
       res.setHeader('Location','/');return end(303);
     }
     if(req.method==='GET'&&req.url.startsWith('/auth/callback?')){
-      try{await plan.callback(Object.fromEntries(new URL(req.url,origin).searchParams));return end(200,'ChemLab Pro - uygulamaya donun.')}
+      try{
+        const params=new URL(req.url,origin).searchParams;
+        if(new Set(params.keys()).size!==params.size)return end(403);
+        await plan.callback(Object.fromEntries(params));
+        res.setHeader('Location','/auth/complete');return end(303);
+      }
       catch{return end(403,'Baglanti dogrulanamadi.')}
     }
+    if(req.method==='GET'&&req.url==='/auth/complete')return end(200,'ChemLab Pro - uygulamaya donun.');
     const sync=req.url.startsWith('/api/project-sync/');
-    if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/ai','/api/draft','/api/research','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
+    if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/gemini/catalog','/api/ai','/api/draft','/api/research','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
     if(!req.headers.cookie?.split('; ').includes('cl='+secret)||
        req.method!=='GET'&&(req.headers.origin!==origin||!req.headers['content-type']?.startsWith(sync?'application/octet-stream':'application/json')))return end(403);
     if(!sync)req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;

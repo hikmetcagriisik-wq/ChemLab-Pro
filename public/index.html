@@ -5970,12 +5970,12 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       };
       setDots(state.aiHealth.gemini, state.aiHealth.openai);
       const activeCount = Number(state.aiHealth.gemini) + Number(state.aiHealth.openai);
-      const accessTokenMissing = Boolean(data.authRequired) && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
+      const accessTokenMissing = Boolean(data.authRequired) && !data.deviceSession && !String(safeStorage.get('chemlab_access_token', '') || '').trim();
       const accessToken = String(safeStorage.get('chemlab_access_token', '') || '').trim();
       state.aiUsage = null;
-      if (accessToken) {
+      if (accessToken || data.deviceSession) {
         try {
-          const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:{ Authorization:'Bearer ' + accessToken } });
+          const usageResp = await fetch(base + '/api/ai/usage', { method:'GET', headers:data.deviceSession?{}:{ Authorization:'Bearer ' + accessToken } });
           if (usageResp.ok) {
             const usageData=await usageResp.json();
             if(sequence!==healthSequence)return;

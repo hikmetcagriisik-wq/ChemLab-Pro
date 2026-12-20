@@ -68,16 +68,22 @@ function mount(app,{auth,limit,status,admit,gemini,openai}){
    const signature=JSON.stringify([mode,b,model,depth,epoch]);
    if(typeof model!=='string'||model.length>100||!/^[-a-zA-Z0-9_.:]*$/.test(model)||!(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId))||epoch!==null&&!Number.isSafeInteger(epoch))throw Error('model');
    if(busy.has(signature)||recent.has(requestId)||busy.has(requestId)||process.env.CHEMLAB_MULTI_INSTANCE==='true')return res.sendStatus(409);
-   if(keys.length&&!admit(keys,res,true))return;
+   if(keys.length&&!admit(keys,res,false))return;
    id=requestId;lock=signature;busy.add(lock);busy.add(id);recent.set(id,Date.now()+300000);
    controller=new AbortController();
    res.once('close',()=>controller.abort());
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(depth==='detail'?60000:40000)]);
+   if(names.includes('plan')){
+     try{
+       if(!await plan.validate(model)||signal.aborted||plan.info().epoch!==epoch)return res.sendStatus(409);
+     }catch(e){return res.sendStatus([401,403,429].includes(e.status)?e.status:502)}
+   }
+   if(keys.length&&!admit(keys,res,true))return;
    const task='Türkçe pilot inceleme. Mevzuat onayı ve kaynak uydurma. Bilinmeyeni belirt. Hedef renk, faz ve ürün ailesine göre gerekçeyle iki, anlamlı fark varsa en çok dört farklı pilot öner. form hammaddenin ticari formu, targetForm hedef ürün formudur. Girdi fazını, ısıyı, pH değerini, oksijen ve ambalaj riskini incele. Bilinmeyenleri answer içinde belirt. Atıf veya bağlantı yazma. colorant için preparat, diğer gıda ailelerinde nihai ürün tasarla. Ekstraksiyon veya belirsiz ailede reçete üretme. Eksik veri varsa kesin doz verme, alternatives boş olabilir. Sadece JSON. dose yüzde veya null, grams gram veya null. Şema '+JSON.stringify({ph:null,answer:'gerekçe ve varsayım',dose:null,alternatives:[{title:'ad',reason:'fark',equipment:'ekipman',process:'sıra ve koşullar',risk:'kritik risk',test:'yöntem',criterion:'ölçüt',rows:[{name:'madde',form:'ticari form',role:'işlev',pct:100,grams:null}]}]})+' '+(depth==='detail'?'Ayrıntılı risk analizi.':'Kısa analiz.');
    const settled=await Promise.allSettled(names.map(async name=>{
      const system=task+(name==='gemini'?' Bağımsız karşı tasarım ve hata taraması.':' Teknik tasarım.');
      const input=JSON.stringify(b);
-     const result=name==='plan'?await plan.review(system+'\n'+input,model,signal):
+     const result=name==='plan'?await plan.review(system+'\n'+input,model,signal,epoch):
        await (name==='gemini'?gemini:openai)(system,input,{draft:true,signal});
      const data=JSON.parse(result.answer);
      if(/https?:|doi[ :]|10[.]\d{4,9}\//i.test(result.answer))throw Error('citation');

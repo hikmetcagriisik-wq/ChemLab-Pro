@@ -7,7 +7,14 @@ box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 <select class="input" id="reviewDepth" aria-label="İnceleme"><option value="balanced">Dengeli · 40 sn</option><option value="detail">Ayrıntılı · 60 sn</option></select>
 <select id="personalModel" class="input" aria-label="Plan modeli" hidden></select>
 <button id="signPlan" class="btn" hidden>Continue with ChatGPT</button><button id="endPlan" class="btn" hidden>Bağlantıyı kes</button></div>
-<p id="planHint"></p><p id="reviewSafe"></p>
+<p id="planHint"></p>
+<details id="connectionGuide"><summary>Bağlantıları kontrol et</summary>
+<p id="connections" role="status" style="white-space:pre-line"></p>
+<p>Windows kurulumunda Baglantilari-Kur.cmd dosyasını açın. Render için sunucu yöneticisi aynı projenin ücretsiz katmanını, modelini ve dakika/gün sınırlarını doğrulamalı.</p>
+<a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">AI Studio kotaları</a> · <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Model fiyatları</a>
+<p>Model kontrolü yalnızca Google kataloğuna gider. Bir yerel kota hakkı ayrılır. Talep gönderilmez. Fatura durumu ve gerçek yanıt doğrulanmaz.</p>
+<button class="btn" id="catalog" disabled>Gemini modelini doğrula</button>
+<p id="catalogStatus" role="status"></p></details><p id="reviewSafe"></p>
 <button id="runPilot" class="btn btn-primary">İncele ve taslağı hazırla</button>
 <button class="btn" id="dropPilot">Vazgeç</button> <button class="btn" id="undoPilot">Geri al</button>
 <div id="proposal" style="white-space:pre-line;overflow-wrap:anywhere;margin-top:12px" role="status"></div>`;
@@ -39,7 +46,18 @@ async function info(){
  }catch{}
 }
 const post=path=>fetch('/api/personal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-el('signPlan').onclick=async()=>{reset();const r=await post('login');if(r.ok){const url=new URL((await r.json()).url);if(url.origin==='https://auth.openai.com')window.open(url.href,'_blank','noopener,noreferrer')}};
+el('signPlan').onclick=async()=>{
+ reset();
+ const popup=window.open('about:blank','_blank');
+ if(!popup){out.textContent='Giriş penceresi engellendi. Bu cihaz için açılır pencerelere izin verin.';return}
+ popup.opener=null;
+ try{
+  const r=await post('login');if(!r.ok)throw Error();
+  const url=new URL((await r.json()).url);
+  if(url.origin!=='https://auth.openai.com'||url.pathname!=='/api/accounts/authorize')throw Error();
+  popup.location.replace(url.href);
+ }catch{popup.close();out.textContent='Giriş başlatılamadı. Cihaz oturumunu kontrol edin.'}
+};
 el('endPlan').onclick=async()=>{reset();const r=await post('logout');await info();if(!r.ok)out.textContent='Yerel oturum kapandı. Uzak izni ChatGPT ayarlarında kontrol edin.'};
 window.addEventListener('focus',()=>{if(account.enabled)info()});
 function history(){
@@ -58,6 +76,32 @@ window.addEventListener('pilot-evidence',e=>{
 const tr=v=>({auto:'Belirsiz',colorant:'Renklendirici',seasoning:'Kuru karışım',flavour:'Aroma',sauce:'Sos',beverage_powder:'Toz içecek',extraction:'Ekstraksiyon',other:'Diğer',water:'Sulu',oil:'Yağ',o_w:'O/W',w_o:'W/O',dry_blend:'Kuru karışım',liquid:'Sıvı',oil_emulsion:'O/W',oil_from_water:'W/O',powder_sd:'Sprey kurutma',dairy:'Süt',powder:'Toz',anhydrous:'Susuz yağ'}[v]||v);
 const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
 const token=()=>sessionStorage.getItem('chemlab_access_token');
+const catalog=el('catalog');
+el('connectionGuide').ontoggle=async()=>{
+ if(!el('connectionGuide').open)return;
+ const panel=el('connections');
+ catalog.disabled=true;el('catalogStatus').textContent='';panel.textContent='Bağlantılar kontrol ediliyor…';
+ try{
+  const r=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error();
+  const h=await r.json(),access=h.deviceSession||!!token();
+  panel.textContent=[h.deviceSession?'Windows · Cihaz oturumu':access?'Sunucu · Oturum anahtarı girildi':'Sunucu · API Ayarı bölümüne ChemLab erişim anahtarını girin.',
+   'Gemini · '+(h.providers.gemini?'Yapılandırıldı':h.geminiPolicy==='pending'?'Ücretsiz model ve kota teyidi eksik':'Bağlantı yapılandırılmadı'),
+   'OpenAI API · '+(h.providers.openai?'Ücretli yol yapılandırıldı':'Kapalı'),
+   'Özel arşiv · '+(h.archiveConfigured?'Erişimi Arşiv bölümünde sınayın':'Yerel JSON ile çalışabilirsiniz')].join('\n');
+  catalog.disabled=!(access&&h.providers.gemini);
+ }catch{panel.textContent='Sunucuya ulaşılamadı. Yerel çalışma açık.'}
+};
+catalog.onclick=async()=>{
+ catalog.disabled=true;
+ const label=el('catalogStatus');label.textContent='Model aranıyor…';
+ try{
+  const t=token(),r=await fetch('/api/gemini/catalog',{method:'POST',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})},body:'{}',signal:AbortSignal.timeout(13000)});
+  if(!r.ok){label.textContent=({401:'Oturum veya API yetkisi geçersiz.',403:'Erişim reddedildi.',404:'Model bulunamadı.',409:'Yapılandırmayı kontrol edin.',422:'Model veya çıktı sınırı uyumsuz.',429:'Kota dolu.'})[r.status]||'Doğrulama başarısız.';return}
+  const entry=await r.json();
+  label.textContent=entry.model+' · Katalog erişimi var. Yanıt sınırı '+entry.maxOutput+' token.';
+ }catch{label.textContent='Bağlantı kurulamadı.'}finally{catalog.disabled=false}
+};
 const live=()=>JSON.stringify([window.pilotContext(),field.value,read(),mode.value,model.value,el('reviewDepth').value]);
 const managed=new Map();
 function fillFields(a){

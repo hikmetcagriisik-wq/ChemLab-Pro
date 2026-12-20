@@ -39,3 +39,14 @@ test('HTTP pair, replay, invalid citation, offline, 401, 429 and only one provid
  assert.equal((await send(undefined,true,'openai')).status,502);
  err=429;assert.equal((await send(undefined,true,'gemini')).status,429);err=503;assert.equal((await send(undefined,true,'gemini')).status,502);
 });
+test('personal pair checks live access before reserving Gemini or starting either evaluation',async t=>{
+ const app=express();app.use(express.json());let allowed=false,calls=0,reserved=0;
+ const provider=async()=>{calls++;return {answer:JSON.stringify(result(1))}};
+ app.locals.plan={info:()=>({epoch:7,models:['test'],granted:true}),validate:async()=>allowed,review:provider};
+ const pass=(q,r,next)=>next();
+ mount(app,{auth:pass,limit:pass,admit:(keys,res,charge)=>{if(charge)reserved++;return true},status:()=>({gemini:true}),gemini:provider});
+ const srv=app.listen(0,'127.0.0.1');await new Promise(r=>srv.once('listening',r));t.after(()=>srv.close());
+ const send=()=>fetch('http://127.0.0.1:'+srv.address().port+'/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:crypto.randomUUID(),mode:'pair',brief:b,model:'test',depth:'balanced',epoch:7})});
+ assert.equal((await send()).status,409);assert.deepEqual([reserved,calls],[0,0]);
+ allowed=true;assert.equal((await send()).status,200);assert.deepEqual([reserved,calls],[1,2]);
+});

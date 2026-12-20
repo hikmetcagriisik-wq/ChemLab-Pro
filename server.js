@@ -434,6 +434,7 @@ app.get('/api/health', (req, res) => {
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
+    deviceSession: Boolean(app.locals.plan),
     authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
     archiveConfigured: Boolean(archiveEndpoint())&&verification.mode!=='unavailable',
@@ -448,6 +449,25 @@ app.get('/api/health', (req, res) => {
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
   });
+});
+
+app.post('/api/gemini/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  if(!req.is('application/json')||!req.body||Object.keys(req.body).length||!getProviderStatus().gemini)return res.sendStatus(409);
+  if(!admit(['gemini'],res,true))return;
+  const model=process.env.GEMINI_MODEL;
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model),{
+      headers:{'x-goog-api-key':normalizeProviderApiKey(process.env.GEMINI_API_KEY)},
+      signal:AbortSignal.timeout(10000),redirect:'error'
+    });
+    checkProvider('gemini',r);
+    const entry=await r.json();
+    if(entry.name!=='models/'+model||!Array.isArray(entry.supportedGenerationMethods)||
+       !entry.supportedGenerationMethods.includes('generateContent')||!Number.isInteger(entry.outputTokenLimit)||
+       entry.outputTokenLimit<policy('gemini').maxOutput)return res.sendStatus(422);
+    res.json({model,maxOutput:policy('gemini').maxOutput});
+  }catch(e){res.sendStatus([401,403,404,429].includes(e.status)?e.status:502)}
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {

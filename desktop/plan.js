@@ -110,9 +110,9 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
       if(!meta.revocation_endpoint||new URL(meta.revocation_endpoint).origin!==issuer)throw Error('revoke');
       await call(meta.revocation_endpoint,{method:'POST',body:new URLSearchParams({client_id:s.id,token:s.refresh,token_type_hint:'refresh_token'})});
     },
-    async review(input,model,signal){
+    async review(input,model,signal,validatedEpoch){
       const s=await access();
-      if(!(await models()).includes(model)||s!==session)throw Error('model');
+      if(validatedEpoch!==epoch||!s.models?.includes(model)||s!==session)throw Error('model');
       const r=await call(resource+'/responses',{method:'POST',signal,headers:{Authorization:'Bearer '+s.access,'Content-Type':'application/json'},
         body:JSON.stringify({model,input,store:false,stream:true})});
       const result=await stream(r);
