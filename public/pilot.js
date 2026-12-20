@@ -8,19 +8,71 @@
  function summary(input,a,form){
    const s=[input.brief,input.matrix].join(' ').toLocaleLowerCase('tr').normalize('NFC');
    const words=(input.color||s).toLocaleLowerCase('tr').split(/[^a-zçğıöşü]+/);
-   const hits=words.filter((v,i)=>colors.includes(v)&&words.indexOf(v)===i&&
+   const normalized=words.map(v=>({yeşili:'yeşil',kırmızısı:'kırmızı',sarısı:'sarı',morumsu:'mor',morluğu:'mor',mavisi:'mavi',turuncusu:'turuncu',pembesi:'pembe',bordosu:'bordo'}[v]||v));
+   const hits=normalized.filter((v,i)=>colors.includes(v)&&normalized.indexOf(v)===i&&
     !(v==='siyah'&&words[i+1]==='havuç')&&!(v==='kırmızı'&&['pancar','turp'].includes(words[i+1])));
    const matrix=a.clearSolution?'Berrak içecek':s.includes('tiramisu')?'Tiramisu':matrices.includes(a.matrix)?a.matrix:/toz/.test(s)?'Toz karışım':'Diğer';
    const family=input.family&&input.family!=='auto'?input.family:matrix==='Tiramisu'?(/kuru karış|tatlı/.test(s)?'seasoning':'flavour'):a.family;
    const phase=input.base||({Mayonez:'o_w','Ketçap':'water',Tiramisu:'dry_blend'}[matrix])||({oil_emulsion:'o_w',oil_from_water:'w_o',anhydrous:'oil',liquid:'water'}[a.pilotMode]||'');
-   const targetForm=input.form&&input.form!=='auto'?input.form:({Mayonez:'oil_emulsion','Ketçap':'liquid',Tiramisu:'dry_blend','Berrak içecek':'liquid'}[matrix]||'auto');
+   const targetForm=input.form&&input.form!=='auto'?input.form:(family==='colorant'&&matrix==='Mayonez'&&/yağ baz|oil based/.test(s))?'liquid_os':({Mayonez:'oil_emulsion','Ketçap':'liquid',Tiramisu:'dry_blend','Berrak içecek':'liquid'}[matrix]||'auto');
    return {targetForm,matrix,ph:a.ph??null,temp:a.temp??null,seconds:a.seconds??null,batchKg:a.batchKg??null,form,color:hits.join(' '),phase,family};
  }
+
+ // Missing fields are completed ONLY for a named laboratory scenario. They
+ // are never inferred measurements or a validated industrial heat treatment.
+ const assumptionFields=['matrix','phase','targetForm','form','batchKg','ph','temp','seconds','color'];
+ function prepare(original){
+   const b={...original}, assumed=[];
+   const fill=(k,v,missing)=>{if(missing){b[k]=v;assumed.push(k)}};
+   if(b.family==='colorant'&&b.matrix==='Diğer'&&b.color){
+     fill('matrix',b.phase==='oil'?'Susuz yağ':'Sulu faz',true);
+   }
+   if(b.matrix==='Diğer'||b.family==='other'||b.family==='extraction')return {brief:b,assumed};
+   const phase={ 'Berrak içecek':'water','İçecek':'water','Bulanık içecek':'water','Sulu faz':'water','Süt matrisi':'dairy','Sütlü içecek':'dairy','UHT süt':'dairy','Dondurma':'dairy','Susuz yağ':'oil','Yağ fazı':'oil','Kuru karışım':'dry_blend','Toz karışım':'powder','Mayonez':'o_w','Ketçap':'water','Tiramisu':'dry_blend'}[b.matrix];
+   fill('phase',phase,!b.phase&&!!phase);
+   if(b.family==='colorant'&&!b.color){const c={Mayonez:'sarı',Ketçap:'kırmızı'}[b.matrix];fill('color',c,!!c);}
+   const target={water:'liquid',oil:'anhydrous',o_w:'oil_emulsion',w_o:'oil_from_water',dairy:'liquid',powder:'powder_sd',dry_blend:'dry_blend'}[b.phase];
+   fill('targetForm',target,b.targetForm==='auto'&&!!target);
+   fill('form',b.phase==='oil'||b.targetForm==='liquid_os'?'Sıvı konsantre':b.phase==='dry_blend'||b.phase==='powder'?'Toz':'Ekstrakt',b.form==='Belirsiz');
+   fill('batchKg',1,b.batchKg===null);
+   if(b.matrix==='Berrak içecek'){
+     fill('ph',3.2,b.ph===null);
+     fill('temp',20,b.temp===null);
+     fill('seconds',b.temp===20?1800:30,b.seconds===null);
+   }
+   return {brief:b,assumed};
+ }
+ function assumptionNotes(b,keys=[]){
+   if(!Array.isArray(keys)||keys.length>assumptionFields.length||new Set(keys).size!==keys.length||keys.some(k=>!assumptionFields.includes(k)))throw Error('Varsayım alanı geçersiz.');
+   const labels={matrix:'matris',phase:'faz',targetForm:'hedef form',form:'ticari form',batchKg:'parti (kg)',ph:'pH',temp:'sıcaklık (°C)',seconds:'süre (sn)',color:'renk'};
+   const notes=keys.map(k=>'Pilot varsayımı · '+labels[k]+': '+b[k]+' (müşteri verisi değil).');
+   if(b.matrix==='Berrak içecek'){
+     if(keys.includes('ph'))notes.push('Asidik aromalı içecek pH 3,2 başlangıç senaryosu; mineral soda için gerçek pH ve pH 4–6 karşılaştırması. pH değişimi müşteri onayı gerektirir.');
+     if(keys.includes('temp')||keys.includes('seconds'))notes.push('Laboratuvar renk/berraklık taraması; soğuk uygulama ve olası ısıl yük ayrı değerlendirilir. Bu süre/sıcaklık gıda güvenliği veya pastörizasyon reçetesi değildir.');
+   }
+   return notes;
+ }
+ // Conservative screen on known mismatches; not a stability or colour guarantee.
+ function candidateIssues(b,rows){
+   if(b.family!=='colorant')return [];
+   const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replace(/ı/g,'i');
+   const names=rows.map(r=>norm(r.name)).join(' '),forms=rows.map(r=>norm(r.form)).join(' '),color=norm(b.color);
+   const purple=/(^|\s)(mor|lila)(\s|$)/.test(color),clear=b.matrix==='Berrak içecek';
+   const warm=/paprika|oleoresin|beta[ -]?(karoten|carotene)|kurkumin|curcumin|lutein|annatto|riboflavin|aspir|safflower|karamel|caramel/;
+   const oil=/oleoresin|yagda cozu|oil[ -]?soluble|yag bazli|oil based|oil phase|mct|aycicek yagi|sunflower oil|bitkisel yag|vegetable oil/;
+   const blue=/spirulina|fikosiyanin|phycocyanin/;
+   const issues=[];
+   if(purple&&warm.test(names))issues.push('Mor/lila hedefiyle uyumsuz sıcak tonlu pigment içeriyor.');
+   if(clear&&(oil.test(names)||oil.test(forms)||/suda dagil|water[ -]dispersible|emulsion|emulsiyon|w\/o|o\/w/.test(forms)||/paprika|beta[ -]?(karoten|carotene)|kurkumin|curcumin|lutein/.test(names)))issues.push('Berrak sulu hedef için yağlı/dağılabilir pigment sistemi elendi.');
+   if(clear&&b.ph!==null&&b.ph<4.2&&blue.test(names))issues.push('Asidik berrak sistemde standart fikosiyanin riskli; bu pilot adayı elendi.');
+   return issues;
+ }
+
  function valid(b){
    return targetForms.includes(b.targetForm)&&matrices.includes(b.matrix)&&phases.includes(b.phase)&&families.includes(b.family)&&typeof b.color==='string'&&b.color.length<150&&(!b.color||b.color.split(' ').every(x=>colors.includes(x)));
  }
- function project(b,o,brief,id){
-   if(gaps(b).length||!valid(b)||!Number.isFinite(b.batchKg)||b.batchKg<=0||b.form==='Belirsiz'||b.matrix==='Diğer'||!o?.rows?.length||
+ function project(b,o,brief,id,assumed=[]){
+   if(gaps(b).length||!valid(b)||candidateIssues(b,o?.rows||[]).length||!Number.isFinite(b.batchKg)||b.batchKg<=0||b.form==='Belirsiz'||b.matrix==='Diğer'||!o?.rows?.length||
      o.rows.some(r=>!r.name?.trim()||!r.role?.trim()||!Number.isFinite(r.pct)||r.pct<=0)||
      Math.abs(o.rows.reduce((s,r)=>s+r.pct,0)-100)>1e-7)throw Error('Kütle dengesi veya teknik veri eksik.');
    const food=['flavour','seasoning','sauce','beverage_powder'].includes(b.family);
@@ -30,7 +82,7 @@
    return {source:food?'food-product':'technical-pilot',seconds:b.seconds,requestId:id,family:b.family,brief,batchKg:b.batchKg,targetPh:b.ph,processTemp:b.temp,
     productDesign:{productFamily:b.family,productType:o.title,targetApplication:b.matrix,targetBase:b.phase,targetColor:b.color,targetForm:b.targetForm,commercialForm:b.form,targetBatchKg:b.batchKg,feasibility:'Pilot doğrulaması gerekli'},
     selectedAlternative:{title:o.title,formula,processSteps:steps,processParameters:b.seconds==null?[]:[b.seconds+' sn'],criticalParameters:[o.risk],qualityChecks:checks},
-    warnings:['Pilot taslağı · '+o.provider+' · '+o.reason],
+    warnings:['Pilot taslağı · '+o.provider+' · '+o.reason,...assumptionNotes(b,assumed)],pilotAssumptions:assumptionNotes(b,assumed),
     productRecipe:food?{productName:o.title,productFamily:b.family,batchKg:b.batchKg,ingredients:formula.map(r=>({...r,name:r.ingredient})),processSteps:steps,criticalParameters:[o.risk],qualityChecks:checks,formulaStatus:'draft'}:null};
  }
  function design(bounds){
@@ -74,6 +126,6 @@
    const a=points[pos-1],b=points[pos];
    return a.delta+(x-a.dose)*(b.delta-a.delta)/(b.dose-a.dose);
  }
- const api={sameStudy,scale,estimate,gaps,summary,valid,project,design};
+ const api={sameStudy,scale,estimate,gaps,summary,valid,project,design,prepare,assumptionNotes,candidateIssues};
  if(typeof module!=='undefined')module.exports=api;else root.Pilot=api;
 })(globalThis);

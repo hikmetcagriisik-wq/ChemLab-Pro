@@ -243,3 +243,11 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 - Sentetik model kataloğu ile kimlik, kapalı istek gövdesi, uyumsuz çıktı sınırı, 429 ve bekleme denetlendi.
 - Kişisel model izni yokken Gemini rezervasyonu ve iki değerlendirme de başlamıyor. İzinli çiftte bir rezervasyon ve iki değerlendirme var.
 - Windows ayar koşulları ve hatalı şifre çözme sentetik test edildi. Gerçek DPAPI, sistem tarayıcısı, proje faturası, plan yetkisi ve kişisel cihaz testleri açık.
+
+### İleri çift uzman önizlemesi
+test/consensus.test.js: bağımsız girdi (ilk taslak bulunmaz), eleştiri ve yeniden denetim, 5/7 çağrı sınırı, yanlış gramın kodla hesabı, yanlış %100 dengesi, çelişkili denetim, geçersiz kapsam, 429 yerel bekleme ve gerçek sağlayıcı hatası ayrımı, iptal/oturum yetkisi, tekrar ve eski aşama, derin modda izinli açık kaynak kaydı. test/archive-local.test.js: teknik facet eşleşmesi ve bilinmeyen parametre. 414/414 Node testi geçti. scripts/browser-pilot.cjs: sentetik çift uzman, 13 görünüm, düzeltme, iptal, kayıt, geri yükleme ve eski istek. scripts/browser-vault.cjs: şifreli arşiv, mobil Chromium, ağda ham kayıt yok. Gerçek AI çıkarımı ve fiziksel iPhone ayrı kabul.
+ Şeffaf içecek eşanlamlısı için asidik pigment matrisi ve genel literatür terimi doğrulandı; 1440/390/320 px ve çevrimdışı temel arayüz testleri geçti.
+
+### PR #180 kısa talep ve Gemini yönlendirme düzeltmesi
+- 418/418 Node sentetik/regresyon testi. Yeni test: kısa soda/mor varsayımları, açık pH korunması, fıstık yeşili ve mayonez fazı, uyumsuz aday reddi, tek Gemini mock çağrısı, 100% denge/gram doğrulaması ve varsayımların proje aktarımı.
+- Yerel üretim modu dosya ve erişim kontrolleri (27 dosya) başarılı. Tarayıcı senaryosu güncellendi, bu yürütme ortamında Chromium ikilisi bulunmadığı için Chromium testi çalıştırılamadı. Gerçek AI çıkarımı, kota ve çift sağlayıcı yetkisi mock ile kanıtlanmış değildir.

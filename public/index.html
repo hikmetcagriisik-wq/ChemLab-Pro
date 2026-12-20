@@ -484,7 +484,9 @@
       background: #0f172a;
       color: #fff;
       padding: 9px 16px;
-      border-radius: 999px;
+      border-radius: 14px;
+      width: max-content; max-width: min(520px,calc(100vw - 32px));
+      max-height: 32vh; overflow: auto; overflow-wrap: anywhere; text-align: left;
       font-size: 12.5px;
       font-weight: 600;
       z-index: 80;
@@ -949,7 +951,7 @@
           <div class="card-header" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">AI Ürün Öneri Masası</h2>
-              <div class="card-sub">Ürün ihtiyacını yaz; Gemini ve OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
+              <div class="card-sub">Ürün ihtiyacını yaz; Etkin yapay zekâ, ürün ailesini, eksik koşullar için pilot senaryolarını ve teknik reçete adaylarını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -1013,14 +1015,14 @@
 <div id="universalAiOutput" class="ai-output hidden" style="white-space:pre-wrap;margin-top:12px;"></div><div id="universalAiRecipe" class="hidden" style="margin-top:10px;"></div><div id="universalAiAlternatives" class="alt-grid" style="margin-top:10px;"></div><div id="universalProviderGrid" class="provider-grid hidden" style="margin-top:10px;"></div><div id="universalResearchSources" class="card-sub" style="margin-top:10px;"></div></details></details>
   <!-- API Config Bar (Collapsible) -->
   <section id="apiConfigBar" class="card hidden" style="margin-bottom:14px;">
-    <div class="card-header">
-      <div>
-        <h2 class="card-title">AI Backend Bağlantı Ayarları (Render / GitHub)</h2>
+    <div class="card-header" style="flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1 1 240px;min-width:0;">
+        <h2 class="card-title">AI bağlantıları</h2>
         <p id="connectionSummary" role="status"></p>
         <div id="providerReadiness" aria-live="polite"></div>
         <div class="card-sub">AI sağlayıcı anahtarları yalnızca sunucunun ortam değişkenlerinde saklanır. Paylaşılan AI erişimi için <code>CHEMLAB_ACCESS_TOKEN</code> gerekir.</div>
       </div>
-      <button class="btn btn-sm" id="btnCloseApiConfig" type="button">Kapat</button>
+      <button class="btn btn-sm" id="btnCloseApiConfig" style="flex:none;white-space:nowrap;" type="button">Kapat</button>
     </div>
     <div class="form-grid">
       <div class="field">
@@ -1041,7 +1043,7 @@
           <button class="btn btn-sm" id="btnTestAiConnection" type="button">AI Bağlantısını Test Et</button>
         </div>
       </div>
-      <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">Bağlantı testi seçilen her sağlayıcıya bir gerçek istek gönderir ve kota kullanır.</div>
+      <div id="apiConnectionTestResult" class="card-sub" role="status" aria-live="polite" style="margin-top:8px;">Test, yapılandırılmış Gemini’ye kısa gerçek istek gönderir. ChatGPT ayrı doğrulanır.</div>
     </div>
   </section>
 
@@ -3321,6 +3323,34 @@
     ].filter(Boolean).join(' ');
   }
 
+  // Prefer the configured free Gemini provider when the paid pair is not
+  // available. Never choose an unconfigured provider or paid OpenAI implicitly.
+  let strategyChosen=false,providerHealthKnown=false;
+  window.chemlabAvailableMode=function(selected){
+    if(!providerHealthKnown)return selected;
+    const h=state.aiHealth;
+    if(selected==='ensemble'&&!(h.gemini&&h.openai))return h.gemini?'gemini':'local';
+    if(selected==='openai'&&!h.openai)return h.gemini?'gemini':'local';
+    if(selected==='gemini'&&!h.gemini)return 'local';
+    return selected;
+  };
+  window.chemlabRequestedMode=function(){
+    const select=document.getElementById('globalAiStrategy');let next=window.chemlabAvailableMode(select.value);
+    if(providerHealthKnown&&!strategyChosen&&state.aiHealth.gemini&&next==='local')next='gemini';
+    if(next!==select.value){select.value=next;select.dispatchEvent(new Event('input'))}
+    return next;
+  };
+  function syncAvailableStrategy(authenticated){
+    const select=document.getElementById('globalAiStrategy');
+    providerHealthKnown=true;
+    for(const value of ['gemini','openai','ensemble']){
+      const opt=[...select.options].find(o=>o.value===value);
+      if(opt)opt.disabled=value==='ensemble'?!(state.aiHealth.gemini&&state.aiHealth.openai):!state.aiHealth[value];
+    }
+    let next=window.chemlabAvailableMode(select.value);
+    if(!strategyChosen&&authenticated&&state.aiHealth.gemini&&next==='local')next='gemini';
+    if(next!==select.value){select.value=next;select.dispatchEvent(new Event('input'));}
+  }
   // ---------- SALES ENGINE & RISK GATE ----------
   function getSalesSolutions() {
     const s = state.sales;
@@ -3336,7 +3366,17 @@
     if (s.app === 'powder' && s.reconstitutionMatrix === 'beverage' && c === 'Sarı') {
       list.push({ title: 'Aspir Sarısı — sulu sarı fraksiyon / kuru karışım', badge: 'İlk doğal aday · ticari WS preparat doğrulanmalı', primaryKey: 'safflower', secondaryKey: 'none', blendPct: 100, mode: 'dry_blend', reason: 'Toz içecekte yalnızca tedarikçinin gerçek suda çözünen sarı fraksiyonu kullanılmalıdır. Aspir adı tek başına çözünürlük veya Coloring Food statüsü kanıtı değildir. CoA, renk gücü, çözünme, bulanıklık ve tortu pilotta kontrol edilmelidir.' });
       list.push({ title: 'Riboflavin (E101) — suda çözünen performans kıyası', badge: 'Teknik çözünürlük güçlü · E-kodlu katkı', primaryKey: 'riboflavin', secondaryKey: 'none', blendPct: 100, mode: 'dry_blend', reason: 'Suda çözünen sarı alternatifidir; E101 katkı maddesi statüsü ve kategori izni doğrulanmalıdır. Işık hassasiyeti, hedef ton, dozaj ve raf ömrü gerçek içecekte ölçülmelidir; Coloring Food/clean-label olarak sunulmaz.' });
-    } else if (c === 'Bordo / Vişne' || c === 'Kırmızı' || c === 'Mor') {
+    } else if (c === 'Mor') {
+      list.push({
+        title:'Siyah havuç / antosiyanin · mor ton pilotu',
+        badge:'Deneysel aday · kesin mor garantisi yok',
+        primaryKey:'anthocyanin',secondaryKey:'none',blendPct:100,
+        mode:s.app==='powder'?'powder_sd':'liquid',
+        reason:(s.app==='clear_bev'?'Berraklık için filtrelenebilir, gerçek suda çözünen preparat gerekir. ':'')+
+          (isAcid===true?'Asitli ortamda kırmızıya kayabilir. ':isAcid===false?'Verilen pH’da ton ve antosiyanin stabilitesi ayrı ölçülmeli. ':'pH 3,2 asidik senaryo ile 4–6 aralığında karşılaştırmalı pilot düşünülür; gerçek pH değiştirilmez. ')+
+          'Siyah havuç referansa karşı test edilir. Belgeli kırmızı lahana veya mor tatlı patates ekstraktı yeni tedarik alternatifi olarak değerlendirilebilir; doz ve gerçek mor ton ölçümle belirlenir.'
+      });
+    } else if (c === 'Bordo / Vişne' || c === 'Kırmızı') {
       if (!phKnown) {
         list.push({
           title: 'Siyah Havuç Antosiyanini — pH tarama adayı',
@@ -3484,7 +3524,12 @@ reason: 'Karamel kahverengi tonu için adaydır; sınıf, renk gücü, pH/iyonik
 reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun emülsiyon yapısı ve proses stabilitesi pilotta doğrulanmalıdır.'
       });
     }
-    return list;
+    return list.filter(sol=>{
+      const keys=[sol.primaryKey,sol.secondaryKey].filter(key=>key&&key!=='none');
+      if(s.app==='clear_bev'&&keys.some(key=>dyeData[key]?.solubility==='oil'))return false;
+      if(c==='Mor'&&keys.some(key=>['paprika','curcumin','betaCarotene','lutein','caramel','safflower'].includes(key)))return false;
+      return true;
+    });
   }
 
   function auditSalesGate(sol) {
@@ -3802,6 +3847,16 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     state.lastSalesSolutions = solutions;
     if (s.selectedAltIdx >= solutions.length) s.selectedAltIdx = 0;
     const activeSol = solutions[s.selectedAltIdx];
+    if(!activeSol){
+      document.getElementById('salesAltGrid').textContent='Uygun yerel pigment adayı bulunamadı. AI ile ticari form ve alternatifleri araştırın.';
+      document.getElementById('salesGateBadge').textContent='ADAY YOK';
+      document.getElementById('salesGateBox').textContent='Matris veya faz ile uyumsuz adaylar çıkarıldı. Üretim reçetesi yok.';
+      for(const id of ['salesKpiSolution','salesKpiLabel','salesKpiCost','salesPitchText'])document.getElementById(id).textContent='—';
+      document.getElementById('salesReview').hidden=true;
+      drawProductMockup(colorObj.hex);checkSalesNote();document.getElementById('salesReview').hidden=true;
+      document.getElementById('btnTransferToRnd').disabled=true;
+      return;
+    }
 
     // Risk Gate
     const gate = auditSalesGate(activeSol);
@@ -3907,7 +3962,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const isDryBeverageMix = /toz\s*(?:form|karışım|karisim|içecek|icecek)|içecek\s*karışım|icecek\s*karisim|instant\s*(?:drink|beverage)|powder(?:ed)?\s*(?:drink|beverage)/i.test(txt);
     const isBeverageUse = /içecek|icecek|limon|limonata|meyve suyu|nektar|soğuk çay|soguk cay|aromalı su|aromali su|drink|beverage/i.test(txt);
     if (isDryBeverageMix) { s.app = 'powder'; s.reconstitutionMatrix = isBeverageUse ? 'beverage' : 'unknown'; }
-    else if (/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
+    else if (/berrak|şeffaf|seffaf|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea/.test(txt)) s.app = 'clear_bev';
     else if (/nektar|meyve suyu|bulanık|bulanik|püre|pure/.test(txt)) s.app = 'cloudy_bev';
     else if (/süt|sut|yoğurt|yogurt|dondurma|kefir|milk/.test(txt)) s.app = 'dairy';
     else if (/şeker|seker|jöle|jole|jelibon|şekerleme/.test(txt)) s.app = 'candy';
@@ -3916,7 +3971,8 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     else if (/toz/.test(txt)) s.app = 'powder';
     document.getElementById('salesApp').value = s.app;
 
-    if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) { s.mainColor = 'Bordo / Vişne'; s.colorKnown = true; s.colorSource = 'brief'; }
+    if (/\b(?:mor|purple|lila)\b/.test(txt)) { s.mainColor='Mor';s.colorKnown=true;s.colorSource='brief'; }
+    else if (/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz/.test(txt)) { s.mainColor = 'Bordo / Vişne'; s.colorKnown = true; s.colorSource = 'brief'; }
     else if (/kırmızı|kirmizi|çilek|cilek|nar/.test(txt)) { s.mainColor = 'Kırmızı'; s.colorKnown = true; s.colorSource = 'brief'; }
     else if (/pembe|gül/.test(txt)) { s.mainColor = 'Pembe'; s.colorKnown = true; s.colorSource = 'brief'; }
     else if (/turuncu|portakal|şeftali|seftali|kayısı|kayisi/.test(txt)) { s.mainColor = 'Turuncu'; s.colorKnown = true; s.colorSource = 'brief'; }
@@ -3954,9 +4010,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       notes.push('Askorbik asit/C vitamini belirtildi ancak miktarı verilmedi; >100 ppm varsayılmadı.');
     }
 
-    if (!phM) notes.push('pH müşteri notunda belirtilmedi; geçici 3,4 değerini doğrulayın.');
-    if (!tM) notes.push('Proses sıcaklığı belirtilmedi; geçici 85°C değerini doğrulayın.');
-    if (!/berrak|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea|nektar|meyve suyu|bulanık|bulanik|püre|pure|süt|sut|yoğurt|yogurt|dondurma|kefir|milk|şeker|seker|jöle|jole|jelibon|şekerleme|sos|ketçap|mayonez|kek|bisküvi|biskuvi|fırın|firin|unlu mamul|toz/.test(txt)) notes.push('Ürün matrisi net tanımlanmadı; geçici berrak içecek seçimini düzeltin.');
+    if (!phM) notes.push('pH müşteri notunda belirtilmedi; AI ayrı pilot senaryosu oluşturabilir.');
+    if (!tM) notes.push('Proses sıcaklığı belirtilmedi; AI soğuk/ısıl renk taraması yapabilir.');
+    if (!/berrak|şeffaf|seffaf|gazlı|gazli|soda|limonata|soğuk çay|soguk cay|ice tea|nektar|meyve suyu|bulanık|bulanik|püre|pure|süt|sut|yoğurt|yogurt|dondurma|kefir|milk|şeker|seker|jöle|jole|jelibon|şekerleme|sos|ketçap|mayonez|kek|bisküvi|biskuvi|fırın|firin|unlu mamul|toz/.test(txt)) notes.push('Ürün matrisi net tanımlanmadı; geçici berrak içecek seçimini düzeltin.');
     if (!/vişne|visne|bordo|böğürtlen|bogurtlen|kiraz|kırmızı|kirmizi|çilek|cilek|nar|pembe|gül|turuncu|portakal|şeftali|seftali|kayısı|kayisi|sarı|sari|limon|ananas|yeşil|elma|nane|mavi|turkuaz|mor|üzüm|kahve|karamel|kola|çikolata/.test(txt)) notes.push('Hedef renk belirtilmedi; geçici bordo/vişne seçimini doğrulayın.');
     if (!/e-?kodsuz|coloring food|temiz etiket|helal|vegan|e120|ucuz|ekonomik|maliyet/.test(txt)) notes.push('Etiket/maliyet önceliği belirtilmedi; geçici temiz etiket seçimini doğrulayın.');
     if (!ascorbicAbsent && !ascorbicMentioned) {
@@ -3965,7 +4021,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       notes.push('Askorbik asit bilgisi yok; yok/düşük kabul edilmedi.');
     }
     renderSales();
-    showToast('Brief ayrıştırıldı. ' + notes.join(' '));
+    showToast('Brief ayrıştırıldı. '+(notes.length?'Eksik koşullar pilot incelemesinde değerlendirilir.':'Teknik alanlar güncellendi.'));
   }
 
   // ---------- R&D ENGINE & BASKETMILL ----------
@@ -4801,7 +4857,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       state.sharedProject=project;
       if(!project.productRecipe){
         const d=project.productDesign;
-        const mode=['powder_sd','dry_blend'].includes(d.targetForm)?'powder_sd':({o_w:'oil_emulsion',w_o:'oil_from_water',oil:'anhydrous'}[d.targetBase]||'liquid');
+        const mode=d.targetForm==='liquid_os'?'anhydrous':['powder_sd','dry_blend'].includes(d.targetForm)?'powder_sd':({o_w:'oil_emulsion',w_o:'oil_from_water',oil:'anhydrous'}[d.targetBase]||'liquid');
         restoreRecipeDraft({data:{mode,carrier:'',aiFormulaOverride:alt.formula,batchKg:project.batchKg,
           targetPh:project.targetPh,processTemp:project.processTemp,holdSeconds:project.seconds,
           clearSolution:d.targetApplication==='Berrak içecek'}});
@@ -5879,9 +5935,10 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const output = document.getElementById('apiConnectionTestResult');
     const base = getApiBase();
     const strategyValue = document.getElementById('globalAiStrategy').value;
-    if(['plan','pair'].includes(strategyValue)){output.textContent='Plan bağlantısını Teknik taslak bölümünden doğrulayın.';return;}
-    if(strategyValue==='local'){output.textContent='Yerel modda dış istek yapılmaz.';return;}
-    const strategy = strategyValue;
+    if(['plan','pair'].includes(strategyValue)){output.textContent='ChatGPT kişisel oturumu Teknik taslak bölümünde doğrulanır. Gemini testi ayrı yapılıyor.';}
+    const requested=window.chemlabAvailableMode(strategyValue);
+    const strategy=state.aiHealth.gemini?(requested==='ensemble'?'ensemble':requested==='openai'?'openai':'gemini'):requested;
+    if(!['gemini','openai','ensemble'].includes(strategy)){output.textContent='Etkin ve seçilmiş AI sağlayıcısı yok. Gemini katalog/ayar durumunu kontrol edin.';return;}
     const token = String(document.getElementById('apiAccessToken').value || safeStorage.get('chemlab_access_token', '') || '').trim();
     if (!base) {
       output.textContent = 'Backend adresi bulunamadı. HTTPS Render adresini kontrol edin.';
@@ -5911,6 +5968,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       }
       const providers = Array.isArray(data.activeProviders) ? data.activeProviders.map(x => String(x).toUpperCase()) : [];
       output.textContent = 'Kısa yanıt doğrulandı · ' + providers.join(' + ') + '. Bu test kalan kotayı veya teknik doğruluğu ölçmez.';
+      if(strategy==='gemini'){if(token)sessionStorage.setItem('chemlab_access_token',token);syncAvailableStrategy(true);}
       showToast('Sağlayıcı bağlantısı doğrulandı.');
     } catch (error) {
       output.textContent = 'AI bağlantı testi başarısız: ' + String(error?.message || 'Bilinmeyen hata') +
@@ -5942,7 +6000,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         key==='gemini'&&health.geminiPolicy==='pending'?'Ücretsiz model ve sınırlar doğrulanmalı.':'Kapalı.';
       line(key==='gemini'?'Gemini':'OpenAI',status);
     }
-    line('Şirket arşivi',health.archiveConfigured?'Ayarlar mevcut. Arşiv ekranında erişimi sınayın.':'Bağlantı ayarları eksik.');
+    line('Şirket arşivi',health.archiveConfigured?'Sunucu arşivi yapılandırılmış.':'Uzak arşiv bağlı değil. Reçete arşivinde cihazdaki JSON/kasa kullanılabilir.');
   }
   let healthSequence=0;
   async function checkServerHealth() {
@@ -5993,6 +6051,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       if(sequence!==healthSequence)return;
       ChemGate.observe(state.aiUsage?.limits);
       providerReadiness(data);
+      syncAvailableStrategy(!!state.aiUsage||data.deviceSession);
       label.textContent = activeCount
         ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : state.aiHealth.geminiPending?'Gemini ücretsiz model ve sınır teyidi bekliyor':'Etkin sağlayıcı yapılandırılmadı';
@@ -6152,6 +6211,9 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         preservative: 'none',
         equipment: solution.mode === 'powder_sd' ? 'spray_dryer' : (solution.mode === 'oil_emulsion' ? 'high_pressure_homog' : 'rotor_stator')
       }));
+    } else if (ChemBrief.analyse({brief:question}).clearSolution||/\bmor\b|lila/.test(q)) {
+      // No generic blend for a specific clear/purple target. The local
+      // engine has no measured tone or dose evidence for this request.
     } else if (/yağ|pgpr|çikolata|kokolin|oil/.test(q)) {
       alts.push({
         title: 'PGPR (E476) ile W/O hidrofilik pigment dispersiyonu — aday',
@@ -7045,10 +7107,22 @@ function transferUniversalProjectToRnd(){
     if (productRecipeEl) { productRecipeEl.innerHTML = ''; productRecipeEl.classList.add('hidden'); }
     if (providerGridEl) { providerGridEl.classList.add('hidden'); providerGridEl.innerHTML = ''; }
 
-    const strategy = document.getElementById('globalAiStrategy').value;
+    const strategy = window.chemlabRequestedMode();
+    const triage=ChemBrief.analyse({brief:question});
+    // Product design/sales colourant requests, including short requests,
+    // share the actual structured pilot engine. Existing specialist tabs keep
+    // their dedicated query contracts for QC, extraction and other work.
+    if(['sales','design'].includes(mode)&&triage.family==='colorant'&&window.startTechnicalReview&&strategy!=='local'){
+      outEl.textContent='Teknik reçete ve pilot senaryosu ortak Proje masasında hazırlanıyor · '+(strategy==='gemini'?'Gemini (tek uzman)':strategy==='pair'||strategy==='ensemble'?'Çift uzman':'seçili uzman')+'.';
+      const completed=await window.startTechnicalReview(question);
+      outEl.textContent=completed?'Sonuç Proje masasında: alternatifleri ve varsayımları inceleyin; seçtiğiniz taslağı formülasyona aktarabilirsiniz.':'İnceleme tamamlanamadı. Proje masasında bağlantı veya kota ayrıntısını inceleyin.';
+      return;
+    }
     if(['plan','pair'].includes(strategy)){
       const desk=document.getElementById('pilotReview');desk.open=true;desk.scrollIntoView();
-      outEl.textContent='Kişisel plan yalnız Proje masasında, onaylanan anonim teknik özetle çalışır.';return;
+      outEl.textContent='Kişisel plan ile bu talep Proje masasında değerlendirilir.';
+      if(window.startTechnicalReview&&['colorant','seasoning','sauce','beverage_powder','flavour'].includes(triage.family))await window.startTechnicalReview(question);
+      return;
     }
     const base = getApiBase();
     const revisionKey=()=>JSON.stringify([state.sharedProject,state.rnd,state.design,state.sales,readUniversalWorkspace(),
@@ -8336,6 +8410,7 @@ function transferUniversalProjectToRnd(){
     };
 
     // API Config Bar
+    document.getElementById('globalAiStrategy').addEventListener('change',()=>{strategyChosen=true;});
     getLocalProviderKeys();
     document.getElementById('btnToggleApiConfig').onclick = () => {
       const bar=document.getElementById('apiConfigBar');
@@ -8447,7 +8522,13 @@ function transferUniversalProjectToRnd(){
         return;
       }
       if (gate.level !== 'ÖN KONTROL') {
-        showToast('Satış önerisi Ar-Ge’ye aktarılamadı: ' + (gate.issues.join(' ') || 'Teknik doğrulama gerekli.'));
+        const q=String(state.sales.parsedBrief||state.sales.appliedNote||'').trim();
+        if(q&&window.startTechnicalReview&&ChemBrief.analyse({brief:q}).family==='colorant'&&window.chemlabRequestedMode()!=='local'){
+          showToast('Seçili aday doğrulanmadı; AI yeni pilot alternatifleri araştırıyor.');
+          window.startTechnicalReview(q,{ph:state.sales.phKnown?state.sales.ph:null,temp:state.sales.tempKnown?state.sales.temp:null});
+          return;
+        }
+        showToast('Bu aday doğrulanmadı. Yeni pilot alternatifini Proje masasında inceleyin.');
         return;
       }
       if((state.sharedProject?.brief||state.rnd.aiFormulaOverride?.length||state.rnd.activePct!=null)&&
@@ -8885,7 +8966,8 @@ function transferUniversalProjectToRnd(){
       const query = (document.getElementById('salesAiQuery').value || '').trim();
       if (!brief && !query) { showToast('Müşteri brief’i veya satış sorusu girin.'); return; }
       if (brief) parseSalesSmartNote();
-      const question = [
+      const newBrief=query?ChemBrief.analyse({brief:query}):null;
+      const question=newBrief?.family==='colorant'&&newBrief.matrix&&/mor|lila|yeşil|sarı|turuncu|kırmızı|bordo|pembe|mavi|turkuaz/i.test(query)?query:[
         brief ? 'MÜŞTERİ BRIEFİ: ' + brief : '',
         query ? 'EK SATIŞ SORUSU: ' + query : ''
       ].filter(Boolean).join(String.fromCharCode(10));

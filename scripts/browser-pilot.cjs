@@ -2,10 +2,14 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),express=require('express');
 const {mount}=require('../draft');
 const app=express();app.use(express.json());let calls=0;
+const issue={area:'matris_faz',severity:'note',problem:'Pilot kontrolü',correction:'Ölçerek doğrulayın'};
+function option(name){return {title:'Pilot '+name,reason:'Deneysel aday',equipment:'Test tankı',process:'Kontrolle karşılaştırın',risk:'Isı ve ışık',test:'Renk farkı',criterion:'Referans numune',rows:[{name:'Test '+name,role:'Sentetik',pct:100,form:'Ekstrakt',grams:2,explain:{why:'Renk sağlar',amount:'Pilot başlangıcı',instead:'Alternatif pilot',risk:'Ölçüm gerekir'}}]};}
 function provider(name){
  return async(system,input)=>{
-  calls++;assert(!input.includes('PRIVATE'));assert.equal(JSON.parse(input).batchKg,250);
-  return {answer:JSON.stringify({answer:'Sentetik pilot',ph:3.4,dose:null,alternatives:[{title:'Pilot '+name,reason:'Deneysel aday',equipment:'Test tankı',process:'Kontrolle karşılaştırın',risk:'Isı ve ışık',test:'Renk farkı',criterion:'Referans numune',rows:[{name:'Test '+name,role:'Sentetik',pct:100,form:'Ekstrakt',grams:2}]}]})};
+  calls++;assert(!input.includes('PRIVATE'));const body=JSON.parse(input);
+  assert.equal((body.brief||body).batchKg,250);
+  if(system.includes('tek tek kontrol et'))return {answer:JSON.stringify({summary:'Sentetik denetim',reviews:body.primary.alternatives.map((_,index)=>({index,verdict:'pilot',issues:[issue]}))})};
+  return {answer:JSON.stringify({answer:'Sentetik pilot',ph:3.4,dose:null,alternatives:name==='A'?[option('A'),option('B')]:[option('B')]})};
  };
 }
 const next=(_q,_r,n)=>n();mount(app,{admit:()=>true,auth:next,limit:next,status:()=>({openai:true,gemini:true}),openai:provider('A'),gemini:provider('B')});
@@ -20,16 +24,15 @@ await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.
 p.on('dialog',d=>d.accept());await p.goto(origin);
 await p.locator('#globalAiStrategy').selectOption('ensemble');
 await p.locator('#universalBrief').fill('PRIVATE Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg');
-await p.locator('#runPilot').click();assert.equal(calls,0);
-await p.locator('#reviewForm').selectOption('Ekstrakt');
+assert.match(await p.locator('#reviewSafe').innerText(),/Pilot varsayımı/);
 const versions=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('chemPilotVersions1')||'[]'));
 const save=p.getByText('Onayla ve yeni sürüm kaydet',{exact:true});
-await p.locator('#runPilot').click();await save.waitFor();assert.equal(calls,2);
+await p.locator('#runPilot').click();await save.waitFor();assert.equal(calls,5);
 await p.locator('#dropPilot').click();assert.equal((await versions()).length,0);
 for(const option of ['A','B']){
  await p.locator('#runPilot').click();await p.getByRole('button',{name:'Pilot '+option,exact:true}).click();
  await save.click();await p.getByText('Etkin çalışma alanına yükle',{exact:true}).waitFor();
- const a=(await versions())[0];assert.equal(a.draftPatch.option.title,'Pilot '+option);assert.equal(a.corrections.length,1);
+ const a=(await versions())[0];assert.equal(a.draftPatch.option.title,'Pilot '+option);assert.equal(a.corrections.length,1);assert.equal(a.review.rounds,1);assert.equal(a.providers.length,5);
  const reports=await p.locator('.pilotStrip').allTextContents();assert.equal(reports.length,13);assert(reports.every(x=>x.includes(a.requestId.slice(0,8))&&x.includes('250000 g')));
 }
 await p.locator('#undoPilot').click();assert.equal((await versions())[0].draftPatch.option.title,'Pilot A');

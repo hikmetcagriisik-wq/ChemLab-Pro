@@ -77,3 +77,12 @@ test('phase instructions, warnings and transfer share the same direction and sto
   }
 });
 
+
+test('transparent Turkish beverage is recognized as a clear acid-sensitive pigment matrix',()=>{
+ const input={brief:'Şeffaf mor içecek pH 3,2, 85 °C, 30 sn, 250 kg'};
+ const p=analyse(input);
+ const b=require('../public/pilot').summary(input,p,'Ekstrakt');
+ assert.equal(b.matrix,'Berrak içecek');assert.equal(b.ph,3.2);assert.match(p.warnings.join(' '),/kırmızıya kayma/);
+ assert.ok(require('../technical-context').topics(input.brief).includes('clear'));
+ assert.equal(analyse({brief:'Şeffaf ambalaj'}).clearSolution,false);
+});

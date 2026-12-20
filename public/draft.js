@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id),mode=el('globalAiStrategy'),box=el('pil
 box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
 <select class="input" id="reviewForm" aria-label="Hammadde ticari formu"><option value="Belirsiz">Hammadde formu seçin</option><option>Ekstrakt</option><option>Toz</option><option>Sıvı konsantre</option><option>Oleoresin</option></select>
-<select class="input" id="reviewDepth" aria-label="İnceleme"><option value="balanced">Dengeli · 40 sn</option><option value="detail">Ayrıntılı · 60 sn</option></select>
+<select class="input" id="reviewDepth" aria-label="İnceleme"><option value="balanced">Profesyonel · 1 revizyon</option><option value="detail">Derin Ar-Ge · 2 revizyona kadar</option></select>
 <select id="personalModel" class="input" aria-label="Plan modeli" hidden></select>
 <button id="signPlan" class="btn" hidden>Continue with ChatGPT</button><button id="endPlan" class="btn" hidden>Bağlantıyı kes</button></div>
 <p id="planHint"></p>
@@ -26,14 +26,19 @@ function input(){
  const [color,family,base,ph,temp,batchKg,matrix,form]=ids.map(k=>el(k).value.trim());
  return {brief:field.value,color,family,base,ph,temp,batchKg,matrix,form};
 }
-function read(){
+function prepare(){
  const data=input();
- return Pilot.summary(data,ChemBrief.analyse(data),el('reviewForm').value);
+ return Pilot.prepare(Pilot.summary(data,ChemBrief.analyse(data),el('reviewForm').value));
 }
+function read(){return prepare().brief}
+function effectiveMode(){return typeof window.chemlabAvailableMode==='function'?window.chemlabAvailableMode(mode.value):mode.value}
+
+window.currentPilotSummary=read;
 function preview(){
- const b=read();
+ const {brief:b,assumed}=prepare();
+ const m=effectiveMode();
  el('planHint').hidden=!['plan','pair'].includes(mode.value);
- el('reviewSafe').textContent=(mode.value==='local'?'Yerel hesap · Dış istek yok':({plan:'Kişisel plan kotası · kredi ayarını kontrol edin',pair:'Kişisel plan + Gemini API · iki ayrı kota',gemini:'Gemini API · teyitli ücretsiz model gerekir',openai:'OpenAI API · ayrıca ücretli',ensemble:'İki API · OpenAI ayrıca ücretli'}[mode.value]+' · Gönderilecek özet'))+' · '+Object.entries(b).map(([k,v])=>({matrix:'Matris',ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg',form:'Hammadde',targetForm:'Hedef form',color:'Renk',phase:'Faz',family:'Aile'}[k])+' '+(v||v===0?tr(v):'—')).join(' · ');
+ el('reviewSafe').textContent=(m==='local'?'Yerel hesap · Dış istek yok':({plan:'Kişisel plan kotası · kredi ayarını kontrol edin',pair:'Kişisel plan + Gemini API · iki ayrı kota',gemini:'Gemini API · teyitli ücretsiz model gerekir',openai:'OpenAI API · ayrıca ücretli',ensemble:'İki API · OpenAI ayrıca ücretli'}[m]+' · Gönderilecek özet'))+' · '+Object.entries(b).map(([k,v])=>({matrix:'Matris',ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg',form:'Hammadde',targetForm:'Hedef form',color:'Renk',phase:'Faz',family:'Aile'}[k])+' '+(v||v===0?tr(v):'—')).join(' · ')+(assumed.length?' · '+Pilot.assumptionNotes(b,assumed).join(' '):'');
 }
 function reset(){revision++;job?.abort();job=null;draft=null;run.disabled=false;out.replaceChildren();restore();preview()}
 async function info(){
@@ -79,7 +84,7 @@ window.addEventListener('pilot-evidence',e=>{
 });
 const tr=v=>({auto:'Belirsiz',colorant:'Renklendirici',seasoning:'Kuru karışım',flavour:'Aroma',sauce:'Sos',beverage_powder:'Toz içecek',extraction:'Ekstraksiyon',other:'Diğer',water:'Sulu',oil:'Yağ',o_w:'O/W',w_o:'W/O',dry_blend:'Kuru karışım',liquid:'Sıvı',oil_emulsion:'O/W',oil_from_water:'W/O',powder_sd:'Sprey kurutma',dairy:'Süt',powder:'Toz',anhydrous:'Susuz yağ'}[v]||v);
 const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
-const token=()=>sessionStorage.getItem('chemlab_access_token');
+const token=()=>String(el('apiAccessToken')?.value||sessionStorage.getItem('chemlab_access_token')||'').trim()||null;
 const catalog=el('catalog');
 el('connectionGuide').ontoggle=async()=>{
  if(!el('connectionGuide').open)return;
@@ -109,11 +114,11 @@ catalog.onclick=async()=>{
 const live=()=>JSON.stringify([window.pilotContext(),field.value,read(),mode.value,model.value,el('reviewDepth').value]);
 const managed=new Map();
 function fillFields(a){
- const b=a.brief,o=a.draftPatch.option;
- const desc=[b.matrix,b.color,b.ph==null?'':'pH '+b.ph,b.temp==null?'':b.temp+' °C',b.seconds==null?'':b.seconds+' sn',b.batchKg?'parti '+b.batchKg+' kg':''].filter(Boolean).join(' · ');
- const map={designBrief:desc,designColor:b.color,designPh:b.ph,designTemp:b.temp,designBatch:b.batchKg,salesSmartNote:desc,
+ const b=a.brief,o=a.draftPatch.option,assumed=a.assumed||[];
+ const desc=[...(assumed.length?['Pilot varsayımı (müşteri verisi değil)']:[]),b.matrix,b.color,b.ph==null?'':'pH '+b.ph,b.temp==null?'':b.temp+' °C',b.seconds==null?'':b.seconds+' sn',b.batchKg?'parti '+b.batchKg+' kg':''].filter(Boolean).join(' · ');
+ const map={designBrief:desc+(assumed.length?' · '+Pilot.assumptionNotes(b,assumed).join(' '):''),designColor:b.color,designPh:assumed.includes('ph')?null:b.ph,designTemp:assumed.includes('temp')?null:b.temp,designBatch:assumed.includes('batchKg')?null:b.batchKg,salesSmartNote:desc,
    prodAiQuery:desc+' · '+(o?.process||a.local.steps.join(' ')),qcAiQuery:desc+' · '+(o?.test||a.local.qc.join(' '))};
- if(['sauce','seasoning','flavour','beverage_powder'].includes(b.family))Object.assign(map,{foodProductBrief:desc,foodProductBatch:b.batchKg});
+ if(['sauce','seasoning','flavour','beverage_powder'].includes(b.family))Object.assign(map,{foodProductBrief:desc,foodProductBatch:assumed.includes('batchKg')?null:b.batchKg});
  if(b.family==='extraction')Object.assign(map,{exTarget:desc,exPh:b.ph,exTemp:b.temp});
  for(const [id,old] of managed)if(el(id).value===old)el(id).value='';
  managed.clear();
@@ -138,10 +143,12 @@ function outcome(a){
 function display(a,saved=false){
  const b=a.brief,o=a.draftPatch.option;
  const lines=[b.matrix+' · '+(b.color||tr(b.family))+' · '+tr(b.targetForm)+' · '+(b.batchKg??'—')+' kg · pH '+(b.ph??'—')+' · '+(b.temp??'—')+' °C · '+(b.seconds??'—')+' sn',
+ ...Pilot.assumptionNotes(b,a.assumed||[]),
  'Satış · '+(o?.reason||a.local.alternative||'Talep incelemesi')+' · Performans doğrulanmadı.',
- 'Formülasyon · '+(o?o.rows.map(r=>r.name+' ('+r.form+') · %'+r.pct+' · '+r.grams+' g · '+r.role).join('\n'):a.local.rows.join('\n')||'Kesin doz hesaplanmadı.'),
+ 'Formülasyon · '+(o?o.rows.map(r=>r.name+' ('+r.form+') · %'+r.pct+' · '+r.grams+' g · '+r.role+(r.explain?' · Neden: '+r.explain.why+' · Doz: '+r.explain.amount+' · Alternatif: '+r.explain.instead+' · Risk/test: '+r.explain.risk:'')).join('\n'):a.local.rows.join('\n')||'Kesin doz hesaplanmadı.'),
  'Proses · '+(o?[o.equipment,o.process]:a.local.steps).join('\n'),
  'Kalite · '+(o?[o.test,o.criterion]:a.local.qc).join('\n'),
+ 'Ortak değerlendirme · '+(a.review?.protocol==='staged-v1'?'ChatGPT tasarım + Gemini bağımsız görüş ve denetim · '+a.review.rounds+' revizyon · '+a.review.excluded+' aday dışlandı.':'Aşamalı ortak karar yok.'),
  'Risk · '+[o?.risk,...a.checks,...a.missingInputs,...a.conflicts].filter(Boolean).join(' · '),
  'Mevzuat ve raf ömrü doğrulanmadı. Laboratuvar ölçümü veya üretim onayı değildir.'];
  for(const d of panels){
@@ -186,23 +193,24 @@ function current(a){
 function show(a){
  out.replaceChildren();
  const p=document.createElement('p');out.append(p);
+ if(a.assumed?.length){const assumptions=document.createElement('p');assumptions.className='callout callout-info';assumptions.textContent=Pilot.assumptionNotes(a.brief,a.assumed).join(' ');out.append(assumptions);}
  const button=(title,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=title;b.onclick=fn;out.append(b);return b};
  const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
  summary.textContent='Farkları gör';details.append(summary,body);out.append(details);
  function choose(option){
   a.draftPatch={...a.brief,option};a.corrections=option?.corrections||[];
   const ok=a.providers.filter(v=>v.status==='fulfilled');
-  const title=ok.length===1?ok[0].name+' · tek görüş':ok.length===2?'İki bağımsız görüş':'Yerel ön inceleme';
+  const title=a.review?.protocol==='staged-v1'?'Aşamalı çift uzman incelemesi · '+a.review.rounds+' revizyon':ok.length===1?ok[0].name+' · tek görüş':ok.length===2?'İki bağımsız görüş':'Yerel ön inceleme';
   p.textContent=[title,option?.title||a.brief.matrix,option?.reason,option?.risk,...a.conflicts,...a.missingInputs,...a.checks.slice(0,2),option?.test||a.local.qc[0]].filter(Boolean).join(' · ').split(/\s+/).slice(0,115).join(' ');
   const old=history()[0]?.draftPatch;
   for(const x of out.querySelectorAll('a'))x.remove();
   for(const e of a.evidence){
    const link=document.createElement('a');link.href=e.url;link.textContent=e.id+' · '+e.title;link.target='_blank';link.rel='noreferrer noopener';out.append(link);
   }
-  body.textContent=[...a.providers.map(x=>[x.name,x.model,x.status,x.errorCode,x.usage?JSON.stringify(x.usage):'Kullanım bilinmiyor','Maliyet doğrulanmadı'].filter(Boolean).join(' · ')),
-    ...a.notes,...a.checks,...a.corrections,...a.local.rows,...a.local.steps,...a.local.qc,
+  body.textContent=[...a.providers.map(x=>[x.name,x.stage,x.model,x.status,x.errorCode,x.usage?JSON.stringify(x.usage):'Kullanım bilinmiyor','Maliyet doğrulanmadı'].filter(Boolean).join(' · ')),
+    ...a.notes,...(a.review?.trace||[]).flatMap(s=>[s.label+' · '+s.summary+(s.candidates?.length?' · '+s.candidates.join(', '):''),...(s.findings||[]).flatMap(r=>r.issues.map(i=>'Aday '+(r.index+1)+' · '+i.problem+' → '+i.correction))]),...a.checks,...a.corrections,...a.local.rows,...a.local.steps,...a.local.qc,
     'Önceki seçim · '+(old?.option?.title||'—'),'Yeni seçim · '+(option?.title||'Yerel inceleme'),
-    ...(option?[...option.rows.map(r=>r.name+' · '+r.form+' · %'+r.pct+' · '+r.grams+' g · '+r.role),option.equipment,option.process,option.test,option.criterion]:['Kesin reçete yok.'])].join('\n');
+    ...(option?[...option.rows.map(r=>r.name+' · '+r.form+' · %'+r.pct+' · '+r.grams+' g · '+r.role+(r.explain?' · Neden: '+r.explain.why+' · Doz: '+r.explain.amount+' · Alternatif: '+r.explain.instead+' · Risk/test: '+r.explain.risk:'')),option.equipment,option.process,option.test,option.criterion]:['Kesin reçete yok.'])].join('\n');
   display(a);
  }
  for(const option of a.alternatives)button(option.title,()=>{choose(option);details.open=true});
@@ -220,29 +228,70 @@ function show(a){
    }
    if(!current(a))throw Error('Proje değişti. Yeniden inceleyin.');
    const h=history(),snapshot=structuredClone(a);
-   if(a.draftPatch.option)Pilot.project(a.brief,a.draftPatch.option,raw,a.requestId);
+   if(a.draftPatch.option)Pilot.project(a.brief,a.draftPatch.option,raw,a.requestId,a.assumed||[]);
    localStorage.setItem(key,JSON.stringify([snapshot,...h]));fillFields(snapshot);
    reset();out.textContent='Sürüm kaydedildi · '+a.requestId.slice(0,8)+' · Bölüm taslakları hazır. Mevcut ölçümler korundu.';
    if(a.draftPatch.option)button('Etkin çalışma alanına yükle',()=>{
      if(history()[0]?.requestId!==a.requestId||context!==live()||identity!==token())return reset();
-     try{window.applyTechnicalPilot(Pilot.project(snapshot.brief,snapshot.draftPatch.option,raw,snapshot.requestId))}
+     try{window.applyTechnicalPilot(Pilot.project(snapshot.brief,snapshot.draftPatch.option,raw,snapshot.requestId,snapshot.assumed||[]))}
      catch(e){out.textContent=e.message}
    });
   }catch(e){if(draft===a){p.textContent=e.message;save.disabled=false}}
  });
 }
+const stageNames={design:'ChatGPT ilk taslak',independent:'Gemini bağımsız inceleme',audit:'Gemini ilk denetim',revise:'ChatGPT revizyon',verify:'Gemini yeniden denetim'};
+function wait(ms,signal){
+ return new Promise((resolve,reject)=>{
+  if(signal.aborted){reject(Error('İnceleme iptal edildi.'));return;}
+  const abort=()=>{clearTimeout(timer);reject(Error('İnceleme iptal edildi.'))};
+  const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve()},ms);
+  signal.addEventListener('abort',abort,{once:true});
+ });
+}
+async function staged(params,signal){
+ const headers={'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})};
+ const send=body=>fetch('/api/consensus',{method:'POST',headers,body:JSON.stringify(body),signal});
+ let state;
+ try{
+  const start=await send({action:'start',...params});
+  if(!start.ok)throw Error('Çift uzman başlatılamadı · HTTP '+start.status+'. Her iki bağlantıyı ve kotayı kontrol edin.');
+  state=await start.json();
+  for(let i=0;i<7;i++){
+   if(!state.stepToken||state.requestId!==params.requestId||!stageNames[state.stage])throw Error('Aşama sözleşmesi geçersiz.');
+   const request={action:'next',requestId:state.requestId,stepToken:state.stepToken};
+   out.textContent=stageNames[state.stage]+' · '+state.calls+'/'+state.maxCalls+' tamamlandı. Kısmi yanıtlar uygulanmaz.';
+   let r=await send(request),data=await r.json().catch(()=>({}));
+   if(r.status===429&&Number.isFinite(data.retryAt)){
+    const delay=Math.max(1000,data.retryAt-Date.now()+500);
+    if(delay<=65000){
+     out.textContent=stageNames[state.stage]+' · Yerel kota nedeniyle '+Math.ceil(delay/1000)+' sn bekleniyor. Vazgeç ile durdurabilirsiniz.';
+     await wait(delay,signal);r=await send(request);data=await r.json().catch(()=>({}));
+    }
+   }
+   if(!r.ok)throw Error('Aşama durdu · HTTP '+r.status+' · '+(r.status===429?'Kota beklemede.':'Ortak değerlendirme tamamlanmadı.'));
+   if(data.stage==='done'){state=null;return data.result;}
+   state=data;
+  }
+  throw Error('İnceleme sınırı aşıldı.');
+ }finally{
+  if(state?.stepToken){
+   // Best effort removal; never resend an inference request here.
+   fetch('/api/consensus',{method:'POST',headers,body:JSON.stringify({action:'cancel',requestId:state.requestId,stepToken:state.stepToken})}).catch(()=>{});
+  }
+ }
+}
 run.onclick=async()=>{
  if(run.disabled)return;
- reset();const rev=revision,brief=read(),plan=ChemBrief.analyse(input()),m=mode.value;
+ window.chemlabRequestedMode?.();reset();const rev=revision,{brief,assumed}=prepare(),plan=ChemBrief.analyse(input()),m=effectiveMode();
  if(!field.value.trim()||plan.errors.length){out.textContent=plan.errors.join(' ')||'Proje masasına talep yazın.';return}
  const gaps=Pilot.gaps(brief);
  const profile=FoodLab.profiles[({'Mayonez':'mayo','Ketçap':'ketchup','Tiramisu':brief.family==='flavour'?'tiramisuFlavour':'tiramisu'})[brief.matrix]];
  const local={alternative:profile?.alternative||'',rows:(profile?.rows||[]).map(x=>x.join(' · ')),steps:profile?.steps||plan.checks,qc:profile?.checks||plan.checks};
  context=live();identity=token();raw=field.value;
- const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.brief&&Pilot.sameStudy(h[0].brief,brief)?h[0].projectId:crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:plan.checks,missingInputs:[...gaps,...plan.missing].slice(0,3)};
+ const requestId=crypto.randomUUID(),h=history(),a={version:2,requestId,projectId:h[0]?.brief&&Pilot.sameStudy(h[0].brief,brief)?h[0].projectId:crypto.randomUUID(),baseRevision:h[0]?.requestId||null,mode:m,brief,assumed,local,providers:[],evidence:structuredClone(references),alternatives:[],conflicts:[],corrections:[],checks:[...plan.warnings,...(profile?.allergen?[profile.allergen]:[])],notes:[...Pilot.assumptionNotes(brief,assumed),...plan.checks],missingInputs:[...gaps,...(!assumed.length?plan.missing:[])].slice(0,3)};
  try{
- const matches=window.matchLocalPilot?.(raw)||0;
- const archiveChecks=el('privateChecks').checked?(window.localPilotChecks?.(raw)||[]):[];
+ const matches=window.matchLocalPilot?.(raw,brief)||0;
+ const archiveChecks=el('privateChecks').checked?(window.localPilotChecks?.(raw,brief)||[]):[];
  if(archiveChecks.length)a.checks.push(...ChemArchiveLocal.checkTexts(archiveChecks).map(v=>'Arşivden genel pilot kontrolü · '+v));
  if(matches)a.checks.push('Cihaz arşivinde '+matches+' sayfa eşleşti. Arşiv bölümünde inceleyin. Oranlar doğrulanmadı.');
  const prev=h.filter(x=>x.version===2&&x.brief&&Pilot.sameStudy(x.brief,brief)&&x.draftPatch?.option&&!x.conflicts?.length);
@@ -252,6 +301,7 @@ run.onclick=async()=>{
    for(const x of prev.sort((a,b)=>Number(outcome(b)==='pass')-Number(outcome(a)==='pass'))){
     if(outcome(x)==='fail'){a.notes.push('Uygunsuz pilot geçmişi nedeniyle aday dışlandı.');continue}
     const o=x.draftPatch.option;
+    if(Pilot.candidateIssues(brief,o.rows).length)continue;
     const k=JSON.stringify(o.rows.map(r=>[r.name,r.form,r.pct]).sort());
     if(unique.has(k))continue;
     const copy={...o,provider:outcome(x)==='pass'?'yerel pilot · uygun':'yerel geçmiş · doğrulanmadı',title:'Önceki pilot · '+o.title.replace(/^(Önceki pilot · )+/,''),
@@ -262,20 +312,49 @@ run.onclick=async()=>{
  }
  if(m!=='local'&&!gaps.length&&brief.family!=='extraction'){
  if(['plan','pair'].includes(m)&&(!account.granted||!model.value))throw Error('Kişisel plan izni yok.');
- if(!confirm(el('reviewSafe').textContent+(archiveChecks.length?'\nGenel arşiv kontrolleri: '+ChemArchiveLocal.checkTexts(archiveChecks).join(' · '):'')+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
+ if(m!=='gemini'&&!confirm(el('reviewSafe').textContent+(['pair','ensemble'].includes(m)?'\nAşamalı çift değerlendirme: '+(el('reviewDepth').value==='detail'?'en çok 7 + genel açık literatür taraması':'en çok 5')+' model isteği; her aşama kota kontrolünden geçer.':'')+(archiveChecks.length?'\nGenel arşiv kontrolleri: '+ChemArchiveLocal.checkTexts(archiveChecks).join(' · '):'')+'\nSeçili sağlayıcıya gönderilsin mi?'))return;
  job=new AbortController();run.disabled=true;out.textContent='İnceleme sürüyor…';
- const r=await fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})},body:JSON.stringify({requestId,mode:m,brief,model:['pair','plan'].includes(m)?model.value:'',depth:el('reviewDepth').value,epoch:account.epoch??null,archiveChecks})});
- if(!r.ok)throw Error('İstek durdu · HTTP '+r.status+' · Otomatik tekrar yok.');
- const result=await r.json();if(rev!==revision)return;
+ const params={requestId,mode:m,brief,model:['pair','plan'].includes(m)?model.value:'',depth:el('reviewDepth').value,epoch:account.epoch??null,archiveChecks,pilotAssumptions:assumed};
+ let result;
+ if(['pair','ensemble'].includes(m))result=await staged(params,job.signal);
+ else {
+  const send=()=>fetch('/api/draft',{method:'POST',signal:job.signal,headers:{'Content-Type':'application/json',...(identity?{Authorization:'Bearer '+identity}:{})},body:JSON.stringify(params)});
+  let r=await send(),data=await r.json().catch(()=>({}));
+  if(r.status===429&&Number.isFinite(data.retryAt)){
+   const delay=Math.max(1000,data.retryAt-Date.now()+500);
+   if(delay<=65000){out.textContent='Yerel kota · '+Math.ceil(delay/1000)+' sn bekleniyor. Vazgeç ile durdurabilirsiniz.';await wait(delay,job.signal);r=await send();data=await r.json().catch(()=>({}));}
+  }
+  if(!r.ok)throw Error(r.status===401?'Uygulama erişim anahtarı geçersiz veya sağlayıcı yetkisi eksik. API Ayarı bölümünü kontrol edin.':r.status===429?'Sağlayıcı veya uygulama kotası doldu. Kota yenilendiğinde yeniden deneyin.':'İstek durdu · HTTP '+r.status+' · Otomatik tekrar yok.');
+  result=data;
+ }
+ if(rev!==revision)return;
  if(result.requestId!==requestId||context!==live()||identity!==token())return reset();
  for(const k of ['providers','alternatives','conflicts','checks','notes'])if(!Array.isArray(result[k]))throw Error('Yanıt sözleşmesi geçersiz.');
- for(const option of result.alternatives)Pilot.project(brief,option,raw,requestId);
- a.providers=result.providers;a.alternatives=result.alternatives.filter(option=>outcome({...a,draftPatch:{option}})!=='fail');
+ for(const option of result.alternatives)Pilot.project(brief,option,raw,requestId,assumed);
+ a.providers=result.providers;a.review=result.review||null;
+ if(m==='gemini')a.notes.push('Gerçek Gemini yanıtı alındı · ChatGPT bağlı değil; tek model + mühendislik kontrolü.');
+ if(a.review?.sources)for(const src of a.review.sources){if(typeof src.title==='string'&&/^https:\/\/(?:doi\.org\/10\.\d{4,9}\/[^\s?#]+|openalex\.org\/W\d+)$/i.test(src.url))a.evidence.push({...src,title:src.title+' · açık kaynak kaydı (tam metin doğrulanmadı)'});}
+ a.alternatives=result.alternatives.filter(option=>outcome({...a,draftPatch:{option}})!=='fail');
  if(a.alternatives.length<result.alternatives.length)a.notes.push('Uygunsuz pilot sonucu bulunan bileşimler dışlandı.');a.conflicts=result.conflicts;a.checks.push(...result.checks);a.notes.push(...result.notes);
  }else if(m!=='local'){a.checks.unshift('Dış istek yapılmadı. Eksik alanları veya ekstraksiyon planını kontrol edin.')}
  draft=a;show(a);
  }catch(e){if(rev===revision)out.textContent=e.message+' Yerel araçlar açık.'}
  finally{if(revision===rev)run.disabled=false}
+};
+// Product requests from Sales and Design use the SAME model pipeline.
+window.startTechnicalReview=async (text,overrides={})=>{
+ const q=String(text||'').trim();
+ if(!q)return false;
+ reset();
+ // New customer request: clear previous brief's explicitly entered technical
+ // controls instead of silently inheriting another customer's pH/temperature.
+ for(const id of ids){const e=el(id);if(e.tagName==='SELECT')e.value=['universalFamily','universalForm'].includes(id)?'auto':'';else e.value='';}
+ el('reviewForm').value='Belirsiz';field.value=q;
+ field.dispatchEvent(new Event('input',{bubbles:true}));
+ for(const [id,value] of [['universalPh',overrides.ph],['universalTemp',overrides.temp]])if(value!=null)el(id).value=String(value);
+ for(let parent=box;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ box.scrollIntoView({block:'start',behavior:'instant'});
+ await run.onclick();return !!draft;
 };
 el('dropPilot').onclick=reset;
 el('undoPilot').onclick=()=>{const h=history();if(h.length<2){out.textContent='Geri alınacak eski taslak yok.';return}
@@ -289,20 +368,20 @@ box.open=true;
 (()=>{
  const el=id=>document.getElementById(id),file=el('privateFile'),query=el('privateQuery'),count=el('privateCount'),hits=el('privateHits');
  const normalize=ChemArchiveLocal.norm;
- let pages=[],label='',epoch=0,sourceText='',busy=false;
+ let pages=[],label='',epoch=0,sourceText='',busy=false,activeBrief=null;
  const vault=window.ChemArchiveVault,pw=el('vaultPassword'),status=el('vaultStatus');
  const buttons=['vaultSave','vaultUnlock','vaultDelete'].map(el);
  const lock=on=>{busy=on;buttons.forEach(b=>b.disabled=on);file.disabled=on;el('privateClose').disabled=on;};
  function close(){
-  epoch++;pages=[];sourceText='';pw.value='';file.value='';query.value='';label='';el('privateChecks').checked=false;window.dispatchEvent(new Event('private-archive-change'));count.textContent='';hits.replaceChildren();
+  epoch++;pages=[];sourceText='';activeBrief=null;pw.value='';file.value='';query.value='';label='';el('privateChecks').checked=false;window.dispatchEvent(new Event('private-archive-change'));count.textContent='';hits.replaceChildren();
  }
  function show(){
   hits.replaceChildren();
-  const terms=ChemArchiveLocal.terms(query.value),ranked=ChemArchiveLocal.rank(pages,query.value);
+  const terms=ChemArchiveLocal.terms(query.value),ranked=ChemArchiveLocal.rankContext(pages,query.value,activeBrief);
   count.textContent=label+(terms.length?' · '+ranked.length+' eşleşme · İlk 20 sayfa gösterilir':'');
-  for(const {p,n} of ranked.slice(0,20)){
+  for(const {p,n,facets=[],differences=[]} of ranked.slice(0,20)){
    const d=document.createElement('details'),title=document.createElement('summary');
-   title.textContent=p.title+' · '+n+'/'+terms.length+' terim';d.append(title);
+   title.textContent=p.title+' · '+n+'/'+terms.length+' terim'+(facets.length?' · '+facets.join(', '):'')+(differences.length?' · '+differences.join(', '):'');d.append(title);
    d.ontoggle=()=>{
     if(!d.open||d.childElementCount>1)return;
     const v=document.createElement('div');v.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto';
@@ -321,8 +400,8 @@ box.open=true;
   }
   return ranked.length;
  }
- window.localPilotChecks=value=>ChemArchiveLocal.signals(pages,value);
- window.matchLocalPilot=value=>{if(!pages.length)return 0;query.value=value;return show()};
+ window.localPilotChecks=(value,b)=>ChemArchiveLocal.signals(pages,value,b);
+ window.matchLocalPilot=(value,b)=>{if(!pages.length)return 0;activeBrief=b||null;query.value=value;return show()};
  function loadText(text,id){
    if(epoch!==id)return;
    const archive=JSON.parse(text),books=archive.workbooks;
@@ -364,8 +443,8 @@ box.open=true;
   operation(async()=>{await vault.remove();close();status.textContent='Cihazdaki arşiv silindi.';});
  };
  stored();
- el('privateMatch').onclick=()=>{if(!pages.length){count.textContent='Önce arşiv seçin.';return}query.value=el('universalBrief').value;show()};
- el('privateClose').onclick=()=>{close();status.textContent='Arşiv kapatıldı. Varsa şifreli cihaz kaydı korunur.';};el('privateChecks').onchange=()=>window.dispatchEvent(new Event('private-archive-change'));query.oninput=show;
+ el('privateMatch').onclick=()=>{if(!pages.length){count.textContent='Önce arşiv seçin.';return}activeBrief=window.currentPilotSummary?.()||null;query.value=el('universalBrief').value;show()};
+ el('privateClose').onclick=()=>{close();status.textContent='Arşiv kapatıldı. Varsa şifreli cihaz kaydı korunur.';};el('privateChecks').onchange=()=>window.dispatchEvent(new Event('private-archive-change'));query.oninput=()=>{activeBrief=null;show()};
 })();
 
 (()=>{

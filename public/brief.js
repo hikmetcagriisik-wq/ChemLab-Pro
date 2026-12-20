@@ -32,7 +32,7 @@
     }
     const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat|seconds?|sec|s)\b/g,
       0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
-    const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
+    const clear=input.solubility==='clear_solution'||has(/berrak|şeffaf(?!\s+ambalaj)|(?:clear|transparent) (?:beverage|drink)/)||has(/gazlı içecek|soda|karbonatlı içecek/)&&!has(/bulanık|nektar|püre/);
     const dryOil=input.form==='anhydrous'||has(/susuz yağ|anhydrous/);
     const dairy=input.base==='dairy'||has(/süt|dairy|milk|yoğurt/);
     const sauce=input.family==='sauce'||has(/sos|ketçap|ketchup|mayonez|sauce/);
@@ -53,9 +53,9 @@
     const safety=has(/mikrobiyolojik|şik[aâ]yet|uygunsuz|complaint/);
     const extract=input.family==='extraction'||has(/ekstraksiyon|extraction/);
     const spray=has(/spray|sprey kurut/);
-    const family=input.family&&input.family!=='auto'?input.family:extract?'extraction':sauce?'sauce':
+    const family=input.family&&input.family!=='auto'?input.family:extract?'extraction':has(/renklendirici|colorant|pigment/)?'colorant':sauce?'sauce':
       has(/çeşni|seasoning|bbq|barbekü/)?'seasoning':has(/toz içecek/)?'beverage_powder':
-      dryOil||pistachioGreen||uhtMilk&&yellow||has(/renk|pigment|paprika|antosiyan|siyah havuç|pancar|karoten|e150|yeşil|sarı|mor\b|kırmızı/)?'colorant':'other';
+      dryOil||pistachioGreen||uhtMilk&&yellow||has(/renk|pigment|paprika|antosiyan|siyah havuç|pancar|karoten|e150|yeşil|sarı|mor\b|lila|mavi|pembe|turkuaz|bordo|turuncu|kırmızı/)?'colorant':'other';
     const matrix=input.matrix||(dryOil?'Susuz yağ':mayo?'Mayonez':has(/ketçap|ketchup/)?'Ketçap':
       has(/dondurma|ice cream/)?'Dondurma':dairy&&has(/uht/)?'UHT süt':dairy&&has(/içecek|drink/)?'Sütlü içecek':
       dairy?'Süt matrisi':clear?'Berrak sistem':sauce?'Sos':emulsion?'Emülsiyon':
