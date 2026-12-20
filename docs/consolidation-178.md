@@ -15,3 +15,5 @@ PR 178, ana dal adedb97 üzerine iki commit içeriyordu: 30 doğrulanmamış ba�
 Testler: 403/403 Node testi (ortam HTTP proxy'si kapalı), yerel yayın kontrolü 26 dosya, sentetik 390 px Chromium pilot akışı geçti. Gerçek model yetkisi/kotası, iPhone Safari, üretim arşiv eşitlemesi ve saha kabulü ayrı doğrulamalardır.
 
 Bağlantı teşhisi, anahtar veya maskeli kimliği göstermeden eksik model/kota ayarını, eşleşmeyen proje işaretini, katalog erişimi ve beklemeyi ayrı bildirir. Yetkili katalog kontrolü, başlangıçta doğrulanamamış fakat doğru ayarlanmış modeli tekrar sınayabilir; model üretim isteği veya ücretli geçiş yapmaz. Render'da kişisel ChatGPT planı seçenekleri devre dışıdır; Windows'taki ayrı kişisel oturum yolu için hesap yetkisi ayrıca doğrulanır. 405/405 sentetik/yerel Node testi geçti.
+
+İzleyen sürümde arşiv isteğe bağlı AES-GCM şifreli cihaz kasasında saklanabilir. Yalnız şifreli kayıt IndexedDB'ye yazılır; arşiv parolası saklanmaz. 407/407 Node testi, 27 dosyalı yerel yayın kontrolü ve sentetik 390 px Chromium kasa testi geçti (yükle, şifrele, yeniden aç, yanlış parola, ara, sil, ağ yükü kontrolü). iPhone Safari'de doğrudan test edilmedi.

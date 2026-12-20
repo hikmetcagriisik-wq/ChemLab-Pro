@@ -36,3 +36,5 @@ Sunucuda isteğe bağlı CHEMLAB_GEMINI_KEY_HINT yalnız yönetici tarafından A
 
 ### Özel arşiv ile yeni taslak
 Çıkarılmış Excel klasöründen özel JSON hazırlamak için Python 3 ve openpyxl ile `python scripts/prepare-device-archive.py OZEL_XLSX_KLASORU OZEL_ARSIV.json` kullanın. Dosyayı GitHub'a veya genel sunucuya koymayın. Arşiv > Cihazdaki reçete arşivi alanında seçip talebiyle eşleştirin. Açık yüzde tablosu ve dengeli toplam varsa kg girerek taslak tartımı görüntüleyin. İsterseniz yalnız genel arşiv kontrollerini AI incelemesine dahil edin; ham formül ve oranlar modele gönderilmez. Geçersiz veya eksik çift yanıt, ortak reçete olarak uygulanmaz.
+
+İsteğe bağlı **Şifreli cihaz kasası**: Arşiv sekmesinde dosyayı açtıktan sonra en az 12 karakterli benzersiz parola ile kaydedin. AES-GCM + PBKDF2-SHA256 (600.000 iterasyon), IndexedDB'de yalnız şifreli içerik; parolayı uygulama saklamaz. Sonraki oturumlarda aynı tarayıcıda parola ile açın. Arşivi kapatmak bellekteki içeriği temizler; cihaz kaydını silmek şifreli kopyayı kaldırır. Orijinal dosyayı ayrı saklayın; tarayıcı verileri silinebilir ve parola kurtarılamaz.

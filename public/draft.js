@@ -289,9 +289,12 @@ box.open=true;
 (()=>{
  const el=id=>document.getElementById(id),file=el('privateFile'),query=el('privateQuery'),count=el('privateCount'),hits=el('privateHits');
  const normalize=ChemArchiveLocal.norm;
- let pages=[],label='',epoch=0;
+ let pages=[],label='',epoch=0,sourceText='',busy=false;
+ const vault=window.ChemArchiveVault,pw=el('vaultPassword'),status=el('vaultStatus');
+ const buttons=['vaultSave','vaultUnlock','vaultDelete'].map(el);
+ const lock=on=>{busy=on;buttons.forEach(b=>b.disabled=on);file.disabled=on;el('privateClose').disabled=on;};
  function close(){
-  epoch++;pages=[];file.value='';query.value='';label='';el('privateChecks').checked=false;window.dispatchEvent(new Event('private-archive-change'));count.textContent='';hits.replaceChildren();
+  epoch++;pages=[];sourceText='';pw.value='';file.value='';query.value='';label='';el('privateChecks').checked=false;window.dispatchEvent(new Event('private-archive-change'));count.textContent='';hits.replaceChildren();
  }
  function show(){
   hits.replaceChildren();
@@ -320,24 +323,49 @@ box.open=true;
  }
  window.localPilotChecks=value=>ChemArchiveLocal.signals(pages,value);
  window.matchLocalPilot=value=>{if(!pages.length)return 0;query.value=value;return show()};
+ function loadText(text,id){
+   if(epoch!==id)return;
+   const archive=JSON.parse(text),books=archive.workbooks;
+   if(!Array.isArray(books)||!books.length)throw Error('Arşiv çalışma kitapları bulunamadı.');
+   const items=books.flatMap((b,i)=>b.sheets.map((s,j)=>{
+    if(!Array.isArray(s.rows)||!s.rows.every(Array.isArray))throw Error('Arşiv sayfası geçersiz.');
+    const title='Kitap '+(i+1)+' / '+(j+1)+' · '+String(b.source||'').split(/[\\/]/).pop()+' · '+s.name;
+    return {title,rows:s.rows,truncated:!!s.rows_truncated,unverifiedCache:!!s.unverified_cache,text:normalize([title,...s.rows.flat()].join(' '))};
+   }));
+   sourceText=text;pages=items;window.dispatchEvent(new Event('private-archive-change'));label=books.length+' kitap · '+items.length+' sayfa · okunamayan dosya '+(archive.unreadable?.length??'bilinmiyor');show();
+ }
  file.onchange=async()=>{
   const f=file.files[0];close();const id=epoch;
   if(!f)return;
   try{
-   if(f.size>20000000)throw Error();
-   const archive=JSON.parse(await f.text());if(epoch!==id)return;
-   const books=archive.workbooks;
-   if(!Array.isArray(books)||!books.length)throw Error();
-   const items=books.flatMap((b,i)=>b.sheets.map((s,j)=>{
-    if(!Array.isArray(s.rows)||!s.rows.every(Array.isArray))throw Error();
-    const title='Kitap '+(i+1)+' / '+(j+1)+' · '+String(b.source||'').split(/[\\/]/).pop()+' · '+s.name;
-    return {title,rows:s.rows,truncated:!!s.rows_truncated,unverifiedCache:!!s.unverified_cache,text:normalize([title,...s.rows.flat()].join(' '))};
-   }));
-   pages=items;window.dispatchEvent(new Event('private-archive-change'));label=books.length+' kitap · '+items.length+' sayfa · okunamayan dosya '+(archive.unreadable?.length??'bilinmiyor');show();
+   if(f.size>vault.maxBytes)throw Error();
+   loadText(await f.text(),id);
   }catch{if(id===epoch){close();count.textContent='Arşiv açılamadı. workbooks içeren en fazla 20 MB JSON seçin.'}}
  };
+ async function stored(){
+  try{status.textContent=await vault.read()?'Bu cihazda şifreli arşiv var.':'Bu cihazda kayıtlı arşiv yok.';}catch{status.textContent='Şifreli cihaz saklama kullanılamıyor. Dosya seçerek devam edin.';}
+ }
+ async function operation(fn){
+  if(busy)return;lock(true);const password=pw.value;pw.value='';
+  try{await fn(password);}catch(e){status.textContent=e.message||'Arşiv işlemi başarısız.';}finally{lock(false);}
+ }
+ el('vaultSave').onclick=()=>{
+  if(!sourceText){status.textContent='Önce arşiv dosyasını açın.';return;}
+  if(pw.value.length<12){status.textContent='En az 12 karakterli arşiv parolası girin.';return;}
+  if(!confirm('Açık arşiv bu cihazda yeni parolayla şifrelensin mi? Varsa eski şifreli kayıt değişir.'))return;
+  operation(async password=>{const sealed=await vault.seal(sourceText,password);await vault.write(sealed);status.textContent='Şifreli arşiv bu cihazda kaydedildi.';});
+ };
+ el('vaultUnlock').onclick=()=>operation(async password=>{
+  const record=await vault.read();if(!record)throw Error('Kayıtlı arşiv yok.');
+  const text=await vault.open(record,password);close();loadText(text,epoch);status.textContent='Şifreli arşiv açıldı.';
+ });
+ el('vaultDelete').onclick=()=>{
+  if(!confirm('Bu cihazdaki şifreli arşiv silinsin mi? Orijinal dosyanız etkilenmez.'))return;
+  operation(async()=>{await vault.remove();close();status.textContent='Cihazdaki arşiv silindi.';});
+ };
+ stored();
  el('privateMatch').onclick=()=>{if(!pages.length){count.textContent='Önce arşiv seçin.';return}query.value=el('universalBrief').value;show()};
- el('privateClose').onclick=close;el('privateChecks').onchange=()=>window.dispatchEvent(new Event('private-archive-change'));query.oninput=show;
+ el('privateClose').onclick=()=>{close();status.textContent='Arşiv kapatıldı. Varsa şifreli cihaz kaydı korunur.';};el('privateChecks').onchange=()=>window.dispatchEvent(new Event('private-archive-change'));query.oninput=show;
 })();
 
 (()=>{
