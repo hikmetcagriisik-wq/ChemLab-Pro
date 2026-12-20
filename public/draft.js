@@ -40,6 +40,10 @@ async function info(){
  try{const r=await fetch('/api/personal');if(!r.ok)return;
  const next=await r.json();if(account.epoch!==next.epoch&&['pair','plan'].includes(mode.value))reset();account=next;
  el('planHint').textContent=account.remote?'Kişisel plan için Windows’ta Kur-ve-Calistir.cmd açın. Ortak sunucuda Plus kimliği kullanılmaz.':!account.enabled?'Plan kapalı · Kullanım izni ve kredi ayarı doğrulanmalı.':account.granted?'Plan izni alındı.':account.signed?'Giriş var, plan izni eksik.':'Kişisel giriş bekleniyor.';
+ for(const value of ['plan','pair']){
+  const opt=[...mode.options].find(o=>o.value===value);
+  if(opt){opt.disabled=account.remote===true;opt.textContent=account.remote===true?(value==='plan'?'ChatGPT planım · yalnız Windows':'ChatGPT planım + Gemini · yalnız Windows'):(value==='plan'?'ChatGPT planım':'ChatGPT + Gemini');}
+ }
  el('signPlan').hidden=!account.enabled;el('endPlan').hidden=!account.signed;
  model.hidden=!account.granted;const last=model.value;
  model.replaceChildren(...(account.models||[]).map(x=>new Option(account.names?.[x]||x,x)));if(account.models?.includes(last))model.value=last;
@@ -86,10 +90,10 @@ el('connectionGuide').ontoggle=async()=>{
   if(!r.ok)throw Error();
   const h=await r.json(),access=h.deviceSession||!!token();
   panel.textContent=[h.deviceSession?'Windows · Cihaz oturumu':access?'Sunucu · Oturum anahtarı girildi':'Sunucu · API Ayarı bölümüne ChemLab erişim anahtarını girin.',
-   'Gemini · '+(h.providers.gemini?'Yapılandırıldı':h.geminiPolicy==='pending'?'Ücretsiz model ve kota teyidi eksik':'Bağlantı yapılandırılmadı'),
+   'Gemini · '+({missing_key:'Anahtar kayıtlı değil',model_or_limits:'Model adı, ücretsiz model eşleşmesi veya kota sınırları eksik',key_hint_mismatch:'Anahtarın maskeli proje işareti eşleşmiyor',multi_instance:'Ortak kota sayacı eksik',cooldown:'Kota beklemesinde',catalog_unavailable:'Model kataloğu yanıtı doğrulanamadı',catalog_pending:'Model kataloğu teyidi bekleniyor',configured:'Yapılandırıldı'}[h.geminiDiagnostic]||(h.providers.gemini?'Yapılandırıldı':'Bağlantı yapılandırılmadı')),
    'OpenAI API · '+(h.providers.openai?'Ücretli yol yapılandırıldı':'Kapalı'),
    'Özel arşiv · '+(h.archiveConfigured?'Erişimi Arşiv bölümünde sınayın':'Yerel JSON ile çalışabilirsiniz')].join('\n');
-  catalog.disabled=!(access&&h.providers.gemini);
+  catalog.disabled=!(access&&(h.geminiCatalogRetryAllowed||h.providers.gemini));
  }catch{panel.textContent='Sunucuya ulaşılamadı. Yerel çalışma açık.'}
 };
 catalog.onclick=async()=>{

@@ -1699,10 +1699,11 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/assay.js','/batch-cost.js','/brief.js','/draft.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/pilot.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/provider-gate.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
+    assert.deepEqual(cached,['/','/archive-local.js','/assay.js','/batch-cost.js','/brief.js','/draft.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/pilot.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/provider-gate.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');
+    assert.equal(await page.evaluate(()=>typeof ChemArchiveLocal.parse),'function');
     await page.locator('#findTool').click();
     await page.locator('#toolQuery').fill('HunterLab');
     await page.keyboard.press('Enter');

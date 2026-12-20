@@ -425,6 +425,21 @@ let catalogState='manual';
 function matchesProject(key,hint){
   return typeof hint==='string'&&/^[a-zA-Z0-9_-]{4}$/.test(hint)&&key.length>20&&key.endsWith(hint);
 }
+function geminiPreflight() {
+  const key=normalizeProviderApiKey(process.env.GEMINI_API_KEY);
+  const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
+  if(!key)return 'missing_key';
+  if(!policy('gemini').ready)return 'model_or_limits';
+  if(hint!==undefined&&!matchesProject(key,hint))return 'key_hint_mismatch';
+  if(process.env.CHEMLAB_MULTI_INSTANCE==='true')return 'multi_instance';
+  return 'ready';
+}
+function geminiDiagnostic() {
+  const preflight=geminiPreflight();
+  if(preflight!=='ready')return preflight;
+  if(quotaUntil.get('gemini')>Date.now())return 'cooldown';
+  return process.env.CHEMLAB_GEMINI_KEY_HINT===undefined?'configured':catalogState==='verified'?'configured':catalogState==='unavailable'?'catalog_unavailable':'catalog_pending';
+}
 function getProviderStatus() {
   const key = envName => normalizeProviderApiKey(process.env[envName]);
   return {
@@ -448,6 +463,8 @@ app.get('/api/health', (req, res) => {
     activeCount,
     providers,
     geminiCatalog:catalogState,
+    geminiDiagnostic:geminiDiagnostic(),
+    geminiCatalogRetryAllowed:geminiPreflight()==='ready',
     geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
@@ -476,18 +493,17 @@ async function checkPinnedCatalog(){
   const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
   if(hint===undefined)return;
   catalogState='pending';
-  if(!matchesProject(normalizeProviderApiKey(process.env.GEMINI_API_KEY),hint)||
-     process.env.CHEMLAB_MULTI_INSTANCE==='true'||quotaUntil.get('gemini')>Date.now()||budget.check(['gemini'],true))return;
+  if(geminiPreflight()!=='ready'||quotaUntil.get('gemini')>Date.now()||budget.check(['gemini'],true))return;
   try{await catalogEntry();catalogState='verified'}
   catch(e){catalogState=e.status===429?'paused':'unavailable'}
 }
 
 app.post('/api/gemini/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>{
   res.set('Cache-Control','no-store');
-  if(!req.is('application/json')||!req.body||Object.keys(req.body).length||!getProviderStatus().gemini)return res.sendStatus(409);
+  if(!req.is('application/json')||!req.body||Object.keys(req.body).length||geminiPreflight()!=='ready')return res.sendStatus(409);
   if(!admit(['gemini'],res,true))return;
-  try{res.json(await catalogEntry())}
-  catch(e){res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
+  try{const entry=await catalogEntry();if(process.env.CHEMLAB_GEMINI_KEY_HINT!==undefined)catalogState='verified';res.json(entry)}
+  catch(e){if(process.env.CHEMLAB_GEMINI_KEY_HINT!==undefined)catalogState=e.status===429?'paused':'unavailable';res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {

@@ -258,3 +258,5 @@ Pilot geri bildirimi ve geçmişten ölçekleme, rapor indirme, teknik alanları
 
 ## Birleşik PR 178 sürümü
 ChatLLM'nin PR 178 eklemeleri ana dalın üzerine iki commit olarak tespit edildi. Üçüncü/rezervasyonsuz model ve ham arşiv sunucu yazımı yerine iki sağlayıcılı açık izinli değerlendirme, yerel XLSX→JSON hazırlığı, yüzde tablosu ölçekleme ve izinli genel arşiv kontrolü kullanılır. Eksik çift değerlendirme uygulanamaz. Sıvı ekstraktta maltodekstrin varsayılan değildir. 403 Node testi ve 26 yayın dosyası, sentetik 390 px Chromium pilot akışı doğrulandı. Üretim AI bağlantısı ve gerçek saha kabulü açık. docs/consolidation-178.md.
+
+Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi ve kota beklemesi tanısı ayrı alanlara ayrıldı; yetkili katalog tekrar denetimi gerçek çıkarım yapmaz. Render ortak sunucuda kişisel plan seçenekleri kapalı. 405/405 Node testi, 26 dosyalı yerel yayın denetimi geçti.
