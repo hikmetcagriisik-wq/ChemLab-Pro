@@ -1600,6 +1600,11 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='oil-studio'){
+    const result=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN,question:'Waffle kremasında Antep fıstığı yeşili, yağda çözünür renklendirici.'});
+    console.log('[AI_OIL_STUDIO_PROBE] '+JSON.stringify(result));
+    return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='advisor'){
     const result=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN,question:'Mor gazlı içecek için doğal renklendirici.'});
     console.log('[AI_ADVISOR_PROBE] '+JSON.stringify(result));
