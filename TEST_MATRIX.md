@@ -247,3 +247,6 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 ### R&D studio phase regressions
 - test/rd-engine.test.js: exact waffle cream/pistachio green request, true oil vs conditional W/O, incompatible hydrophilic and wrong E-code grade, O/W emulsifier steps, independent 100 kg alternatives and teaching fields, extraction Brix/charge basis, unsupported targets, server rejection, preserved sanitized follow-up intent, expanded seasoning and aqueous green.
 - scripts/browser-rd-studio.cjs: select an oil recipe online or offline without AI, keep active recipe and project through navigation/reload, start a minimal black carrot extraction request and inspect Brix stage. Local automated node: 440 passing; run browser with installed Chromium separately.
+
+### Studio 2 UI
+The browser scenario checks request composer collapsing, light/dark toggle, alternative preview without changing selected recipe, one visible recipe, process and quality navigation, reload and extraction; 390 px overflow guard. The local Node regression and asset/access coverage remain unchanged (441 tests).
