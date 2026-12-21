@@ -290,3 +290,5 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Altı sentetik doz testi eklendi. 455 Node testi geçti. Gerçek lot performansı için yeni tartım ve cihaz ölçümü gereklidir.
 
 - QC · Tek dozda açıklık varsayımıyla otomatik pilot tartım, gram ve yüzde değişimi, renk yönleri ve güven uyarısı. İki nokta ve spektro hesapları korundu.
+
+- Uzman raporu · Tek ücretli başlatma, erişim denetimli durum sorgusu, geçici bağlantı kaybında aynı raporu alma. Sunucu belleğinde 10 dakika saklanır, yeniden başlatmada silinir. Eski eşzamanlı istemciler desteklenir.
