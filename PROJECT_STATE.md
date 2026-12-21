@@ -274,3 +274,8 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Offline pilot families: oil greens and other oil colors, water colors, O/W, conditional W/O, dry blends, selected spray feeds, carrot/beet/spirulina extraction, selected seasonings, sauces and glazes. 100 kg is extraction charge/spray feed, not guaranteed output. Every returned alternative has its own process, mass balance, teaching notes, QC and conditional identity.
 - Public source shelf is local and bounded; online expert retrieval and independent review retain existing access controls. Offline references are not fresh retrieval or manufacturing/legal validation.
 - Local verification: 440/440 node tests, release asset/access check 30 files. Browser and live AI are separate checks; release status must be verified after deployment.
+
+### 2026-12-21 — Studio 2 interface
+- Focused responsive workbench; default light workspace plus saved dark theme; compact mobile header, separate AI settings and tool search, preserved engineering controls.
+- Collapsible request composer, stage progress and project metadata, one candidate at a time with explicit alternative preview and unchanged selection/scaling, compact process/QC/application views. Existing data structures, providers, technical rules, and access controls unchanged.
+- Local verification: 441 Node tests and offline shell/access release check 30 files; live browser validation separately.

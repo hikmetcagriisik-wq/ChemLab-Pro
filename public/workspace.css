@@ -253,3 +253,165 @@ body.rd-modern{--studio-bg:#0a1220;--studio-surface:#121e30;--studio-line:#2b405
 
 /* Old engineering dashboard project does not represent the active studio pilot. */
 body.rd-modern.rd-active:not(.rd-legacy) .kpi-box:has(#dashboardProjectName){display:none!important}
+
+/* Studio 2 — focused product workbench, with the existing engineering screens intact. */
+@media screen {
+body.rd-modern{--rd-page:#0c1421;--rd-card:#162538;--rd-soft:#101c2e;--rd-line:#344b63;--rd-ink:#edf4f9;--rd-muted:#afc3d5;--rd-key:#73e1c8;--rd-keybg:#17433d;--rd-button:#60ddc2;--rd-button-ink:#072d28;--rd-shadow:0 12px 36px #0002;color-scheme:dark}
+body.rd-modern.rd-light{--rd-page:#f3f6f8;--rd-card:#ffffff;--rd-soft:#f6f8fa;--rd-line:#dce5e8;--rd-ink:#192e37;--rd-muted:#536b76;--rd-key:#116659;--rd-keybg:#e2f3ed;--rd-button:#087b68;--rd-button-ink:#fff;--rd-shadow:0 8px 28px #142f3810}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard]{background:var(--rd-page)!important;color:var(--rd-ink)!important;color-scheme:normal}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(.rdHome,.rdMain){color:var(--rd-ink)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar{background:var(--rd-card)!important;border-color:var(--rd-line)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(.brand-title,.brand-sub){color:var(--rd-ink)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .brand-sub{color:var(--rd-muted)!important;font-size:11px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tabs{background:var(--rd-card);border-color:var(--rd-line)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tab{color:var(--rd-muted)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tab.active{background:var(--rd-keybg)!important;color:var(--rd-key)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tab:hover{background:var(--rd-soft)!important;color:var(--rd-ink)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar :is(.nav-tab svg,.nav-label){color:var(--rd-muted)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tab.active svg{color:var(--rd-key)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar :is(#findTool,#globalAiStrategy,.btn){background:var(--rd-soft)!important;border:1px solid var(--rd-line)!important;color:var(--rd-ink)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #findTool kbd{border-color:var(--rd-line)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(#deskHeading,#tab-dashboard){display:none!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #universalWorkspace{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;max-width:1120px;margin-inline:auto!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #universalWorkspace>summary{font-size:13px;color:var(--rd-muted);padding:0 0 12px;letter-spacing:0;font-weight:650}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #universalWorkspace>summary::marker{color:var(--rd-key)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] main.container{padding:28px clamp(18px,3.2vw,48px) 54px!important}
+body.rd-modern .rdHeaderSettings,body.rd-modern .rdHeaderTools,body.rd-modern .rdHeaderStudio{display:none}
+body.rd-modern:not([data-section=dashboard]) .rdHeaderStudio,body.rd-modern.rd-legacy .rdHeaderStudio{display:inline-flex}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome{background:none!important;padding:0!important;border:0}
+.rdHome [hidden],.rdRecipeCards>[hidden]{display:none!important}
+.rdHome :is(h2,h3,p){margin-block:0 10px}
+.rdHome :is(button,input,select,textarea){font-family:inherit}
+.rdToolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.rdToolbar .btn{font-size:13px;min-height:42px;margin:0!important;padding:9px 14px;border-radius:10px}
+.rdToolbar #rdTheme{margin-left:auto!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.btn,.rdRecipeChip,.expertStep){background:var(--rd-card)!important;color:var(--rd-ink)!important;border:1px solid var(--rd-line)!important;box-shadow:none!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.btn-primary,.rdPrimarySmall){background:var(--rd-button)!important;color:var(--rd-button-ink)!important;border-color:var(--rd-button)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.btn,.rdRecipeChip,.expertStep):not(:disabled):hover{filter:brightness(.98);border-color:var(--rd-key)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome button:disabled{opacity:.58;cursor:not-allowed}
+.rdComposer{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.rdIntro{padding:8px 2px 3px;max-width:800px}
+.rdIntro h2{font-size:clamp(31px,4.4vw,48px);line-height:1.1;font-weight:760;letter-spacing:-.045em;color:var(--rd-ink);margin:0 0 9px}
+.rdIntro p{font-size:16px;color:var(--rd-muted);margin-bottom:6px;max-width:55ch}
+.rdEntry{padding:24px;background:var(--rd-card);border:1px solid var(--rd-line);border-radius:18px;box-shadow:var(--rd-shadow);min-width:0}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #rdComposer :is(textarea,select),body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(input[type=number],textarea,select){background:var(--rd-soft)!important;color:var(--rd-ink)!important;border:1px solid var(--rd-line)!important;border-radius:10px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #universalBrief{font-size:16px;min-height:130px;width:100%;margin:7px 0 12px;line-height:1.55;padding:15px}
+body.rd-modern .rdHome textarea::placeholder{color:var(--rd-muted);opacity:.85}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(label,.muted){color:var(--rd-muted)!important;font-size:13px;font-weight:550}
+.rdEntry>label{display:block;margin-bottom:8px}
+.rdEntry>label:first-child{font-weight:700!important;color:var(--rd-ink)!important}
+body.rd-modern .rdEntry #expertTarget{max-width:100%;margin:6px 0 10px;font-size:16px;min-height:44px;padding:8px 12px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdSignal{background:var(--rd-keybg);color:var(--rd-key);border:0;padding:11px 13px;margin:0 0 12px;border-radius:10px;font-weight:650}
+body.rd-modern .rdEntry .rdActions{margin:10px 0;display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+body.rd-modern .rdEntry .rdActions .btn{font-size:15px;min-height:52px;margin:0;font-weight:700}
+.rdSectionLabel{font-size:15px!important;color:var(--rd-ink)!important;margin:8px 0 0!important}
+body.rd-modern .rdExamples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+body.rd-modern .rdExamples .rdExample{min-height:90px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:14px;margin:0;text-align:left;line-height:1.35;border-radius:14px}
+.rdExample strong{font-size:13px;color:var(--rd-key);display:block}
+.rdExample span{font-size:13px;display:block;color:var(--rd-muted)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.expertMore,.rdHistory){background:var(--rd-card)!important;border:1px solid var(--rd-line)!important;border-radius:12px;padding:12px 14px;margin:9px 0}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.expertMore,.rdHistory)>summary{color:var(--rd-key)!important;font-weight:650;font-size:14px}
+.rdHome .rdHistory{margin:0 0 14px!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdAdvanced{background:var(--rd-soft);color:var(--rd-muted);padding:10px;margin-top:20px;border-color:var(--rd-line)}
+body.rd-modern.rd-light:not(.rd-legacy)[data-section=dashboard] .rdAdvanced[open]{color:#e6edf5;background:#111d2d;border-color:#344d60}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdAdvanced:not([open]) summary{color:var(--rd-muted)}
+.rdHome .expertWizard{margin-top:12px;scroll-margin-top:12px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertWizardHead{padding:23px 24px;background:var(--rd-card);border:1px solid var(--rd-line);border-radius:18px;box-shadow:var(--rd-shadow)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(.expertEyebrow,.expertIdentity){color:var(--rd-key);font-size:12px;font-weight:650}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertWizardHead h2{font-size:clamp(24px,3.3vw,36px);color:var(--rd-ink);letter-spacing:-.04em;line-height:1.15;margin:8px 0}
+.rdMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.rdMetrics>div{min-width:0;padding:10px 12px;background:var(--rd-soft);border:1px solid var(--rd-line);border-radius:10px}
+.rdMetrics span{font-size:12px;display:block;color:var(--rd-muted)}
+.rdMetrics strong{font-size:20px;letter-spacing:-.03em;color:var(--rd-ink);font-variant-numeric:tabular-nums}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps{background:var(--rd-card);border:1px solid var(--rd-line);border-radius:15px;padding:8px;box-shadow:none;gap:5px;position:relative;margin:14px 0}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps .expertStep{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 4px;border:0!important;border-radius:10px;font-size:12px;min-height:48px;white-space:normal;line-height:1.25}
+.rdStepNum{width:24px;height:24px;display:grid;place-items:center;background:var(--rd-soft);border:1px solid var(--rd-line);border-radius:50%;font-size:12px;flex:none;font-weight:700}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps .expertStep.current{background:var(--rd-keybg)!important;color:var(--rd-key)!important;font-weight:720}
+.expertStep.current .rdStepNum{background:var(--rd-button);color:var(--rd-button-ink);border-color:var(--rd-button)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSelected{background:var(--rd-keybg);color:var(--rd-key);padding:12px 15px;border-radius:12px;line-height:1.45;font-weight:650}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertStage{padding:10px 0;color:var(--rd-ink)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertStage>h3{color:var(--rd-ink);font-size:clamp(21px,2.3vw,27px);letter-spacing:-.025em;font-weight:730;margin:4px 0 15px}
+.rdOptionGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(.rdHome .expertOption,.rdHome .expertRecipe,.rdHome .expertProcess>li){background:var(--rd-card)!important;border:1px solid var(--rd-line)!important;border-radius:16px;padding:20px;color:var(--rd-ink);box-shadow:0 2px 9px #142f3806}
+.rdOptionGrid .expertOption{margin:0;display:flex;flex-direction:column}
+.rdOptionGrid .expertOption:first-child{border-top:3px solid var(--rd-key)!important}
+.rdOptionGrid .expertOption>button{margin-top:auto!important;width:100%}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.expertOption h3,.expertRecipe h3,.expertProcess li strong){font-size:18px;line-height:1.35;letter-spacing:-.015em;color:var(--rd-ink)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.expertOption p,.expertRecipe p,.expertProcess p){font-size:14px;line-height:1.55;color:var(--rd-muted)}
+.rdRecipePicker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:9px;margin:15px 0}
+.rdRecipeChip{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:12px 14px;border-radius:12px;white-space:normal;text-align:left;cursor:pointer;min-width:0}
+.rdRecipeChip strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.rdRecipeLabel{font-size:11px;color:var(--rd-muted);font-weight:700}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdRecipeChip.current{background:var(--rd-keybg)!important;border-color:var(--rd-key)!important;color:var(--rd-key)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable{background:var(--rd-card);border:1px solid var(--rd-line);border-radius:10px;font-size:14px;color:var(--rd-ink)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable :is(th,td){background:var(--rd-card)!important;border-color:var(--rd-line)!important;color:var(--rd-ink)!important;padding:10px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable thead th{background:var(--rd-soft)!important;font-size:12px;color:var(--rd-muted)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable tfoot :is(th,td){background:var(--rd-keybg)!important;color:var(--rd-key)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertCode{color:var(--rd-key);font-size:12px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable .expertMore{padding:7px 10px;margin:0;background:var(--rd-soft)!important}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable .expertMore summary{font-size:12px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertFacts>div{background:var(--rd-card);border-color:var(--rd-line);color:var(--rd-ink);border-radius:12px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.expertFacts strong,a){color:var(--rd-key)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertBottom{background:var(--rd-card);padding:12px;border:1px solid var(--rd-line);border-radius:14px;gap:10px}
+body.rd-modern .expertBottom .btn{margin:0;min-height:48px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .callout-warn{background:#fff2db!important;color:#724b16!important;border-color:#efcf99!important}
+.rdLoading{border:1px solid var(--rd-line);background:var(--rd-card);border-radius:15px;padding:24px;text-align:center;color:var(--rd-ink);margin-top:18px}
+.rdSpinner{display:block;width:32px;height:32px;border:3px solid var(--rd-line);border-top-color:var(--rd-key);border-radius:50%;margin:0 auto 16px;animation:rd-spin .9s linear infinite}
+@keyframes rd-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rdSpinner{animation:none}}
+/* Keep the connection panel and specialized engineering tools dark until converted. */
+body.rd-modern.rd-light #apiConfigBar{color:#e6edf5;color-scheme:dark}
+body.rd-modern.rd-light #apiConfigBar :is(.muted,.card-sub){color:#adbed1!important}
+}
+@media screen and (min-width:1160px){
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .brand{background:var(--rd-card);border-color:var(--rd-line)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tabs{padding-top:10px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tab[data-tab=dashboard]{font-weight:750}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tabs .nav-label:first-child{margin-top:6px}
+}
+@media screen and (max-width:1159px){
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tabs{display:none}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar-inner{display:flex;flex-wrap:wrap;padding:12px 16px;gap:7px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar #findTool{display:none}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderSettings,body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderTools{display:inline-flex;justify-content:center;min-height:42px;font-size:12px;margin:0;flex:none}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderSettings{margin-left:auto}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:none;order:4;width:100%;padding:8px 0 0;margin:0;justify-content:flex-start}
+body.rd-modern.rd-settings:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:flex}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions #globalAiStrategy{max-width:none;min-height:44px;font-size:16px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] #floatingAiToggle{display:none}
+.rdOptionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:700px){
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] main.container{padding:18px 14px 36px!important}
+.rdToolbar{gap:6px;margin-bottom:12px}
+.rdToolbar .btn{min-height:44px;padding:9px 11px;flex:1 1 auto;font-size:12px}
+.rdToolbar #rdTheme{margin-left:0!important}
+.rdIntro h2{font-size:32px}
+.rdIntro p{font-size:15px}
+.rdEntry{padding:15px;border-radius:15px}
+body.rd-modern .rdEntry .rdActions{grid-template-columns:1fr}
+body.rd-modern .rdExamples{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.rd-modern .rdExamples .rdExample{min-height:90px;padding:11px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertWizardHead{padding:17px}
+.rdMetrics{gap:6px;margin-top:12px}
+.rdMetrics>div{padding:8px}
+.rdMetrics strong{font-size:18px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:4px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps .expertStep{flex-direction:column;gap:3px;font-size:11px;padding:6px 2px;min-height:60px}
+.rdStepNum{width:22px;height:22px}
+.rdOptionGrid{grid-template-columns:1fr;gap:10px}
+.rdRecipePicker{grid-template-columns:1fr;gap:6px}
+.rdRecipeChip{padding:10px 12px;min-height:54px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] :is(.rdHome .expertOption,.rdHome .expertRecipe,.rdHome .expertProcess>li){padding:14px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable{font-size:13px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable :is(th,td){padding:8px 5px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertTable td:first-child{overflow-wrap:anywhere}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertRecipe input{font-size:16px}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertBottom{flex-wrap:nowrap;position:relative}
+body.rd-modern .expertBottom .btn-primary{flex:2 1 160px}
+}
+@media screen and (max-width:360px){body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar-inner{padding:10px 10px;gap:5px}.topbar .brand-sub{display:none}.topbar .brand-title{font-size:16px}.rdHeaderSettings,.rdHeaderTools{padding:6px 8px!important}.rdMetrics strong{font-size:16px}.rdToolbar .btn{font-size:12px}}
+@media screen {
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdApplicationName{color:var(--rd-ink);font-size:15px;font-weight:650;margin:5px 0}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--rd-key)!important;outline-offset:3px}
+}
