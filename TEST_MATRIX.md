@@ -250,3 +250,7 @@ Yerel geçmiş, farklı parti, bileşim yüzdesi, ölçüm aralığı ve eksik k
 
 ### Studio 2 UI
 The browser scenario checks request composer collapsing, light/dark toggle, alternative preview without changing selected recipe, one visible recipe, process and quality navigation, reload and extraction; 390 px overflow guard. The local Node regression and asset/access coverage remain unchanged (441 tests).
+
+### 10.2 pigment kataloğu ve sayısal plan
+- test/rd-engine.test.js: 21 kaynak × 3 ekstraksiyon ve spray besleme; kimlik, kütle, faz, E150a/b/c/d; geçersiz hesap/uyumsuz faz; canonical AI terimi ve özel metin ayrımı.
+- Reçete seçimi, kuru madde ve Brix ayrı hesap; yağda pH/Brix yok; örnek senaryo kütlesi gerçek marker değildir. Tarayıcıda seçili reçete ve ölçüm alanlarını koruma manuel kontrol.

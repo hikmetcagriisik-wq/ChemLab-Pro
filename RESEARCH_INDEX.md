@@ -64,3 +64,8 @@ Canlı denemede /api/research üzerinden “Antosiyanin pH” için sekiz açık
 
 ### Unified R&D studio
 The curated local reference catalogue in public/rd-engine.js explicitly tags references as offline. Online evidence adds bounded focused searches for phase, emulsion, extraction and related technology; retrieved abstracts, official texts and public supplier pages are distinct evidence types. The client shelf stores up to 80 unique public records and retrieval dates, not confidential recipes. A catalogued URL does not establish authorization or a tested recipe.
+
+### Yerel ek referanslar (pilot 10.2)
+- Green Solvents for Extraction of Natural Food Colorants from Plants (Foods, 2024): https://doi.org/10.3390/foods13040605 — polar/lipofilik solvent seçimi ve stabilite; her sayısal pilotu doğrulamaz.
+- Betalains ve proses koşulları: https://doi.org/10.1016/j.foodres.2016.08.034 — ısı, matris ve ekstraksiyon koşulu; doz/ürün spesifikasyonu değildir.
+- FAO/JECFA Monographs 11: https://www.fao.org/4/i2358e/i2358e00.pdf — karamel sınıfı ve saflık; Türkiye/AB kategori izni ayrı.

@@ -279,3 +279,8 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Focused responsive workbench; default light workspace plus saved dark theme; compact mobile header, separate AI settings and tool search, preserved engineering controls.
 - Collapsible request composer, stage progress and project metadata, one candidate at a time with explicit alternative preview and unchanged selection/scaling, compact process/QC/application views. Existing data structures, providers, technical rules, and access controls unchanged.
 - Local verification: 441 Node tests and offline shell/access release check 30 files; live browser validation separately.
+
+### 10.2 — Pigment kataloğu ve öğretici pilot
+- 21 botanik/biyolojik kaynak, dört karamel sınıfı, kataloğa bağlı üç ekstraksiyon ve 21 kaynak için üç spray besleme seçeneği. Lipofilik kaynaklarda yağ maserasyonu ile saf endüstriyel ekstraksiyon ayrılır.
+- Her pilot prosesinde ekipman, koşul, gerekçe, kontrol, düzeltme ve kayıt; kütle dengesi ve bağımsız görünür Brix, gravimetrik KM, teorik toz hesabı. Seçilen ekstraksiyonun planlanan kimlik ve koşulları eski forma taşınır; ölçümler değiştirilmez.
+- Tek stüdyo, katalog seçicisi, reçete bazlı aşamalar, kılavuz. Yapılandırılmış AI sayısal senaryoları doğrulanarak gösterilir; desteklenmeyen veya uygunsuz kombinasyonlar reddedilir. Pilot varsayımları üretim onayı değildir.
