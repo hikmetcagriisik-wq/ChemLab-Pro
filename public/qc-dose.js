@@ -35,7 +35,7 @@
  }
  function colour(v){return Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&v[0]>=0&&v[0]<=100}
  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
- function lab({g,base,total=false,product,reference,secondG,second,confirmed,darker}){
+ function lab({g,base,total=false,product,reference,secondG,second,confirmed,response='auto'}){
   requireValue(positive(g),'Üründen tarttığın gramı gir.');
   if(base!=null)fraction(g,base,total);
   const up=total&&base!=null?g+Math.min(g*.1,(base-g)/2):g*1.1;
@@ -48,7 +48,11 @@
   Object.assign(plan,{distance,diff});
   if(distance===0)return {...plan,...change(g,g),residual:0};
   if(secondG==null&&second==null){
-   if(darker&&diff[0]!==0)plan.first=diff[0]>0?plan.trials[0]:up;
+   if(diff[0]!==0&&response!=='unknown'){
+    const reduce=(diff[0]>0)!==(response==='lighter');
+    plan.first=reduce?plan.trials[0]:up;
+    plan.response=response;
+   }
    return plan;
   }
   requireValue(confirmed,'İkinci ölçümde aynı ürün, baz miktarı ve ölçüm koşullarını teyit et.');
@@ -64,10 +68,36 @@
   const target=g+t*(secondG-g);
   return {...plan,...change(g,target),residual,boundary:projection<0||projection>1};
  }
- const api={fraction,grams,change,spectrum,lab};
+ const weight=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:3,maximumFractionDigits:9});
+ function firstTrial(r,g,base,total,metric){
+  const [l,a,b]=r.diff;
+  const lines=[];
+  if(r.first!=null){
+   const {delta,percent}=change(g,r.first);
+   const action=delta<0?'azalt':'artır';
+   lines.push('İlk deneme · '+weight(g)+' g → '+weight(r.first)+' g',
+    weight(Math.abs(delta))+' g '+action+' (%'+fmt(Math.abs(percent))+')',
+    'Düşük güven · Tek doz ölçümü. Bu adım yalnız açıklığı sınar.',
+    r.response==='auto'?'Varsayım · Doz arttıkça ürün koyulaşıyor.':'Seçilen davranış · Doz arttıkça ürün '+(r.response==='lighter'?'açılıyor.':'koyulaşıyor.'),
+    base==null?'Aynı '+(total?'son toplamı':'baz miktarını')+' koru.':
+    'Yeni numune · '+weight(total?base-r.first:base)+' g baz + '+weight(r.first)+' g ürün');
+  }else{
+   lines.push(l===0?'Açıklık aynı. Ton farkından tek başına doz yönü çıkarılamaz.':'Doz yönü bilinmiyor. İki yönde dene.',
+    'Tarama · '+r.trials.map(x=>weight(x)+' g').join(' / '));
+  }
+  lines.push(metric+' '+fmt(r.distance)+(l?' · Numune referanstan '+fmt(Math.abs(l))+' birim daha '+(l>0?'koyu.':'açık.'):''));
+  if(a||b){
+   const shifts=[a&&'a '+fmt(Math.abs(a))+' birim '+(a>0?'kırmızı':'yeşil'),b&&'b '+fmt(Math.abs(b))+' birim '+(b>0?'sarı':'mavi')].filter(Boolean);
+   lines.push('Hedefe doğru · '+shifts.join(', ')+' yönünde değişmeli.',
+    'Doz değişimi tonu düzeltmeyebilir. Yeni ölçümde toplam renk farkını karşılaştır.');
+  }
+  lines.push('Yeni tartımı ve L, a, b değerlerini ikinci doz bölümüne gir.');
+  return lines;
+ }
+ const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:6});
+ const api={fraction,grams,change,spectrum,lab,firstTrial};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  const el=id=>document.getElementById(id);
- const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:6});
  const input=id=>{const e=el(id),v=e.value.trim();return e.validity.badInput?NaN:v===''?null:/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(v)?Number(v.replace(',','.')):NaN};
  function field(id,label){return '<label class="field">'+label+'<input class="input" type="text" inputmode="decimal" autocomplete="off" maxlength="18" id="'+id+'"></label>'}
  function check(id,label){return '<label style="display:block;margin:12px 0"><input type="checkbox" style="width:auto" id="'+id+'"> '+label+'</label>'}
@@ -87,7 +117,7 @@
     row(f('Ref','Hedef net A'),f('Product','Ürün net A'))+
     '<button class="btn btn-sm" type="button" id="'+prefix+'Copy">Üstteki okumadan ürün net A değerini al</button><p class="card-sub" id="'+prefix+'Note"></p>'+
     check(prefix+'Confirm','Aynı dalga boyu, matris, pH ve düzeltme yöntemi ile doğrusal aralığı teyit ettim. Net A için küvet yolu, ek seyreltme ve yoğunluk da eşleşiyor.') :
-    check(prefix+'Darker','Bu üründe doz arttıkça L düşüyor. İlk taramada açıklık yönünü kullan.')+
+    '<label class="field">Doz arttığında renk<select class="input" id="'+prefix+'Response"><option value="auto">Otomatik · koyulaştığını varsay</option><option value="lighter">Açılıyor · L artıyor</option><option value="unknown">Yön belirsiz · iki tarafı dene</option></select></label>'+
     '<details><summary>İkinci doz ölçümüyle gramı hesapla</summary><p class="card-sub">Aynı ürünle farklı dozda yeni numune hazırla. Seçtiğin baz veya son toplam sabit kalsın. İki ölçüm arasında doğrusal yaklaşım kullanılır.</p>'+
     row(f('SecondG','İkinci doz (g)'),f('L','İkinci L'),f('A','İkinci a'),f('B','İkinci b'))+
     check(prefix+'Confirm','İki dozda ürün, baz miktarı, pH, renk uzayı, aydınlatıcı ve cihaz koşulları aynı.')+'</details>')+
@@ -121,7 +151,7 @@
      advice(result);
      lines.push('Bu eşleşme tek dalga boyundaki sinyale yöneliktir. Tonu ayrıca renk ölçümüyle kontrol et.');
     }else{
-     const result=lab({g,base,total,confirmed,darker:by('Darker').checked,product:values(['labL2','labA2','labB2']),reference:values(['labL1','labA1','labB1']),secondG:get('SecondG'),second:values(['L','A','B'].map(x=>prefix+x))});
+     const result=lab({g,base,total,confirmed,response:by('Response').value,product:values(['labL2','labA2','labB2']),reference:values(['labL1','labA1','labB1']),secondG:get('SecondG'),second:values(['L','A','B'].map(x=>prefix+x))});
      const metric=el('qcSpace').value==='cie'?'ΔE76':'Hunter Lab uzaklığı';
      if(result.target!=null){
       advice(result);
@@ -129,10 +159,10 @@
       if(result.boundary)lines.push('En yakın ölçülmüş uç seçildi. Bu aralığın dışında tahmin yapılmadı.');
       if(result.residual>1e-6)lines.push('Kalan renk farkı için pigment oranı, matris ve pH’ı incele. Dozu tek başına değiştirmek yetmeyebilir.');
      }else{
-      if(result.distance==null)lines.push('Hedef okuma yok. Yön için yukarıya referans koordinatlarını gir.');
-      else lines.push(metric+' '+fmt(result.distance)+'. Hedefe değişim (L, a, b) '+result.diff.map(fmt).join(' / ')+'.');
-      if(result.first!=null)lines.push('Yalnız açıklık için ilk deneme, '+(result.first<g?'azalt':'artır')+' → '+fmt(result.first)+' g. Tonu tekrar ölç.');
-      lines.push('Tarama tartımları (yaklaşık ±%10) '+result.trials.map(x=>fmt(x)+' g').join(' · ')+'. Bunlar deneme noktalarıdır. Hedefe en yakın gram için ikinci dozun ölçümünü ekle.');
+      if(result.distance==null){
+       lines.push('Hedef okuma yok. Yön için yukarıya referans koordinatlarını gir.',
+        'Tarama tartımları · '+result.trials.map(x=>weight(x)+' g').join(' / '));
+      }else lines.unshift(...firstTrial(result,g,base,total,metric));
      }
     }
     function advice(r){
@@ -141,7 +171,11 @@
      else lines.push('Öncekiyle aynı '+(total?'son toplamı':'baz miktarını')+' kullan.');
     }
    }catch(e){lines.push(e.message);}
-   out.textContent=lines.join('\n');
+   if(!optical&&lines[0]?.startsWith('İlk deneme')){
+    const heading=document.createElement('strong');
+    heading.textContent=lines.splice(0,2).join('\n');
+    out.replaceChildren(heading,'\n\n'+lines.join('\n'));
+   }else out.textContent=lines.join('\n');
   }
   panel.addEventListener('input',update);panel.addEventListener('change',update);
   by('Basis').addEventListener('change',()=>{by('Confirm').checked=false;update()});
@@ -151,7 +185,7 @@
    for(const key of optical?['G','Base','Product']:['G','Base','SecondG','L','A','B'])by(key).value='';
    by('Confirm').checked=false;
    if(optical)by('Note').textContent='';
-   else by('Darker').checked=false;
+   else by('Response').value='auto';
    update();by('G').focus();
   };
   panel.append(reset);
