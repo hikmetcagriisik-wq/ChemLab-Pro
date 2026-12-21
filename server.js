@@ -642,7 +642,7 @@ async function callGemini(systemPrompt, userPrompt, {probe=false,draft=false,sig
   const data = await resp.json();
   aiUsageTracker.recordUsage('gemini', { inputTokens:data?.usageMetadata?.promptTokenCount, outputTokens:data?.usageMetadata?.candidatesTokenCount });
   const text = (data?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-  if(!text.trim() || ['MAX_TOKENS','SAFETY'].includes(data.candidates[0].finishReason))throw Error('Gemini yanıtı eksik.');
+  if(!text.trim() || ['MAX_TOKENS','SAFETY'].includes(data.candidates[0].finishReason))throw Object.assign(Error('Gemini yanıtı eksik.'),{code:data.candidates?.[0]?.finishReason==='MAX_TOKENS'?'OUTPUT_LIMIT':'NO_TEXT'});
   if(draft)return {answer:text,usage:{input:data.usageMetadata?.promptTokenCount,output:data.usageMetadata?.candidatesTokenCount}};
   return { provider: 'gemini', ...extractStructuredResponse(text) };
 }
@@ -696,7 +696,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   checkProvider(provider,resp);
   const data = await resp.json();
   aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
-  if (data?.status && data.status !== 'completed') throw new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status));
+  if (data?.status && data.status !== 'completed') throw Object.assign(new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status)),{code:data.incomplete_details?.reason==='max_output_tokens'?'OUTPUT_LIMIT':'NO_TEXT'});
   const responseText = extractOpenAiResponseText(data);
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
   if(draft)return {answer:responseText,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
