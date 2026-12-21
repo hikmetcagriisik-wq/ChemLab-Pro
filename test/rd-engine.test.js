@@ -22,21 +22,21 @@ test('water soluble pigments cannot masquerade as oil soluble',()=>{
  assert.equal(RD.phaseAudit(f,i).ok,false);assert.equal(RD.rowPhase('Bakır klorofilin E141(ii) OS'),'water');
 });
 test('O/W system carries oil pigments in continuous water with named emulsifier and process',()=>{
- const f=options('Paprika su bazlı renklendirici');assert.equal(f.length,2);
+ const f=options('Paprika su bazlı renklendirici');assert.equal(f.length,3);
  for(const x of f){assert.equal(x.targetPhase,'o_w');assert.ok(x.phaseCheck.ok);assert.ok(x.manufacturingSteps.some(y=>/Homojenizasyon/.test(y.step)))}
 });
 test('100 kg alternatives for multiple product families are balanced, scoped, teaching and QC complete',()=>{
  for(const q of ['Tavuk çeşnisi','Tiramisu çeşnisi','Barbekü çeşnisi','Sarımsak çeşnisi','Mayonez sos üret','Acı sos üret','Karnauba parlatıcı','Siyah havuç antosiyanin ekstraksiyonu','Kırmızı pancar ekstraksiyonu','Spirulina ekstraksiyonu','Siyah havuç sprey kurutma toz','Mor toz renklendirici','Mor gazlı içecek','Yağda çözünür sarı renk']){
-  const f=options(q);assert.ok(f.length>=2,q);
+  const f=options(q);assert.ok(f.length>=3,q);
   for(const x of f){assert.ok(x.balanced&&x.phaseCheck.ok,q);assert.equal(x.rows.reduce((v,r)=>v+r.pct,0),100,q);assert.equal(x.rows.reduce((v,r)=>v+r.grams,0),100000,q);assert.ok(x.rows.every(r=>r.role&&r.why&&r.effect&&r.substitutes[0].condition),q);assert.ok(x.manufacturingSteps.length>=4&&x.quality.length>=3&&x.advantages.length&&x.disadvantages.length&&x.useConditions.length,q);}
  }
 });
 test('extraction with only source gives solvent kg, ratio, pH, time, separation, Brix and no invented yield',()=>{
  for(const q of ['Siyah havuç ekstraksiyonu','Pancar ekstraksiyonu','Spirulina ekstraksiyonu'])for(const f of options(q)){assert.equal(f.kind,'extraction_charge');assert.ok(Object.values(f.extractionPlan).every(Boolean),q);assert.match(f.extractionPlan.evaporation,/Bx|Brix/);assert.match(f.basis,/giriş/);}
- assert.equal(options('Kırmızı lahana ekstraksiyonu').length,0,'No unrelated black-carrot recipe');
+ assert.equal(options('Kırmızı lahana ekstraksiyonu').length,3);assert.ok(options('Kırmızı lahana ekstraksiyonu').every(f=>f.rows[0].name.includes('Kırmızı lahana')));
 });
 test('unsupported pigment/phase, impossible or unknown products do not invent a recipe',()=>{
- for(const q of ['yağda çözünür antosiyanin mor','suda çözünür yağda çözünür mor','bilinmeyen özel ürün','Kırmızı lahana antosiyanin ekstraksiyonu'])assert.equal(options(q).length,0,q);
+ for(const q of ['yağda çözünür antosiyanin mor','suda çözünür yağda çözünür mor','bilinmeyen özel ürün','bilinmeyen bitki ekstraksiyonu'])assert.equal(options(q).length,0,q);
 });
 test('server rejects a structurally valid oil-incompatible AI answer, not just warns',()=>{
  const b=prepare({question:'waffle kreması fıstık yeşili yağda çözünür renklendirici'});
@@ -48,7 +48,7 @@ test('follow-up keeps explicit previous generic phase and app while never forwar
  assert.equal(b.intent.phase,'oil_solution');assert.equal(b.intent.app,'fat_filling');assert.equal(b.intent.color,'green');assert.doesNotMatch(JSON.stringify(b),/PRIVATE/);
 });
 test('aqueous green and expanded seasoning profiles keep the actual requested family',()=>{
- for(const q of ['Sulu yeşil renklendirici','Peynir çeşnisi','Acı çeşni']){const f=options(q);assert.ok(f.length>=2,q);assert.ok(f.every(x=>x.balanced&&x.phaseCheck.ok),q);}
+ for(const q of ['Sulu yeşil renklendirici','Peynir çeşnisi','Acı çeşni']){const f=options(q);assert.ok(f.length>=3,q);assert.ok(f.every(x=>x.balanced&&x.phaseCheck.ok),q);}
  assert.ok(options('Aspir sarısı su bazlı renklendirici').every(x=>x.targetPhase!=='o_w'));
  assert.ok(options('Kurkumin su bazlı renklendirici').every(x=>x.rows.some(r=>/Kurkumin/i.test(r.name))));
 });
@@ -58,4 +58,32 @@ test('raw botanical extraction feed is not labelled as the additive it may yield
  const Product=require('../expert-product');
  assert.equal(Product.identity('Taze siyah havuç').code,'—');
  assert.equal(Product.identity('Siyah havuç antosiyanin ekstraktı').code,'E163');
+});
+
+test('catalogue: identity and independent 100 kg extraction for each of 21 sources',()=>{
+ assert.equal(RD.catalogue.length,21);
+ for(const c of RD.catalogue){
+  const i=RD.intent(c.name+' ekstraksiyonu'),r=RD.localReport(i).report.formulations;
+  assert.equal(i.raw,c.id,c.name);assert.equal(r.length,3,c.name);
+  for(const f of r){assert.ok(f.balanced&&f.phaseCheck.ok,c.name);assert.ok(f.rows[0].name.includes(c.name));assert.ok(f.manufacturingSteps.length>=8&&f.manufacturingSteps.every(s=>s.correction&&s.record));assert.ok(f.colorStrategy.includes(c.pigment));if(c.route==='oil'){assert.equal(f.extractionCalc,null);assert.equal(f.powderPlan,null)}else{assert.ok(f.extractionCalc&&f.powderPlan);assert.equal(f.powderPlan.feedKg,100);assert.ok(f.extractionCalc.concentrate<f.extractionCalc.filtrateKg);}}
+ }
+});
+test('mass balances distinguish solids and separate measured marker; invalid inputs rejected',()=>{
+ assert.deepEqual(RD.solidsBalance(60,8,40),{concentrate:12,evaporated:48});
+ assert.equal(RD.solidsBalance(60,40,8),null);
+ assert.equal(RD.brixBalance(60,NaN,45),null);
+ const p=RD.powderBalance(30,40,10,95,60,4,80);assert.equal(p.feedKg,100);assert.equal(p.feedKM,21.5);assert.equal(p.theoreticalPowder,22.3958);assert.equal(p.collectedScenario,17.9167);assert.equal(RD.powderBalance(30,120,10,95,60,4,80),null);
+});
+test('all 21 selectable sources have phase-correct spray feed alternatives',()=>{
+ for(const c of RD.catalogue){
+  const f=options(c.name+' sprey kurutma toz renklendirici');assert.equal(f.length,3,c.name);
+  for(const x of f){assert.equal(x.kind,'spray_feed');assert.ok(x.balanced&&x.powderPlan&&x.powderPlan.feedKg===100);if(c.route==='oil'){assert.ok(x.rows.some(y=>/OSA|Gam arabik/.test(y.name)));assert.ok(x.manufacturingSteps.some(y=>/Homojenizasyon/.test(y.step)));}}
+ }
+});
+test('four caramel classes preserve exact identity in both engines',()=>{
+ const Product=require('../expert-product');
+ for(const suffix of ['a','b','c','d']){const f=options('E150'+suffix+' karamel renklendirici');assert.equal(f.length,3);for(const r of f){assert.equal(r.rows[0].identity.code,'E150'+suffix);assert.equal(Product.identity(r.rows[0].name).code,'E150'+suffix);assert.match(r.reason,/sentezi değildir/);}}
+});
+test('catalogue canonical terms reach expert without requesting private text',()=>{
+ const b=prepare({question:'Hibiskus ekstraksiyonu müşteri GIZLI'});assert.equal(b.intent.raw,'hibiscus');assert.ok(b.terms.includes('Hibiskus'));assert.doesNotMatch(JSON.stringify(b),/GIZLI/);
 });
