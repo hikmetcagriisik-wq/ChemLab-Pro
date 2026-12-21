@@ -107,3 +107,12 @@ Yöntem dayanağı [IUPAC Beer–Lambert bağıntısı](https://goldbook.iupac.o
 “Waffle yağlı dolgusu için yağda çözünür Antep fıstığı yeşili” yaz. Yeni pilot oluştur. Ürün önerisinde tek klorofil yalnız karşılaştırma kontrolüdür. Lutein, beta karoten, üçlü paçal ve bakırsız klorofil adaylarını aynı dolgu lotunda karşılaştır. [Fıstık pigmentleri araştırması](https://doi.org/10.1016/j.jfca.2006.04.002) pigment seçimine dayanak sağlar. Reçete oranları deney varsayımıdır. Ticari gücü, soğukta çözünürlüğü, filtre kalıntısını ve gerçek kremada L*, a*, b* değişimini ölç. Yerel ek seçenekler AI denetiminden geçmez.
 
 **Koşullu tasarımlar** bölümünde müşteri şartını değiştirmeden diğer yöntemleri incele. W/O için su toleranslı yağ sürekli dolgu, O/W için su sürekli opak krema gerekir. “W/O fıstık yeşili” veya “O/W fıstık yeşili” yazarak ayrı çalışma oluştur. Emülsiyonda mikrobiyolojik güvenliği, su aktivitesini, damlacık dağılımını ve gofrete nem göçünü doğrula. E kodsuz hedefte bütün fıstık ezmesi alerjen ve partikül getirir. Ticari bileşim, işlev, üretim yöntemi ve hedef pazar kontrol edilmeden etiket beyanı yapılamaz.
+
+## 14. Sıralı pilot karşılaştırması
+
+Yeni çalışma açıp “Waffle dolgusu için yağ bazlı Antep fıstığı yeşili” yazın. Çevrimdışı pilotta yağlı paçalları, Spirulina + Safflower + PGPR denemelerini, lesitin destekli varyantı ve farklı uygulama seçeneklerini birlikte inceleyin. Öncelik teknik ön taramayı gösterir. Aynı gruptaki sıra ölçülmüş renk yakınlığı değildir.
+
+- “Yağda çözünür” derseniz iç su fazlı W/O örnekleri incelemeye açık kalır. Bunları susuz bir ürüne aktaramazsınız.
+- “W/O Antep fıstığı yeşili Safflower Spirulina” ile mavi ve sarı oranlarını kıyaslayın. 3/4 kontrolünü aynı pigment dozunda lesitinli denemeyle karşılaştırın. Akış, ayrışma, damlacık, su aktivitesi ve gerçek dolguda renk değişimini kaydedin.
+- “E kodsuz fıstık yeşili” ile gıda bileşeni adayını ve elenen katkılı seçenekleri görün. PGPR (E476) ve lesitin (E322) yardımcıları hesaba katılır. Bileşim ve etiket beyanını belgelerle kontrol edin.
+- Reçeteyi inceleyip seçin. Proses, kalite, uygulama, mevzuat ve araştırmadaki karşılaştırma menüsü seçimi bozmadan başka bir reçeteyi açar. Yeni reçeteye geçmek için formülasyonda seçimi kesinleştirin. Mevzuatta hedef ülke ve kategoriyi değiştirince sıralamayı tekrar kontrol edin.
