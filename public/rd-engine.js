@@ -5,7 +5,7 @@
 const lower=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\u0307/g,'');
 function intent(q,explicit){
  const t=lower(q),has=r=>r.test(t);
- const target=explicit|| (has(/ekstraksiyon|ekstrakte|extraction/) ? 'extraction' :
+ const target=explicit|| (has(/ekstraksiyon|ekstrakte|extraction|ekstrakt (?:üret|elde)|(?:havuç|havuc|hibiskus|lahana|pancar)(?:tan|dan|ten|den).{0,24}(?:pigment|antosiyan|ekstrakt|renk)|perkolasyon|percolation|kolon(?:da|lu| tipi|u)?\b|column extract|pigment (?:çikar|elde)|antosiyanin (?:elde|çikar)|^(?:siyah havuç|black carrot|hibiskus|mor havuç)\s*$/) ? 'extraction' :
   has(/parlatici|glazur|glazür|glaze|kaplama preparat/) && !has(/için.{0,20}(renk|pigment)/) ? 'glaze' :
   has(/çeşni|cesni|seasoning|baharat karisimi|bbq|barbekü|tiramisu/) && !has(/renklendirici|pigment|renk verici/) ? 'seasoning' :
   has(/sos|sauce|ketçap|mayonez/)&&!has(/renklendirici|pigment|renk|yeşil|sari|mavi|mor|kirmizi|için/) ? 'sauce':'colorant');
@@ -27,7 +27,7 @@ function intent(q,explicit){
  const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(['tomato','paprika'].includes(c.id)&&app==='tomato_sauce'&&color!=='unknown'&&color!==c.color)));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
  const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
- return {requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
+ return {...(target==='extraction'?{column:columnIntent(t)}:{}),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
 function rowPhase(name,form,phase){
@@ -293,6 +293,8 @@ function localReport(i){
  if(i.target==='extraction'||i.form==='powder_sd')available.push(...extendedSources.slice(0,2));if(i.color==='brown')available.push(extendedSources[2]);
  let title=i.noCode&&i.target==='colorant'?'E kodsuz hedef · belge kontrolü':first?({colorant:'Renklendirici geliştirme',extraction:'Pigment ekstraksiyonu',seasoning:'Çeşni geliştirme',glaze:'Parlatıcı geliştirme',sauce:'Sos geliştirme'}[i.target]||'Ürün geliştirme'):'Bu hedef için çevrimdışı doğrulanmış şablon yok';
  const report={title,summary:first?'Yerel kaynaklı mühendislik başlangıç planı · her seçenek ayrı %100 giriş reçetesidir.':'Uygun olmayan reçeteyi zorlamak yerine hedefi koruyoruz. Seçilen ürün için çevrimdışı reçete kapsamı henüz yok.',recommendation:first?first.reason:'Çevrimiçi uzman incelemesi açılabilir; desteklenmeyen rengi veya hammaddeyi mevcut şablonla değiştirme.',application:app,formulations:recipes,parameters:[],process:first?.manufacturingSteps||[],quality:first?.quality||[],dosages:recipes.map(x=>x.applicationDose).filter(Boolean),alternatives:[...recipes.map(x=>({title:x.title,why:x.reason,tradeoff:x.disadvantages.join('; ')})),...purpleScreen(i)],verification:['Tüm sayılar pilot başlangıç önerisidir. Ticari güç/aktivite, ekipman, gerçek pH ve güvenlik validasyonu gereklidir.','Her alternatifin kontrol numunesiyle renk, stabilite ve duyusal karşılaştırmasını kaydet.'],questions:[],regulatory:[{market:'Türkiye / AB',issue:'Kimlik, ürün kategorisi, kullanım miktarı, taşınma ve spesifikasyon güncel resmi metinle doğrulanmalıdır.',sourceId:'K2'}],sourceNotes:[],formulationNote:recipes.length>1?'Alternatifler bağımsız pilot reçeteleridir.':'Bu hedef için uygun farklı reçete sayısı sınırlı.'};
+ if(bedAllowed(i))available.push({id:'COL1',type:'industry',title:'NIOSH · Etil alkol tehlikeleri',url:'https://www.cdc.gov/niosh/npg/npgd0262.html',liveStatus:'reference',excerpt:'Ekipman ve maruziyet değerlendirmesi. Pilot oranlarını doğrulamaz.'});
+ if(i.column)report.summary=columnNote(i)+(bedAllowed(i)&&!recipes.length?' Stok, hedef, asit veya oran dengesi mümkün değil. Değerleri kontrol edin.':'');
  return {ok:true,brief:{manufacturingTarget:i.target,basisKg:100,basisSource:'reference',intent:i,known:{},terms:[],extraction:i.target==='extraction'},report,evidence:{sources:available,literatureFound:0,legalFetched:0,industryFetched:0,offlineReferences:available.length},audit:null,providers:[],balanced:recipes.length>0&&recipes.every(f=>f.balanced),reviewed:false,complete:false,status:'offline-pilot'};
 }
 // Data-driven public pigment catalogue. Numeric bands below are explicitly
@@ -352,7 +354,67 @@ const extendedSources=[
  {id:'K11',type:'literature',title:'Impact of extraction and processing conditions on betalains (2017)',url:'https://doi.org/10.1016/j.foodres.2016.08.034',liveStatus:'reference',excerpt:'Betalainlerde matris, ekstraksiyon ve stabilite koşulları farklıdır.'},
  {id:'K12',type:'regulatory',title:'FAO/JECFA Caramel Colours, Monographs 11',url:'https://www.fao.org/4/i2358e/i2358e00.pdf',liveStatus:'reference',excerpt:'Dört karamel sınıfının kimliği ve saflık kriterleri; kullanım izni ve kategori ayrıca.'}
 ];
+function columnIntent(t){
+ const get=re=>{const m=t.match(re);return m?Number(m[1].replace(',','.')):null};
+ if(/reçine|recine|adsorp|elüsyon|resin column/.test(t))return {mode:'resin'};
+ if(/asitsiz|(?:sitrik|asit)\s*(?:yok|olmasin|istemiyorum|kullanma)|metanol|izoprop|aseton|hekzan/.test(t))return {mode:'other'};
+ if(/alkols[uü]z|etanols[uü]z|(?:alkol|etanol|ethanol)\s*(?:yok|olmasin|istemiyorum|kullanma)|sadece su|yalnizca su/.test(t))return {mode:'water'};
+ if(!/kolon|perkol|percolat|packed bed|column extract/.test(t))return null;
+ if(/(?:^|\s)(?!1\s*[:/])\d+(?:[.,]\d+)?\s*[:/]\s*\d/.test(t))return {mode:'units'};
+ const p={mode:'bed',ratio:get(/(?:^|[^\d.,])1\s*[:/]\s*(\d+(?:[.,]\d+)?)/),target:get(/hedef\s*(?:etanol|alkol|etil alkol)\s*%\s*(\d+(?:[.,]\d+)?)/),stock:get(/(?:alkol|etanol)\s*sto[kğ]u?\s*%\s*(\d+(?:[.,]\d+)?)/),acid:get(/sitrik(?: asit)?\s*(?:sto[kğ]u|çözeltisi)?\s*%\s*(\d+(?:[.,]\d+)?)/)};
+ if(/v\s*\/\s*v|hacimce|abv|derece alkol|°\s*(?:alkol|etanol)|kg\s*\/\s*l\b/.test(t)||t.includes('%')&&(!/w\s*\/\s*w|kütlece|ağirlikça|m\/m/.test(t)||t.split('%').length-1!==[p.target,p.stock,p.acid].filter(x=>x!=null).length))p.mode='units';
+ return p;
+}
+function columnMass(raw,r,stock,target,acid,active){
+ if(![raw,r,stock,target,acid,active].every(x=>Number.isFinite(x)&&x>0)||r>100||stock>100||acid>100||target>=stock||active>=acid)return null;
+ const liquid=raw*r,alcohol=liquid*target/stock,citric=liquid*active/acid,water=liquid-alcohol-citric;
+ return water>=0&&Number.isFinite(raw+liquid)?{raw,liquid,alcohol,citric,water,total:raw+liquid,pure:liquid*target/100}:null;
+}
+function columnNote(i){
+ const p=i.column;if(!p)return '';
+ if(p.mode==='water')return 'Alkolsüz talep öncelikli. Etanol profili kapalı. Katalog yöntemlerini ayrıca doğrulayın.';
+ if(p.mode==='resin')return 'Reçine kolonu algılandı. Reçine tipi, kapasite ve elüsyon verileri gerekir. Bitkisel yatak reçetesi uygulanmaz.';
+ if(p.mode==='units')return 'Derişim veya birim belirsiz. Hacim yüzdesini kütle yüzdesi olarak kullanmayın. Örnek yazım “kütlece etanol stoku %95, hedef etanol %40, sitrik asit stoku %10”.';
+ if(p.mode==='other')return 'Çözücü kısıtı bu kolon profiline uygun değil. Asit ve solvent seçimini doğrulayın.';
+ if(!bedAllowed(i))return 'Bu kaynağa asitli etanol kolonu otomatik uygulanmaz. Varsa katalog seçenekleri farklı ekipman içindir. Antosiyanin için örneğin siyah havuç seçin.';
+ return 'Bitkisel sabit yatak varsayımı · 100 kg toplam giriş. Yüzdeler kütlece, hedef derişimler ilave sıvı bazındadır. Belirtilmeyen oranlar örnek pilot değeridir. Stokları ve tesis uygunluğunu doğrulayın.';
+}
+function bedAllowed(i){return i.column?.mode==='bed'&&catalogue.some(c=>c.id===i.raw&&c.family==='anthocyanin')}
+function bedRecipes(i,c){
+ const p=i.column,stock=p.stock??95,acid=p.acid??10,target=p.target??40,base=c.basis==='dry'?'Kuru ':'Taze ';
+ const guard='Yanıcı solvent. Yalnız yetkili, kapalı, patlayıcı ortam için uygun tesis ve doğrulanmış geri kazanım hattı. Açık ısıtma veya doğrudan sprey kurutma yok.';
+ return [0,1,2].flatMap(n=>{
+  const ratio=p.ratio??(c.basis==='dry'?[8,10,6]:[4,5,3])[n],x=columnMass(100/(1+ratio),ratio,stock,target,acid,.1);
+  if(!x)return [];
+  const mode=['Tek geçiş','İki fraksiyon','Devridaim'][n];
+  const detail=['Tek geçişte çıkış renk gücünü yatak hacmine göre izle.','Çözücüyü iki eşit kısma ayır. İlk ve son fraksiyonu ayrı analiz et. İkinci kısım ilave solvent değildir.','Aynı sıvıyı yeniden dolaştır. Devridaimi yeni çözücü tüketimine ekleme. Isınma ve renk kaybını izle.'][n];
+  const a=round(x.raw),e=round(x.alcohol),s=round(x.citric),w=round(100-a-e-s),ph=i.requested?.ph??c.ph;
+  if(Math.min(a,e,s,w)<=0)return [];
+  const solvent=e+' kg %'+stock+' etanol stoku + '+s+' kg %'+acid+' sitrik asit çözeltisi + '+w+' kg su';
+  const rows=[
+   R(base+c.name,a,'Pigment kaynağı',c.pigment+' için lot KM ve marker analizi.','Hammadde suyu yataktaki alkol derişimini değiştirir.','Başka lot','Nem, boyut ve gücü eşleştir.','ham','solid'),
+   R('Gıda sınıfı denatüre edilmemiş etanol · kütlece %'+stock,e,'Çözücü','İlave sıvıda %'+target+' etanol hedefi.','Seçicilik ve kalıntıyı karşılaştır.','Sulu kontrol','Ayrı reçete ve verim testi.','sıvı','water'),
+   R('Sitrik asit sulu stoku · kütlece %'+acid,s,'Asitlik ayarı','İlave sıvıda %0,1 aktif asit örneği.','pH garantisi yok. Titrasyonla doğrula.','Farklı stok','Aktif miktarı ve suyu yeniden hesapla.','sıvı','water'),
+   R('RO su',w,'Dengeleyici','Stoklardan gelen suyu hesaba kat.','Çözücü kompozisyonunu dengeler.','Proses suyu','İyon ve mikrobiyoloji kontrolü.','sıvı','water')];
+  const evaporation='Önce kapalı solvent geri kazanımı ve kalıntı analizi. Etanol varken Brix ile uç nokta belirleme. Sonra %'+c.concentrateKM+' KM adayını gravimetrik doğrula. Brix için matrise özgü korelasyon gerekir.';
+  const steps=[
+   S('Hat uygunluğu','Kapalı kolon ve geri kazanım sistemi',guard,'Yangın ve maruziyet riskini yönet.','Yetkili ekipman onayı yoksa dur.'),
+   S('Yatak hazırlığı','Elek, filtre ve dağıtıcı','Lot nemi, parçacık dağılımı ve dolu yatak hacmini kaydet.','İnce partikül tıkanma, boşluklar kanallanma yaratabilir.','Yatak bütünlüğü ve basınç farkı sınırı.'),
+   S('Çözücü bilançosu','Kapalı tartım sistemi',solvent+' · 100 kg referans. Gerçek parti için ölçekli tabloyu kullan.','Aktif asit ve saf etanolü ayrı izle.','CoA ve kütle bazını doğrula.'),
+   S('Asit kontrolü','Uygun elektrot','pH '+ph+' adayını tanımlı yöntemle kontrol et.','Hidroalkolik ortamda görünür pH yönteme bağlıdır.','Titrasyon sonrası toplamı tekrar kapat.'),
+   S(mode,'Kolon ve debimetre',detail,'Geri kazanım ve solvent tüketimini karşılaştır.','Debi ve basınç farkı tesis sınırını aşarsa durdur.'),
+   S('Fraksiyon kararı','Terazi ve UV-Vis','Her kesitte kg ve aynı metotla marker ölç.','Son fraksiyondaki ek kazanımı ölç.','Renk kaybı, bulanıklık ve posa tutunması.'),
+   S('Solvent ayırma','Onaylı kapalı geri kazanım',evaporation,'Solventi sudan ayrı takip et.','Kalıntı geçmeden kurutucuya aktarma.'),
+   S('Standardizasyon','QC laboratuvarı','Kalıntı, KM, renk gücü, pH ve mikrobiyolojiyi kaydet.','Son ürünü başlangıç şarjından ayır.','Şartname dışı lotu beklet.')];
+  const corrections=['Hat onayı eksikse şarjı başlatma.','Basınç farkı artıyorsa akışı zorlamadan tesisteki güvenli duruş prosedürünü uygula. Yatak dağılımını kontrol et.','Stok gücü farklıysa karışımı ayır, aktif madde ve su dengesini yeniden hesapla.','Hedef dışındaysa elektrot ve metodu kontrol et. Ayrı numunede titrasyonu tekrarla.','Renk erken düşüyorsa kanallanmayı ve debi kaydını incele. Son kesiti ayrı tut.','Seyrek fraksiyonu ana ürüne katmadan maliyet ve renk kazanımını karşılaştır.','Kalıntı doğrulanmadıysa partiyi beklet. Kurutma yapma.','Kütle veya renk bilançosu kapanmazsa numune, posa ve hat kayıplarını araştır.'];
+  steps.forEach((x,k)=>x.correction=corrections[k]);
+  return [recipe({title:'Kolon · '+c.name+' · '+mode,kind:'extraction_charge',targetPhase:'water',targetForm:'liquid_ws',column:{stock,target,acid,ratio,raw:a,active:.1,ph},reason:detail+' '+['1:'+ratio+' kütle oranı','%'+stock+' etanol stoku','%'+target+' etanol hedefi','%'+acid+' sitrik stok'].map((label,k)=>label+([p.ratio,p.stock,p.target,p.acid][k]==null?' (örnek)':' (talep)')).join(' · '),colorStrategy:c.pigment+' · '+c.name,rows,manufacturingSteps:steps,quality:[Q('Kalıntı etanol','Doğrulanmış GC yöntemi','Hedef pazar ve ürün limitini belgeleyin.'),Q('Marker geri kazanımı','Giriş ve fraksiyonlarda aynı analiz','Kütle bazında karşılaştırın.'),Q('KM ve renk','Gravimetri, UV-Vis ve L*a*b*','Lot standardı, mikrobiyoloji ve stabilite.')],advantages:[['Sade referans','Seyrek son kesiti ayrı tutar','Yeni solvent tüketmeden ikinci temas'][n]],disadvantages:[['Yatakta pigment kalabilir','Ek analiz ve tank gerekir','Pompa ısısı ve oksidasyon riski'][n]],critical:[guard],risks:['Kanal oluşumu, tıkanma, posa ve hat kaybı.'],useConditions:[guard],extractionPlan:{rawBasis:a+' kg '+base+c.name,solvent,ratio:'1:'+ratio+' · hammadde / çözücü (kg/kg)',pH:String(ph)+' · ölçerek doğrula',temperature:'Tesis prosedürü gerekli. Isı kontrolü olmadan başlatma.',time:'Yatak hacmi ve debiden nominal süreyi hesapla. Kesit analizi ile doğrula.',separation:'Kolon çıkışı ve posa ayrı tartılır.',evaporation,massBalance:'Toplam giriş 100 kg. Çıkış ve kalıntı ölçülmeli.'}})];
+ });
+}
+
 function catalogExtraction(i){
+ if(bedAllowed(i))return bedRecipes(i,catalogue.find(x=>x.id===i.raw));
+ if(['units','resin','other'].includes(i.column?.mode))return [];
  const c=catalogue.find(x=>x.id===i.raw);if(!c)return [];
  const oil=c.route==='oil',protein=c.route==='protein',acid=c.route==='acid',base=c.basis==='dry';
  return [0,1,2].map(j=>{
@@ -426,7 +488,7 @@ function thirdTrial(recipes){
 }
 function enrich(f){
  const rows=f.rows.map(r=>({...r,why:(r.why||r.role||'İşlevi pilotta doğrula')+' Tartım: '+r.pct+' kg / 100 kg giriş; oran bir başlangıç denemesi, analitik güç veya mevzuat limiti değildir.',substitutes:(r.substitutes||[]).map(s=>({...s,condition:(s.condition||'Uyumu kontrol et')+' İkameyi önce küçük ayrı denemede karşılaştır; aynı kütle eşit işlev/güç anlamına gelmez. Toplam 100 kg için yalnız uyumlu dengeleme girdisini ayarla.'}))}));
- const steps=f.manufacturingSteps.map((s,index)=>({...s,execution:'Sıra '+(index+1)+' — '+s.settings,correction: /filtr|ayır|santrif/i.test(s.step)?'Tortu veya basınç farkı artarsa durdur; uygun filtreyi kontrol edip kütle ve renk kaybını kaydet.':/ıs|kurut|evapor|konsantr|homojen|emül/i.test(s.step)?'Sıcaklık, akış veya faz hedef dışına çıkarsa beslemeyi durdur/azalt; yeniden ölçüm ve ekipman prosedürüyle devam et.':'Kütle, sıra veya kontrol sonucu saparsa bu adımı durdur; girdileri ve ekipmanı yeniden kontrol et, uygunsuz numuneyi ayrı tut.',record:'Başlama/bitiş, ekipman, lot, gerçek koşul, ölçüm, sapma ve düzeltici işlem.'}));
+ const steps=f.manufacturingSteps.map((s,index)=>({...s,execution:'Sıra '+(index+1)+' — '+s.settings,correction: s.correction||(/filtr|ayır|santrif/i.test(s.step)?'Tortu veya basınç farkı artarsa durdur; uygun filtreyi kontrol edip kütle ve renk kaybını kaydet.':/ıs|kurut|evapor|konsantr|homojen|emül/i.test(s.step)?'Sıcaklık, akış veya faz hedef dışına çıkarsa beslemeyi durdur/azalt; yeniden ölçüm ve ekipman prosedürüyle devam et.':'Kütle, sıra veya kontrol sonucu saparsa bu adımı durdur; girdileri ve ekipmanı yeniden kontrol et, uygunsuz numuneyi ayrı tut.'),record:'Başlama/bitiş, ekipman, lot, gerçek koşul, ölçüm, sapma ve düzeltici işlem.'}));
  if(!['extraction_charge','spray_feed'].includes(f.kind)){
   const amounts=rows.map(r=>r.name+' '+r.pct+' kg').join('; ');
   steps.unshift({step:'Üretim öncesi reçete, ekipman ve lot hazırlığı',equipment:'Kalibre terazi, temizlenmiş parti ekipmanı ve kayıt formu',settings:'100 kg referans: '+amounts+'. Ölçek farklıysa seçilen tablodaki kg kullanılmalı; form ve lotu onayla.',reason:'Tartım, yanlış form, çapraz bulaşma ve parti karışıklığını önle.',check:'Toplam %100, doğru hammadde/lot, hat temizlik ve alerjen kontrolü.',execution:'Tartılan tüm girdileri parti kartına göre işaretle, fazlara veya kuru/sıvı gruplara ayır.',correction:'Yanlış tartım veya lot tespitinde şarj etme; uygunsuz girdiyi ayır ve reçeteyi yeniden doğrula.',record:'Tartım, lot, operatör, temizlik ve ekipman kontrolü.'});
@@ -559,6 +621,7 @@ function rankedOptions(d){
   const {f,index,note}=o,why=[],names=lower(f.rows.map(r=>r.name).join(' '));
   const legal=marketReview(f,market,category);
   const issues=[...(f.phaseCheck?.issues||[])];
+  if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
   if(legal.status==='blocked')issues.push('Pazar veya kategori kısıtı.');
@@ -587,5 +650,15 @@ function rankedOptions(d){
  }).sort((a,b)=>a.tier-b.tier||a.priority-b.priority);
 }
 
-const api={rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+function autoDraft(d){
+ const i=d.brief.intent||{};
+ if(d.audit?.verdict==='reject'||d.audit?.verdict==='revise'||i.column&&i.column.mode!=='water'&&!bedAllowed(i))return null;
+ const pick=rankedOptions(d).find(x=>x.selectable&&x.tier===0&&x.f.complete&&x.f.balanced&&(!bedAllowed(i)||x.f.column));
+ return pick?.index??null;
+}
+function columnRun(bed,flow,liquid,density){
+ if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
+ return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
+}
+const api={autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);
