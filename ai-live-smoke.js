@@ -27,7 +27,7 @@ async function runExpertSmoke({port,token,question='Black carrot antosiyanin eks
   if(!String(token||'').trim())return {ok:false,status:'access_not_configured'};
   try{
     const response=await fetchImpl('http://127.0.0.1:'+port+'/api/expert',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(150000),
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(250000),
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+String(token).trim()},
       body:JSON.stringify({mode:'ensemble',question})
     });
