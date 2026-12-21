@@ -11,7 +11,7 @@ const EXTRA=[
  ['carbonated beverage',/gazlı|gazli|karbonatlı|carbonated|soda/],['bakery',/fırın|firin|bakery|bisküvi|kurabiye|kek|ekmek|wafer|gofret/],['glaze',/parlatıcı|parlatici|glazür|glaze|coating/],['confectionery',/şekerleme|sekerleme|jelibon|lokum|confectionery/],['snack',/cips|atıştırmalık|snack/],['meat',/et ürünü|sosis|sucuk|meat/],['plant based',/bitkisel süt|plant.based/],['powder colorant',/toz renklendirici|powder colou?rant/],['liquid colorant',/sıvı renklendirici|liquid colou?rant/],['purple',/mor|purple/],['explanation',/açıkla|acikla|neden|nasıl|nasil|ne işe|ne yap/],['substitution',/yerine|ikame|alternatif|değiştir|degistir/],['heat stability',/fırın|pişir|ısı|thermal|heat/],['gloss',/parlaklık|parlaklik|gloss/],['shellac',/şellak|shellac/],['carnauba wax',/karnauba|carnauba/],['beeswax',/balmumu|beeswax/],['feed solution',/besleme|feed solution/],['atomization',/atomiz|nozul|atomiz/],['water activity',/su aktivitesi|water activity/],['salt',/tuz|salt/],['oil phase',/yağ baz|oil phase/],['water phase',/su baz|water phase/],['commercial form',/ticari form|commercial form/],
  ['glucose',/\bglikoz\b|\bglucose\b|glikoz şurubu/],['fructose',/fruktoz|fructose/],['sucrose',/sakkaroz|sukroz|sucrose/],
  ['starch',/nişasta|starch/],['OSA starch',/\bosa\b/],['glycerin',/gliserin|glycerin/],['propylene glycol',/propilen glikol|propylene glycol|\bmpg\b/],
- ['ethanol',/etanol|ethanol/],['water',/\bsu\b|water|aqueous/],['sunflower oil',/ayçiçek|sunflower/],
+ ['ethanol',/etanol|ethanol|etil alkol/],['water',/\bsu\b|water|aqueous/],['sunflower oil',/ayçiçek|sunflower/],
  ['sodium hydroxide',/sodyum hidroksit|naoh/],['potassium hydroxide',/potasyum hidroksit|koh/],['citrate buffer',/sitrat|citrate/],
  ['potassium sorbate',/sorbat|sorbate/],['sodium benzoate',/benzoat|benzoate/],['carrot root',/havuç kök|carrot root/],
  ['red cabbage',/kırmızı lahana|red cabbage/],['purple sweet potato',/mor tatlı patates|purple sweet potato/],['hibiscus',/hibiskus|hibiscus/],
@@ -124,7 +124,8 @@ function reportPrompt(b){
  if(!b.extraction&&b.manufacturingTarget!=='extraction')for(const key of ['extractionPlan','extractionNumbers'])delete f[key];
  const limits='\nÇıktı bütçesi 4500 token. JSON nesnesini eksiksiz kapat. Üst düzey summary, recommendation, parameters, process, quality, verification (metin dizisi) zorunlu. Tablo hücreleri kısa teknik ifadeler. Her girdi için tek gerekçeli ikame. Dört uygun seçenek varsa dört dengeli reçete, her birinde 3–5 özlü üretim adımı ve 2 QC. Genel process ve quality ilk reçetenin kısa özeti. Uygulanmayan alanları atla. Gereksiz tekrar yapma. Yalnız JSON, şema: ';
  const tone=RD.greenDesign(b.intent)?' Her seçenek için faz, stok formu, pH, ısı, etiket belirsizliği, yardımcıların işlevi ve koşullu ikameleri ile riskleri karşılaştır. En uygun denemeyi önce ver. Uygun W/O yeşilde aspir + spirulina ve PGPR ile lesitin destekli kontrolü kıyasla. E kodsuz talebinde yardımcı katkıları da kontrol et. Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
- return tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
+ const column=b.intent.column?' Kolon yöntemine ilişkin değerlendirme: '+RD.columnNote(b.intent)+' Talebin açık kısıtlarını koru. Bitkisel yatak ile reçineyi ayır. Etanol stok ve hedefini kütle bazında ayır. Kapalı sistem, solvent geri kazanımı, doğrulanmış kalıntı analizi olmadan kurutmaya geçmeme, fraksiyon, hata nedeni ve düzeltme bilgilerini ver. Tesis basıncı, debi ve ısı sınırı uydurma.':'';
+ return column+tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
 }
 function failure(e,provider){
  let code='connection',reason='sağlayıcı bağlantısı kurulamadı';
@@ -215,6 +216,19 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
       if(Object.keys(patch).length)try{const updated=normalize({...report,...patch},b,evidence);if(updated.formulations.length&&updated.formulations.every(f=>f.balanced)){report=updated;audit.corrected=true;}}catch{}
      }
     }catch(e){auditError=diagnose(e,'gemini').message;}
+   }
+   if(b.intent.column){
+    const profile=b.intent.column;
+    if(RD.bedAllowed(b.intent)||['resin','units','other'].includes(profile.mode)){
+     const plan=RD.localReport(b.intent);
+     report.formulations=plan.report.formulations.map(f=>({...f,localSupplement:true}));
+     report.summary=plan.report.summary;
+     report.formulationNote='Kolon şarjları yerel kütle motorundan gelir. Model yorumu bağımsız değerlendirmedir. Model onayı bu şarjlara taşınmaz.';
+     report.parameters=[];report.dosages=[];report.process=[];report.quality=[];
+     evidence.sources=[...(evidence.sources||[]),...plan.evidence.sources.filter(s=>s.id==='COL1')];
+    }else if(profile.mode==='water'){
+     report.formulations=report.formulations.filter(f=>!f.rows.some(r=>/etanol|ethanol|alkol|alcohol/i.test(r.name)));
+    }
    }
    // Additional local trials have never been reviewed by the remote auditor.
    if(RD.greenDesign(b.intent)&&b.intent.noCode)report.formulationNote='E kodsuz hedef için aşağıdaki gıda bileşeni yolunu incele. Ticari formu ve etiketi doğrula.';
