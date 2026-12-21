@@ -307,3 +307,6 @@ v110 · Yerel ölçüm serilerinden karşılaştırılabilir komşu oran seçimi
 
 ## v111 · Bitkisel kolon denemeleri
 Otomatik öncelikli taslak, antosiyanin için isteğe göre kolon profili, üç karşılaştırma, kütle bazlı çözeltinin denetimi, yatak, fraksiyon ve geri kazanım hesapları. Reçine ve hacim yüzdesi ayrıdır. Tesis parametreleri doğrulanmadı. Kılavuz §16.
+
+## Stüdyo · sade görünüm
+Talep önce, katalog ve arşiv ikinci planda. Tüm adaylar, karar gerekçeleri, bağımsız proses ve kalite okuma sayaçları. Pilot aktarımı reçete düğmesi üzerinden yapılır. Ölçüm, onay ve hesap motoru değişmedi. Senaryo kılavuz §17, tarayıcı testi test/studio-focus.test.js.
