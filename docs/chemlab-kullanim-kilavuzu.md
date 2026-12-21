@@ -46,3 +46,32 @@ Katalogdan istenen sınıfı seçin. Sistem sınıfı koruyarak üç farklı tic
 - E kodu kimlik adayıdır; TGK/AB ve hedef pazarda güncel gıda kategorisi, preparat, kullanım miktarı, taşınma, etiket, saflık ve solvent koşulları ayrıca kontrol edilir.
 - Kütle dengesi: giriş toplamı %100; filtrat, posa, kayıp, konsantre, kurutma beslemesi ve toz çıkışı ayrı. Renk gücü, aktif pigment, KM, Brix ve teorik/ölçülen verim farklı büyüklüklerdir.
 - Kaynak kartlarında literatür kaydı/özet, alınan mevzuat metni, üretici beyanı ve yerel referans farklı statülerdir. Yerel kaynak kataloğu: [gıda pigmentlerinin yeşil solventlerle ekstraksiyonu](https://doi.org/10.3390/foods13040605), [betalain stabilitesi](https://doi.org/10.1016/j.foodres.2016.08.034), [siyah havuç sprey kurutma](https://doi.org/10.1016/j.jfoodeng.2006.07.009), [fikosiyanin](https://doi.org/10.1016/j.foodres.2021.110314), [JECFA karamel monografları](https://www.fao.org/4/i2358e/i2358e00.pdf), [AB katkı spesifikasyonları](https://eur-lex.europa.eu/eli/reg/2012/231/oj/eng). Bunlar her reçetedeki bütün pilot değerleri doğrulamaz.
+
+## 9. Senaryo: pH 3,2 berrak mor aromalı içecek
+
+Talep: “Berrak mor gazlı içecek, pH 3,2, 85°C 30 sn”. Kullanıcı koşulları ölçüm değil hedef olarak ayrı görünür. Renklendirici preparatını seç; siyah havuç ve karşılaştırmalı antosiyanin paçalı %100 reçeteleri, proses ve doz serisi ayrı kalır. Spirulina + siyah havuç veya kırmızı pancar fikri **koşullu deney** olarak gerekçelendirilir: fikosiyanin asit ve ısı hassasiyeti, pancarın kırmızı/pembe tonu, berraklık ve mor ton kaybı. Pigmentsiz kontrol, tek pigmentler, paçal, aynı pH/NTU/L*a*b* ve müşteri ısısı öncesi/sonrası kıyasla; müşteri pH güvenlik koşulu renk için değiştirilmez. Uygun mor ve raf ömrü garanti edilmez.
+
+## 10. Ticari hammadde ve mevzuat ekranı
+
+Stüdyodaki **Ticari hammadde envanteri** açılır listesinden verilen 20 stok etiketini incele. Örn. Black carrot 12 sıvı konsantre / 90 ekstrakt tozu, red beet 5/6, Spirulina 18 ve E90/E70, beta-karoten %20 CWD / %30 OS, lutein %40 ester, aspir 120/100 CU, paprika 100.000 CU, kurkumin %95, klorofil ve klorofilin, red radish 90, E150a/c/d. Reçete satırında **İşlev, etkisi ve alternatifleri** altında stok form adayları görünür. Birimsiz renk gücü değerleri CoA ile doğrulanır; farklı ticari hazırlıklar kg/kg eşdeğer değildir. CWD gerçek yağ çözeltisi veya berrak sulu moleküler çözelti değildir. Lutein ester oranı serbest lutein yüzdesi değildir.
+
+Reçete seçildikten sonra **Mevzuat** adımında gerçek nihai gıda kategorisini ve ülkeyi seç. Kategori kesin değilse belirsiz bırak. Altı pazar aynı reçete üzerinden taranır; her satırın kaynak ve karar nedeni gösterilir. Örnekler:
+- Türkiye: geleneksel ürünler / pastırma kaplaması seçimi kısıt uyarısı oluşturur ([Bakanlık duyurusu](https://www.tarimorman.gov.tr/GKGM/Haber/632/Turk-Gida-Kodeksi-Gida-Katki-Maddeleri-Yonetmeligi-Guncellendi)).
+- AB: 12.6 domates bazlı sos için grup II genel renk izni kullanılamaz; aromalı içecekte 14.1.4 ve 74 no.lu dipnot, tam katkı kimliği ve kategori teyidi gerekir. İngiltere için GB/NI ayrımı.
+- Kanada: S.5(f) spirulina ve C.3(g) karamel koşullu kapsamı, S.4 sodyum bakır klorofilin kapsamı. ABD spirulina 21 CFR 73.530; AU/NZ Schedule 15/16. Her birinin resmi bağlantısı ekranda görünür.
+
+**Sınırlı yerel kural kataloğu** tüm katkı/kategori/market kombinasyonlarını kapsamaz. Bilinmeyenler sarı; açık genel izin dışı/kısıt kırmızı; koşullu kurallar yeşile yakın ancak üretim izni değildir. Aktif mg/kg, preparat dozu, diğer kaynaklardan taşınma, solvent, saflık, yardımcılar, gıda kategorisinin gerçek tanımı ve güncel resmi hüküm ayrıca doğrulanır. Kısıt görülen reçete, üretim hesaplarına aktarılmaz; araştırma taslağı kalabilir.
+
+## 11. Excel/CSV arşivi ve tek tıkla araçlar
+
+**Excel / CSV arşiv ve laboratuvar araçları** bölümünde yerel dosyayı seç. CSV (UTF-8, virgül veya noktalı virgül) ya da tek sayfalı XLSX, değer olarak saklanmış 0–100 kütle yüzdeleri kullan; Excel hücre formüllerini ve 0–1 yüzde biçimini kabul etmez. Örnek CSV:
+
+```csv
+reçete;hammadde;yüzde;durum
+Örnek A;Siyah havuç sıvı konsantre;20;doğrulanmamış
+Örnek A;RO su;80;doğrulanmamış
+```
+
+%100 olmayan reçete ayrı uyarılır. Filtrele, benzerlik ara, mevcut çalışmanın pigment ve bileşenlerine göre eşleştir. Dosya doğrulama etiketi kendiliğinden laboratuvar onayı değildir; gerçek kayıtlar incelendiyse kullanıcı kendi doğrulama beyanını işaretleyebilir. Bu yeni Excel/CSV okuyucu yalnız oturum belleğindedir; sayfa yenilendiğinde temizlenir, AI'ya aktarılmaz. Kalıcı özel arşiv için mevcut şifreli JSON kasa kullanılır. Çok sayfalı/karmaşık Excel kitaplarını önce şablona ayır. Tarayıcı sıkıştırma desteği yoksa CSV kullan.
+
+Kalite aşamasındaki doğrudan araçlar: L*a*b*, ΔE76, C*, h°, ΔH*, UV-Vis E1%1cm ve renk indeksi, ölçümlü pH/titrasyon, Brix, spray dryer T.T.R. / verim (mevcut bağımsız hesaplar), hammadde rehberi, satış, proje-numune ve mevzuat hesapları. **Stüdyo** ile aynı çalışma ve seçili alternatif geri gelir; ölçülmemiş analitik değerler otomatik "ölçüldü" olarak doldurulmaz.

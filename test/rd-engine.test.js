@@ -87,3 +87,32 @@ test('four caramel classes preserve exact identity in both engines',()=>{
 test('catalogue canonical terms reach expert without requesting private text',()=>{
  const b=prepare({question:'Hibiskus ekstraksiyonu müşteri GIZLI'});assert.equal(b.intent.raw,'hibiscus');assert.ok(b.terms.includes('Hibiskus'));assert.doesNotMatch(JSON.stringify(b),/GIZLI/);
 });
+
+test('stock stays separated by commercial grade, not by inferred colour strength',()=>{
+ const RD=require('../public/rd-engine');
+ const a=RD.stockCandidates({name:'Siyah havuç antosiyanin sıvı konsantresi',form:'liquid'});
+ assert.equal(a.find(x=>x.id==='bc12').fit,'candidate');assert.equal(a.find(x=>x.id==='bc90').fit,'different');
+ const b=RD.stockCandidates({name:'Beta karoten CWD toz',form:'CWD'});
+ assert.equal(b.find(x=>x.id==='bcwd20').fit,'candidate');assert.equal(b.find(x=>x.id==='bos30').fit,'different');
+ assert.equal(RD.stockCandidates({name:'Taze siyah havuç',form:'ham'}).length,0);
+ const i=RD.intent('berrak mor içecek pH 3,2 85°C 30 sn');assert.deepEqual(i.requested,{ph:3.2,temp:85,seconds:30});assert.ok(RD.localReport(i).report.alternatives.some(x=>x.title.includes('Spirulina')));
+});
+test('jurisdiction and category change regulatory outcome, not identity',()=>{
+ const RD=require('../public/rd-engine'),f={rows:[{name:'Siyah havuç antosiyanin konsantresi',role:'pigment',pct:25}]};
+ assert.equal(RD.marketReview(f,'EU','tomato_sauce').status,'blocked');
+ assert.equal(RD.marketReview(f,'EU','unknown').status,'pending');
+ assert.equal(RD.marketReview(f,'EU','flavoured_beverage').status,'conditional');
+ assert.equal(RD.marketReview(f,'TR','tr_restricted').status,'blocked');
+ assert.equal(RD.marketReview(f,'US','flavoured_beverage').status,'pending');
+ const sp={rows:[{name:'Spirulina fikosiyanin sıvı ekstraktı',role:'pigment',pct:10}]};
+ assert.equal(RD.marketReview(sp,'CA','flavoured_beverage').status,'conditional');
+ assert.equal(RD.marketReview(sp,'CA','dairy').status,'pending');
+ assert.equal(Object.keys(RD.markets).length,6);
+});
+test('local archive imports explicit decimals, never trusts source verification flag',()=>{
+ const RD=require('../public/rd-engine');
+ const data=RD.archiveRecipes(RD.csvRows('reçete;hammadde;yüzde;durum\n"Mor A";"Black carrot";12,5;doğrulandı\n"Mor A";"RO su";87,5;doğrulandı\nB;Tuz;50;'));
+ assert.equal(data[0].balanced,true);assert.equal(data[0].declaredVerified,true);assert.equal(data[0].validated,false);
+ assert.equal(data[1].balanced,false);assert.equal(RD.archiveMatches(data,'siyah havuç')[0].title,'Mor A');
+ assert.throws(()=>RD.archiveRecipes(RD.csvRows('reçete;hammadde;yüzde\nA;B;=10+90')));
+});

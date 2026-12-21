@@ -460,3 +460,12 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
  body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:none!important;order:4;flex:1 0 100%;margin:0}
  body.rd-modern.rd-settings:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:flex!important}
 }
+/* Market review and direct workbench navigation */
+.rdMarketGrid,.rdToolLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.rdMarket{font-weight:650;line-height:1.45;padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.rdMarket.blocked{background:#fde8e7!important;color:#93232b!important;border:1px solid #f2b1af!important}
+.rdMarket.pending{background:#fff3ce!important;color:#815b04!important;border:1px solid #e9cb77!important}
+.rdMarket.conditional{background:#e6f5f0!important;color:#165c49!important;border:1px solid #a6d5c7!important}
+.rdMarket.ingredient{background:var(--rd-soft);color:var(--rd-muted)}
+.rdToolLinks .btn,.rdMarketGrid .btn{white-space:normal;min-height:42px;text-align:left}
+@media(max-width:550px){.rdMarketGrid,.rdToolLinks{grid-template-columns:repeat(2,minmax(0,1fr))}.rdMarketGrid .btn,.rdToolLinks .btn{font-size:12px}}
