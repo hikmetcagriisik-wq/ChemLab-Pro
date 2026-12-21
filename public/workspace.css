@@ -469,3 +469,40 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
 .rdMarket.ingredient{background:var(--rd-soft);color:var(--rd-muted)}
 .rdToolLinks .btn,.rdMarketGrid .btn{white-space:normal;min-height:42px;text-align:left}
 @media(max-width:550px){.rdMarketGrid,.rdToolLinks{grid-template-columns:repeat(2,minmax(0,1fr))}.rdMarketGrid .btn,.rdToolLinks .btn{font-size:12px}}
+
+/* Studio review mode */
+.rdFocusLine,.rdReadBar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;margin:12px 0;color:var(--rd-ink);line-height:1.35}
+.rdReadBar{padding:14px;background:var(--rd-soft);border-radius:14px;font-size:14px}
+.rdReadBar progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--rd-key)}
+.rdHome :is(.rdFocusLine,.rdReadBar) .btn{min-height:44px;margin:0;padding:8px 12px;font-size:13px}
+.rdHome label.rdRead{display:inline-flex!important;align-items:center;gap:9px;cursor:pointer;min-height:44px;font-size:14px;margin:0}
+.rdHome .rdRead input[type=checkbox]{width:20px!important;height:20px;min-height:0;margin:0;accent-color:var(--rd-key)}
+.rdHome .expertStage :is(li,.expertOption):focus{outline:2px solid var(--rd-key);outline-offset:2px}
+.rdHome .rdFold>summary{min-height:36px;align-content:center;font-size:14px}
+.rdHome .rdFold{min-width:0;overflow-wrap:anywhere}
+.rdHome .rdEntry .rdQuickCatalog{margin:0 0 12px}
+@media screen{
+ .rdSimple .rdRepeat,.rdSimple .expertWizardHead :is(.expertEyebrow,.expertIdentity,.rdMetrics),.rdSimple .expertStage>h3:first-child{display:none!important}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdSimple .expertWizardHead{padding:12px 16px;box-shadow:none}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdSimple .expertWizardHead h2{font-size:21px;margin:0 0 5px}
+ .rdSimple .expertWizardHead p,.rdSimple .expertSelected p{margin:4px 0;font-size:13px}
+ .rdSimple .expertWizardHead .rdSignal{display:none!important}
+ .rdSimple .expertSelected{font-size:14px}
+ .rdSimple .expertSelected .btn{display:none!important}
+ .rdSimple .expertStage .rdOptionGrid{grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));align-items:start}
+ .rdSimple .expertStage .rdOptionGrid .expertOption{gap:5px}
+ .rdSimple .expertStage .rdOptionGrid .expertOption p{margin:2px 0}
+ .rdSimple .rdRecipePicker{display:flex;overflow:auto;scroll-snap-type:x proximity;padding:2px}
+ .rdSimple .rdRecipePicker button{flex:1 0 min(210px,75%);scroll-snap-align:start}
+ .rdSimple .rdRecipeChip small{display:none}
+ .rdSimple .expertTable td{vertical-align:top;font-variant-numeric:tabular-nums}
+ .rdSimple .expertTable td[colspan]{padding-block:2px}
+ .rdHome .expertWizard{scroll-margin-top:104px}
+ .rdHome .rdRecipeCards{scroll-margin-top:100px}
+}
+@media(max-width:550px){
+ .rdFocusLine strong{font-size:14px}
+ .rdHome :is(.rdFocusLine,.rdReadBar) .btn{font-size:12px;padding:8px}
+ .rdHome .rdReadBar{font-size:13px}
+ .rdHome .rdFold{padding:8px!important}
+}

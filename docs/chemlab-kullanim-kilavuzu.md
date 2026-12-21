@@ -150,3 +150,12 @@ Tek geçişi referans alın. İki kesitte son fraksiyonun getirdiği ilave marke
 
 **Sınırlar**  
 “Alkolsüz” yazınca etanollü profil kapanır. Reçineyle adsorpsiyon, bitkisel hammadde yatağından farklı bir işlemdir. Bu profil yalnız katalogdaki antosiyanin kaynaklarına uygulanır. Yerel motor kütleleri hesaplar, model değerlendirmesi bu pilotların bağımsız doğrulaması sayılmaz. Etanol için kapalı ve uygun tesis, güvenli geri kazanım ve kalıntı kontrolü gerekir. Kurutma onayı otomatik verilmez. Etanollü ara üründe görünür Brix'i KM kabul etmeyin.
+
+## 17. Sade görünümle çalışmak
+
+1. Stüdyoya “Siyah havuç ekstraksiyonu” yaz ve çevrimdışı pilot oluştur. Elle seçim için talep alanının altındaki kataloğu aç. Talep, arşiv ve hesap araçları aynı sayfada kalır.
+2. Ürün önerisinde tüm adayların başlıklarını ve durumlarını karşılaştır. Bir adayın artılarını ve eksilerini aç. İncelemek seçimi değiştirmez.
+3. Formülasyonda ikinci adayı incele. Satır altında gerekçe ve ikame koşullarını aç. Örneğin 25 kg yaz, tartımları incele ve reçetenin altındaki prosese geç düğmesine bas. Üst menüden gezinmek tartım değişikliğini kaydetmez.
+4. Proses içinde koşulları ve kontrolleri oku. Uygulama, gerekçe ve hata çözümünü aç. İnceledim kutusu okuma takibi içindir. Sıradaki ile ilk okunmamış adıma dön. Hesaplar ve senaryolar bölümündeki değişiklikler ana reçeteyi değiştirmez.
+5. Kalite kontrolün inceleme sayacı ayrıdır. İşaretler aynı açık çalışmada sekme geçişlerinde korunur. Yenilemede sıfırlanır. Üretim kaydı veya onay yerine geçmez.
+6. Ayrıntıları aç ile açıklamaları topluca açabilirsin. Görünüm değişimi girilen değerleri korur. Görünüm tercihi bu tarayıcıda saklanır. Senaryo ve laboratuvar araçları ayrı açılır.
