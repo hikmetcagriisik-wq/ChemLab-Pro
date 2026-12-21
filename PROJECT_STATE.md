@@ -292,3 +292,5 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - QC · Tek dozda açıklık varsayımıyla otomatik pilot tartım, gram ve yüzde değişimi, renk yönleri ve güven uyarısı. İki nokta ve spektro hesapları korundu.
 
 - Uzman raporu · Tek ücretli başlatma, erişim denetimli durum sorgusu, geçici bağlantı kaybında aynı raporu alma. Sunucu belleğinde 10 dakika saklanır, yeniden başlatmada silinir. Eski eşzamanlı istemciler desteklenir.
+
+- Uzman raporu · Kısa JSON yönergesi, sağlayıcıya özel hata sınıflandırması, ortak modda en fazla iki çağrıyla Gemini yedek taslağı ve denetim ayrımı. Rapor üretilemezse açık uyarılı yerel pilot.
