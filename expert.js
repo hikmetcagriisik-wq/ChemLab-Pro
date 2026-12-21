@@ -113,7 +113,21 @@ function normalizeDosages(input){
 }
 function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research}){
  let busy=false;
+ // The random capability is sent only in a header, in addition to normal AI auth.
+ const jobs=new Map();
+ const read=(res,job)=>res.status(job.code).json(job.data);
+ app.get?.('/api/expert/status',auth,(req,res)=>{
+  const job=jobs.get(req.get('X-Expert-Job'));
+  if(!job)return res.status(404).json({ok:false,error:'Rapor bulunamadı veya saklama süresi doldu.'});
+  return read(res,job);
+ });
  app.post('/api/expert',auth,limit,async(req,res)=>{
+  const id=req.get?.('X-Expert-Job');
+  if(id!==undefined){
+   if(!/^[a-f0-9]{32}$/.test(id))return res.status(400).json({ok:false,error:'Geçersiz rapor kimliği.'});
+   if(jobs.has(id))return read(res,jobs.get(id));
+   if(jobs.size>=64)return res.status(503).json({ok:false,error:'Rapor kapasitesi dolu. Birkaç dakika sonra tekrar deneyin.'});
+  }
   const mode=req.body?.mode,providers=mode==='ensemble'?['openai','gemini']:['openai','gemini'].includes(mode)?[mode]:[];
   if(!providers.length)return res.status(400).json({ok:false,error:'Önce bir API çalışma modu seçin.'});
   const b=prepare(req.body);
@@ -122,7 +136,17 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   if(busy)return res.status(409).json({ok:false,error:'Başka bir uzman incelemesi sürüyor.'});
   if(!admit(providers,res,false))return;
   busy=true;
-  const controller=new AbortController();res.once('close',()=>controller.abort());
+  const controller=new AbortController();
+  const job=id?{code:202,data:{ok:true,pending:true}}:null;
+  if(job){
+   jobs.set(id,job);
+   setTimeout(()=>jobs.delete(id),600000).unref();
+   read(res,job);
+  }else res.once('close',()=>controller.abort());
+  function finish(code,data){
+   if(job){job.code=code;job.data=data;}
+   else if(!res.headersSent)res.status(code).json(data);
+  }
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(145000)]);
   try{
    // Source retrieval is automatic and bounded; unavailable evidence never blocks a pilot.
@@ -146,8 +170,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    }
    const balanced=report.formulations.length>0&&report.formulations.every(f=>f.balanced);
    const complete=report.formulations.length>0&&report.formulations.every(f=>f.complete);
-   res.json({ok:true,brief:b,report,evidence,audit,auditError,providers:mode==='ensemble'?(audit?['openai','gemini']:['openai']):[primary],balanced,reviewed:mode==='ensemble'&&audit?.verdict==='approve'&&balanced&&complete,complete,status:'pilot-taslak'});
-  }catch(e){if(!res.headersSent)res.status(e?.status===429?429:502).json({ok:false,error:e?.status===429?'API kotası doldu. Otomatik tekrar yok.':'Uzman raporu tamamlanamadı. Sağlayıcı yanıtı veya zaman sınırı kontrol edilmeli.'});}
+   finish(200,{ok:true,brief:b,report,evidence,audit,auditError,providers:mode==='ensemble'?(audit?['openai','gemini']:['openai']):[primary],balanced,reviewed:mode==='ensemble'&&audit?.verdict==='approve'&&balanced&&complete,complete,status:'pilot-taslak'});
+  }catch(e){finish(e?.status===429?429:502,{ok:false,error:e?.status===429?'API kotası doldu. Otomatik tekrar yok.':'Uzman raporu tamamlanamadı. Sağlayıcı yanıtı veya zaman sınırı kontrol edilmeli.'});}
   finally{busy=false;}
  });
 }
