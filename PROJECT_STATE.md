@@ -304,3 +304,6 @@ Sabit kayıt indeksleriyle ortak teknik öncelik, görünür koşullu seçenekle
 Stüdyo içinde ayrı deney sürümleri, denge ve faz kontrolü, iki kaynaklı güç hedefi, lot, net verim, maliyet, uç hızı, renk interpolasyonu, faktöriyel tarama ve cihaz içi deney günlüğü. Ana reçete ve denetçi onayı değişmez. Kılavuz §15. Sürüm v109.
 
 v110 · Yerel ölçüm serilerinden karşılaştırılabilir komşu oran seçimi, olumsuz veya açık kayıt üzerinden atlamayı engelleme, faza bağlı yardımcı madde kontrol önerileri.
+
+## v111 · Bitkisel kolon denemeleri
+Otomatik öncelikli taslak, antosiyanin için isteğe göre kolon profili, üç karşılaştırma, kütle bazlı çözeltinin denetimi, yatak, fraksiyon ve geri kazanım hesapları. Reçine ve hacim yüzdesi ayrıdır. Tesis parametreleri doğrulanmadı. Kılavuz §16.
