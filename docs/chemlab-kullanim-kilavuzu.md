@@ -88,7 +88,7 @@ Kalite aşamasındaki doğrudan araçlar: L*a*b*, ΔE76, C*, h°, ΔH*, UV-Vis E
 
 Önce renk uzayını seç. Std alanına hedefi, Numune alanına değiştireceğin ürünün ölçümünü gir. Cihaz markası tek başına renk uzayını belirlemez. Aynı baz, cihaz ayarı, aydınlatıcı, gözlemci, sıcaklık ve pH ile karşılaştır.
 
-Örnek denemede Std (55, 20, −5), Numune (50, 25, −5) ve ürün tartımı 1 g olsun. Tek dozla 0,9 / 1 / 1,1 g taraması sunulur. Uygulama sınırlarına uygunsa ayrı kaplarda dene. Bu üründe artan dozun L’yi düşürdüğünü biliyorsan ilgili kutuyu seç. Hedef daha açıksa ilk deneme 0,9 g olacaktır. Tek noktadan kesin eşleşme çıkarılmaz.
+Örnek denemede Std (55, 20, −5), Numune (50, 25, −5) ve ürün tartımı 1 g olsun. Otomatik mod, artan dozun rengi koyulaştırdığını varsayar. Hedef daha açık olduğu için ilk deneme 0,900 g olur (%10 azaltma). Bu bir tarama adımıdır. Ürün dozla açılıyorsa “Açılıyor” seç. Yön belirsizse iki tarafı dene. L aynıysa ton farkı için yön verilmez. Yeni numunede toplam renk farkını kontrol et. Tek noktadan kesin eşleşme çıkarılmaz.
 
 **İkinci doz ölçümüyle gramı hesapla** bölümünde 0,6 g denemenin (60, 15, −5) verdiğini varsay. Eşleşen koşulları teyit et. Bu sentetik örnekte iki ölçümün arasındaki en yakın nokta **0,8 g**, yani **0,2 g azaltma** olur. Hesap, üç koordinatın birlikte değişimini doğrusal kabul eder ve ölçülen aralığı aşmaz. Hunter Lab için Öklid uzaklığı, CIELAB için ΔE76 kullanılır. Kalan farkı ve gerçek denemeyi kontrol et. Ton sapması sürüyorsa pigment oranı veya matris değişikliği gerekebilir.
 

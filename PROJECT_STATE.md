@@ -288,3 +288,5 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 ### QC doz karşılaştırması
 - İki bağımsız, isteğe bağlı QC paneli. Sabit baz ve sabit son kütle ayrımı, net absorbans veya tartılan ürün E1% oranı, iki dozda Hunter Lab / CIELAB aralık içi yaklaşımı ve kalan fark. Tek ölçümde deneme serisi. Mevcut ölçümler ve reçeteler korunur.
 - Altı sentetik doz testi eklendi. 455 Node testi geçti. Gerçek lot performansı için yeni tartım ve cihaz ölçümü gereklidir.
+
+- QC · Tek dozda açıklık varsayımıyla otomatik pilot tartım, gram ve yüzde değişimi, renk yönleri ve güven uyarısı. İki nokta ve spektro hesapları korundu.
