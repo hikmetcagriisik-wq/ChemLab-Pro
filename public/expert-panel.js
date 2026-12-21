@@ -319,13 +319,76 @@
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
   body.mode=mode;
   if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (iki çağrı; OpenAI ayrı ücretli; açık kaynak taraması dahil)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
-  setBusy(true);controls.forEach(x=>x.button.disabled=true);const progress=make('div',null,'rdLoading');progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),make('p','Kaynak taraması ve model incelemesi tamamlandığında çalışma burada açılacak.'));out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+  const job={id,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
+  try{sessionStorage.setItem('expertPending',JSON.stringify(job))}catch{}
+  el('expertResume')?.remove();await watchReport(job,body,true);
+ }
+ function pendingReport(){
   try{
-   const response=await fetch('/api/expert',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),signal:AbortSignal.timeout(155000)});
-   const d=await response.json();if(!response.ok||!d.ok)throw Error(d.error||'HTTP '+response.status);
-   if(el('clai3-box'))el('clai3-box').hidden=true;if(body.followUp&&body.projectId)d.projectId=body.projectId;showReport(d,0);
-  }catch(e){out.replaceChildren(make('p','Uzman raporu: '+e.message+'. Otomatik tekrar yapılmadı.','callout callout-warn'),button('Çevrimdışı taslağı aç',()=>runLocal(body)));}
-  finally{setBusy(false);controls.forEach(x=>x.button.disabled=false)}
+   const job=JSON.parse(sessionStorage.getItem('expertPending'));
+   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<600000)return job;
+  }catch{}
+ }
+ async function watchReport(job,body,submit=false){
+  if(busy)return;
+  const out=el('expertProjectOut');
+  const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
+  const headers={Authorization:'Bearer '+token,'X-Expert-Job':job.id};
+  setBusy(true);controls.forEach(x=>x.button.disabled=true);
+  const progress=make('div',null,'rdLoading'),note=make('p','Kaynaklar taranıyor ve rapor hazırlanıyor.');
+  progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
+  out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
+  let recover=true,failures=0;
+  const deadline=Math.min(job.started+600000,Date.now()+185000);
+  try{
+   if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
+   while(Date.now()<deadline){
+    // Never replay a billable request, even when its acknowledgement was lost.
+    const post=submit;submit=false;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),post?35000:12000);
+    let response,d;
+    try{
+     response=await fetch(post?'/api/expert':'/api/expert/status',{
+      method:post?'POST':'GET',headers:post?{...headers,'Content-Type':'application/json'}:headers,
+      body:post?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});
+     d=await response.json();
+     if(!d||(typeof d.ok!=='boolean'&&!d.error))throw Error();
+    }catch{
+     failures++;
+     if(failures>=6)throw Error('Sunucuya ulaşılamıyor. Bağlantı dönünce aynı raporu kontrol et.');
+     note.textContent='Bağlantı kesildi. Aynı rapor kontrol ediliyor. Yeni AI isteği gönderilmiyor.';
+     await new Promise(resolve=>setTimeout(resolve,Math.min(failures*2000,8000)));continue;
+    }finally{clearTimeout(timer)}
+    if(!post&&response.status===404&&failures>0&&failures<4){
+     failures++;await new Promise(resolve=>setTimeout(resolve,3000));continue;
+    }
+    if(!response.ok||!d.ok){
+     recover=!post&&[401,404,503].includes(response.status);
+     throw Error(d.error||'HTTP '+response.status);
+    }
+    failures=0;
+    if(response.status===202&&d.pending){
+     note.textContent='Rapor sunucuda hazırlanıyor · '+Math.floor((Date.now()-job.started)/1000)+' sn. Bağlantı kesilirse aynı sekmeden devam edebilirsin.';
+     await new Promise(resolve=>setTimeout(resolve,3000));continue;
+    }
+    if(!d.report)throw Error('Rapor yanıtı eksik.');
+    if(el('clai3-box'))el('clai3-box').hidden=true;
+    if(job.projectId)d.projectId=job.projectId;
+    showReport(d,0);recover=false;return;
+   }
+   throw Error('Bekleme süresi doldu. Raporun durumunu tekrar kontrol edebilirsin.');
+  }catch(e){
+   out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
+   if(recover&&Date.now()-job.started<600000){
+    out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda 10 dakika boyunca erişilebilir.'),
+     button('Aynı raporu kontrol et',()=>watchReport(job,body)));
+   }
+   out.append(button('Çevrimdışı taslağı aç',()=>runLocal(body||project())));
+  }finally{
+   if(!recover)try{sessionStorage.removeItem('expertPending')}catch{}
+   setBusy(false);controls.forEach(x=>x.button.disabled=false);
+  }
  }
  function install(){
   const brief=el('universalBrief');if(!brief||el('expertProjectOut'))return;
@@ -381,6 +444,11 @@
   for(const n of document.querySelectorAll('[data-dashboard-tab]'))if(n.dataset.dashboardTab in mapping)n.addEventListener('click',e=>{if(legacy)return;e.preventDefault();e.stopImmediatePropagation();goMain(mapping[n.dataset.dashboardTab]);brief.focus()},true);
   // Keep floating assistant from obscuring work on mobile; users can still use it in legacy mode.
   const float=el('clai3-open');float?.addEventListener('click',e=>{if(legacy)return;e.preventDefault();e.stopImmediatePropagation();goMain(mainStage)},true);
+  const pending=pendingReport();
+  if(pending){
+   const resume=button('Yarım kalan raporu getir · yeni AI çağrısı yapmaz',()=>{resume.remove();watchReport(pending)});
+   resume.id='expertResume';homeOut.before(resume);
+  }
   detected();const saved=restore();if(saved){latest=saved.data;render(homeOut,latest,'all',saved.stage||0);distribute(latest);compose(false)}else compose(true)
  }
  window.ChemExpert={start,gather,render,latest:()=>latest};
