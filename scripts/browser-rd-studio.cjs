@@ -14,6 +14,8 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
  await studio.getByRole('button',{name:'2. Formülasyon',exact:true}).click();
  assert.equal(await studio.locator('.expertRecipe').count(),3);
  assert.equal(await studio.locator('.expertRecipe:visible').count(),1);
+ assert.equal(await studio.locator('.rdRecipeChip.current strong').evaluate(e=>getComputedStyle(e).color),'rgb(17, 102, 89)');
+ assert.equal(await studio.locator('.expertRecipe:visible td strong').first().evaluate(e=>getComputedStyle(e).color),'rgb(25, 46, 55)');
  await studio.locator('.rdRecipeChip').nth(1).click();assert.match(await studio.locator('.expertRecipe:visible').innerText(),/lutein/i);
  await studio.locator('.rdRecipeChip').first().click();
  assert.equal(await studio.locator('.expertRecipe:visible').count(),1);
