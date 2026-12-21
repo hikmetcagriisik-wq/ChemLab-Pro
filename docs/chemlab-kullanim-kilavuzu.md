@@ -132,3 +132,7 @@ Formülasyonda bir seçenek açın. “Pilot laboratuvarı” altında parti kg 
 Net çıkışta 100 kg, %40 KM, 10 kg posa ve %40 posa KM, 30 kg su uzaklaştırma, %90 geri kazanım, 2 kg tank kaybı girin. Sonuç 52 kg net ve %60 KM olur. Brix ile KM'yi eşitlemeyin. Ekipman karşılaştırması eş uç hızı varsayar.
 
 Renk eşlemede sabit toplamda ikinci gramajı ve üç L*a*b* setini girin. Sadece bir pigment ile dengeleyici değişir. Tahmin iki ölçüm arasında kalır. Oluşan yeni taslağı ayrı numunede ölçün. İki faktörlü taramada iki farklı girdi, üçüncü bir taşıyıcı ve yüzde puan adımları seçin. Ölçüm ve gözlemleri not edin. Son 150 gözlem bu tarayıcıda kalır. Aynı ürün ailesi, faz, renk ve başlangıç bileşenleri için geçmiş sorunlar hatırlatılır. Kayıtlara kişisel veya gizli bilgi yazmayın.
+
+### Ölçümlerden sonraki denemeye
+
+Pilot laboratuvarı içinde Danışman bölümünde yardımcı madde kontrollerini okuyun. Deney planında aynı koşullarda yaptığınız denemeler için ortak seri kodu kullanın. Her denemenin oranlarını, ölçülen ΔE76 değerini, gözlemi ve sonucunu kaydedin. Örneğin aynı parti büyüklüğünde %1 için 4 ve %2 için 2 ölçüldüyse, iki deneme de diğer kontrolleri geçtiyse ve arada başarısız kayıt yoksa %1,5 ara kontrolü önerilebilir. Faktör 1 ile dengeleyiciyi seçip “Ölçümlerden sonraki denemeyi tasarla” düğmesine basın. Ara kontrol aralığı daraltır, daha iyi sonuç vaat etmez. Farklı hedef, lot ve ölçüm koşullarına aynı seri kodunu vermeyin.

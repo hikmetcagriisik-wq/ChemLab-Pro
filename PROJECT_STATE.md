@@ -302,3 +302,5 @@ Sabit kayıt indeksleriyle ortak teknik öncelik, görünür koşullu seçenekle
 
 ## Yerel pilot laboratuvarı
 Stüdyo içinde ayrı deney sürümleri, denge ve faz kontrolü, iki kaynaklı güç hedefi, lot, net verim, maliyet, uç hızı, renk interpolasyonu, faktöriyel tarama ve cihaz içi deney günlüğü. Ana reçete ve denetçi onayı değişmez. Kılavuz §15. Sürüm v109.
+
+v110 · Yerel ölçüm serilerinden karşılaştırılabilir komşu oran seçimi, olumsuz veya açık kayıt üzerinden atlamayı engelleme, faza bağlı yardımcı madde kontrol önerileri.

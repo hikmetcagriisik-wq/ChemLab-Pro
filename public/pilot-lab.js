@@ -66,7 +66,51 @@
   if(rows.some(x=>!x.pct||x.changed))notes.push('İkame veya çıkarma var. Kimlik, doz, proses sırası ve alerjenleri tekrar doğrulayın.');
   return {issues,notes};
  }
- const api={adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
+ // Only compare operator-confirmed runs on the same response axis.
+ function nextTrial(log,base,j,h,series,locks){
+  need(series&&j!==h&&h>=0&&!locks[j]&&!locks[h],'Deney serisi, kilitsiz faktör ve ayrı dengeleyici seçin.');
+  const a=base.items.map(t=>t.pct);
+  const matches=log.filter(x=>x.series===series&&x.batch===base.batch&&valid(x.de)&&x.items?.length===a.length&&
+   x.items.every((r,n)=>r.name===base.items[n].name&&(n===j||n===h||Math.abs(r.pct-a[n])<1e-8))&&balanced(x.items.map(r=>r.pct)));
+  const groups=new Map();
+  for(const x of matches){
+   const p=x.items[j].pct;
+   if(!groups.has(p))groups.set(p,[]);
+   groups.get(p).push(x);
+  }
+  const points=[...groups].filter(([,g])=>g.every(x=>x.outcome==='Başarılı')).map(([p,g])=>({p,de:sum(g.map(x=>x.de))/g.length})).sort((x,y)=>x.de-y.de);
+  need(points.length>=2,'Aynı seride en az iki ayrı oranda başarılı ve ΔE76 ölçülmüş deneme gerekiyor. Başarısız veya açık tekrarı olan oranları dışladım.');
+  const best=points[0];
+  const nearby=points.slice(1).filter(x=>![...groups.keys()].some(p=>p>Math.min(x.p,best.p)&&p<Math.max(x.p,best.p))).sort((x,y)=>x.de-y.de);
+  need(nearby.length,'En iyi noktanın yanında uygun ölçüm yok. Başarısız aralığı aşmadan yeni ölçüm alın.');
+  const other=nearby[0],mid=(best.p+other.p)/2;
+  need(mid>0&&Math.abs(mid-best.p)>1e-8,'Adım çok küçük. En iyi noktayı tekrarlayın.');
+  const proposal=adjust(a,locks,h,j,mid);
+  need(proposal[h]>0,'Dengeleyici payını kontrol edin.');
+  return {best,other,mid,proposal};
+ }
+ function guidance(f,rows){
+  const text=rows.filter(x=>x.pct>0).map(x=>x.name).join(' ').toLocaleLowerCase('tr-TR');
+  const list=[];
+  if(f.targetPhase==='w_o'){
+   list.push('İç su fazında pigment dağılımını, dış yağ fazında PGPR sistemini kontrol edin. PGPR sabitken ayçiçek lesitinli ve lesitinsiz iki numunede akış ve ayrışmayı karşılaştırın.');
+   if(!/pgpr|polirisinoleat/.test(text))list.push('Düzeltme önerisi · PGPR içeren başlangıç sürümünü geri çağırın. Lesitini tek başına eşdeğer saymayın.');
+  }else if(f.targetPhase==='o_w'){
+   list.push('OSA nişastası ile Polysorbate 80 sistemlerini ayrı değerlendirin. Aynı yağ oranında damlacık dağılımı, opaklık ve kremalaşmayı kıyaslayın. Dozları eşitlemeyin.');
+  }else if(f.targetPhase==='oil'){
+   list.push('Tek yağ fazında su eklemeyin. MCT ile rafine ayçiçek yağını aynı pigment yükünde karşılaştırın. Soğukta kristal, koku ve renk kaybını izleyin. Tokoferol adayı için katkısız kontrol kullanın.');
+  }else if(f.targetPhase==='water'){
+   list.push('Önce sadece sulu bazla kontrol alın. Gliserin ve MPG adaylarını ayrı tarayın. Kalıntı, viskozite ve berraklığa etkisini ölçün. Berrak hedefte bulanıklığı maskeleyen koyulaştırıcı kullanmayın.');
+  }
+  if(f.kind==='spray_feed'||f.powderPlan)list.push('Taşıyıcı karşılaştırmasında OSA ve maltodekstrin denemelerini eş besleme KM değerinde planlayın. Viskozite, duvar kaybı ve pigment geri kazanımını ölçün.');
+  if(f.kind==='dry_seasoning')list.push('Önce elek ve nem kontrolü yapın. Akış sorunu sürüyorsa silisyum dioksit adayını katkısız kontrolle karşılaştırın. Tat ve topaklanmayı izleyin.');
+  if(f.kind==='sauce'||f.kind==='glaze')list.push('Ksantan ve pektin adaylarını ayrı numunelerde değerlendirin. pH, kuru madde ve iyon koşullarını kaydedin. Akış, yüzey parlaklığı ve su salmayı karşılaştırın.');
+  if(f.kind==='extraction_charge')list.push('Solvent oranını değiştirirken hammadde KM bazını sabit tutun. Filtrat hacmini tek başına verim saymayın. Posada kalan renk ve filtrat gücünü karşılaştırın.');
+  if(/spirulina|fikosiyan/.test(text))list.push('Mavi kaybında önce ısı ve pH etkisini ayrı ölçün. Sarı oranını değiştirmeden mavi bileşenin korunmasını kontrol edin.');
+  if(/klorofil/.test(text)&&!/lutein|karoten|caroten/.test(text))list.push('Fıstık hedefinde eksik sarı alt ton için uyumlu lutein veya beta karoten içeren kartı karşılaştırın.');
+  return list;
+ }
+ const api={nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  const fmt=x=>x.toLocaleString('tr-TR',{maximumSignificantDigits:7});
  const make=(t,s)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return e};
@@ -192,6 +236,7 @@
    const note=section(wrap,'Neden ve hangi koşulda?');add(note,'p',r.why||r.role);
    for(const s of r.substitutes||[])add(note,'p',s.name+' · '+s.condition);
   });
+  const advice=section(box,'Danışman · yardımcı madde ve kontrol önerileri');
   const status=add(box,'p');status.style.whiteSpace='pre-line';
   function review(){
    need(positive(val(batch))&&val(batch)<=50000,'Geçerli deneme miktarı girin.');
@@ -199,6 +244,9 @@
   }
   function refresh(){
    const a=values(),kg=val(batch);
+   advice.replaceChildren();
+   for(const tip of guidance(f,rows()))add(advice,'p',tip);
+   add(advice,'p','Bunlar deney adaylarıdır. Uygulama kategorisini, tedarikçi formunu, izin ve limitleri doğruladıktan sonra ayrı pilot hazırlayın.');
    labels.forEach((l,j)=>l.textContent=rows()[j].name+' · '+(valid(a[j])&&positive(kg)?fmt(kg*a[j]/100)+' kg':'—')+' · Δ '+(valid(a[j])?fmt(a[j]-f.rows[j].pct)+' puan':'—'));
    info.textContent=pct(...a)?'Toplam %'+fmt(sum(a))+' · Fark '+fmt(100-sum(a))+' puan':'Payları kontrol edin.';
    try{
@@ -287,16 +335,30 @@
    const tests=design(values(),locked(),b(),j.selectedIndex,k.selectedIndex,...delta.map(val));
    return 'Satır sırası · '+rows().map(x=>x.name).join(' / ')+'\n'+tests.map((a,n)=>(n+1)+'. % '+a.map(fmt).join(' / ')).join('\n')+'\nDeneme sırasını rastgeleleştirin. Aynı koşullarda ΔE, ayrışma ve akışı kaydedin.';
   });
+  const series=field(exp,'Ölçüm serisi kodu (isteğe bağlı)');series.inputMode='text';series.maxLength=32;
+  const de=field(exp,'Ölçülen ΔE76 (isteğe bağlı)');
+  add(exp,'p','Aynı hedef, matris, lot, cihaz, proses ve ölçüm koşulu için ortak anonim kod kullanın. Değişen tek bileşen Faktör 1 ve dengeleyici olsun. Başarı, diğer kalite kontrollerinin de geçtiğini belirtir.');
+  const confirmed=check(exp,'Seride ölçüm koşulları ve hedef aynı');
+  result(exp,'Ölçümlerden sonraki denemeyi tasarla',()=>{
+   need(confirmed.checked&&entry.selectable&&!review().issues.length,'Önce koşulları, faz uyumunu ve seri karşılaştırmasını doğrulayın.');
+   const n=j.selectedIndex;
+   const {best,other,mid,proposal}=nextTrial(history,snapshot(),n,b(),series.value.trim(),locked());
+   const revised=rows().map((r,z)=>({...r,pct:proposal[z]}));
+   const report=audit(ChemRD,f,i,revised,d.market||'TR',d.marketCategory||ChemRD.marketCategory(i));
+   need(!report.issues.length,report.issues.join(' '));
+   return 'En düşük ortalama ΔE76 '+fmt(best.de)+' · %'+fmt(best.p)+' seviyesinde. Komşu %'+fmt(other.p)+' için ΔE76 '+fmt(other.de)+'. Arayı ölçmek için '+revised[n].name+' %'+fmt(mid)+' deneyin.\n'+revised.map(r=>r.name+' '+fmt(val(batch)*r.pct/100)+' kg').join(' / ')+'\nYeni performans ölçülmedi. En iyi numuneyi de tekrarlayın.';
+  });
   const outcome=pick(exp,'Gözlem',['Başarısız','Başarılı','İncelemede']);
   const note=field(exp,'Koşul, ölçüm, sorun ve sonraki adım');note.inputMode='text';note.maxLength=300;
   const list=make('div');
   function paintLog(){
    list.replaceChildren();
-   for(const x of history.slice(0,8))add(list,'p',x.date+' · '+x.outcome+' · '+x.note+' · '+fmt(x.batch)+' kg · '+x.items.map(t=>t.name+' %'+fmt(t.pct)).join(', '));
+   for(const x of history.slice(0,8))add(list,'p',x.date+' · '+(x.series||'')+(valid(x.de)?' ΔE76 '+fmt(x.de):'')+' · '+x.outcome+' · '+x.note+' · '+fmt(x.batch)+' kg · '+x.items.map(t=>t.name+' %'+fmt(t.pct)).join(', '));
   }
   result(exp,'Gözlemi kaydet',()=>{
    review();need(note.value.trim(),'Ölçüm veya gözlem ekleyin.');
-   const x={...snapshot(),family,date:new Date().toLocaleDateString('tr-TR'),outcome:outcome.selectedOptions[0].text,note:note.value.trim()};
+   need(!de.value.trim()||valid(val(de)),'ΔE76 negatif olamaz.');
+   const x={...snapshot(),series:series.value.trim(),de:de.value.trim()?val(de):null,family,date:new Date().toLocaleDateString('tr-TR'),outcome:outcome.selectedOptions[0].text,note:note.value.trim()};
    localStorage.setItem(logKey,JSON.stringify([x,...read(logKey)].slice(0,150)));history.unshift(x);paintLog();return 'Cihaza kaydedildi. Benzer reçetelerde son başarısızlık hatırlatılır.';
   });
   exp.append(list);paintLog();
