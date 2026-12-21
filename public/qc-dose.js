@@ -96,6 +96,7 @@
  }
  const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:6});
  const api={fraction,grams,change,spectrum,lab,firstTrial};
+ if(typeof window!=='undefined')window.ChemDose=api;
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  const el=id=>document.getElementById(id);
  const input=id=>{const e=el(id),v=e.value.trim();return e.validity.badInput?NaN:v===''?null:/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(v)?Number(v.replace(',','.')):NaN};

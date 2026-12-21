@@ -116,3 +116,19 @@ Yeni çalışma açıp “Waffle dolgusu için yağ bazlı Antep fıstığı ye�
 - “W/O Antep fıstığı yeşili Safflower Spirulina” ile mavi ve sarı oranlarını kıyaslayın. 3/4 kontrolünü aynı pigment dozunda lesitinli denemeyle karşılaştırın. Akış, ayrışma, damlacık, su aktivitesi ve gerçek dolguda renk değişimini kaydedin.
 - “E kodsuz fıstık yeşili” ile gıda bileşeni adayını ve elenen katkılı seçenekleri görün. PGPR (E476) ve lesitin (E322) yardımcıları hesaba katılır. Bileşim ve etiket beyanını belgelerle kontrol edin.
 - Reçeteyi inceleyip seçin. Proses, kalite, uygulama, mevzuat ve araştırmadaki karşılaştırma menüsü seçimi bozmadan başka bir reçeteyi açar. Yeni reçeteye geçmek için formülasyonda seçimi kesinleştirin. Mevzuatta hedef ülke ve kategoriyi değiştirince sıralamayı tekrar kontrol edin.
+
+## 15. Pilot laboratuvarı ve karar desteği
+
+**Siyah havuçta hedef güç**  
+Ürün önerisinde “Hedef güçten 100 kg tasarla” bölümünde stok çiftini seçin. Örneğin iki lotun gücü aynı yöntemle 12 ve 90 ölçüldüyse hedefe 20 yazın. Kapasite sınırlarını teknik dosya ve ön denemeden alın. Salt matematik denemesi için 100 ve 30 girildiğinde renksiz bazsız uçta yaklaşık 89,744 kg A ve 10,256 kg B çıkar. Fiyatları eklerseniz iki sınır arasında girdi maliyeti en düşük çözüm öne gelir. Farklı birimler, kalibrasyonlar ve doğrusal olmayan yanıt bu hesabı geçersiz kılar. Tozun çözünürlüğünü ayrıca ölçün.
+
+**Satış karşılaştırması**  
+“Alternatifleri karşılaştır” altında kartları açın. Aynı para biriminde kg fiyatı ve son üründeki yüzdeyi girin. 10 ve 0,2 ile 18 ve 0,08 örneklerinde ton maliyeti 20 ve 14,4 olur. Renk eşdeğerliğini doğrulayın. Stok sıralaması form eşleşmesine dayanır. Stabilite görünümü riskleri listeler, raf ömrü tahmin etmez.
+
+**Deneme sürümü**  
+Formülasyonda bir seçenek açın. “Pilot laboratuvarı” altında parti kg değerini ve gerçek dengeleyiciyi seçin. Sabit kalacak girdileri kilitleyin. İkame, çıkarma veya oran değişikliğinden sonra %100'e tamamlayın. İkame miktarını, yeni maliyeti ve KM'yi tekrar girin. Lot düzeltmesinde 10 kg, güç 12 → 14,5 için yaklaşık 8,276 kg gerekir. Ana reçeteye geçmeden önce deneme sürümünü saklayın. Son beş sürüm aynı çalışmada ve reçetede tekrar açılır. Ana reçeteyi seçmek değişen oranları üretim talimatına taşımaz. Pilot için proses ve mevzuatı yeniden inceleyin.
+
+**Proses ve kalite**  
+Net çıkışta 100 kg, %40 KM, 10 kg posa ve %40 posa KM, 30 kg su uzaklaştırma, %90 geri kazanım, 2 kg tank kaybı girin. Sonuç 52 kg net ve %60 KM olur. Brix ile KM'yi eşitlemeyin. Ekipman karşılaştırması eş uç hızı varsayar.
+
+Renk eşlemede sabit toplamda ikinci gramajı ve üç L*a*b* setini girin. Sadece bir pigment ile dengeleyici değişir. Tahmin iki ölçüm arasında kalır. Oluşan yeni taslağı ayrı numunede ölçün. İki faktörlü taramada iki farklı girdi, üçüncü bir taşıyıcı ve yüzde puan adımları seçin. Ölçüm ve gözlemleri not edin. Son 150 gözlem bu tarayıcıda kalır. Aynı ürün ailesi, faz, renk ve başlangıç bileşenleri için geçmiş sorunlar hatırlatılır. Kayıtlara kişisel veya gizli bilgi yazmayın.

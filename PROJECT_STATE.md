@@ -299,3 +299,6 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 
 ## Sıralı reçete incelemesi
 Sabit kayıt indeksleriyle ortak teknik öncelik, görünür koşullu seçenekler, yardımcılar dahil E kimliği ve pazar uyarıları. W/O kalite kriteri düzeltildi. Lesitin destekli PGPR denemesi pilot varsayımıdır. Kılavuz §14.
+
+## Yerel pilot laboratuvarı
+Stüdyo içinde ayrı deney sürümleri, denge ve faz kontrolü, iki kaynaklı güç hedefi, lot, net verim, maliyet, uç hızı, renk interpolasyonu, faktöriyel tarama ve cihaz içi deney günlüğü. Ana reçete ve denetçi onayı değişmez. Kılavuz §15. Sürüm v109.

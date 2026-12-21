@@ -108,6 +108,7 @@
    const foot=make('tfoot'),total=make('tr'),sum=make('td',f.balanced?'100':'—'),weightTotal=make('td');total.append(make('th','TOPLAM'),sum,weightTotal);foot.append(total);table.append(tbody,foot);
    const update=()=>{const n=Number(scale.value),ok=f.balanced&&n>0&&n<=50000;weights.forEach((g,i)=>g.textContent=ok?fmt(n*f.rows[i].pct/100):'—');weightTotal.textContent=ok?fmt(n):'—';};scale.addEventListener('input',update);update();
    const wrap=make('div',null,'table-wrap');wrap.append(table);card.append(wrap);
+   window.PilotLab?.mount(card,d,f,scale,entry);
    const legal=ChemRD.marketReview(f,d.market||'TR',d.marketCategory||ChemRD.marketCategory(d.brief.intent));if(legal.status==='blocked')card.append(make('p','Pazar/kategori ön taraması: DURDUR. Yalnız araştırma taslağı; mevzuat aşamasında hükmü incele.','rdMarket blocked'));else card.append(make('p','Mevzuat: '+legal.market+' · '+(legal.status==='conditional'?'Koşullu':'Doğrulama gerekli')+'; ayrı aşamada kategori ve kaynak kontrolü.','muted'));
    if(f.balanced)card.append(make('p','%100 kütle dengesi · 100 kg referans; hazırlık kaybı veya ekstraksiyon çıkışı değildir.','muted'));else card.append(make('p','Kütle dengesi geçersiz; aktarılamaz.','callout callout-warn'));
    if(!f.complete)card.append(make('p','Bazı öğretici/proses/QC alanları eksik; üretim taslağı tamamlanmadan gerçek üretimde kullanmayın.','callout callout-warn'));
@@ -233,10 +234,11 @@
     panel.append(strip);
    }
    const page=view(panel,stepsList[current][0]+' · '+stepsList[current][1]);
+   if(current>=2&&active&&f)window.PilotLab?.mount(page,d,f,null,active);
    if(current===0){
      page.append(make('p',r.summary),make('p','Deneme önceliği faz, talep, stok formu ve pazar ön kontrolüne göre sıralanır. Aynı düzeydeki sıra ölçülmüş performans değildir. E kodları kimlik adayıdır.','muted'));
      if(d.status!=='offline-pilot')pair(page,'Model yorumu',r.recommendation);
-     const optionGrid=make('div',null,'rdOptionGrid');page.append(optionGrid);
+     window.PilotLab?.compare(page,ranked);const optionGrid=make('div',null,'rdOptionGrid');page.append(optionGrid);
      ranked.forEach((entry,n)=>{
       const {f:opt,index:i}=entry,c=make('div',null,'expertOption');
       group(c,(n+1)+'. '+entry.status+' · '+opt.title,entry.codes);
@@ -501,6 +503,11 @@
   detected();const saved=restore();if(saved){latest=saved.data;render(homeOut,latest,'all',saved.stage||0);distribute(latest);compose(false)}else compose(true)
  }
  window.ChemExpert={start,gather,render,latest:()=>latest};
- function boot(){if(window.ChemRD){install();return;}const script=document.createElement('script');script.src='/rd-engine.js';script.onload=install;script.onerror=()=>{console.error('Yerel Ar-Ge motoru yüklenemedi.');};document.head.append(script);}
+ function boot(){
+  if(!window.PilotLab){
+   const lab=document.createElement('script');lab.src='/pilot-lab.js';lab.onload=lab.onerror=startStudio;document.head.append(lab);
+  }else startStudio();
+ }
+ function startStudio(){if(window.ChemRD){install();return;}const script=document.createElement('script');script.src='/rd-engine.js';script.onload=install;script.onerror=()=>{console.error('Yerel Ar-Ge motoru yüklenemedi.');};document.head.append(script);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
