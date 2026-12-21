@@ -6,10 +6,11 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
  const origin='http://127.0.0.1:'+srv.address().port;
  await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await p.goto(origin);await p.getByRole('button',{name:'Çevrimdışı pilot oluştur',exact:true}).waitFor();const studio=p.locator('#expertProjectOut');
+ assert.equal(await p.locator('body').getAttribute('data-section'),'dashboard');assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(243, 246, 248)');assert.equal(await p.locator('.rdHeaderSettings').isVisible(),true);
  await p.locator('#universalBrief').fill('Waffle kremasında Antep fıstığı yeşili yağ çözünür renklendirici');
  await p.getByRole('button',{name:'Çevrimdışı pilot oluştur',exact:true}).click();
  await studio.getByText('Renklendirici geliştirme',{exact:true}).waitFor();
- assert.match(await studio.innerText(),/Gerçek yağ çözeltisi/);assert.equal(await p.locator('#rdComposer').isVisible(),false);assert.equal(await p.locator('body.rd-light').count(),1);await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),0);await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),1);
+ assert.match(await studio.innerText(),/Gerçek yağ çözeltisi/);assert.equal(await p.locator('#rdComposer').isVisible(),false);assert.equal(await p.locator('body.rd-light').count(),1);await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),0);assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(12, 20, 33)');await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),1);
  await studio.getByRole('button',{name:'2. Formülasyon',exact:true}).click();
  assert.equal(await studio.locator('.expertRecipe').count(),3);
  assert.equal(await studio.locator('.expertRecipe:visible').count(),1);
