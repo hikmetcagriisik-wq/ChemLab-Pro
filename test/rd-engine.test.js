@@ -6,8 +6,8 @@ test('waffle pistachio green explicit oil solubility is preserved, not clear bev
  const q='Waffle kremasında Antep fıstığı yeşili istiyor yağ çözünür renklendirici olacak',i=RD.intent(q);
  assert.equal(i.app,'fat_filling');assert.equal(i.phase,'oil_solution');assert.equal(i.color,'green');
  const b=prepare({question:q,known:{batchKg:250,ph:6}});assert.equal(b.intent.phase,'oil_solution');assert.equal(b.intent.app,'fat_filling');assert.equal(b.basisKg,100);
- const recipes=options(q);assert.equal(recipes.length,3);
- for(const f of recipes){assert.equal(f.targetPhase,'oil');assert.equal(f.targetForm,'anhydrous');assert.ok(f.phaseCheck.ok);assert.ok(f.rows.every(r=>RD.rowPhase(r.name,r.form,r.phase)!=='water')); assert.equal(f.rows[0].identity.code,'E141(i)');}
+ const recipes=options(q);assert.equal(recipes.length,4);
+ for(const f of recipes){assert.equal(f.targetPhase,'oil');assert.equal(f.targetForm,'anhydrous');assert.ok(f.phaseCheck.ok);assert.ok(f.rows.every(r=>RD.rowPhase(r.name,r.form,r.phase)!=='water')); assert.ok(['E141(i)','E140(i)'].includes(f.rows[0].identity.code));assert.ok(f.rows.some(r=>/lutein|karoten/i.test(r.name)));}
 });
 test('oil-continuous conditional W/O separate from molecularly soluble candidate',()=>{
  const recipes=options('Waffle kreması yağ bazlı yeşil');
@@ -115,4 +115,41 @@ test('local archive imports explicit decimals, never trusts source verification 
  assert.equal(data[0].balanced,true);assert.equal(data[0].declaredVerified,true);assert.equal(data[0].validated,false);
  assert.equal(data[1].balanced,false);assert.equal(RD.archiveMatches(data,'siyah havuç')[0].title,'Mor A');
  assert.throws(()=>RD.archiveRecipes(RD.csvRows('reçete;hammadde;yüzde\nA;B;=10+90')));
+});
+test('conditional alternatives preserve the fat filling requirement and separate food ingredients',()=>{
+ const i=RD.intent('Antep fıstığı yeşili waffle yağda çözünür');
+ const routes=RD.routeCards(i);
+ assert.equal(routes.length,3);
+ for(const {f} of routes){
+  assert.ok(f.balanced&&f.phaseCheck.ok&&f.manufacturingSteps.length>=4&&f.quality.length>=3);
+  assert.equal(f.rows.reduce((s,r)=>s+r.grams,0),100000);
+  assert.equal(RD.phaseAudit(f,i).ok,false);
+  assert.ok(RD.marketReview(f,'TR',RD.marketCategory(i)));
+ }
+ assert.match(routes[2].note,/alerjen/);
+ assert.equal(RD.phaseAudit({kind:'colorant_preparation',targetPhase:'oil',targetForm:'anhydrous',rows:[{name:'Klorofil'},{name:'MCT'}]},i).ok,false);
+ const clean=RD.intent('E kodsuz Antep fıstığı yeşili yağlı dolgu');
+ assert.ok(clean.noCode);assert.equal(RD.localReport(clean).report.formulations.length,0);
+ assert.equal(RD.routeCards(clean).length,1);
+});
+test('explicit emulsions support both spellings and preserve phase',()=>{
+ for(const [word,phase,em] of [['O-W','o_w',/OSA/],['W/O','w_o',/PGPR/],['W-O','w_o',/PGPR/],['O/W','o_w',/OSA/]]){
+  const list=options(word+' fıstık yeşili');assert.ok(list.length>=3);
+  for(const f of list){assert.equal(f.targetPhase,phase);assert.ok(f.balanced&&f.rows.some(r=>em.test(r.name)));assert.equal(f.rows.reduce((s,r)=>s+r.grams,0),100000);}
+ }
+ assert.equal(options('susuz yağda çözünür W/O yeşil').length,0);
+});
+test('AI control is excluded and offline supplements never inherit Gemini approval',async()=>{
+ const question='Waffle için Antep fıstığı yeşili yağda çözünür';
+ const raw=RD.localReport(RD.intent(question)).report;
+ raw.parameters=[{name:'ton',value:'pilot'}];
+ const first=raw.formulations[0];
+ const control={...first,title:'Tek klorofil',rows:[first.rows[0],{...first.rows[2],pct:97}]};
+ raw.formulations=[first,control];
+ let post;
+ require('../expert').mount({post:(p,...handlers)=>post=handlers.at(-1)},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:()=>{},openai:async()=>({answer:JSON.stringify(raw)}),gemini:async()=>({answer:'{"verdict":"approve","summary":"test"}'})});
+ const res={once(){},status(){return this},json(data){this.data=data}};
+ await post({body:{question,mode:'ensemble'}},res);
+ const r=res.data.report;assert.equal(r.formulations.length,4);assert.equal(r.rejectedFormulations.length,1);
+ assert.equal(r.formulations.filter(f=>f.localSupplement).length,3);assert.equal(res.data.reviewed,false);
 });

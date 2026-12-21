@@ -294,3 +294,5 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Uzman raporu · Tek ücretli başlatma, erişim denetimli durum sorgusu, geçici bağlantı kaybında aynı raporu alma. Sunucu belleğinde 10 dakika saklanır, yeniden başlatmada silinir. Eski eşzamanlı istemciler desteklenir.
 
 - Uzman raporu · Kısa JSON yönergesi, sağlayıcıya özel hata sınıflandırması, ortak modda en fazla iki çağrıyla Gemini yedek taslağı ve denetim ayrımı. Rapor üretilemezse açık uyarılı yerel pilot.
+
+- Fıstık tonu · Tek klorofil kontrolü ayrıldı. Dört yağ paçalı, koşullu W/O, O/W ve gıda bileşeni karşılaştırması. Yerel ek pilotlar bağımsız incelemeden geçmiş sayılmaz.
