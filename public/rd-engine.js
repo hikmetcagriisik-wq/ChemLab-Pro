@@ -17,14 +17,17 @@ function intent(q,explicit){
  const bev=has(/soda|gazli|karbonatli|içecek|beverage|limonata|aromali su/);
  const app=fatCream?'fat_filling':has(/mayonez|mayonnaise/)?'mayonnaise':has(/ketçap|ketchup|domates sos/)?'tomato_sauce':has(/uht|süt|yoğurt|dondurma|dairy/)?'dairy':bev?'beverage':has(/firin|kek|bisküvi|bakery/)?'bakery':has(/jelibon|şekerleme|candy/)?'confectionery':has(/çeşni|seasoning|cips|snack/)?'snack':'unknown';
  const clearBev=bev&&has(/berrak|şeffaf|seffaf|clear/);
- const phase=pureOil?'oil_solution':waterSoluble||clearBev?'water_solution':oilDisp?'oil_continuous':waterDisp?'water_continuous':fatCream?'oil_continuous':bev?'water_continuous':'auto';
- const color=has(/antep\s*fisti|pistachio|yeşil|green/)?'green':has(/mor\b|purple/)?'purple':has(/mavi|blue|turkuaz/)?'blue':has(/turuncu|orange/)?'orange':has(/sari|yellow/)?'yellow':has(/pembe|pink/)?'pink':has(/bordo|vişne|kirmizi|red/)?'red':has(/karamel|kahverengi|brown/)?'brown':'unknown';
+ const emulsion=has(/w\s*[-/]\s*o\b|yağ içinde su/)?'w_o':has(/o\s*[-/]\s*w\b|su içinde yağ/)?'o_w':'';
+ const pistachio=has(/antep\s*fisti|fistik yeşil|fistiği yeşil|pistachio/);
+ const noCode=has(/\be[ -]?kod(?:u)?\s*(?:suz|olmasin|istemiyorum)|e numarasiz|no e[ -]?number/);
+ const phase=pureOil?'oil_solution':waterSoluble||clearBev?'water_solution':emulsion==='o_w'?'water_continuous':oilDisp||emulsion==='w_o'?'oil_continuous':waterDisp?'water_continuous':fatCream||pistachio?'oil_continuous':bev?'water_continuous':'auto';
+ const color=has(/fistik yeşil|fistiği yeşil|antep\s*fisti|pistachio|yeşil|green/)?'green':has(/mor\b|purple/)?'purple':has(/mavi|blue|turkuaz/)?'blue':has(/turuncu|orange/)?'orange':has(/sari|yellow/)?'yellow':has(/pembe|pink/)?'pink':has(/bordo|vişne|kirmizi|red/)?'red':has(/karamel|kahverengi|brown/)?'brown':'unknown';
  const oldRaw=has(/black carrot|siyah havuç|mor havuç/)?'black_carrot':has(/kirmizi lahana|red cabbage/)?'red_cabbage':has(/pancar|beet/)?'beet':has(/spirulina|fikosiyan|phycocyan/)?'spirulina':'unspecified';
  const oldPigment=has(/black carrot|siyah havuç|mor havuç|antosiyan|anthocyan/)?'anthocyanin':has(/pancar|beet|betanin/)?'beet':has(/spirulina|fikosiyan|phycocyan/)?'spirulina':has(/klorofil|chlorophyll/)?'chlorophyll':has(/paprika|oleoresin/)?'paprika':has(/kurkumin|curcumin|zerdeçal/)?'curcumin':has(/karoten|carotene/)?'carotene':has(/aspir|safflower/)?'safflower':'unknown';
  const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(['tomato','paprika'].includes(c.id)&&app==='tomato_sauce'&&color!=='unknown'&&color!==c.color)));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
  const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
- return {target,app,phase,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:((pureOil||oilDisp)&&(waterSoluble||clearBev))};
+ return {target,app,phase,pistachio,noCode,emulsion,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
 function rowPhase(name,form,phase){
@@ -44,6 +47,9 @@ function phaseAudit(f,i){
  const waterPigment=rows.some((r,n)=>rp[n]==='water'&&/pigment|renk|color|colour/.test(lower(r.role+' '+r.name)));
  const pgpr=rows.some(r=>/pgpr|poligliserol polirisinoleat|polyglycerol polyricinoleate/.test(lower(r.name)));
  const owEm=rows.some(r=>/\bosa\b|oktenil|polisorb|polysorb|gam arabik|gum arabic|lesitin|lecithin|yumurta sarisi/.test(lower(r.name)));
+ if(i.target==='colorant'&&i.emulsion&&phase!==i.emulsion)issues.push('İstenen emülsiyon yönü korunmalı.');
+ if(i.target==='colorant'&&i.noCode)issues.push('E kodsuz hedef için ticari bileşim ve katkı statüsü belgelenmeden reçete onaylanamaz.');
+ if(i.target==='colorant'&&i.pistachio&&i.color==='green'&&rows.some(r=>/klorofil|chlorophyll|e14[01]/i.test(r.name))&&!rows.some(r=>/lute|karoten|caroten|aspir|safflower|kurkumin|curcumin|annatto|biksin|e16[01]|sarı|yellow/i.test(r.name)))issues.push('Tek klorofil yalnız kontrol. Fıstık alt tonu için uyumlu sarı pigmenti ayrıca değerlendir.');
  const formulation=i.target==='colorant'&&f.kind==='colorant_preparation';
  if(i.target==='colorant'&&i.form==='dry_blend'&&phase!=='dry_blend'&&phase!=='powder')issues.push('Toz ürün talebi sıvı reçete ile karşılanmaz.');
  if(i.target==='colorant'&&i.form==='powder_sd'&&f.kind!=='spray_feed')issues.push('Sprey kurutma talebi yaş besleme şarjı ve kurutma prosesi gerektirir.');
@@ -51,7 +57,7 @@ function phaseAudit(f,i){
  if(i.conflict)issues.push('Talepte su ve yağ çözünürlük koşulları çelişiyor.');
  if(formulation&&i.phase==='oil_solution'){
   if(phase!=='oil'||f.targetForm!=='anhydrous'&&f.targetForm!=='liquid_os')issues.push('Gerçek yağ çözeltisi için susuz tek yağ fazı gerekir.');
-  if(hasWater||rp.includes('dispersion')||wo||ow)issues.push('Sulu bileşen/emülsiyon, gerçek yağ çözeltisi şartını karşılamaz.');
+  if(hasWater||rp.includes('dispersion')||wo||ow||f.targetForm==='dispersion')issues.push('Sulu bileşen/emülsiyon, gerçek yağ çözeltisi şartını karşılamaz.');
   if(rows.some((r,n)=>rp[n]==='unknown'&&/pigment|renk|color|colour/.test(lower(r.role))))warnings.push('Pigmentin yağ çözünürlüğü TDS ile doğrulanmalı.');
  }
  if(formulation&&i.phase==='oil_continuous'){
@@ -61,7 +67,7 @@ function phaseAudit(f,i){
  if(formulation&&i.phase==='water_solution'&&i.form!=='dry_blend'){
   if(phase!=='water'||wo||ow||hasOil||rp.includes('dispersion'))issues.push('Gerçek sulu çözeltiye lipofilik faz ya da emülsiyon önerilemez.');
  }
- if(formulation&&i.phase==='water_continuous'&&phase==='oil')issues.push('Sulu aplikasyona doğrudan yağ çözeltisi verilemez; O/W dispersiyonu değerlendir.');
+ if(formulation&&i.phase==='water_continuous'&&(phase==='oil'||wo))issues.push('Sulu aplikasyona doğrudan yağ çözeltisi verilemez; O/W dispersiyonu değerlendir.');
  if(wo&&(!hasWater||!hasOil||!pgpr))issues.push('W/O için iki faz ve düşük HLB/PGPR emülgatör sistemi açıkça kurulmalı.');
  if(ow&&(!hasWater||!hasOil||!owEm))issues.push('O/W için iki faz ve uygun sulu faz emülgatörü açıkça kurulmalı.');
  if(wo&&waterPigment)warnings.push('W/O dağılımı moleküler yağ çözünürlüğü değildir; kremanın su toleransı doğrulanmalı.');
@@ -90,6 +96,66 @@ const oilQC=[Q('Yağ çözünürlüğü','1:10 taşıyıcıda 24 saat, mikroskop
 const oilSteps=[S('Tartım ve CoA','Kalibre terazi','20–25°C; yağ uyumlu lotlar, kütle toplamı 100 kg','Ticari hazırlığın gerçek formunu koru','Su bazlı lotu reddet'),S('Taşıyıcıyı hazırlama','Kapalı karıştırıcılı tank','25–35°C pilot; düşük kesme, hava sürükleme yok','Viskoziteyi azaltarak kontrollü çözme','Oksidasyon ve sıcaklık kaydı'),S('Pigment ön çözme','Küçük ön karışım kabı','Taşıyıcının bir kısmında seçili pigmenti yavaş ekle; 10–15 dk pilot','Topakları önle','Filtre/mikroskop ile çözünürlük kontrolü'),S('Paçal ve standardizasyon','Tank + kontrollü karıştırıcı','İkinci pigment varsa ayrı ön çöz; 15–25 dk pilot; ısıtma gereksizse yok','Ton ve renk gücü ayarı','3 farklı nokta numunesi; dozu ölçüme göre ayarla'),S('Soğutma ve ambalaj','Kapalı tank, opak ambalaj','20–25°C dolum denemesi; hava ve ışığı kısıtla','Oksidasyon ve ışık riskini azalt','Faz/tortu kontrolü, lot izlenebilirliği')];
 const dose=(title,app,lo,st,hi,reason)=>({material:title,application:app,lowPct:lo,startPct:st,highPct:hi,mgPerKg:st*10000,reason,method:'Aynı bazda üç ayrı doz + pigmentsiz kontrol; renk ve stabilite ölç, TDS/izinli kategoriye göre ayarla.'});
 function recipe(o){const rows=o.rows.map(r=>({...r,grams:r.pct*1000}));const total=rows.reduce((a,r)=>a+r.pct,0);return {...o,rows,balanced:Math.abs(total-100)<1e-7,complete:Math.abs(total-100)<1e-7,basis:o.kind==='extraction_charge'?'100 kg toplam giriş şarjı (ekstrakt çıkışı değil)':o.kind==='spray_feed'?'100 kg yaş besleme (toz çıkışı değil)':'100 kg pilot preparat',risks:o.risks||[],advantages:o.advantages||[],disadvantages:o.disadvantages||[],useConditions:o.useConditions||[],critical:o.critical||[]};}
+const pistachioTone='Fıstık yeşili · Tek klorofili çimen yeşili kontrolü olarak ayır. Aynı dolgu, sıcaklık ve kalınlıkta hedefi ölç. Fazla soğuk yeşilde sarı payını yükselt, fazla turuncuda beta karoteni azalt. Toplam pigment preparatı kütlesini sabit tutarak sarı payının 0,8 / 1 / 1,2 katını dene, farkı yeşilden dengele. Ticari güçleri eşit sayma. L*, a*, b* ve ΔE76 ile taze ve 24 saatlik numuneleri karşılaştır.';
+function warmGreens(i){
+ const [gold,lemon]=oilGreen(i);
+ const lutein=p=>({...lemon.rows[1],pct:p});
+ const olive=recipe({...gold,title:'Zeytine yakın fıstık · klorofil + lutein + beta karoten',
+  rows:[chlor(3.5),lutein(.65),beta(.1),oilCarrier(95.75)],
+  reason:'Lutein sarı zemini, düşük beta karoten payı sıcaklığı ayrı ayarlamayı sağlar.',
+  colorStrategy:'Kremanın kendi sarılığı düşükse üçlü paçalı dene. Turunculaşmada önce beta karoteni düşür.',
+  disadvantages:['Üç ticari gücü lot bazında eşleştir. Turuncuya kayma riski.'],
+  applicationDose:dose('Üçlü sıcak paçal','Yağlı dolgu',.01,.04,.08,'Referansa karşı uygulama taraması')});
+ const leaf=recipe({...lemon,title:'Bakır kompleksi içermeyen rota · klorofil + lutein',
+  rows:[R('Klorofil E140(i) yağda çözünür preparat',3,'Yeşil pigment','Bakır kompleksi kullanmadan yeşil zemin','Zeytin alt tonunu karşılaştır','Başka yağ uyumlu E140(i) lotu','Renk gücü ve ısı dayanımını ölç','oil-soluble','oil'),lutein(.45),sunflower(96.55)],
+  colorStrategy:'Daha yumuşak sarı-yeşil için doğal klorofil ve lutein. E kodlu katkı adayı.',
+  reason:'Bakırlı ve bakırsız klorofilin ışık ve ısı sonrası tonunu karşılaştır.',
+  disadvantages:['Işıkta solma ve asit temasında zeytinleşme riski.'],
+  applicationDose:dose('E140(i) + lutein','Yağlı dolgu',.02,.05,.1,'Pigment kuvveti ve solmayı doğrula')});
+ return [lemon,gold,olive,leaf].map(f=>({...f,quality:[...f.quality,Q('Fıstık alt tonu','Aynı kremada üç paçal, sabit toplam doz','Referans ΔE76 ve duyusal toleransı birlikte sağla')],critical:[...f.critical,'Yağ süspansiyonunu çözünür sayma. Soğukta kristal, tortu ve filtre kalıntısı varsa tek faz iddiasını durdur.']}));
+}
+function greenOW(i){
+ const base=owColors({...i,color:'yellow',raw:'unspecified',pigment:'unknown'})[0];
+ return warmGreens(i).map(x=>{
+  const pigments=x.rows.slice(0,-1),p=round(15-pigments.reduce((s,r)=>s+r.pct,0));
+  return recipe({...base,title:'O/W · '+x.title,rows:[...pigments,oilCarrier(p),...base.rows.slice(2)],
+   colorStrategy:x.colorStrategy,reason:'Yağda taşınan paçalı OSA ile su sürekli, opak kremaya dağıt.',
+   critical:['Susuz dolguya ekleme. Yağ fazı 15 kg, OSA ve su 85 kg. Faz yönü, damlacık dağılımı, mikrobiyoloji ve aw doğrulanmalı.']});
+ });
+}
+function greenWO(i){
+ const base=woGreen(i)[0];
+ return [[4,3],[3,4],[2,5]].map(([blue,yellow])=>recipe({...base,
+  title:'W/O · mavi / sarı preparat '+blue+' / '+yellow+' kg',
+  rows:base.rows.map((r,n)=>n<2?{...r,pct:n?yellow:blue}:r),
+  reason:'İç su fazı 20 kg sabit. Fikosiyanin ve aspir oranını değiştirerek sarı-yeşil yönünü tara. Isı ve pH hassasiyetini ölç.'}));
+}
+function foodRoute(){
+ return recipe({kind:'colorant_preparation',title:'E kodsuz hedef · fıstık ezmesiyle gıda bazı',targetPhase:'oil',targetForm:'dispersion',
+  rows:[R('Sade Antep fıstığı ezmesi',85,'Renk, tat ve gövde','Bütün içten öğütülmüş, katkısız lot adayı','Doğal ton ve aroma, partikül içerir','Daha açık lot','Alerjen ve renk onayı gerekir','ezme','oil'),sunflower(15)],
+  reason:'Fıstık içeriği ve aroması kabul ediliyorsa bütün gıda bileşeni ile dene.',
+  colorStrategy:'Partiküllü gıda bazı. E kodsuz beyanı otomatik verilmez. Saf renklendirici yerine bire bir ikame edilmez.',
+  advantages:['Renk ve aroma birlikte gelir'],disadvantages:['Fıstık alerjeni, tat, partikül, yağ ayrışması ve maliyet'],
+  critical:['Alerjen yönetimi, aflatoksin, mikrobiyolojik güvenlik ve tedarikçi belgesini kontrol et.'],
+  useConditions:['Uygulamada eşit miktarda baz yerine %1 / 3 / 5 pilot dene. Yağ dengesini ve tadı yeniden değerlendir.'],
+  manufacturingSteps:[S('Lot seç','Renk ölçer','Aynı kalınlıkta açık ve koyu lotu ölç','Doğal değişkenlik','Gıda güvenliği onaylı lot'),S('Ön karışım','Paletli tank','20–25 °C pilot, yağı ezmeye kademeli ekle','Akış ve dağılım','Serbest yağ ve topak kontrolü'),S('İnceltme','Gıda tipi rafinör','Tek geçişle başla, çıkış sıcaklığını izle','Kumlu hissi azalt','Partikül ve akış hedefini kontrol et')],
+  quality:[Q('Ton','L*a*b*','Referans kremaya göre'),Q('Ayrışma','24 saat ve 7 gün gözlem','Serbest yağ izleme'),Q('Duyusal','Onaylı numunede karşılaştırma','Tat ve kumluluk toleransı')]});
+}
+function greenDesign(i){
+ return i.target==='colorant'&&i.color==='green'&&!i.conflict&&!['dry_blend','powder_sd'].includes(i.form)&&(i.pistachio||i.app==='fat_filling'||!!i.emulsion);
+}
+function routeCards(i){
+ if(!greenDesign(i))return [];
+ const routes=[];
+ if(i.phase!=='water_solution'&&i.emulsion!=='w_o'&&!i.noCode)routes.push(['W/O · yağ sürekli','Yalnız su kabul eden dolgu. İç su fazı ve PGPR gerektirir. Susuz şartını karşılamaz.',greenWO(i)[1],'oil_continuous']);
+ if(i.emulsion!=='o_w'&&!i.noCode)routes.push(['O/W · su sürekli','Ancak müşteri su sürekli opak kremaya geçerse. Yağlı gofret dolgusuna doğrudan ekleme.',greenOW(i)[0],'water_continuous']);
+ routes.push(['E kodsuz hedef · gıda bileşeni','Fıstık alerjeni var. Aroma, partikül ve gıda bileşeni kabulü şart. Ülke, kullanım amacı, tedarikçi bileşimi ve etiketi doğrula. Gerçek yağ çözeltisi değildir.',foodRoute(),'oil_continuous']);
+ return routes.map(([title,note,raw,phase])=>{
+  const f=enrich(raw);
+  return {title,note,f:{...f,rows:f.rows.map(r=>({...r,identity:localIdentity(r.name)})),phaseCheck:phaseAudit(f,{target:'colorant',phase})}};
+ }).filter(x=>x.f.phaseCheck.ok&&x.f.balanced);
+}
+
 function oilGreen(i){return [
  recipe({title:'Yağ çözünür fıstık yeşili · klorofil + beta karoten',kind:'colorant_preparation',targetPhase:'oil',targetForm:'anhydrous',colorStrategy:'Yeşil klorofil ve sıcak sarı alt ton; ticari güçler eşit varsayılmaz.',reason:'Susuz yağlı dolgu için birinci deneme.',rows:[chlor(5),beta(0.5),oilCarrier(94.5)],manufacturingSteps:oilSteps,quality:oilQC,applicationDose:dose('Klorofil + beta karoten preparatı','Yağlı dolgu',0.01,0.05,0.1,'Yalnız tarama; ticari pigment gücü bilinmiyor.'),advantages:['Tek yağ fazı; ilave su ve W/O emülgatörü gerekmez','Sıcak alt ton ayrı ayarlanabilir'],disadvantages:['Bakır klorofil kimliği ve kategori kısıtları; ışık ve oksidasyon riski'],useConditions:['Kremanın yağ fazına düşük sıcaklıkta ilave et','TDS, E kodu, renk gücü ve pazar iznini kontrol et'],critical:['E141(i) ile suda çözünür E141(ii) aynı değildir.']}),
  recipe({title:'Daha sıcak sarı-yeşil · yağ klorofili + lutein',kind:'colorant_preparation',targetPhase:'oil',targetForm:'anhydrous',colorStrategy:'Yeşil/sarı oranı ayrı bir tarama; hedef rengi L*a*b* ile doğrula.',reason:'Farklı alt ton ve taşıyıcı maliyetini incele.',rows:[chlor(3),R('Lutein yağda çözünür ticari preparat',1,'Sarı pigment','Sarı-yeşil eğilimi','Sıcak fıstık tonu adayı','Beta karoten OS','Güç ve ton eşleştir','oil-soluble','oil'),sunflower(96)],manufacturingSteps:oilSteps,quality:oilQC,applicationDose:dose('Klorofil + lutein preparatı','Yağlı dolgu',0.02,0.06,0.12,'İlk formülden farklı güçte; yalnız başlangıç taraması.'),advantages:['Farklı sarı pigmentle ton kontrolü'],disadvantages:['Taşıyıcı oksidasyonu ve yağlı krema ile duyusal uyum'],useConditions:['Işık bariyerli ambalaj, gerçek yağlı matrikste dene'],critical:['Lutein ester/aktif oranı ve yağ çözünür formu CoA/TDS ile kontrol.']}),
@@ -205,7 +271,8 @@ function localIdentity(name){
  return hit?{code:hit[1],status:'candidate',note:'Kimlik adayı; ticari form, katkı/renklendirici gıda ayrımı, saflık ve pazar kategorisi doğrulanmalı.',source:sources.identity.url}:{code:/spirulina|aspir/.test(n)?'Statü doğrulanmalı':'—',status:'check',note:'Otomatik E kodu yok; ticari bileşim ve kimlik kontrolü.'};
 }
 function localReport(i){
- let recipes=i.conflict?[]:i.target==='extraction'?catalogExtraction(i):i.target==='seasoning'?seasonings(i):i.target==='sauce'?sauce(i):i.target==='glaze'?glazes(i):i.target==='colorant'?(i.form==='powder_sd'?sprayCatalogue(i):i.form==='dry_blend'?dryColor(i):i.color==='brown'?caramelRecipes(i):i.phase==='oil_solution'||i.phase==='oil_continuous'?(i.color==='green'||i.pigment==='chlorophyll'?oilGreen(i).concat(i.phase==='oil_continuous'?woGreen(i):[]):oilColors(i)):i.phase==='water_continuous'&&((['yellow','orange'].includes(i.color)&&i.pigment==='unknown')||['paprika','carotene','curcumin','lycopene','lutein','annatto'].includes(i.pigment))?owColors(i):aqueous(i)):[];
+ let recipes=i.conflict||i.noCode&&i.target==='colorant'?[]:greenDesign(i)&&i.phase!=='water_solution'?
+  (i.emulsion==='w_o'?greenWO(i):i.phase==='water_continuous'?greenOW(i):warmGreens(i).concat(i.phase==='oil_continuous'&&!i.pistachio?woGreen(i):[])):i.target==='extraction'?catalogExtraction(i):i.target==='seasoning'?seasonings(i):i.target==='sauce'?sauce(i):i.target==='glaze'?glazes(i):i.target==='colorant'?(i.form==='powder_sd'?sprayCatalogue(i):i.form==='dry_blend'?dryColor(i):i.color==='brown'?caramelRecipes(i):i.phase==='oil_solution'||i.phase==='oil_continuous'?(i.color==='green'||i.pigment==='chlorophyll'?oilGreen(i).concat(i.phase==='oil_continuous'?woGreen(i):[]):oilColors(i)):i.phase==='water_continuous'&&((['yellow','orange'].includes(i.color)&&i.pigment==='unknown')||['paprika','carotene','curcumin','lycopene','lutein','annatto'].includes(i.pigment))?owColors(i):aqueous(i)):[];
  if(i.target!=='extraction'&&i.form!=='powder_sd')recipes=thirdTrial(recipes);
  recipes=recipes.map(enrich).map(f=>({...f,rows:f.rows.map(r=>({...r,identity:localIdentity(r.name),stock:stockCandidates(r)})),phaseCheck:phaseAudit(f,i)})).filter(f=>f.balanced&&f.phaseCheck.ok);
  const first=recipes[0];
@@ -215,7 +282,7 @@ function localReport(i){
  if(i.requested?.ph!=null)app.ph='Talepte verilen hedef pH '+i.requested.ph+'; ölçüm değil. '+app.ph;if(i.requested?.temp!=null)app.thermal='Talepte verilen '+i.requested.temp+' °C'+(i.requested.seconds!=null?' / '+i.requested.seconds+' sn':'')+'; müşteri koşulu, preparat üretim sıcaklığı değil. '+app.thermal;
  const available=Object.values(sources).filter(s=>[sources.identity,sources.law].includes(s)||(i.target==='extraction'&&((s===sources.extract&&i.raw!=='beet'&&i.raw!=='spirulina')||(s===sources.beet&&i.raw==='beet')||(s===sources.spirulina&&i.raw==='spirulina')))||(i.form==='powder_sd'&&s===sources.drying)||(i.target==='seasoning'&&s===sources.mixing)||(['oil_solution','oil_continuous'].includes(i.phase)&&s===sources.oil)||((i.phase==='oil_continuous'||i.phase==='water_continuous')&&s===sources.emulsion));
  if(i.target==='extraction'||i.form==='powder_sd')available.push(...extendedSources.slice(0,2));if(i.color==='brown')available.push(extendedSources[2]);
- let title=first?({colorant:'Renklendirici geliştirme',extraction:'Pigment ekstraksiyonu',seasoning:'Çeşni geliştirme',glaze:'Parlatıcı geliştirme',sauce:'Sos geliştirme'}[i.target]||'Ürün geliştirme'):'Bu hedef için çevrimdışı doğrulanmış şablon yok';
+ let title=i.noCode&&i.target==='colorant'?'E kodsuz hedef · belge kontrolü':first?({colorant:'Renklendirici geliştirme',extraction:'Pigment ekstraksiyonu',seasoning:'Çeşni geliştirme',glaze:'Parlatıcı geliştirme',sauce:'Sos geliştirme'}[i.target]||'Ürün geliştirme'):'Bu hedef için çevrimdışı doğrulanmış şablon yok';
  const report={title,summary:first?'Yerel kaynaklı mühendislik başlangıç planı · her seçenek ayrı %100 giriş reçetesidir.':'Uygun olmayan reçeteyi zorlamak yerine hedefi koruyoruz. Seçilen ürün için çevrimdışı reçete kapsamı henüz yok.',recommendation:first?first.reason:'Çevrimiçi uzman incelemesi açılabilir; desteklenmeyen rengi veya hammaddeyi mevcut şablonla değiştirme.',application:app,formulations:recipes,parameters:[],process:first?.manufacturingSteps||[],quality:first?.quality||[],dosages:recipes.map(x=>x.applicationDose).filter(Boolean),alternatives:[...recipes.map(x=>({title:x.title,why:x.reason,tradeoff:x.disadvantages.join('; ')})),...purpleScreen(i)],verification:['Tüm sayılar pilot başlangıç önerisidir. Ticari güç/aktivite, ekipman, gerçek pH ve güvenlik validasyonu gereklidir.','Her alternatifin kontrol numunesiyle renk, stabilite ve duyusal karşılaştırmasını kaydet.'],questions:[],regulatory:[{market:'Türkiye / AB',issue:'Kimlik, ürün kategorisi, kullanım miktarı, taşınma ve spesifikasyon güncel resmi metinle doğrulanmalıdır.',sourceId:'K2'}],sourceNotes:[],formulationNote:recipes.length>1?'Alternatifler bağımsız pilot reçeteleridir.':'Bu hedef için uygun farklı reçete sayısı sınırlı.'};
  return {ok:true,brief:{manufacturingTarget:i.target,basisKg:100,basisSource:'reference',intent:i,known:{},terms:[],extraction:i.target==='extraction'},report,evidence:{sources:available,literatureFound:0,legalFetched:0,industryFetched:0,offlineReferences:available.length},audit:null,providers:[],balanced:recipes.length>0&&recipes.every(f=>f.balanced),reviewed:false,complete:false,status:'offline-pilot'};
 }
@@ -448,5 +515,5 @@ function archiveMatches(recipes,query,filter='all'){
  const q=tokens(query);return recipes.filter(x=>filter==='all'||(filter==='validated'?x.validated:!x.validated)).map(x=>({...x,similarity:q.length?q.filter(t=>tokens(x.title+' '+x.rows.map(r=>r.name).join(' ')).includes(t)).length/q.length:0})).filter(x=>!q.length||x.similarity>0).sort((a,b)=>b.similarity-a.similarity);
 }
 
-const api={csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);
