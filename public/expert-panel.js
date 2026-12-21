@@ -47,7 +47,7 @@
    latest=copy;distribute(copy);
    // A generic pilot is deliberately not silently mapped into incompatible measured or concentrate fields.
    // For supported food families/preparations, use the existing revision-aware project transfer.
-   const compatible=f.complete&&['dry_seasoning','sauce','colorant_preparation'].includes(f.kind)&&d.audit?.verdict==='approve'&&typeof window.applyTechnicalPilot==='function';
+   const compatible=!f.localSupplement&&f.complete&&['dry_seasoning','sauce','colorant_preparation'].includes(f.kind)&&d.audit?.verdict==='approve'&&typeof window.applyTechnicalPilot==='function';
    if(compatible){
     const family=f.kind==='dry_seasoning'?'seasoning':f.kind==='sauce'?'sauce':'colorant';
     const ingredients=f.rows.map(r=>({name:r.name,ingredient:r.name,function:r.role,percent:r.pct}));
@@ -83,6 +83,7 @@
  function pair(parent,label,text){if(!text)return;const p=make('p');p.append(make('strong',label+' · '),document.createTextNode(text));parent.append(p);}
  function recipeCard(parent,d,f,index,choose){
    const card=make('section',null,'expertRecipe');group(card,(index===0?'Önerilen · ':'Alternatif '+(index+1)+' · ')+(f.title||recipeKinds[f.kind]||'Pilot reçete'),f.reason);
+   if(f.localSupplement)pair(card,'Yerel pilot','Bağımsız AI denetimi yapılmadı.');
    pair(card,'Renk yaklaşımı',f.colorStrategy);pair(card,'Preparat türü',recipeKinds[f.kind]);pair(card,'Faz / form',({oil:'Sürekli yağ',water:'Sulu faz',o_w:'O/W · su sürekli',w_o:'W/O · yağ sürekli',dry_blend:'Kuru karışım',powder:'Toz/besleme'}[f.targetPhase]||f.targetPhase||'')+' · '+(f.targetForm||''));
    items(card,f.phaseCheck?.warnings,x=>'Faz notu: '+x);
    if(f.basis)pair(card,'Kütle esası',f.basis);
@@ -111,7 +112,7 @@
    if(!f.complete)card.append(make('p','Bazı öğretici/proses/QC alanları eksik; üretim taslağı tamamlanmadan gerçek üretimde kullanmayın.','callout callout-warn'));
    if(f.advantages?.length||f.disadvantages?.length||f.useConditions?.length||f.critical?.length)collapse(card,'Avantajlar · dezavantajlar · kullanım koşulları',body=>{for(const [label,data] of [['Avantaj',f.advantages],['Dezavantaj',f.disadvantages],['Kullanım',f.useConditions],['Kritik kontrol',f.critical]])if(data?.length){group(body,label);items(body,data)}});
    items(card,f.risks,x=>'Risk: '+x);
-   if(f.balanced&&f.phaseCheck?.ok!==false&&d.audit?.verdict!=='reject')card.append(button(recipeIndex(d)===index?'Seçili reçete · prosese geç':'Bu reçeteyi seç · prosese geç',()=>{
+   if(choose&&f.balanced&&f.phaseCheck?.ok!==false&&d.audit?.verdict!=='reject')card.append(button(recipeIndex(d)===index?'Seçili reçete · prosese geç':'Bu reçeteyi seç · prosese geç',()=>{
     const n=Number(scale.value);if(!Number.isFinite(n)||n<=0||n>50000){scale.reportValidity();return;}choose(index,n);
    }));
    parent.append(card);
@@ -217,7 +218,19 @@
    if(current===0){
      page.append(make('p',r.summary),make('p',r.recommendation));const optionGrid=make('div',null,'rdOptionGrid');page.append(optionGrid);
      for(const [i,opt] of (r.formulations||[]).entries()){
-      const c=make('div',null,'expertOption');group(c,(i===0?'Öneri':'Alternatif '+(i+1))+' · '+opt.title,opt.colorStrategy||opt.reason);pair(c,'Preparat',recipeKinds[opt.kind]);pair(c,'Neden',opt.colorStrategy?opt.reason:'');if(opt.advantages?.length)pair(c,'Avantaj',opt.advantages[0]);if(opt.disadvantages?.length)pair(c,'Dezavantaj',opt.disadvantages[0]);c.append(button('Reçeteyi incele',()=>{candidatePreview=i;jump(1)}));optionGrid.append(c);
+      const c=make('div',null,'expertOption');group(c,(i===0?'Öneri':'Alternatif '+(i+1))+' · '+opt.title,opt.colorStrategy||opt.reason);if(opt.localSupplement)pair(c,'Yerel pilot','AI denetimi yok');pair(c,'Preparat',recipeKinds[opt.kind]);pair(c,'Neden',opt.colorStrategy?opt.reason:'');if(opt.advantages?.length)pair(c,'Avantaj',opt.advantages[0]);if(opt.disadvantages?.length)pair(c,'Dezavantaj',opt.disadvantages[0]);c.append(button('Reçeteyi incele',()=>{candidatePreview=i;jump(1)}));optionGrid.append(c);
+     }
+     if(d.brief.intent&&ChemRD.greenDesign?.(d.brief.intent)){
+      const intent=d.brief.intent;
+      if(intent.pistachio&&!intent.noCode&&!intent.emulsion)pair(page,'Fıstık tonu',ChemRD.pistachioTone);
+      group(page,'Koşullu tasarımlar','Seçili reçeteyi değiştirmeden 100 kg pilotu, prosesi ve kontrolleri incele. Bu yollar farklı müşteri şartları gerektirir.');
+      for(const route of ChemRD.routeCards(intent))collapse(page,route.title,box=>{
+       box.append(make('p',route.note,'callout callout-warn'));
+       recipeCard(box,d,route.f,-1,null);
+       group(box,'Üretim adımları');drawSteps(box,route.f.manufacturingSteps);
+       group(box,'Kalite kontrol');items(box,route.f.quality,x=>[x.test,x.method,x.target].join(' · '));
+       if(route.f.applicationDose)drawDose(box,route.f.applicationDose);
+      });
      }
      if(r.formulationNote)page.append(make('p',r.formulationNote,'muted'));if(d.status!=='offline-pilot'&&r.formulations.length<3)page.append(button('Ayrı çevrimdışı alternatifleri incele',()=>{const local=ChemRD.localReport(d.brief.intent);showReport(local,0)}));if(r.rejectedFormulations?.length)collapse(page,'Teknik denetimde elenen seçenekler',x=>items(x,r.rejectedFormulations,f=>f.title+' · '+f.issues.join('; ')));
      if(r.alternatives?.length)collapse(page,'Diğer yöntemler ve elenen seçenekler',x=>items(x,r.alternatives,a=>[a.title,a.why,a.tradeoff].filter(Boolean).join(' · ')));
@@ -233,7 +246,7 @@
    }else if(current===2){
      if(f){pair(page,'Üretilecek preparat',f.title);if(f.extractionPlan&&Object.values(f.extractionPlan).some(Boolean)){group(page,'Ekstraksiyon ve konsantrasyon planı');for(const [key,label] of Object.entries({rawBasis:'Hammadde ve baz',solvent:'Solvent / miktar',ratio:'Katı–sıvı oranı',pH:'pH',temperature:'Ürün sıcaklığı',time:'Temas süresi',separation:'Ayırma',evaporation:'Evaporasyon uç noktası',massBalance:'Kütle dengesi'}))pair(page,label,f.extractionPlan[key]);}drawPilotNumbers(page,f,d.brief.basisKg);drawSteps(page,f.manufacturingSteps);if(f.kind==='extraction_charge'&&f.powderPlan){group(page,'Ekstraktı toza dönüştür');drawPowderSteps(page,f.powderPlan);}else if(f.kind==='extraction_charge'){const cat=ChemRD.catalogue.find(c=>c.id===d.brief.intent?.raw);if(cat?.route==='oil'){page.append(make('p','Yağlı ekstraktın gerçek pigment ve yağ içeriği ölçüldükten sonra ayrı O/W besleme pilotu oluşturulur.','muted'),button('Ayrı yağ pigmenti sprey pilotu aç',()=>{const local=ChemRD.localReport(ChemRD.intent(cat.name+' sprey kurutma','colorant'));showReport(local,0)}));}}items(page,f.critical,x=>'Kritik: '+x);items(page,f.risks,x=>'Risk: '+x);
      if(recipeIndex(d)===0&&r.parameters?.length)collapse(page,'İlk seçeneğin ek üretim parametreleri',x=>items(x,r.parameters,a=>[a.name,a.value,a.reason,a.verify].filter(Boolean).join(' · ')));
-     if(f.complete&&f.phaseCheck?.ok!==false&&d.audit?.verdict==='approve'&&ChemRD.marketReview(f,d.market||'TR',d.marketCategory||ChemRD.marketCategory(d.brief.intent)).status!=='blocked'){const msg=make('p');page.append(button('Seçili pilotu hesaplama alanlarına aktar',()=>{if(!confirm('Seçili reçete için uyumlu hesap alanları güncellensin mi? Mevcut proje sürümlenir; üretim onayı değildir.'))return;try{msg.textContent=applyRecipe(d,recipeIndex(d),d.brief.basisKg)}catch(e){msg.textContent=e.message}}),msg);}
+     if(!f.localSupplement&&f.complete&&f.phaseCheck?.ok!==false&&d.audit?.verdict==='approve'&&ChemRD.marketReview(f,d.market||'TR',d.marketCategory||ChemRD.marketCategory(d.brief.intent)).status!=='blocked'){const msg=make('p');page.append(button('Seçili pilotu hesaplama alanlarına aktar',()=>{if(!confirm('Seçili reçete için uyumlu hesap alanları güncellensin mi? Mevcut proje sürümlenir; üretim onayı değildir.'))return;try{msg.textContent=applyRecipe(d,recipeIndex(d),d.brief.basisKg)}catch(e){msg.textContent=e.message}}),msg);}
      }
    }else if(current===3){
      if(f?.quality?.length)for(const check of f.quality){const c=make('div',null,'expertOption');group(c,check.test);pair(c,'Yöntem',check.method);pair(c,'Pilot hedef',check.target);page.append(c);}
