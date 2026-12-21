@@ -35,3 +35,57 @@ test('known dry feed and ratio compute theoretical solvent, not extract yield',(
  const b=prepare({question:'siyah havuç ekstraksiyonu',known:{rawKg:10,ratio:8,cycles:2}});
  assert.deepEqual(b.charge,{perCycleKg:80,totalKg:160});assert.equal(b.basisKg,100);assert.equal(b.basisSource,'reference');
 });
+
+test('mobile client reconnects to a protected report without repeating the paid request',async()=>{
+ const app=require('express')();app.use(require('express').json());
+ let release,calls=0;
+ const wait=new Promise(r=>{release=r});
+ mount(app,{auth:(req,res,next)=>req.get('Authorization')==='Bearer test'?next():res.sendStatus(401),
+  limit:(req,res,next)=>next(),admit:()=>true,status:()=>({openai:true}),reserveProvider:()=>{},
+  openai:async(_,__,opts)=>{calls++;await wait;assert.equal(opts.signal.aborted,false);return {answer:JSON.stringify(report())}}});
+ const server=app.listen(0,'127.0.0.1');await require('node:events').once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/expert';
+ const run=(post=false,id='a'.repeat(32),token='test')=>fetch(url+(post?'':'/status'),{
+  headers:{Authorization:'Bearer '+token,'X-Expert-Job':id,'Content-Type':'application/json'},
+  method:post?'POST':'GET',body:post?JSON.stringify({mode:'openai',question:'Black carrot ekstraksiyonu'}):undefined});
+ try{
+  assert.equal((await run(true,'invalid')).status,400);
+  assert.equal((await run(true)).status,202);
+  assert.equal((await run(false,undefined,'wrong')).status,401);
+  assert.equal((await run(false,'b'.repeat(32))).status,404);
+  assert.equal((await run(true)).status,202);
+  assert.equal((await run()).status,202);
+  release();
+  for(const post of [false,true]){
+   const data=await (await run(post)).json();assert.ok(data.report);assert.equal(data.ok,true);
+  }
+  assert.equal(calls,1);
+ }finally{release();server.close();server.closeAllConnections();}
+});
+test('async provider failures remain available after disconnect',async()=>{
+ let post,get;
+ mount({post:(p,...handlers)=>post=handlers.at(-1),get:(p,...handlers)=>get=handlers.at(-1)},
+ {status:()=>({gemini:true}),admit:()=>true,reserveProvider:()=>{},gemini:async()=>{throw Object.assign(Error('private'),{status:429})}});
+ const req={get:()=>'c'.repeat(32),body:{question:'glikoz',mode:'gemini'}};
+ const res={status(n){this.code=n;return this},json(d){this.data=d}};
+ await post(req,res);assert.equal(res.code,202);
+ get(req,res);assert.equal(res.code,429);assert.doesNotMatch(res.data.error,/private/);
+});
+test('lost acknowledgement and a failed status check only retry GET',async()=>{
+ const source=require('node:fs').readFileSync(require.resolve('../public/expert-panel.js'),'utf8');
+ const code=source.slice(source.indexOf(' async function watchReport('),source.indexOf(' function install()'));
+ const methods=[];let reportShown=false;
+ const node={append(){},replaceChildren(){},scrollIntoView(){}};
+ const watch=require('node:vm').runInNewContext(code+';watchReport',{
+  busy:false,el:()=>node,make:()=>node,setBusy(){},controls:new Map(),AbortController,
+  sessionStorage:{getItem:()=>'test',removeItem(){}},setTimeout:(fn,ms)=>{if(ms<12000)fn()},clearTimeout(){},
+  fetch:async(path,opts)=>{
+   methods.push(opts.method);
+   if(methods.length<3)throw TypeError('Load failed');
+   assert.equal(path,'/api/expert/status');
+   return {ok:true,status:200,json:async()=>({ok:true,report:{}})};
+  },showReport(){reportShown=true}
+ });
+ await watch({id:'d'.repeat(32),started:Date.now()},{question:'test'},true);
+ assert.deepEqual(methods,['POST','GET','GET']);assert.ok(reportShown);
+});
