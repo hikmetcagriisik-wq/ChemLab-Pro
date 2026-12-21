@@ -204,6 +204,9 @@
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
    const heading=make('div',null,'expertWizardHead');
    heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı':d.reviewed?'Ortak denetim tamamlandı · Pilot taslağı':d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
+   if(d.aiFailure)heading.append(make('p','AI raporu alınamadı. '+d.aiFailure+' Yerel pilot açıldı.','callout callout-warn'));
+   if(d.fallback)heading.append(make('p',d.fallback.message+' Raporu Gemini hazırladı. Bağımsız denetim yapılmadı.','callout callout-warn'));
+   else if(d.auditError)heading.append(make('p','OpenAI raporu hazır. Gemini denetimi tamamlanamadı. '+d.auditError,'callout callout-warn'));
    const metrics=make('div',null,'rdMetrics');
    for(const [label,value] of [['Alternatif',String(r.formulations?.length||0)],['Parti',fmt(d.brief.basisKg||100)+' kg'],['Aşama',(current+1)+' / '+stepsList.length]]){const m=make('div');m.append(make('span',label),make('strong',value));metrics.append(m)}heading.append(metrics);panel.append(heading);
    const nav=make('nav',null,'expertSteps');nav.setAttribute('aria-label','Uzman çalışma aşamaları');
@@ -318,7 +321,7 @@
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
   body.mode=mode;
-  if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (iki çağrı; OpenAI ayrı ücretli; açık kaynak taraması dahil)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
+  if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla iki çağrı, OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const job={id,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
   try{sessionStorage.setItem('expertPending',JSON.stringify(job))}catch{}
@@ -340,7 +343,7 @@
   progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   let recover=true,failures=0;
-  const deadline=Math.min(job.started+600000,Date.now()+185000);
+  const deadline=Math.min(job.started+600000,Date.now()+265000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
@@ -365,7 +368,7 @@
     }
     if(!response.ok||!d.ok){
      recover=!post&&[401,404,503].includes(response.status);
-     throw Error(d.error||'HTTP '+response.status);
+     throw Object.assign(Error(d.error||'HTTP '+response.status),{status:response.status});
     }
     failures=0;
     if(response.status===202&&d.pending){
@@ -379,6 +382,10 @@
    }
    throw Error('Bekleme süresi doldu. Raporun durumunu tekrar kontrol edebilirsin.');
   }catch(e){
+   if(!recover&&body?.question&&[429,502,504].includes(e.status)){
+    const local=ChemRD.localReport(ChemRD.intent(body.question,body.manufacturingTarget));
+    local.brief.known={};local.aiFailure=e.message;showReport(local,0);return;
+   }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
    if(recover&&Date.now()-job.started<600000){
     out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda 10 dakika boyunca erişilebilir.'),
