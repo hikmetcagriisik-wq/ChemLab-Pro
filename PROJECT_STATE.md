@@ -284,3 +284,7 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - 21 botanik/biyolojik kaynak, dört karamel sınıfı, kataloğa bağlı üç ekstraksiyon ve 21 kaynak için üç spray besleme seçeneği. Lipofilik kaynaklarda yağ maserasyonu ile saf endüstriyel ekstraksiyon ayrılır.
 - Her pilot prosesinde ekipman, koşul, gerekçe, kontrol, düzeltme ve kayıt; kütle dengesi ve bağımsız görünür Brix, gravimetrik KM, teorik toz hesabı. Seçilen ekstraksiyonun planlanan kimlik ve koşulları eski forma taşınır; ölçümler değiştirilmez.
 - Tek stüdyo, katalog seçicisi, reçete bazlı aşamalar, kılavuz. Yapılandırılmış AI sayısal senaryoları doğrulanarak gösterilir; desteklenmeyen veya uygunsuz kombinasyonlar reddedilir. Pilot varsayımları üretim onayı değildir.
+
+### QC doz karşılaştırması
+- İki bağımsız, isteğe bağlı QC paneli. Sabit baz ve sabit son kütle ayrımı, net absorbans veya tartılan ürün E1% oranı, iki dozda Hunter Lab / CIELAB aralık içi yaklaşımı ve kalan fark. Tek ölçümde deneme serisi. Mevcut ölçümler ve reçeteler korunur.
+- Altı sentetik doz testi eklendi. 455 Node testi geçti. Gerçek lot performansı için yeni tartım ve cihaz ölçümü gereklidir.

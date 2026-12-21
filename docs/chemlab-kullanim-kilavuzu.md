@@ -75,3 +75,29 @@ reçete;hammadde;yüzde;durum
 %100 olmayan reçete ayrı uyarılır. Filtrele, benzerlik ara, mevcut çalışmanın pigment ve bileşenlerine göre eşleştir. Dosya doğrulama etiketi kendiliğinden laboratuvar onayı değildir; gerçek kayıtlar incelendiyse kullanıcı kendi doğrulama beyanını işaretleyebilir. Bu yeni Excel/CSV okuyucu yalnız oturum belleğindedir; sayfa yenilendiğinde temizlenir, AI'ya aktarılmaz. Kalıcı özel arşiv için mevcut şifreli JSON kasa kullanılır. Çok sayfalı/karmaşık Excel kitaplarını önce şablona ayır. Tarayıcı sıkıştırma desteği yoksa CSV kullan.
 
 Kalite aşamasındaki doğrudan araçlar: L*a*b*, ΔE76, C*, h°, ΔH*, UV-Vis E1%1cm ve renk indeksi, ölçümlü pH/titrasyon, Brix, spray dryer T.T.R. / verim (mevcut bağımsız hesaplar), hammadde rehberi, satış, proje-numune ve mevzuat hesapları. **Stüdyo** ile aynı çalışma ve seçili alternatif geri gelir; ölçülmemiş analitik değerler otomatik "ölçüldü" olarak doldurulmaz.
+
+## 12. Referansa göre doz ayarla
+
+**Laboratuvar araçları → HunterLab** veya **Spektrofotometre** kartında sonucun hemen altındaki **Referansa göre doz ayarla** bölümünü aç. Bu hesap cihazda çalışır. Eski ölçüm alanlarını, reçeteyi ve kayıtları değiştirmez.
+
+- **Sabit baz** seçtiğinde renklendirici öncesindeki baz gramını yaz. 99 g baz + 1 g renk toplamda 100 g eder. Sonraki numunede yine 99 g baz kullanılır.
+- **Sabit son toplam** seçtiğinde renklendirici dahil toplam gramı yaz. 100 g son üründe 0,6 g renk için baz 99,4 g olur.
+- Hedefin okuması varsa referans gramı Hunter Lab ve net A için isteğe bağlıdır. Referans tartımını da yazarsan iki hazırlamanın kütle yüzdelerini görürsün. Hedefin hiç bilinmediği durumda gram farkı belirlenemez.
+
+### Hunter Lab veya CIELAB
+
+Önce renk uzayını seç. Std alanına hedefi, Numune alanına değiştireceğin ürünün ölçümünü gir. Cihaz markası tek başına renk uzayını belirlemez. Aynı baz, cihaz ayarı, aydınlatıcı, gözlemci, sıcaklık ve pH ile karşılaştır.
+
+Örnek denemede Std (55, 20, −5), Numune (50, 25, −5) ve ürün tartımı 1 g olsun. Tek dozla 0,9 / 1 / 1,1 g taraması sunulur. Uygulama sınırlarına uygunsa ayrı kaplarda dene. Bu üründe artan dozun L’yi düşürdüğünü biliyorsan ilgili kutuyu seç. Hedef daha açıksa ilk deneme 0,9 g olacaktır. Tek noktadan kesin eşleşme çıkarılmaz.
+
+**İkinci doz ölçümüyle gramı hesapla** bölümünde 0,6 g denemenin (60, 15, −5) verdiğini varsay. Eşleşen koşulları teyit et. Bu sentetik örnekte iki ölçümün arasındaki en yakın nokta **0,8 g**, yani **0,2 g azaltma** olur. Hesap, üç koordinatın birlikte değişimini doğrusal kabul eder ve ölçülen aralığı aşmaz. Hunter Lab için Öklid uzaklığı, CIELAB için ΔE76 kullanılır. Kalan farkı ve gerçek denemeyi kontrol et. Ton sapması sürüyorsa pigment oranı veya matris değişikliği gerekebilir.
+
+### Spektrofotometre
+
+Net A, blank ve yöntem gerektiriyorsa saçılma düzeltmesi uygulanmış absorbans değeridir. Üst ölçümden kopyalama, 536 nm betalain için girilmiş A700 değerini de çıkarır. Hazırlama hacmi mL cinsindendir ve baz gramına otomatik çevrilmez. Eşleşen dalga boyu, yol, seyreltme, yoğunluk, ortam ve doğrulanmış doğrusal aralık gereklidir. Tek dalga boyundaki eş sinyal, aynı tonu garanti etmez.
+
+1 g ürün 100 g son karışımda 0,50 net A veriyorsa 0,30 hedefinde **0,60 g ürün + 99,40 g baz** dene. Yalnız 1 g tartımı ve iki net A biliniyorsa sabit son toplam seçip toplamı boş bırakabilirsin. Aynı son kütleye tamamla. 99 g sabit bazda ise yeni tartım yaklaşık **0,5976 g** olur.
+
+E1% 1 cm seçeneğinde iki preparatın aynı yöntemle tartılan ürün bazında ölçülmüş güçlerini ve uygulama tartımlarını gir. Referans dozu, referans gücü / ürün gücü oranıyla ölçeklenir. Kuru bazla yaş baz veya farklı dalga boyları birlikte kullanılmaz.
+
+Yöntem dayanağı [IUPAC Beer–Lambert bağıntısı](https://goldbook.iupac.org/terms/view/B00626). ±%10 taraması ve en yakın doğru parçası hesabı yerel pilot varsayımlarıdır. Doğrulamayı taze numunede yap.

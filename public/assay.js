@@ -110,3 +110,10 @@
   const api={plan,lines,history,bases,cost};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemAssay=api;
 })(globalThis);
+
+// Optional comparison panels use the existing QC readings without changing the assay model.
+if(typeof document!=='undefined'&&document.getElementById('qcHunterResult')){
+  const doseTool=document.createElement('script');
+  doseTool.src='/qc-dose.js';
+  document.head.append(doseTool);
+}
