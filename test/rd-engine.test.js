@@ -153,3 +153,41 @@ test('AI control is excluded and offline supplements never inherit Gemini approv
  const r=res.data.report;assert.equal(r.formulations.length,4);assert.equal(r.rejectedFormulations.length,1);
  assert.equal(r.formulations.filter(f=>f.localSupplement).length,3);assert.equal(res.data.reviewed,false);
 });
+
+test('visible ranked oil options keep indices and distinguish additive and food candidates',()=>{
+ const d=RD.localReport(RD.intent('waffle Antep fıstığı yeşili yağda çözünür'));
+ const saved=JSON.stringify(d);
+ const list=RD.rankedOptions(d);
+ assert.equal(JSON.stringify(d),saved);
+ assert.equal(list.filter(x=>x.selectable).length,4);
+ assert.equal(list.filter(x=>x.f.targetPhase==='w_o').length,4);
+ assert.equal(new Set(list.map(x=>x.index)).size,list.length);
+ assert.ok(list.every((x,n)=>!n||list[n-1].tier<=x.tier));
+ assert.ok(list.some(x=>!x.selectable&&x.codes.includes('E kodsuz aday')));
+ assert.ok(list.some(x=>!x.selectable&&x.codes.includes('E476')&&x.codes.includes('E322')));
+ for(const x of list.filter(x=>x.selectable))assert.equal(x.f,d.report.formulations[x.index]);
+});
+test('requested pair comes first, dry QC excluded and restricted market blocks all pigment pilots',()=>{
+ const d=RD.localReport(RD.intent('yağ bazlı waffle fıstık yeşili safflower spirulina'));
+ const list=RD.rankedOptions(d);
+ assert.match(list[0].f.title,/Spirulina.*Safflower.*PGPR/);
+ assert.equal(list.filter(x=>x.selectable).length,4);
+ for(const {f} of list.filter(x=>x.selectable)){
+  assert.ok(f.balanced&&f.phaseCheck.ok);
+  assert.doesNotMatch(JSON.stringify(f.quality),/Susuz hedef/);
+ }
+ d.marketCategory='tr_restricted';
+ assert.ok(RD.rankedOptions(d).every(x=>!x.selectable));
+});
+test('rank rationale reflects pH and temperature, no automatic clean label',()=>{
+ const d=RD.localReport(RD.intent('W/O fıstık yeşili pH 3,2 85°C'));
+ assert.match(RD.rankedOptions(d)[0].why,/ısı riski/);
+ assert.match(RD.codeSummary({rows:[{name:'Spirulina E90'}]}),/belirsiz/);
+ assert.match(RD.codeSummary({rows:[{name:'Polysorbate 80'}]}),/E433/);
+});
+test('explicit no-code brief keeps additive comparisons visible but locked',()=>{
+ const ranked=RD.rankedOptions(RD.localReport(RD.intent('E kodsuz fıstık yeşili waffle')));
+ assert.match(ranked[0].codes,/E kodsuz aday/);
+ assert.ok(ranked.some(x=>x.codes.includes('E476')&&x.status==='Durdur'));
+ assert.ok(ranked.every(x=>!x.selectable));
+});
