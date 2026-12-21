@@ -89,3 +89,29 @@ test('lost acknowledgement and a failed status check only retry GET',async()=>{
  await watch({id:'d'.repeat(32),started:Date.now()},{question:'test'},true);
  assert.deepEqual(methods,['POST','GET','GET']);assert.ok(reportShown);
 });
+
+async function runProviders(mode,openai,gemini){
+ let post;const calls=[];
+ mount({post:(p,...handlers)=>post=handlers.at(-1)},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:p=>calls.push(p),openai,gemini});
+ const out={status(code){this.code=code;return this},once(){},json(d){this.data=d}};
+ await post({body:{mode,question:'mor içecek'}},out);
+ return {...out,calls};
+}
+test('unusable primary allows exactly one independent Gemini draft, never a self-review',async()=>{
+ for(const initial of [async()=>({answer:'{'}),async()=>({answer:'{}'}),async()=>{throw new DOMException('test','TimeoutError')}]){
+  const r=await runProviders('ensemble',initial,async prompt=>{
+   assert.match(prompt,/formulations/);return {answer:JSON.stringify(report())};
+  });
+  assert.deepEqual(r.calls,['openai','gemini']);assert.deepEqual(r.data.providers,['gemini']);
+  assert.ok(r.data.report.formulations[0].balanced);assert.equal(r.data.reviewed,false);assert.equal(r.data.audit,null);
+  assert.ok(['json','fields','timeout'].includes(r.data.fallback.code));
+ }
+});
+test('both failures retain sanitized reasons and single mode stays single',async()=>{
+ const limited=async()=>{throw Object.assign(Error('private'),{code:'OUTPUT_LIMIT'})};
+ const blocked=async()=>{throw Object.assign(Error('private'),{status:403})};
+ const r=await runProviders('ensemble',limited,blocked);
+ assert.match(r.data.error,/OpenAI.*uzunluk.*Gemini.*reddedildi/);assert.doesNotMatch(r.data.error,/private/);
+ const s=await runProviders('openai',limited,blocked);
+ assert.deepEqual(s.calls,['openai']);assert.equal(s.data.code,'limit');
+});
