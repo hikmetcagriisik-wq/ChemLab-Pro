@@ -423,3 +423,40 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertFacts stro
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdRecipeChip strong{color:inherit}
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::placeholder{color:var(--rd-muted);opacity:1}
 }
+/* Studio v10.2: one workspace, mobile-first catalogue and process cards. */
+@media screen {
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdQuickCatalog{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;padding:12px;background:var(--rd-soft);border:1px solid var(--rd-line);border-radius:14px;margin-bottom:14px}
+ .rdQuickCatalog label,.rdCalcGrid label{display:grid;gap:6px;color:var(--rd-ink);font-size:13px;font-weight:650;min-width:0}
+ .rdQuickCatalog select,.rdCalcGrid input{width:100%;min-width:0;min-height:46px;font-size:16px}
+ .rdCalcGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+ .rdCalcResult{padding:12px 14px;border:1px solid var(--rd-line);background:var(--rd-keybg);color:var(--rd-key);border-radius:12px;line-height:1.55;font-weight:650;margin:8px 0 18px}
+ .rdIngredientRole{display:block;color:var(--rd-muted);font-size:12px;margin-top:2px}
+ .rdIngredientWhy{margin:4px 0 6px!important;font-size:13px;line-height:1.5;color:var(--rd-ink)}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertProcess{display:grid;gap:10px;list-style:decimal;padding-left:25px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertProcess>li{border:1px solid var(--rd-line);border-radius:13px;background:var(--rd-card);padding:16px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertProcess>li::marker{color:var(--rd-key);font-weight:800}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertProcess>li>strong{font-size:17px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertProcess>li>p{margin:5px 0;line-height:1.55}
+ .rdGuide{text-decoration:none;display:inline-flex;justify-content:center;align-items:center}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdMetrics{display:none}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdIntro h2{letter-spacing:-.035em}
+}
+@media screen and (max-width:700px){
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdQuickCatalog{grid-template-columns:1fr;gap:9px;padding:10px}
+ .rdCalcGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps{display:flex!important;overflow:auto;scroll-snap-type:x proximity;justify-content:flex-start}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .expertSteps .expertStep{flex:0 0 102px;scroll-snap-align:start;min-height:54px}
+ .rdGuide{min-height:44px}
+}
+@media screen and (min-width:1160px){
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar{position:sticky!important;top:0;width:100%;height:auto!important;inset-inline:0}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .nav-tabs{display:none!important}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .brand{position:static!important;width:auto!important;border:0!important;padding:0!important}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar-inner{display:flex!important;flex-wrap:wrap;width:100%;margin:0 auto!important;max-width:1220px;padding:14px 26px!important;gap:12px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] main.container{margin:0 auto!important;width:100%!important;max-width:1160px!important;padding:28px 26px 60px!important}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderSettings,body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderTools{display:inline-flex;min-height:44px}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHeaderSettings{margin-left:auto}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar #findTool{display:none}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:none!important;order:4;flex:1 0 100%;margin:0}
+ body.rd-modern.rd-settings:not(.rd-legacy)[data-section=dashboard] .topbar .header-actions{display:flex!important}
+}
