@@ -136,3 +136,17 @@ Renk eşlemede sabit toplamda ikinci gramajı ve üç L*a*b* setini girin. Sadec
 ### Ölçümlerden sonraki denemeye
 
 Pilot laboratuvarı içinde Danışman bölümünde yardımcı madde kontrollerini okuyun. Deney planında aynı koşullarda yaptığınız denemeler için ortak seri kodu kullanın. Her denemenin oranlarını, ölçülen ΔE76 değerini, gözlemi ve sonucunu kaydedin. Örneğin aynı parti büyüklüğünde %1 için 4 ve %2 için 2 ölçüldüyse, iki deneme de diğer kontrolleri geçtiyse ve arada başarısız kayıt yoksa %1,5 ara kontrolü önerilebilir. Faktör 1 ile dengeleyiciyi seçip “Ölçümlerden sonraki denemeyi tasarla” düğmesine basın. Ara kontrol aralığı daraltır, daha iyi sonuç vaat etmez. Farklı hedef, lot ve ölçüm koşullarına aynı seri kodunu vermeyin.
+
+## 16. Kolon ekstraksiyonu ve otomatik çalışma taslağı
+
+**En kısa yol**  
+Yeni çalışmada “Siyah havuç ekstraksiyonu” yazın. Ekstraksiyon tercihinde bitkisel yatak için kolon profili varsayılan olarak gelir. Katalog seçimi aynı cihazda hatırlanır. Çevrimdışı pilotu veya AI incelemesini başlatın. İlk uygun öncelikli pilot formülasyon, proses ve kalite ekranlarına yüklenir. Koşullu veya engelli seçeneklerde otomatik seçim yapılmaz. Başka kartı incelemek, mevcut seçimi değiştirmez. Geçiş için o kartın seçim düğmesini kullanın.
+
+**Stok bilgisi olan senaryo**  
+“Siyah havuç kolon tipi ekstraksiyon 1:5 kütlece etanol stoku %95 hedef etanol %40 sitrik asit stoku %10” yazın. Bu sayılar hesap örneğidir. Stokların gerçek kütle yüzdesini analiz belgesinden doğrulayın. Hacim yüzdesi veya alkol derecesi doğrudan girilmez. Hedef yüzdeler hammadde eklenmeden önceki ilave sıvıya aittir. Sitrik asidin başlangıç senaryosu bu sıvıda kütlece %0,1 aktiftir. Gerçek pH için ölçüm ve titrasyon gerekir. 100 kg giriş kuru ekstrakt miktarı anlamına gelmez.
+
+**Hangi deneme?**  
+Tek geçişi referans alın. İki kesitte son fraksiyonun getirdiği ilave marker miktarını ölçün. Devridaimde aynı solventi iki kez girdi saymayın. Yatak hacmi/debi nominal süreyi verir. Gerçek temas ve sonlandırma için çıkış eğrisi, basınç farkı ve tesis sınırlarını izleyin. Proses ekranındaki bağımsız hesaplar reçeteyi değiştirmez. Stok değerlerini kalıcı biçimde reçeteye geçirmek için talebi düzenleyin.
+
+**Sınırlar**  
+“Alkolsüz” yazınca etanollü profil kapanır. Reçineyle adsorpsiyon, bitkisel hammadde yatağından farklı bir işlemdir. Bu profil yalnız katalogdaki antosiyanin kaynaklarına uygulanır. Yerel motor kütleleri hesaplar, model değerlendirmesi bu pilotların bağımsız doğrulaması sayılmaz. Etanol için kapalı ve uygun tesis, güvenli geri kazanım ve kalıntı kontrolü gerekir. Kurutma onayı otomatik verilmez. Etanollü ara üründe görünür Brix'i KM kabul etmeyin.
