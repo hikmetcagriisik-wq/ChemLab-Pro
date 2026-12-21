@@ -29,3 +29,14 @@ test('audit detects removed yellow in pistachio oil',()=>{
  assert.equal(run(f.rows).issues.length,0);
  assert.ok(run(f.rows.map((r,j)=>({...r,pct:[3,0,97][j]}))).issues.length);
 });
+test('choose a measured neighbourhood and never step across a failed point',()=>{
+ const row=(p,de,outcome='Başarılı',series='T')=>({series,de,outcome,batch:100,items:[{name:'A',pct:p},{name:'B',pct:100-p}]});
+ const log=[row(1,4),row(2,2),row(2,1),row(4,6),row(3,0,'Başarılı','other')];
+ const run=()=>L.nextTrial(log,row(2,3),0,1,'T',[]);
+ assert.equal(run().best.de,1.5);assert.deepEqual(run().proposal,[1.5,98.5]);
+ log.push(row(1.5,2,'Başarısız'));assert.equal(run().mid,3);
+ log.push(row(3,2,'İncelemede'));assert.throws(run);
+});
+test('W/O advisor identifies missing PGPR and keeps separate control',()=>{
+ assert.match(L.guidance({targetPhase:'w_o'},[{name:'Lesitin',pct:1}]).join(' '),/Düzeltme önerisi/);
+});
