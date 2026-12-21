@@ -415,3 +415,11 @@ body.rd-modern .expertBottom .btn-primary{flex:2 1 160px}
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdApplicationName{color:var(--rd-ink);font-size:15px;font-weight:650;margin:5px 0}
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--rd-key)!important;outline-offset:3px}
 }
+/* Override the legacy global light-on-dark strong rule within the focused studio. */
+@media screen {
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .ai-pill-group{color:var(--rd-muted)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertStage :is(strong,b){color:inherit}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .expertFacts strong{color:var(--rd-key)}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome .rdRecipeChip strong{color:inherit}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::placeholder{color:var(--rd-muted);opacity:1}
+}
