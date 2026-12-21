@@ -245,6 +245,7 @@
  }
  function install(){
   const brief=el('universalBrief');if(!brief||el('expertProjectOut'))return;
+  document.body.dataset.section=document.body.dataset.section||document.querySelector('.nav-tab.active')?.dataset.tab||'dashboard';
   document.body.classList.add('rd-modern');
   brief.placeholder='Örn. Waffle kreması için Antep fıstığı yeşili, yağda çözünür. / Siyah havuç antosiyanin ekstraksiyonu.';
   const top=el('universalWorkspace');top.classList.add('rdMain');
