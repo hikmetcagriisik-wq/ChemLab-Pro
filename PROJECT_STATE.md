@@ -296,3 +296,6 @@ Bağlantı durumu: Gemini katalog ön koşulları, maskeli anahtar eşleşmesi v
 - Uzman raporu · Kısa JSON yönergesi, sağlayıcıya özel hata sınıflandırması, ortak modda en fazla iki çağrıyla Gemini yedek taslağı ve denetim ayrımı. Rapor üretilemezse açık uyarılı yerel pilot.
 
 - Fıstık tonu · Tek klorofil kontrolü ayrıldı. Dört yağ paçalı, koşullu W/O, O/W ve gıda bileşeni karşılaştırması. Yerel ek pilotlar bağımsız incelemeden geçmiş sayılmaz.
+
+## Sıralı reçete incelemesi
+Sabit kayıt indeksleriyle ortak teknik öncelik, görünür koşullu seçenekler, yardımcılar dahil E kimliği ve pazar uyarıları. W/O kalite kriteri düzeltildi. Lesitin destekli PGPR denemesi pilot varsayımıdır. Kılavuz §14.

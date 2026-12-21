@@ -123,7 +123,7 @@ function reportPrompt(b){
  const schema=structuredClone(SCHEMA),f=schema.formulations[0];
  if(!b.extraction&&b.manufacturingTarget!=='extraction')for(const key of ['extractionPlan','extractionNumbers'])delete f[key];
  const limits='\nÇıktı bütçesi 4500 token. JSON nesnesini eksiksiz kapat. Üst düzey summary, recommendation, parameters, process, quality, verification (metin dizisi) zorunlu. Tablo hücreleri kısa teknik ifadeler. Her girdi için tek gerekçeli ikame. Dört uygun seçenek varsa dört dengeli reçete, her birinde 3–5 özlü üretim adımı ve 2 QC. Genel process ve quality ilk reçetenin kısa özeti. Uygulanmayan alanları atla. Gereksiz tekrar yapma. Yalnız JSON, şema: ';
- const tone=RD.greenDesign(b.intent)?' Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
+ const tone=RD.greenDesign(b.intent)?' Her seçenek için faz, stok formu, pH, ısı, etiket belirsizliği, yardımcıların işlevi ve koşullu ikameleri ile riskleri karşılaştır. En uygun denemeyi önce ver. Uygun W/O yeşilde aspir + spirulina ve PGPR ile lesitin destekli kontrolü kıyasla. E kodsuz talebinde yardımcı katkıları da kontrol et. Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
  return tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
 }
 function failure(e,provider){
@@ -218,12 +218,12 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    }
    // Additional local trials have never been reviewed by the remote auditor.
    if(RD.greenDesign(b.intent)&&b.intent.noCode)report.formulationNote='E kodsuz hedef için aşağıdaki gıda bileşeni yolunu incele. Ticari formu ve etiketi doğrula.';
-   if(RD.greenDesign(b.intent)&&!b.intent.noCode&&audit?.verdict!=='reject'&&report.formulations.length<4){
+   if(RD.greenDesign(b.intent)&&!b.intent.noCode&&audit?.verdict!=='reject'&&(!b.intent.emulsion&&b.intent.phase==='oil_continuous'||report.formulations.length<4)){
     const variants=RD.localReport(b.intent).report.formulations;
     const key=f=>f.targetPhase+'|'+f.rows.map(r=>r.identity?.code?.startsWith('E')?r.identity.code:r.name.toLowerCase()).sort().join('/');
     const used=new Set(report.formulations.map(key));
     for(const f of variants){
-     if(report.formulations.length>=4)break;
+     if(report.formulations.length>=4&&f.targetPhase!=='w_o')continue;
      if(!used.has(key(f))){used.add(key(f));report.formulations.push({...f,localSupplement:true});}
     }
     if(report.formulations.some(f=>f.localSupplement))report.formulationNote='Yerel pilotlar ayrıca işaretlidir. Bunlar model denetiminden geçmedi.';
