@@ -405,7 +405,7 @@
       select(shown.index,kg);
      }
      if(current!==3)jump(3);
-     const target=[...panel.querySelectorAll('summary')].find(x=>x.textContent.includes('Muadil ve ton ayarı'));
+     const target=[...panel.querySelectorAll('summary')].find(x=>x.textContent.includes('Renk danışmanı · ne eklemeliyim?')||x.textContent.includes('Muadil ve ton ayarı'));
      if(target){for(let n=target.parentElement;n&&n!==panel;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;target.scrollIntoView({block:'start'});}
     });
     if(shown.selectable&&!shown.f.column&&window.PilotLab?.decision){
@@ -413,6 +413,10 @@
      page.append(bar);
     }
     if(shown.index>=0&&!shown.f.column&&shown.f.rows?.length){
+     if(window.ColourAdvisor?.mount)window.ColourAdvisor.mount(page,{phase:({o_w:'water_continuous',w_o:'oil_continuous',dry_blend:'dry',powder:'dry'}[shown.f.targetPhase]||(['water_solution','oil_solution','water_continuous','oil_continuous'].includes(d.brief.intent?.phase)?d.brief.intent.phase:({oil:'oil_continuous',water:'water_continuous'}[shown.f.targetPhase]||'unknown'))),matrix:({mayonnaise:'sauce',tomato_sauce:'sauce',snack:'sauce'}[d.brief.intent?.app]||d.brief.intent?.app),pigment:shown.f.rows.map(r=>window.ColourAdvisor.pigmentOf(r.name)).find(x=>x!=='other')||'other',series:d.projectId||'',onRevision:query=>{
+       const box=page.querySelector('[aria-label="AI değişiklik talebi"]');
+       if(box){box.value=query;for(let n=box.parentElement;n&&n!==page;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;box.focus();box.scrollIntoView({block:'center'})}
+     }});
      revise(page,d,shown.f,shown.index,{get value(){return current===1?panel.querySelector('.expertRecipe:not([hidden]) input[type=number]')?.value:d.brief.basisKg}},current);
     }else if(shown.f.column)pair(page,'Kolon çalışması','Özel kolon hesabını Proses ekranından düzenle. Yeni AI raporu için Talebi düzenle seçeneğini kullan.');
    }
@@ -739,6 +743,7 @@
   brief.addEventListener('input',syncCatalog);target.addEventListener('change',detected);entry.append(intentLine);
   const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal());localBtn.className='btn rdLocal';const aiBtn=button('AI ile reçete ve proses oluştur',()=>start('dashboard',project()));localBtn.setAttribute('data-studio-busy','');aiBtn.setAttribute('data-studio-busy','');action.append(aiBtn,localBtn);entry.append(action,make('p','Tek cümle yeter. AI ve literatür için erişim anahtarı ve API kotası gerekir. · Yerel pilot: bağlantı ve ücret gerektirmez.','muted'));
   window.PilotLab?.utilities?.(composer);
+  window.ColourAdvisor?.mount?.(composer);
   const examples=make('div',null,'rdExamples');for(const [label,q] of [['Renklendirici','Yağda çözünür fıstık yeşili waffle kreması'],['Ekstraksiyon','Siyah havuç antosiyanin ekstraksiyonu'],['Çeşni','Tavuk çeşnisi'],['Parlatıcı','Yağ bazlı parlatıcı']]){const b=button('',()=>{brief.value=q;target.value='';syncCatalog();brief.focus()});b.className='btn rdExample';b.append(make('strong',label),make('span',q));examples.append(b);}collapse(composer,'Örnek talepler',body=>body.append(examples));
   collapse(composer,'Ticari hammadde envanteri',body=>{body.append(make('p','Verdiğin stok referansları. Birimsiz renk gücü değerleri aktif yüzde/E1% olarak kabul edilmez.'));const select=make('select');select.add(new Option('Stok formunu incele',''));for(const x of ChemRD.inventory)select.add(new Option(x.name+' · '+x.form+' · '+x.strength,x.id));const out=make('p');select.onchange=()=>{const x=ChemRD.inventory.find(v=>v.id===select.value);out.textContent=x?x.name+' · '+x.form+' · '+x.strength+'. Faz: '+x.phase+'. Lot TDS/CoA ile kontrol.':''};body.append(select,out,make('p','Yardımcı tercihi: '+ChemRD.auxiliaries.join(', ')+'. Rosemary kullanılmaz.'));});
  const homeOut=make('div');homeOut.id='expertProjectOut';homeOut.setAttribute('role','status');
