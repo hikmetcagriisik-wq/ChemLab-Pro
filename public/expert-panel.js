@@ -404,6 +404,7 @@
    const shown=current===1?ranked.find(x=>x.index===candidatePreview):active;
    if(current<=1&&ChemRD.purpleDrink(d.brief.intent))page.append(make('p',ChemRD.purplePlan(d.brief.intent).context,'rdSignal'));
    if(current===1)page.append(button('Tüm reçeteleri karşılaştır · '+ranked.length,()=>jump(0)));
+   if(isMain&&current<=3&&window.ChemCompany)window.ChemCompany.open(page,d.brief.intent||{},current===1?ranked.find(x=>x.index===candidatePreview)?.f:f,current,d.brief.basisKg);
    if(current===0){
      page.append(make('p',r.summary),make('p','Deneme önceliği faz, talep, stok formu ve pazar ön kontrolüne göre sıralanır. Aynı düzeydeki sıra ölçülmüş performans değildir. E kodları kimlik adayıdır.','muted'));
      if(d.status!=='offline-pilot')pair(page,'Model yorumu',r.recommendation);

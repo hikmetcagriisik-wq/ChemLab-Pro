@@ -329,3 +329,6 @@ Ana stüdyo, seçili reçete/proses/kontrol ve HunterLab/spektro içinde faza, r
 
 ### v122 · Renk odaklı otomatik seçim
 Pigment adı olmadan renk ve alt ton talebi, faz kontrollü farklı adaylar, örnek talepler ve AI bağlamı; belirsiz matrislerde otomatik seçim yerine koşullu pilot.
+
+### Private technical evidence
+Authenticated, server-owned technical library matching by target, pigment, phase and form; source-labeled historical records and separately validated mass balances. Only generic engineering checklist strings can enter model prompts. No company data belongs in this repository.
