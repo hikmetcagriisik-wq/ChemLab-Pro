@@ -190,6 +190,24 @@ function aqueous(i){
  const out=[recipe({title:'Sulu taşıyıcılı preparat · '+pigment,kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Tek pigment ilk renk standardı.',reason:'Doğrudan sulu matriste tarama.',rows:[pick(20),water(80)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('Sulu renk preparatı','Sulu matriks',0.03,0.1,0.2,'Pilot doz, gerçek güç ile yeniden hesaplanır.'),advantages:['Basit sulu sistem'],disadvantages:['Buzdolabı/koruma ve pH hassasiyeti; su eklenmesi mikrobiyoloji riski'],useConditions:['pH, berraklık ve ısıl stabilite deneyi'],critical:['Raf ömrü validasyonu; asit titrasyonu']}),
  recipe({title:'Gliserol taşıyıcılı farklı güçte preparat',kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Farklı pigment konsantrasyonu ve taşıyıcı',reason:'Akış ve ticari doz karşılaştırması.',rows:[pick(35),glycer(20),water(45)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('Gliserol taşıyıcılı preparat','Sulu matriks',0.02,0.06,0.12,'Gliserol ve pigment gücü değişir; tat ve mevzuat kontrol.'),advantages:['Farklı güç ve viskozite'],disadvantages:['Gliserol miktarı nihai kullanım kategorisi ve duyusal etki ile sınırlanır'],useConditions:['Taşıyıcı ve ürün pH uyumu'],critical:['Koruyucusuz raf ömrü garantisi yok.']})];
  if((i.color==='purple'||i.color==='red')&&/antosiyanin/i.test(pigment)&&(!source||source.id==='black_carrot'))out.push(recipe({title:'İki farklı antosiyanin profili · siyah havuç + kırmızı lahana',kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Farklı antosiyanin profilini karşılaştır; asidik pH moru kırmızıya kaydırabilir.',reason:'Ton optimizasyonu; uygun mor garanti değildir.',rows:[anth(15),anth(10,'Kırmızı lahana antosiyanin sulu ekstraktı'),water(75)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('İkili antosiyanin preparatı','Sulu matriks',0.03,0.1,0.2,'Ton ve güç ayrı ölç.'),advantages:['Farklı antosiyanin profili'],disadvantages:['Asidik matrikste mor garanti değil; lahana duyusal etkisi'],useConditions:['pH 3.0/3.5/4.0 laboratuvar serisi; müşteri güvenlik pH hedefi değiştirilemez'],critical:['Berraklık ve ısı tekrarı.']}));
+ // Compare different pigment sources only when the brief leaves the choice open.
+ if(!source&&i.pigment==='unknown'&&['purple','red'].includes(i.color)&&!i.emulsion){
+  const red=i.color==='red';
+  const radish=R('Kırmızı turp antosiyanin ekstrakt tozu',2,'Renk pigmenti','Ayrı kırmızı ton taraması, ticari toz gücünü ölç','Sıcak kırmızı yönü','Kırmızı lahana antosiyanini','Gücü eşitle ve tonu yeniden ölç','WS toz','water');
+  const trial=recipe({kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',
+   title:red?'Kırmızı turp · tozdan sıvı standardizasyon':'Kırmızı lahana · tek kaynaklı mor ton taraması',
+   reason:red?'Havuçtan farklı kırmızı alt tonu ve duyusal etkiyi karşılaştır.':'Havucun kırmızı katkısını ayır. Asitli ortamda mor yerine kırmızı çıkabilir.',
+   colorStrategy:'Aynı matriste eşit renk şiddetinde h° ve ΔE76 karşılaştır. Hedef tonu tutmazsa yalnız dozu artırma.',
+   rows:red?[radish,water(98)]:[{...anth(20,'Kırmızı lahana antosiyanin sulu ekstraktı'),substitutes:[{name:'Siyah havuç konsantresi',condition:'Ton ve gücü yeniden ölç'}]},water(80)],
+   manufacturingSteps:red?[waterSteps[0],S('Tozu ön çöz','Karıştırıcılı kap','98 kg sudan 18 kg ayır. 2 kg tozu 20–25 °C’de yavaşça dağıt.','Topaklanmayı önle','Çözünmeyen kalıntıda dur, berraklığı doğrula'),S('Kalan suyu ekle','Kapalı tank','80 kg RO su ile 100 kg girişe tamamla, 5 dk pilot karıştır.','Tekdüze renk','Üst ve alt numunelerde absorbansı karşılaştır'),...waterSteps.slice(-2)]:waterSteps,
+   quality:[...waterQC,Q('Ton kayması','Hedef pH ve gerçek ısı çevrimi öncesi/sonrası L*a*b*','Referans toleransı ve berraklığı doğrula')],
+   advantages:[red?'Toz stoktan küçük tartımla deneme':'Tek kaynakla ton sapmasını izleme'],
+   disadvantages:['Bitkisel koku ve pH bağımlılığı. Tedarik ve ticari form doğrulanmalı.'],
+   useConditions:['Laboratuvar taraması. Başlangıç oranını lot gücüyle yeniden ayarla.'],
+   critical:['Tortu, koku, ışık ve ısı sonrası renk kaybı ile mikrobiyal güvenliği kontrol et.'],
+   applicationDose:dose('Sulu antosiyanin pilotu','Sulu matris',0.03,0.1,0.2,'Yalnız renk taraması. Tedarikçi spesifikasyonu ve kategori sınırları önce doğrulanmalı.')});
+  out.splice(red?0:1,0,trial);
+ }
  return out;
 }
 const pgpr=p=>R('PGPR',p,'W/O emülgatör','Düşük HLB; iç su damlacığı ile yağ arayüzünü stabil tutma','Gerçek yağ çözünürlüğü sağlamaz','PGPR + ayçiçek lesitini denemesi','PGPR korunur. Lesitin tek başına ikame edilmez. Faz yönü, izin ve akışı doğrula','gıda sınıfı','oil');

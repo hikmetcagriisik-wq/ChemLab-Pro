@@ -345,10 +345,10 @@
    }
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
    const heading=make('div',null,'expertWizardHead');
-   heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı':d.reviewed?'Ortak denetim tamamlandı · Pilot taslağı':d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
+   heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?(d.aiFailure?'Yerel reçete · AI yanıtı alınamadı':'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı'):d.reviewed?'Ortak denetim tamamlandı · Pilot taslağı':d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
    if(d.autoDraft&&activeDraft(d))heading.append(make('p','Otomatik çalışma taslağı · '+activeDraft(d).title+' · Proses ve kalite planı hazır. Üretim onayı bekler.','rdSignal'));
    if(d.previous&&recipeIndex(d)!==null)heading.append(make('p','AI sürümü · reçete ve proses birlikte güncellendi. Değişiklikleri kontrol et.','muted'));
-   if(d.aiFailure)heading.append(make('p','AI raporu alınamadı. '+d.aiFailure+' Yerel pilot açıldı.','callout callout-warn'));
+   if(d.aiFailure)heading.append(make('p',d.aiFailure+' Yeni AI isteği gönderilmedi.','callout callout-warn'));
    if(d.fallback)heading.append(make('p',d.fallback.message+' Raporu Gemini hazırladı. Bağımsız denetim yapılmadı.','callout callout-warn'));
    else if(d.auditError)heading.append(make('p','OpenAI raporu hazır. Gemini denetimi tamamlanamadı. '+d.auditError,'callout callout-warn'));
    const groupIndex=[0,1,2,3,4,3,4][current];
@@ -439,6 +439,7 @@
       const {f:opt,index:i}=entry,c=make('div',null,'expertOption');
       group(c,(n+1)+'. '+entry.status+' · '+opt.title,entry.codes);
       if(i<0||opt.localSupplement)pair(c,'Yerel pilot','AI denetimi yok');
+      if(opt.balanced)pair(c,'100 kg giriş',opt.rows.map(row=>row.name+' '+fmt(row.pct)+' kg').join(' · '));
       pair(c,'Pazar',entry.market);
       if(!entry.selectable||entry.index===recipeIndex(d))pair(c,'Neden',entry.why);
       if(opt.risks?.length)pair(c,'Risk',opt.risks.join(' '));
@@ -463,7 +464,7 @@
      ranked.forEach((entry,n)=>{
       const {index:i,f:option}=entry,b=make('button',null,'rdRecipeChip');b.type='button';
       b.append(make('span',(n+1)+'. '+entry.status+(recipeIndex(d)===i?' · Seçili':''),'rdRecipeLabel'),make('strong',option.title||'Pilot reçete'),make('small',entry.codes));
-      b.onclick=()=>{candidatePreview=i;paint();(panel.querySelector('[aria-label="AI değişiklik talebi"]')||panel.querySelector('.rdRecipeCards')).scrollIntoView({block:'center'})};selectors.append(b);
+      b.onclick=()=>{candidatePreview=i;paint();panel.querySelector('.rdRecipeCards')?.scrollIntoView({block:'start'})};selectors.append(b);
       recipeCard(cards,d,option,i,entry.selectable?select:null,entry);
 
       if(!entry.selectable){
@@ -653,11 +654,12 @@
       method:post?'POST':'GET',headers:post?{...headers,'Content-Type':'application/json'}:headers,
       body:post?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});
      d=await response.json();
+     if(!post&&[502,503,504].includes(response.status)&&!d?.code)throw Error();
      if(!d||(typeof d.ok!=='boolean'&&!d.error))throw Error();
     }catch{
      failures++;
      if(failures>=6)throw Error('Sunucuya ulaşılamıyor. Bağlantı dönünce aynı raporu kontrol et.');
-     note.textContent='Bağlantı kesildi. Aynı rapor kontrol ediliyor. Yeni AI isteği gönderilmiyor.';
+     note.textContent='Durum yanıtı gecikti. Aynı rapor kontrol ediliyor. Yeni AI isteği gönderilmiyor.';
      await new Promise(resolve=>setTimeout(resolve,Math.min(failures*2000,8000)));continue;
     }finally{clearTimeout(timer)}
     if(!post&&response.status===404&&failures>0&&failures<4){
@@ -694,7 +696,7 @@
    }
    if(!recover&&body?.question&&[429,502,504].includes(e.status)){
     const local=ChemRD.localReport(ChemRD.intent(body.question,body.manufacturingTarget));
-    local.brief.known={};local.aiFailure=e.message;showReport(local,0);return;
+    local.brief.known={};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
    if(recover&&Date.now()-job.started<600000){

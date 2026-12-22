@@ -115,3 +115,51 @@ test('both failures retain sanitized reasons and single mode stays single',async
  const s=await runProviders('openai',limited,blocked);
  assert.deepEqual(s.calls,['openai']);assert.equal(s.data.code,'limit');
 });
+
+function compactPilot(){
+ return {title:'Mor',summary:'Pilot',recommendation:'Ton taraması',formulations:[{
+  title:'Mor pilot',targetPhase:'water',targetForm:'liquid_ws',kind:'colorant_preparation',
+  rows:[['Su',90,'sıvı','water','taşıyıcı','denge','seyreltme','RO su','ölç'],['Siyah havuç',10,'WS','water','pigment','renk','ton','lahana','doz ayarı']],
+  manufacturingSteps:[['Karıştır','Tank','20 °C','homojenlik','tortu','durdur','sırayla','ısı']],
+  quality:[['Ton','CIELAB','referans']]
+ }]};
+}
+test('compact tables derive shared sections and replace incomplete repeated pigment families',()=>{
+ const x=compactPilot(),f=x.formulations[0],duplicate=structuredClone(f);
+ duplicate.rows.reverse();duplicate.rows[0][1]=20;duplicate.rows[1][1]=80;
+ duplicate.quality=[];x.formulations.unshift(duplicate);
+ const r=normalize(x,prepare({question:'mor içecek'}));
+ assert.equal(r.formulations.length,1);assert.ok(r.formulations[0].complete);
+ assert.equal(r.formulations[0].rows[1].grams,10000);assert.equal(r.process[0].step,'Karıştır');
+ assert.equal(r.parameters[0].verify,'tortu');assert.match(r.verification[0],/CIELAB/);
+ f.rows[0][1]=70;assert.throws(()=>normalize(x,prepare({question:'mor içecek'})),/incomplete/);
+});
+test('a failed audit retains the AI recipe and labelled local choices without another paid generation',async()=>{
+ const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{throw Object.assign(Error(),{status:503})});
+ assert.deepEqual(r.calls,['openai','gemini']);assert.match(r.data.auditError,/503/);
+ assert.equal(r.data.reviewed,false);assert.equal(r.data.report.formulations[0].title,'Mor pilot');
+ assert.ok(r.data.report.formulations.filter(f=>f.localSupplement).length>=2);
+});
+test('offline beverage choices vary with target and preserve explicit source',()=>{
+ const rd=require('../public/rd-engine');
+ const options=q=>rd.localReport(rd.intent(q)).report.formulations;
+ for(const q of ['mor içecek','kırmızı içecek']){
+  const fs=options(q);assert.equal(fs.length,4);
+  assert.ok(fs.every(f=>f.balanced&&f.complete&&f.phaseCheck.ok));
+  assert.equal(new Set(fs.map(f=>f.rows.map(r=>r.name).sort().join('|'))).size,4);
+ }
+ assert.match(options('kırmızı içecek')[0].title,/turp/);
+ assert.ok(!options('siyah havuç kırmızı içecek').some(f=>/turp/.test(f.title)));
+});
+test('only the remaining configured provider is admitted when the other is rate limited',async()=>{
+ for(const only of ['gemini','openai']){
+  let handler;const calls=[];
+  const generate=async()=>({answer:JSON.stringify(compactPilot())});
+  mount({post:(p,...h)=>handler=h.at(-1)},{status:()=>({openai:true,gemini:true}),paused:n=>n!==only,
+   admit:names=>{assert.deepEqual(names,[only]);return true},reserveProvider:n=>calls.push(n),openai:generate,gemini:generate});
+  const res={once(){},status(){return this},json(d){this.data=d}};
+  await handler({body:{question:'mor içecek',mode:'ensemble'}},res);
+  assert.deepEqual(calls,[only]);assert.deepEqual(res.data.providers,[only]);
+  assert.equal(res.data.reviewed,false);assert.match(res.data.auditError||res.data.fallback.message,/kota/);
+ }
+});

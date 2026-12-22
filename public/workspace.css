@@ -506,3 +506,7 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
  .rdHome .rdReadBar{font-size:13px}
  .rdHome .rdFold{padding:8px!important}
 }
+
+#apiConfigBar>.card-header{flex-wrap:wrap;align-items:flex-start}
+#apiConfigBar>.card-header>div{flex:1 1 300px;min-width:0}
+#btnCloseApiConfig{flex:0 0 auto;white-space:nowrap;word-break:normal}

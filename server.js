@@ -657,7 +657,7 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,signal} = {}) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,signal} = {}) {
   const configurations = {
     openai: {
       label: 'OpenAI',
@@ -685,6 +685,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     max_output_tokens: probe?512:controls.maxOutput,
     text: { format: { type: 'json_object' } }
   };
+  if(compact&&/^gpt-5(?:\.\d+)?(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/.test(config.model))payload.reasoning={effort:'low'};
   providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {signal,
@@ -1591,7 +1592,7 @@ ${schemaInstruction}`;
 
 require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,filterQuestion:(question,context)=>publicBrief(String(question||''),context||{}).question,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
-require('./expert').mount(app,{research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:searchOpenLiterature,searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./expert').mount(app,{paused:name=>quotaUntil.get(name)>Date.now()||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:searchOpenLiterature,searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
