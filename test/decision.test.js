@@ -57,3 +57,11 @@ test('failed pilot feedback keeps only predefined risk labels',()=>{
  assert.equal(r.goals.filter(s=>s.includes('Önceki pilot')).length,2);
  assert.doesNotMatch(JSON.stringify(r),/private/i);
 });
+test('tone and process revision keeps base colour and avoids free text',()=>{
+ const b=require('../expert').prepare({question:'PRIVATE daha sarı, ısı yükünü azalt, ekleme sırasını değiştir',followUp:true,revise:['klorofil'],priorIntent:{color:'green',pistachio:true,app:'fat_filling',phase:'oil_solution'},manufacturingTarget:'colorant'});
+ assert.equal(b.intent.color,'green');
+ assert.equal(b.intent.pistachio,true);
+ assert.equal(b.revision.goals.length,3);
+ assert.deepEqual(b.hints.design,b.revision.goals);
+ assert.doesNotMatch(JSON.stringify(b),/PRIVATE/);
+});
