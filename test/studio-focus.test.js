@@ -45,6 +45,11 @@ function scenario(){
    [...card.querySelectorAll('button')].find(x=>x.textContent.includes('prosese geç')).click();
    expect(el('.expertSelected').textContent.includes('25 kg')&&el('.expertSelected').textContent.includes('İki fraksiyon'),'selected batch');
    stage(2);el('.rdRead input').click();stage(3);
+   expect(studio.textContent.includes('Üretim föyü'),'sheet');
+   const recovery=[...studio.querySelectorAll('details')].find(x=>x.firstElementChild?.textContent.startsWith('Parti kurtarma'));
+   const fields=recovery.querySelectorAll('input');fields[0].checked=true;
+   [100,15,12,100,125].forEach((v,j)=>fields[j+1].value=v);recovery.querySelector('button').click();
+   expect(recovery.textContent.includes('+25 kg'),'pilot correction');
    expect(!el('.rdRead input').checked,'independent QC');
    stage(2);expect(el('.rdRead input').checked,'retain progress');
    for(const n of [4,5,6])stage(n);
