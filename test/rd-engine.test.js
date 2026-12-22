@@ -199,3 +199,26 @@ test('purple drink exposes conditional blends and protects the assumed acid case
   assert.ok(rank.every(x=>x.trial.focus&&x.trial.check&&x.f.applicationDose));
  }
 });
+test('color-only requests determine shade, matrix and diverse mass-balanced candidates without a pigment name',()=>{
+ for(const [q,color,shade,app] of [
+  ['Gazoz için koyu mor','purple','Koyu mor','beverage'],
+  ['Waffle kreması için fıstık yeşili','green','Antep fıstığı yeşili','fat_filling'],
+  ['Mayonez için açık sarı','yellow','Açık sarı','mayonnaise'],
+  ['Yoğurt için çilek pembesi','pink','Çilek pembesi','dairy'],
+  ['Ketçap için canlı kırmızı','red','Canlı kırmızı','tomato_sauce'],
+  ['Şekerleme için gökyüzü mavisi','blue','Gökyüzü mavisi','confectionery'],
+  ['İçecek için parlak turuncu','orange','Canlı turuncu','beverage'],
+  ['Turuncu','orange','Turuncu','unknown']]){
+  const i=RD.intent(q),d=RD.localReport(i);assert.equal(i.color,color,q);assert.equal(i.shade,shade,q);assert.equal(i.app,app,q);assert.ok(RD.autoPigment(i),q);assert.equal(d.report.application.targetColor,shade);
+  assert.ok(d.report.formulations.length>=3,q);
+  for(const f of d.report.formulations){assert.ok(f.balanced&&f.phaseCheck.ok,q);assert.equal(f.rows.reduce((v,r)=>v+r.grams,0),100000,q);}
+  if(app==='unknown')assert.equal(RD.autoDraft(d),null);
+ }
+ const orange=options('Turuncu');assert.ok(new Set(orange.map(f=>f.rows[0].name)).size>=2);
+ assert.equal(options('Berrak turuncu içecek').some(f=>f.targetPhase==='o_w'),false);
+ assert.ok(options('Limon sarısı toz renklendirici').some(f=>/lutein|kurkumin/i.test(f.rows[0].name)));
+ assert.ok(options('Turuncu sprey kurutma').every(f=>f.kind==='spray_feed'));
+ assert.ok(options('Mor ekstraksiyon').every(f=>f.kind==='extraction_charge'&&!/pancar/i.test(f.rows[0].name)));
+ assert.equal(RD.autoPigment(RD.intent('Siyah havuç mor içecek')),false);
+ assert.equal(RD.autoPigment(RD.intent('E150D karamel kahverengisi')),false);
+});
