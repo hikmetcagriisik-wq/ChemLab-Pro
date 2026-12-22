@@ -182,3 +182,11 @@ test('audit never retries quota errors, auth errors, long retry-after or newly p
  const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{throw Object.assign(Error(),{status:503})},{paused:()=>pause,waitForRetry:async()=>{pause=true}});
  assert.deepEqual(r.calls,['openai','gemini']);assert.equal(r.data.auditRetried,false);
 });
+test('automatic color selection sends only safe target and catalogue guidance, not customer text',()=>{
+ const b=prepare({question:'Gazoz için koyu mor. Özel müşteri GIZ-789'});
+ assert.equal(b.colorSelection.target,'Koyu mor');assert.equal(b.intent.app,'beverage');
+ assert.ok(b.colorSelection.candidates.some(c=>c.id==='spirulina'));
+ assert.ok(b.terms.includes('Koyu mor'));assert.doesNotMatch(JSON.stringify(b),/GIZ-789/);
+ assert.equal(prepare({question:'Siyah havuç mor renk'}).colorSelection,undefined);
+ assert.equal(prepare({question:'Barbekü çeşnisi'}).colorSelection,undefined);
+});
