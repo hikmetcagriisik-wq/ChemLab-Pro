@@ -141,6 +141,46 @@
    });
    refresh();next.disabled=read.size===nodes.length;
  }
+ function revise(card,d,f,index,scale){
+  const box=collapse(card,'AI ile bu reçeteyi değiştir',p=>{
+   const q=make('textarea');q.rows=2;q.placeholder='Örn. Gliserinsiz, maliyeti %15 azalt. Aynı renk gücünü koru.';
+   const msg=make('p');msg.setAttribute('role','status');
+   p.append(q,make('p','Yeni aday oluşturur. Eski reçete bu tarayıcıda saklanır. Modele genel teknik terimler gider, mevcut tartımlar gitmez. Özel bilgi yazma.','muted'));
+   const chips=make('div',null,'rdToolLinks');
+   for(const label of ['Gliserinsiz','Maliyeti azalt','Toz forma dönüştür','Stabiliteyi artır','W/O','O/W']){
+    const b=button(label,()=>{q.value=(q.value+' '+label).trim();q.focus()});b.className='btn';chips.append(b)
+   }
+   p.append(chips,button('Yeni AI sürümü oluştur',()=>{
+    const kg=Number(scale.value);
+    if(!q.value.trim()||!(kg>0&&kg<=50000)){msg.textContent='Değişikliği ve geçerli parti miktarını gir.';return}
+    if(!sessionStorage.getItem('chemlab_access_token')&&!val('apiAccessToken')){msg.textContent='AI ayarlarından uygulama erişim anahtarını gir. Reçeten korunuyor.';return}
+    const copy={...d,autoDraft:false,revisionId:crypto.randomUUID()};delete copy.previous;
+    if(!savePilot(copy,index,kg)){msg.textContent='Eski sürüm kaydedilemedi. Cihaz alanını kontrol et.';return}
+    const known={...d.brief.known};
+    if(/ph\s*[:=]?\s*\d/i.test(q.value))delete known.ph;
+    if(/°\s*c/i.test(q.value))delete known.temp;
+    start('dashboard',{question:q.value,revise:f.rows.map(r=>r.name),previous:copy.revisionId,followUp:true,known,priorTerms:d.brief.terms,priorIntent:d.brief.intent,manufacturingTarget:d.brief.manufacturingTarget,projectId:d.projectId,scope:d.brief.extraction?'extraction':'project'});
+   }),msg)
+  });
+  card.insertBefore(box,card.querySelector('.table-wrap')?.nextSibling||null);
+ }
+ function compareVersion(parent,d,f){
+  const old=stored().find(x=>x.data.revisionId===d.previous)?.data;
+  if(!old)return;
+  const prev=activeDraft(old);if(!prev)return;
+  const totals=rows=>{const m=new Map();for(const r of rows)m.set(r.name,(m.get(r.name)||0)+r.pct);return m};
+  const a=totals(prev.rows),b=totals(f.rows);
+  const box=make('section',null,'expertSelected');
+  group(box,'Önceki sürümle fark · yüzde puan',prev.title+' → '+f.title);
+  let changes=0;
+  for(const name of new Set([...a.keys(),...b.keys()])){
+   const delta=(b.get(name)||0)-(a.get(name)||0);
+   if(Math.abs(delta)>1e-7){changes++;pair(box,name,(delta>0?'+':'')+fmt(delta))}
+  }
+  if(!changes)box.append(make('p','Girdi oranları aynı. Proses farklarını incele.'));
+  box.append(button('Önceki sürümü aç',()=>{if(savePilot(d,recipeIndex(d),d.brief.basisKg))showReport(old,1);else box.append(make('p','Yeni sürüm kaydedilemedi.'))}));
+  parent.append(box);
+ }
  function recipeCard(parent,d,f,index,choose,entry){
    const card=make('section',null,'expertRecipe');group(card,(entry?entry.status+' · ':'')+(f.title||recipeKinds[f.kind]||'Pilot reçete'),f.reason);
    if(entry){pair(card,'Etiket',entry.codes);pair(card,'Değerlendirme',entry.why);if(!entry.selectable)pair(card,'Yalnız inceleme','Bu koşullarda seçilemez. '+entry.market);}
@@ -336,6 +376,7 @@
     panel.append(strip);
    }
    const page=view(panel,stepsList[current][0]+' · '+stepsList[current][1]);
+   if(d.previous&&f&&current===0)compareVersion(page,d,f);
    if(active&&f&&current>=2){
     fold(page,'Karar gerekçesi ve alternatif',page=>{
     pair(page,'Neden',active.why);
@@ -381,6 +422,7 @@
       b.append(make('span',(n+1)+'. '+entry.status+(recipeIndex(d)===i?' · Seçili':''),'rdRecipeLabel'),make('strong',option.title||'Pilot reçete'),make('small',entry.codes));
       b.onclick=()=>{candidatePreview=i;paint();panel.querySelector('.rdRecipeCards').scrollIntoView({block:"start"})};selectors.append(b);
       recipeCard(cards,d,option,i,entry.selectable?select:null,entry);
+      if(entry.selectable&&!option.column)revise(cards.lastElementChild,d,option,i,cards.lastElementChild.querySelector('input[type=number]'));
       if(!entry.selectable){
        const box=cards.lastElementChild;
        group(box,'Pilot prosesi');drawSteps(box,option.manufacturingSteps||[]);
@@ -533,7 +575,8 @@
   body.mode=mode;
   if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla iki çağrı, OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
-  const job={id,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
+  const previous=body.previous;delete body.previous;
+  const job={id,previous,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
   try{sessionStorage.setItem('expertPending',JSON.stringify(job))}catch{}
   el('expertResume')?.remove();await watchReport(job,body,true);
  }
@@ -588,10 +631,19 @@
     if(!d.report)throw Error('Rapor yanıtı eksik.');
     if(el('clai3-box'))el('clai3-box').hidden=true;
     if(job.projectId)d.projectId=job.projectId;
+    if(job.previous){
+     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
+     if(old){d.market=old.market;d.marketCategory=old.marketCategory}if(!old||ChemRD.autoDraft(d)==null)throw Error('Seçilebilir revizyon üretilemedi. Eski reçeteyi açın.');
+     d.previous=job.previous;d.brief.basisKg=old.brief.basisKg;d.market=old.market;d.marketCategory=old.marketCategory;
+    }
     showReport(d,0);recover=false;return;
    }
    throw Error('Bekleme süresi doldu. Raporun durumunu tekrar kontrol edebilirsin.');
   }catch(e){
+   if(job.previous){
+    const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
+    if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
+   }
    if(!recover&&body?.question&&[429,502,504].includes(e.status)){
     const local=ChemRD.localReport(ChemRD.intent(body.question,body.manufacturingTarget));
     local.brief.known={};local.aiFailure=e.message;showReport(local,0);return;
