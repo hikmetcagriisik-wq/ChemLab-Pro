@@ -93,6 +93,7 @@
   const dose=ctx.dose;
   if(diff&&num(dose)&&dose>0){
    if(diff.d&&diff.de>0){
+    if(diff.d[0]!==0)actions.push('Doz arttığında L düşüyorsa ilk ayrı pilotu '+fmt(dose*(diff.d[0]>0?.9:1.1))+' g ile '+(diff.d[0]>0?'azaltarak':'artırarak')+' başlat. Bu yalnız açıklık yönü hipotezidir; pigment, matris ve tonun cevabını ölç.');
     actions.push('Mevcut preparat için '+fmt(dose*.9)+' / '+fmt(dose)+' / '+fmt(dose*1.1)+' g kontrol serisi · ±%10 başlangıç taraması. Aynı son kütleyi uyumlu bazla tamamla. Tonun doğrudan eşleşeceğini varsayma.');
    }else if(diff.ratio&&ctx.space==='net'&&ctx.linear===true){
     const newDose=dose*diff.ratio;
@@ -174,7 +175,7 @@
   function button(holder,label,fn){const e=create('button',label,'btn');e.type='button';e.onclick=fn;holder.append(e);return e}
   const grid=create('div',null,'colourAdvisorGrid');content.append(grid);
   const metric=select(grid,'Ölçüm türü',{cie:'CIELAB',hunter:'Hunter Lab',net:'Net absorbans',e1:'E1% 1 cm'},context.metric||'cie');
-  const phase=select(grid,'Faz',phases,context.phase),matrix=select(grid,'Uygulama',matrices,context.matrix),pigment=select(grid,'Mevcut renk girdisi',pigments,context.pigment);
+  const phase=select(grid,'Faz',phases,context.phase),matrix=select(grid,'Uygulama',matrices,context.matrix),pigment=select(grid,'Mevcut renk girdisi',pigments,pick(context.pigment,pigments,'other'));
   const readGrid=create('div',null,'colourAdvisorGrid');content.append(readGrid);
   const ref=[field(readGrid,'Referans L / A'),field(readGrid,'Referans a'),field(readGrid,'Referans b')],sample=[field(readGrid,'Numune L / A'),field(readGrid,'Numune a'),field(readGrid,'Numune b')];
   const compare=create('label'),confirmed=create('input');confirmed.type='checkbox';compare.append(confirmed,' Aynı ölçüm yöntemi, cihaz ve hazırlama koşulları.');content.append(compare);
