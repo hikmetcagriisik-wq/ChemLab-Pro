@@ -53,6 +53,17 @@ function scenario(){
    expect(!el('.rdRead input').checked,'independent QC');
    stage(2);expect(el('.rdRead input').checked,'retain progress');
    for(const n of [4,5,6])stage(n);
+   brief.value='Waffle kreması için yağda çözünür Antep fıstığı yeşili';
+   brief.dispatchEvent(new Event('input'));
+   document.querySelector('.rdActions .rdLocal').click();
+   stage(1);
+   const change=el('[aria-label="AI değişiklik talebi"]');
+   expect(change&&change.closest('details').open,'recipe AI');
+   const press=label=>[...studio.querySelectorAll('button')].find(x=>x.textContent===label).click();
+   press('Daha sarı');expect(change.value.includes('sarı'),'tone chip');
+   press('Seç ve renk tonu ayarla');
+   expect([...studio.querySelectorAll('details[open]')].some(x=>x.firstElementChild.textContent.includes('Muadil ve ton ayarı')),'tone shortcut');
+   stage(2);expect(el('[aria-label="AI değişiklik talebi"]').closest('details').open,'process AI');
    result.textContent='pass '+innerWidth;
   }catch(e){result.textContent=String(e)+' '+e.stack.slice(0,220)}
   result.id='focus-result';
