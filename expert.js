@@ -101,6 +101,7 @@ function prepare(body){
   if(intent.emulsion&&intent.form==='anhydrous'&&!intent.conflict)intent.form='auto';
   if(!intent.emulsion&&['o_w','w_o'].includes(prior.emulsion)&&intent.phase===(prior.emulsion==='o_w'?'water_continuous':'oil_continuous'))intent.emulsion=prior.emulsion;
  }
+ for(const key of ['ph','temp','seconds'])if(known[key]!=null)intent.requested[key]=known[key];
  const source=RD.catalogue.find(c=>c.id===intent.raw);if(source&&!terms.includes(source.name))terms.push(source.name);if(source&&!terms.includes(source.pigment))terms.push(source.pigment);if(/150\s*[abcd]/i.test(question)||body?.followUp===true&&RD.caramelClasses.some(c=>c.id===body.priorIntent?.caramel)){if(!/150\s*[abcd]/i.test(question))intent.caramel=body.priorIntent.caramel;terms.push('E'+intent.caramel);}const extraction=manufacturingTarget==='extraction';
  // All recommendations share a 100 kg recipe basis. User batch is a scaling target, not the basis.
  const basisKg=100;
@@ -206,7 +207,7 @@ function reportPrompt(b){
  const limits=' Önce formulations yaz. İlk tercih ve bir farklı pigment/teknoloji alternatifi üret. Revizyonda bir tam reçete yeter. Sırf oran değişikliği alternatif sayılmaz. Her birinde 3–5 adım ve 2 QC. rows, manufacturingSteps ve quality iç dizilerinin sırası şemadaki gibi sabit. rows ikinci sütununda pct örnek 0.5 yerine gerçek sayısal yüzde, toplam 100. Kısa hücreler, her girdiye bir koşullu ikame. Genel özet bir cümle. Genel process, quality, parameters, verification tekrar etme. Uygulanmayan alanları çıkar. Yaklaşık 2500 token içinde JSON kapat. Yalnız JSON, şema: ';
  const tone=RD.greenDesign(b.intent)?' Her seçenek için faz, stok formu, pH, ısı, etiket belirsizliği, yardımcıların işlevi ve koşullu ikameleri ile riskleri karşılaştır. En uygun denemeyi önce ver. Uygun W/O yeşilde aspir + spirulina ve PGPR ile lesitin destekli kontrolü kıyasla. E kodsuz talebinde yardımcı katkıları da kontrol et. Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
  const column=b.intent.column?' Kolon yöntemine ilişkin değerlendirme: '+RD.columnNote(b.intent)+' Talebin açık kısıtlarını koru. Bitkisel yatak ile reçineyi ayır. Etanol stok ve hedefini kütle bazında ayır. Kapalı sistem, solvent geri kazanımı, doğrulanmış kalıntı analizi olmadan kurutmaya geçmeme, fraksiyon, hata nedeni ve düzeltme bilgilerini ver. Tesis basıncı, debi ve ısı sınırı uydurma.':'';
- return (b.hints?.design?'hints.design hedeflerini reçete satırlarına ve manufacturingSteps içine uygula. Ton kaydırmasında ana renk ailesini koru, pigment dengesini ve L*a*b* doğrulama denemesini açıkla. ':'')+(b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
+ return (b.hints?.design?'hints.design hedeflerini reçete satırlarına ve manufacturingSteps içine uygula. Ton kaydırmasında ana renk ailesini koru, pigment dengesini ve L*a*b* doğrulama denemesini açıkla. ':'')+(b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+(RD.purpleDrink(b.intent)?RD.purplePlan(b.intent).context+' Fikosiyanin ile pancar ve siyah havuç paçallarını soğuk modelle sınırla. Karameli mor pigment olarak önerme. ':'')+' Her rotada en kritik varsayımı, hangi ölçümde duracağını ve alternatifin hangi sorunu çözdüğünü belirt. Aynı pigmenti taşıyıcı değiştirerek tekrarlama. '+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
 }
 function failure(e,provider){
  let code='connection',reason='sağlayıcı bağlantısı kurulamadı';
@@ -347,6 +348,12 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
      report.formulations.push({...f,localSupplement:true});
     }
     if(report.formulations.some(f=>f.localSupplement))report.formulationNote='AI reçetelerinin yanında ayrı işaretlenen yerel pilotlar model denetiminden geçmedi.';
+   }
+   if(RD.purpleDrink(b.intent)&&!b.intent.noCode&&audit?.verdict!=='reject'){
+    const used=new Set(report.formulations.map(family));
+    for(const f of RD.localReport(b.intent).report.formulations)if(!used.has(family(f)))report.formulations.push({...f,localSupplement:true});
+    report.application.name='Sulu içecek';
+    report.application.ph=RD.purplePlan(b.intent).context;
    }
    const balanced=report.formulations.length>0&&report.formulations.every(f=>f.balanced);
    const complete=report.formulations.length>0&&report.formulations.every(f=>f.complete);
