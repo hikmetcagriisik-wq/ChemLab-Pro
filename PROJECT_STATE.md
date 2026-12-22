@@ -326,3 +326,6 @@ Kısa model tabloları, reçeteden türetilen özet, ayrı sağlayıcı kota kon
 Ana stüdyo, seçili reçete/proses/kontrol ve HunterLab/spektro içinde faza, renk yönüne ve yerel tarihli ölçümlere göre hammadde ve proses önerisi. İki bağımsız pigment denemesinden sınırlı doğrusal gram hesabı, açık kalan renk farkı ve taşıyıcı dengesi. Yerel danışman ücretsiz; açık AI isteği tek sağlayıcı, 1200 token üst sınırı, tekrarsız ve izin listeli anonim bağlam. Tarihli kayıtlar bu cihazda kalır. Reçeteye otomatik onay veya doğrulanmış raf ömrü iddiası yok. Eğitim docs/oryantasyon.md; test/colour-advisor.test.js ve stüdyo tarayıcı senaryosu.
 
 - Uzman raporu: Gemini denetimine özgü 503 hatasında bütçeli ve süre sınırlı tek ek deneme; başarılı OpenAI taslağı tekrar üretilmez. Örnek talepler genişletildi.
+
+### v122 · Renk odaklı otomatik seçim
+Pigment adı olmadan renk ve alt ton talebi, faz kontrollü farklı adaylar, örnek talepler ve AI bağlamı; belirsiz matrislerde otomatik seçim yerine koşullu pilot.
