@@ -619,7 +619,7 @@ function extractStructuredResponse(rawText) {
   return { answer: cleaned, alternatives: [] };
 }
 
-async function callGemini(systemPrompt, userPrompt, {probe=false,draft=false,signal} = {}) {
+async function callGemini(systemPrompt, userPrompt, {probe=false,draft=false,outputLimit,signal} = {}) {
   const apiKey = normalizeProviderApiKey(process.env.GEMINI_API_KEY);
   if (!apiKey) throw new Error('Gemini API anahtarı yapılandırılmamış.');
   const controls=policy('gemini');
@@ -635,7 +635,7 @@ async function callGemini(systemPrompt, userPrompt, {probe=false,draft=false,sig
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: probe ? {responseMimeType:'application/json',maxOutputTokens:512} : { responseMimeType:'application/json',maxOutputTokens:controls.maxOutput }
+      generationConfig: probe ? {responseMimeType:'application/json',maxOutputTokens:512} : { responseMimeType:'application/json',maxOutputTokens:Number.isInteger(outputLimit)?Math.min(outputLimit,controls.maxOutput):controls.maxOutput }
     })
   });
   checkProvider('gemini',resp);
@@ -657,7 +657,7 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,signal} = {}) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,outputLimit,signal} = {}) {
   const configurations = {
     openai: {
       label: 'OpenAI',
@@ -682,7 +682,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
       { role: 'system', content: [{ type: 'input_text', text: systemPrompt }] },
       { role: 'user', content: [{ type: 'input_text', text: userPrompt }] }
     ],
-    max_output_tokens: probe?512:controls.maxOutput,
+    max_output_tokens: probe?512:Number.isInteger(outputLimit)?Math.min(outputLimit,controls.maxOutput):controls.maxOutput,
     text: { format: { type: 'json_object' } }
   };
   if(compact&&/^gpt-5(?:\.\d+)?(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/.test(config.model))payload.reasoning={effort:'low'};
@@ -1593,6 +1593,7 @@ ${schemaInstruction}`;
 require('./draft').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 require('./deliberation').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,filterQuestion:(question,context)=>publicBrief(String(question||''),context||{}).question,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai'),validateRecipe:validateProductRecipe,reviewAlt:reviewAlternative,checkTexts:require('./public/archive-local').checkTexts,qwen:(process.env.CHEMLAB_QWEN_ENABLED==='true'&&(process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY))?require('./deliberation').qwenClient({apiKey:process.env.QWEN_API_KEY||process.env.DASHSCOPE_API_KEY,baseUrl:process.env.QWEN_BASE_URL,model:process.env.QWEN_MODEL}).chat:null});
 require('./expert').mount(app,{paused:name=>quotaUntil.get(name)>Date.now()||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:searchOpenLiterature,searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>(quotaUntil.get(name)||0)<=Date.now()&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
