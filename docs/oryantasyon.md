@@ -7,6 +7,7 @@
 ## 1 · Doğru başlangıç
 
 - Yeni çalışma aç. Uygulama alanını, istediğin tonu ve varsa zorunlu koşulu yaz. Örnek talep “Waffle kremasında Antep fıstığı yeşili, yağda çözünür renklendirici”.
+- Örnek talepler listesinden sıvı/toz renk, W/O emülsiyon, sprey kurutma, kolon ekstraksiyonu, çeşni, parlatıcı ve sos senaryolarını seçebilirsin. Ürün + kullanım matrisi + hedef özellik + varsa zorunlu koşul yeterlidir. Bilmediğin pH veya sıcaklığı uydurma.
 - Çevrimdışı pilot yerel hesapları kullanır. AI ile reçete ve proses oluştur ve Yeni AI sürümü oluştur sağlayıcı kotası kullanabilir. Anahtarları sunucuda tut. AI ayarlarına yalnız uygulama erişim anahtarını gir. Müşteri adı, gizli reçete ve firma kodu yazma.
 - Öneri ekranında algılanan fazı kontrol et. Gerçek yağ çözeltisi, W/O ve dispersiyon farklı gereksinimlerdir. Koşullu seçeneğin sınırlamasını oku. E kodu tanımı pazar izni sağlamaz.
 - Ayrıntıları aç ile nedenleri topluca incele. Sade görünüme dönerek tartıma geç.
@@ -75,7 +76,7 @@ Bu eğitimde sentetik veriler kullanılır. Sayılar üretim talimatı değildir
 
 - “Berrak mor içecek pH 3,2” yazın. **Reçete** ekranında tartımı, **Öneri** ekranında seçeneklerin 100 kg girişlerini karşılaştırın. Mor renk için asitli ortamda kırmızıya kaymayı gerçek numunede ölçün. **Kırmızı içecek** talebinde yerel pilotlar arasında turp tozunun ön çözme adımını da görebilirsiniz.
 - AI önce reçeteyi hazırlar. Yerel pilotlar ayrıca belirtilir. Bunlar ve onay bekleyen AI taslakları üretim onayı taşımaz. Denetim yapılamazsa uyarıyı okuyun.
-- Çift modda en fazla iki model çağrısı yapılır. Kota beklemesinde olan sağlayıcı atlanır. Durum kontrolü yeni model isteği başlatmaz. 503 geçici hizmet sorunudur. Yerel pilot açılırsa çalışmaya bununla devam edebilir veya daha sonra yeni bir AI raporu başlatabilirsiniz.
+- Çift modda normalde iki model çağrısı yapılır. Yalnız Gemini denetimi 503 döndürürse kota ve süre uygunsa 5–10 sn sonra bir ek deneme yapılabilir; toplam en fazla üç çağrı. OpenAI reçetesi yeniden üretilmez. İkinci deneme de başarısızsa ön taslak ve denetim uyarısı korunur. Kota beklemesinde olan sağlayıcı atlanır. Durum kontrolü yeni model isteği başlatmaz. 503 geçici hizmet sorunudur. Yerel pilot açılırsa çalışmaya bununla devam edebilir veya daha sonra yeni bir AI raporu başlatabilirsiniz.
 
 ## Renk danışmanı · ölçüm, tarih ve pigment değişikliği
 

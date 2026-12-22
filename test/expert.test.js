@@ -90,9 +90,9 @@ test('lost acknowledgement and a failed status check only retry GET',async()=>{
  assert.deepEqual(methods,['POST','GET','GET']);assert.ok(reportShown);
 });
 
-async function runProviders(mode,openai,gemini){
+async function runProviders(mode,openai,gemini,options={}){
  let post;const calls=[];
- mount({post:(p,...handlers)=>post=handlers.at(-1)},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:p=>calls.push(p),openai,gemini});
+ mount({post:(p,...handlers)=>post=handlers.at(-1)},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:p=>calls.push(p),openai,gemini,waitForRetry:async()=>{},...options});
  const out={status(code){this.code=code;return this},once(){},json(d){this.data=d}};
  await post({body:{mode,question:'mor içecek'}},out);
  return {...out,calls};
@@ -136,7 +136,7 @@ test('compact tables derive shared sections and replace incomplete repeated pigm
 });
 test('a failed audit retains the AI recipe and labelled local choices without another paid generation',async()=>{
  const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{throw Object.assign(Error(),{status:503})});
- assert.deepEqual(r.calls,['openai','gemini']);assert.match(r.data.auditError,/503/);
+ assert.deepEqual(r.calls,['openai','gemini','gemini']);assert.match(r.data.auditError,/503/);assert.equal(r.data.auditRetried,true);
  assert.equal(r.data.reviewed,false);assert.equal(r.data.report.formulations[0].title,'Mor pilot');
  assert.ok(r.data.report.formulations.filter(f=>f.localSupplement).length>=2);
 });
@@ -162,4 +162,23 @@ test('only the remaining configured provider is admitted when the other is rate 
   assert.deepEqual(calls,[only]);assert.deepEqual(res.data.providers,[only]);
   assert.equal(res.data.reviewed,false);assert.match(res.data.auditError||res.data.fallback.message,/kota/);
  }
+});
+
+test('503 audit retries once, preserves original draft, never repeats OpenAI',async()=>{
+ let attempts=0,waits=[];
+ const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{
+  if(++attempts===1)throw Object.assign(Error(),{status:503,retryAfterMs:7000});
+  return {answer:JSON.stringify({verdict:'approve',summary:'Pilot kontrolü',findings:[]})};
+ },{waitForRetry:async ms=>waits.push(ms)});
+ assert.deepEqual(r.calls,['openai','gemini','gemini']);assert.deepEqual(waits,[7000]);
+ assert.equal(r.data.auditRetried,true);assert.equal(r.data.auditError,null);assert.equal(r.data.audit.verdict,'approve');
+});
+test('audit never retries quota errors, auth errors, long retry-after or newly paused budget',async()=>{
+ for(const props of [{status:429},{status:401},{status:503,retryAfterMs:30000}]){
+  const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{throw Object.assign(Error(),props)});
+  assert.deepEqual(r.calls,['openai','gemini']);assert.equal(r.data.auditRetried,false);
+ }
+ let pause=false;
+ const r=await runProviders('ensemble',async()=>({answer:JSON.stringify(compactPilot())}),async()=>{throw Object.assign(Error(),{status:503})},{paused:()=>pause,waitForRetry:async()=>{pause=true}});
+ assert.deepEqual(r.calls,['openai','gemini']);assert.equal(r.data.auditRetried,false);
 });
