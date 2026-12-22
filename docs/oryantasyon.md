@@ -70,3 +70,9 @@ Bu eğitimde sentetik veriler kullanılır. Sayılar üretim talimatı değildir
 - **Reçete** veya **Proses** ekranının üstünde “Biraz daha sarı olsun, ısı yükünü azalt ve ekleme sırasını değiştir” yaz. **Yeni AI sürümü oluştur** düğmesine bas. Genel hedef ve bileşen aileleriyle yeni pilot hazırlanır. Önceki özel tartımlar modele gönderilmez. Parti bazını, yüzde puan farklarını ve **Proses farklarını incele** bölümünü kontrol et. İstersen önceki sürümü aç.
 - Ölçüme dayalı ayar için **Renk tonu ayarla** düğmesine bas. Reçete önizlemesinde bu düğme o adayı seçip parti miktarını kaydeder. Kontrol ekranında referans, mevcut ürün, yalnız A ve yalnız B artırılmış numunelerin CIELAB değerlerini gir. İki denemede de aynı gram artışını bazdan düş. Sonuçlar yerel pilot önerisidir. Tartımı kendiliğinden değiştirmez.
 - Ücretli AI açıkça başlatılır. Kolonun özel hesapları ile yalnız karşılaştırma için listelenen teknolojilerde doğrudan AI revizyonu yoktur. Yeni çalışma veya Talebi düzenle yolunu kullan.
+
+### Reçete karşılaştırma ve bağlantı sorunları
+
+- “Berrak mor içecek pH 3,2” yazın. **Reçete** ekranında tartımı, **Öneri** ekranında seçeneklerin 100 kg girişlerini karşılaştırın. Mor renk için asitli ortamda kırmızıya kaymayı gerçek numunede ölçün. **Kırmızı içecek** talebinde yerel pilotlar arasında turp tozunun ön çözme adımını da görebilirsiniz.
+- AI önce reçeteyi hazırlar. Yerel pilotlar ayrıca belirtilir. Bunlar ve onay bekleyen AI taslakları üretim onayı taşımaz. Denetim yapılamazsa uyarıyı okuyun.
+- Çift modda en fazla iki model çağrısı yapılır. Kota beklemesinde olan sağlayıcı atlanır. Durum kontrolü yeni model isteği başlatmaz. 503 geçici hizmet sorunudur. Yerel pilot açılırsa çalışmaya bununla devam edebilir veya daha sonra yeni bir AI raporu başlatabilirsiniz.
