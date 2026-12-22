@@ -224,7 +224,7 @@ function failure(e,provider){
  }
  return {provider,code,message:(provider==='openai'?'OpenAI':'Gemini')+' · '+reason+'.'};
 }
-function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research,paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
+function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research,companyChecks=()=>[],paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
  let busy=false;
  // The random capability is sent only in a header, in addition to normal AI auth.
  const jobs=new Map();
@@ -244,6 +244,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const mode=req.body?.mode,providers=mode==='ensemble'?['openai','gemini']:['openai','gemini'].includes(mode)?[mode]:[];
   if(!providers.length)return res.status(400).json({ok:false,error:'Önce bir API çalışma modu seçin.'});
   const b=prepare(req.body);
+  // Private matching contributes fixed public checklist sentences only, not raw source records.
+  try{b.archiveChecks=[...new Set([...b.archiveChecks,...companyChecks(b.intent)])];}catch{}
   if(!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
   if(providers.some(p=>!status()[p]))return res.status(409).json({ok:false,error:'Seçilen sağlayıcı yapılandırılmadı. API Ayarı bölümünü kontrol edin.'});
   if(busy)return res.status(409).json({ok:false,error:'Başka bir uzman incelemesi sürüyor.'});
