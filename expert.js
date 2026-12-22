@@ -254,7 +254,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const b=prepare(req.body);
   // Private matching contributes fixed public checklist sentences only, not raw source records.
   try{b.archiveChecks=[...new Set([...b.archiveChecks,...companyChecks(b.intent)])];}catch{}
-  if(!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
+  if(!(req.body?.consult===true&&!id)&&!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
   if(req.body.consult===true&&!id){
    if(busy)return res.status(409).json({ok:false,error:'Devam eden incelemeyi bekle.'});
    const name=providers.find(p=>status()[p]&&!paused(p));
@@ -264,8 +264,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    for(const t of Array.isArray(req.body.history)?req.body.history.slice(-4):[]){
     if(typeof t==='string')context.previous.push(techTerms(t.slice(0,400)));
    }
-   const {app,phase,color,form,emulsion,noCode,column}=b.intent;
-   context.design={app,phase,color,form,emulsion,noCode,column};
+   const {app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio}=b.intent;
+   context.design={app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio};
    if(!context.topic.length&&!/pH|°C/i.test(req.body.question))return res.status(422).json({ok:false,error:'Konuyu tanıyamadım. Örneğin “Neden bu emülgatör?” veya “Çökelme nasıl önlenir?” yaz.'});
    if(!admit([name],res,false))return;
    busy=true;
