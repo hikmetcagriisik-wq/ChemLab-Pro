@@ -321,3 +321,6 @@ Stüdyo · AI taslağında doğrudan reçete, görünür proses revizyonu, ton k
 
 ### Uzman raporu · bağlantı ve reçete çeşitliliği
 Kısa model tabloları, reçeteden türetilen özet, ayrı sağlayıcı kota kontrolü, yerel alternatiflerin kaynak işareti ve mobil reçete görünümü eklendi. test/expert.test.js sentetik yanıtlarla kısmi kesinti, denetim hatası, reçete tekrarı ve kütle kontrolünü kapsar. Gerçek sağlayıcı kullanılabilirliği ayrıca doğrulanır.
+
+### v118 · Renk danışmanı
+Ana stüdyo, seçili reçete/proses/kontrol ve HunterLab/spektro içinde faza, renk yönüne ve yerel tarihli ölçümlere göre hammadde ve proses önerisi. İki bağımsız pigment denemesinden sınırlı doğrusal gram hesabı, açık kalan renk farkı ve taşıyıcı dengesi. Yerel danışman ücretsiz; açık AI isteği tek sağlayıcı, 1200 token üst sınırı, tekrarsız ve izin listeli anonim bağlam. Tarihli kayıtlar bu cihazda kalır. Reçeteye otomatik onay veya doğrulanmış raf ömrü iddiası yok. Eğitim docs/oryantasyon.md; test/colour-advisor.test.js ve stüdyo tarayıcı senaryosu.
