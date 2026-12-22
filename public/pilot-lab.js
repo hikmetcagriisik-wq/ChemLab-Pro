@@ -330,7 +330,7 @@
  }
  function profile(d,f,logs){
   const id=familyOf(d.brief.intent||{},f);
-  const related=logs.filter(x=>x?.family===id);
+  const related=logs.filter(x=>sameFamily(x?.family,id));
   return {failed:related.filter(x=>x.ok===false||x.outcome==='Başarısız').length,passed:related.filter(x=>x.ok===true||x.outcome==='Başarılı').length};
  }
  function historyFor(d,f){
@@ -474,7 +474,7 @@
   const key='chemTrial3:'+JSON.stringify([d.projectId,family,f.rows.map(x=>x.pct)]);
   const logKey='chemTrialHistory3';
   function read(k){try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch{return []}}
-  const history=read(logKey).filter(x=>x?.family===family);
+  const history=read(logKey).filter(x=>sameFamily(x?.family,family));
   const failures=history.filter(x=>x.outcome==='Başarısız');
   if(failures.length)add(parent,'p','Benzer pilotta önceki sorun · '+failures[0].note+' · Koşulları karşılaştırın.');
   const first=read(key)[0];
@@ -696,6 +696,13 @@
    return [cap?'En az '+capacity(w,cap)+' parti':'',v?'Teorik akış süresi '+fmt(w/v)+' saat':'','Hazırlık ve bekleme hariç.'].join(' ');
   });
  }
+ function sameFamily(a,b){
+  if(a===b)return true;
+  try{
+   const canonical=value=>{const parts=JSON.parse(value);if(parts.length!==7||!Array.isArray(parts[6]))throw Error();parts[6].sort();return JSON.stringify(parts)};
+   return canonical(a)===canonical(b);
+  }catch{return false}
+ }
  function familyOf(i,f){return JSON.stringify([i.target,i.app,i.color,i.raw,f.targetPhase,f.kind,f.rows.map(x=>x.name)])}
  function decision(p,d,f,stage){
   extra(p,d,f,stage);workshop(p,d,f,stage);
@@ -731,8 +738,8 @@
   const history=add(p,'div');
   function paint(){
    const pastTrials=local('chemTrialHistory3',[]);
-   const trials=Array.isArray(pastTrials)?pastTrials.filter(x=>x?.family===family&&['Başarılı','Başarısız'].includes(x.outcome)).map(x=>({...x,ok:x.outcome==='Başarılı'})):[];
-   const a=[...read().filter(x=>x.family===family),...trials];
+   const trials=Array.isArray(pastTrials)?pastTrials.filter(x=>sameFamily(x?.family,family)&&['Başarılı','Başarısız'].includes(x.outcome)).map(x=>({...x,ok:x.outcome==='Başarılı'})):[];
+   const a=[...read().filter(x=>sameFamily(x.family,family)),...trials];
    history.replaceChildren();
    if(a.length){
     const good=a.filter(x=>x.ok).length;
@@ -754,7 +761,7 @@
   const past=section(book,'Son denemeler');
   function list(){
    past.replaceChildren();
-   for(const r of read().filter(x=>x.family===family).slice(0,15))add(past,'p',[r.date,r.title,r.kg+' kg',r.ok?'Başarılı':'Başarısız',r.note,r.formula].join(' · '));
+   for(const r of read().filter(x=>sameFamily(x.family,family)).slice(0,15))add(past,'p',[r.date,r.title,r.kg+' kg',r.ok?'Başarılı':'Başarısız',r.note,r.formula].join(' · '));
   }
   list();
   result(book,'Pilot sonucunu sakla',()=>{
