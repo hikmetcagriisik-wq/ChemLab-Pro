@@ -40,3 +40,20 @@ test('two pigment interpolation stays inside calibration triangle',()=>{
  assert.deepEqual(a[0],{a:.25,b:.25,de:0});assert.ok(a.every(x=>x.a+x.b<=1));
  assert.equal(scaleSpeed(50,1000,200),250);assert.throws(()=>scaleSpeed(0,200,5));
 });
+test('pilot dilution and safety stops',()=>{
+ const {recovery}=require('../public/pilot-lab');
+ assert.deepEqual(recovery(100,15,12,100,125),[25,125,25]);
+ for(const args of [[100,15,12,100,124],[100,10,12,100,125],[1,15,12,1001,125],[1,15,0,100,125]])assert.throws(()=>recovery(...args));
+});
+test('water balance including powder losses',()=>{
+ const {drying}=require('../public/pilot-lab');
+ const [c,w,f,k,t,y,e,l]=drying(100,10,20,10,100,5,90);
+ assert.deepEqual([c,w,f],[50,50,60]);
+ assert.ok(Math.abs(w+e+y+l-110)<1e-8&&Math.abs(t*.95-20)<1e-8&&Math.abs(k-100/3)<1e-8);
+ assert.throws(()=>drying(100,20,10,10,100,5,90));
+});
+test('failed pilot feedback keeps only predefined risk labels',()=>{
+ const r=require('../expert').prepare({followUp:true,question:'Önceki sapmaları incele · Çökelti, Faz ayrışması, PRIVATE333',revise:['privateXYZ']}).revision;
+ assert.equal(r.goals.filter(s=>s.includes('Önceki pilot')).length,2);
+ assert.doesNotMatch(JSON.stringify(r),/private/i);
+});
