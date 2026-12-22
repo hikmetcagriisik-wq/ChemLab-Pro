@@ -310,3 +310,6 @@ Otomatik öncelikli taslak, antosiyanin için isteğe göre kolon profili, üç 
 
 ## Stüdyo · sade görünüm
 Talep önce, katalog ve arşiv ikinci planda. Tüm adaylar, karar gerekçeleri, bağımsız proses ve kalite okuma sayaçları. Pilot aktarımı reçete düğmesi üzerinden yapılır. Ölçüm, onay ve hesap motoru değişmedi. Senaryo kılavuz §17, tarayıcı testi test/studio-focus.test.js.
+
+## 22 Aralık · Karar desteği
+Beş ana adım ve iki alt görünüm çifti. Tarayıcıya özel ekipman ve pilot geçmişi, paçal, sorun taraması, aday sıralaması, maliyet, kaynak bağlantılı deney planı. Testler decision.test.js ve studio-focus.test.js. Rehber §18. Sağlayıcılar ve veri tabanı değişmedi.

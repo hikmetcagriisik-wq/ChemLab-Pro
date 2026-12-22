@@ -110,7 +110,47 @@
   if(/klorofil/.test(text)&&!/lutein|karoten|caroten/.test(text))list.push('Fıstık hedefinde eksik sarı alt ton için uyumlu lutein veya beta karoten içeren kartı karşılaştırın.');
   return list;
  }
- const api={nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
+ function dosePlan(dose,grams){
+  const {lowPct:l,startPct:c,highPct:h}=dose;
+  need(positive(grams,c)&&pct(l,c,h)&&l<=c&&c<=h,'Doz sırası ve numune kütlesini kontrol edin.');
+  return shuffled([0,l,c,c,h]).map(percent=>{
+   const pigment=grams*percent/100;
+   return {percent,pigment,base:grams-pigment};
+  });
+ }
+ function standardize(kg,a,b,target){
+  need(positive(kg,a,b,target)&&a!==b&&target>=Math.min(a,b)&&target<=Math.max(a,b),'İki farklı pozitif güç ve aralarında bir hedef girin.');
+  const first=kg*((target-b)/(a-b));
+  return [first,kg-first];
+ }
+ function costsFor(input,net,materials,kwh,rate,other,credit,power,dose){
+  need(positive(input,net)&&net<=input&&valid(materials,kwh,rate,other,credit),'Net çıkış girişten büyük olamaz. Maliyetler için geçerli değer veya açıkça 0 girin.');
+  const total=materials+kwh*rate+other-credit;
+  need(total>=0&&credit<=materials,'Geri kazanım tutarını kontrol edin.');
+  const unit=total/net;
+  return {total,unit,yieldPct:100*net/input,perPower:positive(power)?unit/power:null,ton:positive(dose)&&dose<=100?economics(unit,dose):null};
+ }
+ function capacity(kg,max){
+  need(positive(kg,max),'Kapasite pozitif olmalı.');
+  return Math.ceil(kg/max);
+ }
+ const problems=[
+  [/ayr[iı]ş|ayris|emüls|faz ayr|yağ sal/,'Faz ayrışması','Önce faz yönünü ve emülgatörün ticari formunu doğrula. Damlacık dağılımını ve zamanla ayrışmayı kaydet.','Sabit reçetede sadece homojenizasyon koşulunu onaylı aralıkta değiştir.'],
+  [/yapış|yapis|duvar|spray|sprey/,'Kurutucuda yapışma','Besleme kuru maddesi ve viskozitesini ölç. Çıkış havası, nem ve duvar kaybını aynı anda kaydet.','Ekipman sınırları içinde tek besleme değişkeniyle karşılaştır. Solventli akışta dur.'],
+  [/topak|nemlen|akış|akis/,'Toz akışı','Su aktivitesi, nem ve ambalaj bütünlüğünü karşılaştır.','Aynı lottan iki küçük numunede ambalaj bariyerini karşılaştır.'],
+  [/çök|cokel|tortu|bulan/,'Çökelti','Renksiz matrisi kontrol olarak kullan. pH ve partikül boyutunu karşılaştır.','Ön çözme ve ekleme sırasını ayrı pilotlarda değiştir.'],
+  [/verim|kanal|ekstraks|kolon/,'Geri kazanım','Giriş ve fraksiyon kütlesini aynı analiz bazında karşılaştır. Basınç sapmasında tesis prosedürünü izle.','Fraksiyonları ayrı ölç. Düşük pigment geri kazanımını seyreltmeden ayır.'],
+  [/matlaş|parla|film/,'Film ve parlaklık','Kaplama gramajı, yüzey nemi ve kuruma süresini ölç.','Aynı yüzeyde iki gramajı yan yana karşılaştır.'],
+  [/renk|solma|soldu|kahver|ton|sararma|karar/,'Ton veya renk kaybı','Aynı baz, tartım ve cihaz koşullarını doğrula. Sulu fazda pH kaymasını, ısı ve ışık etkisini ayrı kontrol et.','İşlem öncesi ve sonrası ΔE ve absorbansı karşılaştır. Ton farkında tek başına doz artışı yeterli olmayabilir.']
+ ];
+ const diagnose=q=>problems.filter(([re])=>re.test(q.toLocaleLowerCase('tr-TR'))).map(x=>x.slice(1));
+ function eligibleOrder(a,b){return Number(b.selectable)-Number(a.selectable)||a.tier-b.tier||a.order-b.order||a.j-b.j}
+ function shuffled(arr,random=Math.random){
+  const out=arr.slice();
+  for(let n=out.length-1;n>0;n--){const j=Math.floor(random()*(n+1));[out[j],out[n]]=[out[n],out[j]]}
+  return out;
+ }
+ const api={dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  const fmt=x=>x.toLocaleString('tr-TR',{maximumSignificantDigits:7});
  const make=(t,s)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return e};
@@ -166,13 +206,13 @@
  function compare(p,ranked){
   standalone(p);
   const box=section(p,'Alternatifleri karşılaştır · stok, etiket ve maliyet');
-  const mode=pick(box,'Öncelik',['Teknik uyum','Ekonomik · ton başına','Stok formu','E kodsuz hedef','Stabilite riskleri','Farklı teknolojiler','Düşük doz']);
+  const mode=pick(box,'Öncelik',['Teknik uyum','Ekonomik · ton başına','Stok formu','E kodsuz hedef','Stabilite riskleri','Farklı teknolojiler','Düşük doz','Dengeli · stok, risk ve maliyet']);
   add(box,'p','Yalnız eşdeğer renk ve performansta fiyatları karşılaştırın. Boş fiyat veya doz sıralamada sona gider. Stok formu fiziksel stok miktarını göstermez.');
-  const entries=ranked.map(({f,status,selectable,codes,why},j)=>{
+  const entries=ranked.map(({f,tier,status,selectable,codes,why},j)=>{
    const r=section(box,(j+1)+'. '+f.title);
    const g=grid(r),price=field(g,'Fiyat / kg'),dose=field(g,'Son üründe %');
    const match=f.rows.filter(x=>ChemRD.stockCandidates(x).some(t=>t.fit==='candidate')).length;
-   return {f,status,selectable,codes,why,j,price,dose,match};
+   return {f,tier,status,selectable,codes,why,j,price,dose,match};
   });
   const list=add(box,'div');
   function paint(){
@@ -185,9 +225,19 @@
     const order=[e.j,cost,-e.match/e.f.rows.length,/E kodsuz aday/i.test(e.codes)?0:1,e.j,seen.has(key)?1:0,positive(val(e.dose))&&val(e.dose)<=100?val(e.dose):Infinity][n];
     seen.add(key);return {...e,cost,order};
    });
-   data.sort((a,b)=>Number(b.selectable)-Number(a.selectable)||a.order-b.order||a.j-b.j);
+   // Compare costs only if every selectable alternative is priced.
+   const priced=data.filter(x=>x.selectable).map(x=>x.cost);
+   const max=Math.max(...priced,0);
+   if(n===7){
+    add(list,'p','Aynı teknik sınıfta %40 stok formu, %30 kayıtlı risk sayısı ve %30 göreli maliyet. '+(Number.isFinite(max)&&max>0?'Fiyatlar karşılaştırıldı.':'Eksik veya sıfır maliyet nedeniyle fiyat etkisi yok.')+' Karar desteği, performans ölçümü değildir.');
+    for(const x of data){
+     const price=Number.isFinite(max)&&max>0&&Number.isFinite(x.cost)?x.cost/max:0;
+     x.order=0.4*(1-x.match/Math.max(1,x.f.rows.length))+0.3*Math.min(1,(x.f.risks||[]).length/4)+0.3*price;
+    }
+   }
+   data.sort(eligibleOrder);
    for(const e of data){
-    add(list,'strong','#'+(e.j+1)+' · '+e.f.title+' · '+e.status);
+    add(list,'strong','Aday '+(e.j+1)+' · '+e.f.title+' · '+e.status);
     add(list,'p',[e.codes,e.match+'/'+e.f.rows.length+' form eşleşmesi',Number.isFinite(e.cost)?fmt(e.cost)+' / ton':'Maliyet bekleniyor',n===4?[e.why,...(e.f.risks||[]),...(e.f.disadvantages||[])].join(' '):''].filter(Boolean).join(' · '));
    }
   }
@@ -196,7 +246,7 @@
  function mount(parent,d,f,scale,entry){
   if(!f.rows?.length||!balanced(f.rows.map(x=>x.pct)))return;
   const box=section(parent,'Pilot laboratuvarı · düzenle, denetle ve optimize et');
-  const i=d.brief.intent||{},family=JSON.stringify([i.target,i.app,i.color,i.raw,f.targetPhase,f.kind,f.rows.map(x=>x.name)]);
+  const i=d.brief.intent||{},family=familyOf(i,f);
   const key='chemTrial3:'+JSON.stringify([d.projectId,family,f.rows.map(x=>x.pct)]);
   const logKey='chemTrialHistory3';
   function read(k){try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch{return []}}
@@ -278,6 +328,22 @@
     apply(x.items.map(r=>r.pct));
    });
   }
+  const optimize=section(box,'Tek girdide en düşük maliyetli deneme');
+  const factor=pick(optimize,'Değişebilecek girdi',names);
+  const min=field(optimize,'Doğrulanmış alt sınır %'),max=field(optimize,'Doğrulanmış üst sınır %');
+  add(optimize,'p','Üstte taşıyıcı seçin ve iki fiyatı girin. Diğer oranlar sabittir. Üç aday için faz ve mevzuat ön kontrolü yapılır. Eşdeğer performans varsayılmaz.');
+  result(optimize,'Üç senaryoyu karşılaştır',()=>{
+   const j=factor.selectedIndex,h=b(),a=values(),low=val(min),high=val(max);
+   need(entry.selectable&&h>=0&&j!==h&&balanced(a)&&positive(low,high)&&low<high&&high<=100&&positive(val(batch)),'Geçerli iki sınır ve ayrı taşıyıcı seçin.');
+   const x=val(costs[j]),y=val(costs[h]);need(valid(x,y),'İki fiyatı girin.');
+   const plans=[low,(low+high)/2,high].map(v=>{
+    const next=adjust(a,locked(),h,j,v);
+    need(next[h]>0,'Taşıyıcı yetersiz. Üst sınırı düşürün.');
+    const check=audit(ChemRD,f,i,rows().map((r,z)=>({...r,pct:next[z]})),d.market||'TR',d.marketCategory||ChemRD.marketCategory(i));
+    return {v,base:next[h],change:(v-a[j])*(x-y)*val(batch)/100,issues:check.issues};
+   }).sort((u,v)=>u.issues.length-v.issues.length||u.change-v.change);
+   return plans.map(t=>'%'+fmt(t.v)+' · taşıyıcı %'+fmt(t.base)+' · '+(t.issues.length?'DUR · '+t.issues.join(' '):'parti maliyet farkı '+fmt(t.change))).join('\n')+'\nAynı matriste kontrolle karşılaştır. Ana reçete değişmedi.';
+  });
   const power=section(box,'Renk gücü · lot düzeltme ve ekonomik paçal');
   add(power,'p','Aynı pigment, ölçüm yöntemi, pH, dalga boyu ve doğrusal yanıt gerekir. Dengeleyici renksiz olmalı. İkame sonrası payı ayrıca doğrulayın.');
   const confirmPower=check(power,'Ölçümler karşılaştırılabilir ve taşıyıcı uyumlu');
@@ -332,8 +398,9 @@
   const delta=fields(exp,['Adım 1 · yüzde puan','Adım 2 · yüzde puan']);
   result(exp,'2 × 2 tarama ve iki merkez denemesi',()=>{
    need(balanced(values())&&entry.selectable&&!review().issues.length,'Önce uygun bir reçete ve geçerli denge seçin.');
-   const tests=design(values(),locked(),b(),j.selectedIndex,k.selectedIndex,...delta.map(val));
-   return 'Satır sırası · '+rows().map(x=>x.name).join(' / ')+'\n'+tests.map((a,n)=>(n+1)+'. % '+a.map(fmt).join(' / ')).join('\n')+'\nDeneme sırasını rastgeleleştirin. Aynı koşullarda ΔE, ayrışma ve akışı kaydedin.';
+   const tests=shuffled(design(values(),locked(),b(),j.selectedIndex,k.selectedIndex,...delta.map(val)));
+   for(const test of tests)need(!audit(ChemRD,f,i,rows().map((r,h)=>({...r,pct:test[h]})),d.market||'TR',d.marketCategory||ChemRD.marketCategory(i)).issues.length,'Deneme faz veya pazar kontrolünden geçmedi.');
+   return 'Satır sırası · '+rows().map(x=>x.name).join(' / ')+'\n'+tests.map((a,n)=>(n+1)+'. % '+a.map(fmt).join(' / ')).join('\n')+'\nSıra rastgele oluşturuldu. Aynı koşullarda ΔE, ayrışma ve akışı kaydedin.';
   });
   const series=field(exp,'Ölçüm serisi kodu (isteğe bağlı)');series.inputMode='text';series.maxLength=32;
   const de=field(exp,'Ölçülen ΔE76 (isteğe bağlı)');
@@ -363,5 +430,121 @@
   });
   exp.append(list);paintLog();
  }
- root.PilotLab={mount,compare};
+ function local(key,def){try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}}
+ function save(key,data){try{localStorage.setItem(key,JSON.stringify(data))}catch{throw Error('Tarayıcı kaydı başarısız. Boş alanı ve saklama iznini kontrol edin.')}}
+ const machines=['Karıştırma kazanı','Homojenizatör','Basket mill','Kolon','Evaporatör','Sprey kurutucu','Filtre','Santrifüj','Solvent geri kazanımı'];
+ function station(f){
+  if(f.column)return 3;
+  if(f.powderPlan||f.targetPhase==='powder')return 5;
+  return ['w_o','o_w'].includes(f.targetPhase)?1:0;
+ }
+ function utilities(p,kg=100,idx=0){
+  const box=section(p,'Sorun çöz · Paçal · Fabrika profili');
+  add(box,'strong','Ön teşhis');
+  const query=add(box,'input');query.placeholder='Örn. Emülsiyon ayrıştı';query.setAttribute('aria-label','Gözlenen sorun');
+  const answer=add(box,'div');answer.setAttribute('aria-live','polite');
+  query.oninput=()=>{
+   answer.replaceChildren();if(!query.value.trim())return;
+   const hits=diagnose(query.value);
+   if(!hits.length)add(answer,'p','Eşleşme yok. Çökelti, verim, renk, yapışma, parlaklık, ayrışma veya topaklanma deneyin.');
+   for(const [title,why,trial] of hits){add(answer,'strong',title);add(answer,'p',why+' '+trial)}
+  };
+  const mix=section(box,'İki lotla hedef güce ulaş');
+  const [a,b,t,m]=['Lot A gücü','Lot B gücü','Hedef güç','Toplam kg'].map((s,j)=>field(mix,s,j===3?kg:null));
+  const confirmed=check(mix,'Aynı pigment, matris, yöntem ve doğrusal güç ölçeği');
+  result(mix,'Paçalı hesapla',()=>{
+   need(confirmed.checked,'Ölçüm bazını kontrol edin.');
+   const [x,y]=standardize(val(m),val(a),val(b),val(t));
+   return 'A '+fmt(x)+' kg + B '+fmt(y)+' kg. Ton, KM ve stabiliteyi ayrıca ölç. L*a*b* için kullanma.';
+  });
+  const profile=section(box,'Ekipman sınırlarını kaydet');
+  add(profile,'p','Bu tarayıcıda saklanır. Parti kapasitesi kg, sürekli hatta seçilen akış kg/saat. Seçilen ekipmana giren gerçek kütleyi kullan.');
+  const machine=pick(profile,'Ekipman',machines,idx);
+  const [limit,flow,load]=['Azami kg / parti','Akış kg/saat','İşlenecek kg'].map((s,j)=>field(profile,s,j===2?kg:null));
+  const key=()=>'rdPlant1.'+machine.selectedIndex;
+  const fill=()=>{const x=local(key(),{});limit.value=x.limit??'';flow.value=x.flow??''};fill();machine.onchange=fill;
+  result(profile,'Kaydet ve kapasiteyi kontrol et',()=>{
+   const cap=limit.value.trim()?val(limit):null,v=flow.value.trim()?val(flow):null,w=val(load);
+   need((cap!=null||v!=null)&&[cap,v,w].every(n=>n===null||positive(n)),'Pozitif kapasite veya akış ve kütle girin.');
+   save(key(),{limit:cap,flow:v});
+   return [cap?'En az '+capacity(w,cap)+' parti':'',v?'Teorik akış süresi '+fmt(w/v)+' saat':'','Hazırlık ve bekleme hariç.'].join(' ');
+  });
+ }
+ function familyOf(i,f){return JSON.stringify([i.target,i.app,i.color,i.raw,f.targetPhase,f.kind,f.rows.map(x=>x.name)])}
+ function decision(p,d,f,stage){
+  const kg=d.brief.basisKg||100,i=d.brief.intent||{},family=familyOf(i,f);
+  if(stage===2){
+   const idx=station(f),plant=local('rdPlant1.'+idx,{});
+   if(positive(plant.limit)){
+    const mass=f.column?kg*f.column.raw/100:kg;
+    add(p,'p','Kapasite ön kontrolü · '+machines[idx]+' · '+fmt(mass)+' kg '+(f.column?'yatak hammaddesi':'giriş varsayımı')+' · en az '+capacity(mass,plant.limit)+' parti. Gerçek kademe yükünü doğrula.');
+   }
+   utilities(p,f.column?kg*f.column.raw/100:kg,idx);
+  }
+  if(stage===4&&f.applicationDose){
+   const pilot=section(p,'Otomatik doz taraması · kontrol ve tekrar');
+   add(pilot,'p','Son ürün kütlesi sabit. Aralık pilot önerisidir. Önce mevzuat ve kullanım sınırlarını doğrula.');
+   const size=field(pilot,'Her numune g',100);
+   result(pilot,'Beş numune hazırla',()=>dosePlan(f.applicationDose,val(size)).map((x,n)=>
+    (n+1)+'. %'+fmt(x.percent)+' · '+fmt(x.pigment)+' g preparat + '+fmt(x.base)+' g baz').join('\n')+'\nAynı ışık ve koşulda ΔE, ton ve stabiliteyi karşılaştır. Başlangıç dozunu iki kez ölç.');
+  }
+  if(stage===6){
+   const box=section(p,'Net maliyet · verim ve ton başına kullanım');
+   add(box,'p','Tek para birimi kullan. Geri kazanımı girdi fiyatından düşüldüyse tekrar sayma. Eksik kaleme yalnız gerçekten yoksa 0 gir.');
+   const g=grid(box);
+   const e=['Gerçek net çıkış kg','Toplam hammadde tutarı','Enerji kWh','Birim enerji fiyatı','Diğer giderler','Geri kazanım kredisi','Ölçülen güç (isteğe bağlı)','Nihai doz % (isteğe bağlı)'].map(s=>field(g,s));
+   result(box,'Net maliyeti hesapla',()=>{
+    need((!e[6].value.trim()||positive(val(e[6])))&&(!e[7].value.trim()||positive(val(e[7]))&&val(e[7])<=100),'Güç veya yüzde doz geçersiz.');
+    const x=costsFor(kg,...e.map(val));
+    return ['Kütle verimi %'+fmt(x.yieldPct),'Toplam '+fmt(x.total),'Net kg başına '+fmt(x.unit),x.perPower!=null?'kg başına bir güç birimi '+fmt(x.perPower):'',x.ton!=null?'Müşteri tonuna '+fmt(x.ton):''].filter(Boolean).join(' · ');
+   });
+  }
+  if(![0,3,6].includes(stage))return;
+  const key='rdObservations1',read=()=>{const a=local(key,[]);return Array.isArray(a)?a.filter(x=>x?.family):[]};
+  const history=add(p,'div');
+  function paint(){
+   const pastTrials=local('chemTrialHistory3',[]);
+   const trials=Array.isArray(pastTrials)?pastTrials.filter(x=>x?.family===family&&['Başarılı','Başarısız'].includes(x.outcome)).map(x=>({...x,ok:x.outcome==='Başarılı'})):[];
+   const a=[...read().filter(x=>x.family===family),...trials];
+   history.replaceChildren();
+   if(a.length){
+    const good=a.filter(x=>x.ok).length;
+    add(history,'strong','Benzer girdiler · '+good+' başarılı / '+(a.length-good)+' başarısız kayıt · oran ve lot farklı olabilir');
+    add(history,'p','Kayıt örneği · '+a[0].note);
+    const problem=a.find(x=>!x.ok);
+    if(problem)for(const [name,why,plan] of diagnose(String(problem.note)))add(history,'p','Önceki sapma · '+name+' · '+why+' '+plan);
+   }
+  }
+  paint();
+  if(stage===0)return;
+  const book=section(p,'Deneme sonucunu kaydet · cihaz hafızası');
+  const status=pick(book,'Sonuç',['Seçin','Başarılı','Başarısız']);
+  const note=add(book,'textarea');note.placeholder='Lot, ölçüm, koşul ve gözlem';note.maxLength=400;note.setAttribute('aria-label','Pilot gözlemi');
+  const past=section(book,'Son denemeler');
+  function list(){
+   past.replaceChildren();
+   for(const r of read().filter(x=>x.family===family).slice(0,15))add(past,'p',[r.date,r.title,r.kg+' kg',r.ok?'Başarılı':'Başarısız',r.note,r.formula].join(' · '));
+  }
+  list();
+  result(book,'Pilot sonucunu sakla',()=>{
+   need(status.selectedIndex&&note.value.trim(),'Sonuç ve gözlem gerekli.');
+   save(key,[{family,date:new Date().toLocaleDateString('tr-TR'),title:f.title,kg,formula:f.rows.map(x=>x.name+' %'+x.pct).join(', '),ok:status.selectedIndex===1,note:note.value.trim()},...read()].slice(0,150));
+   note.value='';status.selectedIndex=0;paint();list();return 'Bu cihazda kaydedildi. Benzer girdilerde hatırlatılır.';
+  });
+  const refs=(d.evidence?.sources||[]).filter(s=>s.id&&['retrieved','fetched'].includes(s.liveStatus));
+  const evidence=section(p,'Kaynaktan doğrulama deneyi oluştur');
+  const matched=(d.report.sourceNotes||[]).filter(n=>refs.some(s=>s.id===n.id)&&n.note);
+  if(!matched.length)add(evidence,'p','Eşleşen çevrimiçi kaynak notu yok. Araştırma bölümünde kaynağın kapsamını kontrol et.');
+  for(const n of matched){
+   const src=refs.find(s=>s.id===n.id);
+   add(evidence,'strong',src.title);add(evidence,'p',n.note);
+   const variable=pick(evidence,'Tek değişken',f.rows.map(x=>x.name));
+   const change=field(evidence,'Pilot değişimi ve dengeleme yöntemi');change.inputMode='text';change.maxLength=100;
+   result(evidence,'Kontrollü karşılaştırma yaz',()=>{
+    need(change.value.trim(),'Değişikliği ve %100 dengeyi belirtin.');
+    return src.id+' · '+f.title+' · A mevcut reçete. B '+variable.selectedOptions[0].text+' için '+change.value.trim()+'. Aynı lot ve prosesle karşılaştır. İzle · '+(f.quality||[]).map(x=>x.test).join(', ')+'. Kaynak kapsamı, faz, mevzuat ve denge doğrulanmadan uygulama.';
+   });
+  }
+ }
+ root.PilotLab={mount,compare,utilities,decision};
 })(globalThis);

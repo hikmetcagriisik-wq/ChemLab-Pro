@@ -23,8 +23,13 @@ function scenario(){
    const studio=document.querySelector('#expertProjectOut');
    const el=s=>studio.querySelector(s);
    const stage=n=>{
-    studio.querySelectorAll('.expertStep')[n].click();
-    expect(el('.expertStep.current')===studio.querySelectorAll('.expertStep')[n],'stage '+n);
+    const main=[0,1,2,3,4,3,4][n];
+    expect(studio.querySelectorAll('.expertStep').length===5,'five groups');
+    studio.querySelectorAll('.expertStep')[main].click();
+    if(n>4)studio.querySelectorAll('.rdToolLinks button')[1].click();
+    if(n===6)expect(studio.textContent.includes('Net maliyet'),'economics');
+    if(n===5)expect(studio.textContent.includes('Pazar ve nihai'),'market');
+    expect(el('.expertStep.current')===studio.querySelectorAll('.expertStep')[main],'stage '+n);
     expect(document.documentElement.scrollWidth<=innerWidth+2,'overflow '+innerWidth+' stage '+n+' width '+document.documentElement.scrollWidth);
    };
    expect(studio.querySelectorAll('.rdOptionGrid .expertOption').length>=3,'alternatives');
