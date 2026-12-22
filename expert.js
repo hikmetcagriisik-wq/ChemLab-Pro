@@ -7,6 +7,8 @@ const RD=require('./public/rd-engine');
 const {checkTexts}=require('./public/archive-local');
 // Fixed public vocabulary. No original question, customer identifiers, prices or private recipe rows reach providers.
 const EXTRA=[
+ ...['ranch','aioli','sriracha','buffalo','teriyaki','pesto','ketchup','mayonnaise','tzatziki','chipotle','wasabi','nacho','cajun','taco','falafel','hummus','matcha','tahin','hardal','humus','salça','ganaj','pralin','limonata','şerbet','dondurma','lokum','draje','granola','kakao','karamel','şeftali','çilek','nane','limon','dereotu','yoğurt','soğan','zencefil','fesleğen','köri','kimyon','kekik','tarçın'].map(x=>[x,new RegExp('(?:^|[^a-zçğıöşü])'+x)]),
+ ['emulsifier',/emülgat|emulsif/],['precipitation',/çökel|çökme|tortu/],['separation',/ayrış|ayril|ayrıl/],['opacity',/bulanık|berrak/],['shelf life',/raf ömr/],['browning',/esmerleş/],['caking',/topak/],['drying',/kurut/],['oxidation',/oksid/],['light',/ışık/],['cost',/maliyet/],['dosage',/gram|miktar|ne kadar/],['mixing',/karıştır|sıra|devir/],['quality',/kontrol|analiz|ölçüm/],['comparison',/karşılaştır|hangisi|fark/],['risk',/risk|hata/],['temperature',/sıcaklık|derece/],
  ['waffle filling',/waffle|wafer|gofret|yağlı dolgu/],['pistachio green',/antep\s*fıstığı|pistachio/],['oil soluble',/yağda\s*çözün|yağ\s*çözün|oil.soluble|susuz/],['water soluble',/suda\s*çözün|water.soluble/],['water in oil',/w\s*\/\s*o|yağda dispers/],['oil in water',/o\s*\/\s*w|suda dispers/],['tiramisu',/tiramisu/],['chicken seasoning',/tavuk.*çeşni|chicken seasoning/],['garlic',/sarımsak|garlic/],['pepper',/biber|pepper/],['cheese',/peynir|cheese/],['copper chlorophyll',/bakır klorofil|copper chlorophyll/],['PGPR',/\bpgpr\b/i],['vacuum evaporation',/evaporasyon|evaporat|vakum/],
  ['carbonated beverage',/gazlı|gazli|karbonatlı|carbonated|soda/],['bakery',/fırın|firin|bakery|bisküvi|kurabiye|kek|ekmek|wafer|gofret/],['glaze',/parlatıcı|parlatici|glazür|glaze|coating/],['confectionery',/şekerleme|sekerleme|jelibon|lokum|confectionery/],['snack',/cips|atıştırmalık|snack/],['meat',/et ürünü|sosis|sucuk|meat/],['plant based',/bitkisel süt|plant.based/],['powder colorant',/toz renklendirici|powder colou?rant/],['liquid colorant',/sıvı renklendirici|liquid colou?rant/],['purple',/mor|purple/],['explanation',/açıkla|acikla|neden|nasıl|nasil|ne işe|ne yap/],['substitution',/yerine|ikame|alternatif|değiştir|degistir/],['heat stability',/fırın|pişir|ısı|thermal|heat/],['gloss',/parlaklık|parlaklik|gloss/],['shellac',/şellak|shellac/],['carnauba wax',/karnauba|carnauba/],['beeswax',/balmumu|beeswax/],['feed solution',/besleme|feed solution/],['atomization',/atomiz|nozul|atomiz/],['water activity',/su aktivitesi|water activity/],['salt',/tuz|salt/],['oil phase',/yağ baz|oil phase/],['water phase',/su baz|water phase/],['commercial form',/ticari form|commercial form/],
  ['glucose',/\bglikoz\b|\bglucose\b|glikoz şurubu/],['fructose',/fruktoz|fructose/],['sucrose',/sakkaroz|sukroz|sucrose/],
@@ -51,6 +53,9 @@ function revision(body,q){
  const names=body.revise.slice(0,40).filter(x=>typeof x==='string').map(x=>x.slice(0,100));
  const text=q.toLocaleLowerCase('tr-TR');
  const goals=changes(q);
+ for(const x of ['Gliserin kullanma','OSA kullanma']){
+  if(Array.isArray(body.keep)&&body.keep.includes(x)&&!text.includes('kısıtı kaldır'))goals.push(x);
+ }
  for(const [re,label] of [
  [/gliserin(siz| olmadan| kullanma| çıkar| yerine)|gliserini (çıkar|kaldır)/,'Gliserin kullanma'],
  [/maliyet|ekonomik|ucuz/,'Maliyeti azalt, performans kontrolünü açıkla'],
@@ -72,7 +77,7 @@ function revision(body,q){
  }
  const cut=text.match(/maliyet[^%]{0,24}%\s*(\d{1,2})\b/);
  if(cut)goals.push('Tasarruf hedefi %'+Number(cut[1])+' fiyat olmadan doğrulama yapma');
- return {ingredients:techTerms(names.join(' ')),goals,request:techTerms(q)};
+ return {ingredients:techTerms(names.join(' ')),goals:[...new Set(goals)],request:techTerms(q)};
 }
 function prepare(body){
  const question=typeof body?.question==='string'?body.question.slice(0,4000):'';
@@ -95,7 +100,7 @@ function prepare(body){
  if(['liquid','powder','standardized','coloring_food','ingredient'].includes(k.productForm))hints.extractionFormSelection=k.productForm;
  const manufacturingTarget=Product.targetFor(body,question);
  const intent=RD.intent(question,manufacturingTarget);
- if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k]))intent[k]=body.priorIntent[k];}
+ if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['aioli','ranch','tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k]))intent[k]=body.priorIntent[k];}
  if(body?.followUp===true&&body.priorIntent){
   const prior=body.priorIntent;
   if(design.some(x=>x.endsWith('yönüne kaydır'))&&['green','purple','blue','orange','yellow','pink','red','brown'].includes(prior.color)){intent.color=prior.color;intent.shade='';}
@@ -209,7 +214,7 @@ function reportPrompt(b){
  f.manufacturingSteps=[['step','equipment','settings','reason','check','correction','execution','record']];
  f.quality=[['test','method','target']];
  if(!b.extraction&&b.intent.form!=='powder_sd')delete f.powderNumbers;
- const limits=' Önce formulations yaz. İlk tercih ve bir farklı pigment/teknoloji alternatifi üret. Revizyonda bir tam reçete yeter. Sırf oran değişikliği alternatif sayılmaz. Her birinde 3–5 adım ve 2 QC. rows, manufacturingSteps ve quality iç dizilerinin sırası şemadaki gibi sabit. rows ikinci sütununda pct örnek 0.5 yerine gerçek sayısal yüzde, toplam 100. Kısa hücreler, her girdiye bir koşullu ikame. Genel özet bir cümle. Genel process, quality, parameters, verification tekrar etme. Uygulanmayan alanları çıkar. Yaklaşık 2500 token içinde JSON kapat. Yalnız JSON, şema: ';
+ const limits=' Ürün adı tek başına verilmişse ürün tipini ve tipik uygulama varsayımlarını açıkla. Adı geçen ürüne özgü bileşen ve adımlar kullan. Su ve yağ uyumsuzluğunda O/W veya W/O gereğini, sürekli fazı ve emülgatör seçimini değerlendir. Gerçek çözünürlük şartını emülsiyonla karşılama. Önce formulations yaz. İlk tercih ve bir farklı pigment/teknoloji alternatifi üret. Revizyonda bir tam reçete yeter. Sırf oran değişikliği alternatif sayılmaz. Her birinde 3–5 adım ve 2 QC. rows, manufacturingSteps ve quality iç dizilerinin sırası şemadaki gibi sabit. rows ikinci sütununda pct örnek 0.5 yerine gerçek sayısal yüzde, toplam 100. Kısa hücreler, her girdiye bir koşullu ikame. Genel özet bir cümle. Genel process, quality, parameters, verification tekrar etme. Uygulanmayan alanları çıkar. Yaklaşık 2500 token içinde JSON kapat. Yalnız JSON, şema: ';
  const tone=RD.greenDesign(b.intent)?' Her seçenek için faz, stok formu, pH, ısı, etiket belirsizliği, yardımcıların işlevi ve koşullu ikameleri ile riskleri karşılaştır. En uygun denemeyi önce ver. Uygun W/O yeşilde aspir + spirulina ve PGPR ile lesitin destekli kontrolü kıyasla. E kodsuz talebinde yardımcı katkıları da kontrol et. Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
  const column=b.intent.column?' Kolon yöntemine ilişkin değerlendirme: '+RD.columnNote(b.intent)+' Talebin açık kısıtlarını koru. Bitkisel yatak ile reçineyi ayır. Etanol stok ve hedefini kütle bazında ayır. Kapalı sistem, solvent geri kazanımı, doğrulanmış kalıntı analizi olmadan kurutmaya geçmeme, fraksiyon, hata nedeni ve düzeltme bilgilerini ver. Tesis basıncı, debi ve ısı sınırı uydurma.':'';
  return 'Her üründe teknik olarak mümkünse üç farklı çözüm kıyasla: referans teknoloji, sadeleştirilmiş seçenek, farklı teknoloji. Aynı oran değişimini yeni teknoloji sayma. archiveChecks maddelerini proses ve QC kararlarına bağla. Özel arşiv oranlarını bildiğini varsayma. Her yardımcı için gereklilik, çıkarma riski ve ikame koşulunu kısa yaz. Risk için belirti, kontrol, düzeltme, durma koşulu ver. Ölçüm, kaynak ve varsayımı ayır. '+(b.colorSelection?'Kullanıcı pigment adı vermedi; hedef renk/alt tonu yeterli kabul et. colorSelection adaylarını stok ve faz ile karşılaştır; uygun tekli ve farklı pigment paçalı/teknoloji seçeneklerini seç. Müşteri matrisi belirsizse varsayımı yaz, uydurma ölçüm verme. Uygunsuz pigmenti zorla ekleme. E kodu ve izin durumunu ayır. ':'')+(b.hints?.design?'hints.design hedeflerini reçete satırlarına ve manufacturingSteps içine uygula. Ton kaydırmasında ana renk ailesini koru, pigment dengesini ve L*a*b* doğrulama denemesini açıkla. ':'')+(b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+(RD.purpleDrink(b.intent)?RD.purplePlan(b.intent).context+' Fikosiyanin ile pancar ve siyah havuç paçallarını soğuk modelle sınırla. Karameli mor pigment olarak önerme. ':'')+' Her rotada en kritik varsayımı, hangi ölçümde duracağını ve alternatifin hangi sorunu çözdüğünü belirt. Aynı pigmenti taşıyıcı değiştirerek tekrarlama. '+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
@@ -249,7 +254,30 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const b=prepare(req.body);
   // Private matching contributes fixed public checklist sentences only, not raw source records.
   try{b.archiveChecks=[...new Set([...b.archiveChecks,...companyChecks(b.intent)])];}catch{}
-  if(!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
+  if(!(req.body?.consult===true&&!id)&&!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
+  if(req.body.consult===true&&!id){
+   if(busy)return res.status(409).json({ok:false,error:'Devam eden incelemeyi bekle.'});
+   const name=providers.find(p=>status()[p]&&!paused(p));
+   if(!name)return res.status(503).json({ok:false,error:'Seçilen danışman şu an kullanılamıyor.'});
+   const topic=revision({followUp:true,revise:[]},String(req.body.question||'').slice(0,1000));
+   const context={topic:[...topic.request,...topic.goals],previous:[],product:b.manufacturingTarget,terms:b.terms,known:b.known,ingredients:b.revision?.ingredients,checks:b.archiveChecks};
+   for(const t of Array.isArray(req.body.history)?req.body.history.slice(-4):[]){
+    if(typeof t==='string')context.previous.push(techTerms(t.slice(0,400)));
+   }
+   const {app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio}=b.intent;
+   context.design={app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio};
+   if(!context.topic.length&&!/pH|°C/i.test(req.body.question))return res.status(422).json({ok:false,error:'Konuyu tanıyamadım. Örneğin “Neden bu emülgatör?” veya “Çökelme nasıl önlenir?” yaz.'});
+   if(!admit([name],res,false))return;
+   busy=true;
+   try{
+    reserveProvider(name);
+    const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında 100 kelimede yanıt ver. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme.',JSON.stringify(context),{draft:true,compact:true,outputLimit:800,signal:AbortSignal.timeout(45000)});
+    const answer=JSON.parse(result.answer).answer;
+    if(typeof answer!=='string'||!answer.trim())throw Error();
+    return res.json({ok:true,answer:answer.slice(0,2000),provider:name,topic:context.topic.join(', ')||'pH / °C'});
+   }catch(e){return res.status(502).json({ok:false,error:failure(e,name).message})}
+   finally{busy=false}
+  }
   if(providers.some(p=>!status()[p]))return res.status(409).json({ok:false,error:'Seçilen sağlayıcı yapılandırılmadı. API Ayarı bölümünü kontrol edin.'});
   if(busy)return res.status(409).json({ok:false,error:'Başka bir uzman incelemesi sürüyor.'});
   const available=mode==='ensemble'?providers.filter(p=>!paused(p)):providers;

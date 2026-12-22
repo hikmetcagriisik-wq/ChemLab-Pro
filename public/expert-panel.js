@@ -141,6 +141,40 @@
    });
    refresh();next.disabled=read.size===nodes.length;
  }
+ function advisor(page,d,f,index){
+  collapse(page,'AI ile konuş · soru sor veya değişiklik iste',p=>{
+   const log=make('div'),q=make('textarea'),msg=make('p');
+   q.rows=2;q.placeholder='Örn. Bu emülgatörü neden seçtin?';q.setAttribute('aria-label','Danışmana sor');
+   msg.setAttribute('role','status');
+   const draw=()=>{
+    log.replaceChildren();
+    for(const h of d.dialog||[])if(h.index===index)log.append(make('strong',h.topic),make('p',h.provider+' · '+h.answer));
+   };
+   draw();
+   const ask=button('Sor · 1 API çağrısı',async()=>{
+    const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
+    if(!token||!q.value.trim()){msg.textContent=token?'Sorunu yaz.':'AI ayarlarında erişim anahtarını gir.';return}
+    ask.disabled=true;msg.textContent='Yanıt bekleniyor…';
+    try{
+     const b=d.brief;
+     const response=await fetch('/api/expert',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(55000),
+      body:JSON.stringify({consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)})});
+     const r=await response.json();
+     if(!r.ok){msg.textContent=r.error||'Yanıt alınamadı.';return}
+     d.dialog=[...(d.dialog||[]),{index,topic:r.topic,answer:r.answer,provider:r.provider}].slice(-16);
+     if(latest===d)persist(d,mainStage);
+     draw();msg.textContent='Reçete değişmedi. Yeni soru sorabilir veya değişiklik talebini aktarabilirsin.';
+    }catch{msg.textContent='Yanıt alınamadı. Otomatik tekrar yapılmadı.'}finally{ask.disabled=false}
+   });
+   p.append(make('p',(f?.title||'Proje')+' · Son dört teknik konu kullanılır. Modele tanınan terimler ve teknik hedefler gider. Özel bilgi yazma.','muted'),log,q,ask,msg);
+   if(f&&!f.column)p.append(button('Yazdığımı revizyona aktar',()=>{
+    const target=page.querySelector('[aria-label="AI değişiklik talebi"]');
+    if(!target||!q.value.trim()){msg.textContent=target?'Önce değişikliği yaz.':'Reçete adımında bir aday seç.';return}
+    target.value=q.value;for(let n=target.parentElement;n&&n!==page;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+    target.focus();target.scrollIntoView({block:'center'});
+   }));
+  });
+ }
  function revise(card,d,f,index,scale,stage){
   const box=collapse(card,'AI ile reçete ve prosesi değiştir',p=>{
    const q=make('textarea');q.rows=2;q.setAttribute('aria-label','AI değişiklik talebi');q.placeholder='Örn. Biraz daha sarı olsun, ısı yükünü azalt ve ekleme sırasını değiştir.';
@@ -167,7 +201,7 @@
     if(/°\s*c/i.test(q.value))delete known.temp;
     if(/\d+\s*(dk|dakika)/i.test(q.value))delete known.minutes;
     if(/\d+\s*(sn|saniye)/i.test(q.value))delete known.seconds;
-    start('dashboard',{returnStage:stage===2?2:1,question:q.value,revise:f.rows.map(r=>r.name),previous:copy.revisionId,followUp:true,known,priorTerms:d.brief.terms,priorIntent:d.brief.intent,manufacturingTarget:d.brief.manufacturingTarget,projectId:d.projectId,scope:d.brief.extraction?'extraction':'project'});
+    start('dashboard',{returnStage:stage===2?2:1,question:q.value,keep:d.brief.revision?.goals,revise:f.rows.map(r=>r.name),previous:copy.revisionId,followUp:true,known,priorTerms:d.brief.terms,priorIntent:d.brief.intent,manufacturingTarget:d.brief.manufacturingTarget,projectId:d.projectId,scope:d.brief.extraction?'extraction':'project'});
    }),msg)
   });
   box.open=stage===1||stage===2;
@@ -402,6 +436,7 @@
    }
    const page=view(panel,stepsList[current][0]+' · '+stepsList[current][1]);
    const shown=current===1?ranked.find(x=>x.index===candidatePreview):active;
+   if(isMain)advisor(page,d,shown?.f,shown?.index??-1);
    if(current<=1&&ChemRD.purpleDrink(d.brief.intent))page.append(make('p',ChemRD.purplePlan(d.brief.intent).context,'rdSignal'));
    if(current===1)page.append(button('Tüm reçeteleri karşılaştır · '+ranked.length,()=>jump(0)));
    if(isMain&&shown?.f&&current<=3)window.PilotLab?.review?.(page,d,shown.f);
