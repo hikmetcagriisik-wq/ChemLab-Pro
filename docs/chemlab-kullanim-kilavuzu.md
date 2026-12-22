@@ -187,3 +187,7 @@ Kontrol veya Sonuç bölümünde ölçümü ve sonucu anonim kaydet. Benzer gird
 Sonuç içinde Maliyet ve araştırma bölümüne gir. 100 kg giriş, 80 kg net çıkış, 800 birim malzeme, 40 kWh, 2 birim/kWh, 20 diğer gider ve 100 geri kazanım kredisi için net maliyet 10 birim/kg olur. %0,1 dozda müşteri tonu başına 10 birimdir. Güç birimi maliyetini aynı ölçüm bazında kıyasla.
 
 Çevrimiçi kaynak notunun kimliği alınmış kaynakla eşleşirse Kontrol ekranında deney planına bağlanabilir. Tek değişken ve dengeleme yöntemini belirle. Metni ve uygulama kapsamını doğrula. Reçete kendiliğinden değişmez.
+
+## 19. Şirket teknik hafızasından pilot çalışma
+
+Ürün/rengi yaz ve ilk raporu aç. **Şirket teknik hafızası** altında aynı teknolojiye ait tarihsel kayıtları ve analiz yöntemlerini incele. Tam yüzde dengesi olan kayıt için **Arşiv reçetesiyle ayrı pilot aç** seçeneği, giriş miktarını hesaplar ve seçili özel referansı Reçete → Proses → Kontrol boyunca taşır. Bir renk girdisi ve bir taşıyıcı açıkça tanınmışsa üç noktalı pilot tarama sunar. Ana AI raporu, tarihsel reçete ve üretim onayı değişmez. Ayrıntılı senaryo [oryantasyon rehberinde](oryantasyon.md#özel-teknik-hafıza--referanstan-ayrı-pilot). Erişim anahtarı gereklidir; özel çalışma tarayıcıda kalıcı kaydedilmez. 
