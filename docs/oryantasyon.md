@@ -7,7 +7,7 @@
 ## 1 · Doğru başlangıç
 
 - Yeni çalışma aç. Uygulama alanını, istediğin tonu ve varsa zorunlu koşulu yaz. Örnek talep “Waffle kremasında Antep fıstığı yeşili, yağda çözünür renklendirici”.
-- Çevrimdışı pilot yerel hesapları kullanır. AI + literatür ve Yeni AI sürümü oluştur sağlayıcı kotası kullanabilir. Anahtarları sunucuda tut. AI ayarlarına yalnız uygulama erişim anahtarını gir. Müşteri adı, gizli reçete ve firma kodu yazma.
+- Çevrimdışı pilot yerel hesapları kullanır. AI ile reçete ve proses oluştur ve Yeni AI sürümü oluştur sağlayıcı kotası kullanabilir. Anahtarları sunucuda tut. AI ayarlarına yalnız uygulama erişim anahtarını gir. Müşteri adı, gizli reçete ve firma kodu yazma.
 - Öneri ekranında algılanan fazı kontrol et. Gerçek yağ çözeltisi, W/O ve dispersiyon farklı gereksinimlerdir. Koşullu seçeneğin sınırlamasını oku. E kodu tanımı pazar izni sağlamaz.
 - Ayrıntıları aç ile nedenleri topluca incele. Sade görünüme dönerek tartıma geç.
 
@@ -23,7 +23,7 @@
 
 ## 3 · Reçeteyi konuşarak değiştir
 
-1. Reçete ekranında seçilebilir bir aday aç. Tartım tablosunun altında **AI ile bu reçeteyi değiştir** bölümünü genişlet.
+1. Reçete ekranında seçilebilir bir aday aç. Reçete ve Proses ekranlarının üstündeki **AI ile reçete ve prosesi değiştir** alanını kullan.
 2. “Gliserinsiz, maliyeti %15 azalt, aynı renk gücünü koru” yaz. Tek seferde uyumlu hedefler kullan. W/O ve O/W için ayrı çalışmalar yap.
 3. **Yeni AI sürümü oluştur** düğmesine bas. İstek mevcut sağlayıcı ayarına ve kullanım limitine tabidir. Eski pilot cihazdaki kayıtlı çalışmalara alınır.
 4. Model tanınan genel bileşen ailelerinden ve hedeften yeniden tasarlar. Önceki özel oranları almaz. Hedef özetini kontrol et. İfade tanınmadıysa öneriyi kabul etme. Gliserin ve OSA elemesi satır adına dayanır. Ticari karışımın bileşimini TDS ile kontrol et.
@@ -59,7 +59,14 @@ Bu eğitimde sentetik veriler kullanılır. Sayılar üretim talimatı değildir
 3. **Prosesi izle.** Proses → Adım adım proses kontrolü. Varsa her aşamanın ekipmanını, ayarını ve ölçümünü oku. Eksik geçiş kriterini teknik sorumlu belirler. Önceki işareti kaldırınca sonrakiler sıfırlanır. Bu geçici liste resmi kayıt değildir.
 4. **Kurutma hesabını doğrula.** Ekstraksiyon veya sprey besleme çalışmasında Proses → Filtrattan toza. Solvent içermeyen 100 kg sulu besleme, %10 KM, hedef %20 KM, 10 kg %100 KM taşıyıcı, %5 nem ve %90 toz geri kazanımı gir. 50 kg konsantre, 60 kg besleme, yaklaşık 18,95 kg toplanan toz bekle. Pigment retansiyonu ayrı ölçülür. Etanollü akışa uygulama.
 5. **Fazla güçlü partiyi değerlendir.** Kontrol → Parti kurtarma. Örnek olarak 100 kg parti, 15 güç, 12 hedef, 100 g numune, 125 kg kapasite gir. Onaylı laboratuvar senaryosunda B numunesi için 25 g uyumlu baz çıkar. 124 kg sınır girince hesap durmalıdır. Tortu, faz ayrılması, uygunsuzluk veya ton farkında bu işlemi kullanma. Proses → Sorun çöz bölümündeki kontrollerle başla.
-6. **Deneyden öğren.** Deneme sonucunu kaydet bölümünde aynı aile için gözlem türü ve sonuç seç. İki ayrı başarısız çökelti deneyi kaydedersen tekrarlayan risk görünür. Reçete → AI ile bu reçeteyi değiştir → Önceki sapmaları incele ile sorunları isteğe ekle. Metni gözden geçir. Yeni AI sürümü oluştur kota kullanabilir. Cihaz kayıtları model eğitimi değildir. Bu kısayol notları veya tartımları göndermez. Kolon çalışmasında AI revizyonu bulunmaz.
+6. **Deneyden öğren.** Deneme sonucunu kaydet bölümünde aynı aile için gözlem türü ve sonuç seç. İki ayrı başarısız çökelti deneyi kaydedersen tekrarlayan risk görünür. Reçete → AI ile reçete ve prosesi değiştir → Önceki sapmaları incele ile sorunları isteğe ekle. Metni gözden geçir. Yeni AI sürümü oluştur kota kullanabilir. Cihaz kayıtları model eğitimi değildir. Bu kısayol notları veya tartımları göndermez. Kolon çalışmasında AI revizyonu bulunmaz.
 7. **Föyü hazırla.** Kontrol → Üretim föyü. Ana reçetenin sürüm ve lotunu gir. Deney taslağının değişiklikleri ana reçeteye kendiliğinden geçmez. Tarayıcı yazdırma menüsünden PDF kaydet veya Pilot.xml dosyasını Excel ile aç. Dosya Excel XML biçimindedir. Kolon için özel hesapları kullan. Taslak kalite veya mevzuat onayı vermez.
 
 **Eğitim kontrolü** Yeni lotun 4 kg farkı ile mevcut partinin 25 kg seyreltme karşılığını karıştırmadan açıklayabiliyor, yanlış kapasitede duruyor ve föydeki tartımları ana reçeteyle karşılaştırabiliyorsan bu alıştırmayı tamamladın.
+
+## 7 · Tek cümleden reçeteye ve ton düzeltmeye
+
+- Stüdyo → Yeni çalışma. “Waffle kreması için yağda çözünür Antep fıstığı yeşili” yaz. **AI ile reçete ve proses oluştur** düğmesine bas. Varsayılan 100 kg taslağı kontrol et. Öncelikli uygun aday varsa proses ve kalite de aynı adayla açılır. Koşullu adaylarda seçimi sen yaparsın.
+- **Reçete** veya **Proses** ekranının üstünde “Biraz daha sarı olsun, ısı yükünü azalt ve ekleme sırasını değiştir” yaz. **Yeni AI sürümü oluştur** düğmesine bas. Genel hedef ve bileşen aileleriyle yeni pilot hazırlanır. Önceki özel tartımlar modele gönderilmez. Parti bazını, yüzde puan farklarını ve **Proses farklarını incele** bölümünü kontrol et. İstersen önceki sürümü aç.
+- Ölçüme dayalı ayar için **Renk tonu ayarla** düğmesine bas. Reçete önizlemesinde bu düğme o adayı seçip parti miktarını kaydeder. Kontrol ekranında referans, mevcut ürün, yalnız A ve yalnız B artırılmış numunelerin CIELAB değerlerini gir. İki denemede de aynı gram artışını bazdan düş. Sonuçlar yerel pilot önerisidir. Tartımı kendiliğinden değiştirmez.
+- Ücretli AI açıkça başlatılır. Kolonun özel hesapları ile yalnız karşılaştırma için listelenen teknolojilerde doğrudan AI revizyonu yoktur. Yeni çalışma veya Talebi düzenle yolunu kullan.

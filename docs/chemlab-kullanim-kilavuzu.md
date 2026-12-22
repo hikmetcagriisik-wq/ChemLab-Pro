@@ -7,7 +7,7 @@
 Stüdyoda üretmek istediğiniz **preparatı** veya müşterinin aplikasyonunu yazın. Hammadde kataloğundan da seçim yapabilirsiniz. Sistem kimliği, hedef pigmenti, ürün tipini, fazı ve uygun olduğunda pilot pH, sıcaklık, süre, konsantre ve kurutma koşullarını türetir. Başlangıçta 100 kg toplam giriş reçetesi kullanılır. Etkinliği, güvenliği veya mevzuat iznini garantilemez.
 
 - **Çevrimdışı pilot oluştur**: Yerel kurallar ve katalog, daha önce uygulama yüklenmişse internet/AI kotası olmadan çalışır. Yeni literatür araştırmaz.
-- **AI + literatür ile geliştir**: Yapılandırılmış sağlayıcılar, erişim anahtarı ve mevcut kota ile rapor üretir; araştırma erişilemezse kaynak durumunu gösterir. Ortak AI, OpenAI taslağı ve Gemini denetimini kullanır. Bu iki modelin kararı deney veya üretim onayı değildir.
+- **AI ile reçete ve proses oluştur**: Yapılandırılmış sağlayıcılar, erişim anahtarı ve mevcut kota ile rapor üretir; araştırma erişilemezse kaynak durumunu gösterir. Ortak AI, OpenAI taslağı ve Gemini denetimini kullanır. Bu iki modelin kararı deney veya üretim onayı değildir.
 - **Ürün önerisi → Formülasyon → Üretim prosesi → Kalite kontrol → Uygulama → Araştırma**: Reçeteyi seçince sonraki aşamalar aynı reçete ve parti üzerinden açılır. Eski laboratuvar hesap araçları ayrı menüde korunur.
 - Formülasyonda her girdi için kg, %, E kodu adayı, işlev, neden, ikame ve ikamenin koşulu görünür. Üç uygun aday hedeflenir; fiziksel olarak imkânsız kombinasyonlarda sistem uydurmaz.
 - Araştırma ekranından seçili reçeteyi kaydedin veya .txt olarak indirin. Kaydedilen çalışmalar bu cihazdadır; yedekleme ve şirket arşivi ayrı işlemlerdir.

@@ -28,11 +28,29 @@ const EXTRA=[
 const techTerms=s=>[...new Set([...topics(String(s||'').slice(0,12000)),...EXTRA.filter(([,re])=>re.test(String(s||'').toLocaleLowerCase('tr'))).map(([x])=>x)])];
 const numeric={ph:[0,14],temp:[-50,250],seconds:[0.001,864000],batchKg:[0.001,50000],rawKg:[0.01,50000],ratio:[0.1,100],cycles:[1,10],minutes:[1,1440],recoveryPct:[0,100],dosePct:[0,100],targetE1:[0.0001,100000]};
 function safeNumber(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?v:null;}
+function changes(q){
+ const t=q.toLocaleLowerCase('tr-TR');
+ const out=[];
+ for(const [re,label] of [
+ [/daha aç[ıi]k|rengi aç|tonu aç/,'Tonu aç'],
+ [/daha koyu|koyulaştır/,'Tonu koyulaştır'],
+ [/daha canlı|doygunlu[ğg]u art/,'Doygunluğu artır'],
+ [/daha mat|doygunlu[ğg]u azalt/,'Doygunluğu azalt'],
+ [/ısı yükünü azalt|düşük sıcaklık|sıcaklığı (düşür|azalt)/,'Isı yükünü azaltmayı değerlendir, güvenlik limitlerini koru'],
+ [/ekleme sırası|ilave sırası/,'İlave sırasını ve gerekçesini yeniden tasarla'],
+ [/homojenizasyon|karıştırma/,'Karıştırma ve homojenizasyonu değerlendir'],
+ [/proses|üretim adım/,'Proses adımlarını ve kontrol noktalarını yeniden tasarla']
+ ])if(re.test(t))out.push(label);
+ for(const color of ['sarı','mavi','kırmızı','yeşil','mor','turuncu','pembe']){
+  if(t.includes('daha '+color)||t.includes(color+' alt ton'))out.push(color+' yönüne kaydır');
+ }
+ return out;
+}
 function revision(body,q){
  if(!body?.followUp||!Array.isArray(body.revise))return;
  const names=body.revise.slice(0,40).filter(x=>typeof x==='string').map(x=>x.slice(0,100));
  const text=q.toLocaleLowerCase('tr-TR');
- const goals=[];
+ const goals=changes(q);
  for(const [re,label] of [
  [/gliserin(siz| olmadan| kullanma| çıkar| yerine)|gliserini (çıkar|kaldır)/,'Gliserin kullanma'],
  [/maliyet|ekonomik|ucuz/,'Maliyeti azalt, performans kontrolünü açıkla'],
@@ -65,6 +83,7 @@ function prepare(body){
   const m=question.match(re);if(known[name]==null&&m){const v=safeNumber(Number(m[1].replace(',','.'))*scale,...numeric[name]);if(v!==null)known[name]=v;}
  }
  const hints={};
+ const design=changes(question);if(design.length)hints.design=design;
  if(Pilot.valid({targetForm:k.targetForm||'auto',matrix:k.matrix||'Diğer',phase:k.phase||'',family:k.family||'other',color:k.color||''})){
   for(const n of ['targetForm','matrix','phase','family','color'])if(k[n]&&!['auto','Diğer','other'].includes(k[n]))hints[n]=k[n];
  }
@@ -76,6 +95,7 @@ function prepare(body){
  if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k]))intent[k]=body.priorIntent[k];}
  if(body?.followUp===true&&body.priorIntent){
   const prior=body.priorIntent;
+  if(design.some(x=>x.endsWith('yönüne kaydır'))&&['green','purple','blue','orange','yellow','pink','red','brown'].includes(prior.color))intent.color=prior.color;
   if(intent.color==='green'&&prior.pistachio===true)intent.pistachio=true;
   if(prior.noCode===true)intent.noCode=true;
   if(intent.emulsion&&intent.form==='anhydrous'&&!intent.conflict)intent.form='auto';
@@ -150,7 +170,7 @@ function reportPrompt(b){
  const limits='\nÇıktı bütçesi 4500 token. JSON nesnesini eksiksiz kapat. Üst düzey summary, recommendation, parameters, process, quality, verification (metin dizisi) zorunlu. Tablo hücreleri kısa teknik ifadeler. Her girdi için tek gerekçeli ikame. Dört uygun seçenek varsa dört dengeli reçete, her birinde 3–5 özlü üretim adımı ve 2 QC. Genel process ve quality ilk reçetenin kısa özeti. Uygulanmayan alanları atla. Gereksiz tekrar yapma. Yalnız JSON, şema: ';
  const tone=RD.greenDesign(b.intent)?' Her seçenek için faz, stok formu, pH, ısı, etiket belirsizliği, yardımcıların işlevi ve koşullu ikameleri ile riskleri karşılaştır. En uygun denemeyi önce ver. Uygun W/O yeşilde aspir + spirulina ve PGPR ile lesitin destekli kontrolü kıyasla. E kodsuz talebinde yardımcı katkıları da kontrol et. Fıstık hedefinde tek klorofil kontrol numunesidir, öneri sayma. Yağda lutein, karoten ve farklı klorofil türleriyle sıcak alt ton paçallarını kıyasla. İstenen emulsion yönünü koru. Su fazı kabul edilmedikçe O/W ve W/O yalnız koşullu teknoloji notu. E kodsuz beyanı belgesiz yapma. ':'';
  const column=b.intent.column?' Kolon yöntemine ilişkin değerlendirme: '+RD.columnNote(b.intent)+' Talebin açık kısıtlarını koru. Bitkisel yatak ile reçineyi ayır. Etanol stok ve hedefini kütle bazında ayır. Kapalı sistem, solvent geri kazanımı, doğrulanmış kalıntı analizi olmadan kurutmaya geçmeme, fraksiyon, hata nedeni ve düzeltme bilgilerini ver. Tesis basıncı, debi ve ısı sınırı uydurma.':'';
- return (b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
+ return (b.hints?.design?'hints.design hedeflerini reçete satırlarına ve manufacturingSteps içine uygula. Ton kaydırmasında ana renk ailesini koru, pigment dengesini ve L*a*b* doğrulama denemesini açıkla. ':'')+(b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+limits+JSON.stringify(schema);
 }
 function failure(e,provider){
  let code='connection',reason='sağlayıcı bağlantısı kurulamadı';
