@@ -62,7 +62,13 @@ function scenario(){
    const press=label=>[...studio.querySelectorAll('button')].find(x=>x.textContent===label).click();
    press('Daha sarı');expect(change.value.includes('sarı'),'tone chip');
    press('Seç ve renk tonu ayarla');
-   expect([...studio.querySelectorAll('details[open]')].some(x=>x.firstElementChild.textContent.includes('Muadil ve ton ayarı')),'tone shortcut');
+   expect([...studio.querySelectorAll('details[open]')].some(x=>x.firstElementChild.textContent.includes('Renk danışmanı · ne eklemeliyim?')),'tone shortcut');
+   const advisor=el('.colourAdvisor');
+   expect(advisor.open&&advisor.textContent.includes('Tarihli referans'),'advisor history');
+   advisor.querySelector('textarea').value='Daha sarı olsun';
+   [...advisor.querySelectorAll('button')].find(x=>x.textContent==='Danışmana sor · ücretsiz').click();
+   expect(advisor.textContent.includes('Lutein ester OS')&&advisor.textContent.includes('Danışman · yerel'),'advisor local oil direction');
+   expect(document.documentElement.scrollWidth<=innerWidth+2,'advisor overflow');
    stage(2);expect(el('[aria-label="AI değişiklik talebi"]').closest('details').open,'process AI');
    result.textContent='pass '+innerWidth;
   }catch(e){result.textContent=String(e)+' '+e.stack.slice(0,220)}

@@ -510,3 +510,18 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
 #apiConfigBar>.card-header{flex-wrap:wrap;align-items:flex-start}
 #apiConfigBar>.card-header>div{flex:1 1 300px;min-width:0}
 #btnCloseApiConfig{flex:0 0 auto;white-space:nowrap;word-break:normal}
+
+.colourAdvisor{margin:12px 0;min-width:0;border:1px solid var(--border-strong);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.colourAdvisor>summary{cursor:pointer;font-weight:700}
+.colourAdvisorBody{display:grid;gap:10px;margin-top:12px;min-width:0}
+.colourAdvisorGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;min-width:0}
+.colourAdvisorGrid label,.colourAdvisorBody>label{display:block;min-width:0}
+.colourAdvisorGrid input,.colourAdvisorGrid select,.colourAdvisor textarea{display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:4px}
+.colourAdvisor input[type=checkbox]{width:auto;display:inline-block;margin-right:5px}
+.colourAdvisorButtons{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.colourAdvisorButtons button{max-width:100%;flex:1 1 150px;white-space:normal;overflow-wrap:normal}
+.colourAdvisorBody details{padding:10px;border:1px solid var(--border-strong);border-radius:10px;min-width:0}
+.colourAdvisorBody details>summary{cursor:pointer;margin-bottom:6px}
+.colourAdvisorBody .colourAdvisorConversation{display:grid;gap:8px;max-height:60vh;overflow:auto;min-width:0}
+.colourAdvisorBubble{padding:12px;border-radius:12px;background:var(--surface-2,var(--bg));border:1px solid var(--border-strong);overflow-wrap:anywhere}
+.colourAdvisorBubble p{margin:6px 0}
