@@ -7,7 +7,7 @@ const base={space:'cie',reference:[51,13,23],sample:[50,10,20],confirmed:true,ph
 test('signed directions, Delta E and no false equivalence to dose',()=>{
  const d=delta('cie',base.reference,base.sample);
  assert.deepEqual(d.d,[1,3,3]);assert.ok(Math.abs(d.de-Math.sqrt(19))<1e-12);assert.deepEqual(d.directions,['light','red','yellow']);
- const advice=advise(base,'Kaç gram değiştireyim?');assert.match(advice.messages.join(' '),/ΔE76/);assert.match(advice.actions.join(' '),/tek ölçümden belirlenemez/);
+ const advice=advise(base,'Kaç gram değiştireyim?');assert.match(advice.messages.join(' '),/ΔE76/);assert.match(advice.actions.join(' '),/tek ölçümden belirlenemez/);assert.match(advice.actions.join(' '),/0,09 g ile azaltarak/);
  assert.match(advise({...base,space:'hunter'}).messages.join(' '),/Hunter Lab uzaklığı/);
  assert.match(advise({...base,confirmed:false}).messages.join(' '),/teyit/);
  assert.deepEqual(advise({...base,confirmed:false}).dirs,[]);
