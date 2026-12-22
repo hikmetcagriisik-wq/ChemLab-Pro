@@ -90,3 +90,11 @@ Yerel sohbet ve tartım hesapları API kotası kullanmaz. **AI ile ayrıntılı 
 
 ### Pigment adı olmadan renk talebi
 Yeni çalışma → “Sadece renk ile örnek talepler” veya serbest metin. Örnek: “Gazoz için koyu mor”, “Waffle kreması için fıstık yeşili”, “Mayonez için açık sarı”, “Turuncu”. Sistem hedef tonu, varsa matrisi, fazı ve ticari form adaylarını ayırır; pigmenti kendisi seçer. Uygun olduğunda farklı pigment ve teknolojiyle karşılaştırmalı 100 kg pilotlar sunar. Matris bilinmiyorsa seçim koşulludur; kesin renk performansı değildir. Berraklık, etiket ve faz koşullarına aykırı reçete sayıyı artırmak için verilmez. Kullanıcının belirttiği pigment ve E150 sınıfı korunur. Çevrimdışı pilot ve mevcut AI akışı kullanılır; ek model turu yoktur. Pilot → Reçete → Proses → Kontrol → Sonuç.
+
+## Özel teknik hafıza · referanstan ayrı pilot
+
+1. Yeni çalışmaya ürün/rengi yaz, AI veya yerel pilot oluştur. Özel kaynaklar için mevcut uygulama erişim anahtarını kullan.
+2. Öneri ekranında **Şirket teknik hafızası** açılır. **Adayları teknik hafıza ile karşılaştır** ile aynı teknoloji kayıtlarını incele. Bu sayı ölçülmüş performans değildir.
+3. Tam yüzde dengesi olan uygun tarihsel kayıt varsa **Arşiv reçetesiyle ayrı pilot aç**; başka kayıtları da seçebilirsin. Giriş kg değerini değiştir. Referans yüzdeleri, orijinal kayıt ve ana AI taslağı korunur. Bir pigment ile bir açık taşıyıcı tanınırsa üç noktalı (−%10, tarihsel, +%10) taramayı gösterir; aksi halde belirsiz karışım oranı varsayılmaz.
+4. **Reçete** aşamasında aynı teknolojideki ve aynı adlı girdilerin yüzde puanlarını karşılaştır. Ticari güç, form, saflık ve yöntem eşdeğerliği ayrıca doğrulanır. Kontrollü A/B denemesinde uygun girdi ile açık denge taşıyıcısı seçilerek ayrı %100 varyant hesaplanabilir. Kritik katkılar, ekstraksiyon çözücü hesabı ve doğrulanmamış oranlar bu işlemle değiştirilmez.
+5. **Proses** ve **Kontrol** aşamalarında seçili özel referansın tarihsel işlem sırası ve ilgili analiz kayıtlarını incele. Tüm sonuçlar pilot niteliğindedir. Arşivden açılan ayrı çalışma, sayfa yenilenince veya erişim anahtarı değişince silinir. Kamuya açık depoya, tarayıcı kalıcı kayıtlarına veya AI sağlayıcılarına özel reçete aktarılmaz. Ek API çağrısı gerekmez.
