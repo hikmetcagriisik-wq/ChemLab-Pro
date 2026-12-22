@@ -58,7 +58,7 @@ function score(item,c){
 function matches(pack,i){
  if(!pack)return {configured:false,materials:[],references:[],methods:[]};
  const c=context(i),rank=(items,limit)=>items.map(item=>({item,s:score(item,c)})).filter(x=>x.s>=0).sort((a,b)=>b.s-a.s).slice(0,limit).map(x=>x.item);
- return {configured:true,materials:rank(pack.materials,12),references:rank(pack.references,6),methods:rank(pack.methods,6)};
+ return {...(pack===cachedPack?pageHints(i):{}),configured:true,materials:rank(pack.materials,12),references:rank(pack.references,6),methods:rank(pack.methods,6)};
 }
 // The only information that may escape to a provider is a fixed public engineering checklist.
 function checksFor(i,pack=getPack()){
@@ -71,3 +71,18 @@ function assessment(rows,refs){
  return refs.map(r=>({id:r.id,coverage:r.ingredients.filter(n=>query.some(q=>q.length>2&&(q.includes(norm(n))||norm(n).includes(q)))).length,total:r.ingredients.length})).filter(x=>x.coverage>0);
 }
 module.exports={validate,getPack,context,matches,checksFor,assessment};
+
+// OCR hints are lookup aids only. Never use them for calculations or provider checks.
+function pageHints(i,raw=process.env.CHEMLAB_PAGE_HINTS){
+ if(!raw||raw.length>60000)return {};
+ try{
+  const entries=JSON.parse(raw);
+  if(!Array.isArray(entries)||entries.length>600)return {};
+  const c=context(i);
+  const words={green:['klorofil','aspir','spirulina'],blue:['spirulina'],purple:['antosiyanin','spirulina','betanin'],red:['paprika','betanin','karmin','antosiyanin'],pink:['karmin','betanin'],orange:['paprika','annatto','karoten'],yellow:['aspir','lutein','zerdeçal','karoten'],brown:['karamel']};
+  const query=new Set([...(words[c.color]||[]),({seasoning:'çeşni',glaze:'parlatıcı',sauce:'sos',extraction:'ekstraksiyon'})[c.target],...c.phase.map(x=>({o_w:'emülsiyon',w_o:'emülsiyon',dispersion:'dispersiyon',oil:'yağ',powder:'kurutma'})[x]),({spirulina:'spirulina',black_carrot:'antosiyanin',beet:'betanin',turmeric:'zerdeçal'})[c.raw]]);
+  const pages=entries.filter(([doc,page,t])=>source({doc,page})&&tags(t)&&t.some(k=>query.has(k))).map(([doc,page,t])=>({doc,page,tags:t}));
+  return {pages,coverage:entries.length+' sayfada olası konu bulundu'};
+ }catch{return {}}
+}
+module.exports.pageHints=pageHints;
