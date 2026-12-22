@@ -1,3 +1,5 @@
+[İlk vardiya eğitimi ve AI revizyon örnekleri](oryantasyon.md)
+
 # ChemLab Pro — Uygulamalı Ar-Ge kılavuzu
 
 ## 1. Tek çalışma, altı adım
