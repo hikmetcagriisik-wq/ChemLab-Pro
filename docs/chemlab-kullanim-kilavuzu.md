@@ -159,3 +159,29 @@ Tek geçişi referans alın. İki kesitte son fraksiyonun getirdiği ilave marke
 4. Proses içinde koşulları ve kontrolleri oku. Uygulama, gerekçe ve hata çözümünü aç. İnceledim kutusu okuma takibi içindir. Sıradaki ile ilk okunmamış adıma dön. Hesaplar ve senaryolar bölümündeki değişiklikler ana reçeteyi değiştirmez.
 5. Kalite kontrolün inceleme sayacı ayrıdır. İşaretler aynı açık çalışmada sekme geçişlerinde korunur. Yenilemede sıfırlanır. Üretim kaydı veya onay yerine geçmez.
 6. Ayrıntıları aç ile açıklamaları topluca açabilirsin. Görünüm değişimi girilen değerleri korur. Görünüm tercihi bu tarayıcıda saklanır. Senaryo ve laboratuvar araçları ayrı açılır.
+
+## 18. Beş adımda karar desteği
+
+Önceki bölümlerdeki yedi ekran beş başlıkta toplandı. Ürün önerisi Öneri altında, formülasyon Reçete altında, üretim adımları Proses altında. Kontrol içinde Kalite kontrol ve Mevzuat var. Sonuç içinde Uygulama ile Maliyet ve araştırma yer alır.
+
+### Senaryo 1 · Renk gücü değişti
+
+Yeni talebin altındaki Sorun çöz bölümünden iki lotu seç. Aynı ölçüm yöntemi ve doğrusal güç varsayımıyla A gücü 10, B gücü 15, hedef 12 ve toplam 100 kg için 60 kg A ve 40 kg B gerekir. Tonu, kuru maddeyi ve stabiliteyi ölç. Reçete içindeki Pilot laboratuvarı ile tek lot değişimini ve taşıyıcıyı dengele. Kolon senaryolarında ana reçeteyi bu yolla değiştirme.
+
+### Senaryo 2 · Dolgu için yeşil
+
+Öneri ekranında Alternatifleri karşılaştır bölümünde Dengeli seç. Teknik sınıf önce gelir. Aynı sınıfta form eşleşmesi %40, listelenmiş risk sayısı %30 ve maliyet %30 ağırlıktadır. Risk sayısı şiddeti ölçmez. Fiyat veya doz eksikse seçilebilir adaylar için maliyet etkisi devreden çıkar. Sıralama ana reçeteyi değiştirmez.
+
+Reçete içinde Pilot laboratuvarı bölümünde iki fiyat, dengeleyici ve denenecek girdi sınırlarını gir. Üç senaryonun parti maliyet farkını incele. Ayrı deney planında iki faktör için dört köşe ve iki merkez rastgele sıralanır. Uygulama doz aralığı tanımlıysa Sonuç ekranından beş numunelik tarama açılır.
+
+### Senaryo 3 · Ayrışma ve kapasite
+
+Proses içinde Sorun çöz alanına “Emülsiyon ayrıştı” yaz. Önerilen karşılaştırma bir hipotezdir. Fabrika profilinde ekipmana göre kg veya kg/saat kaydet. Hesap tek kademe içindir. Seçilen varsayılan ekipmanı, gerçek kütleyi, doluluk ve güvenli çalışma koşullarını tesis prosedüründen kontrol et.
+
+Kontrol veya Sonuç bölümünde ölçümü ve sonucu anonim kaydet. Benzer girdilerde başarı ve hata kayıtları hatırlatılır. Aynı denemeyi iki kez kaydetme. Kayıtlar tarayıcıya özeldir ve model eğitimi yapılmaz. Son 150 gözlem saklanır.
+
+### Senaryo 4 · Maliyet ve kaynak
+
+Sonuç içinde Maliyet ve araştırma bölümüne gir. 100 kg giriş, 80 kg net çıkış, 800 birim malzeme, 40 kWh, 2 birim/kWh, 20 diğer gider ve 100 geri kazanım kredisi için net maliyet 10 birim/kg olur. %0,1 dozda müşteri tonu başına 10 birimdir. Güç birimi maliyetini aynı ölçüm bazında kıyasla.
+
+Çevrimiçi kaynak notunun kimliği alınmış kaynakla eşleşirse Kontrol ekranında deney planına bağlanabilir. Tek değişken ve dengeleme yöntemini belirle. Metni ve uygulama kapsamını doğrula. Reçete kendiliğinden değişmez.
