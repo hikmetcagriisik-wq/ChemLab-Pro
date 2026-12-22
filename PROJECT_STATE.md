@@ -338,3 +338,6 @@ Technology-specific candidate comparison, exact-label percentage-point differenc
 
 ## Studio v125
 Private bounded midpoint trials, optional private OCR topic hints, local observation prioritization, pilot diagnosis and navigation. OCR never supplies formula quantities.
+
+## v126
+Tek sağlayıcılı teknik soru, revizyona aktarım, ürün adı tanıma, üç arşiv ağırlığı ve sıra bağımsız pilot geçmişi. Kılavuz için docs/oryantasyon.md.
