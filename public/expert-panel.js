@@ -150,6 +150,12 @@
    for(const label of ['Gliserinsiz','Maliyeti azalt','Toz forma dönüştür','Stabiliteyi artır','W/O','O/W']){
     const b=button(label,()=>{q.value=(q.value+' '+label).trim();q.focus()});b.className='btn';chips.append(b)
    }
+   const topics=window.PilotLab?.lessons?.(d,f)||[];
+   if(topics.length){
+    const label='Önceki sapmaları incele · '+topics.join(', ');
+    const b=button(label,()=>{if(!q.value.includes(label))q.value=(q.value+' '+label).trim();q.focus()});
+    b.className='btn';chips.append(b);
+   }
    p.append(chips,button('Yeni AI sürümü oluştur',()=>{
     const kg=Number(scale.value);
     if(!q.value.trim()||!(kg>0&&kg<=50000)){msg.textContent='Değişikliği ve geçerli parti miktarını gir.';return}

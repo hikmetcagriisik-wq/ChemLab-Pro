@@ -49,3 +49,17 @@ Maliyet hedefini aynı doz ve performansta fiyatlarla doğrula. İki modelin de�
 - Kayıtlar tarayıcıya özeldir. Son 20 pilot saklanır. Kritik sürümleri ayrıca dışa aktar. Gizli sekmede kalıcı kayıt bekleme. İnceledim işareti sayfa yenilenince sıfırlanır.
 
 **Eğitim kontrolü** Bir reçeteyi 25 kg’a ölçekleyebiliyor, önizleme ile seçimi ayırabiliyor, önceki sürüme dönebiliyor ve bir ΔE tahmininin neden yeniden ölçülmesi gerektiğini açıklayabiliyorsan temel akışı tamamladın.
+
+## 6 · Yeni vardiya alıştırması · lot değişiminden föye
+
+Bu eğitimde sentetik veriler kullanılır. Sayılar üretim talimatı değildir. Sırasıyla öneri, reçete, proses, kontrol ve sonuç ekranlarında çalış. Ayrıntılar kapalıysa ilgili başlığı aç.
+
+1. **İki lotu karşılaştır.** Reçete → Pilot laboratuvarı → Renk gücü. 100 kg dengeli bir denemede %20 pigment, yeterli ve kilitsiz renksiz taşıyıcı seç. Aynı yöntem ve pigment için 12 yerine 15 güç gir. Yeni tartım 16 kg, taşıyıcı değişimi +4 kg olmalı. Bu bir yeni şarj hesabıdır. İki lotun KM değeri farklıysa eski KM farkı tahminini kullanma. Ticari formu, rengi ve akışı ölç. Yeni fiyatlarla maliyeti tekrar hesapla.
+2. **Yardımcıyı sorgula.** Danışman bölümündeki uyarıları incele. A kontrolünü sakla. B numunesinde tek girdiyi değiştir, uygun taşıyıcıyla dengele ve aynı yöntemle izle. Faz, izin veya limit belirsizse denemeyi üretime taşıma.
+3. **Prosesi izle.** Proses → Adım adım proses kontrolü. Varsa her aşamanın ekipmanını, ayarını ve ölçümünü oku. Eksik geçiş kriterini teknik sorumlu belirler. Önceki işareti kaldırınca sonrakiler sıfırlanır. Bu geçici liste resmi kayıt değildir.
+4. **Kurutma hesabını doğrula.** Ekstraksiyon veya sprey besleme çalışmasında Proses → Filtrattan toza. Solvent içermeyen 100 kg sulu besleme, %10 KM, hedef %20 KM, 10 kg %100 KM taşıyıcı, %5 nem ve %90 toz geri kazanımı gir. 50 kg konsantre, 60 kg besleme, yaklaşık 18,95 kg toplanan toz bekle. Pigment retansiyonu ayrı ölçülür. Etanollü akışa uygulama.
+5. **Fazla güçlü partiyi değerlendir.** Kontrol → Parti kurtarma. Örnek olarak 100 kg parti, 15 güç, 12 hedef, 100 g numune, 125 kg kapasite gir. Onaylı laboratuvar senaryosunda B numunesi için 25 g uyumlu baz çıkar. 124 kg sınır girince hesap durmalıdır. Tortu, faz ayrılması, uygunsuzluk veya ton farkında bu işlemi kullanma. Proses → Sorun çöz bölümündeki kontrollerle başla.
+6. **Deneyden öğren.** Deneme sonucunu kaydet bölümünde aynı aile için gözlem türü ve sonuç seç. İki ayrı başarısız çökelti deneyi kaydedersen tekrarlayan risk görünür. Reçete → AI ile bu reçeteyi değiştir → Önceki sapmaları incele ile sorunları isteğe ekle. Metni gözden geçir. Yeni AI sürümü oluştur kota kullanabilir. Cihaz kayıtları model eğitimi değildir. Bu kısayol notları veya tartımları göndermez. Kolon çalışmasında AI revizyonu bulunmaz.
+7. **Föyü hazırla.** Kontrol → Üretim föyü. Ana reçetenin sürüm ve lotunu gir. Deney taslağının değişiklikleri ana reçeteye kendiliğinden geçmez. Tarayıcı yazdırma menüsünden PDF kaydet veya Pilot.xml dosyasını Excel ile aç. Dosya Excel XML biçimindedir. Kolon için özel hesapları kullan. Taslak kalite veya mevzuat onayı vermez.
+
+**Eğitim kontrolü** Yeni lotun 4 kg farkı ile mevcut partinin 25 kg seyreltme karşılığını karıştırmadan açıklayabiliyor, yanlış kapasitede duruyor ve föydeki tartımları ana reçeteyle karşılaştırabiliyorsan bu alıştırmayı tamamladın.

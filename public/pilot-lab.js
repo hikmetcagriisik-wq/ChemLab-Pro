@@ -92,6 +92,14 @@
  function guidance(f,rows){
   const text=rows.filter(x=>x.pct>0).map(x=>x.name).join(' ').toLocaleLowerCase('tr-TR');
   const list=[];
+  for(const [pattern,tip] of [
+   [/pgpr|polirisinoleat/,'PGPR · İç su damlalarının birleşmesini kontrol et. Çıkarma denemesinde ayrışma ve akışı izle. Gerçek yağ çözeltisinde gerekliliğini sorgula.'],
+   [/pol[iy]sorbat|tween/,'Polisorbat · Yağ damlalarını sulu fazda dağıtma amacıyla aday. Köpük ve kremalaşmayı izle. 60 ve 80 için aynı dozu varsayma.'],
+   [/osa\b|oktenil/,'OSA · Film ve dağılım etkisini taşıyıcısız kontrolle kıyasla. Maltodekstrine geçişte emülsiyon kararlılığını yeniden ölç.'],
+   [/gliser|glycer|mpg|propilen/,'Gliserin / MPG · Taşıma ve akış ihtiyacını katkısız bazla karşılaştır. Çözünürlük ve tat değişimini kontrol et.'],
+   [/tocobiol|tokofer/,'Tokoferol · Oksidasyona karşı katkısız kontrolle renk ve koku takibi yap. Ticari aktif oranını eşitle.'],
+   [/mct|ayçiçek/,'Yağ taşıyıcı · Eş pigment yükünde iki yağda soğukta çökeltiyi ve oksidasyon farkını karşılaştır.']
+  ])if(pattern.test(text))list.push(tip);
   if(f.targetPhase==='w_o'){
    list.push('İç su fazında pigment dağılımını, dış yağ fazında PGPR sistemini kontrol edin. PGPR sabitken ayçiçek lesitinli ve lesitinsiz iki numunede akış ve ayrışmayı karşılaştırın.');
    if(!/pgpr|polirisinoleat/.test(text))list.push('Düzeltme önerisi · PGPR içeren başlangıç sürümünü geri çağırın. Lesitini tek başına eşdeğer saymayın.');
@@ -141,7 +149,7 @@
   [/çök|cokel|tortu|bulan/,'Çökelti','Renksiz matrisi kontrol olarak kullan. pH ve partikül boyutunu karşılaştır.','Ön çözme ve ekleme sırasını ayrı pilotlarda değiştir.'],
   [/verim|kanal|ekstraks|kolon/,'Geri kazanım','Giriş ve fraksiyon kütlesini aynı analiz bazında karşılaştır. Basınç sapmasında tesis prosedürünü izle.','Fraksiyonları ayrı ölç. Düşük pigment geri kazanımını seyreltmeden ayır.'],
   [/matlaş|parla|film/,'Film ve parlaklık','Kaplama gramajı, yüzey nemi ve kuruma süresini ölç.','Aynı yüzeyde iki gramajı yan yana karşılaştır.'],
-  [/renk|solma|soldu|kahver|ton|sararma|karar/,'Ton veya renk kaybı','Aynı baz, tartım ve cihaz koşullarını doğrula. Sulu fazda pH kaymasını, ısı ve ışık etkisini ayrı kontrol et.','İşlem öncesi ve sonrası ΔE ve absorbansı karşılaştır. Ton farkında tek başına doz artışı yeterli olmayabilir.']
+  [/koyu|açık ton|renk|solma|soldu|kahver|ton|sararma|karar/,'Ton veya renk kaybı','Aynı baz, tartım ve cihaz koşullarını doğrula. Sulu fazda pH kaymasını, ısı ve ışık etkisini ayrı kontrol et.','İşlem öncesi ve sonrası ΔE ve absorbansı karşılaştır. Ton farkında tek başına doz artışı yeterli olmayabilir.']
  ];
  const diagnose=q=>problems.filter(([re])=>re.test(q.toLocaleLowerCase('tr-TR'))).map(x=>x.slice(1));
  function eligibleOrder(a,b){return Number(b.selectable)-Number(a.selectable)||a.tier-b.tier||a.order-b.order||a.j-b.j}
@@ -232,7 +240,95 @@
    });
   }
  }
- const api={colourTrials,scaleSpeed,dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
+ function recovery(mass,power,target,sample,limit){
+  need(positive(mass,power,target,sample,limit)&&target<power&&sample<=mass*1000,'Güç hedeften yüksek, numune parti içinde ve tüm değerler pozitif olmalı.');
+  const ratio=power/target-1;
+  need(mass*(1+ratio)<=limit,'Son kütle ekipman kapasitesini aşıyor. İşlemi durdur.');
+  return [mass*ratio,mass*(1+ratio),sample*ratio];
+ }
+ function drying(m,km,goal,carrier,carrierKM,moisture,yieldPct){
+  need(positive(m,km,goal,carrierKM,yieldPct)&&valid(carrier)&&pct(km,goal,carrierKM,moisture,yieldPct)&&goal>=km&&moisture<100,'KM, nem ve geri kazanım yüzdelerini kontrol et.');
+  const conc=m*km/goal,feed=conc+carrier,solids=(m*km+carrier*carrierKM)/100,theory=solids/(1-moisture/100);
+  need(theory<=feed,'Besleme hedef tozdan daha kuru. Nemi kontrol et.');
+  return [conc,m-conc,feed,100*solids/feed,theory,theory*yieldPct/100,feed-theory,theory*(1-yieldPct/100)];
+ }
+ function workshop(p,d,f,stage){
+  if(stage===2){
+   const steps=f.manufacturingSteps||[];
+   if(steps.length){
+    const walk=section(p,'Adım adım proses kontrolü');
+    add(walk,'p','İşaretler bu ekranda geçici. Kayıt için föyü kullan.');
+    const count=add(walk,'strong'),checks=[];
+    steps.forEach((s,j)=>{
+     const part=section(walk,(j+1)+' · '+s.step);
+     for(const [k,v] of [['Amaç',s.reason],['Ekipman',s.equipment],['Uygulama',s.execution],['Ayar',s.settings],['Geçiş kontrolü',s.check||'Kriter eksik. Sorumlu belirlemeden ilerleme.'],['Sapma',s.correction||'Beklet ve kaliteye bildir.'],['Kayıt',s.record]])if(v)add(part,'p',k+' · '+v);
+     const c=check(part,'Geçiş ölçümünü ve kabul kriterini doğruladım');
+     checks.push(c);
+     c.onchange=()=>{if(!c.checked)checks.slice(j+1).forEach(e=>e.checked=false);update()};
+    });
+    function update(){
+     const n=checks.filter(c=>c.checked).length;
+     count.textContent=n+' / '+checks.length+' kontrol · '+(steps[n]?.step||'Kalite incelemesine gönder');
+     checks.forEach((c,j)=>c.disabled=j>n||!steps[j].check);
+    }
+    update();
+   }
+   if(f.column||f.powderPlan||['extraction_charge','spray_feed'].includes(f.kind)){
+    const panel=section(p,'Filtrattan toza · birleşik kütle dengesi');
+    add(panel,'p','Sadece sulu akış. KM kaybı olmayan evaporasyon ve aynı nemde toz kaybı varsayılır. °Bx değerini doğrulamadan KM yerine kullanma.');
+    const safe=check(panel,'Solvent kalmadığı ve kurutma uygunluğu doğrulandı');
+    const g=grid(panel),xs=['Sulu besleme kg','Başlangıç KM %','Konsantre KM %','Taşıyıcı kg','Taşıyıcı KM %','Toz nemi %','Toz geri kazanımı %'].map(x=>field(g,x));
+    result(panel,'Dengeyi çıkar',()=>{
+     need(safe.checked,'Solvent kontrolünü tamamla.');
+     return drying(...xs.map(val)).map((v,j)=>['Konsantre kg','Evaporatörde su kg','Kurutucuya giriş kg','Giriş KM %','Teorik toz kg','Toplanan toz kg','Kurutucuda su kg','Kayıp toz kg'][j]+' · '+fmt(v)).join('\n');
+    });
+   }
+  }
+  if(stage===3){
+   const box=section(p,'Parti kurtarma · karar ve küçük deneme');
+   add(box,'p','Partiyi ayır. Yalnız homojen, fazla güçlü ve doğrusal yanıt veren renklendiricide seyreltme hesabı. ΔE, ton, çökelti veya gıda güvenliği sorununu bu hesapla düzeltme.');
+   const ok=check(box,'Kalite birimi pilotu uygun buldu. Aynı analiz yöntemi ve uyumlu renksiz baz kullanıyorum.');
+   const g=grid(box),xs=['Mevcut kg','Ölçülen güç','Hedef güç','Pilot numune g','Azami son kg'].map(x=>field(g,x));
+   result(box,'Pilot düzeltmeyi hesapla',()=>{
+    need(ok.checked,'Önce uygunluk kontrolü yap.');
+    const [a,b,c]=recovery(...xs.map(val));
+    return 'A · İşlem görmemiş kontrolü ayır. B · '+fmt(val(xs[3]))+' g numuneye '+fmt(c)+' g baz ekle.\nParti karşılığı +'+fmt(a)+' kg → '+fmt(b)+' kg. Numune kaybı hariç. Güç, ΔE, KM, pH (sulu faz), viskozite, koruyucu düzeyi ve stabiliteyi tekrar doğrula. Yazılı onay olmadan partiye uygulama.';
+   });
+   sheet(p,d,f);
+  }
+ }
+ function sheet(p,d,f){
+  const box=section(p,'Üretim föyü · ana reçete');
+  add(box,'p','Pilot laboratuvarındaki geçici değişiklikler dahil edilmez. Uzun reçeteler birden fazla sayfa olabilir.');
+  if(f.column||!balanced(f.rows.map(r=>r.pct))||!positive(d.brief.basisKg)){
+   add(box,'p','Kolon veya eksik denge için otomatik tartım kapalı. Proses hesabını kullan.');return;
+  }
+  const id=field(box,'Ürün kodu / revizyon / lot');id.maxLength=80;id.type='text';id.inputMode='text';
+  function data(){
+   return [['ONAYSIZ PİLOT',f.title,id.value||'Kod / revizyon / lot ______'],['Şarj kg',d.brief.basisKg,'Tarih ______'],['Girdi','%','kg','Gerçek / Lot'],
+   ...f.rows.map(r=>[r.name,r.pct,Number((r.pct*d.brief.basisKg/100).toPrecision(10)),'______']),
+   ['Toplam',100,d.brief.basisKg],['Adım','Ekipman / ayar','Geçiş kontrolü','Gerçek'],
+   ...(f.manufacturingSteps||[]).map((s,j)=>[j+1+'. '+s.step,[s.equipment,s.settings].filter(Boolean).join(' · '),s.check||'DUR · kriter eksik','______']),
+   ['QC','Yöntem','Hedef','Sonuç'],
+   ...(f.quality||[]).map(q=>[q.test,q.method,q.target||'Belirlenmeli','______']),
+   ['Riskler',(f.risks||[]).join(' / ')||'Kontrol et'],
+   ['Operatör ______','Kalite ______','Sapma ______','İmza ______']];
+  }
+  action(box,'Yazdır / PDF',()=>{
+   const w=window.open('','_blank');if(!w){add(box,'p','Yazdırma için açılır pencereye izin ver.');return}
+   w.opener=null;const doc=w.document;doc.title='ChemLab Pilot';
+   const style=doc.createElement('style');style.textContent='@page{size:A4;margin:10mm}table{font:11px system-ui;border-collapse:collapse;width:100%;table-layout:fixed}td{border:1px solid #888;padding:5px;overflow-wrap:anywhere}tr{break-inside:avoid}tr:first-child{font-weight:bold}';doc.head.append(style);
+   const table=doc.createElement('table');doc.body.append(table);
+   for(const row of data()){const tr=table.insertRow();for(const v of row)tr.insertCell().textContent=typeof v==='number'?fmt(v):v||'—'}
+   w.focus();w.print();
+  });
+  action(box,'Excel XML indir',()=>{
+   const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+   const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Pilot"><Table>'+data().map(row=>'<Row>'+row.map(v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+esc(v)+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>';
+   const a=make('a');a.download='Pilot.xml';a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  });
+ }
+ const api={drying,recovery,colourTrials,scaleSpeed,dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  const fmt=x=>x.toLocaleString('tr-TR',{maximumSignificantDigits:7});
  const make=(t,s)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return e};
@@ -434,8 +530,10 @@
   const [oldP,newP]=fields(power,['A gücü','Yeni lot gücü']);
   result(power,'Lot değişimini taslağa uygula',()=>{
    need(confirmPower.checked,'Koşulları doğrulayın.');const j=A.selectedIndex,a=values();
-   const next=adjust(a,locked(),b(),j,lot(a[j],val(oldP),val(newP)));apply(next);
-   return 'Yeni pay %'+fmt(next[j])+' · Fark '+fmt(next[j]-a[j])+' puan. Diğer pigmentler sabit.';
+   need(positive(val(batch))&&balanced(a)&&a[j]>0,'Şarjı ve yüzde dengesini kontrol et.');const next=adjust(a,locked(),b(),j,lot(a[j],val(oldP),val(newP)));apply(next);
+   const carrier=b(),delta=val(batch)*(next[j]-a[j])/100;
+   const km=kms.map(val);
+   return 'Yeni tartım '+fmt(val(batch)*next[j]/100)+' kg · değişim '+fmt(delta)+' kg · '+rows()[carrier].name+' değişimi '+fmt(-delta)+' kg. '+(pct(km[j],km[carrier])?'Tahmini KM farkı '+fmt(delta*(km[j]-km[carrier])/100)+' kg (iki lot aynı KM ise). ':'KM etkisi için iki satırın KM değerini gir. ')+'Yeni pay %'+fmt(next[j])+' · Fark '+fmt(next[j]-a[j])+' puan. Diğer pigmentler sabit.';
   });
   add(power,'p','Paçal için diğer tüm girdiler renksiz olmalı. Üç fiyat ve iki kapasite sınırı gerekir.');
   const [strong,target,maxA,maxB]=fields(power,['B gücü','Nihai hedef güç','A üst sınır %','B üst sınır %']);
@@ -554,7 +652,7 @@
  }
  function familyOf(i,f){return JSON.stringify([i.target,i.app,i.color,i.raw,f.targetPhase,f.kind,f.rows.map(x=>x.name)])}
  function decision(p,d,f,stage){
-  extra(p,d,f,stage);
+  extra(p,d,f,stage);workshop(p,d,f,stage);
   const kg=d.brief.basisKg||100,i=d.brief.intent||{},family=familyOf(i,f);
   if(stage===2){
    const idx=station(f),plant=local('rdPlant1.'+idx,{});
@@ -593,6 +691,9 @@
    if(a.length){
     const good=a.filter(x=>x.ok).length;
     add(history,'strong','Benzer girdiler · '+good+' başarılı / '+(a.length-good)+' başarısız kayıt · oran ve lot farklı olabilir');
+    const counts=new Map();
+    for(const x of a.filter(x=>!x.ok))for(const [name] of diagnose(String(x.note)))counts.set(name,(counts.get(name)||0)+1);
+    for(const [name,n] of counts)if(n>=2)add(history,'p','Tekrarlayan sapma · '+name+' ('+n+' kayıt). Aynı koşulları tekrarlamadan önce kontrol numunesiyle nedeni ayır.');
     add(history,'p','Kayıt örneği · '+a[0].note);
     const problem=a.find(x=>!x.ok);
     if(problem)for(const [name,why,plan] of diagnose(String(problem.note)))add(history,'p','Önceki sapma · '+name+' · '+why+' '+plan);
@@ -602,6 +703,7 @@
   if(stage===0)return;
   const book=section(p,'Deneme sonucunu kaydet · cihaz hafızası');
   const status=pick(book,'Sonuç',['Seçin','Başarılı','Başarısız']);
+  const tag=pick(book,'Gözlem türü',['Genel','Çökelti','Ton sapması','Isıda renk kaybı','Faz ayrışması','Müşteri kabulü','Müşteri reddi','Topaklanma']);
   const note=add(book,'textarea');note.placeholder='Lot, ölçüm, koşul ve gözlem';note.maxLength=400;note.setAttribute('aria-label','Pilot gözlemi');
   const past=section(book,'Son denemeler');
   function list(){
@@ -611,7 +713,7 @@
   list();
   result(book,'Pilot sonucunu sakla',()=>{
    need(status.selectedIndex&&note.value.trim(),'Sonuç ve gözlem gerekli.');
-   save(key,[{family,date:new Date().toLocaleDateString('tr-TR'),title:f.title,kg,formula:f.rows.map(x=>x.name+' %'+x.pct).join(', '),ok:status.selectedIndex===1,note:note.value.trim()},...read()].slice(0,150));
+   save(key,[{family,date:new Date().toLocaleDateString('tr-TR'),title:f.title,kg,formula:f.rows.map(x=>x.name+' %'+x.pct).join(', '),ok:status.selectedIndex===1,note:tag.selectedOptions[0].text+' · '+note.value.trim()},...read()].slice(0,150));
    note.value='';status.selectedIndex=0;paint();list();return 'Bu cihazda kaydedildi. Benzer girdilerde hatırlatılır.';
   });
   const refs=(d.evidence?.sources||[]).filter(s=>s.id&&['retrieved','fetched'].includes(s.liveStatus));
@@ -629,5 +731,17 @@
    });
   }
  }
- root.PilotLab={mount,compare,utilities,decision};
+ function lessons(d,f){
+  const family=familyOf(d.brief.intent||{},f);
+  const topics=new Set();
+  for(const key of ['rdObservations1','chemTrialHistory3']){
+   const logs=local(key,[]);
+   if(Array.isArray(logs))for(const x of logs){
+    if(x?.family!==family||!(x.ok===false||x.outcome==='Başarısız'))continue;
+    for(const [topic] of diagnose(String(x.note)))topics.add(topic);
+   }
+  }
+  return [...topics];
+ }
+ root.PilotLab={lessons,mount,compare,utilities,decision};
 })(globalThis);
