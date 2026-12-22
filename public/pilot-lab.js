@@ -328,7 +328,53 @@
    const a=make('a');a.download='Pilot.xml';a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   });
  }
- const api={drying,recovery,colourTrials,scaleSpeed,dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
+ function profile(d,f,logs){
+  const id=familyOf(d.brief.intent||{},f);
+  const related=logs.filter(x=>x?.family===id);
+  return {failed:related.filter(x=>x.ok===false||x.outcome==='Başarısız').length,passed:related.filter(x=>x.ok===true||x.outcome==='Başarılı').length};
+ }
+ function historyFor(d,f){
+  return profile(d,f,['rdObservations1','chemTrialHistory3'].flatMap(k=>{const a=local(k,[]);return Array.isArray(a)?a:[]}));
+ }
+ function prioritize(d,ranked){
+  const scores=new Map(ranked.map(x=>[x,historyFor(d,x.f)]));
+  const order=x=>scores.get(x).failed?2:scores.get(x).passed?0:1;
+  return [...ranked].sort((a,b)=>a.tier-b.tier||Number(b.selectable)-Number(a.selectable)||order(a)-order(b));
+ }
+ function review(p,d,f){
+  const box=section(p,'Karar özeti ve danışman · '+f.title);
+  const h=historyFor(d,f);
+  add(box,'p','Aynı uygulama, faz ve girdi listesi · '+h.passed+' başarılı, '+h.failed+' başarısız cihaz kaydı. Oranlar ve lotlar farklı olabilir.');
+  const issues=lessons(d,f);
+  if(h.failed)add(box,'strong','Önceki sapmayı tekrar denemeden incele. '+issues.join(' · '));
+  const tips=guidance(f,f.rows),risks=[...(f.phaseCheck?.issues||[]),...(f.risks||[]),...tips];
+  add(box,'p','Kaynak · '+(d.status==='offline-pilot'||f.localSupplement?'Yerel hesap':'Rapor önerisi')+' · '+(d.audit?.verdict||'Bağımsız karar yok')+' · Üretim onayı verilmez.');
+  const ask=add(box,'textarea');ask.placeholder='Örn. Faz ayrıldı, neyi kontrol edeyim?';ask.setAttribute('aria-label','Pilota danış');
+  const transcript=add(box,'div');transcript.setAttribute('aria-live','polite');
+  const dialog=Array.isArray(d.coachHistory)?d.coachHistory:(d.coachHistory=[]);
+  function paint(){transcript.replaceChildren();for(const turn of dialog.filter(x=>x.title===f.title).slice(-4))add(transcript,'p',turn.topic+' — '+turn.answer)}
+  paint();
+  action(box,'Bu pilotu değerlendir',()=>{
+   const q=ask.value.trim();if(!q)return;
+   const result=diagnose(q),topic=result.map(x=>x[0]).join(', ')||'Pilot incelemesi';
+   const answer=[...result.flatMap(x=>x.slice(1)),...risks.slice(0,3),...(f.quality||[]).slice(0,3).map(x=>x.test)].filter(Boolean).join(' ');
+   dialog.push({title:f.title,topic,answer:answer||'Mevcut ölçümlerle neden belirlenemedi. Kontrol numunesiyle karşılaştır.'});
+   if(dialog.length>16)dialog.shift();ask.value='';paint();
+  });
+  add(box,'p','Yerel ön inceleme. Yeni formül için AI değişiklik alanını kullan. Özel bilgileri yazma.');
+  const auditBox=section(box,'Girdi gerekçeleri ve çıkarma deneyi');
+  for(const row of f.rows){
+   add(auditBox,'strong',row.name+' · %'+fmt(row.pct));
+   add(auditBox,'p',[row.role,row.effect,...(row.substitutes||[]).map(x=>[x.name,x.condition].join(' '))].filter(Boolean).join(' · ')||'İşlevi teknik föyden doğrula.');
+   add(auditBox,'p',/asit|koruyucu|sorbat|benzo|emül|pgpr|polisor|alkol|solvent/i.test(row.name+' '+row.role)?'Kritik işlevi doğrulamadan çıkarma. Formül değişirse doğrulama planını yenile.':'İşlev kaybını kontrol numunesiyle değerlendir. İkameyi bire bir eşdeğer sayma.');
+  }
+  for(const tip of risks)add(box,'p',tip);
+  const plan=section(box,'Deney sırası · kontrol ve tekrar');
+  const factors=[...(f.quality||[]).map(x=>x.test),...issues].filter(Boolean);
+  add(plan,'p','Aynı lot ve bazda rastgele sıra · '+shuffled(['Kontrol','Kontrol tekrarı','Tek değişkenli pilot','Pilot tekrarı']).join(' → '));
+  add(plan,'p','Tek bir değişken seç. Deney öncesi kabul sınırlarını kaydet. Karşılaştır · '+(factors.join(', ')||'görünüm, homojenlik ve hedef performans'));
+ }
+ const api={profile,drying,recovery,colourTrials,scaleSpeed,dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  const fmt=x=>x.toLocaleString('tr-TR',{maximumSignificantDigits:7});
  const make=(t,s)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return e};
@@ -384,7 +430,7 @@
  function compare(p,ranked){
   standalone(p);
   const box=section(p,'Alternatifleri karşılaştır · stok, etiket ve maliyet');
-  const mode=pick(box,'Öncelik',['Teknik uyum','Ekonomik · ton başına','Stok formu','E kodsuz hedef','Stabilite riskleri','Farklı teknolojiler','Düşük doz','Dengeli · stok, risk ve maliyet']);
+  const mode=pick(box,'Öncelik',['Teknik uyum','Ekonomik · ton başına','Stok formu','E kodsuz hedef','Stabilite riskleri','Farklı teknolojiler','Düşük doz','Dengeli · stok, risk ve maliyet','En az girdi','En az proses adımı']);
   add(box,'p','Yalnız eşdeğer renk ve performansta fiyatları karşılaştırın. Boş fiyat veya doz sıralamada sona gider. Stok formu fiziksel stok miktarını göstermez.');
   const entries=ranked.map(({f,tier,status,selectable,codes,why},j)=>{
    const r=section(box,(j+1)+'. '+f.title);
@@ -401,7 +447,7 @@
     try{cost=economics(val(e.price),val(e.dose))}catch{}
     const key=e.f.targetPhase||e.f.kind;
     const order=[e.j,cost,-e.match/e.f.rows.length,/E kodsuz aday/i.test(e.codes)?0:1,e.j,seen.has(key)?1:0,positive(val(e.dose))&&val(e.dose)<=100?val(e.dose):Infinity][n];
-    seen.add(key);return {...e,cost,order};
+    seen.add(key);return {...e,cost,order:n===8?e.f.rows.length:n===9?(e.f.manufacturingSteps?.length||Infinity):n===4?(e.f.risks||[]).length:order};
    });
    // Compare costs only if every selectable alternative is priced.
    const priced=data.filter(x=>x.selectable).map(x=>x.cost);
@@ -743,5 +789,5 @@
   }
   return [...topics];
  }
- root.PilotLab={lessons,mount,compare,utilities,decision};
+ root.PilotLab={review,prioritize,historyFor,lessons,mount,compare,utilities,decision};
 })(globalThis);

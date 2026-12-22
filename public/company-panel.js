@@ -48,7 +48,18 @@
   const down=vary(reference,p[0].i,c[0].i,-10,target),up=vary(reference,p[0].i,c[0].i,10,target);
   return down&&up?{pigment:p[0].r.name,carrier:c[0].r.name,down,up}:null;
  }
- const engine={canonical,balanced,scale,phaseOf,compare,carrier,restricted,vary,screening};
+ function hybrid(ref,f,target){
+  const c=compare(ref,f);
+  if(!c?.exact||!c.phaseMatch||f.phaseCheck?.ok===false||!f.complete||!f.balanced||!['seasoning','glaze','sauce','colorant'].includes(target)||f.kind==='spray_feed'||f.column)return null;
+  const candidates=c.rows.filter(r=>carrier(r.name));
+  if(candidates.length!==1)return null;
+  const base=candidates[0];
+  const changes=c.rows.filter(r=>r!==base&&r.delta!==0);
+  if(!changes.length||changes.some(r=>restricted(r.name)||Math.abs(r.delta)>r.reference*.4))return null;
+  const rows=c.rows.map(r=>({name:r.name,pct:round((r.reference+r.pilot)/2)}));
+  return balanced(rows)?{...ref,id:'hybrid-'+ref.id,title:'Hibrit pilot · '+ref.title+' / '+f.title,rows,notes:['Aynı bileşenler ve faz için iki oran setinin orta noktası. Ticari form, lot, ekipman ve doz sınırlarını kontrol et. Kaynak prosesini yeniden doğrula.',...ref.notes]}:null;
+ }
+ const engine={hybrid,canonical,balanced,scale,phaseOf,compare,carrier,restricted,vary,screening};
  if(typeof module==='object'&&module.exports){module.exports=engine;return;}
  let sessions=new WeakMap(),lastToken='',matches=new Map(),visible=new Set();
  function token(){return sessionStorage.getItem('chemlab_access_token')||document.getElementById('apiAccessToken')?.value||''}
@@ -71,7 +82,7 @@
  document.addEventListener('change',e=>{if(e.target?.id==='apiAccessToken')resetIfTokenChanged()});
  document.addEventListener('click',e=>{if(e.target?.closest('button')&&visible.size)queueMicrotask(resetIfTokenChanged)});
  function archiveTrial(box,ref,data,state,recipe,stage,intent,refresh){
-  box.append(node('h3','Arşivden seçili pilot'));
+  box.append(node('h3',ref.id.startsWith('hybrid-')?'Hibrit deneme · '+ref.title:'Arşivden seçili pilot'));
   line(box,'Referans',ref.title);line(box,'Teknoloji',(ref.phases||[]).join(' / '));line(box,'Kaynak',source(ref));
   box.append(node('p','Ayrı özel çalışma · AI reçetesi, denetim sonucu ve kayıtlı projeler değiştirilmez. Tüm değerler laboratuvar/pilot doğrulaması gerektirir.','callout callout-warn'));
   const change=button('Arşiv pilotunu bırak',()=>{delete state.refId;delete state.variant;refresh()});box.append(change);
@@ -83,7 +94,7 @@
    function show(){
     output.replaceChildren();const original=scale(rows,state.mass);
     if(!original){output.append(node('p','Geçerli pozitif giriş miktarı gir.','muted'));return}
-    table(output,['Tarihsel girdi','%','kg'],original.map(r=>[r.name,fmt(r.pct),fmt(r.kg)]));line(output,'Toplam giriş',fmt(number(state.mass))+' kg (çıktı veya gerçek verim değil)');
+    table(output,[ref.id.startsWith('hybrid-')?'Hibrit girdi':'Tarihsel girdi','%','kg'],original.map(r=>[r.name,fmt(r.pct),fmt(r.kg)]));line(output,'Toplam giriş',fmt(number(state.mass))+' kg (çıktı veya gerçek verim değil)');
     const screen=screening(ref,intent.target);
     if(screen){detail(output,'Önerilen üç noktalı pilot tarama',d=>{
      line(d,'Girdi',screen.pigment);line(d,'Denge',screen.carrier);
@@ -121,12 +132,25 @@
  function draw(box,data,recipe,stage,basis,state,intent,candidates){
   box.replaceChildren();
   if(!data.configured){box.append(node('p','Özel teknik kütüphane henüz yapılandırılmamış. Mevcut pilot önerileri kullanılabilir.','muted'));return}
-  const {references,materials,methods}=data;
+  const {materials,methods}=data;
+  const references=[...data.references];
+  if(data.pages?.length)detail(box,'PDF sayfa dizini · doğrulanmamış tarama',p=>{
+   line(p,'Kapsam',data.coverage+' · Yalnız kelime eşleşmesi. Oran ve COA için asıl sayfayı kontrol et.');
+   list(p,data.pages.map(x=>x.doc+' / '+x.page+' · '+x.tags.join(', ')));
+  });
   box.append(node('p',references.length+' benzer kayıt · '+materials.length+' hammadde · '+methods.length+' analiz yöntemi','rdSignal'));
   if(!references.length&&!materials.length&&!methods.length){box.append(node('p','Bu hedefle eşleşen şirket kaydı yok. Genel mühendislik önerisi geçerlidir.','muted'));return}
   box.append(node('p','Eşleşme faz, ürün türü ve pigment/renk ailesine göre yapılır. Özel veriler modele gönderilmez.','muted'));
   const refresh=()=>draw(box,data,recipe,stage,basis,state,intent,candidates);
   const choose=r=>{state.refId=r.id;state.mass=basis;delete state.variant;refresh();box.scrollIntoView({block:'start',behavior:'smooth'})};
+  if(stage<=1&&recipe?.complete){
+   const h=references.map(r=>hybrid(r,recipe,intent.target)).find(Boolean);
+   if(h){
+    line(box,'Hibrit seçenek','Arşiv ve seçili pilotun ortalama oranları. Aynı adlı girdilerin ticari formunu doğrula. Bağımsız denetim yok.');
+    box.append(button('Hibrit pilotu aç',()=>{state.hybrid=h;choose(h)}));
+   }else if(references.length)line(box,'Hibrit hesap','Otomatik harman için faz, bileşen, doz farkı veya kayıt kapsamı uygun değil. Arşiv ayrı incelenebilir.');
+  }
+  if(state.hybrid&&state.refId===state.hybrid.id)references.unshift(state.hybrid);
   const active=references.find(r=>r.id===state.refId&&r.status==='table'&&balanced(r.rows));
   if(active)archiveTrial(box,active,data,state,recipe,stage,intent,refresh);
   else if(stage<=1){const first=references.find(r=>r.status==='table'&&balanced(r.rows)&&(compare(r,recipe)?.phaseMatch||!recipe));if(first){line(box,'Doğrudan incelenebilen arşiv referansı',first.title);box.append(button('Arşiv reçetesiyle ayrı pilot aç',()=>choose(first)));}}
@@ -153,8 +177,8 @@
   if(stage!==2)for(const m of materials)detail(box,m.title+' · '+m.form,d=>{line(d,'Kaynak',source(m));list(d,m.measurements);list(d,m.notes)});
   if(!active&&(stage>=2||stage===0))for(const m of methods)detail(box,m.title,d=>{line(d,'Kaynak',source(m));list(d,m.steps);list(d,m.notes)});
  }
- async function open(parent,intent,recipe,stage,basis=100,project,candidates=[]){
-  const section=node('details',undefined,'expertOption');section.append(node('summary','Şirket teknik hafızası'));const box=node('div');section.append(box);parent.append(section);
+ async function open(parent,intent,recipe,stage,basis=100,project,candidates=[],eligible=false){
+  const section=node('details',undefined,'expertOption');section.setAttribute?.('data-memory','');section.append(node('summary','Şirket teknik hafızası'));const box=node('div');section.append(box);parent.append(section);
   const t=resetIfTokenChanged();
   if(!t){box.append(node('p','Özel kaynaklar için uygulama erişim anahtarını gir. Çevrimdışı taslaklar ayrı çalışır.','muted'));return}
   for(const el of visible)if(!el.isConnected)visible.delete(el);visible.add(box);
@@ -168,7 +192,7 @@
    pending=fetch('/api/company-evidence',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({intent}),cache:'no-store',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{})}).then(async r=>{if(!r.ok)throw Error('access');return r.json()}).catch(e=>{matches.delete(key);throw e});
    matches.set(key,pending);
   }
-  try{const data=await pending;if(t!==token()||!box.isConnected)return;draw(box,data,recipe,stage,Number(basis)||100,state,intent,candidates);
+  try{const data=await pending;if(t!==token()||!box.isConnected)return;draw(box,data,eligible?recipe:recipe&&{...recipe,complete:false},stage,Number(basis)||100,state,intent,candidates);
    if(data.configured&&(data.references.length||data.materials.length||data.methods.length)){section.querySelector('summary').textContent+=' · '+data.references.length+' reçete/proses';if(state.refId||stage===0&&data.references.length)section.open=true;}}
   catch{if(t===token())box.replaceChildren(node('p','Özel arşiv şu an alınamadı; mevcut pilot raporu korunuyor.','muted'))}
  }

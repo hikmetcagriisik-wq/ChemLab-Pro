@@ -335,3 +335,6 @@ Authenticated, server-owned technical library matching by target, pigment, phase
 
 ### v124 · Private reference pilot
 Technology-specific candidate comparison, exact-label percentage-point differences, separate in-memory archive pilot across recipe/process/control, input scaling, bounded single-component screening with an explicitly selected carrier and automatic three-point screening only for unambiguous colorant/vehicle records. Historical and AI records are not mutated; no private values enter browser persistence or provider payload. Generic synthetic tests cover balance, phase, label identity, unexpected substitutes and bounded variations.
+
+## Studio v125
+Private bounded midpoint trials, optional private OCR topic hints, local observation prioritization, pilot diagnosis and navigation. OCR never supplies formula quantities.
