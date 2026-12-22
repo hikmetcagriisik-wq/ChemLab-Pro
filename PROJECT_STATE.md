@@ -332,3 +332,6 @@ Pigment adı olmadan renk ve alt ton talebi, faz kontrollü farklı adaylar, ör
 
 ### Private technical evidence
 Authenticated, server-owned technical library matching by target, pigment, phase and form; source-labeled historical records and separately validated mass balances. Only generic engineering checklist strings can enter model prompts. No company data belongs in this repository.
+
+### v124 · Private reference pilot
+Technology-specific candidate comparison, exact-label percentage-point differences, separate in-memory archive pilot across recipe/process/control, input scaling, bounded single-component screening with an explicitly selected carrier and automatic three-point screening only for unambiguous colorant/vehicle records. Historical and AI records are not mutated; no private values enter browser persistence or provider payload. Generic synthetic tests cover balance, phase, label identity, unexpected substitutes and bounded variations.
