@@ -49,7 +49,9 @@ function checkProvider(name,response) {
     const delay=Number(retry)>0?Number(retry)*1000:Date.parse(retry)-Date.now();
     quotaUntil.set(name, Date.now()+Math.max(60000,delay||900000));
   }
-  throw Object.assign(Error(name+' HTTP '+response.status),{status:response.status});
+  const retry=response.headers?.get?.('retry-after');
+  const retryAfterMs=retry&&response.status===503?(Number.isFinite(Number(retry))?Math.max(0,Number(retry)*1000):Math.max(0,Date.parse(retry)-Date.now())):0;
+  throw Object.assign(Error(name+' HTTP '+response.status),{status:response.status,retryAfterMs:Number.isFinite(retryAfterMs)?retryAfterMs:0});
 }
 function resolvePort(value) {
   const port = Number(value);
