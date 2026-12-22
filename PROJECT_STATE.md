@@ -318,3 +318,6 @@ Beş ana adım ve iki alt görünüm çifti. Tarayıcıya özel ekipman ve pilot
 ## 22 Aralık · pilot kontrolleri
 Lot değişimi, yardımcı kontrolleri, sulu akış dengesi, pilot seyreltme, geçiş listesi, yerel sapma başlıkları ve ana reçete föyü. Eğitim docs/oryantasyon.md bölüm 6. Ek model turu yok. Yerel Node testleri ve yayın kontrolü geçti. Chrome kontrolü CI ortamında.
 Stüdyo · AI taslağında doğrudan reçete, görünür proses revizyonu, ton kısayolu ve işlem farkları. Eğitim bölüm 7.
+
+### Uzman raporu · bağlantı ve reçete çeşitliliği
+Kısa model tabloları, reçeteden türetilen özet, ayrı sağlayıcı kota kontrolü, yerel alternatiflerin kaynak işareti ve mobil reçete görünümü eklendi. test/expert.test.js sentetik yanıtlarla kısmi kesinti, denetim hatası, reçete tekrarı ve kütle kontrolünü kapsar. Gerçek sağlayıcı kullanılabilirliği ayrıca doğrulanır.
