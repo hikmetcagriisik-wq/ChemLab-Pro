@@ -191,3 +191,11 @@ test('explicit no-code brief keeps additive comparisons visible but locked',()=>
  assert.ok(ranked.some(x=>x.codes.includes('E476')&&x.status==='Durdur'));
  assert.ok(ranked.every(x=>!x.selectable));
 });
+test('purple drink exposes conditional blends and protects the assumed acid case',()=>{
+ for(const q of ['mor içecek','berrak mor içecek pH 3,2 85°C','mor içecek pH 5,8 20°C']){
+  const i=RD.intent(q),rank=RD.rankedOptions(RD.localReport(i));
+  const blue=rank.filter(x=>x.f.title.includes('Spirulina'));
+  assert.equal(blue.length,2);assert.ok(blue.every(x=>x.selectable===q.includes('20°C')));
+  assert.ok(rank.every(x=>x.trial.focus&&x.trial.check&&x.f.applicationDose));
+ }
+});
