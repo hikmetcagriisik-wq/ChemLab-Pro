@@ -48,7 +48,8 @@
   const down=vary(reference,p[0].i,c[0].i,-10,target),up=vary(reference,p[0].i,c[0].i,10,target);
   return down&&up?{pigment:p[0].r.name,carrier:c[0].r.name,down,up}:null;
  }
- function hybrid(ref,f,target){
+ function hybrid(ref,f,target,weight=0.5){
+  if(![0.25,0.5,0.75].includes(weight))return null;
   const c=compare(ref,f);
   if(!c?.exact||!c.phaseMatch||f.phaseCheck?.ok===false||!f.complete||!f.balanced||!['seasoning','glaze','sauce','colorant'].includes(target)||f.kind==='spray_feed'||f.column)return null;
   const candidates=c.rows.filter(r=>carrier(r.name));
@@ -56,8 +57,8 @@
   const base=candidates[0];
   const changes=c.rows.filter(r=>r!==base&&r.delta!==0);
   if(!changes.length||changes.some(r=>restricted(r.name)||Math.abs(r.delta)>r.reference*.4))return null;
-  const rows=c.rows.map(r=>({name:r.name,pct:round((r.reference+r.pilot)/2)}));
-  return balanced(rows)?{...ref,id:'hybrid-'+ref.id,title:'Hibrit pilot · '+ref.title+' / '+f.title,rows,notes:['Aynı bileşenler ve faz için iki oran setinin orta noktası. Ticari form, lot, ekipman ve doz sınırlarını kontrol et. Kaynak prosesini yeniden doğrula.',...ref.notes]}:null;
+  const rows=c.rows.map(r=>({name:r.name,pct:round(r.reference*(1-weight)+r.pilot*weight)}));
+  return balanced(rows)?{...ref,id:'hybrid-'+ref.id+'-'+weight,title:'Hibrit pilot · %'+(100*weight)+' pilot · '+ref.title+' / '+f.title,rows,notes:['Aynı bileşenler ve faz için arşiv %'+(100-100*weight)+' ve pilot %'+(100*weight)+' ağırlıklı hesap. Ticari form, lot, ekipman ve doz sınırlarını kontrol et. Kaynak prosesini yeniden doğrula.',...ref.notes]}:null;
  }
  const engine={hybrid,canonical,balanced,scale,phaseOf,compare,carrier,restricted,vary,screening};
  if(typeof module==='object'&&module.exports){module.exports=engine;return;}
@@ -146,8 +147,11 @@
   if(stage<=1&&recipe?.complete){
    const h=references.map(r=>hybrid(r,recipe,intent.target)).find(Boolean);
    if(h){
-    line(box,'Hibrit seçenek','Arşiv ve seçili pilotun ortalama oranları. Aynı adlı girdilerin ticari formunu doğrula. Bağımsız denetim yok.');
-    box.append(button('Hibrit pilotu aç',()=>{state.hybrid=h;choose(h)}));
+    line(box,'Hibrit seçenek','Arşive yakın, eşit veya yeni pilota yakın oranları karşılaştır. Aynı adlı girdilerin ticari formunu doğrula. Bağımsız denetim yok.');
+    for(const weight of [0.25,0.5,0.75]){
+     const candidate=references.map(r=>hybrid(r,recipe,intent.target,weight)).find(x=>x&&x.id.slice(0,x.id.lastIndexOf('-'))===h.id.slice(0,h.id.lastIndexOf('-')));
+     if(candidate)box.append(button('%'+(100-100*weight)+' arşiv · %'+(100*weight)+' pilot',()=>{state.hybrid=candidate;choose(candidate)}));
+    }
    }else if(references.length)line(box,'Hibrit hesap','Otomatik harman için faz, bileşen, doz farkı veya kayıt kapsamı uygun değil. Arşiv ayrı incelenebilir.');
   }
   if(state.hybrid&&state.refId===state.hybrid.id)references.unshift(state.hybrid);
