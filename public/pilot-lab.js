@@ -150,7 +150,89 @@
   for(let n=out.length-1;n>0;n--){const j=Math.floor(random()*(n+1));[out[j],out[n]]=[out[n],out[j]]}
   return out;
  }
- const api={dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
+ function colourTrials(ref,base,a,b,step){
+  need([ref,base,a,b].every(v=>v.length===3&&v.every(Number.isFinite)&&v[0]>=0&&v[0]<=100)&&positive(step),'Dört L*a*b* ölçümünü ve adımı kontrol et.');
+  const combos=[];
+  for(let x=0;x<=4;x++)for(let y=0;y<=4-x;y++){
+   const lab=base.map((v,i)=>v+(a[i]-v)*x/4+(b[i]-v)*y/4);
+   combos.push({a:step*x/4,b:step*y/4,de:Math.hypot(...lab.map((v,i)=>v-ref[i]))});
+  }
+  return combos.sort((x,y)=>x.de-y.de).slice(0,3);
+ }
+ function scaleSpeed(d1,rpm,d2){
+  need(positive(d1,rpm,d2),'Çaplar ve devir pozitif olmalı.');
+  return rpm*d1/d2;
+ }
+ function extra(p,d,f,stage){
+  const kg=d.brief.basisKg;
+  if(stage===2){
+   const scale=section(p,'Ölçek büyütme · karıştırıcı');
+   const inputs=['Pilot çap mm','Pilot devir rpm','Yeni çap mm','Onaylı azami rpm'].map(n=>field(scale,n));
+   result(scale,'Uç hızını karşılaştır',()=>{
+    const [x,r,y,limit]=inputs.map(val),speed=scaleSpeed(x,r,y);
+    need(positive(limit),'Onaylı sınır gerekli.');
+    return (speed>limit?'DUR · kapasite aşılıyor. ':'')+'Eşit uç hızı için teorik '+fmt(speed)+' rpm. Geometri, güç/hacim, viskozite ve motor yükünü ayrıca doğrula.';
+   });
+  }
+  if(stage===3){
+   const lab=section(p,'Muadil ve ton ayarı · iki pigment');
+   add(lab,'p','Aynı son kütle, matris, cihaz ve koşulda ölç. A ve B denemelerinde ayrı ayrı aynı gram artışı kadar baz azalt. Sadece ölçümler arasındaki doğrusal taramadır.');
+   const sets=['Referans','Mevcut ürün','A artırılmış','B artırılmış'].map(s=>{add(lab,'strong',s);const g=grid(lab);return ['L*','a*','b*'].map(n=>field(g,n))});
+   const increment=field(lab,'Artış g');
+   result(lab,'Üç yakın denemeyi hesapla',()=>colourTrials(...sets.map(a=>a.map(val)),val(increment)).map(x=>'A +'+fmt(x.a)+' g · B +'+fmt(x.b)+' g · baz −'+fmt(x.a+x.b)+' g · tahmini ΔE76 '+fmt(x.de)).join('\n')+'\nAynı dozun tekrarını ve pigment sınırlarını doğrula. Ton eşleşmesi garanti edilmez.');
+   const track=section(p,'Stabilite · zaman ve renk kaybı');
+   const key='rdStab2'+JSON.stringify([d.projectId,f.title,kg,f.rows.map(r=>[r.name,r.pct])]);
+   const code=field(track,'Seri kodu · lot ve saklama koşulu');code.inputMode='text';
+   const day=field(track,'Gün'),delta=field(track,'Başlangıca göre ΔE76'),power=field(track,'Ölçülen güç');
+   const view=add(track,'div');
+   function render(){
+    view.replaceChildren();
+    const entries=local(key,[]).filter(x=>x.code===code.value.trim()).sort((a,b)=>a.day-b.day);
+    const first=entries.find(x=>x.day===0);
+    add(view,'p','Örnek takip günleri · '+[0,1,7,15,30,60,90].filter(n=>!entries.some(x=>x.day===n)).join(', '));
+    for(const x of entries){
+     add(view,'p',x.day+'. gün · ΔE76 '+fmt(x.delta)+(first?' · güç korunum %'+fmt(100*x.power/first.power):' · 0. gün bekleniyor'));
+     const bar=add(view,'progress');bar.max=Math.max(1,...entries.map(y=>y.delta));bar.value=x.delta;bar.setAttribute('aria-label','ΔE76');
+    }
+   }
+   code.oninput=render;render();
+   result(track,'Ölçümü kaydet',()=>{
+    const x={day:val(day),delta:val(delta),power:val(power),code:code.value.trim()},rows=local(key,[]);
+    need(x.code&&valid(x.day,x.delta,x.power)&&Number.isInteger(x.day)&&(x.day||x.delta===0&&x.power>0),'Seri ve ölçümleri kontrol et. Gün 0 için ΔE sıfır ve güç pozitif olmalı.');
+    need(!rows.some(y=>y.code===x.code&&y.day===x.day),'Bu gün kayıtlı. Tekrar için ayrı seri aç.');
+    save(key,[...rows,x]);render();return 'Kaydedildi. Raf ömrü onayı değildir.';
+   });
+  }
+  if(stage===6){
+   const doc=section(p,'Teknik dosya · taslak indir');
+   const type=pick(doc,'Belge',['Tartım föyü','Proses talimatı','COA boş ölçüm formu','TDS ön taslak','Ar-Ge değerlendirmesi']);
+   action(doc,'Metin dosyasını indir',()=>{
+    const rows=[type.selectedOptions[0].text+' · ONAYSIZ TASLAK',f.title,'Giriş '+kg+' kg'];
+    const sections=[f.rows.map(r=>r.name+' · %'+r.pct+' · '+fmt(kg*r.pct/100)+' kg'),(f.manufacturingSteps||[]).map((s,n)=>(n+1)+'. '+[s.step,s.settings,s.check,s.correction].filter(Boolean).join(' / ')),['Lot ____ Tarih ____ Onay ____',...(f.quality||[]).map(x=>x.test+' · '+x.method+' · Sonuç ____ Birim ____')],[f.targetForm,f.targetPhase,...(f.useConditions||[]),...(f.risks||[])],[f.reason,...(f.advantages||[]),...(f.disadvantages||[]),...(f.critical||[]),d.audit?.summary]];
+    const a=make('a');a.href=URL.createObjectURL(new Blob([[...rows,...sections[type.selectedIndex]].filter(Boolean).join('\n')],{type:'text/plain;charset=utf-8'}));a.download='ChemLab-'+type.selectedOptions[0].text+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+   });
+  }
+  if(stage===0){
+   const critique=section(p,'Karşı görüş · kanıt ve değişim riskleri');
+   add(critique,'p',f.localSupplement?'Yerel ek aday · bağımsız denetim yok':d.audit?.summary||'Bağımsız denetim yok. Doğrulama gerekli.');
+   if(!f.localSupplement)for(const x of d.audit?.findings||[])add(critique,'p',x.issue+' → '+x.action);
+   add(critique,'p','Kütle dengesi · '+(f.balanced?'hesaplandı':'eksik')+' · Laboratuvar performansı doğrulanmadı.');
+   const ph=field(critique,'Senaryo pH · sulu faz'),temp=field(critique,'Sıcaklık °C');
+   result(critique,'Değişim risklerini tara',()=>{
+    const h=val(ph),t=val(temp),names=f.rows.map(r=>r.name).join(' ');
+    need((!ph.value.trim()||valid(h)&&h<=14)&&(!temp.value.trim()||Number.isFinite(t)&&t>=-50&&t<=300)&&(Number.isFinite(t)||Number.isFinite(h)),'pH veya sıcaklığı kontrol et.');
+    const warnings=[];
+    if(Number.isFinite(h)){
+     if(f.targetPhase==='oil')warnings.push('Susuz yağda pH uygulanmaz.');
+     else if(h<5&&/spirulina|fikosiyan|phycocyan/i.test(names))warnings.push('Asidik ortamda mavi kaybı ve çökeltiyi izle.');
+     else warnings.push('Aynı dozda pH '+fmt(h)+' ve başlangıç pH değerinde ton ve bulanıklığı karşılaştır.');
+    }
+    if(Number.isFinite(t))warnings.push((t>=50?'Isı yükünü ve bekleme süresini incele. ':'')+'Hedef '+fmt(t)+' °C için işlem öncesi ve sonrası renk gücü ve ΔE ölç. Ekipman onayı gerekir.');
+    return warnings.join(' ')+' Nitel tarama, ölçülmüş sonuç değildir.';
+   });
+  }
+ }
+ const api={colourTrials,scaleSpeed,dosePlan,standardize,costsFor,diagnose,capacity,shuffled,eligibleOrder,nextTrial,guidance,adjust,blend,lot,economics,mass,mixer,design,audit,balanced};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  const fmt=x=>x.toLocaleString('tr-TR',{maximumSignificantDigits:7});
  const make=(t,s)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;return e};
@@ -472,6 +554,7 @@
  }
  function familyOf(i,f){return JSON.stringify([i.target,i.app,i.color,i.raw,f.targetPhase,f.kind,f.rows.map(x=>x.name)])}
  function decision(p,d,f,stage){
+  extra(p,d,f,stage);
   const kg=d.brief.basisKg||100,i=d.brief.intent||{},family=familyOf(i,f);
   if(stage===2){
    const idx=station(f),plant=local('rdPlant1.'+idx,{});

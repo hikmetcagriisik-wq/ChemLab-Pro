@@ -30,3 +30,13 @@ test('dose screen uses a blank and duplicate center with constant total mass',()
  assert.ok(rows.every(x=>x.base+x.pigment===50));
  assert.throws(()=>dosePlan({lowPct:1,startPct:0.5,highPct:3},50));
 });
+test('revision retains public families and explicit goals only',()=>{
+ const r=require('../expert').prepare({followUp:true,question:'Gliserinsiz maliyeti %15 azalt',revise:['privateXYZ siyah havuç','gliserin']}).revision;
+ assert.ok(r.goals.includes('Gliserin kullanma'));assert.ok(r.ingredients.includes('black carrot'));assert.ok(!JSON.stringify(r).includes('privateXYZ'));
+});
+test('two pigment interpolation stays inside calibration triangle',()=>{
+ const {colourTrials,scaleSpeed}=require('../public/pilot-lab');
+ const a=colourTrials([50,1,1],[50,0,0],[50,4,0],[50,0,4],1);
+ assert.deepEqual(a[0],{a:.25,b:.25,de:0});assert.ok(a.every(x=>x.a+x.b<=1));
+ assert.equal(scaleSpeed(50,1000,200),250);assert.throws(()=>scaleSpeed(0,200,5));
+});
