@@ -181,7 +181,60 @@ function aqueousGreen(i){
  return [recipe({title:'Sulu yeşil klorofilin preparatı',kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Suda çözünen yeşil form; yağda çözünür E141(i) değil.',reason:'Nötre yakın sulu matriste ilk pilot.',rows:[green(5),water(95)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('Sulu klorofilin preparatı','Sulu nötre yakın uygulama',0.02,0.05,0.1,'Güç, pH ve kategori ile yeniden dozla'),advantages:['Tek su fazı'],disadvantages:['Asidik pH çökelme veya renk değişimi; pazar kategori kısıtı'],useConditions:['pH 5.5–7.0 kontrollü laboratuvar taraması; müşteri pH değiştirilmez'],critical:['E141(ii) kimlik ve saflık doğrulanmalı.']}),
  recipe({title:'Aspir sarısı + fikosiyanin sulu paçal',kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Sarı ve mavi pigment ayrı güç ve alt ton; pH nötre yakın koşul adayı.',reason:'Farklı teknik ve etiket alternatifi; yalnız uygun matris.',rows:[R('Aspir sarısı suda çözünen fraksiyon',6,'Sarı pigment','Sarı renk ve sıcak alt ton','Mavi ile yeşil aday','Belgeli suda çözünür sarı','Güç ve ton testi','water-soluble','water'),R('Spirulina fikosiyanin suda çözünen preparat',4,'Mavi pigment','Sarı ile paçal','Yeşil ton; ısı hassas','Belgeli suda çözünen mavi','TDS ve izin, sıcaklık ve pH','water-soluble','water'),water(90)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('Sarı + mavi paçal','Soğuk, nötre yakın sulu matriks',0.05,0.1,0.2,'İki gücü ayrı ölç; asitli veya sıcak matris için önerme.'),advantages:['İki pigmentle farklı ton deneyi'],disadvantages:['Fikosiyanin ısı/asit hassasiyeti; ikili statü kontrolü'],useConditions:['Soğuk, pH 5.5–6.5 tarama; gerçek pH ve ısı işlemi uygun olmalı'],critical:['Asidik gazlı içecekte otomatik olarak uygun kabul edilmez.']})];
 }
+function purpleDrink(i){
+ return i?.target==='colorant'&&i.app==='beverage'&&i.color==='purple'&&i.form==='auto'&&!i.emulsion&&i.phase?.startsWith('water');
+}
+function purplePlan(i){
+ const {ph,temp}=i.requested||{};
+ const cold=ph>=5.5&&ph<=6&&temp!=null&&temp<=40;
+ const context=(ph==null?'Varsayım: pH 3,2. Model bazda 3,0 / 3,5 / 4,0 karşılaştır.':'Hedef pH '+ph+'.')+
+ (temp==null?' Isı bilinmiyor. Gerçek çevrim öncesi ve sonrası ölç.':' Uygulama '+temp+' °C.')+
+ ' Asitte antosiyanin kırmızıya kayabilir. Karamel kahverengi gölge verir, mavi eklemez. Renk için ürünün güvenlik pH’ını değiştirme.';
+ return {cold,context};
+}
+function violetTrials(i){
+ const blue=R('Spirulina fikosiyanin sıvı ekstraktı',5,'Mavi pigment','Kırmızı bileşenin yanına mavi ekler','Mor yönünü b* ile izle','Belgeli fikosiyanin tozu','Güç ve çözünme ile yeniden dozla','sıvı','water');
+ const beet=R('Pancar kırmızısı sıvı konsantresi',15,'Kırmızı pigment','Maviyle pembe-kırmızı tabanı karşılaştır','Isı sonrası tonu kontrol et','Siyah havuç','pH tepkisi farklı','sıvı','water');
+ const cabbage=p=>({...anth(p,'Kırmızı lahana antosiyanin sulu ekstraktı'),substitutes:[{name:'Siyah havuç',condition:'Ton ve gücü yeniden ölç'}]});
+ const trials=[
+ ['Kırmızı lahana + siyah havuç',[cabbage(10),anth(10)],'İki antosiyanin profilini eşit kütlede karşılaştır. Asitte kırmızı-mor çıkabilir.'],
+ ['Kırmızı lahana kontrolü',[cabbage(20)],'Havuçsuz kontrol ile kırmızıya kaymayı ve bitkisel kokuyu karşılaştır.'],
+ ['Spirulina + siyah havuç',[anth(15),blue],'Mavi ile moru tara. Havuç konsantresinin asidi fikosiyanini çöktürebilir.'],
+ ['Spirulina + kırmızı pancar',[beet,blue],'Pembe-kırmızı ile mavi dengesi. Isı sonrası mavi kaybı pembeye kaydırabilir.']
+ ];
+ return trials.map(([title,parts,reason],n)=>{
+  const pc=n>=2;
+  const condition=pc?'Yalnız ayrı soğuk modelde pH 5,5–6,0. Asit veya ısıda mavi kaybı ve tortu riski.':'Gerçek pH’ta dene. Lahana ekstraktı için tedarik ve koku kontrolü gerekiyor.';
+  return recipe({title,kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',reason,colorStrategy:condition,
+   rows:[...parts,water(80)],manufacturingSteps:[waterSteps[0],
+    S('Ayrı ön karışım','İki kap ve pH metre','20–25 °C, reçete suyunu pigmentlere paylaştır. Her birini 5 dk ayrı karıştır.','Lokal asit yükünü sınırla','Her kabın pH ve berraklığını ölç'),
+    S('Ton denemesi','Düşük kesmeli karıştırıcı',pc?'Maviyi en son küçük bir alt numunede dene. 5 dk karıştır.':'10 dk karıştır, eşit dozda kontrolle kıyasla.','Ton ile koyuluğu ayır',pc?'Paçal pH aralığı dışındaysa veya çökelti varsa dur.':'Koku, NTU ve ton sapmasında dur'),waterSteps[4]],
+   quality:[...waterQC,Q('Ton ve berraklık','Kör baz, tek pigmentler ve paçalı aynı koşullarda ölç','Isı öncesi/sonrası ve 24 saatte ΔE76, h°, C* ve NTU karşılaştır. Ton yanlışsa dozu artırma.')],
+   applicationDose:dose(title,'Model içecek',.05,.1,.2,'Deney noktaları. Lot gücü ve kategori doğrulanmalı.'),
+   advantages:[reason],disadvantages:[condition],useConditions:[condition],critical:['Pilot oranlar ölçülmüş optimum değildir. Mikrobiyoloji ve ticari formu doğrula.']});
+ });
+}
+function reviewTrial(i,f){
+ const names=lower(f.rows.map(r=>r.name).join(' '));
+ const purple=purpleDrink(i),blue=/spirulina|fikosiyan|phycocyan/.test(names);
+ const caramel=purple&&/karamel|caramel|150[abcd]/.test(names);
+ const cold=purple&&purplePlan(i).cold;
+ const risk=purple&&(caramel||blue&&!cold);
+ const step=f.manufacturingSteps?.find(x=>/kurutma|evaporasyon|ekstraksiyon|homojenizasyon|karıştırma|kaplama/i.test(x.step))||f.manufacturingSteps?.[1];
+ const check=f.quality?.[0];
+ const focus=f.kind==='spray_feed'?'Yaş besleme ve kuru çıkışı ayır. KM, viskozite, çıkış sıcaklığı ve nemi izle.':
+ f.kind==='extraction_charge'?'Şarj ile çıkış farklıdır. Filtrat, posa, solvent ve renk geri kazanımını ölç.':
+ f.targetPhase==='dry_blend'?'Mikro girdileri ön karıştır. Üç noktadan homojenlik ve topaklanma kontrolü yap.':
+ i.target==='glaze'?'Kaplama miktarı, yapışkanlık ve parlaklığı aynı yüzeyde karşılaştır.':
+ i.target==='sauce'?'Faz ayrılması, pH ve viskoziteyi gerçek işlem sonrası ölç.':
+ f.targetPhase==='oil'?'Yağ çözünürlüğü, tortu ve oksidasyonu kontrol et.':
+ ['o_w','w_o'].includes(f.targetPhase)?'Sürekli fazı, damlacık boyutunu ve ayrışmayı doğrula.':'Gerçek bazda renk, tortu ve ısı sonrası değişimi ölç.';
+ return {risk,focus:caramel?'Karamel yalnız koyulaştırma kontrolü. Mor ton kaynağı olarak seçme.':purple&&blue?'Soğuk pH 5,5–6,0 modelinde tara. Asit ve ısıda mavi kaybı riski.':focus,
+  process:step?.settings,check:check&&[check.test,check.target].filter(Boolean).join(' · '),
+  priority:purple?(caramel?9:blue?(cold?0:5):/lahana|cabbage/.test(names)?2:3):0};
+}
 function aqueous(i){
+ if(purpleDrink(i)&&['unspecified','black_carrot','beet','spirulina','red_cabbage'].includes(i.raw))return violetTrials(i);
  if(i.color==='green'||i.pigment==='chlorophyll')return aqueousGreen(i);
  if(i.app==='beverage'&&(i.color==='blue'||i.pigment==='spirulina'))return [];
  const source=catFor(i);const pigment=source?.id==='spirulina'?'Spirulina fikosiyanin sıvı ekstraktı':source?.id==='safflower'?'Aspir sarısı suda çözünen ticari toz (120 veya 100 CU ayrı deneme)':source?.id==='red_radish'?'Kırmızı turp antosiyanin ekstrakt tozu':source&&source.route!=='oil'?source.name+' '+source.pigment+' suda çözünen ticari konsantresi':(i.pigment==='beet'||i.color==='pink')?'Pancar kırmızısı sıvı konsantresi':i.color==='blue'||i.pigment==='spirulina'?'Spirulina fikosiyanin suda çözünen preparat':i.color==='yellow'||i.pigment==='safflower'?'Aspir sarısı suda çözünen ticari toz':i.color==='brown'?caramelFor(i).name+' ticari sulu konsantresi':'Siyah havuç antosiyanin sıvı konsantresi';
@@ -311,6 +364,10 @@ function localReport(i){
  if(i.target==='extraction'||i.form==='powder_sd')available.push(...extendedSources.slice(0,2));if(i.color==='brown')available.push(extendedSources[2]);
  let title=i.noCode&&i.target==='colorant'?'E kodsuz hedef · belge kontrolü':first?({colorant:'Renklendirici geliştirme',extraction:'Pigment ekstraksiyonu',seasoning:'Çeşni geliştirme',glaze:'Parlatıcı geliştirme',sauce:'Sos geliştirme'}[i.target]||'Ürün geliştirme'):'Bu hedef için çevrimdışı doğrulanmış şablon yok';
  const report={title,summary:first?'Yerel kaynaklı mühendislik başlangıç planı · her seçenek ayrı %100 giriş reçetesidir.':'Uygun olmayan reçeteyi zorlamak yerine hedefi koruyoruz. Seçilen ürün için çevrimdışı reçete kapsamı henüz yok.',recommendation:first?first.reason:'Çevrimiçi uzman incelemesi açılabilir; desteklenmeyen rengi veya hammaddeyi mevcut şablonla değiştirme.',application:app,formulations:recipes,parameters:[],process:first?.manufacturingSteps||[],quality:first?.quality||[],dosages:recipes.map(x=>x.applicationDose).filter(Boolean),alternatives:[...recipes.map(x=>({title:x.title,why:x.reason,tradeoff:x.disadvantages.join('; ')})),...purpleScreen(i)],verification:['Tüm sayılar pilot başlangıç önerisidir. Ticari güç/aktivite, ekipman, gerçek pH ve güvenlik validasyonu gereklidir.','Her alternatifin kontrol numunesiyle renk, stabilite ve duyusal karşılaştırmasını kaydet.'],questions:[],regulatory:[{market:'Türkiye / AB',issue:'Kimlik, ürün kategorisi, kullanım miktarı, taşınma ve spesifikasyon güncel resmi metinle doğrulanmalıdır.',sourceId:'K2'}],sourceNotes:[],formulationNote:recipes.length>1?'Alternatifler bağımsız pilot reçeteleridir.':'Bu hedef için uygun farklı reçete sayısı sınırlı.'};
+ if(purpleDrink(i)){
+  app.ph=purplePlan(i).context;
+  available.push(sources.spirulina,{id:'V1',type:'literature',title:'Fikosiyanin, pH ve sıcaklık',url:'https://doi.org/10.1016/j.procbio.2012.01.010',liveStatus:'reference',excerpt:'Fikosiyanin stabilitesi. Paçal dozlarını doğrulamaz.'});
+ }
  if(bedAllowed(i))available.push({id:'COL1',type:'industry',title:'NIOSH · Etil alkol tehlikeleri',url:'https://www.cdc.gov/niosh/npg/npgd0262.html',liveStatus:'reference',excerpt:'Ekipman ve maruziyet değerlendirmesi. Pilot oranlarını doğrulamaz.'});
  if(i.column)report.summary=columnNote(i)+(bedAllowed(i)&&!recipes.length?' Stok, hedef, asit veya oran dengesi mümkün değil. Değerleri kontrol edin.':'');
  return {ok:true,brief:{manufacturingTarget:i.target,basisKg:100,basisSource:'reference',intent:i,known:{},terms:[],extraction:i.target==='extraction'},report,evidence:{sources:available,literatureFound:0,legalFetched:0,industryFetched:0,offlineReferences:available.length},audit:null,providers:[],balanced:recipes.length>0&&recipes.every(f=>f.balanced),reviewed:false,complete:false,status:'offline-pilot'};
@@ -643,11 +700,15 @@ function rankedOptions(d){
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
   if(legal.status==='blocked')issues.push('Pazar veya kategori kısıtı.');
-  const mismatch=index<0||i.noCode;
+  const required=purpleDrink(i)&&({black_carrot:/siyah havuç|black carrot/,spirulina:/spirulina|fikosiyan/,beet:/pancar|beet/,red_cabbage:/lahana|cabbage/})[i.raw];
+  const otherSource=required&&!required.test(names);
+  if(otherSource)why.push('İstenen kaynağı içermez. Yalnız kıyas için.');
+  const mismatch=index<0||i.noCode||otherSource;
   if(note)why.push(note);
   const waterRisk=f.targetPhase==='w_o';
   if(waterRisk)why.push('Su toleransı, akış, su aktivitesi ve ayrışma testi gerekli.');
   if(f.targetPhase==='o_w')why.push('Opaklık ve damlacık boyunu doğrula.');
+  const trial=reviewTrial(i,f);if(trial.risk)why.push(trial.focus);
   const sensitive=/spirulina|fikosiyan|phycocyan/.test(names)&&(i.requested?.ph<5||i.requested?.temp>=50);
   if(sensitive)why.push('Fikosiyanin için pH veya ısı riski yüksek. İşlem öncesi ve sonrası tonu ölç.');
   const stockMismatch=f.rows.some(r=>{const a=stockCandidates(r);return a.length&&!a.some(x=>x.fit==='candidate')});
@@ -660,11 +721,11 @@ function rankedOptions(d){
   if(otherPair)why.push('Talepteki pigment ikilisi yerine farklı pigment kullanır.');
   if(!issues.length&&index>=0&&i.noCode)issues.push('E kodsuz beyan için belge eksik.');
   const blocked=issues.length>0||f.phaseCheck?.ok===false;
-  const tier=blocked?4:otherPair&&!mismatch?2:mismatch?(i.noCode&&f.foodCandidate?1:f.foodCandidate||f.targetPhase==='o_w'&&i.app==='fat_filling'?3:2):sensitive||stockMismatch||waterRisk&&!i.emulsion?1:0;
+  const tier=blocked?4:trial.risk?2:otherPair&&!mismatch?2:mismatch?(i.noCode&&f.foodCandidate?1:f.foodCandidate||f.targetPhase==='o_w'&&i.app==='fat_filling'?3:2):/^Orta nokta/.test(f.title)||sensitive||stockMismatch||waterRisk&&!i.emulsion?1:0;
   const status=['Öncelikli pilot','Koşullu pilot','Şart değişirse','Farklı uygulama','Durdur'][tier];
-  return {...o,tier,status,selectable:!blocked&&!mismatch&&!otherPair,codes:codeSummary(f),market:legal.market+' · '+({pending:'doğrulama gerekli',blocked:'kısıt',conditional:'koşullu'}[legal.status]),
+  return {...o,tier,status,trial,selectable:!trial.risk&&!blocked&&!mismatch&&!otherPair,codes:codeSummary(f),market:legal.market+' · '+({pending:'doğrulama gerekli',blocked:'kısıt',conditional:'koşullu'}[legal.status]),
    why:[...issues,...why,f.reason].filter(Boolean).join(' '),
-   priority:(requested?0:1)*4+(favored?0:1)*2+(f.localSupplement?1:0)};
+   priority:trial.priority*10+(requested?0:1)*4+(favored?0:1)*2+(f.localSupplement?1:0)};
  }).sort((a,b)=>a.tier-b.tier||a.priority-b.priority);
 }
 
@@ -678,5 +739,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);
