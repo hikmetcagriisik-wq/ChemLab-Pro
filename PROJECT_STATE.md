@@ -313,3 +313,4 @@ Talep önce, katalog ve arşiv ikinci planda. Tüm adaylar, karar gerekçeleri, 
 
 ## 22 Aralık · Karar desteği
 Beş ana adım ve iki alt görünüm çifti. Tarayıcıya özel ekipman ve pilot geçmişi, paçal, sorun taraması, aday sıralaması, maliyet, kaynak bağlantılı deney planı. Testler decision.test.js ve studio-focus.test.js. Rehber §18. Sağlayıcılar ve veri tabanı değişmedi.
+## Pilot revizyonu · teknik dosyalar ve stabilite eğitimi docs/oryantasyon.md içinde.
