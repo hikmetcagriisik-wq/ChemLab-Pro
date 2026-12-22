@@ -105,3 +105,11 @@ Yeni çalışma → “Sadece renk ile örnek talepler” veya serbest metin. Ö
 - Seçilebilir rapor ile dengeli arşiv aynı fazı ve tam girdi listesini paylaşıyorsa, tek denge taşıyıcısı ve sınırlı oran farkları için Hibrit pilotu aç seçeneği iki yüzde tablosunun aritmetik ortalamasını verir. Kritik girdiler değişiyorsa, kolon veya sprey beslemesi söz konusuysa bu hesabı kullanma. Özel pilot oturum belleğinde kalır. Hammadde formu ve lot eşdeğerliğini ayrıca doğrula.
 - Faz ayrıldı yazıp Bu pilotu değerlendir düğmesine dokun. Yerel önerileri incele. AI değişiklik alanında yeni sürüm iste. Yalnız bu son işlem model çağrısı yapar. Özel bilgileri yazma.
 - Öneri aşamasında öncelik listesinden az girdi veya kısa proses seç. Maliyet kıyasına eşdeğer performansta gerçek fiyat ve doz gir. Lot değişiminde yöntem ve birimler aynıysa lot hesabını kullan. Yeni pilotu ve kontrolünü tekrarla, sonucu kaydet.
+
+## v126 · Üründen revizyona
+
+1. Yeni çalışmaya “Ranch” yaz. Çevrimdışı pilotu aç. Yağ oranı ve ksantanla kıvam denemesini karşılaştır. Alerjenleri ve denge pH ölçümünü incele.
+2. Bir reçeteyi aç. “AI ile konuş” alanına “Bu emülgatör neden gerekli?” yaz. Sor düğmesi bir sağlayıcı çağrısı kullanır. Teknik terimler ve hedefler paylaşılır. Satır tartımları paylaşılmaz. Özel bilgi girme.
+3. “Faz ayrışması nasıl önlenir?” ile devam et. Son dört tanınan konu aynı aday için bağlam sağlar. Tam sohbet metni modele gitmez. Yerel kayıtta son 16 yanıt korunur.
+4. “Gliserinsiz, ısı yükünü azalt” yaz ve “Yazdığımı revizyona aktar” düğmesine bas. Talebi kontrol ederek yeni AI sürümü oluştur. Önceki sürüm cihazda kalır. Gliserin ve OSA hariç tutma tercihlerini sıfırlamak için “kısıtı kaldır” yaz.
+5. Şirket referansında aynı faz ve eşleşen girdiler varsa uygun adayda %25, %50 veya %75 pilot ağırlığıyla arşiv karşılaştırması yap. Bu oranlar iki formülün karşılaştırma ağırlıklarıdır. Kullanım dozu değildir. Pilot deneme, mevzuat ve kalite onayları ayrı yürütülür.
