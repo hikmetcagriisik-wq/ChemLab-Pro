@@ -27,7 +27,7 @@ function intent(q,explicit){
  const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(['tomato','paprika'].includes(c.id)&&app==='tomato_sauce'&&color!=='unknown'&&color!==c.color)));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
  const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
- return {...(target==='extraction'?{column:columnIntent(t)}:{}),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
+ return {...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
 function rowPhase(name,form,phase){
@@ -220,7 +220,7 @@ function reviewTrial(i,f){
  const caramel=purple&&/karamel|caramel|150[abcd]/.test(names);
  const cold=purple&&purplePlan(i).cold;
  const risk=purple&&(caramel||blue&&!cold);
- const step=f.manufacturingSteps?.find(x=>/kurutma|evaporasyon|ekstraksiyon|homojenizasyon|karıştırma|kaplama/i.test(x.step))||f.manufacturingSteps?.[1];
+ const step=f.manufacturingSteps?.find(x=>/kurutma|evaporasyon|ekstraksiyon|homojenizasyon|karıştırma|kaplama|ton denemesi|paçal|pigment ön|harman/i.test(x.step))||f.manufacturingSteps?.[1];
  const check=f.quality?.[0];
  const focus=f.kind==='spray_feed'?'Yaş besleme ve kuru çıkışı ayır. KM, viskozite, çıkış sıcaklığı ve nemi izle.':
  f.kind==='extraction_charge'?'Şarj ile çıkış farklıdır. Filtrat, posa, solvent ve renk geri kazanımını ölç.':
@@ -701,7 +701,7 @@ function rankedOptions(d){
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
   if(legal.status==='blocked')issues.push('Pazar veya kategori kısıtı.');
   const required=purpleDrink(i)&&({black_carrot:/siyah havuç|black carrot/,spirulina:/spirulina|fikosiyan/,beet:/pancar|beet/,red_cabbage:/lahana|cabbage/})[i.raw];
-  const otherSource=required&&!required.test(names);
+  const otherSource=required&&!required.test(names)||purpleDrink(i)&&i.requestBlueBlend&&!/spirulina|fikosiyan|phycocyan/.test(names);
   if(otherSource)why.push('İstenen kaynağı içermez. Yalnız kıyas için.');
   const mismatch=index<0||i.noCode||otherSource;
   if(note)why.push(note);
