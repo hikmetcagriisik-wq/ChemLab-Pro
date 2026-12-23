@@ -2,7 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const R=require('../public/rd-engine');
 function render(d){
  class Node {
-   constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.id='';}
+   constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.id='';this.attributes={};}
+   setAttribute(name,value){this.attributes[name]=String(value);}
    append(...children){this.children.push(...children);}
    replaceChildren(...children){this.children=children;}
  }
@@ -32,6 +33,8 @@ test('compact results show all ranked 100 kg recipes, even when active batch dif
     assert.equal(cells[2].textContent,format(row.pct));
    }
   }
+  assert.equal(find(node,'section').filter(s=>s.attributes['aria-label']==='Araştırma özeti').length,1,q);
+  assert.match(text(node),/Çevrimdışı çalışma · canlı araştırma yapılmadı/);
   assert.doesNotMatch(text(node),/Neden kullanılır\?|Üretim adımlarını incele|Reaktör kütle dengesi/);
   if(q.startsWith('E150'))assert.match(text(node),/nihai ürün reçetesi değil/);
  }
