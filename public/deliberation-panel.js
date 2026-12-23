@@ -3,6 +3,13 @@
   function el(t,c,x){const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;}
   function esc(s){return String(s==null?'':s);}
   function token(){const i=document.getElementById('apiAccessToken');if(i&&i.value.trim())return i.value.trim();try{return sessionStorage.getItem('chemlab_access_token')||'';}catch(e){return '';}}
+  function configure(){
+    if(!window.ChemLabOpenAIOnly||!document.getElementById('clai3'))return;
+    document.getElementById('clai3-open').textContent='Ar-Ge AI';
+    document.querySelector('#clai3-box .h b').textContent='Ar-Ge (OpenAI)';
+    document.getElementById('clai3-run').hidden=true;
+  }
+  window.ChemLabConfigureDeliberation=configure;
   function build(){
     if(document.getElementById('clai3'))return;
     const w=el('div');w.id='clai3';
@@ -24,8 +31,9 @@
       const q=value('clai3-q');
       const context=window.ChemExpert?.gather('dashboard')||{};
       if(!window.ChemExpert)return;
-      window.ChemExpert.start('dashboard',{question:q,known:{ph:n('clai3-ph'),temp:n('clai3-t'),batchKg:n('clai3-kg')},technicalContext:[value('clai3-c'),value('clai3-phase'),context.technicalContext].filter(Boolean).join(' '),mode:'ensemble'},document.getElementById('clai3-out'));
+      window.ChemExpert.start('dashboard',{question:q,known:{ph:n('clai3-ph'),temp:n('clai3-t'),batchKg:n('clai3-kg')},technicalContext:[value('clai3-c'),value('clai3-phase'),context.technicalContext].filter(Boolean).join(' '),mode:window.ChemLabOpenAIOnly?'openai':'ensemble'},document.getElementById('clai3-out'));
     };
+    configure();
   }
   async function run(){
     const out=document.getElementById('clai3-out');const btn=document.getElementById('clai3-run');if(btn.disabled)return;btn.disabled=true;out.textContent='Ortak teknik inceleme çalışıyor…';
