@@ -2,6 +2,7 @@
 // Only fixed public hosts, read-only queries and allowlisted public vocabulary are sent.
 // Credentials, private recipes and raw questions never cross these connector boundaries.
 const {queries}=require('./expert-evidence');
+const {collectOpenResearch}=require('./expert-open-research');
 const ENDPOINTS=Object.freeze({consensus:'https://mcp.consensus.app/mcp',elicit:'https://elicit.com/api/mcp',wiley:'https://connector.scholargateway.ai/v2/mcp'});
 const CC='https://chemicalcentury.com/api/v1/chemicals/';
 const SSK='https://scholar-sidekick.com/api/audit';
@@ -82,8 +83,9 @@ function applyCitationAudit(sources,claims,entries){
  }
  return audited;
 }
-async function collectConnectors(brief,evidence,{fetchImpl=fetch,signal,env=process.env,mcp=mcpCall}={}){
+async function collectConnectors(brief,evidence,{fetchImpl=fetch,signal,env=process.env,mcp=mcpCall,openResearch=collectOpenResearch}={}){
  const notes=[],add=[],subject=publicSubject(brief),state=[];
+ const researchTask=openResearch(brief,evidence,{fetchImpl,signal}).catch(()=>[{name:'Açık bilimsel veri tabanları',state:'unavailable'}]);
  const specs=[['Consensus','consensus','search',env.CHEMLAB_CONSENSUS_TOKEN,true],['Elicit','elicit','search_papers',env.CHEMLAB_ELICIT_TOKEN,false],['Wiley Scholar Gateway','wiley','search_wiley_fulltext',env.CHEMLAB_WILEY_TOKEN,false]];
  await Promise.all(specs.map(async ([label,name,tool,token,anonymous])=>{
   if(!token&&!anonymous){state.push(status(label,'authorization_required'));return;}
@@ -98,8 +100,9 @@ async function collectConnectors(brief,evidence,{fetchImpl=fetch,signal,env=proc
   const excerpt=clean(data.short_answer||data.summary,1000);
   return {type:'chemical',title:'CC INDEX · '+clean(data.name,100),url,liveStatus:excerpt?'retrieved':'link_only',excerpt,provider:'Chemical Century',scope:'CC INDEX, Chemical Century Editorial Team (edited by Gary Hodder), CC BY 4.0. Kimlik/bağlam; gıda kullanım onayı değildir.'};
  }));const found=settled.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value);add.push(...found);state.push(status('Chemical Century',found.length?'retrieved':settled.every(x=>x.status==='rejected')?'unavailable':'empty',{records:found.length}));}else state.push(status('Chemical Century','not_applicable'));
+ state.push(...await researchTask);
  const known=new Set((evidence.sources||[]).map(x=>x.url));for(const x of add){if(known.has(x.url))continue;known.add(x.url);evidence.sources.push({...x,id:'X'+known.size});}
- const claims=evidence.sources.filter(x=>x.type==='literature'&&doi(x.url)&&x.title).slice(0,12).map(x=>({title:x.title,doi:doi(x.url)}));
+ const claims=evidence.sources.filter(x=>x.type==='literature'&&doi(x.url)&&x.title).sort((a,b)=>Number(b.liveStatus==='fetched')-Number(a.liveStatus==='fetched')||Number(Boolean(b.excerpt))-Number(Boolean(a.excerpt))||Number(b.id?.startsWith('O'))-Number(a.id?.startsWith('O'))).slice(0,12).map(x=>({title:x.title,doi:doi(x.url)}));
  if(claims.length){try{const data=await jsonHttp(fetchImpl,SSK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({claims,options:{checks:['retraction']}})},signal,20000);if(!data.ok||!Array.isArray(data.entries))throw Error('citation_audit');const audited=applyCitationAudit(evidence.sources,claims,data.entries);evidence.citationAudit=audited;state.push(status('Scholar Sidekick',audited.length?'retrieved':'empty',{checked:audited.length,excluded:audited.filter(x=>x.retracted||x.concern||['mismatch','not_found','ambiguous'].includes(x.verdict)).length}));}catch(e){state.push(status('Scholar Sidekick',e.status===429?'rate_limited':'unavailable'));}}else state.push(status('Scholar Sidekick','not_applicable'));
  state.push(status('ScholarGPT','equivalent_data_source',{detail:'OpenAlex + Europe PMC; doğrudan ChatGPT eklentisi değil'}),status('Chymia','equivalent_calculation',{detail:'Yerel kütle, faz ve KM hesapları; harici simülatör değil'}));
  evidence.connectors=state.sort((a,b)=>a.name.localeCompare(b.name));return evidence;
