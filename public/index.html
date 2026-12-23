@@ -5982,6 +5982,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
         document.getElementById('aiProductIntro').textContent='Ürün ihtiyacını yaz; OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol’e aktar.';
         document.getElementById('aiProviderCostNote').textContent='OpenAI API kullanımı mevcut sağlayıcı kotası ve sunucu sınırlarına bağlıdır. Yerel mühendislik modu dış AI isteği yapmaz.';
         window.ChemLabConfigureDeliberation?.();
+        window.ChemLabConfigureDraft?.();
       }
       state.aiHealth = {
         gemini: Boolean(providers.gemini),
