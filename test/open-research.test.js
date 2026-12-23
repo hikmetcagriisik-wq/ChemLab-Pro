@@ -8,7 +8,8 @@ const xml=(license='https://creativecommons.org/licenses/by/4.0/')=>`<article><f
 const response=x=>new Response(JSON.stringify(x),{headers:{'content-type':'application/json'}});
 test('public topic construction excludes customer identifiers, formula, batch and raw question',()=>{
  const t=publicTopics(b);assert.match(t.query,/caramel colour/);assert.match(t.query,/sucrose/);assert.ok(!JSON.stringify(t).includes('PRIVATE')&&!JSON.stringify(t).includes('487.1')&&!JSON.stringify(t).includes('secret'));
- assert.deepEqual(t.chemicalKeys,['sucrose']);
+ assert.deepEqual(t.chemicalKeys,['sucrose','citric acid','sodium hydroxide']);
+ assert.deepEqual(publicTopics({...b,intent:{makeCaramel:true,caramel:'150d'}}).chemicalKeys,['sucrose']);
  assert.equal(publicTopics({terms:['unknown client']}).query,'food colourant food stability');
 });
 test('bibliographic sources are not full text, DOI is normalized and retractions excluded',()=>{
