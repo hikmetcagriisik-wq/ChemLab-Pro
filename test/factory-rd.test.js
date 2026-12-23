@@ -33,3 +33,22 @@ test('provider-managed mode bypasses artificial request quota but requires enabl
  const budget=createBudget(()=>1000,env);for(let i=0;i<10;i++)assert.equal(budget.check(['openai'],true),null);
  env.CHEMLAB_OPENAI_ENABLED='false';assert.equal(budget.check(['openai'],true).code,409);
 });
+test('duplicate or unsafe alternatives cannot satisfy target; review failure does not certify',async()=>{
+ const actual=candidate('Sakkaroz');let calls=0;
+ const result=await runFactory({brief:b,evidence:{sources:[]},context:{sources:[]},prompt:()=>'',normalize:x=>JSON.parse(x),call:async(system,body)=>{
+  calls++;if(JSON.parse(body).candidates)throw Object.assign(Error('quota'),{status:429});
+  return{answer:JSON.stringify({title:'Karamel',formulations:[actual,actual,candidate('E150a hazır karamel')]})};
+ }});
+ assert.equal(result.reviewed,false);assert.equal(result.factory.eligible,1);
+ assert.equal(result.factory.reviewed,0);assert.equal(result.report.formulations[0].factoryReview.verdict,'unreviewed');
+ assert.ok(result.report.rejectedFormulations.length>0);assert.equal(calls,3);
+});
+test('review rejects chemically impossible formula instead of auto-selecting a local replacement',async()=>{
+ const valid=candidate('Glikoz şurubu');
+ const result=await runFactory({brief:{...b,revision:{goals:['Düzelt']}},evidence:{sources:[]},context:{sources:[]},prompt:()=>'',normalize:x=>JSON.parse(x),call:async(system,body)=>{
+  if(JSON.parse(body).candidates)return{answer:JSON.stringify({reviews:[{id:0,verdict:'reject',score:20,issue:'Reaktör doğrulaması eksik',action:'Yeni yöntem ve ölçüm'}]})};
+  return{answer:JSON.stringify({title:'Karamel',formulations:[valid]})};
+ }});
+ assert.equal(result.reviewed,false);assert.equal(result.factory.eligible,0);
+ assert.match(result.report.recommendation,/kullanılmamalı/);
+});
