@@ -37,7 +37,17 @@ function scenario(){
    stage(0);stage(1);
    studio.querySelectorAll('.rdRecipeChip')[1].click();
    const card=el('.expertRecipe:not([hidden])');
+   const table=card.querySelector('.expertTable');
+   expect([...table.querySelectorAll('thead th')].map(x=>x.textContent).join('|')==='Hammadde|Oran (%)|Miktar (kg)','compact columns');
+   expect([...table.tBodies[0].rows].every(x=>x.cells.length===3&&!x.querySelector('details,small')),'ingredient-only rows');
+   expect(table.tFoot.rows[0].cells[1].textContent==='100'&&table.tFoot.rows[0].cells[2].textContent==='100','100 kg default');
+   expect([...table.tBodies[0].rows].every(x=>x.cells[1].textContent===x.cells[2].textContent),'100 kg equals percent');
+   expect(!card.querySelector('.rdFold').open,'collapsed notes');
    const input=card.querySelector('input');
+   input.value='200';input.dispatchEvent(new Event('input'));
+   expect(table.tFoot.rows[0].cells[2].textContent==='200','scale total');
+   [...card.querySelectorAll('button')].find(x=>x.textContent==='100 kg’a dön').click();
+   expect(input.value==='100'&&table.tFoot.rows[0].cells[2].textContent==='100','reset 100 kg');
    input.value='25';input.dispatchEvent(new Event('input'));
    el('.rdDensity').click();
    expect(card.querySelector('.rdFold').open&&input.value==='25','preserve batch');
@@ -59,6 +69,8 @@ function scenario(){
    stage(1);
    const change=el('[aria-label="AI değişiklik talebi"]');
    expect(change&&change.closest('details').open,'recipe AI');
+   const tools=[...studio.querySelectorAll('details')].find(x=>x.firstElementChild.textContent==='Danışman, renk tonu ve arşiv araçları');
+   expect(tools&&!tools.open&&tools.contains(change),'simple recipe and retained AI');tools.open=true;
    const press=label=>[...studio.querySelectorAll('button')].find(x=>x.textContent===label).click();
    press('Daha sarı');expect(change.value.includes('sarı'),'tone chip');
    press('Seç ve renk tonu ayarla');
