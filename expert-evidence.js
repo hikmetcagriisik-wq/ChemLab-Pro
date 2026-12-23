@@ -52,6 +52,8 @@ function targetedQueries(brief){
  const i=brief.intent||{};
  // Controlled public scientific topic vocabulary independent of private raw text.
  const derived=[];
+ if(i.makeCaramel)return [['caramel colour',i.caramel==='150a'?'sucrose':'manufacture'],['150c','150d'].includes(i.caramel)?['caramel','4-methylimidazole']:['sucrose','caramelisation','kinetics']];
+ if(i.target==='seasoning')derived.push(['seasoning','powder','mixing'],['spices','water activity','caking']);
  if(i.phase==='oil_solution'||i.phase==='oil_continuous'){derived.push(i.color==='green'?['copper chlorophyll','food','oil']:['natural pigment','oil','food']);if(i.phase==='oil_continuous')derived.push(['water in oil','food','emulsifier']);}
  if(i.phase==='water_continuous'&&['paprika','carotene','curcumin'].includes(i.pigment))derived.push(['food emulsion','carotenoid','stability']);
  if(i.target==='extraction'){const material={black_carrot:'black carrot',red_cabbage:'red cabbage',beet:'beetroot',spirulina:'phycocyanin'}[i.raw]||'natural pigment';derived.push([material,'extraction'],[material,'concentration']);}

@@ -113,3 +113,9 @@ Yeni çalışma → “Sadece renk ile örnek talepler” veya serbest metin. Ö
 3. “Faz ayrışması nasıl önlenir?” ile devam et. Son dört tanınan konu aynı aday için bağlam sağlar. Tam sohbet metni modele gitmez. Yerel kayıtta son 16 yanıt korunur.
 4. “Gliserinsiz, ısı yükünü azalt” yaz ve “Yazdığımı revizyona aktar” düğmesine bas. Talebi kontrol ederek yeni AI sürümü oluştur. Önceki sürüm cihazda kalır. Gliserin ve OSA hariç tutma tercihlerini sıfırlamak için “kısıtı kaldır” yaz.
 5. Şirket referansında aynı faz ve eşleşen girdiler varsa uygun adayda %25, %50 veya %75 pilot ağırlığıyla arşiv karşılaştırması yap. Bu oranlar iki formülün karşılaştırma ağırlıklarıdır. Kullanım dozu değildir. Pilot deneme, mevzuat ve kalite onayları ayrı yürütülür.
+
+## v127 · Üretim ve standardizasyon
+
+“E150 A sıvı karamel nasıl üretirim?” veya “E150D” yaz. Üç alternatifteki yüzdeler karbonhidrat beslemesini gösterir. Sınıfa özgü yardımcılar beslemeye dahil değildir. Reçete veya proses ekranında reaktör kütle dengesi kutusuna ölçülen verileri gir. Bu geçici hesap sekme değiştiğinde sıfırlanır. Ticari ürün üretim izni, reaktör talimatı veya güvenlik validasyonu sağlamaz.
+
+“Hazır E150A seyreltme” ayrı bir standardizasyon çalışması açar. “E163” bitkisel kaynaktan ekstraksiyon ara aşamasını gösterir. “Kajun” üç baharat profili açar. AI modunda kaynaklara erişim ve sağlayıcı kotası gereklidir. Karamel hesabı yerelde yapılır, model teknik yorum ekler.
