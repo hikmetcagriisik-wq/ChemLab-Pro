@@ -19,7 +19,9 @@
   const ordered=[...reviews].sort((a,b)=>Number(b.role==='coordinator')-Number(a.role==='coordinator'));
   const findings=ordered.flatMap(x=>array(x.findings).slice(0,1).map(text=>({text:cleanText(text),label:x.label,sourceIds:array(x.sourceIds).filter(id=>read.some(v=>v.id===id))}))).filter(x=>x.text);
   const validations=uniqueText([...(formulation?array(formulation.quality).map(x=>[x.test,x.target].filter(Boolean).join(' · ')):[]),...ordered.flatMap(x=>array(x.tests).slice(0,1)),...array(r.verification),...array(r.questions)]);
-  const decisions=stage==='process'&&formulation?array(formulation.manufacturingSteps).map(x=>[x.step,x.reason||x.settings].filter(Boolean).join(' · ')):
+  const steps=array(formulation?.manufacturingSteps);
+  const processSteps=steps.filter(x=>!/^Üretim öncesi reçete|^Parti kapanışı/i.test(x.step||''));
+  const decisions=stage==='process'&&formulation?(processSteps.length?processSteps:steps).map(x=>[x.step,x.settings,x.reason].filter(Boolean).join(' · ')):
    formulation?[formulation.reason||formulation.colorStrategy,...array(formulation.rows).filter(x=>x.why).slice(0,2).map(x=>x.name+' · '+x.why)]:
    stage==='consult'?[]:[r.recommendation||r.summary];
   const providers=uniqueText(array(e.connectors).filter(x=>x.state==='retrieved'||x.state==='fetched').map(x=>x.name).concat(read.map(s=>s.provider)));
