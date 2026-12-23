@@ -428,6 +428,7 @@ function matchesProject(key,hint){
   return typeof hint==='string'&&/^[a-zA-Z0-9_-]{4}$/.test(hint)&&key.length>20&&key.endsWith(hint);
 }
 function geminiPreflight() {
+  if(process.env.CHEMLAB_GEMINI_ENABLED==='false')return 'disabled';
   const key=normalizeProviderApiKey(process.env.GEMINI_API_KEY);
   const hint=process.env.CHEMLAB_GEMINI_KEY_HINT;
   if(!key)return 'missing_key';
@@ -467,7 +468,8 @@ app.get('/api/health', (req, res) => {
     geminiCatalog:catalogState,
     geminiDiagnostic:geminiDiagnostic(),
     geminiCatalogRetryAllowed:geminiPreflight()==='ready',
-    geminiPolicy:normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
+    openaiOnly:process.env.CHEMLAB_GEMINI_ENABLED==='false'&&process.env.AI_STRATEGY==='openai',
+    geminiPolicy:process.env.CHEMLAB_GEMINI_ENABLED==='false'?'disabled':normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),

@@ -18,7 +18,7 @@ function policy(name,env=process.env){
   const maxOutput=/^[1-9][0-9]{2,4}$/.test(raw)&&Number(raw)>=512&&
     Number(raw)<=(name==='gemini'?24576:16384)?Number(raw):null;
   const approved=valid&&(name==='gemini'
-    ?env.CHEMLAB_GEMINI_FREE_MODEL===model
+    ?env.CHEMLAB_GEMINI_ENABLED!=='false'&&env.CHEMLAB_GEMINI_FREE_MODEL===model
     :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true');
   return {approved,ready:Boolean(approved&&rpm&&rpd&&maxOutput),rpm,rpd,maxOutput};
 }

@@ -949,7 +949,7 @@
           <div class="card-header" style="margin-bottom:8px;">
             <div>
               <h2 class="card-title">AI Ürün Öneri Masası</h2>
-              <div class="card-sub">Ürün ihtiyacını yaz; Gemini ve OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
+              <div class="card-sub" id="aiProductIntro">Ürün ihtiyacını yaz; Gemini ve OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol'e aktar.</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -1032,7 +1032,7 @@
         <input id="apiAccessToken" class="input" type="password" autocomplete="off" placeholder="Render erişim anahtarını girin" />
         <small class="muted">Erişim anahtarı yalnızca bu sekmenin oturumunda saklanır. Sunucu anahtarlarını tarayıcıya yapıştırmayın. <a href="https://dashboard.render.com/web/srv-dccs47k0916s738s5trg" target="_blank" rel="noopener">Render servis ayarlarını aç</a>.</small>
       </div>
-      <div class="field full"><small class="muted">Gemini ücretsiz kotası ve OpenAI kullanımı sunucu sağlayıcı ayarlarına bağlıdır. OpenAI anahtarı varsayılan olarak yapılandırılmaz.</small></div>
+      <div class="field full"><small class="muted" id="aiProviderCostNote">Gemini ücretsiz kotası ve OpenAI kullanımı sunucu sağlayıcı ayarlarına bağlıdır. OpenAI anahtarı varsayılan olarak yapılandırılmaz.</small></div>
       <div class="field" style="justify-content:flex-end;">
         <label>&nbsp;</label>
         <div class="btn-group">
@@ -5937,7 +5937,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
     const token=safeStorage.get('chemlab_access_token','');
     line('Sunucu erişimi',state.aiUsage?'Kullanım sayacı doğrulandı.':
       !health.authRequired?'Erişim koruması doğrulanamadı.':token?'Anahtar veya sayaç doğrulanamadı.':'Oturum anahtarı gerekli.');
-    for(const key of ['gemini','openai']){
+    for(const key of health.openaiOnly?['openai']:['gemini','openai']){
       const budget=state.aiUsage?.limits?.[key];
       const paused=health.quota?.paused?.includes(key)||Math.max(budget?.retryAt||0,budget?.pausedUntil||0)>Date.now();
       const status=paused?'Kota beklemesinde.':health.providers?.[key]?
@@ -5972,6 +5972,18 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const data = await resp.json();
       if(sequence!==healthSequence)return;
       const providers = data.providers || {};
+      if(data.openaiOnly){
+        const mode=document.getElementById('globalAiStrategy');
+        const first=!window.ChemLabOpenAIOnly;
+        window.ChemLabOpenAIOnly=true;
+        for(const opt of mode.options)if(['gemini','ensemble'].includes(opt.value)){opt.disabled=true;opt.hidden=true;}
+        if(first||['gemini','ensemble'].includes(mode.value))mode.value='openai';
+        dG.style.display='none';if(dG.nextElementSibling)dG.nextElementSibling.style.display='none';
+        document.getElementById('aiProductIntro').textContent='Ürün ihtiyacını yaz; OpenAI ürün ailesini, teknik adayları ve reçete taslağını değerlendirsin. Sonucu tek tuşla Ürün Masası, Formülasyon, Proses veya Kalite Kontrol’e aktar.';
+        document.getElementById('aiProviderCostNote').textContent='OpenAI API kullanımı mevcut sağlayıcı kotası ve sunucu sınırlarına bağlıdır. Yerel mühendislik modu dış AI isteği yapmaz.';
+        window.ChemLabConfigureDeliberation?.();
+        window.ChemLabConfigureDraft?.();
+      }
       state.aiHealth = {
         gemini: Boolean(providers.gemini),
         openai: Boolean(providers.openai),
@@ -5997,7 +6009,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       ChemGate.observe(state.aiUsage?.limits);
       providerReadiness(data);
       label.textContent = activeCount
-        ? activeCount + '/2 AI sağlayıcısı tanımlı' + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
+        ? (data.openaiOnly?'OpenAI yapılandırıldı':activeCount + '/2 AI sağlayıcısı tanımlı') + (accessTokenMissing ? ' · AI erişim anahtarı gerekli (API Ayarı)' : '')
         : state.aiHealth.geminiPending?'Gemini ücretsiz model ve sınır teyidi bekliyor':'Etkin sağlayıcı yapılandırılmadı';
       renderDashboard();
     } catch (error) {
