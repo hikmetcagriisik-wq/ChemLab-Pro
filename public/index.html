@@ -3311,6 +3311,7 @@
     }).join(' · ');
     const limits=Object.entries(state.aiUsage?.limits||{}).filter(([name])=>state.aiHealth[name])
       .map(([name,s])=>{
+        if(s.providerManaged)return 'OpenAI · yerel istek kotası yok; gerçek API kotası ve faturalandırma OpenAI hesabına bağlı.';
         const until=Math.max(s.pausedUntil||0,s.retryAt||0);
         return (name==='gemini'?'Gemini':'OpenAI')+' · Son 60 sn için '+s.minuteLeft+'/'+s.rpm+
           ', son 24 saat için '+s.dayLeft+'/'+s.rpd+' yerel istek hakkı kaldı.'+
@@ -5972,6 +5973,7 @@ reason: 'Kızıl-kahve ton için adaydır; paprika lipofilik olduğundan sosun e
       const data = await resp.json();
       if(sequence!==healthSequence)return;
       const providers = data.providers || {};
+      window.ChemLabFactoryRD=data.factoryResearch===true;
       if(data.openaiOnly){
         const mode=document.getElementById('globalAiStrategy');
         const first=!window.ChemLabOpenAIOnly;

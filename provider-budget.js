@@ -10,7 +10,8 @@ function policy(name,env=process.env){
     if(!/^[1-9]\d*$/.test(raw||'')||Number(raw)>max)return null;
     return Number(raw);
   }
-  const rpm=read('RPM',10000),rpd=read('RPD',100000);
+  const providerManaged=name==='openai'&&env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true';
+  const rpm=providerManaged?null:read('RPM',10000),rpd=providerManaged?null:read('RPD',100000);
   const model=env[name.toUpperCase()+'_MODEL'];
   const valid=typeof model==='string'&&/^[a-z0-9][a-z0-9_.:-]{0,127}$/i.test(model)&&
     model!==env.GEMINI_API_KEY&&model!==env.OPENAI_API_KEY;
@@ -20,7 +21,7 @@ function policy(name,env=process.env){
   const approved=valid&&(name==='gemini'
     ?env.CHEMLAB_GEMINI_ENABLED!=='false'&&env.CHEMLAB_GEMINI_FREE_MODEL===model
     :name==='openai'&&env.CHEMLAB_OPENAI_ENABLED==='true');
-  return {approved,ready:Boolean(approved&&rpm&&rpd&&maxOutput),rpm,rpd,maxOutput};
+  return {approved,ready:Boolean(approved&&(providerManaged||rpm&&rpd)&&maxOutput),rpm,rpd,maxOutput,...(providerManaged?{providerManaged:true}:{})};
 }
 function createBudget(now=Date.now,env){
   const ledger={gemini:[],openai:[]};
@@ -29,6 +30,7 @@ function createBudget(now=Date.now,env){
     const config=policy(name,env);
     const history=ledger[name];
     if(!config.ready)return {...config,available:false};
+    if(config.providerManaged)return {...config,minuteLeft:null,dayLeft:null,retryAt:0,available:true};
     let first=0;
     while(first<history.length&&history[first]<=time-day)first++;
     if(first)history.splice(0,first);
@@ -46,7 +48,7 @@ function createBudget(now=Date.now,env){
     if(states.some(s=>!s.ready))return {code:409,error:'Model izni veya istek sınırları tanımlanmadı.'};
     if(states.some(s=>!s.available))return {code:429,retryAt:Math.max(...states.map(s=>s.retryAt)),
       error:'Sunucu istek sınırına ulaşıldı. Yerel hesaplar ve arşiv kullanılabilir.'};
-    if(reserve)for(const name of names)ledger[name].push(time);
+    if(reserve)for(const name of names)if(!policy(name,env).providerManaged)ledger[name].push(time);
     return null;
   }
   return {status,check};

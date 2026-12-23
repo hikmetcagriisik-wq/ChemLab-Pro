@@ -62,19 +62,30 @@ function targetedQueries(brief){
  if(i.target==='glaze')derived.push(['food coating','wax','gloss']);
  return derived.slice(0,2);
 }
+function factoryQueries(brief){
+ const i=brief.intent||{},target=targetedQueries(brief),core=queries(brief.terms).slice(0,3);
+ if(i.makeCaramel)return [...target,['caramel colour','food','manufacturing'],['caramelization','glucose','sucrose','kinetics'],['caramel colours','specifications','colour intensity'],['caramel colour','safety','process']];
+ const pigment=String(i.pigment||'').replace(/[^a-z0-9_ -]/gi,'').replace(/_/g,' ');
+ const food=core.length?core:[pigment||'food colourant'];
+ return [...target,[...food,'food formulation'],[...food,'process','stability'],[pigment||'food','quality control','industrial'],[...food,'sensory','storage'],[...food,'manufacturing']].slice(0,6);
+}
 async function collectEvidence(brief,{searchLiterature,searchRegulatory,industry=industrySources,fallback=europePmc}={}){
  const q=queries(brief.terms), search=q.join(' ');
  const lookup=async()=>{
-  const list=[q,...targetedQueries(brief)];const out=await Promise.allSettled(list.map(async terms=>{let results=[];try{results=await searchLiterature(terms.join(' '))}catch{}if(!Array.isArray(results)||!results.length)try{results=await fallback(terms.slice(0,2))}catch{}return Array.isArray(results)?results:[]}));
+  const list=[q,...(brief.factoryResearch?factoryQueries(brief):targetedQueries(brief))];const out=await Promise.allSettled(list.map(async terms=>{let results=[];try{results=await searchLiterature(terms.join(' '))}catch{}if(!Array.isArray(results)||!results.length)try{results=await fallback(terms.slice(0,2))}catch{}return Array.isArray(results)?results:[]}));
   const unique=new Map();for(const item of out)if(item.status==='fulfilled')for(const paper of item.value)if(paper?.url&&!unique.has(paper.url))unique.set(paper.url,paper);return [...unique.values()];
  };
  const [l,r,m]=await Promise.allSettled([lookup(),searchRegulatory?searchRegulatory(search):[],industry()]);
- const papers=(l.status==='fulfilled'?l.value:[]).filter(x=>safeUrl(x?.url)&&x.title).slice(0,8).map((x,i)=>({id:'L'+(i+1),type:'literature',title:clean(x.title,300),url:x.url,year:x.year||null,liveStatus:'retrieved',excerpt:clean(x.abstract,1200)}));
+ const papers=(l.status==='fulfilled'?l.value:[]).filter(x=>safeUrl(x?.url)&&x.title).slice(0,brief.factoryResearch?20:8).map((x,i)=>({id:'L'+(i+1),type:'literature',title:clean(x.title,300),url:x.url,year:x.year||null,liveStatus:'retrieved',excerpt:clean(x.abstract,1200)}));
  const legal=(r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]).filter(x=>typeof x?.url==='string'&&x.url.startsWith('https://')&&x.title).sort((a,b)=>{
   const rank=x=>/ADDITIVES|1333-2008|EXTRACTION|2009-32|SPECS/.test(x.id)?0:1;return rank(a)-rank(b);
- }).slice(0,7).map((x,i)=>({id:'R'+(i+1),type:'regulatory',title:clean(x.title,300),url:x.url,liveStatus:x.liveStatus==='fetched'?'fetched':'link_only',excerpt:x.liveStatus==='fetched'?clean((x.excerpts||[]).join(' '),1000):'',scope:clean(x.scope,350)}));
+ }).slice(0,brief.factoryResearch?12:7).map((x,i)=>({id:'R'+(i+1),type:'regulatory',title:clean(x.title,300),url:x.url,liveStatus:x.liveStatus==='fetched'?'fetched':'link_only',excerpt:x.liveStatus==='fetched'?clean((x.excerpts||[]).join(' '),1000):'',scope:clean(x.scope,350)}));
  const market=(m.status==='fulfilled'&&Array.isArray(m.value)?m.value:[]).map((x,i)=>({id:'M'+(i+1),type:'industry',title:x.title,url:x.url,liveStatus:x.liveStatus,excerpt:x.excerpt}));
- return {query:search,sources:[...papers,...legal,...market],literatureFound:papers.length,legalFetched:legal.filter(x=>x.liveStatus==='fetched').length,industryFetched:market.filter(x=>x.liveStatus==='fetched').length};
+ const seed=brief.factoryResearch&&brief.intent?.makeCaramel?[
+  {id:'F1',type:'regulatory',title:'FAO/WHO JECFA · Caramel colours specifications, Monograph 11 (2011)',url:'https://www.fao.org/4/i2358e/i2358e00.pdf#page=15',liveStatus:'reference',excerpt:'Sınıflandırma reaksiyon girdilerine dayanır; karbonhidratlar, gıda tipi asit/baz/tuz, sınıfa özgü amonyum ve sülfit ayrımı. Üretim dozu veya tesis koşulu kanıtı değildir.'},
+  {id:'F2',type:'literature',title:'Sengar & Sharma · Food caramels: a review',url:'https://doi.org/10.1007/s13197-012-0633-z',year:2012,liveStatus:'reference',excerpt:'Karamel renk sınıfları, farklı gıda sistemleri, formülasyon ve renk analizleri üzerine derleme. Şirket lotu, tam reçete ve gerçek reaktör parametreleri için doğrudan validasyon değildir.'}
+ ]:[];
+ return {query:search,sources:[...seed,...papers,...legal,...market],literatureFound:papers.length,legalFetched:legal.filter(x=>x.liveStatus==='fetched').length,industryFetched:market.filter(x=>x.liveStatus==='fetched').length};
 }
 function validateReferences(report,evidence){
  const records=new Map((evidence?.sources||[]).map(s=>[s.id,s]));
