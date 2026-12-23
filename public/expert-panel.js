@@ -32,10 +32,19 @@
   }catch{return null;}
  }
  function sourceLink(source){const a=make('a',source.id+' · '+source.title);if(/^https:\/\//.test(source.url)){a.href=source.url;a.target='_blank';a.rel='noopener noreferrer'}return a}
+ function drawAgents(container,e){
+  if(!e?.specialists&&!e?.connectors?.length)return;
+  const states={retrieved:'veri alındı',authorization_required:'harici yetkilendirme gerekli',unavailable:'erişilemedi',rate_limited:'sağlayıcı kotası',empty:'uygun kayıt alınmadı',not_applicable:'bu talepte uygulanmaz',equivalent_data_source:'eşdeğer veri erişimi',equivalent_calculation:'yerel hesap',completed:'tamamlandı',incomplete:'eksik'};
+  collapse(container,'Uzmanlar ve araştırma bağlantıları'+(e.specialists?' · '+e.specialists.completed+'/'+e.specialists.requested+' uzman sonucu':''),body=>{
+    for(const c of e.connectors||[])body.append(make('p',c.name+' · '+(states[c.state]||c.state)+(Number.isFinite(c.records)?' · '+c.records+' kayıt':'')+(Number.isFinite(c.checked)?' · '+c.checked+' kimlik kontrolü':'')+(c.detail?' · '+c.detail:''),'muted'));
+    for(const r of e.specialists?.reviews||[]){group(body,r.label+' · '+(states[r.status]||r.status));items(body,r.findings);items(body,r.tests,x=>'Doğrulama: '+x);if(r.limitations)body.append(make('p','Sınır: '+r.limitations));if(r.sourceIds?.length)body.append(make('p','Kaynaklar: '+r.sourceIds.join(', '),'muted'));}
+  });
+ }
  function drawEvidence(container,d){
   group(container,'Literatür, mevzuat ve açık sektör kaynakları');
   const e=d.evidence||{};if(e.offlineReferences)container.append(make('p','Çevrimdışı kaynak kataloğu: '+e.offlineReferences+' referans. Metinler bu oturumda indirilmedi; mevcut bilgi ve doğrulama notları gösteriliyor.','muted'));container.append(make('p',`Makale kaydı: ${e.literatureFound||0} · Alınan mevzuat metni: ${e.legalFetched||0} · Alınan üretici sayfası: ${e.industryFetched||0}. Makale özeti, üretici beyanı ve resmi belge farklı kanıt türleridir. Kategori ve güncel izin ayrıca doğrulanmalıdır.`,'muted'));
-  for(const source of e.sources||[]){const p=make('p');p.append(sourceLink(source),make('span',' · '+({retrieved:'kayıt/özet',fetched:'metin alındı',link_only:'yalnız bağlantı',reference:'yerel referans'}[source.liveStatus]||'kaynak')));container.append(p);}
+  drawAgents(container,e);
+  for(const source of e.sources||[]){const p=make('p');p.append(sourceLink(source),make('span',' · '+({retrieved:'kayıt/özet',fetched:'metin alındı',link_only:'yalnız bağlantı',reference:'yerel referans'}[source.liveStatus]||'kaynak')+(source.provider?' · '+source.provider:'')+(source.citationStatus==='excluded'?' · ATIF ELENDİ':source.citationStatus==='identity_matched'?' · Atıf kimliği eşleşti':'')));container.append(p);}
   if(e.webFound)container.append(make('p','OpenAI web araştırması · '+e.webFound+' atıf. Arama özeti kaynak tam metni veya fabrika validasyonu değildir.','muted'));
   if(e.webWarning)container.append(make('p',e.webWarning,'callout callout-warn'));
   for(const x of d.report.sourceNotes||[]){const source=(e.sources||[]).find(s=>s.id===x.id),line=make('p');if(source)line.append(sourceLink(source),make('span',' · '+x.note));else line.textContent=x.id+' · '+x.note;container.append(line);}
@@ -150,23 +159,34 @@
    msg.setAttribute('role','status');
    const draw=()=>{
     log.replaceChildren();
-    for(const h of d.dialog||[])if(h.index===index)log.append(make('strong',h.topic),make('p',h.provider+' · '+h.answer));
+    for(const h of d.dialog||[])if(h.index===index){log.append(make('strong',h.topic),make('p',h.provider+' · '+h.answer));if(h.evidence){drawAgents(log,h.evidence);for(const src of h.evidence.sources||[]){if(src.citationStatus==='excluded')continue;const row=make('p');row.append(sourceLink(src));log.append(row);}}}
    };
    draw();
-   const ask=button('Sor · 1 API çağrısı',async()=>{
+   const pendingKey='chemlabConsultPending:'+String(d.projectId||'report')+':'+index;
+   const getPending=()=>{try{const j=JSON.parse(sessionStorage.getItem(pendingKey));return j&&/^[a-f0-9]{32}$/.test(j.id)&&Date.now()-j.started<2100000?j:null}catch{return null}};
+   const ask=button(getPending()?'Yarım kalan danışmanlığı getir':'Uzmanlara sor · API araştırması',async()=>{
     const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
-    if(!token||!q.value.trim()){msg.textContent=token?'Sorunu yaz.':'AI ayarlarında erişim anahtarını gir.';return}
+    if(!token||(!q.value.trim()&&!getPending())){msg.textContent=token?'Sorunu yaz.':'AI ayarlarında erişim anahtarını gir.';return}
     ask.disabled=true;msg.textContent='Yanıt bekleniyor…';
     try{
      const b=d.brief;
-     const response=await fetch('/api/expert',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(55000),
-      body:JSON.stringify({consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)})});
-     const r=await response.json();
-     if(!r.ok){msg.textContent=r.error||'Yanıt alınamadı.';return}
-     d.dialog=[...(d.dialog||[]),{index,topic:r.topic,answer:r.answer,provider:r.provider}].slice(-16);
+     const prev=getPending(),job=prev||{id:Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),started:Date.now()};
+     const headers={Authorization:'Bearer '+token,'X-Expert-Job':job.id};
+     if(!prev)sessionStorage.setItem(pendingKey,JSON.stringify(job));
+     let post=!prev,r,failures=0;
+     while(Date.now()-job.started<1550000){
+      const submit=post;post=false;let response;
+      try{response=await fetch(submit?'/api/expert':'/api/expert/status',{method:submit?'POST':'GET',headers:submit?{...headers,'Content-Type':'application/json'}:headers,signal:AbortSignal.timeout(submit?35000:15000),cache:'no-store',body:submit?JSON.stringify({consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)}):undefined});r=await response.json();}
+      catch{if(++failures>=5)throw Error('Danışmanlık arka planda devam edebilir; aynı işi yeniden sorgula.');await new Promise(resolve=>setTimeout(resolve,3000));continue;}
+      if(!response.ok||!r.ok){sessionStorage.removeItem(pendingKey);throw Error(r.error||'Danışmanlık alınamadı.');}
+      if(response.status===202&&r.pending){msg.textContent=r.stage||'Uzman araştırması devam ediyor…';await new Promise(resolve=>setTimeout(resolve,3000));continue;}
+      sessionStorage.removeItem(pendingKey);break;
+     }
+     if(!r?.answer)throw Error('Danışmanlık yanıtı henüz hazır değil.');
+     d.dialog=[...(d.dialog||[]),{index,topic:r.topic,answer:r.answer,provider:r.provider,evidence:r.evidence}].slice(-16);
      if(latest===d)persist(d,mainStage);
      draw();msg.textContent='Reçete değişmedi. Yeni soru sorabilir veya değişiklik talebini aktarabilirsin.';
-    }catch{msg.textContent='Yanıt alınamadı. Otomatik tekrar yapılmadı.'}finally{ask.disabled=false}
+    }catch(e){msg.textContent=e.message||'Yanıt alınamadı. Otomatik tekrar yapılmadı.'}finally{ask.disabled=false;ask.textContent=getPending()?'Yarım kalan danışmanlığı getir':'Uzmanlara sor · API araştırması'}
    });
    p.append(make('p',(f?.title||'Proje')+' · Son dört teknik konu kullanılır. Modele tanınan terimler ve teknik hedefler gider. Özel bilgi yazma.','muted'),log,q,ask,msg);
    if(f&&!f.column)p.append(button('Yazdığımı revizyona aktar',()=>{
@@ -748,7 +768,7 @@
  function pendingReport(){
   try{
    const job=JSON.parse(sessionStorage.getItem('expertPending'));
-   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<2100000)return job;
+   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<3000000)return job;
   }catch{}
  }
  async function watchReport(job,body,submit=false){
@@ -761,7 +781,7 @@
   progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   let recover=true,failures=0;
-  const deadline=Math.min(job.started+2100000,Date.now()+1550000);
+  const deadline=Math.min(job.started+3000000,Date.now()+2150000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){

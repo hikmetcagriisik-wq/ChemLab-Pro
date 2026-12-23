@@ -470,6 +470,8 @@ app.get('/api/health', (req, res) => {
     geminiCatalogRetryAllowed:geminiPreflight()==='ready',
     openaiOnly:process.env.CHEMLAB_GEMINI_ENABLED==='false'&&process.env.AI_STRATEGY==='openai',
     factoryResearch:process.env.CHEMLAB_FACTORY_RD==='true',
+    specialistAgents:process.env.CHEMLAB_SPECIALIST_AGENTS==='true',
+    researchConnectors:{consensus:'public_read_only',chemicalCentury:'public_read_only',scholarSidekick:'public_read_only',elicit:process.env.CHEMLAB_ELICIT_TOKEN?'configured':'authorization_required',wiley:process.env.CHEMLAB_WILEY_TOKEN?'configured':'authorization_required'},
     openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
     providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',
     geminiPolicy:process.env.CHEMLAB_GEMINI_ENABLED==='false'?'disabled':normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
@@ -1632,6 +1634,26 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='agents-diagnostic'){
+    // Explicit operator-triggered read-only connector smoke + authenticated consult.
+    // Only aggregate statuses are logged. Never log credentials, research text or private data.
+    const result={};
+    try{
+      const b={terms:['sucrose','caramel','process'],intent:{makeCaramel:true,caramel:'150a'},manufacturingTarget:'colorant'};
+      const e={sources:[{id:'L1',type:'literature',title:'Food caramels: a review',url:'https://doi.org/10.1007/s13197-012-0633-z',excerpt:'Review'}]};
+      await require('./expert-connectors').collectConnectors(b,e,{signal:AbortSignal.timeout(80000)});
+      result.connectors=e.connectors;
+      const token=String(process.env.CHEMLAB_ACCESS_TOKEN||'').trim();
+      if(token){
+        const url='http://127.0.0.1:'+PORT+'/api/expert',headers={'Content-Type':'application/json',Authorization:'Bearer '+token,'X-Expert-Job':require('node:crypto').randomBytes(16).toString('hex')};
+        let r=await fetch(url,{method:'POST',headers,signal:AbortSignal.timeout(20000),body:JSON.stringify({consult:true,mode:'openai',question:'Karamel renk gücü ve Brix kalite kontrolü nasıl ölçülür?',manufacturingTarget:'colorant'})});
+        const deadline=Date.now()+920000;
+        while(r.status===202&&Date.now()<deadline){await r.json();await require('node:timers/promises').setTimeout(4000);r=await fetch(url+'/status',{headers,signal:AbortSignal.timeout(20000)});}
+        const d=await r.json();result.consult={status:r.status,ok:d.ok===true&&typeof d.answer==='string',roles:d.evidence?.specialists?.requested||0,completed:d.evidence?.specialists?.completed||0,webFound:d.evidence?.webFound||0,connectors:d.evidence?.connectors||[]};
+      }
+    }catch(e){result.error='diagnostic_unavailable';}
+    console.log('[CHEMLAB_AGENTS_DIAGNOSTIC] '+JSON.stringify(result));return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='e150a-diagnostic'){
     // Authenticated loopback only. Never log tokens, archive rows or provider responses.
     const token=String(process.env.CHEMLAB_ACCESS_TOKEN||'').trim();
