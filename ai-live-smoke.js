@@ -26,11 +26,19 @@ async function runDeliberationSmoke({port,token,fetchImpl=globalThis.fetch}){
 async function runExpertSmoke({port,token,question='Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.',mode='ensemble',fetchImpl=globalThis.fetch}){
   if(!String(token||'').trim())return {ok:false,status:'access_not_configured'};
   try{
-    const response=await fetchImpl('http://127.0.0.1:'+port+'/api/expert',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(mode==='openai'?570000:250000),
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+String(token).trim()},
-      body:JSON.stringify({mode,question})
-    });
+    const url='http://127.0.0.1:'+port+'/api/expert';
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+String(token).trim()};
+    if(mode==='openai')headers['X-Expert-Job']=require('node:crypto').randomBytes(16).toString('hex');
+    let response=await fetchImpl(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(mode==='openai'?25000:250000),headers,body:JSON.stringify({mode,question})});
+    // The HTTP client closes an idle response after ~300s. Poll the asynchronous job,
+    // exactly as the Studio does; never replay the billable generation request.
+    const deadline=Date.now()+1550000;
+    while(mode==='openai'&&response.status===202&&Date.now()<deadline){
+      await response.json();
+      await require('node:timers/promises').setTimeout(3000);
+      response=await fetchImpl(url+'/status',{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers});
+    }
+    if(response.status===202)return {ok:false,status:'timeout'};
     if(!response.ok)return {ok:false,httpStatus:response.status};
     const d=await response.json(),r=d.report||{};
     const recipes=r.formulations||[],rows=recipes.flatMap(x=>x.rows||[]);

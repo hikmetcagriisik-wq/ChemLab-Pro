@@ -748,7 +748,7 @@
  function pendingReport(){
   try{
    const job=JSON.parse(sessionStorage.getItem('expertPending'));
-   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<1200000)return job;
+   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<2100000)return job;
   }catch{}
  }
  async function watchReport(job,body,submit=false){
@@ -761,7 +761,7 @@
   progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   let recover=true,failures=0;
-  const deadline=Math.min(job.started+1200000,Date.now()+565000);
+  const deadline=Math.min(job.started+2100000,Date.now()+1550000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
