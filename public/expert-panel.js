@@ -368,10 +368,49 @@
   };market.onchange=paint;category.onchange=paint;paint();
  }
 
+ // The default result is a weighing sheet. Technical review stays available on demand.
+ function compactRecipes(parent,d,ranked,details,overview){
+   const head=make('div',null,'expertWizardHead');
+   head.append(make('h2',d.report.title||'100 kg reçeteler'),make('p','100 kg giriş bazında · Pilot taslakları','muted'));
+   if(d.audit?.verdict==='reject')head.append(make('p','Denetim reddetti · Üretimde kullanmayın.','callout callout-warn'));
+   if(d.aiFailure)head.append(make('p','AI yanıtı alınamadı; yerel pilot taslakları.','callout callout-warn'));
+   else if(d.auditError||d.fallback)head.append(make('p','Bağımsız AI denetimi tamamlanmadı.','callout callout-warn'));
+   parent.append(head);
+   for(const [n,entry] of ranked.entries()){
+     const f=entry.f,rows=Array.isArray(f.rows)?f.rows:[];
+     const numeric=rows.length>0&&rows.every(row=>Number.isFinite(row.pct)&&row.pct>=0);
+     const sum=numeric?rows.reduce((total,row)=>total+row.pct,0):null;
+     const valid=Boolean(f.balanced)&&sum!==null&&Math.abs(sum-100)<=1e-4;
+     const card=make('section',null,'expertRecipe');
+     group(card,(n+1)+'. '+(f.title||'Pilot reçete'));
+     if(f.feedOnly)card.append(make('p','100 kg besleme; nihai ürün reçetesi değil, reaktan dozları doğrulanmadı.','callout callout-warn'));
+     if(!entry.selectable)card.append(make('p','Yalnız inceleme · seçilemez.','callout callout-warn'));
+     if(f.complete===false&&!f.feedOnly)card.append(make('p','Eksik pilot; üretim onayı yok.','callout callout-warn'));
+     if(!valid)card.append(make('p','Kütle dengesi geçersiz; tartıma uygun değil.','callout callout-warn'));
+     const table=make('table',null,'expertTable'),thead=make('thead'),header=make('tr');
+     for(const label of ['Hammadde','Oran (%)','Miktar (kg)'])header.append(make('th',label));
+     thead.append(header);table.append(thead);
+     const body=make('tbody');
+     for(const row of rows){
+       const tr=make('tr');
+       tr.append(make('td',row.name||'Tanımsız hammadde'),make('td',Number.isFinite(row.pct)?fmt(row.pct):'—'),make('td',valid?fmt(row.pct):'—'));
+       body.append(tr);
+     }
+     table.append(body);
+     const foot=make('tfoot'),total=make('tr');
+     total.append(make('th','TOPLAM'),make('td',sum===null?'—':fmt(sum)),make('td',valid?'100':'—'));
+     foot.append(total);table.append(foot);
+     const wrap=make('div',null,'table-wrap');wrap.append(table);card.append(wrap);
+     const more=button('Teknik ayrıntılar',()=>details(entry.index));more.className='btn';card.append(more);
+     parent.append(card);
+   }
+   if(!ranked.length)parent.append(make('p','Uygun reçete bulunamadı.','callout callout-warn'));
+   const overviewButton=button('Öneri ve proses incelemesi',overview);overviewButton.className='btn';parent.append(overviewButton);
+ }
  function render(container,d,part='all',initial=0){
   container.replaceChildren();const r=d.report;
   const panel=make('div',null,'expertWizard');container.append(panel);let candidatePreview=recipeIndex(d)??ChemRD.rankedOptions(d)[0]?.index;let current=Math.max(0,Math.min(stepsList.length-1,initial));if((current===2||current===3)&&recipeIndex(d)===null)current=1;
-  const isMain=container.id==='expertProjectOut';
+  const isMain=container.id==='expertProjectOut';let recipeOnly=true;
   const select=(index,batch)=>{
    d.autoDraft=false;d.selectedRecipe=index;d.brief.basisKg=batch;d.brief.basisSource='pilot-selected';latest=d;persist(d,2);fillExtraction(d);
    if(!savePilot(d,index,batch))panel.prepend(make('p','Pilot bu cihazda kaydedilemedi; oturum içinde devam edin.','callout callout-warn'));
@@ -385,6 +424,7 @@
     d.selectedRecipe=null;d.autoDraft=false;if(current===2||current===3)current=1;
    }
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
+   if(current===1&&recipeOnly){compactRecipes(panel,d,ranked,index=>{candidatePreview=index;recipeOnly=false;paint();},()=>{recipeOnly=false;jump(0);});return;}
    const heading=make('div',null,'expertWizardHead');
    heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?(d.aiFailure?'Yerel reçete · AI yanıtı alınamadı':'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı'):d.reviewed?'Ortak denetim tamamlandı · Pilot taslağı':d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
    if(d.autoDraft&&activeDraft(d))heading.append(make('p','Otomatik çalışma taslağı · '+activeDraft(d).title+' · Proses ve kalite planı hazır. Üretim onayı bekler.','rdSignal'));
@@ -493,6 +533,7 @@
      if(r.alternatives?.length)fold(page,'Ek seçenekler ve gerekçeler',body=>items(body,r.alternatives,a=>[a.title,a.why,a.tradeoff].filter(Boolean).join(' · ')));
      collapse(page,'Müşteri koşullarını incele',x=>drawApplication(x,d));collapse(page,'Doğrudan laboratuvar ve arşiv araçları',toolLinks);
    }else if(current===1){
+     const simple=button('Sadece 100 kg tartım tabloları',()=>{recipeOnly=true;paint();});simple.className='btn';page.append(simple);
      page.append(make('p','Her seçenek 100 kg toplam giriş / %100 formül bazındadır. Parti miktarını istersen değiştirebilirsin.','muted'));
      const selectors=make('div',null,'rdRecipePicker'),cards=make('div',null,'rdRecipeCards');page.append(selectors,cards);
      ranked.forEach((entry,n)=>{
@@ -680,7 +721,7 @@
  function runLocal(body=project()){
   if(busy)return;if(!body.question?.trim()){el('expertProjectOut').textContent='Yapmak istediğin ürünü veya hedef rengi yaz.';return;}
   const i=ChemRD.intent(body.question,body.manufacturingTarget);
-  const d=ChemRD.localReport(i);d.brief.known={...i.requested};showReport(d,0);
+  const d=ChemRD.localReport(i);d.brief.known={...i.requested};showReport(d,d.report.formulations.length?1:0);
  }
  function outFor(scope){if(scope==='dashboard'||scope==='project')return el('expertProjectOut');return controls.get(scope)?.out||el('expertProjectOut')}
  async function start(scope='dashboard',override,outOverride){
@@ -759,7 +800,7 @@
     }
     if(!d.report.formulations?.length){showReport(d,0);recover=false;return;}
     const ready=ChemRD.autoDraft(d)!=null;
-    showReport(d,!job.previous&&ChemRD.purpleDrink(d.brief.intent)?0:ready?job.returnStage||1:d.report.formulations?.length?1:0);
+    showReport(d,ready?job.returnStage||1:1);
     if(!ready)out.prepend(make('p','Otomatik seçim yapılamadı. Uygunluk ve denetim notlarını incele.','callout callout-warn'));
     recover=false;return;
    }
@@ -812,7 +853,7 @@
   const quick=make('div',null,'rdQuickCatalog');quick.append(catalogLabel,routeLabel);collapse(entry,'Katalogdan seç veya üretim hedefini değiştir',body=>body.append(quick,targetLabel));
   const syncCatalog=()=>{const i=ChemRD.intent(brief.value,target.value||undefined);if(i.raw!=='unspecified'&&ChemRD.catalogue.some(c=>c.id===i.raw))catalog.value=i.raw;else if(/150[abcd]/i.test(brief.value))catalog.value=i.caramel;else catalog.value='';detected();};
   brief.addEventListener('input',syncCatalog);target.addEventListener('change',detected);entry.append(intentLine);
-  const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal());localBtn.className='btn rdLocal';const aiBtn=button('AI ile reçete ve proses oluştur',()=>start('dashboard',project()));localBtn.setAttribute('data-studio-busy','');aiBtn.setAttribute('data-studio-busy','');action.append(aiBtn,localBtn);entry.append(action,make('p','Tek cümle yeter. AI ve literatür için erişim anahtarı ve API kotası gerekir. · Yerel pilot: bağlantı ve ücret gerektirmez.','muted'));
+  const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal());localBtn.className='btn rdLocal';const aiBtn=button('AI ile 100 kg reçete oluştur',()=>start('dashboard',project()));localBtn.setAttribute('data-studio-busy','');aiBtn.setAttribute('data-studio-busy','');action.append(aiBtn,localBtn);entry.append(action,make('p','Tek cümle yeter. AI ve literatür için erişim anahtarı ve API kotası gerekir. · Yerel pilot: bağlantı ve ücret gerektirmez.','muted'));
   window.PilotLab?.utilities?.(composer);
   window.ColourAdvisor?.mount?.(composer);
   const examples=make('div',null,'rdExamples');for(const [label,q] of [['Sıvı renk','Berrak gazlı içecek için doğal koyu mor sıvı renklendirici. Farklı pigment paçalları değerlendir.'],['Yağda çözünür renk','Waffle kreması için Antep fıstığı yeşili, yağda çözünür renklendirici.'],['Emülsiyon','Waffle kreması için Antep fıstığı yeşili W/O renklendirici; spirulina ve aspir değerlendir.'],['Toz renk','İçecek için suda dispers turuncu toz renklendirici.'],['Sprey kurutma','Siyah havuç konsantresi ile sprey kurutma toz renklendirici.'],['Ekstraksiyon','Siyah havuç antosiyanin ekstraksiyonu; kolon tipi, etanol ve sitrik asit.'],['Çeşni','Cips için barbekü çeşnisi, akışkan toz, düşük tuz.'],['Parlatıcı','Şekerleme için yağ bazlı parlatıcı, parlak yüzey, düşük yapışma.'],['Sos','Domates sos, acı, dökülebilir.']]){const b=button('',()=>{brief.value=q;target.value='';syncCatalog();brief.focus()});b.className='btn rdExample';b.append(make('strong',label),make('span',q));examples.append(b);}collapse(composer,'Örnek talepler',body=>body.append(examples));
