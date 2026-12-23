@@ -3,7 +3,7 @@
  const el=id=>document.getElementById(id),val=id=>el(id)?.value?.trim()||'',num=id=>{const v=val(id);return v===''?null:Number(v.replace(',','.'))};
  const selected=id=>{const x=el(id);return x?.selectedOptions?.[0]?.textContent||''};
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const strategy=()=>['gemini','openai','ensemble'].includes(val('globalAiStrategy'))?val('globalAiStrategy'):'ensemble';
+ const strategy=()=>['gemini','openai','ensemble'].includes(val('globalAiStrategy'))?val('globalAiStrategy'):(window.ChemLabOpenAIOnly?'openai':'ensemble');
  const scopes={dashboard:'Genel talep',design:'Yeni ürün',rnd:'Formülasyon',extract:'Ekstraksiyon',prod:'Proses',qc:'Kalite kontrol',sales:'Satış',food:'Gıda ürünü'};
  const group=(parent,title,body)=>{const h=make('h3',title);parent.append(h);if(body)parent.append(make('p',body));};
  const items=(parent,arr,formatter)=>{if(!arr?.length)return;const ul=make('ul');for(const item of arr)ul.append(make('li',formatter?formatter(item):item));parent.append(ul)};
