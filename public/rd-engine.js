@@ -802,8 +802,8 @@ function codeSummary(f){
 function rankedOptions(d){
  const i=d.brief.intent||{}, market=d.market||'TR', category=d.marketCategory||marketCategory(i);
  const options=(d.report.formulations||[]).map((f,index)=>({f,index}));
- const routes=i.makeCaramel?[]:routeCards(i);
- if(i.noCode&&greenDesign(i)&&i.phase!=='water_solution'){
+ const routes=i.makeCaramel||d.factory?[]:routeCards(i);
+ if(!d.factory&&i.noCode&&greenDesign(i)&&i.phase!=='water_solution'){
   const other={...i,noCode:false};
   const compare=other.emulsion==='w_o'?greenWO(other):other.phase==='water_continuous'?greenOW(other):[...warmGreens(other),...greenWO(other)];
   for(const raw of compare){
@@ -827,6 +827,7 @@ function rankedOptions(d){
   if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
+  if(d.factory&&f.factoryReview?.verdict!=='pilot')issues.push('OpenAI teknik denetimi tamamlanmadı; yalnız inceleme.');
   if(legal.status==='blocked')issues.push('Pazar veya kategori kısıtı.');
   const required=purpleDrink(i)&&({black_carrot:/siyah havuç|black carrot/,spirulina:/spirulina|fikosiyan/,beet:/pancar|beet/,red_cabbage:/lahana|cabbage/})[i.raw];
   const otherSource=required&&!required.test(names)||purpleDrink(i)&&i.requestBlueBlend&&!/spirulina|fikosiyan|phycocyan/.test(names);
@@ -856,7 +857,7 @@ function rankedOptions(d){
   return {...o,tier,status,trial,selectable:!trial.risk&&!blocked&&!mismatch&&!otherPair,codes:codeSummary(f),market:legal.market+' · '+({pending:'doğrulama gerekli',blocked:'kısıt',conditional:'koşullu'}[legal.status]),
    why:[...issues,...why,f.reason].filter(Boolean).join(' '),
    priority:trial.priority*10+(requested?0:1)*4+(favored?0:1)*2+(f.localSupplement?1:0)};
- }).sort((a,b)=>a.tier-b.tier||a.priority-b.priority);
+ }).sort((a,b)=>a.tier-b.tier||(d.factory?((b.f.factoryReview?.score??-1)-(a.f.factoryReview?.score??-1)):0)||a.priority-b.priority);
 }
 
 function autoDraft(d){
