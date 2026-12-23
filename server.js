@@ -469,6 +469,9 @@ app.get('/api/health', (req, res) => {
     geminiDiagnostic:geminiDiagnostic(),
     geminiCatalogRetryAllowed:geminiPreflight()==='ready',
     openaiOnly:process.env.CHEMLAB_GEMINI_ENABLED==='false'&&process.env.AI_STRATEGY==='openai',
+    factoryResearch:process.env.CHEMLAB_FACTORY_RD==='true',
+    openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
+    providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',
     geminiPolicy:process.env.CHEMLAB_GEMINI_ENABLED==='false'?'disabled':normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
@@ -661,7 +664,7 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,outputLimit,signal} = {}) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,webResearch=false,outputLimit,signal} = {}) {
   const configurations = {
     openai: {
       label: 'OpenAI',
@@ -689,6 +692,11 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     max_output_tokens: probe?512:Number.isInteger(outputLimit)?Math.min(outputLimit,controls.maxOutput):controls.maxOutput,
     text: { format: { type: 'json_object' } }
   };
+  if(webResearch){
+    delete payload.text;
+    payload.tools=[{type:'web_search'}];
+    payload.tool_choice='required';
+  }
   if(compact&&/^gpt-5(?:\.\d+)?(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/.test(config.model))payload.reasoning={effort:'low'};
   providerReady(provider);
   aiUsageTracker.recordRequest(provider);
@@ -704,6 +712,16 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   if (data?.status && data.status !== 'completed') throw Object.assign(new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status)),{code:data.incomplete_details?.reason==='max_output_tokens'?'OUTPUT_LIMIT':'NO_TEXT'});
   const responseText = extractOpenAiResponseText(data);
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
+  if(webResearch){
+    const sources=new Map();
+    for(const output of data.output||[])for(const part of output.content||[])if(part.type==='output_text')for(const a of part.annotations||[]){
+      if(a?.type!=='url_citation'||!/^https:\/\//i.test(a.url||'')||a.url.length>1800||sources.has(a.url))continue;
+      const start=Number.isInteger(a.start_index)?a.start_index:0,end=Number.isInteger(a.end_index)?a.end_index:start;
+      const excerpt=String(part.text||'').slice(Math.max(0,start-500),Math.min(String(part.text||'').length,end+80)).trim();
+      sources.set(a.url,{url:a.url,title:String(a.title||'Web kaynağı').slice(0,300),excerpt:'AI arama özeti (kaynak tam metni değildir): '+excerpt});
+    }
+    return {answer:responseText,webSources:[...sources.values()].slice(0,24),usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
+  }
   if(draft)return {answer:responseText,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
   return { provider, ...extractStructuredResponse(responseText) };
 }
@@ -1177,10 +1195,10 @@ function articleSource(item){
   return {title:String(item.title).slice(0,300),year:Number.isInteger(item.publication_year)?item.publication_year:null,
     doi:validDoi,url,isOpenAccess:true,abstract:rebuildOpenAlexAbstract(item.abstract_inverted_index)};
 }
-async function searchOpenLiterature(query) {
+async function searchOpenLiterature(query,{deep=false}={}) {
   if(literaturePausedUntil>Date.now())throw Error('Literature quota');
   const clean=String(query||'').trim().slice(0,500);if(!clean)return[];
-  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page','8');url.searchParams.set('filter','from_publication_date:2018-01-01,is_oa:true,is_retracted:false');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,is_retracted,open_access,abstract_inverted_index');
+  const url=new URL('https://api.openalex.org/works');url.searchParams.set('search',clean);url.searchParams.set('per-page',deep?'16':'8');url.searchParams.set('filter',deep?'is_oa:true,is_retracted:false':'from_publication_date:2018-01-01,is_oa:true,is_retracted:false');url.searchParams.set('sort','relevance_score:desc');url.searchParams.set('select','id,doi,title,publication_year,is_retracted,open_access,abstract_inverted_index');
   const response=await fetch(url,{headers:{'Accept':'application/json','User-Agent':'ChemLab-Pro/10.1 (open literature discovery)'},signal:AbortSignal.timeout(10000)});
   if(response.status===429){
     const seconds=Number(response.headers?.get?.('x-ratelimit-reset'));
@@ -1188,7 +1206,7 @@ async function searchOpenLiterature(query) {
   }
   if(!response.ok)throw new Error('OpenAlex literature search HTTP '+response.status);
   const data=await response.json();
-  const entries=(Array.isArray(data.results)?data.results:[]).slice(0,8).map(articleSource).filter(Boolean);
+  const entries=(Array.isArray(data.results)?data.results:[]).slice(0,deep?16:8).map(articleSource).filter(Boolean);
   return [...new Map(entries.map(a=>[a.url,a])).values()];
 }
 app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>{
@@ -1604,7 +1622,7 @@ app.post('/api/company-evidence',requireAiAccessToken,archiveRateLimit,(req,res)
   const result=companyEvidence.matches(companyEvidence.getPack(),intent);
   return res.json({ok:true,...result});
 });
-require('./expert').mount(app,{companyChecks:companyEvidence.checksFor,paused:name=>quotaUntil.get(name)>Date.now()||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:searchOpenLiterature,searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./expert').mount(app,{companyChecks:companyEvidence.checksFor,paused:name=>quotaUntil.get(name)>Date.now()||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>(quotaUntil.get(name)||0)<=Date.now()&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
@@ -1636,7 +1654,7 @@ async function startupAiProbe(){
         const privatePack=await request('/api/company-evidence',token,{intent:{target:'colorant',color:'brown',pigment:'caramel',raw:'caramel'}});
         result.privateArchive={status:privatePack.status,configured:privatePack.data.configured===true,materials:privatePack.data.materials?.length||0,references:privatePack.data.references?.length||0,methods:privatePack.data.methods?.length||0};
         result.remoteArchive=(await request('/api/archive',token,{action:'status'})).status;
-        result.recipe=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token,question:'E150A plain caramel color üretimi; 100 kg besleme, alternatif pilot formülasyon, proses ve kalite kontrol.'});
+        result.recipe=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token,mode:process.env.AI_STRATEGY==='openai'?'openai':'ensemble',question:'E150A plain caramel color üretimi; 100 kg besleme, alternatif pilot formülasyon, proses ve kalite kontrol.'});
       }
     }catch{result.diagnosticError=true;}
     console.log('[CHEMLAB_E150A_DIAGNOSTIC] '+JSON.stringify(result));
