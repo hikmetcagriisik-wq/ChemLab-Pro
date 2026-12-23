@@ -52,3 +52,18 @@ test('review rejects chemically impossible formula instead of auto-selecting a l
  assert.equal(result.reviewed,false);assert.equal(result.factory.eligible,0);
  assert.match(result.report.recommendation,/kullanılmamalı/);
 });
+test('factory keeps repairing distinct rejected candidates until five reviewed pilots or lack of progress',async()=>{
+ const one=candidate('Sakkaroz'),two=candidate('Glikoz şurubu'),three=candidate('Dekstroz'),four=candidate('Fruktoz'),five=candidate('İnvert şurup');
+ let develops=0,reviews=0;
+ const batches=[[one,one,one],[one,one],[two,two],[three,four],[five]];
+ const result=await runFactory({brief:b,evidence:{sources:[]},context:{sources:[]},prompt:()=>'',normalize:x=>JSON.parse(x),call:async(system,body)=>{
+   const data=JSON.parse(body);
+   if(data.candidates){reviews++;return {answer:JSON.stringify({reviews:data.candidates.map(x=>({id:x.id,verdict:'pilot',score:90,issue:'pilot ölçümü gerekli',action:'deney'}))})};}
+   return {answer:JSON.stringify({title:'Karamel',formulations:batches[develops++]||[]})};
+ }});
+ assert.equal(result.factory.reviewed,5);
+ assert.equal(result.reviewed,true);
+ assert.equal(develops,5);
+ assert.equal(reviews,4);
+ assert.equal(new Set(result.report.formulations.map(keyFor)).size,5);
+});
