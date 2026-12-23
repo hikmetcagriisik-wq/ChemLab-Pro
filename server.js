@@ -1612,6 +1612,34 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='e150a-diagnostic'){
+    // Authenticated loopback only. Never log tokens, archive rows or provider responses.
+    const token=String(process.env.CHEMLAB_ACCESS_TOKEN||'').trim();
+    const url='http://127.0.0.1:'+PORT;
+    const result={authConfigured:Boolean(token)};
+    try{
+      const request=async(route,auth,body)=>{
+        const headers=body===undefined?{}:{'Content-Type':'application/json'};
+        if(auth)headers.Authorization='Bearer '+auth;
+        const response=await fetch(url+route,{headers,method:body===undefined?'GET':'POST',body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+        return {status:response.status,data:await response.json()};
+      };
+      const health=await request('/api/health','');
+      result.providers=health.data.providers;
+      result.archiveConfigured=health.data.archiveConfigured;
+      result.geminiDiagnostic=health.data.geminiDiagnostic;
+      result.unauthorized=(await request('/api/ai/usage','')).status;
+      if(token){
+        result.authorized=(await request('/api/ai/usage',token)).status;
+        const privatePack=await request('/api/company-evidence',token,{intent:{target:'colorant',color:'brown',pigment:'caramel',raw:'caramel'}});
+        result.privateArchive={status:privatePack.status,configured:privatePack.data.configured===true,materials:privatePack.data.materials?.length||0,references:privatePack.data.references?.length||0,methods:privatePack.data.methods?.length||0};
+        result.remoteArchive=(await request('/api/archive',token,{action:'status'})).status;
+        result.recipe=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token,question:'E150A plain caramel color üretimi; 100 kg besleme, alternatif pilot formülasyon, proses ve kalite kontrol.'});
+      }
+    }catch{result.diagnosticError=true;}
+    console.log('[CHEMLAB_E150A_DIAGNOSTIC] '+JSON.stringify(result));
+    return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='oil-studio'){
     const result=await require('./ai-live-smoke').runExpertSmoke({port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN,question:'Waffle kremasında Antep fıstığı yeşili, yağda çözünür renklendirici.'});
     console.log('[AI_OIL_STUDIO_PROBE] '+JSON.stringify(result));
