@@ -82,7 +82,7 @@ test('all 21 selectable sources have phase-correct spray feed alternatives',()=>
 });
 test('four caramel classes preserve exact identity in both engines',()=>{
  const Product=require('../expert-product');
- for(const suffix of ['a','b','c','d']){const f=options('E150'+suffix+' karamel renklendirici');assert.equal(f.length,3);for(const r of f){assert.equal(r.rows[0].identity.code,'E150'+suffix);assert.equal(Product.identity(r.rows[0].name).code,'E150'+suffix);assert.match(r.reason,/sentezi değildir/);}}
+ for(const suffix of ['a','b','c','d']){const f=options('Hazır E150'+suffix+' karamel renklendirici standardizasyonu');assert.equal(f.length,3);for(const r of f){assert.equal(r.rows[0].identity.code,'E150'+suffix);assert.equal(Product.identity(r.rows[0].name).code,'E150'+suffix);assert.match(r.reason,/sentezi değildir/);}}
 });
 test('catalogue canonical terms reach expert without requesting private text',()=>{
  const b=prepare({question:'Hibiskus ekstraksiyonu müşteri GIZLI'});assert.equal(b.intent.raw,'hibiscus');assert.ok(b.terms.includes('Hibiskus'));assert.doesNotMatch(JSON.stringify(b),/GIZLI/);

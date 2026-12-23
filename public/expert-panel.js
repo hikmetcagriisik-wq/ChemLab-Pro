@@ -90,6 +90,24 @@
    if(x.validations.length){group(body,'Doğrulama planı');items(body,x.validations);}
   });
   parent.append(section);
+  if(options.stage!=='consult')drawCoverage(parent,d);
+ }
+ function drawCoverage(parent,d){
+  const review=d.report?.coverageReview,rows=array(review?.rows);
+  const section=make('section',null,'researchDigest');
+  section.setAttribute('aria-label','Teknik kapsam denetimi');
+  section.append(make('h3','Yardımcı maddeler ve teknik kapsam'),make('p',review?.complete?'Kapsam başlıkları yanıtlandı · AI teknik kararları; deneysel onay değil.':rows.length?'Kapsam kısmi · koşullu/eksik konular için doğrulama gerekli.':'Bu eski veya yerel çalışmada kapsam incelemesi kaydı bulunmuyor. Canlı yeni çalışma ile değerlendirin.','digestStatus'));
+  const labels={included:'Dahil edildi',conditional:'Koşullu · deney gerekli',excluded:'Uygun görülmedi',not_applicable:'Uygulanamaz',missing:'Değerlendirme eksik'};
+  // Highlight the specific omissions the user raised; keep the larger checklist expandable.
+  const primary=rows.filter(r=>['caramel_acid','caramel_alkali'].includes(r.id));
+  const draw=(parent,r)=>{
+   const box=make('div',null,'digestRow');
+   box.append(make('h4',r.label+' · '+(labels[r.disposition]||'Belirsiz')),make('p',r.rationale),make('p','Doğrulama: '+r.verification,'digestMeta'));parent.append(box);
+  };
+  for(const r of primary)draw(section,r);
+  const rest=rows.filter(r=>!primary.includes(r));
+  if(rest.length)collapse(section,'Tüm teknik kontroller · '+rest.length,body=>rest.forEach(r=>draw(body,r)));
+  parent.append(section);
  }
  function drawAgents(container,e){
   if(!e?.specialists&&!e?.connectors?.length)return;
