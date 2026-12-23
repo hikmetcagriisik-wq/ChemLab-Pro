@@ -525,3 +525,38 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
 .colourAdvisorBody .colourAdvisorConversation{display:grid;gap:8px;max-height:60vh;overflow:auto;min-width:0}
 .colourAdvisorBubble{padding:12px;border-radius:12px;background:var(--surface-2,var(--bg));border:1px solid var(--border-strong);overflow-wrap:anywhere}
 .colourAdvisorBubble p{margin:6px 0}
+
+/* Compact navigation: existing workbenches remain accessible by group and search. */
+@media screen {
+ .navGroup{border:0;margin:3px 0;padding:0;min-width:0}
+ .navGroup>summary{cursor:pointer;list-style:none;padding:12px 9px;font-weight:650;font-size:13px;color:#c4d5e5;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+ .navGroup>summary::after{content:'›';font-size:19px;color:#92a9bd;line-height:1}
+ .navGroup[open]>summary::after{transform:rotate(90deg)}
+ .navGroup.containsActive>summary{color:#85f1d6}
+ .topbar .navGroup .nav-tab{padding-inline-start:16px;white-space:normal;margin:1px 0;line-height:1.3}
+ #toolMatches .finderGroup{font-size:12px;color:#a9bfd1;font-weight:650;margin:17px 4px 7px}
+ #toolMatches .finderGroup:first-child{margin-top:3px}
+ .rdSecondaryActions{margin-block:8px}
+ .rdSecondaryActions .rdToolbar{margin:5px 0 0}
+ .researchDigest{border:1px solid #345064;border-radius:12px;background:#142635;padding:15px;margin:16px 0;min-width:0;overflow-wrap:anywhere}
+ .researchDigest h3{font-size:17px;margin:0 0 6px}
+ .researchDigest .digestStatus{color:#a9c9cb;font-size:12px;margin:0 0 9px}
+ .researchDigest .digestRow{padding:10px 0;border-top:1px solid #314b5c}
+ .researchDigest .digestRow:last-of-type{padding-bottom:0}
+ .researchDigest h4{font-size:13px;font-weight:750;margin:0 0 5px;color:#83e6ce}
+ .researchDigest p,.researchDigest li{font-size:13px;line-height:1.53;margin:4px 0}
+ .researchDigest ul{padding-inline-start:18px;margin:4px 0}
+ .researchDigest small,.researchDigest .digestMeta{color:#a9bece;font-size:12px}
+ .researchDigest a{color:#8de3d1;text-decoration:underline;text-underline-offset:2px}
+ .researchDigest .expertMore{margin:9px 0 0}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .researchDigest{background:var(--rd-soft);border-color:var(--rd-line);color:var(--rd-ink)}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .researchDigest .digestRow{border-color:var(--rd-line)}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .researchDigest h4{color:var(--rd-key)}
+ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .researchDigest :is(.digestStatus,.digestMeta,small){color:var(--rd-muted)}
+ body.rd-modern.rd-legacy .rdHeaderSettings,body.rd-modern:not([data-section=dashboard]) .rdHeaderSettings{display:inline-flex;min-height:42px}
+ body.rd-modern.rd-legacy:not(.rd-settings) .topbar .header-actions,body.rd-modern:not([data-section=dashboard]):not(.rd-settings) .topbar .header-actions{display:none}
+}
+@media screen and (max-width:1159px) {
+ .topbar .nav-tabs.groupedNavigation{display:none!important}
+ .topbar #findTool{width:auto;min-width:0}
+}
