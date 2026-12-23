@@ -49,7 +49,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
    if(accepted.length<desired){accepted.push(f);keys.add(key);}
   }
  }
- async function audit(list){
+ async function auditCandidates(list){
   if(!list.length)return [];
   progress('OpenAI teknik ve gıda güvenliği denetimi · '+list.length+' aday');
   try{
@@ -74,10 +74,10 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
   if(accepted.length>=desired)break;
  }
  if(!accepted.length&&lastError)throw lastError;
- let reviewed=await audit(accepted);
+ let reviewed=await auditCandidates(accepted);
  const retryFindings=reviewed.filter(f=>['revise','reject'].includes(f.factoryReview.verdict)).map(f=>({title:f.title,...f.factoryReview}));
  for(const f of reviewed.filter(f=>['revise','reject'].includes(f.factoryReview.verdict))){
-  rejected.push({title:f.title,issues:[f.factoryReview.issue,f.factoryReview.action]});findings.push({issue:f.title+' · '+f.factoryReview.issue,action:f.factoryReview.action});
+  keys.delete(keyFor(f));rejected.push({title:f.title,issues:[f.factoryReview.issue,f.factoryReview.action]});findings.push({issue:f.title+' · '+f.factoryReview.issue,action:f.factoryReview.action});
  }
  const retained=reviewed.filter(f=>!['revise','reject'].includes(f.factoryReview.verdict));
  // One directed repair pass rather than silently filling with hardcoded local templates.
@@ -85,7 +85,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
   accepted.splice(0,accepted.length,...retained);
   try{
    await develop(Math.min(3,desired-retained.length),'Teknik uygunsuzlukları gider; önceki adayları kopyalama. Eksik sayıyı yalnız gerçekten uygulanabilir yollarla tamamla.',retryFindings);
-   const newOnes=await audit(accepted.slice(retained.length));
+   const newOnes=await auditCandidates(accepted.slice(retained.length));
    for(const f of newOnes.filter(f=>['revise','reject'].includes(f.factoryReview.verdict)))rejected.push({title:f.title,issues:[f.factoryReview.issue,f.factoryReview.action]});
    retained.push(...newOnes.filter(f=>!['revise','reject'].includes(f.factoryReview.verdict)));
   }catch(e){onError(e);}
@@ -96,6 +96,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
  report.alternatives=[...reports.flatMap(r=>r.alternatives||[]),...rejected.map(f=>({title:'Elenen: '+(f.title||'Aday'),why:'Teknik doğrulama',tradeoff:(f.issues||[]).join(' · ')}))].slice(0,35);
  const main=report.formulations[0];
  if(main){report.process=main.manufacturingSteps;report.quality=main.quality;report.parameters=main.manufacturingSteps.map(x=>({name:x.step,value:x.settings,reason:x.reason,verify:x.check}));report.verification=main.quality.map(x=>x.test+' · '+x.method+' · '+x.target);report.dosages=main.applicationDose?[main.applicationDose]:[];report.recommendation=main.reason||main.title;}
+ if(!main){report.summary='Uygulanabilir reçete teknik kapıdan geçmedi; elenen adayların gerekçelerini inceleyin.';report.recommendation='Reçete üretim veya tartım için kullanılmamalı.';report.process=[];report.quality=[];report.parameters=[];report.verification=[];report.dosages=[];}
  const pilotCount=report.formulations.filter(f=>f.factoryReview?.verdict==='pilot').length;
  const allReviewed=report.formulations.length===desired&&pilotCount===desired;
  report.formulationNote=pilotCount+' teknik denetimli pilot / '+desired+' hedef. Uygunsuz veya tekrarlanan adaylar elendi. Model denetimi üretim validasyonu değildir.';
