@@ -36,13 +36,15 @@
   group(container,'Literatür, mevzuat ve açık sektör kaynakları');
   const e=d.evidence||{};if(e.offlineReferences)container.append(make('p','Çevrimdışı kaynak kataloğu: '+e.offlineReferences+' referans. Metinler bu oturumda indirilmedi; mevcut bilgi ve doğrulama notları gösteriliyor.','muted'));container.append(make('p',`Makale kaydı: ${e.literatureFound||0} · Alınan mevzuat metni: ${e.legalFetched||0} · Alınan üretici sayfası: ${e.industryFetched||0}. Makale özeti, üretici beyanı ve resmi belge farklı kanıt türleridir. Kategori ve güncel izin ayrıca doğrulanmalıdır.`,'muted'));
   for(const source of e.sources||[]){const p=make('p');p.append(sourceLink(source),make('span',' · '+({retrieved:'kayıt/özet',fetched:'metin alındı',link_only:'yalnız bağlantı',reference:'yerel referans'}[source.liveStatus]||'kaynak')));container.append(p);}
-  items(container,d.report.sourceNotes,x=>x.id+' · '+x.note);
+  if(e.webFound)container.append(make('p','OpenAI web araştırması · '+e.webFound+' atıf. Arama özeti kaynak tam metni veya fabrika validasyonu değildir.','muted'));
+  if(e.webWarning)container.append(make('p',e.webWarning,'callout callout-warn'));
+  for(const x of d.report.sourceNotes||[]){const source=(e.sources||[]).find(s=>s.id===x.id),line=make('p');if(source)line.append(sourceLink(source),make('span',' · '+x.note));else line.textContent=x.id+' · '+x.note;container.append(line);}
   const shelf=researchShelf();if(shelf.length)collapse(container,'Cihazdaki araştırma arşivi ('+shelf.length+')',body=>{body.append(make('p','Önceki çevrimiçi oturumlarda alınan açık kaynak kayıtları. Tarihsel bilgi; yeniden güncellik ve kategori kontrolü gerekir.','muted'));for(const x of shelf){const p=make('p');p.append(sourceLink({...x,id:x.type==='regulatory'?'Mevzuat':x.type==='industry'?'Sektör':'Makale'}),make('span',' · '+x.date.slice(0,10)));if(x.excerpt)p.append(make('span',' — '+x.excerpt));body.append(p)}});
   if(!e.literatureFound)container.append(make('p','İlgili makale kaydı otomatik alınamadı; öneri kaynakla doğrulanmış sayılmaz.','callout callout-warn'));
   items(container,d.report.regulatory,x=>[x.market,x.issue,x.sourceId].filter(Boolean).join(' · '));
  }
  function applyRecipe(d,index,batch){
-   const f=d.report.formulations[index];if(!f?.balanced||d.audit?.verdict==='reject'||!Number.isFinite(batch)||batch<=0||batch>50000)throw Error('Dengeli, reddedilmemiş pilot ve geçerli kg miktarı gerekli.');
+   const f=d.report.formulations[index];if(!f?.balanced||d.audit?.verdict==='reject'||d.factory&&f.factoryReview?.verdict!=='pilot'||!Number.isFinite(batch)||batch<=0||batch>50000)throw Error('Dengeli, reddedilmemiş pilot ve geçerli kg miktarı gerekli.');
    const copy=savePilot(d,index,batch);if(!copy)throw Error('Pilot bu cihazda kaydedilemedi.');
    latest=copy;distribute(copy);
    // A generic pilot is deliberately not silently mapped into incompatible measured or concentrate fields.
@@ -372,6 +374,7 @@
  function compactRecipes(parent,d,ranked,details,overview){
    const head=make('div',null,'expertWizardHead');
    head.append(make('h2',d.report.title||'100 kg reçeteler'),make('p','100 kg giriş bazında · Pilot taslakları','muted'));
+   if(d.factory)head.append(make('p',d.factory.reviewed+' teknik denetimli pilot / '+d.factory.requested+' hedef · '+d.factory.eligible+' aday. Puan yalnız pilot önceliği, üretim onayı değildir.','muted'));
    if(d.audit?.verdict==='reject')head.append(make('p','Denetim reddetti · Üretimde kullanmayın.','callout callout-warn'));
    if(d.aiFailure)head.append(make('p','AI yanıtı alınamadı; yerel pilot taslakları.','callout callout-warn'));
    else if(d.auditError||d.fallback)head.append(make('p','Bağımsız AI denetimi tamamlanmadı.','callout callout-warn'));
@@ -383,6 +386,7 @@
      const valid=Boolean(f.balanced)&&sum!==null&&Math.abs(sum-100)<=1e-4;
      const card=make('section',null,'expertRecipe');
      group(card,(n+1)+'. '+(f.title||'Pilot reçete'));
+     if(f.factoryReview)card.append(make('p',f.factoryReview.verdict==='pilot'?'OpenAI teknik denetimi · '+f.factoryReview.score+'/100 pilot önceliği · '+f.factoryReview.action:'Denetim tamamlanmadı · '+f.factoryReview.action,'muted'));
      if(f.feedOnly)card.append(make('p','100 kg besleme; nihai ürün reçetesi değil, reaktan dozları doğrulanmadı.','callout callout-warn'));
      if(!entry.selectable)card.append(make('p','Yalnız inceleme · seçilemez.','callout callout-warn'));
      if(f.complete===false&&!f.feedOnly)card.append(make('p','Eksik pilot; üretim onayı yok.','callout callout-warn'));
@@ -426,7 +430,7 @@
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
    if(current===1&&recipeOnly){compactRecipes(panel,d,ranked,index=>{candidatePreview=index;recipeOnly=false;paint();},()=>{recipeOnly=false;jump(0);});return;}
    const heading=make('div',null,'expertWizardHead');
-   heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?(d.aiFailure?'Yerel reçete · AI yanıtı alınamadı':'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı'):d.reviewed?'Ortak denetim tamamlandı · Pilot taslağı':d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
+   heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?(d.aiFailure?'Yerel reçete · AI yanıtı alınamadı':'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı'):d.reviewed?(d.factory?'OpenAI ayrı teknik denetimi tamamlandı · Pilot taslağı':'Ortak denetim tamamlandı · Pilot taslağı'):d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
    if(d.autoDraft&&activeDraft(d))heading.append(make('p','Otomatik çalışma taslağı · '+activeDraft(d).title+' · Proses ve kalite planı hazır. Üretim onayı bekler.','rdSignal'));
    if(d.previous&&recipeIndex(d)!==null)heading.append(make('p','AI sürümü · reçete ve proses birlikte güncellendi. Değişiklikleri kontrol et.','muted'));
    if(d.aiFailure)heading.append(make('p',d.aiFailure+' Yeni AI isteği gönderilmedi.','callout callout-warn'));
@@ -571,7 +575,7 @@
    }else if(current===4)drawApplication(page,d);
    else if(current===5)drawMarket(page,d,f);
    else{
-     drawEvidence(page,d);collapse(page,'Excel / CSV reçete arşivi',x=>archivePanel(x,d));if(r.alternatives?.length){group(page,'Alternatif teknoloji ve inovasyon');items(page,r.alternatives,x=>[x.title,x.why,x.tradeoff].filter(Boolean).join(' · '));}if(d.audit){group(page,'Gemini teknik denetimi',d.audit.summary);items(page,d.audit.findings,x=>[x.issue,x.action].filter(Boolean).join(' → '));}
+     drawEvidence(page,d);collapse(page,'Excel / CSV reçete arşivi',x=>archivePanel(x,d));if(r.alternatives?.length){group(page,'Alternatif teknoloji ve inovasyon');items(page,r.alternatives,x=>[x.title,x.why,x.tradeoff].filter(Boolean).join(' · '));}if(d.audit){group(page,d.audit.provider==='openai'?'OpenAI teknik denetimi':'Gemini teknik denetimi',d.audit.summary);items(page,d.audit.findings,x=>[x.issue,x.action].filter(Boolean).join(' → '));}
      const follow=make('textarea');follow.rows=2;follow.placeholder='Örn. Bu pigment yerine ne kullanabilirim?';const out=make('div');
      page.append(follow,button('Danışmana sor',()=>{if(!follow.value.trim())return;start('dashboard',{question:follow.value,followUp:true,priorTerms:d.brief.terms,priorIntent:d.brief.intent,projectId:d.projectId,known:d.brief.known,manufacturingTarget:d.brief.manufacturingTarget,scope:d.brief.extraction?'extraction':'project'},out)}),out);
      page.append(button('Seçili pilotu kaydet',()=>{if(f)savePilot(d,recipeIndex(d),d.brief.basisKg)}));
@@ -733,7 +737,7 @@
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
   body.mode=mode;
-  if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
+  if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode==='openai'&&window.ChemLabFactoryRD?'OpenAI derin Ar-Ge (web araştırması, 4–5 farklı reçete, teknik denetim ve gerektiğinde revizyon; API kredisi kullanılır)':mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const previous=body.previous;delete body.previous;
   const job={id,previous,returnStage:body.returnStage===2?2:1,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
@@ -744,7 +748,7 @@
  function pendingReport(){
   try{
    const job=JSON.parse(sessionStorage.getItem('expertPending'));
-   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<600000)return job;
+   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<1200000)return job;
   }catch{}
  }
  async function watchReport(job,body,submit=false){
@@ -757,7 +761,7 @@
   progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   let recover=true,failures=0;
-  const deadline=Math.min(job.started+600000,Date.now()+265000);
+  const deadline=Math.min(job.started+1200000,Date.now()+565000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
@@ -787,7 +791,7 @@
     }
     failures=0;
     if(response.status===202&&d.pending){
-     note.textContent='Rapor sunucuda hazırlanıyor · '+Math.floor((Date.now()-job.started)/1000)+' sn. Bağlantı kesilirse aynı sekmeden devam edebilirsin.';
+     note.textContent=(d.stage?d.stage:'Rapor sunucuda hazırlanıyor')+' · '+Math.floor((Date.now()-job.started)/1000)+' sn. Bağlantı kesilirse aynı sekmeden devam edebilirsin.';
      await new Promise(resolve=>setTimeout(resolve,3000));continue;
     }
     if(!d.report)throw Error('Rapor yanıtı eksik.');
@@ -810,13 +814,13 @@
     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
     if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
    }
-   if(!recover&&body?.question&&[429,502,504].includes(e.status)){
+   if(!window.ChemLabFactoryRD&&!recover&&body?.question&&[429,502,504].includes(e.status)){
     const local=ChemRD.localReport(ChemRD.intent(body.question,body.manufacturingTarget));
     local.brief.known={...local.brief.intent.requested};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
-   if(recover&&Date.now()-job.started<600000){
-    out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda 10 dakika boyunca erişilebilir.'),
+   if(recover&&Date.now()-job.started<1200000){
+    out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda 20 dakikaya kadar erişilebilir.'),
      button('Aynı raporu kontrol et',()=>watchReport(job,body)));
    }
    out.append(button('Çevrimdışı taslağı aç',()=>runLocal(body||project())));
