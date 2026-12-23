@@ -10,11 +10,11 @@ box.innerHTML=`<summary>Teknik taslak · Tüm bölümler</summary>
 <p id="planHint"></p>
 <details id="connectionGuide"><summary>Bağlantıları kontrol et</summary>
 <p id="connections" role="status" style="white-space:pre-line"></p>
-<p>Windows kurulumunda Baglantilari-Kur.cmd dosyasını açın. Render için sunucu yöneticisi aynı projenin ücretsiz katmanını, modelini ve dakika/gün sınırlarını doğrulamalı.</p>
+<div id="geminiConnectionGuide"><p>Windows kurulumunda Baglantilari-Kur.cmd dosyasını açın. Render için sunucu yöneticisi aynı projenin ücretsiz katmanını, modelini ve dakika/gün sınırlarını doğrulamalı.</p>
 <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">AI Studio kotaları</a> · <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Model fiyatları</a>
 <p>Model kontrolü yalnızca Google kataloğuna gider. Bir yerel kota hakkı ayrılır. Talep gönderilmez. Fatura durumu ve gerçek yanıt doğrulanmaz.</p>
 <button class="btn" id="catalog" disabled>Gemini modelini doğrula</button>
-<p id="catalogStatus" role="status"></p></details><p id="reviewSafe"></p>
+<p id="catalogStatus" role="status"></p></div></details><p id="reviewSafe"></p>
 <button id="runPilot" class="btn btn-primary">İncele ve taslağı hazırla</button>
 <button class="btn" id="dropPilot">Vazgeç</button> <button class="btn" id="undoPilot">Geri al</button>
 <div id="proposal" style="white-space:pre-line;overflow-wrap:anywhere;margin-top:12px" role="status"></div>`;
@@ -42,7 +42,7 @@ async function info(){
  el('planHint').textContent=account.remote?'Kişisel plan için Windows’ta Kur-ve-Calistir.cmd açın. Ortak sunucuda Plus kimliği kullanılmaz.':!account.enabled?'Plan kapalı · Kullanım izni ve kredi ayarı doğrulanmalı.':account.granted?'Plan izni alındı.':account.signed?'Giriş var, plan izni eksik.':'Kişisel giriş bekleniyor.';
  for(const value of ['plan','pair']){
   const opt=[...mode.options].find(o=>o.value===value);
-  if(opt){opt.disabled=account.remote===true;opt.textContent=account.remote===true?(value==='plan'?'ChatGPT planım · yalnız Windows':'ChatGPT planım + Gemini · yalnız Windows'):(value==='plan'?'ChatGPT planım':'ChatGPT + Gemini');}
+  if(opt){opt.disabled=window.ChemLabOpenAIOnly||account.remote===true;opt.textContent=account.remote===true?(value==='plan'?'ChatGPT planım · yalnız Windows':'ChatGPT planım + Gemini · yalnız Windows'):(value==='plan'?'ChatGPT planım':'ChatGPT + Gemini');}
  }
  el('signPlan').hidden=!account.enabled;el('endPlan').hidden=!account.signed;
  model.hidden=!account.granted;const last=model.value;
@@ -81,6 +81,14 @@ const tr=v=>({auto:'Belirsiz',colorant:'Renklendirici',seasoning:'Kuru karışı
 const labels={local:'Yerel mühendislik',plan:'ChatGPT planı',gemini:'Gemini',openai:'OpenAI API',pair:'ChatGPT ve Gemini',ensemble:'OpenAI API ve Gemini'};
 const token=()=>sessionStorage.getItem('chemlab_access_token');
 const catalog=el('catalog');
+window.ChemLabConfigureDraft=()=>{
+ if(!window.ChemLabOpenAIOnly)return;
+ el('geminiConnectionGuide').hidden=true;
+ for(const opt of mode.options)if(['plan','pair'].includes(opt.value)){opt.hidden=true;opt.disabled=true;}
+ if(['plan','pair'].includes(mode.value))mode.value='openai';
+ preview();
+};
+window.ChemLabConfigureDraft();
 el('connectionGuide').ontoggle=async()=>{
  if(!el('connectionGuide').open)return;
  const panel=el('connections');
@@ -90,7 +98,7 @@ el('connectionGuide').ontoggle=async()=>{
   if(!r.ok)throw Error();
   const h=await r.json(),access=h.deviceSession||!!token();
   panel.textContent=[h.deviceSession?'Windows · Cihaz oturumu':access?'Sunucu · Oturum anahtarı girildi':'Sunucu · API Ayarı bölümüne ChemLab erişim anahtarını girin.',
-   'Gemini · '+({missing_key:'Anahtar kayıtlı değil',model_or_limits:'Model adı, ücretsiz model eşleşmesi veya kota sınırları eksik',key_hint_mismatch:'Anahtarın maskeli proje işareti eşleşmiyor',multi_instance:'Ortak kota sayacı eksik',cooldown:'Kota beklemesinde',catalog_unavailable:'Model kataloğu yanıtı doğrulanamadı',catalog_pending:'Model kataloğu teyidi bekleniyor',configured:'Yapılandırıldı'}[h.geminiDiagnostic]||(h.providers.gemini?'Yapılandırıldı':'Bağlantı yapılandırılmadı')),
+   ...(!h.openaiOnly?['Gemini · '+({missing_key:'Anahtar kayıtlı değil',model_or_limits:'Model adı, ücretsiz model eşleşmesi veya kota sınırları eksik',key_hint_mismatch:'Anahtarın maskeli proje işareti eşleşmiyor',multi_instance:'Ortak kota sayacı eksik',cooldown:'Kota beklemesinde',catalog_unavailable:'Model kataloğu yanıtı doğrulanamadı',catalog_pending:'Model kataloğu teyidi bekleniyor',configured:'Yapılandırıldı'}[h.geminiDiagnostic]||(h.providers.gemini?'Yapılandırıldı':'Bağlantı yapılandırılmadı'))]:[]),
    'OpenAI API · '+(h.providers.openai?'Ücretli yol yapılandırıldı':'Kapalı'),
    'Özel arşiv · '+(h.archiveConfigured?'Erişimi Arşiv bölümünde sınayın':'Yerel JSON ile çalışabilirsiniz')].join('\n');
   catalog.disabled=!(access&&(h.geminiCatalogRetryAllowed||h.providers.gemini));
