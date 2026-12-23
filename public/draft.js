@@ -241,7 +241,7 @@ function show(a){
 }
 run.onclick=async()=>{
  if(run.disabled)return;
- if(['ensemble','openai','gemini'].includes(mode.value)&&window.ChemExpert){const b=read();if(Pilot.gaps(b).length||b.family==='extraction')return window.ChemExpert.start('dashboard');}
+ if(['ensemble','openai','gemini'].includes(mode.value)&&window.ChemExpert){const b=read();if((mode.value==='openai'&&window.ChemLabFactoryRD)||Pilot.gaps(b).length||b.family==='extraction')return window.ChemExpert.start('dashboard');}
  reset();const rev=revision,brief=read(),plan=ChemBrief.analyse(input()),m=mode.value;
  if(!field.value.trim()||plan.errors.length){out.textContent=plan.errors.join(' ')||'Proje masasına talep yazın.';return}
  const gaps=Pilot.gaps(brief);
