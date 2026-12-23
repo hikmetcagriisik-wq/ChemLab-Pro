@@ -23,13 +23,13 @@ async function runDeliberationSmoke({port,token,fetchImpl=globalThis.fetch}){
       qualityChecks:count(recipe?.qualityChecks),rounds:count(data?.deliberation?.rounds),unresolved:count(data?.deliberation?.unresolved)};
   }catch(e){return {ok:false,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'request_failed'};}
 }
-async function runExpertSmoke({port,token,question='Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.',fetchImpl=globalThis.fetch}){
+async function runExpertSmoke({port,token,question='Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.',mode='ensemble',fetchImpl=globalThis.fetch}){
   if(!String(token||'').trim())return {ok:false,status:'access_not_configured'};
   try{
     const response=await fetchImpl('http://127.0.0.1:'+port+'/api/expert',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(250000),
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(mode==='openai'?570000:250000),
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+String(token).trim()},
-      body:JSON.stringify({mode:'ensemble',question})
+      body:JSON.stringify({mode,question})
     });
     if(!response.ok)return {ok:false,httpStatus:response.status};
     const d=await response.json(),r=d.report||{};
@@ -40,7 +40,7 @@ async function runExpertSmoke({port,token,question='Black carrot antosiyanin eks
       intentPhase:d.brief?.intent?.phase,intentApplication:d.brief?.intent?.app,recipePhases:recipes.map(x=>x.targetPhase||''),phaseChecks:recipes.filter(x=>x.phaseCheck?.ok===true).length,rejectedRecipes:count(r.rejectedFormulations),basisKg:d.brief?.basisKg,manufacturingTarget:d.brief?.manufacturingTarget,preparationCount:recipes.filter(x=>['colorant_preparation','spray_feed'].includes(x.kind)).length,customerRecipeCount:recipes.filter(x=>x.kind==='finished_food').length,completeRecipes:recipes.filter(x=>x.complete).length,ownProcessCount:recipes.filter(x=>x.manufacturingSteps?.length).length,ownQualityCount:recipes.filter(x=>x.quality?.length).length,teachingRows:rows.filter(x=>x.why&&x.effect&&x.substitutes?.length).length,rowCount:rows.length,codedRows:rows.filter(x=>x.identity?.status==='candidate').length,recipeDosages:recipes.filter(x=>x.applicationDose).length,
       referenceBasis:d.brief?.basisSource==='reference',parameters:count(r.parameters),formulations:count(r.formulations),
       balanced:d.balanced===true,processSteps:count(r.process),qualityChecks:count(r.quality),verification:count(r.verification),
-      alternatives:count(r.alternatives),application:Boolean(r.application?.name),dosages:count(r.dosages),literature:d.evidence?.literatureFound||0,legalFetched:d.evidence?.legalFetched||0,industryFetched:d.evidence?.industryFetched||0,sourceNotes:count(r.sourceNotes),audit:d.audit?.verdict||null,corrected:!!d.audit?.corrected,modelCount:count(d.providers)};
+      alternatives:count(r.alternatives),application:Boolean(r.application?.name),dosages:count(r.dosages),literature:d.evidence?.literatureFound||0,legalFetched:d.evidence?.legalFetched||0,industryFetched:d.evidence?.industryFetched||0,sourceNotes:count(r.sourceNotes),audit:d.audit?.verdict||null,corrected:!!d.audit?.corrected,modelCount:count(d.providers),...(d.factory?{factory:d.factory,webFound:d.evidence?.webFound||0}: {})};
   }catch(e){return {ok:false,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'request_failed'};}
 }
 module.exports={runDeliberationSmoke,runExpertSmoke};
