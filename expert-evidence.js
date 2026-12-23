@@ -64,7 +64,7 @@ function targetedQueries(brief){
 }
 function factoryQueries(brief){
  const i=brief.intent||{},target=targetedQueries(brief),core=queries(brief.terms).slice(0,3);
- if(i.makeCaramel)return [...target,['caramel colour','food','manufacturing'],['caramelization','glucose','sucrose','kinetics'],['caramel colours','specifications','colour intensity'],['caramel colour','safety','process']];
+ if(i.makeCaramel)return [...target,...(String(i.caramel||'150a').toLowerCase()==='150a'?[['sucrose caramelization','citric acid','pH'],['glucose caramelization','sodium hydroxide','alkaline pH']]:[]),['caramel colour','food','manufacturing'],['caramelization','glucose','sucrose','kinetics'],['caramel colours','specifications','colour intensity'],['caramel colour','safety','process']];
  const pigment=String(i.pigment||'').replace(/[^a-z0-9_ -]/gi,'').replace(/_/g,' ');
  const food=core.length?core:[pigment||'food colourant'];
  return [...target,[...food,'food formulation'],[...food,'process','stability'],[pigment||'food','quality control','industrial'],[...food,'sensory','storage'],[...food,'manufacturing']].slice(0,6);

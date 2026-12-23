@@ -66,7 +66,7 @@ function intent(q,explicit){
  const flavor=target==='seasoning'&&has(/cajun|kajun/)?'cajun':target==='sauce'&&has(/ranch|aioli/)?(has(/ranch/)?'ranch':'aioli'):has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
  const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
  const makeCaramel=target==='colorant'&&/150\s*[abcd]\b/.test(t)&&!has(/seyrelt|standardiz|hazir karamel|hazir e|preparat|dozaj|uygula|kullanarak|ile renklendir/)&&
-  (has(/üret|uret|imal|nasil yap|sifirdan|şekerden|glikozdan|hammaddeden|manufactur/)||/^\s*(?:sivi |karamel )?(?:e\s*)?150\s*[abcd](?:\s+(?:sivi|karamel|toz|reçete\w*))*\s*[?.!]*$/.test(t));
+  (has(/üret|uret|imal|nasil yap|sifirdan|şekerden|glikozdan|hammaddeden|manufactur/)||/^\s*(?:sivi |karamel )?(?:e\s*)?150\s*[abcd](?:\s+(?:sivi|karamel|toz|renklendiricisi|renklendirici|reçete\w*))*\s*[?.!]*$/.test(t));
  return {makeCaramel,...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
@@ -462,6 +462,16 @@ function localReport(i){
   report.title=c.name+' · şekerden üretim';
   report.summary=c.identity+'. '+(first?'Yüzdeler 100 kg başlangıç beslemesine aittir. Reaksiyon yardımcıları, buhar kaybı ve son standardizasyon ayrı kaydedilir. Net ürün miktarı ölçülür.':'Faz veya etiket hedefiyle çelişki var. Şekerden üretim için yağ çözeltisi ya da E kodsuz beyan seçme.');
   report.formulationNote='Örnek besleme hesabı · üretim talimatı veya hedef renk garantisi değildir.';
+  if(c.id==='150a'){
+   report.coverageReview={complete:false,rows:[
+    {id:'caramel_base',label:'Yardımcısız kontrol',disposition:'included',rationale:'Yerel tablolar yalnız şeker ve su başlangıç şarjlarını kıyaslar.',verification:'Eşit KM, ölçüm yöntemi, pH, RG ve ton ile kontrol.'},
+    {id:'caramel_acid',label:'Sitrik asit destekli rota',disposition:'conditional',rationale:'Asit katalizli inversiyon ve renk kinetiği potansiyeli; asitsiz kontrolle kıyaslanmalı. Yerel şablon bu rotanın dozunu doğrulamaz; tartım tablosuna dahil değil.',verification:'Gıda tipi CoA, reaktör güvenliği, uygun derişim, pilot titrasyon, nihai pH, RG/ton ve spesifikasyon.'},
+    {id:'caramel_alkali',label:'Sodyum hidroksit destekli rota',disposition:'conditional',rationale:'Alkalin reaksiyon yolunu etkileyebilir; koroziflik, bozunma ve renk/ton riski nedeniyle yerel doz uydurulmadı. Tartım tablosuna dahil değil.',verification:'Yetkili tesis güvenlik değerlendirmesi, uygun derişim ve kontrollü deney; pH, RG/ton, viskozite ve saflık.'},
+    {id:'caramel_salts',label:'Diğer reaktanlar',disposition:'conditional',rationale:'Uygun gıda tipi asit, alkali ve tuzlar için sınıfa özgü kaynak ve doz incelemesi; amonyum ve sülfit E150a için dışlanır.',verification:'JECFA/AB kimlik, saflık, gıda tipi reaktan ve gerçek proses doğrulaması.'}
+   ]};
+   report.formulationNote+=' Asit/alkali rotaları koşullu karşılaştırma olarak gösterilir; canlı teknik araştırma ve ölçüm olmadan dahil edilmedi.';
+  }
+
   Object.assign(app,{name:c.name,matrix:'Karbonhidrat beslemesi',ph:'Besleme ve soğutulmuş numunede ölç',thermal:'Kontrollü ısı profili · reaktör doğrulaması gerekli',constraints:c.note,form:'Sıvı ara ürün'});
   available.push({id:'SC1',type:'literature',title:'Quintas vd. · sakkarozda renk gelişimi',url:'https://doi.org/10.1016/j.jfoodeng.2007.03.036',liveStatus:'reference',excerpt:'Nötr model çözelti. Endüstriyel proses validasyonu değildir.'});
   if(i.caramel==='150d')available.push({id:'SC2',type:'industry',title:'WO2010002723A1 · Sınıf IV patent örneği',url:'https://patents.google.com/patent/WO2010002723A1/en',liveStatus:'reference',excerpt:'Teknik örnek, üretim izni veya fabrika reçetesi değildir.'});

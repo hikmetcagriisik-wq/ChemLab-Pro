@@ -24,7 +24,7 @@ function publicTopics(brief){
  if(i.emulsion)known.add('emulsion');
  const processes=PROCESS.filter(x=>known.has(x)).slice(0,2);
  const tech=processes[0]|| (i.makeCaramel?'caramelization':'stability');
- const chemicalKeys=[...(i.makeCaramel?['sucrose']:[]),...Object.keys(pureNames).filter(x=>known.has(x))];
+ const chemicalKeys=[...(i.makeCaramel?(String(i.caramel||'150a').toLowerCase()==='150a'?['sucrose','citric acid','sodium hydroxide']:['sucrose']):[]),...Object.keys(pureNames).filter(x=>known.has(x))];
  return {roots,tech,processes,chemicalKeys:[...new Set(chemicalKeys)].slice(0,3),query:[roots[0],roots.length>1?roots[1]:'food',tech].join(' ')};
 }
 function status(name,state,extra={}){return {name,state,...extra}}
