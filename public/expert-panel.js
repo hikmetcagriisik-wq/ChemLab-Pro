@@ -436,11 +436,33 @@
    }
    const page=view(panel,stepsList[current][0]+' · '+stepsList[current][1]);
    const shown=current===1?ranked.find(x=>x.index===candidatePreview):active;
+   if(d.brief.intent?.makeCaramel){
+    page.append(make('p',r.title+' · Yüzdeler yalnız besleme içindir. Net ürün ve reaktan dozları doğrulanmadı.','rdSignal'));
+    if(shown?.f?.feedOnly){
+     page.append(make('p',shown.f.reason));
+     if(current===1||current===2)collapse(page,'Reaktör kütle dengesi · gerçek ölçümler',box=>{
+      const fields=['Besleme (kg)','Onaylı yardımcı toplamı (kg)','Sonradan eklenen su (kg)','Buhar ve gaz çıkışı (kg)','Filtre, numune ve hat kaybı (kg)'].map((title,k)=>{
+       const field=make('input'),label=make('label',title);field.inputMode='decimal';
+       if(!k)field.value=String(d.brief.basisKg||100);label.append(field);box.append(label);return field;
+      });
+      const output=make('p');output.setAttribute('role','status');box.append(output);
+      const calculate=()=>{
+       const values=fields.map(x=>/^\d+(?:[.,]\d+)?$/.test(x.value.trim())?Number(x.value.replace(',','.')):NaN);
+       const [feed,aux,add,vap,loss]=values,total=feed+aux+add,net=total-vap-loss;
+       output.textContent=!values.every(Number.isFinite)?'Her değeri ayrı gir. Kullanılmadıysa 0 yaz.':!(net>0&&feed>0&&Number.isFinite(total))?'Giriş ve çıkış miktarlarını kontrol et.':'Hesaplanan net '+fmt(net)+' kg · '+shown.f.rows.map(x=>x.name+' %'+fmt(feed*x.pct/total)).join(' · ')+' · Yardımcılar %'+fmt(100*aux/total)+' · Son su %'+fmt(100*add/total)+' (tüm girişler üzerinden). Kimyasal saflık hesabı değildir.';
+      };
+      fields.forEach(field=>field.oninput=calculate);calculate();
+     });
+    }
+    if(r.advice&&current!==0)page.append(make('p',r.advice));
+    if(current<2&&shown?.f&&shown.index===recipeIndex(d))page.append(button('Üretim adımlarını incele',()=>jump(2)));
+   }
+   if(d.brief.intent?.sourceCode)page.append(make('p',d.brief.intent.sourceCode+' · Ekstraksiyon bir ara aşamadır. Saflaştırma, kalıntı ve kimlik doğrulaması gerekir.','rdSignal'));
    if(isMain)advisor(page,d,shown?.f,shown?.index??-1);
    if(current<=1&&ChemRD.purpleDrink(d.brief.intent))page.append(make('p',ChemRD.purplePlan(d.brief.intent).context,'rdSignal'));
    if(current===1)page.append(button('Tüm reçeteleri karşılaştır · '+ranked.length,()=>jump(0)));
    if(isMain&&shown?.f&&current<=3)window.PilotLab?.review?.(page,d,shown.f);
-   if(isMain&&current<=3&&window.ChemCompany)window.ChemCompany.open(page,d.brief.intent||{},current===1?ranked.find(x=>x.index===candidatePreview)?.f:f,current,d.brief.basisKg,d,ranked.map(x=>x.f),!!shown?.selectable&&d.audit?.verdict!=='revise');
+   if(isMain&&!d.brief.intent?.makeCaramel&&current<=3&&window.ChemCompany)window.ChemCompany.open(page,d.brief.intent||{},current===1?ranked.find(x=>x.index===candidatePreview)?.f:f,current,d.brief.basisKg,d,ranked.map(x=>x.f),!!shown?.selectable&&d.audit?.verdict!=='revise');
    if(current===0){
      page.append(make('p',r.summary),make('p','Deneme önceliği faz, talep, stok formu ve pazar ön kontrolüne göre sıralanır. Aynı düzeydeki sıra ölçülmüş performans değildir. E kodları kimlik adayıdır.','muted'));
      if(d.status!=='offline-pilot')pair(page,'Model yorumu',r.recommendation);
@@ -449,7 +471,7 @@
       const {f:opt,index:i}=entry,c=make('div',null,'expertOption');
       group(c,(n+1)+'. '+entry.status+' · '+opt.title,entry.codes);
       if(i<0||opt.localSupplement)pair(c,'Yerel pilot','AI denetimi yok');
-      if(opt.balanced)pair(c,'100 kg giriş',opt.rows.map(row=>row.name+' '+fmt(row.pct)+' kg').join(' · '));
+      if(opt.balanced)pair(c,opt.feedOnly?'100 kg besleme':'100 kg giriş',opt.rows.map(row=>row.name+' %'+fmt(row.pct)+' · '+fmt(row.pct)+' kg').join(' · '));
       const past=window.PilotLab?.historyFor?.(d,opt);
       if(past?.failed||past?.passed)pair(c,'Benzer denemeler',past.passed+' başarılı · '+past.failed+' başarısız. Oran ve lotu karşılaştır.');
       snapshot(c,entry);pair(c,'Pazar',entry.market);
