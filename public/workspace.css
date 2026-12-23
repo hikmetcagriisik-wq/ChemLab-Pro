@@ -525,3 +525,11 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome #universalBrief::
 .colourAdvisorBody .colourAdvisorConversation{display:grid;gap:8px;max-height:60vh;overflow:auto;min-width:0}
 .colourAdvisorBubble{padding:12px;border-radius:12px;background:var(--surface-2,var(--bg));border:1px solid var(--border-strong);overflow-wrap:anywhere}
 .colourAdvisorBubble p{margin:6px 0}
+
+/* Compact recipe: the ingredients and mass columns are the primary content. */
+.rdRecipeBatch{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.rdRecipeBatch label{flex:1 1 140px;min-width:0;margin:0}
+.rdRecipeBatch input{width:100%;margin:4px 0 0}
+.rdRecipeBatch .btn{flex:0 1 auto;margin:0;white-space:normal}
+.rdRecipeCards .expertTable th,.rdRecipeCards .expertTable td{vertical-align:middle}
+.rdRecipeCards .expertTable tbody td:first-child{word-break:normal;overflow-wrap:break-word}
