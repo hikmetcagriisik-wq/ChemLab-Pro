@@ -471,7 +471,7 @@ app.get('/api/health', (req, res) => {
     openaiOnly:process.env.CHEMLAB_GEMINI_ENABLED==='false'&&process.env.AI_STRATEGY==='openai',
     factoryResearch:process.env.CHEMLAB_FACTORY_RD==='true',
     specialistAgents:process.env.CHEMLAB_SPECIALIST_AGENTS==='true',
-    researchConnectors:{consensus:'public_read_only',chemicalCentury:'public_read_only',scholarSidekick:'public_read_only',elicit:process.env.CHEMLAB_ELICIT_TOKEN?'configured':'authorization_required',wiley:process.env.CHEMLAB_WILEY_TOKEN?'configured':'authorization_required'},
+    researchConnectors:{crossref:'public_read_only',doaj:'public_read_only',europePmc:'public_read_only',pubchem:'public_read_only',consensus:process.env.CHEMLAB_CONSENSUS_TOKEN?'configured':'authorization_required',chemicalCentury:'public_read_only',scholarSidekick:'public_read_only',elicit:process.env.CHEMLAB_ELICIT_TOKEN?'configured':'authorization_required',wiley:process.env.CHEMLAB_WILEY_TOKEN?'configured':'authorization_required'},
     openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
     providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',
     geminiPolicy:process.env.CHEMLAB_GEMINI_ENABLED==='false'?'disabled':normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
@@ -1217,20 +1217,31 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
   if(query.length>500)return res.status(413).json({ok:false,error:'Literatür arama sorgusu en fazla 500 karakter olabilir.'});
   const cleanQuery=topics(query).slice(0,7).join(' ');
   if(!cleanQuery)return res.status(422).json({ok:false,error:'Tanınan teknik terim bulunamadı.'});
-  const [literatureResult,regulatoryResult]=await Promise.allSettled([
+  const freeEvidence={sources:[],literatureFound:0};
+  const [literatureResult,regulatoryResult,freeResult]=await Promise.allSettled([
     // memoizeSearch extracts the allowlisted terms once from the original language.
     cachedSearch(query),
-    fetchOfficialRegulatorySources(cleanQuery)
+    fetchOfficialRegulatorySources(cleanQuery),
+    require('./expert-open-research').collectOpenResearch({terms:topics(query),intent:{}},freeEvidence,{signal:AbortSignal.timeout(35000)})
   ]);
-  const sources=literatureResult.status==='fulfilled'?literatureResult.value:[];
+  const sources=literatureResult.status==='fulfilled'?[...literatureResult.value]:[];
+  const sourceKey=x=>String(x.url||'').toLowerCase().replace(/\/$/,'');
+  const indices=new Map(sources.map((x,i)=>[sourceKey(x),i]));
+  for(const row of freeEvidence.sources.filter(x=>x.type==='literature')){
+    const entry={title:row.title,year:row.year,url:row.url,abstract:row.excerpt,provider:row.provider,liveStatus:row.liveStatus,scope:row.scope};
+    const i=indices.get(sourceKey(entry));
+    if(i===undefined){indices.set(sourceKey(entry),sources.length);sources.push(entry)}
+    else if(entry.liveStatus==='fetched'||!sources[i].abstract&&entry.abstract)sources[i]=entry;
+  }
   const regulatorySources=regulatoryResult.status==='fulfilled'?regulatoryResult.value:REGULATORY_REFERENCE_PACK.map(x=>({...x,liveStatus:'link_only',excerpts:[]}));
   return res.json({
     ok:true,
-    provider:'OpenAlex + resmî mevzuat kaynakları',
+    provider:'OpenAlex + Crossref + DOAJ + Europe PMC + resmî mevzuat kaynakları',
+    openResearch:freeResult.status==='fulfilled'?freeEvidence.openResearch:[],
     query:cleanQuery,
     sources,
     regulatorySources,
-    researchWarning:literatureResult.status==='rejected'?(literaturePausedUntil>Date.now()?'Literatür kotası doldu. Yeni arama geçici olarak durduruldu.':'Bilimsel literatür servisine şu anda erişilemiyor.'):'',
+    researchWarning:!sources.length&&literatureResult.status==='rejected'?(literaturePausedUntil>Date.now()?'Literatür kotası doldu. Yeni arama geçici olarak durduruldu.':'Bilimsel literatür servisine şu anda erişilemiyor.'):'',
     regulatoryWarning:regulatorySources.some(s=>s.liveStatus!=='fetched')?'Bazı resmî kaynaklar yalnız bağlantı olarak listelendi. Hükümleri ve güncelliği asıl belgede kontrol edin.':''
   });
 });
@@ -1634,6 +1645,15 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  if(process.env.CHEMLAB_STARTUP_PROBE==='open-research-diagnostic'){
+    // Operator-requested, key-free public queries only; no OpenAI call or private data.
+    try{
+      const result=[];
+      const topics=[{terms:['sucrose','caramel','process'],intent:{makeCaramel:true,caramel:'150a'}},{terms:['anthocyanin','black carrot','extraction'],intent:{target:'extraction',pigment:'anthocyanin',raw:'black_carrot'}}];
+      for(const b of topics){const evidence={sources:[],literatureFound:0};await require('./expert-open-research').collectOpenResearch(b,evidence,{signal:AbortSignal.timeout(60000)});result.push({states:evidence.openResearch,unique:evidence.sources.length,methodSources:evidence.sources.filter(x=>x.liveStatus==='fetched').length,chemistry:evidence.sources.filter(x=>x.type==='chemical').length});}
+      console.log('[CHEMLAB_OPEN_RESEARCH_DIAGNOSTIC] '+JSON.stringify(result));
+    }catch{console.log('[CHEMLAB_OPEN_RESEARCH_DIAGNOSTIC] unavailable');}return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='agents-diagnostic'){
     // Explicit operator-triggered read-only connector smoke + authenticated consult.
     // Only aggregate statuses are logged. Never log credentials, research text or private data.
