@@ -32,6 +32,13 @@ function scenario(){
     expect(el('.expertStep.current')===studio.querySelectorAll('.expertStep')[main],'stage '+n);
     expect(document.documentElement.scrollWidth<=innerWidth+2,'overflow '+innerWidth+' stage '+n+' width '+document.documentElement.scrollWidth);
    };
+   const compactTables=[...studio.querySelectorAll('.expertRecipe table')];
+   expect(compactTables.length>=3,'all compact alternatives');
+   expect(compactTables.every(t=>t.tHead.rows[0].cells.length===3&&t.tFoot.rows[0].cells[2].textContent==='100'),'100 kg three-column totals');
+   expect(!el('.rdFold'),'no automatic technical explanations');
+   expect(document.documentElement.scrollWidth<=innerWidth+2,'compact overflow '+innerWidth);
+   const technicalOverview=()=>[...studio.querySelectorAll('button')].find(x=>x.textContent==='Öneri ve proses incelemesi').click();
+   technicalOverview();
    expect(studio.querySelectorAll('.rdOptionGrid .expertOption').length>=3,'alternatives');
    expect(el('.rdSimple')&&!el('.rdFold').open,'simple');
    stage(0);stage(1);
@@ -56,6 +63,8 @@ function scenario(){
    brief.value='Waffle kreması için yağda çözünür Antep fıstığı yeşili';
    brief.dispatchEvent(new Event('input'));
    document.querySelector('.rdActions .rdLocal').click();
+   expect(studio.querySelectorAll('.expertRecipe table').length>=3,'second compact result');
+   technicalOverview();
    stage(1);
    const change=el('[aria-label="AI değişiklik talebi"]');
    expect(change&&change.closest('details').open,'recipe AI');
