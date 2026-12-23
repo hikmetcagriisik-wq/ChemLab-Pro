@@ -341,3 +341,6 @@ Private bounded midpoint trials, optional private OCR topic hints, local observa
 
 ## v126
 Tek sağlayıcılı teknik soru, revizyona aktarım, ürün adı tanıma, üç arşiv ağırlığı ve sıra bağımsız pilot geçmişi. Kılavuz için docs/oryantasyon.md.
+
+## v127
+Şekerden üretim ile hazır ürün seyreltme ayrıldı. Besleme ve net çıkış ayrımı, ürün kodundan ekstraksiyon, Cajun, hedefli kaynak sorguları ve pilot kütle kontrolü eklendi.
