@@ -35,6 +35,18 @@ function colorGuidance(i){
  const hint={purple:'Asidik matriste mor garanti değil. Fikosiyanin paçalı yalnız uygun soğuk, pH ve berraklık denemesinde; karamel mavi pigment değildir.',green:'Yağ çözeltisi ile sulu pigmentli W/O farklıdır. Fıstık tonu için sarı alt tonu karşılaştır.',blue:'Fikosiyanin asit ve ısı riski; gerçek koşullar uygun değilse zorla reçete üretme.',orange:'Karotenoid yağ çözeltisi, CWD ve O/W dispersiyonu ayrı; berraklık şartında O/W uygun olmayabilir.',yellow:'Suda çözünen aspir ve yağ uyumlu karotenoid/kurkumin rotalarını ayır.',pink:'Betalain ve antosiyanin profillerini gerçek pH, ısı ve tonla karşılaştır.',red:'Sulu antosiyanin/betalain ve yağ uyumlu paprika/likopen rotalarını ayır.',brown:'E150a/b/c/d sınıflarını yük, matris ve pazar koşuluna göre karşılaştır; birbirinin otomatik ikamesi değil.'}[i.color];
  return 'Pigment seçimi otomatik; hedef '+(i.shade||i.color)+'. '+(i.app==='unknown'?'Müşteri matrisi bilinmiyor; tüm öneriler koşullu. ':'')+hint+' Ticari form ve renk gücüyle pilot doğrula.';
 }
+// Distinguish explicit manufacture from preparation; a rejected route is not a requested route.
+function caramelTask(q){
+ const t=lower(q).replace(/e[ -]*150[ -]*([abcd])\b/g,'e150$1');
+ const request=t.replace(/(?:hazir\s+(?:karamel|e150[abcd])\b|seyrelt[\p{L}]*|standardiz[\p{L}]*|preparat\b|dozaj\b)[^.!?;,:]{0,85}?\s+(?:değil|degil|istemiyorum|istenmiyor|yapilmasin|olmasin)\b/gu,' ');
+ const manufacture=/üret|uret|imal|nasil yap|sifirdan|şekerden|sekerden|glikozdan|hammaddeden|manufactur/.test(request);
+ const fromRaw=/sifirdan|(?:şeker|seker|sakkaroz|glikoz|dekstroz|karbonhidrat)(?:den|dan|ten|tan|\s+hammaddesi(?:nden)?|\s+kullanarak)|hammaddeden/.test(request);
+ const negativeManufacture=/(?:üret|uret|imal)[\p{L}]*\s+(?:istemiyorum|istemiyoruz|değil|degil|istenmiyor)\b/u.test(request);
+ if(negativeManufacture||/seyrelt|standardiz|hazir karamel|hazir e|dozaj|ile renklendir/.test(request))return 'preparation';
+ if(/preparat|uygula|kullanarak/.test(request)&&!(manufacture&&fromRaw))return 'preparation';
+ if(manufacture||/^\s*(?:sivi |karamel )?(?:e\s*)?150\s*[abcd](?:\s+(?:sivi|karamel|toz|renklendiricisi|renklendirici|reçete\w*))*\s*[?.!]*$/.test(request))return 'manufacture';
+ return 'unspecified';
+}
 function intent(q,explicit){
  const code=lower(q).match(/\be[ -]*(163|162|100|160c|160d|161b)\b/);
  if(code&&(!explicit||explicit==='extraction')&&(!lower(q).replace(code[0],'').trim()||/üret|uret|nasil yap|sifirdan|ekstraksiyon/.test(lower(q)))&&!/hazir|seyrelt|preparat|kullanarak/.test(lower(q))){
@@ -65,8 +77,7 @@ function intent(q,explicit){
  const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(c.id==='tomato'&&app==='tomato_sauce'&&color!=='unknown'&&!has(/likopen|lycopene|domates ekstrakt|tomato extract/))));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=target==='seasoning'&&has(/cajun|kajun/)?'cajun':target==='sauce'&&has(/ranch|aioli/)?(has(/ranch/)?'ranch':'aioli'):has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
  const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
- const makeCaramel=target==='colorant'&&/150\s*[abcd]\b/.test(t)&&!has(/seyrelt|standardiz|hazir karamel|hazir e|preparat|dozaj|uygula|kullanarak|ile renklendir/)&&
-  (has(/üret|uret|imal|nasil yap|sifirdan|şekerden|glikozdan|hammaddeden|manufactur/)||/^\s*(?:sivi |karamel )?(?:e\s*)?150\s*[abcd](?:\s+(?:sivi|karamel|toz|renklendiricisi|renklendirici|reçete\w*))*\s*[?.!]*$/.test(t));
+ const makeCaramel=target==='colorant'&&/150\s*[abcd]\b/.test(t)&&caramelTask(t)==='manufacture';
  return {makeCaramel,...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
@@ -881,5 +892,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);
