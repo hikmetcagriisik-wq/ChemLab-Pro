@@ -1,4 +1,4 @@
-# ChemLab Pro v138 kullanım kılavuzu
+# ChemLab Pro v139 kullanım kılavuzu
 
 ## Bir talepten çalışma başlatma
 
@@ -21,4 +21,4 @@ Yalnız eylem düğmesi ve onay çağrı başlatır. Kredi yoksa veya oturum red
 
 ## Veriler ve yedek
 
-**Sürüm geçmişi ve yedek** yalnız bu cihazdaki tesis kayıtlarını içerir. JSON dosyasını güvenli ortamda saklayın. **Tüm laboratuvar araçlarını aç** bağlantısından projeler ve numuneler ekranında ayrıca proje yedeği alın. Proje yedeğini geri yüklemeden önce boş bir test profilinde sürüm ve kayıtları doğrulayın. Şifreli arşivin parolası, proje eşitleme anahtarı ve ChemLab erişimi birbirinden ayrıdır. Tesis defteri ve hesap ekranları cihazlara kendiliğinden eşitlenmez. Ortak bilgisayarda ayrı tarayıcı profilleri kullanın.
+**Sürüm geçmişi ve yedek** yalnız bu cihazdaki tesis kayıtlarını içerir. **Tüm tesis kayıtlarını yedekle** ile alınan tam dosyayı **Tesis yedeğini birleştir** alanında seçin. Onayla birlikte eski kayıtlar yedeklenir. Aynı sürüm iki kez eklenmez. Eksik veya hesapla uyuşmayan dosya birleştirilmez. JSON dosyasını güvenli ortamda saklayın. **Tüm laboratuvar araçlarını aç** bağlantısından projeler ve numuneler ekranında ayrıca proje yedeği alın. Proje yedeğini geri yüklemeden önce boş bir test profilinde sürüm ve kayıtları doğrulayın. Şifreli arşivin parolası, proje eşitleme anahtarı ve ChemLab erişimi birbirinden ayrıdır. Tesis defteri ve hesap ekranları cihazlara kendiliğinden eşitlenmez. Ortak bilgisayarda ayrı tarayıcı profilleri kullanın.

@@ -21,6 +21,7 @@ app.use((req,res,next)=>{
   next();
 });
 const quotaUntil = new Map();
+const pauses=new Map();
 const {policy,createBudget}=require('./provider-budget');
 const budget=createBudget();
 function admit(names,res,reserve=false){
@@ -28,7 +29,8 @@ function admit(names,res,reserve=false){
     res.status(409).json({error:'Kalıcı ortak kota sayacı yapılandırılmadı.'});return false;
   }
   const pause=Math.max(...names.map(n=>quotaUntil.get(n)||0));
-  const refusal=pause>Date.now()?{code:429,retryAt:pause,error:'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.'}:budget.check(names,reserve);
+  const waitMessage=names.includes('openai')&&pauses.get('openai')==='CREDIT_LIMIT'?'OpenAI API kredi veya harcama sınırı. Hesabın faturalandırma yöneticisine danışın. Yerel araçlar açık.':'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.';
+  const refusal=pause>Date.now()?{code:429,retryAt:pause,error:waitMessage}:budget.check(names,reserve);
   if(!refusal)return true;
   if(refusal.retryAt)res.set('Retry-After',String(Math.max(1,Math.ceil((refusal.retryAt-Date.now())/1000))));
   res.status(refusal.code).json({ok:false,error:refusal.error,retryAt:refusal.retryAt});
@@ -711,7 +713,8 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   if(resp.status===429&&provider==='openai'){
     const detail=await resp.json().catch(()=>null);
     try{checkProvider(provider,resp)}catch(e){
-      if(['insufficient_quota','billing_hard_limit_reached'].includes(detail?.error?.code))e.code='CREDIT_LIMIT';
+      e.code=require('./expert-task').limitReason(detail);
+      pauses.set(provider,e.code);
       throw e;
     }
   }

@@ -257,3 +257,6 @@ The browser scenario checks request composer collapsing, light/dark toggle, alte
 
 ## v138
 575 test ve 36 dosya kontrolü. Edge browser-check (13 bölüm, 1440/390/320, çevrimdışı), method, sync, pilot, vault, expert, rd-studio, infinity geçti. Tüm tarayıcı sağlayıcı yanıtları sentetiktir. Gerçek erişim yayın sonrası ayrı değerlendirilir.
+
+## v139
+578 test. E kodsuz kaplama, 429 sınıflandırması, değiştirilmiş yedek ve çoklu içe aktarım. 11 ürün senaryosu için node scripts/browser-acceptance.cjs. Gerçek hizmette salt okunur arayüz denetimi için --live seçeneği. Sağlayıcı erişimi ayrı değerlendirilir.

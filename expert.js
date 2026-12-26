@@ -270,6 +270,7 @@ function reportPrompt(b){
 function failure(e,provider){
  let code='connection',reason='sağlayıcı bağlantısı kurulamadı';
  if(['TimeoutError','AbortError'].includes(e?.name)){code='timeout';reason='rapor süresi doldu';}
+ else if(e?.code==='RATE_LIMIT'){code='rate';reason='istek hızı sınırına ulaşıldı. Bekleme süresi dolmadan yeniden denemeyin';}
  else if(e?.code==='CREDIT_LIMIT'){code='credit';reason='API kredisi veya harcama sınırı yetersiz. Yeni istek yapılmadı';}
  else if(e?.code==='OUTPUT_LIMIT'){code='limit';reason='yanıt uzunluk sınırında kesildi';}
  else if(e?.code==='NO_TEXT'){code='empty';reason='kullanılabilir metin dönmedi';}
@@ -277,7 +278,7 @@ function failure(e,provider){
  else if(['report','incomplete_report'].includes(e?.message)){code='fields';reason='raporun zorunlu bölümleri eksikti';}
  else if(Number.isInteger(e?.status)){
   code='http_'+e.status;
-  reason=({400:'model veya istek ayarları reddedildi',401:'API anahtarı geçersiz',403:'model erişimi reddedildi',404:'model bulunamadı',503:'servis geçici olarak kullanılamıyor (HTTP 503)',429:'kota veya hız sınırına ulaşıldı'})[e.status]||'sağlayıcı hatası (HTTP '+e.status+')';
+  reason=({400:'model veya istek ayarları reddedildi',401:'API anahtarı geçersiz',403:'model erişimi reddedildi',404:'model bulunamadı',503:'servis geçici olarak kullanılamıyor (HTTP 503)',429:'kota veya hız sınırına ulaşıldı. Bakiye durumu doğrulanmadı'})[e.status]||'sağlayıcı hatası (HTTP '+e.status+')';
  }
  return {provider,code,message:(provider==='openai'?'OpenAI':'Gemini')+' · '+reason+'.'};
 }
@@ -296,7 +297,7 @@ async function deepEvidence(b,{research,openai,reserveProvider,progress,signal,s
       evidence.webFound=webSources.length;
       if(webSources.length)evidence.webSummary=String(web.answer||'').slice(0,16000);
       else evidence.webWarning='Web araması doğrulanabilir bağlantılı atıf döndürmedi; diğer kaynaklar kullanıldı.';
-     }catch(e){evidence.webWarning='OpenAI canlı web araştırması tamamlanamadı; açık literatür ve mevzuat kayıtları kullanılacak.';onError(e);}
+     }catch(e){evidence.webWarning='OpenAI canlı web araştırması tamamlanamadı; açık literatür ve mevzuat kayıtları kullanılacak.';onError(e);if(e?.status||signal.aborted)throw e;}
     }
 
  signal.throwIfAborted();
@@ -349,6 +350,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   if(req.body.consult===true){
    if(busy)return res.status(409).json({ok:false,error:'Devam eden incelemeyi bekle.'});
    const name=providers.find(p=>status()[p]&&!paused(p));
+   if(!name&&providers.length===1&&status()[providers[0]]&&!admit(providers,res,false))return;
    if(!name)return res.status(503).json({ok:false,error:'Seçilen danışman şu an kullanılamıyor.'});
    const topic=revision({followUp:true,revise:[]},String(req.body.question||'').slice(0,1000));
    const context={topic:[...topic.request,...topic.goals],previous:[],product:b.manufacturingTarget,terms:b.terms,known:b.known,ingredients:b.revision?.ingredients,checks:b.archiveChecks};

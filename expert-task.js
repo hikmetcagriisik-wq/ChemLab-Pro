@@ -1,5 +1,11 @@
 'use strict';
 // Kept in the authenticated job, never in public health information or logs.
+function limitReason(data){
+ const code=data?.error?.code;
+ if(['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','billing_hard_limit_reached'].includes(code))return 'CREDIT_LIMIT';
+ if(['rate_limit_exceeded','slow_down'].includes(code)||data?.error?.type==='rate_limit_error')return 'RATE_LIMIT';
+ return 'LIMIT_UNKNOWN';
+}
 function createTask(invoke,model) {
  const controller=new AbortController(),calls=[],stages=[];
  let blocked,stage='Başlangıç';
@@ -38,4 +44,4 @@ function createTask(invoke,model) {
  return {openai,check,progress,signal:controller.signal,cancel:()=>controller.abort(),
   summary:()=>({stages:stages.slice(),calls:calls.map(x=>({...x})),cost:null})};
 }
-module.exports={createTask};
+module.exports={createTask,limitReason};

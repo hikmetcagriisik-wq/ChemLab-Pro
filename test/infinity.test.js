@@ -84,3 +84,27 @@ test('İki düzeyli faktöriyel deneyde ana etki ve etkileşim birbirinden ayrı
  assert.deepEqual(x.effects,{A:3,B:1,AB:0});assert.equal(x.repeat,0);
  assert.throws(()=>experiment([1,null]));assert.throws(()=>experiment([1,1,1,1,1,1,1,null]));
 });
+
+test('429 açıklaması yalnız doğrulanabilen sağlayıcı koduna göre ayrılır',()=>{
+ const {limitReason}=require('../expert-task');
+ for(const code of ['credit_balance_exhausted','insufficient_quota','organization_spend_limit_exceeded'])assert.equal(limitReason({error:{code}}),'CREDIT_LIMIT');
+ for(const code of ['rate_limit_exceeded','slow_down'])assert.equal(limitReason({error:{code}}),'RATE_LIMIT');
+ assert.equal(limitReason(null),'LIMIT_UNKNOWN');assert.equal(limitReason({error:{message:'API billing'}}),'LIMIT_UNKNOWN');
+});
+test('E kodsuz parlatıcı mumlu pilot önermez, belge olmadan tartıma açmaz',()=>{
+ const rd=require('../public/rd-engine');
+ const list=rd.rankedOptions(rd.localReport(rd.intent('E kodsuz parlatıcı')));
+ assert.equal(list.length,1);assert.equal(list[0].selectable,false);
+ assert.match(list[0].why,/belge/);assert.ok(list[0].f.rows.every(r=>!/mum|wax/i.test(r.name)));
+});
+test('Tesis geri yüklemesi oranları yeniden hesaplar ve değiştirilmiş yedeği reddeder',()=>{
+ const {mergeBackup}=require('../public/factory-lab');
+ const base={version:1,records:[]},config={kg:20},inputs=[{price:4}];
+ const plan=massPlan([{name:'Yağ',pct:100,form:'sıvı'}],config,inputs);
+ const incoming={version:1,records:[{version:1,config,inputs,plan,status:'pilot',candidate:'Pilot',scope:'test',at:new Date().toISOString()}]};
+ const result=mergeBackup(base,incoming);
+ assert.equal(mergeBackup(result,incoming).records.length,1);
+ const broken=structuredClone(incoming);broken.records[0].plan.kg=12;
+ assert.throws(()=>mergeBackup(result,broken));
+ assert.equal(result.records[0].plan.kg,20);assert.equal(base.records.length,0);
+});

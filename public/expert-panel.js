@@ -851,6 +851,15 @@
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
   body.mode=mode;
+  if(mode==='openai'&&window.ChemLabAIPaused){
+   try{
+    const h=await (await fetch('/api/health',{cache:'no-store'})).json();
+    window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
+   }catch{}
+   if(window.ChemLabAIPaused){
+    out.replaceChildren(make('p','OpenAI beklemede. Yeni API çağrısı yapılmadı.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;
+   }
+  }
   const prior=pendingReport()||await window.StudioJobs?.restore();
   if(prior){
    out.replaceChildren(make('p','Bitmemiş bir çalışma var. Durumunu kontrol edin. Yeni çağrı başlatılmadı.'),
@@ -925,7 +934,9 @@
     }
     activity=d.activity;
     if(!response.ok||!d.ok){
-     recover=!post&&[401,503].includes(response.status);
+     recover=!post&&(response.status===401||(response.status===503&&!d.code));
+     if(response.status===429)window.ChemLabAIPaused=true;
+     if(response.status===429&&d.retryAt) d.error+=' Tekrar kontrol zamanı '+new Date(d.retryAt).toLocaleTimeString('tr-TR')+'.';
      throw Object.assign(Error(d.error||'HTTP '+response.status),{status:response.status});
     }
     failures=0;
@@ -1025,12 +1036,19 @@
   entry.append(action,service);
   const serviceState=()=>{
    const access=!!(sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken'));
+   if(window.ChemLabOpenAIOnly&&window.ChemLabAIPaused){service.textContent='OpenAI beklemede. Çevrimdışı pilot ve laboratuvar kullanılabilir.';return}
    service.textContent=window.ChemLabOpenAIOnly?
     'OpenAI API · '+(access?'Erişim anahtarı girildi':'AI ayarlarından erişim anahtarını girin')+' · Çağrılar kredi kullanır.':
     'AI için sunucu erişimi gerekir. Yerel pilot çevrimdışı çalışır.';
   };
   serviceState();el('apiAccessToken')?.addEventListener('change',serviceState);window.addEventListener('chemlab-provider-ready',serviceState);
   setTimeout(serviceState,2000);
+  fetch('/api/health',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(h=>{
+   if(!h?.openaiOnly)return;
+   window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
+   if(!h.providers?.openai){service.textContent='OpenAI yapılandırması eksik. Yerel pilot çalışır.';return}
+   serviceState();
+  }).catch(()=>{});
   window.PilotLab?.utilities?.(composer);
   window.ColourAdvisor?.mount?.(composer);
   const examples=make('div',null,'rdExamples');for(const [label,q] of [['Sıvı renk','Berrak gazlı içecek için doğal koyu mor sıvı renklendirici. Farklı pigment paçalları değerlendir.'],['Yağda çözünür renk','Waffle kreması için Antep fıstığı yeşili, yağda çözünür renklendirici.'],['Emülsiyon','Waffle kreması için Antep fıstığı yeşili W/O renklendirici; spirulina ve aspir değerlendir.'],['Toz renk','İçecek için suda dispers turuncu toz renklendirici.'],['Sprey kurutma','Siyah havuç konsantresi ile sprey kurutma toz renklendirici.'],['Ekstraksiyon','Siyah havuç antosiyanin ekstraksiyonu; kolon tipi, etanol ve sitrik asit.'],['Çeşni','Cips için barbekü çeşnisi, akışkan toz, düşük tuz.'],['Parlatıcı','Şekerleme için yağ bazlı parlatıcı, parlak yüzey, düşük yapışma.'],['Sos','Domates sos, acı, dökülebilir.']]){const b=button('',()=>{brief.value=q;target.value='';syncCatalog();brief.focus()});b.className='btn rdExample';b.append(make('strong',label),make('span',q));examples.append(b);}collapse(composer,'Örnek talepler',body=>body.append(examples));

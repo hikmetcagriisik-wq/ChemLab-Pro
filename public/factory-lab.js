@@ -90,7 +90,23 @@
  }
  const csvCell=s=>{const v=String(s??'');return '"'+(/^[\s]*[=+@-]/.test(v)?"'":'')+v.replace(/"/g,'""')+'"'};
  const csv=plan=>[['Hammadde','Ticari form','%','kg','g','Şarj g','KM kg','Aktif kg','TL'],...plan.weights.map(x=>[x.name,x.form,x.pct,x.kg,x.g,x.chargeG,x.solidsKg,x.activeKg,x.materialCost])].map(r=>r.map(x=>csvCell(num(x)?String(x).replace('.',','):x)).join(';')).join('\r\n');
- if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv};return}
+ function mergeBackup(existing,incoming){
+  need([existing,incoming].every(x=>x?.version===1&&Array.isArray(x.records)),'Geçersiz tesis yedeği.');
+  const records=existing.records.slice(),seen=new Map(records.map(r=>[JSON.stringify([r.at,r.scope]),r]));
+  for(const record of incoming.records){
+   need(record?.version===1&&record.status==='pilot'&&typeof record.scope==='string'&&typeof record.candidate==='string'&&typeof record.at==='string'&&Number.isFinite(Date.parse(record.at)),'Pilot kaydı doğrulanamadı.');
+   const rows=record.plan?.weights;
+   need(Array.isArray(rows)&&rows.length<=60&&Array.isArray(record.inputs)&&record.inputs.length===rows.length&&record.inputs.every(x=>x&&typeof x==='object'),'Tartım veya lot satırları eksik.');
+   const plan=massPlan(rows,record.config,record.inputs);
+   need(JSON.stringify(plan)===JSON.stringify(record.plan),'Hesap yedekle uyuşmuyor. İçe aktarım durdu.');
+   const key=JSON.stringify([record.at,record.scope]);
+   if(seen.has(key)){
+    need(JSON.stringify(seen.get(key))===JSON.stringify(record),'Aynı sürümde farklı kayıt bulundu.');
+   }else{records.push(record);seen.set(key,record)}
+  }
+  return {...existing,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+ }
+ if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
  const section=(p,label)=>{const d=add(p,'details',null,'expertMore');add(d,'summary',label);return d};
  const btn=(p,label,fn)=>{const b=add(p,'button',label,'btn');b.type='button';b.onclick=()=>{try{fn()}catch(e){const error=p.querySelector('[role=alert]')||add(p,'p');error.setAttribute('role','alert');error.textContent=e.message}};return b};
@@ -177,7 +193,21 @@
     log.replaceChildren();add(log,'summary','Sürüm geçmişi ve yedek · '+items.length);
     for(const r of items)btn(log,new Date(r.at).toLocaleString('tr-TR')+' · '+fmt(r.plan.kg)+' kg · JSON',()=>download(JSON.stringify(r,null,2),'json','application/json'));
     btn(log,'Tüm tesis kayıtlarını yedekle',()=>download(JSON.stringify(read()),'json','application/json'));
-    add(log,'p','Yedek lot ve fiyat içerebilir. Güvenli bir yerde saklayın.');
+    add(log,'p','Yedek lot ve fiyat içerebilir. Güvenli bir yerde saklayın. Geri yükleme eski kayıtları silmez.');
+    const input=add(add(log,'label','Tesis yedeğini birleştir'),'input');input.type='file';input.accept='.json,application/json';
+    input.onchange=async()=>{
+     try{
+      const selected=input.files[0];if(!selected)return;
+      need(selected.size<=5000000,'Yedek 5 MB sınırını aşıyor.');
+      const parsed=JSON.parse(await selected.text()),current=read(),merged=mergeBackup(current,parsed);
+      const n=merged.records.length-current.records.length;
+      if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
+      if(!confirm(n+' yeni pilot kaydı eklenecek. Önce mevcut yedeği indireceğiz. Devam edilsin mi?'))return;
+      download(JSON.stringify(current),'json','application/json');
+      localStorage.setItem(storage,JSON.stringify(merged));
+      history();out.textContent=n+' kayıt eklendi. Güncel alanları yenilemek için adayı yeniden açın.';
+     }catch{out.textContent='Yedek doğrulanamadı veya alan yetersiz. Mevcut kayıtlar korundu.'}
+    };
    };
    try{history()}catch{add(log,'p','Kayıt okunamadı. Mevcut veriler değiştirilmedi.')}
    const time=section(box,'Proses eğrisi ve kalan süre');

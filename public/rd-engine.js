@@ -380,6 +380,20 @@ function sauce(i){
  return recipe({title:style+(j===2?' · ksantan ile kıvam denemesi':j?' · alternatif':' · referans'),kind:'sauce',targetPhase:mayo?'o_w':'water',targetForm:mayo?'oil_emulsion':'liquid_ws',reason:'Başlangıç 100 kg giriş formülü; güvenli proses validasyonu şart.',colorStrategy:'Renk ve duyusal profil ayrı ölçülür.',rows,manufacturingSteps:j===2||rows.some(x=>x.role==='Aroma')?[steps[0],S('Baharat dağıtımı','Karıştırıcı',j===2?'Ksantanı reçetedeki şekerle ön karıştır. Ayrılan suda topaksız hidrate et. Baharatları dağıtıp ana faza kat. Viskoziteyi dinlendirme sonrası ölç.':'Kontrollü baharatları ayrılan sulu fazla ön ıslatıp ana faza karıştır','Topaklanmayı azalt','Mikrobiyolojik uygunluk, homojenlik ve denge pH'),...steps.slice(1)]:steps,quality,advantages:['Farklı gövde ve duyusal deneme'],disadvantages:['Güvenlik, pH ve raf ömrü valide edilmeden üretime geçilmez'],useConditions:['Gerçek ekipman ve hammadde CoA ile pilot deneme'],critical:['Mikrobiyal güvenlik için kesin ısıl işlem şartı belirlenmedi.']})});
 }
 function glazes(i){
+ if(i.noCode)return [recipe({
+  title:'Mumsuz yüzey kontrolü · tek bileşenli yağ filmi',kind:'glaze',targetPhase:'oil',targetForm:'anhydrous',foodCandidate:true,
+  reason:'Karnauba ve balmumu yerine yalnız yağ kabul eden yüzeyde parlaklık kontrolü. Sert mum filmiyle eşdeğer değildir.',
+  colorStrategy:'Parlaklığı çıplak yüzey ve ticari referansla aynı geometride karşılaştır.',
+  rows:[R('Rafine ayçiçek yağı',100,'Referans yağ filmi','Katkılı sistemi varsaymadan yüzey etkisini ayırır.','Geçici parlaklık. Yağ göçü ve duyusal risk.','Gıda tipi alternatif bitkisel yağ','Bileşim, etiket ve raf ömrü yeniden incelenmeli','Sıvı gıda yağı','oil')],
+  manufacturingSteps:[
+   S('Belge kontrolü','Spesifikasyon ve CoA','Tam bileşimi kontrol et','Taşınan katkıları ve işlevi belirle','İçerik ve kullanım belgesi yoksa dur'),
+   S('Kontrol ve tartım','Kalibre terazi','Kaplamasız ve yağ filmi örneklerini ayır','Yüzey farkını ölç','Aynı ürün ve yüzey alanı'),
+   S('Yüzey karşılaştırması','Uygun pilot kaplama cihazı','Onaylı deneme koşulunda ince film','Yüzey ıslanmasını izle','Serbest yağ ve yapışma varsa dur'),
+   S('Karşılaştır','Parlaklık ölçer','Aynı açı, süre ve ambalaj','Kalıcı etkiyi değerlendir','Referans, migrasyon ve duyusal sonuçları kaydet')],
+  quality:[Q('Kaplama kütlesi','Önce ve sonra tartım','Yüzey alanına göre karşılaştır'),Q('Parlaklık','Sabit geometri','Referansla kıyasla'),Q('Göç','Ambalaj ve duyusal takip','Yağ transferini kaydet')],
+  advantages:['Tek bileşenli kontrol'],disadvantages:['Mum sertliği veya bariyer performansı beklenmez'],
+  useConditions:['Yalnız yağ uyumlu ürün ve doğrulanmış kategori'],critical:['E kodsuz beyanını belge olmadan kullanma'],risks:['Yağ transferi ve oksidasyon']
+ })];
  const wax=(p,n)=>R(n,p,'Parlatıcı/film oluşturucu','Yüzeyde ışık yansıtma ve ince film','Kaplama ve yağlı yüzey uyumu','Gıda sınıfı başka izinli mum','Erime, etiket, kategori ve taşıyıcı uyumunu doğrula','gıda sınıfı mum','oil');
  const quality=[Q('Erime ve akış','DSC veya tedarikçi TDS, viskozite','Homojen sıcak kaplama pilotu'),Q('Parlaklık ve kaplama kütlesi','Glossmeter, tartım ve görünüm','Kontrol ile karşılaştır, film ve yapışma'),Q('Soğuma, migrasyon ve etiket','Bekleme, ambalaj ve mevzuat dosyası','Yağ salma/kristal, yasal kategori doğrulaması')];
  const steps=[S('Tartım','Kalibre terazi','100 kg giriş; gıda sınıfı susuz bileşenler','Kimlik ve kütle','Mum sınıfı ve etiketi'),S('Mumu erit','Ceketli eritme tankı','Mum TDS erime aralığının 5–10°C üstü pilot; sıcaklık sınırı tesis ve yağ oksidasyonuyla belirlenir','Homojen erime, su katma','Serbest su ve aşırı ısınma yok'),S('Yağ ile homojenleştir','Kapalı tank','TDS sıcaklığı; 10–15 dk kontrollü karıştırma; soğudukça kristallenmeyi izle','Film ve taşıyıcı uyumu','Homojenlik ve kristal kontrolü'),S('Kaplama denemesi ve ambalaj','Tambur/kaplama ekipmanı','TDS’ye göre akışkan sıcaklık; düşük–orta–yüksek doz serisi','İnce film ve parlaklık','Yağ salma, yapışma ve kaplama yüzeyi')];

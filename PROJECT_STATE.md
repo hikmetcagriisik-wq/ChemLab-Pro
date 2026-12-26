@@ -347,3 +347,6 @@ Tek sağlayıcılı teknik soru, revizyona aktarım, ürün adı tanıma, üç a
 
 ## v138
 Stüdyo ve tesis defteri. OpenAI görevleri, uzman seçimi, denetim ve cihazda devam için [teknik rapor](docs/v138.md) ve [kullanım](docs/studyo-v138.md). Yeni DB şeması yok.
+
+## v139
+Önceki canlı denemede tek gerçek OpenAI isteği HTTP 429 döndürdü. Otomatik tekrar, ödeme veya anahtar değişikliği yapılmadı. Ayrıntılar ve geri dönüş docs/v138.md içinde. Tesis defteri artık yedek birleştirebilir. Laboratuvar validasyonu ve ekipman bağlantıları açık.

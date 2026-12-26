@@ -51,7 +51,7 @@ async function runExpertSmoke({port,token,progress=()=>{},question='Black carrot
     if(response.status===202)return {ok:false,status:'timeout'};
     if(!response.ok){
       const data=await response.json().catch(()=>({}));
-      return {ok:false,httpStatus:response.status,reason:/^(http_\d{3}|credit|limit|timeout|cancelled|connection|json|fields|empty)$/.test(data.code)?data.code:'error',...metrics(data)};
+      return {ok:false,httpStatus:response.status,reason:/^(http_\d{3}|credit|rate|limit|timeout|cancelled|connection|json|fields|empty)$/.test(data.code)?data.code:'error',...metrics(data)};
     }
     const d=await response.json(),r=d.report||{};
     const recipes=r.formulations||[],rows=recipes.flatMap(x=>x.rows||[]);
