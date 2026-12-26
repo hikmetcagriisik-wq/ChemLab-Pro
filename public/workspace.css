@@ -584,3 +584,21 @@ body.rd-modern .rdEntry .rdAim button.btn:focus-visible{outline:3px solid #c0892
  body.rd-modern.rd-legacy .topbar .nav-tabs{display:flex!important;flex-flow:row nowrap;overflow-x:auto;max-width:100%;min-height:48px}
  body.rd-modern.rd-legacy .topbar .nav-tabs .nav-tab{flex:0 0 auto}
 }
+
+body.rd-modern .rdAdvice,body.rd-modern .rdConnection{overflow-wrap:anywhere}
+body.rd-modern .rdAdvice label{display:grid;gap:5px;margin:10px 0}
+body.rd-modern .rdAdvice :is(textarea,input,select){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+body.rd-modern .rdAdvice :is(textarea,input),body.rd-modern .rdRadar select{min-height:44px!important;color:#17344a!important;background:#f5f8fa!important;border:1px solid #c5d8de!important;border-radius:9px;padding:10px!important;font:inherit}
+body.rd-modern .rdAdvice textarea{min-height:86px!important}
+body.rd-modern .rdAdvice h4,body.rd-modern .rdRadar h4{color:#17344a!important}
+body.rd-modern .rdAdvice button.btn{min-height:44px}
+body.rd-modern .rdAdvice .rdIdeaItem{background:#fff;border:1px solid #d8e5eb;padding:16px;border-radius:14px;margin:10px 0}
+body.rd-modern .rdAdvice .rdIdeaItem small{display:block;letter-spacing:.02em}
+body.rd-modern .rdAdvice .rdIdeaItem h4{font-size:18px;line-height:1.35}
+body.rd-modern .rdAdvice .rdIdeaItem .btn{width:100%}
+@media(min-width:840px){body.rd-modern .rdAdvice .rdIdeaItem .btn{width:auto}}
+body.rd-modern .rdIdeaItem{border-top:1px solid #c7dedb;padding:16px 0}
+body.rd-modern .rdIdeaItem h4{margin:5px 0;font-size:17px}
+body.rd-modern .rdAdvice small{color:#076859;font-weight:700}
+body.rd-modern .rdAdvice .rdHold{color:#842c18;background:#ffede7;padding:12px}
+body.rd-modern .rdConnection{font-size:13px}

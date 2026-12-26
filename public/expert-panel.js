@@ -61,6 +61,7 @@
  }
  function sourceLink(source){const a=make('a',source.id+' · '+source.title);if(/^https:\/\//.test(source.url)){a.href=source.url;a.target='_blank';a.rel='noopener noreferrer'}return a}
  function drawDigest(parent,d,options={}){
+  if(d.pilotQuestion)parent.append(make('p','Karşılaştırma deneyi · '+d.pilotQuestion,'rdSignal'));
   const x=buildResearchDigest(d,options),section=make('section',null,'researchDigest');
   section.setAttribute('aria-label','Araştırma özeti');
   section.append(make('h3','Araştırma özeti'),make('p',x.offline?'Çevrimdışı çalışma · canlı araştırma yapılmadı.':x.read.length?x.read.length+' içerik alınan kaynak · '+x.methods.length+' deney/proses pasajı içeren kayıt · '+(x.requested?x.reviews+'/'+x.requested+' uzman sonucu':'uzman paneli kaydı yok'):x.sources.length?'Kaynak bağlantıları var; okunmuş kaynak içeriği gösterilemiyor.':'Bu çalışmada alınmış araştırma kaydı yok.','digestStatus'));
@@ -839,7 +840,24 @@
  function runLocal(body=project()){
   if(busy)return;if(!body.question?.trim()){el('expertProjectOut').textContent='Yapmak istediğin ürünü veya hedef rengi yaz.';return;}
   const i=ChemRD.intent(body.question,body.manufacturingTarget);
-  const d=ChemRD.localReport(i);d.brief.known={...i.requested};showReport(d,d.report.formulations.length?1:0);
+  const d=ChemRD.localReport(i);d.brief.known={...i.requested};
+  const adviser=window.ChemAdviser;
+  const aim=body.aim||(body.consult?(/sorun çözme/.test(body.question)?'problem':'idea'):'product');
+  if(aim!=='product'||adviser?.diagnose(body.question).hold){
+   const out=el('expertProjectOut');
+   if(!adviser){out.textContent='Yerel inceleme modülü yüklenemedi.';return}
+   const failed=f=>!!window.PilotLab?.historyFor?.(d,f)?.failed;
+   const signature=()=>JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id,localStorage.getItem(activeKey)]);
+   const before=signature();
+   adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,onSelect:(index,trial)=>{
+    if(busy||signature()!==before||!adviser.ideas(ChemRD,d,failed).options.some(o=>o.index===index)){
+     out.textContent='Talep, proje veya deneme geçmişi değişti. Fikirleri yeniden inceleyin.';return;
+    }
+    d.selectedRecipe=index;d.autoDraft=false;d.pilotQuestion=trial;fillExtraction(d);showReport(d,1);
+   }});
+   return;
+  }
+  showReport(d,d.report.formulations.length?1:0);
  }
  function outFor(scope){if(scope==='dashboard'||scope==='project')return el('expertProjectOut');return controls.get(scope)?.out||el('expertProjectOut')}
  async function start(scope='dashboard',override,outOverride){
@@ -847,6 +865,7 @@
   const out=el('expertProjectOut')||outOverride||outFor(scope),body=override||gather(scope),mode=body.mode||strategy();
   if(!internalNav){internalNav=true;try{document.querySelector('[data-tab="dashboard"]')?.click()}finally{internalNav=false}}
   if(!body.question?.trim()){out.textContent='Yalnız ne yapmak istediğinizi yazın. Örnek: Black carrot antosiyanin ekstraksiyonu veya mor içecek.';return;}
+  if(window.ChemAdviser?.diagnose(body.question).hold){runLocal({...body,aim:'problem'});return}
   const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
@@ -1004,7 +1023,7 @@
     for(const item of aims.children)item.setAttribute('aria-pressed',String(item===tab));
     brief.placeholder=templates[id];briefLabel.textContent=id==='problem'?'Proses ve gözlenen sorun':id==='idea'?'Hammaddeler ve ürün hedefi':'Ürün ve uygulama koşulları';
     aiBtn.textContent=id==='product'?'AI ile 100 kg reçete oluştur':id==='idea'?'OpenAI ile fikir geliştir':'OpenAI ile nedeni araştır';
-    localBtn.hidden=id!=='product';
+    localBtn.textContent=id==='product'?'Çevrimdışı pilot oluştur':id==='idea'?'Yerel fikirleri incele':'Yerel nedenleri incele';
     brief.focus();
    });
    tab.id='rdAim-'+id;tab.className='btn';tab.setAttribute('aria-pressed',String(id===aim));tab.setAttribute('data-studio-busy','');aims.append(tab);
@@ -1026,7 +1045,7 @@
   const quick=make('div',null,'rdQuickCatalog');quick.append(catalogLabel,routeLabel);collapse(entry,'Katalogdan seç veya üretim hedefini değiştir',body=>body.append(quick,targetLabel));
   const syncCatalog=()=>{const i=ChemRD.intent(brief.value,target.value||undefined);if(i.raw!=='unspecified'&&ChemRD.catalogue.some(c=>c.id===i.raw))catalog.value=i.raw;else if(/150[abcd]/i.test(brief.value))catalog.value=i.caramel;else catalog.value='';detected();};
   brief.addEventListener('input',syncCatalog);target.addEventListener('change',detected);entry.append(intentLine);
-  const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal());localBtn.className='btn rdLocal';const aiBtn=button('AI ile 100 kg reçete oluştur',()=>{
+  const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal({...project(),aim}));localBtn.className='btn rdLocal';const aiBtn=button('AI ile 100 kg reçete oluştur',()=>{
    const b=project();
    if(aim!=='product'&&b.question.trim()){
     b.consult=true;b.question+=(aim==='idea'?' · yeni ürün fikirleri ve inovasyon':' · sorun çözme, kök neden ve kalite kontrol');
@@ -1143,7 +1162,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/studio-jobs.js','/factory-lab.js'];
+  const files=['/studio-jobs.js','/factory-lab.js','/adviser.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);
