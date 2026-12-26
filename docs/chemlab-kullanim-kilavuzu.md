@@ -191,3 +191,6 @@ Sonuç içinde Maliyet ve araştırma bölümüne gir. 100 kg giriş, 80 kg net 
 ## 19. Şirket teknik hafızasından pilot çalışma
 
 Ürün/rengi yaz ve ilk raporu aç. **Şirket teknik hafızası** altında aynı teknolojiye ait tarihsel kayıtları ve analiz yöntemlerini incele. Tam yüzde dengesi olan kayıt için **Arşiv reçetesiyle ayrı pilot aç** seçeneği, giriş miktarını hesaplar ve seçili özel referansı Reçete → Proses → Kontrol boyunca taşır. Bir renk girdisi ve bir taşıyıcı açıkça tanınmışsa üç noktalı pilot tarama sunar. Ana AI raporu, tarihsel reçete ve üretim onayı değişmez. Ayrıntılı senaryo [oryantasyon rehberinde](oryantasyon.md#özel-teknik-hafıza--referanstan-ayrı-pilot). Erişim anahtarı gereklidir; özel çalışma tarayıcıda kalıcı kaydedilmez. 
+
+## Güncel stüdyo
+[Üretim, fikir geliştirme, görev takibi, kapasite ve deney defteri](studyo-v138.md)

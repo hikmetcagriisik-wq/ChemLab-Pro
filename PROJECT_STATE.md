@@ -344,3 +344,6 @@ Tek sağlayıcılı teknik soru, revizyona aktarım, ürün adı tanıma, üç a
 
 ## v127
 Şekerden üretim ile hazır ürün seyreltme ayrıldı. Besleme ve net çıkış ayrımı, ürün kodundan ekstraksiyon, Cajun, hedefli kaynak sorguları ve pilot kütle kontrolü eklendi.
+
+## v138
+Stüdyo ve tesis defteri. OpenAI görevleri, uzman seçimi, denetim ve cihazda devam için [teknik rapor](docs/v138.md) ve [kullanım](docs/studyo-v138.md). Yeni DB şeması yok.

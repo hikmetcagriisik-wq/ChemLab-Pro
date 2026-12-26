@@ -254,3 +254,6 @@ The browser scenario checks request composer collapsing, light/dark toggle, alte
 ### 10.2 pigment kataloğu ve sayısal plan
 - test/rd-engine.test.js: 21 kaynak × 3 ekstraksiyon ve spray besleme; kimlik, kütle, faz, E150a/b/c/d; geçersiz hesap/uyumsuz faz; canonical AI terimi ve özel metin ayrımı.
 - Reçete seçimi, kuru madde ve Brix ayrı hesap; yağda pH/Brix yok; örnek senaryo kütlesi gerçek marker değildir. Tarayıcıda seçili reçete ve ölçüm alanlarını koruma manuel kontrol.
+
+## v138
+575 test ve 36 dosya kontrolü. Edge browser-check (13 bölüm, 1440/390/320, çevrimdışı), method, sync, pilot, vault, expert, rd-studio, infinity geçti. Tüm tarayıcı sağlayıcı yanıtları sentetiktir. Gerçek erişim yayın sonrası ayrı değerlendirilir.

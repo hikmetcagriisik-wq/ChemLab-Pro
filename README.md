@@ -586,3 +586,9 @@ Genel bakıştaki altı araç, ilgili ölçüm alanına gider. Proje masası tal
 - İki yerel kaynak seçilirse uyumlu ticari form ve proses koşulları karşılaştırılır. Bileşim farkı, bileşen bazındaki mutlak yüzde puan farklarının yarım toplamıdır. Eşleşen bileşenler aynı ad, işlev ve ticari forma sahip olmalıdır. Bu gösterge renk gücü veya duyusal benzerlik ölçmez. A payı girilmeden harman kaydedilemez. Şirket arşivinin ham içeriği bu yönteme aktarılmaz.
 
 Kaydetme hedefini yöntem kartındaki bilgi satırından kontrol edin. Proje veya pigment değiştiyse kaynağı yeniden değerlendirin. Kütüphanedeki sürüm zinciri bir üretim onayı değildir.
+
+## v138 · OpenAI ve tesis defteri
+
+[Stüdyo kullanım kılavuzu](docs/studyo-v138.md) · [Teknik değişiklikler ve geri dönüş](docs/v138.md)
+
+Node 24 ile `npm ci --ignore-scripts`, `npm test`, `npm run check:release`, ardından `npm start`. Ana ekran stüdyodur. Doğrudan laboratuvar görünümü için adresin sonuna `/#laboratuvar` ekleyin. Yeni tarayıcı kontrolü `node scripts/browser-infinity.cjs` ayrı test ortamında playwright-core ve BROWSER_PATH ister. Üretim kurulumu yalnız OpenAI kullanır. Mevcut sunucu ayarlarını koruyun. Güncel akışta AI_STRATEGY=openai ve CHEMLAB_GEMINI_ENABLED=false. Yetkilendirilmiş Responses kurulumu için CHEMLAB_OPENAI_ENABLED, OPENAI_MODEL, OPENAI_API_KEY, CHEMLAB_FACTORY_RD ve CHEMLAB_SPECIALIST_AGENTS kontrol edilir. CHEMLAB_OPENAI_WEB_RESEARCH arama maliyeti doğurabilir. Model, limit ve yetki onayı olmadan dış AI açmayın.

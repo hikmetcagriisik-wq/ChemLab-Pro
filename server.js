@@ -1653,6 +1653,21 @@ app.get('*', (req, res) => {
 });
 
 async function startupAiProbe(){
+  // Operator opt-in for one exact release. Never accept a URL, prompt or credential from an HTTP request.
+  const check=process.env.CHEMLAB_VERIFY_COMMIT;
+  if(check&&/^[0-9a-f]{40}$/.test(check)&&check===process.env.RENDER_GIT_COMMIT&&
+     process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_FACTORY_RD==='true'&&
+     process.env.CHEMLAB_SPECIALIST_AGENTS==='true'&&getProviderStatus().openai){
+    const marker='[CHEMLAB_VERIFY] ';
+    const result=await require('./ai-live-smoke').runExpertSmoke({
+      port:PORT,token:process.env.CHEMLAB_ACCESS_TOKEN,mode:'openai',
+      question:'E150A karamel renklendiricisini şekerden sıfırdan üret. Reaktansız kontrol, sitrik asit ve alkali destekli rotaları karşılaştır.',
+      progress:data=>console.log(marker+JSON.stringify({pending:true,...data}))
+    });
+    const {ok,httpStatus,reason,calls,completed,input,output,web,models,specialists,requested,formulations,balanced,processSteps,qualityChecks,sourceNotes,factory}=result;
+    console.log(marker+JSON.stringify({ok,httpStatus,reason,calls,completed,input,output,web,models,specialists,requested,formulations,balanced,processSteps,qualityChecks,sourceNotes,reviewed:factory?.reviewed,coverage:factory?.coverageComplete}));
+    return;
+  }
   if(process.env.CHEMLAB_STARTUP_PROBE==='open-research-diagnostic'){
     // Operator-requested, key-free public queries only; no OpenAI call or private data.
     try{

@@ -23,7 +23,15 @@ async function runDeliberationSmoke({port,token,fetchImpl=globalThis.fetch}){
       qualityChecks:count(recipe?.qualityChecks),rounds:count(data?.deliberation?.rounds),unresolved:count(data?.deliberation?.unresolved)};
   }catch(e){return {ok:false,status:e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'request_failed'};}
 }
-async function runExpertSmoke({port,token,question='Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.',mode='ensemble',fetchImpl=globalThis.fetch}){
+function metrics(d={}){
+ const rows=Array.isArray(d.activity?.calls)?d.activity.calls:[];
+ const total=k=>rows.length&&rows.every(x=>Number.isSafeInteger(x?.[k])&&x[k]>=0)?rows.reduce((s,x)=>s+x[k],0):null;
+ return {calls:rows.length,completed:rows.filter(x=>x.status==='completed').length,
+  input:total('input'),output:total('output'),web:total('web'),
+  models:[...new Set(rows.map(x=>x.model).filter(x=>/^gpt-[a-z0-9.-]{1,45}$/.test(x)))],
+  specialists:d.evidence?.specialists?.completed??null,requested:d.evidence?.specialists?.requested??null};
+}
+async function runExpertSmoke({port,token,progress=()=>{},question='Black carrot antosiyanin ekstraksiyonu yapmak istiyorum.',mode='ensemble',fetchImpl=globalThis.fetch}){
   if(!String(token||'').trim())return {ok:false,status:'access_not_configured'};
   try{
     const url='http://127.0.0.1:'+port+'/api/expert';
@@ -32,18 +40,23 @@ async function runExpertSmoke({port,token,question='Black carrot antosiyanin eks
     let response=await fetchImpl(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(mode==='openai'?25000:250000),headers,body:JSON.stringify({mode,question})});
     // The HTTP client closes an idle response after ~300s. Poll the asynchronous job,
     // exactly as the Studio does; never replay the billable generation request.
-    const deadline=Date.now()+1550000;
+    const deadline=Date.now()+2150000;
+    let countStarted=-1;
     while(mode==='openai'&&response.status===202&&Date.now()<deadline){
-      await response.json();
+      const current=metrics(await response.json());
+      if(current.calls!==countStarted){countStarted=current.calls;progress(current)}
       await require('node:timers/promises').setTimeout(3000);
       response=await fetchImpl(url+'/status',{method:'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers});
     }
     if(response.status===202)return {ok:false,status:'timeout'};
-    if(!response.ok)return {ok:false,httpStatus:response.status};
+    if(!response.ok){
+      const data=await response.json().catch(()=>({}));
+      return {ok:false,httpStatus:response.status,reason:/^(http_\d{3}|credit|limit|timeout|cancelled|connection|json|fields|empty)$/.test(data.code)?data.code:'error',...metrics(data)};
+    }
     const d=await response.json(),r=d.report||{};
     const recipes=r.formulations||[],rows=recipes.flatMap(x=>x.rows||[]);
     const count=a=>Array.isArray(a)?a.length:0;
-    return {ok:d.ok===true&&count(r.parameters)>0&&count(r.process)>0&&count(r.quality)>0&&count(r.verification)>0,
+    return {...metrics(d),ok:d.ok===true&&count(r.parameters)>0&&count(r.process)>0&&count(r.quality)>0&&count(r.verification)>0,
       httpStatus:response.status,extraction:d.brief?.extraction===true,knownFields:Object.keys(d.brief?.known||{}).length,
       intentPhase:d.brief?.intent?.phase,intentApplication:d.brief?.intent?.app,recipePhases:recipes.map(x=>x.targetPhase||''),phaseChecks:recipes.filter(x=>x.phaseCheck?.ok===true).length,rejectedRecipes:count(r.rejectedFormulations),basisKg:d.brief?.basisKg,manufacturingTarget:d.brief?.manufacturingTarget,preparationCount:recipes.filter(x=>['colorant_preparation','spray_feed'].includes(x.kind)).length,customerRecipeCount:recipes.filter(x=>x.kind==='finished_food').length,completeRecipes:recipes.filter(x=>x.complete).length,ownProcessCount:recipes.filter(x=>x.manufacturingSteps?.length).length,ownQualityCount:recipes.filter(x=>x.quality?.length).length,teachingRows:rows.filter(x=>x.why&&x.effect&&x.substitutes?.length).length,rowCount:rows.length,codedRows:rows.filter(x=>x.identity?.status==='candidate').length,recipeDosages:recipes.filter(x=>x.applicationDose).length,
       referenceBasis:d.brief?.basisSource==='reference',parameters:count(r.parameters),formulations:count(r.formulations),
