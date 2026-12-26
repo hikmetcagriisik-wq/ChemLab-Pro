@@ -602,3 +602,10 @@ body.rd-modern .rdIdeaItem h4{margin:5px 0;font-size:17px}
 body.rd-modern .rdAdvice small{color:#076859;font-weight:700}
 body.rd-modern .rdAdvice .rdHold{color:#842c18;background:#ffede7;padding:12px}
 body.rd-modern .rdConnection{font-size:13px}
+
+body.rd-modern .rdRadar{overflow-wrap:anywhere}
+body.rd-modern .rdRadar label{display:grid;gap:5px}
+body.rd-modern .rdRadar select{width:100%;max-width:100%}
+body.rd-modern .rdRadar .btn{margin:4px 5px 4px 0;white-space:normal}
+body.rd-modern :is(.rdAdvice,.rdRadar,.researchDigest) a{color:#006456!important;text-decoration:underline}
+body.rd-modern .rdRadar small{color:#34566a;font-weight:600}

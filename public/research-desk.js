@@ -43,7 +43,7 @@ const ResearchDesk=(()=>{
         const title=String(item.title||item.id||url),date=String(item.publicationDate||item.year||'');
         const summary=node(details,'summary',title+' · '+(date||'tarih eksik'));
         summary.style.cursor='pointer';
-        const state=item.liveStatus?(item.liveStatus==='fetched'?'Metin alındı, hükümler doğrulanmadı.':'Yalnız bağlantı.'):'OpenAlex kaydı. DOI ve tam metin ayrıca doğrulanmalı.';
+        const state=item.liveStatus==='fetched'?'Metin kesiti alındı. Uygulanabilirlik doğrulanmadı.':item.abstract?'Kayıt veya özet alındı. Yöntem ve tam metin ayrıca incelenmeli.':'Künye ve bağlantı. Metin incelenmedi.';
         node(details,'p',state);
         if(item.abstract)node(details,'p',item.abstract);
         const a=node(details,'a',item.doi||'Kaynağı aç');

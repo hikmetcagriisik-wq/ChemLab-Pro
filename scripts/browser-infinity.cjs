@@ -9,6 +9,14 @@ app.post('/api/openai/status',(req,res)=>{
  assert.deepEqual(req.body,{});assert.equal(req.get('Authorization'),'Bearer synthetic');
  res.json({catalog:{state:'visible',model:'synthetic-model'},last:{state:'refused',http:429,code:'project_spend_limit_exceeded',at:Date.now()}});
 });
+let searches=0;
+app.post('/api/research',(req,res)=>{
+ searches++;assert.deepEqual(req.body,{query:'Antosiyanin pH'});
+ assert.equal(req.get('Authorization'),'Bearer synthetic');
+ if(searches%2===0)return res.sendStatus(429);
+ const record={title:'Sentetik çalışma',year:2024,url:'https://doi.org/10.1234/test-only',abstract:'<img onerror=alert(1)>'};
+ res.json({ok:true,sources:[record,record,{...record,url:'javascript:alert(1)'}]});
+});
 require('../expert').mount(app,{
  auth:(req,res,next)=>req.get('Authorization')==='Bearer synthetic'?next():res.status(401).json({ok:false,error:'Yetki yok'}),
  limit:(_q,_s,n)=>n(),admit:()=>true,reserveProvider:()=>{},status:()=>({openai:true}),
@@ -32,7 +40,9 @@ require('../expert').mount(app,{
     p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
     await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
     await p.addInitScript(v=>sessionStorage.setItem('chemlab_access_token',v),secret);
-    await p.goto(origin);await p.locator('#rdComposer').waitFor();
+    await p.goto(origin);await p.locator('#rdComposer').waitFor({state:'attached'});
+    if(!await p.locator('#rdComposer').isVisible())await p.locator('#rdEditRequest').click();
+    await p.locator('#rdComposer').waitFor();
     return p;
    };
    let page=await open();
@@ -45,6 +55,20 @@ require('../expert').mount(app,{
    const before=calls;await button('Model erişimini kontrol et').click();
    await disclosure.getByText(/Katalogda görünüyor.*Proje harcama sınırı/).waitFor();
    assert.equal(calls,before);await checkSize();await disclosure.locator('summary').click();
+   await page.locator('#universalBrief').fill('PRIVATE');
+   const radar=page.locator('.rdRadar');
+   await radar.locator('summary').first().click();const baseline=searches;
+   await button('Bu oturumda günlük izle').click();
+   await radar.getByText(/1 kayıt · İlk tarama/).waitFor();
+   assert.equal(searches,baseline+1);assert.equal(await radar.locator('img').count(),0);
+   await button('Şimdi tara').click();await radar.getByText(/Arama kotası doldu/).waitFor();
+   assert.equal(searches,baseline+2);assert.equal(await radar.locator('article').count(),1);
+   await button('Bu oturumda günlük izle').click();await button('İzlemeyi durdur').click();
+   assert.equal(searches,baseline+2);await checkSize();
+   await button('Deney fikrine bağla').click();await button('Pilot 1 taslağını aç').click();
+   assert.equal(await page.evaluate(()=>window.ChemExpert.latest().proposedSource.title),'Sentetik çalışma');
+   assert.equal(calls,before);
+   await page.evaluate(()=>document.getElementById('rdEditRequest').click());
    await button('Sorun çöz').click();
    await page.locator('#universalBrief').fill('Mayonezde faz ayrışması');
    await button('Yerel nedenleri incele').click();
@@ -81,7 +105,7 @@ require('../expert').mount(app,{
     await page.locator('#universalBrief').fill('PRIVATE siyah havuç için yeni ürün fikirleri');
     assert.equal(calls,0);await button('OpenAI ile fikir geliştir').click();
     await page.waitForFunction(()=>!!localStorage.getItem('chemlab.work.v1'));
-    assert.ok(await page.evaluate(()=>!JSON.stringify(localStorage).includes('synthetic')));
+    assert.ok(await page.evaluate(()=>!JSON.stringify(localStorage).includes('synthetic')&&!sessionStorage.getItem('expertPending')));
     await page.waitForFunction(()=>document.body.innerText.includes('1 çağrı'));
     await page.close();
     const other=await open('wrong');await other.waitForTimeout(700);
@@ -98,6 +122,20 @@ require('../expert').mount(app,{
     await button('Görevi iptal et').click();
     await page.waitForFunction(()=>document.body.innerText.includes('Görev iptal edildi'));
     assert.equal(cancelled,true);assert.equal(calls,2);
+    const otherTab=await context.newPage();await otherTab.goto(origin);
+    await otherTab.locator('#rdComposer').waitFor({state:'attached'});
+    await page.route('**/api/expert',async route=>{
+     await otherTab.evaluate(()=>{
+      const key='chemlab_active_rd_v2',x=JSON.parse(localStorage.getItem(key));
+      x.data.projectId='OTHER-PROJECT';localStorage.setItem(key,JSON.stringify(x));
+     });
+     await route.fulfill({json:{ok:true,answer:'OLD-ANSWER'}});
+    },{times:1});
+    await button('OpenAI ile nedeni araştır').click();
+    await page.getByText(/Eski sonuç uygulanmadı/).waitFor();
+    assert.doesNotMatch(await page.locator('#expertProjectOut').innerText(),/OLD-ANSWER/);
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.projectId),'OTHER-PROJECT');
+    await otherTab.close();
     await button('Ürün tasarla').click();
    }
    await page.locator('#universalBrief').fill('Ekonomik Cajun çeşnisi');

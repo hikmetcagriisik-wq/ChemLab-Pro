@@ -39,6 +39,11 @@
  const controls=new Map();let busy=false,latest=null,mainStage=0,legacy=false,internalNav=false;
  function compose(open){const c=el('rdComposer'),b=el('rdEditRequest');if(c)c.hidden=!open;if(b){b.hidden=!latest;b.setAttribute('aria-expanded',String(open));b.textContent=open?'Talebi gizle':'Talebi düzenle';}}
  function setBusy(value){busy=value;for(const b of document.querySelectorAll('[data-studio-busy]'))b.disabled=value;el('expertProjectOut')?.setAttribute('aria-busy',String(value));}
+ let watchChoice=null,liveTicket=null,requestEpoch=0;
+ function studioVersion(){
+  const d=restore()?.data;
+  return d?JSON.stringify([d.projectId,d.revisionId,d.previous,d.selectedRecipe,d.brief?.basisKg,d.market,d.marketCategory]):'empty';
+ }
  const activeKey='chemlab_active_rd_v2';
  const shelfKey='chemlab_public_research_v1';
  function researchShelf(){try{return JSON.parse(localStorage.getItem(shelfKey)||'[]').filter(x=>x?.url&&x.title).slice(0,80)}catch{return []}}
@@ -61,6 +66,12 @@
  }
  function sourceLink(source){const a=make('a',source.id+' · '+source.title);if(/^https:\/\//.test(source.url)){a.href=source.url;a.target='_blank';a.rel='noopener noreferrer'}return a}
  function drawDigest(parent,d,options={}){
+  const ref=d.proposedSource;
+  if(ref&&window.ChemRadar?.clean(ref)){
+   const p=make('p','İncelenecek yayın · ');
+   const link=make('a',ref.title);link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';
+   p.append(link,make('span',' · '+ref.scope+' · Deneyle uyumu doğrulanmadı.'));parent.append(p);
+  }
   if(d.pilotQuestion)parent.append(make('p','Karşılaştırma deneyi · '+d.pilotQuestion,'rdSignal'));
   const x=buildResearchDigest(d,options),section=make('section',null,'researchDigest');
   section.setAttribute('aria-label','Araştırma özeti');
@@ -847,13 +858,16 @@
    const out=el('expertProjectOut');
    if(!adviser){out.textContent='Yerel inceleme modülü yüklenemedi.';return}
    const failed=f=>!!window.PilotLab?.historyFor?.(d,f)?.failed;
-   const signature=()=>JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id,localStorage.getItem(activeKey)]);
+   const attached=watchChoice&&body.question===watchChoice.question?watchChoice.source:null;
+   const signature=()=>JSON.stringify([project(),watchChoice?.source?.url,document.querySelector('.rdAim [aria-pressed=true]')?.id,localStorage.getItem(activeKey)]);
    const before=signature();
    adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,onSelect:(index,trial)=>{
     if(busy||signature()!==before||!adviser.ideas(ChemRD,d,failed).options.some(o=>o.index===index)){
      out.textContent='Talep, proje veya deneme geçmişi değişti. Fikirleri yeniden inceleyin.';return;
     }
-    d.selectedRecipe=index;d.autoDraft=false;d.pilotQuestion=trial;fillExtraction(d);showReport(d,1);
+    d.selectedRecipe=index;d.autoDraft=false;d.pilotQuestion=trial;
+    if(attached){d.proposedSource=attached;d.pilotQuestion=attached.trial+' '+trial;}
+    fillExtraction(d);showReport(d,1);
    }});
    return;
   }
@@ -879,30 +893,34 @@
     out.replaceChildren(make('p','OpenAI beklemede. Yeni API çağrısı yapılmadı.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;
    }
   }
-  const prior=pendingReport()||await window.StudioJobs?.restore();
+  const epoch=requestEpoch;
+  if(!window.StudioJobs){out.textContent='Görev takibi yüklenemedi. Sayfayı yenileyin. İstek gönderilmedi.';return}
+  setBusy(true);
+  let prior;
+  try{prior=pendingReport()||await window.StudioJobs.restore()}finally{setBusy(false)}
+  if(epoch!==requestEpoch||window.StudioJobs.token()!==token){out.textContent='Talep veya oturum değişti. İstek gönderilmedi.';return}
   if(prior){
    out.replaceChildren(make('p','Bitmemiş bir çalışma var. Durumunu kontrol edin. Yeni çağrı başlatılmadı.'),
-    button('Aynı çalışmayı getir',()=>watchReport(prior)),
-    button('Takibi bırak',()=>{window.StudioJobs?.forget(prior);el('expertResume')?.remove();out.textContent='Takip bırakıldı. Sunucudaki işlem iptal edilmedi.'}));
+    button('Aynı çalışmayı getir',()=>{if(window.StudioJobs.token()===token)watchReport(prior)}),
+    button('Takibi bırak',()=>{liveTicket=null;window.StudioJobs?.forget(prior);el('expertResume')?.remove();out.textContent='Takip bırakıldı. Sunucudaki işlem iptal edilmedi.'}));
    return;
   }
   if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode==='openai'&&window.ChemLabFactoryRD?(body.consult?'OpenAI teknik danışma (araştırma ve uzman görüşleri, API kredisi kullanılır)':'OpenAI Ar-Ge (araştırma, uzmanlar, en fazla 5 pilot ve denetim, API kredisi kullanılır)'):mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const previous=body.previous;delete body.previous;
-  const job={id,previous,consult:body.consult===true,base:restore()?.data?.revisionId||null,returnStage:body.returnStage===2?2:1,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
+  const job={id,previous,consult:body.consult===true,base:restore()?.data?.revisionId||null,version:studioVersion(),returnStage:body.returnStage===2?2:1,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
   delete body.returnStage;
   setBusy(true);
   try{await window.StudioJobs?.save(job,token)}catch{}
   setBusy(false);
-  if(window.StudioJobs&&window.StudioJobs.token()!==token){out.textContent='Oturum değişti. İstek gönderilmedi.';return}
-  try{sessionStorage.setItem('expertPending',JSON.stringify(job))}catch{}
+  if(window.StudioJobs.token()!==token||epoch!==requestEpoch||job.version!==studioVersion()){
+   window.StudioJobs.forget(job);out.textContent='Talep, çalışma veya oturum değişti. İstek gönderilmedi.';return
+  }
+  liveTicket={job,owner:token};
   el('expertResume')?.remove();await watchReport(job,body,true);
  }
  function pendingReport(){
-  try{
-   const job=JSON.parse(sessionStorage.getItem('expertPending'));
-   if(job&&/^[a-f0-9]{32}$/.test(job.id)&&Date.now()-job.started<3000000)return job;
-  }catch{}
+  if(liveTicket&&liveTicket.owner===window.StudioJobs?.token()&&window.StudioJobs.valid(liveTicket.job))return liveTicket.job;
  }
  function showIdea(out,d){
   const panel=make('section',null,'expertStage');
@@ -925,13 +943,15 @@
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   const tools=typeof window!=='undefined'?window.StudioJobs:null;
   if(tools)tools.cancellation(progress,headers,note);
+  const epoch=tools?requestEpoch:0;
+  const stale=()=>tools&&(tools.token()!==token||epoch!==requestEpoch||(job.version?studioVersion()!==job.version:(restore()?.data?.revisionId||null)!==(job.base||null)));
   let recover=true,failures=0,activity;
   const deadline=Math.min(job.started+3000000,Date.now()+2150000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
     // Never replay a billable request, even when its acknowledgement was lost.
-    if(tools&&tools.token()!==token)throw Error('Oturum değişti. Sonuç bu oturuma alınmadı.');
+    if(stale())throw Error('Oturum veya proje değişti.');
     const post=submit;submit=false;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),post?35000:12000);
     let response,d;
@@ -951,6 +971,7 @@
     if(!post&&response.status===404&&failures>0&&failures<4){
      failures++;await new Promise(resolve=>setTimeout(resolve,3000));continue;
     }
+    if(stale())throw Error('Çalışma değişti.');
     activity=d.activity;
     if(!response.ok||!d.ok){
      recover=!post&&(response.status===401||(response.status===503&&!d.code));
@@ -982,6 +1003,11 @@
    }
    throw Error('Bekleme süresi doldu. Raporun durumunu tekrar kontrol edebilirsin.');
   }catch(e){
+   if(stale()){
+    recover=tools.token()!==token;
+    out.textContent='Oturum, talep veya proje değişti. Eski sonuç uygulanmadı.';
+    return;
+   }
    if(job.previous){
     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
     if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
@@ -994,11 +1020,11 @@
    tools?.activity(out,activity);
    if(recover&&Date.now()-job.started<3000000){
     out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda üretim için 50, danışma için 35 dakika erişilebilir.'),
-     button('Aynı raporu kontrol et',()=>watchReport(job,body)));
+     button('Aynı raporu kontrol et',()=>{if(!stale())watchReport(job,body);else out.textContent='Oturum veya proje değişti.'}));
    }
    out.append(button('Çevrimdışı taslağı aç',()=>runLocal(body||project())));
   }finally{
-   if(!recover){if(tools)tools.forget(job);else try{sessionStorage.removeItem('expertPending')}catch{}}
+   if(!recover){if(tools){liveTicket=null;tools.forget(job)}else try{sessionStorage.removeItem('expertPending')}catch{}}
    setBusy(false);controls.forEach(x=>x.button.disabled=false);
   }
  }
@@ -1091,6 +1117,18 @@
    if(!h.providers?.openai){service.textContent='OpenAI yapılandırması eksik. Yerel pilot çalışır.';return}
    serviceState();
   }).catch(()=>{});
+  const pendingSource=make('p',null,'rdSignal');pendingSource.hidden=true;entry.append(pendingSource);
+  const clearWatch=()=>{watchChoice=null;pendingSource.hidden=true;pendingSource.textContent=''};
+  const edited=()=>{requestEpoch++;clearWatch()};
+  brief.addEventListener('input',edited);target.addEventListener('change',edited);line.addEventListener('change',edited);
+  brief.setAttribute('data-studio-busy','');target.setAttribute('data-studio-busy','');line.setAttribute('data-studio-busy','');
+  window.ChemRadar?.mount(composer,{make,button,collapse,apply:(q,source)=>{
+   if(busy)return;
+   target.value='';brief.value=q;syncCatalog();el('rdAim-idea').click();
+   watchChoice={question:project().question,source};
+   pendingSource.textContent='Yerel fikirler için inceleme adayı · '+source.title;pendingSource.hidden=false;
+   localBtn.click();
+  }});
   window.PilotLab?.utilities?.(composer);
   window.ColourAdvisor?.mount?.(composer);
   const examples=make('div',null,'rdExamples');for(const [label,q] of [['Sıvı renk','Berrak gazlı içecek için doğal koyu mor sıvı renklendirici. Farklı pigment paçalları değerlendir.'],['Yağda çözünür renk','Waffle kreması için Antep fıstığı yeşili, yağda çözünür renklendirici.'],['Emülsiyon','Waffle kreması için Antep fıstığı yeşili W/O renklendirici; spirulina ve aspir değerlendir.'],['Toz renk','İçecek için suda dispers turuncu toz renklendirici.'],['Sprey kurutma','Siyah havuç konsantresi ile sprey kurutma toz renklendirici.'],['Ekstraksiyon','Siyah havuç antosiyanin ekstraksiyonu; kolon tipi, etanol ve sitrik asit.'],['Çeşni','Cips için barbekü çeşnisi, akışkan toz, düşük tuz.'],['Parlatıcı','Şekerleme için yağ bazlı parlatıcı, parlak yüzey, düşük yapışma.'],['Sos','Domates sos, acı, dökülebilir.']]){const b=button('',()=>{brief.value=q;target.value='';syncCatalog();brief.focus()});b.className='btn rdExample';b.append(make('strong',label),make('span',q));examples.append(b);}collapse(composer,'Örnek talepler',body=>body.append(examples));
@@ -1099,7 +1137,7 @@
   collapse(composer,'Ticari hammadde envanteri',body=>{body.append(make('p','Verdiğin stok referansları. Birimsiz renk gücü değerleri aktif yüzde/E1% olarak kabul edilmez.'));const select=make('select');select.add(new Option('Stok formunu incele',''));for(const x of ChemRD.inventory)select.add(new Option(x.name+' · '+x.form+' · '+x.strength,x.id));const out=make('p');select.onchange=()=>{const x=ChemRD.inventory.find(v=>v.id===select.value);out.textContent=x?x.name+' · '+x.form+' · '+x.strength+'. Faz: '+x.phase+'. Lot TDS/CoA ile kontrol.':''};body.append(select,out,make('p','Yardımcı tercihi: '+ChemRD.auxiliaries.join(', ')+'. Rosemary kullanılmaz.'));});
  const homeOut=make('div');homeOut.id='expertProjectOut';homeOut.setAttribute('role','status');
   const history=make('select');history.setAttribute('aria-label','Kaydedilmiş pilot çalışmalar');const refresh=()=>{history.replaceChildren(new Option('Kayıtlı pilot seçin',''));stored().forEach((x,i)=>history.add(new Option((x.data.report.formulations?.[x.data.selectedRecipe]?.title||x.data.report.title)+' · '+new Date(x.date).toLocaleString('tr-TR'),String(i))))};refresh();
-  const options=make('div',null,'rdToolbar');const reset=button('Yeni çalışma',()=>{latest=null;mainStage=0;document.body.classList.remove('rd-active');try{localStorage.removeItem(activeKey)}catch{}homeOut.replaceChildren();brief.value='';target.value='';catalog.value='';el('rdAim-product')?.click();detected();brief.focus();document.querySelectorAll('.expertStrip').forEach(x=>x.remove());compose(true);brief.focus()});reset.className='btn rdPrimarySmall';reset.setAttribute('data-studio-busy','');options.append(reset);const edit=button('Talebi düzenle',()=>{compose(composer.hidden);if(!composer.hidden)brief.focus()});edit.id='rdEditRequest';edit.className='btn';edit.hidden=true;edit.setAttribute('data-studio-busy','');edit.setAttribute('aria-controls','rdComposer');options.append(edit);
+  const options=make('div',null,'rdToolbar');const reset=button('Yeni çalışma',()=>{clearWatch();latest=null;mainStage=0;document.body.classList.remove('rd-active');try{localStorage.removeItem(activeKey)}catch{}homeOut.replaceChildren();brief.value='';target.value='';catalog.value='';el('rdAim-product')?.click();detected();brief.focus();document.querySelectorAll('.expertStrip').forEach(x=>x.remove());compose(true);brief.focus()});reset.className='btn rdPrimarySmall';reset.setAttribute('data-studio-busy','');options.append(reset);const edit=button('Talebi düzenle',()=>{compose(composer.hidden);if(!composer.hidden)brief.focus()});edit.id='rdEditRequest';edit.className='btn';edit.hidden=true;edit.setAttribute('data-studio-busy','');edit.setAttribute('aria-controls','rdComposer');options.append(edit);
   const historyBox=collapse(home,'Kayıtlı çalışmalar',holder=>{holder.append(history,button('Kayıtlı pilotu aç',()=>{const item=stored()[Number(history.value)];if(!busy&&history.value!==''&&item){historyBox.open=false;showReport(item.data,0)}}));});historyBox.classList.add('rdHistory');collapse(home,'Excel / CSV arşiv ve laboratuvar araçları',body=>{toolLinks(body);archivePanel(body,latest)});historyBox.addEventListener('toggle',()=>{if(historyBox.open)refresh()});history.addEventListener('focus',refresh);home.prepend(options);home.insertBefore(homeOut,historyBox);
   const actions=make('div',null,'rdToolLinks');
   function studioRoute(label,fn){const b=button(label,fn);b.className='btn';b.setAttribute('data-studio-busy','');actions.append(b)}
@@ -1137,9 +1175,10 @@
   // Keep floating assistant from obscuring work on mobile; users can still use it in legacy mode.
   const float=el('clai3-open');float?.addEventListener('click',e=>{if(legacy)return;e.preventDefault();e.stopImmediatePropagation();goMain(mainStage)},true);
   async function offerResume(){
+   const owner=window.StudioJobs?.token();
    const pending=await window.StudioJobs?.restore()||pendingReport();
    if(!busy&&pending&&!el('expertResume')){
-   const resume=button('Yarım kalan raporu getir · yeni AI çağrısı yapmaz',()=>{resume.remove();watchReport(pending)});
+   const resume=button('Yarım kalan raporu getir · yeni AI çağrısı yapmaz',()=>{resume.remove();if(owner===window.StudioJobs?.token())watchReport(pending);else homeOut.textContent='Oturum değişti.'});
    resume.id='expertResume';homeOut.before(resume);
    }
   }
@@ -1162,7 +1201,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/studio-jobs.js','/factory-lab.js','/adviser.js'];
+  const files=['/studio-jobs.js','/factory-lab.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);
