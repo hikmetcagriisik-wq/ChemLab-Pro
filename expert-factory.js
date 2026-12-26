@@ -3,7 +3,11 @@
 // Deterministic checks and a second model pass are not factory approval or measured accuracy.
 const Coverage=require('./expert-coverage');
 const plain=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
-const keyFor=f=>JSON.stringify([f.kind,f.targetPhase,f.targetForm,[...new Set((f.rows||[]).map(r=>plain(r.name).replace(/\s+/g,' ')))].sort()]);
+const ingredient=name=>plain(name).replace(/^(?:sugar|seker|sucrose|sakkaroz|sukroz)$/,'sakkaroz')
+ .replace(/^(?:saf su|ro su|water|ro water|deiyonize su)$/,'su')
+ .replace(/^(?:naoh|sodyum hidroksit|sodium hydroxide)$/,'naoh')
+ .replace(/^(?:citric acid|sitrik asit)$/,'sitrik asit').replace(/\s+/g,' ');
+const keyFor=f=>JSON.stringify([f.kind,f.targetPhase,f.targetForm,[...new Set((f.rows||[]).map(r=>ingredient(r.name)))].sort()]);
 const text=v=>typeof v==='string'&&v.trim().length>1;
 const fields=(row,keys)=>keys.every(k=>text(row?.[k]));
 function candidateIssues(f,b){
@@ -17,10 +21,11 @@ function candidateIssues(f,b){
  if(['risks','advantages','disadvantages','critical','useConditions'].some(k=>!f[k]?.some(text)))issues.push('Risk, avantaj, dezavantaj, kullanım veya durdurma koşulu eksik.');
  if(f.kind==='extraction_charge'&&!fields(f.extractionPlan,['rawBasis','solvent','ratio','pH','temperature','time','separation','evaporation','massBalance']))issues.push('Ekstraksiyon şarjı/çözücü/konsantrasyon hesabı eksik.');
  if(f.kind==='spray_feed'&&!f.powderPlan)issues.push('Sprey besleme kütle/KM hesabı eksik.');
+ if(i.noCode&&rows.some(r=>/\be[ -]?\d{3,4}[a-z]?\b/i.test(r.name)))issues.push('E kodsuz talep ile açık katkı kodu çelişiyor. Bileşim ve işlevi belgeleyin.');
  if(i.makeCaramel){
   const names=rows.map(r=>plain(r.name)).join(' | '),cls=String(i.caramel||'150a').toLowerCase();
   const sugar=/sakkaroz|sucrose|glikoz|glucose|dekstroz|dextrose|fruktoz|fructose|invert|seker|sugar|misir surubu|corn syrup|maltose|maltoz/.test(names);
-  const ammon=/amonyum|amonyak|ammonium|ammonia|\bnh[34]\b/.test(names),sulf=/sulfit|sulfite|bisulfit|bisulfite|metabisulfit|metabisulfite|sulphite|bisulphite|\bso2\b/.test(names);
+  const ammon=/\be\s*(?:503|510|527)\b|amonyum|amonyak|ammonium|ammonia|\bnh[34]\b/.test(names),sulf=/\be\s*22[0-8]\b|sulfit|sulfite|bisulfit|bisulfite|metabisulfit|metabisulfite|sulphite|bisulphite|\bso2\b/.test(names);
   if(!sugar||/\be\s*150\s*[abcd]\b|karamel (?:rengi|renklendirici|konsantre|preparat)|caramel colou?r|hazir karamel/.test(names))issues.push('Karamel renk maddesi hazır girdi değil; karbonhidrattan üretilmeli.');
   if(cls==='150a'&&(ammon||sulf)||cls==='150b'&&(!sulf||ammon)||cls==='150c'&&(!ammon||sulf)||cls==='150d'&&(!ammon||!sulf))issues.push('Karamel sınıfının reaktan kimliği sağlanmadı.');
  }
@@ -64,11 +69,13 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
    const raw=JSON.parse(result.answer);
    if(!Array.isArray(raw.reviews))throw Error('audit');
    auditCoverage.push(...Coverage.normalize(raw.coverage));
-   const byId=new Map();
+   const byId=new Map(),duplicates=new Set();
    for(const x of raw.reviews){
+    if(byId.has(x?.id))duplicates.add(x.id);
     if(!Number.isInteger(x?.id)||x.id<0||x.id>=list.length||byId.has(x.id)||!['pilot','revise','reject'].includes(x.verdict)||!Number.isFinite(x.score)||x.score<0||x.score>100||!text(x.issue)||!text(x.action))continue;
     byId.set(x.id,{verdict:x.verdict,score:Math.round(x.score),issue:String(x.issue).slice(0,1200),action:String(x.action).slice(0,1200)});
    }
+   for(const id of duplicates)byId.delete(id);
    return list.map((f,id)=>({...f,factoryReview:byId.get(id)||{verdict:'unreviewed',issue:'Bu aday için geçerli denetim sonucu alınamadı.',action:'Teknik ve laboratuvar incelemesi gerekli.'}}));
   }catch(e){
    auditFailed=true;onError(e);
@@ -78,7 +85,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
  let lastError;
  for(const n of desired===1?[1]:[3,2]){
   try{await develop(Math.min(n,desired-accepted.length),'Hammadde ve teknoloji açısından farklı, eksiksiz pilot üret.')}
-  catch(e){lastError=e;onError(e);if(e.status===429)break;}
+  catch(e){lastError=e;onError(e);if(e.status||e.name==='AbortError'||e.name==='TimeoutError')throw e;}
   if(accepted.length>=desired)break;
  }
  if(!accepted.length&&lastError)throw lastError;
@@ -87,7 +94,11 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
   const usable=[];
   for(const f of list){
    const r=f.factoryReview;
-   if(['revise','reject'].includes(r.verdict)){
+   if(r.verdict==='unreviewed'){
+    auditFailed=true;
+    rejected.push({title:f.title,issues:[r.issue,r.action]});
+    findings.push({issue:f.title+' · '+r.issue,action:r.action});
+   }else if(['revise','reject'].includes(r.verdict)){
     keys.delete(keyFor(f));
     rejected.push({title:f.title,issues:[r.issue,r.action]});
     findings.push({issue:f.title+' · '+r.issue,action:r.action});

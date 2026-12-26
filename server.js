@@ -708,12 +708,20 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     redirect:'error',
     body: JSON.stringify(payload)
   });
+  if(resp.status===429&&provider==='openai'){
+    const detail=await resp.json().catch(()=>null);
+    try{checkProvider(provider,resp)}catch(e){
+      if(['insufficient_quota','billing_hard_limit_reached'].includes(detail?.error?.code))e.code='CREDIT_LIMIT';
+      throw e;
+    }
+  }
   checkProvider(provider,resp);
   const data = await resp.json();
   aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
   if (data?.status && data.status !== 'completed') throw Object.assign(new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status)),{code:data.incomplete_details?.reason==='max_output_tokens'?'OUTPUT_LIMIT':'NO_TEXT'});
   const responseText = extractOpenAiResponseText(data);
   if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
+  const telemetry={model:data.model||config.model,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens,web:(data.output||[]).filter(x=>x.type==='web_search_call').length}};
   if(webResearch){
     const sources=new Map();
     for(const output of data.output||[])for(const part of output.content||[])if(part.type==='output_text')for(const a of part.annotations||[]){
@@ -722,9 +730,9 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
       const excerpt=String(part.text||'').slice(Math.max(0,start-500),Math.min(String(part.text||'').length,end+80)).trim();
       sources.set(a.url,{url:a.url,title:String(a.title||'Web kaynağı').slice(0,300),excerpt:'AI arama özeti (kaynak tam metni değildir): '+excerpt});
     }
-    return {answer:responseText,webSources:[...sources.values()].slice(0,24),usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
+    return {answer:responseText,webSources:[...sources.values()].slice(0,24),...telemetry};
   }
-  if(draft)return {answer:responseText,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens}};
+  if(draft)return {answer:responseText,...telemetry};
   return { provider, ...extractStructuredResponse(responseText) };
 }
 

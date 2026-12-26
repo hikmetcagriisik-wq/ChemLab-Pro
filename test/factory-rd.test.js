@@ -39,8 +39,8 @@ test('duplicate or unsafe alternatives cannot satisfy target; review failure doe
   calls++;if(JSON.parse(body).candidates)throw Object.assign(Error('quota'),{status:429});
   return{answer:JSON.stringify({title:'Karamel',formulations:[actual,actual,candidate('E150a hazır karamel')]})};
  }});
- assert.equal(result.reviewed,false);assert.equal(result.factory.eligible,1);
- assert.equal(result.factory.reviewed,0);assert.equal(result.report.formulations[0].factoryReview.verdict,'unreviewed');
+ assert.equal(result.reviewed,false);assert.equal(result.factory.eligible,0);
+ assert.equal(result.factory.reviewed,0);assert.equal(result.report.formulations.length,0);assert.ok(result.report.rejectedFormulations.some(f=>f.issues.includes('OpenAI denetimi tamamlanmadı.')));assert.deepEqual(result.report.process,[]);
  assert.ok(result.report.rejectedFormulations.length>0);assert.equal(calls,3);
 });
 test('review rejects chemically impossible formula instead of auto-selecting a local replacement',async()=>{
