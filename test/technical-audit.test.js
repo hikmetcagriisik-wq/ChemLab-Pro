@@ -2125,7 +2125,7 @@ test('Sales handoffs preserve the requested destination and show food recipes in
   assert.doesNotMatch(handoff,/tabId === 'rnd'.*tabId = 'food'/);
   assert.ok(html.includes('id="rndFoodRecipeCard"'));
   assert.ok(html.includes("renderProductRecipe(project.productRecipe, document.getElementById('rndFoodProductRecipe'), 'food')"));
-  assert.ok(html.includes("switchTab('rnd');\n              showToast('Seçilen ürün ve reçete Formülasyon sekmesine aktarıldı.')"));
+  assert.ok(html.replace(/\r\n/g,'\n').includes("switchTab('rnd');\n              showToast('Seçilen ürün ve reçete Formülasyon sekmesine aktarıldı.')"));
 });
 
 
