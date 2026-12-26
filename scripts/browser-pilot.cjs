@@ -17,7 +17,7 @@ const p=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height
 const origin='http://127.0.0.1:'+srv.address().port;
 p.setDefaultTimeout(5000);p.on('pageerror',e=>{throw e});
 await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
-p.on('dialog',d=>d.accept());await p.goto(origin);
+p.on('dialog',d=>d.accept());await p.goto(origin+'/#laboratuvar');await p.locator('body.rd-legacy').waitFor();
 await p.locator('#globalAiStrategy').selectOption('ensemble');
 await p.locator('#universalBrief').fill('PRIVATE Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg');
 await p.locator('#runPilot').click();assert.equal(calls,0);

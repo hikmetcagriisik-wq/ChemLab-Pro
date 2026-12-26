@@ -273,7 +273,7 @@ async function run() {
       });
       page.setDefaultTimeout(4000);
       await page.addInitScript(()=>localStorage.setItem('chemlab_access_token','synthetic-expired'));
-      await page.goto(origin);
+      await page.goto(origin+'/#laboratuvar');await page.locator('body.rd-legacy').waitFor();
       assert.equal(await page.evaluate(()=>localStorage.getItem('chemlab_access_token')),null);
       assert.equal(await page.locator('#globalAiStrategy').inputValue(),'local');
       await page.locator('#universalBrief').fill('Deneme ürünü pH 4');
@@ -920,7 +920,7 @@ async function run() {
               const url=new URL(route.request().url());
               return url.origin===origin&&!url.pathname.startsWith('/api/')?route.continue():route.abort();
             });
-            await stale.goto(origin);
+            await stale.goto(origin+'/#laboratuvar');await stale.locator('body.rd-legacy').waitFor();
             await stale.locator('[data-tab="projects"]').click();
             await stale.locator('#projectPick').selectOption(id);
           }
@@ -1236,7 +1236,7 @@ async function run() {
               const u=new URL(route.request().url());
               return u.origin===origin&&!u.pathname.startsWith('/api/')?route.continue():route.abort();
             });
-            await other.goto(origin);
+            await other.goto(origin+'/#laboratuvar');await other.locator('body.rd-legacy').waitFor();
             await other.locator('[data-tab="projects"]').click();
             await other.locator('#tab-projects details:has(#projectPassword) summary').click();
             other.on('dialog',dialog=>dialog.accept());
@@ -1693,13 +1693,13 @@ async function run() {
     const page=await pwa.newPage();
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(origin);
+    await page.goto(origin+'/#laboratuvar');await page.locator('body.rd-legacy').waitFor();
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:6000});
     const cached=await page.evaluate(async()=>{
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,['/','/archive-local.js','/archive-vault.js','/assay.js','/batch-cost.js','/brief.js','/draft.js','/drying.js','/engineering.js','/extraction-balance.js','/food-lab.js','/formulation.js','/icon.svg','/manifest.webmanifest','/market-review.js','/offers.js','/pilot.js','/production.js','/project-panel.js','/project-sync.js','/projects.js','/provider-gate.js','/research-desk.js','/role-profile.js','/workspace.css','/workspace.js']);
+    assert.deepEqual(cached,["/","/archive-local.js","/archive-vault.js","/assay.js","/batch-cost.js","/brief.js","/colour-advisor.js","/company-panel.js","/deliberation-panel.js","/draft.js","/drying.js","/engineering.js","/expert-panel.js","/extraction-balance.js","/factory-lab.js","/food-lab.js","/formulation.js","/icon.svg","/manifest.webmanifest","/market-review.js","/offers.js","/pilot-lab.js","/pilot.js","/production.js","/project-panel.js","/project-sync.js","/projects.js","/provider-gate.js","/qc-dose.js","/rd-engine.js","/research-desk.js","/role-profile.js","/studio-jobs.js","/workspace.css","/workspace.js"]);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');

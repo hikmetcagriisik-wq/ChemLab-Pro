@@ -359,6 +359,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    context.design={caramel:b.intent.explicitCaramel?b.intent.caramel:undefined,makeCaramel:b.intent.makeCaramel,app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio};
    if(!context.topic.length&&!b.terms.length&&!/pH|°C/i.test(req.body.question))return res.status(422).json({ok:false,error:'Konuyu tanıyamadım. Örneğin “Neden bu emülgatör?” veya “Çökelme nasıl önlenir?” yaz.'});
    if(!context.topic.length)context.topic=b.terms.slice(0,8);
+   if(b.terms.includes('new product development'))context.assignment='Sunulan teknik girdilerle yeni ürün fikirlerini karşılaştır. Ayrı matris, yatırım gereksinimi, maliyet belirsizliği, pazar riski ve ilk doğrulama deneyi belirt. Stok varsayma.';
+   if(b.terms.includes('troubleshooting'))context.assignment='Olası kök nedenleri kanıtlarına göre sırala. Her hipotez için ayırt edici ölçüm, güvenli düzeltme ve önleme planı ver. Partiyi serbest bırakma.';
    if(!admit([name],res,false))return;
    busy=true;
    const deep=name==='openai'&&factoryMode&&process.env.CHEMLAB_SPECIALIST_AGENTS==='true';

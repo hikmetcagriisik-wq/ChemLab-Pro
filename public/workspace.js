@@ -22,7 +22,7 @@
   ];
   const rail=nav[0]?.parentElement;
   const allGrouped=groups.flatMap(g=>g.tabs);
-  if(rail&&nav.length===allGrouped.length+1&&allGrouped.every(id=>nav.some(n=>n.dataset.tab===id))){
+  if(location.hash!=='#laboratuvar'&&rail&&nav.length===allGrouped.length+1&&allGrouped.every(id=>nav.some(n=>n.dataset.tab===id))){
     rail.querySelectorAll('.nav-label').forEach(n=>n.remove());
     rail.classList.add('groupedNavigation');
     const sections=[];
@@ -46,7 +46,7 @@
   const records=[...shortcuts,...nav,byId('floatingAiToggle')].map(button=>({
     button,
     text:fold([button.querySelector('strong')?.textContent,button.querySelector('small')?.textContent,button.textContent,button.dataset.terms,
-      button.id==='floatingAiToggle'?'AI OpenAI sohbet':button.dataset.tab==='dashboard'?'stüdyo yeni çalışma':''].join(' '))
+      button.id==='floatingAiToggle'?'AI OpenAI sohbet':button.dataset.tab==='dashboard'?'stüdyo genel bakış yeni çalışma':''].join(' '))
   }));
   function jump(button){
     const field=byId(button.dataset.jump);
@@ -87,7 +87,7 @@
       item.onclick=()=>{
         dialog.close();
         if(button.id==='floatingAiToggle'&&!byId('floatingAiPanel').classList.contains('hidden'))return;
-        if(button.dataset.tab==='dashboard'&&document.querySelector('.rdHeaderStudio'))document.querySelector('.rdHeaderStudio').click();
+        if(button.dataset.tab==='dashboard'&&location.hash!=='#laboratuvar'&&document.querySelector('.rdHeaderStudio'))document.querySelector('.rdHeaderStudio').click();
         else if(button.dataset.tab&&window.ChemExpert?.openTool)window.ChemExpert.openTool(button.dataset.tab);
         else button.click();
         if(button.dataset.tab&&button.dataset.tab!=='dashboard')byId('deskTitle').focus({preventScroll:true});

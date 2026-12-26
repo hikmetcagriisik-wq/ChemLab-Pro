@@ -25,12 +25,12 @@ test('compact results show all ranked 100 kg recipes, even when active batch dif
    assert.deepEqual(head.children.map(c=>c.textContent),['Hammadde','Oran (%)','Miktar (kg)']);
    assert.equal(table.children[1].children.length,f.rows.length);
    const total=table.children[2].children[0].children;
-   assert.equal(total[2].textContent,'100',q);
+   assert.equal(total[2].textContent,ranked[idx].selectable?'100':'—',q);
    for(const [j,row] of f.rows.entries()){
     const cells=table.children[1].children[j].children;
     assert.equal(cells[0].textContent,row.name);
     assert.equal(cells[1].textContent,format(row.pct));
-    assert.equal(cells[2].textContent,format(row.pct));
+    assert.equal(cells[2].textContent,ranked[idx].selectable?format(row.pct):'—');
    }
   }
   assert.equal(find(node,'section').filter(s=>s.attributes['aria-label']==='Araştırma özeti').length,1,q);

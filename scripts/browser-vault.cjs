@@ -11,7 +11,7 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
    const q=r.request();assert(!q.url().includes(marker));assert(!(q.postData()||'').includes(marker));assert(!(q.postData()||'').includes(password));
    return q.url().startsWith(origin+'/')?r.continue():r.abort();
   });
-  p.on('dialog',d=>d.accept());await p.goto(origin);
+  p.on('dialog',d=>d.accept());await p.goto(origin+'/#laboratuvar');await p.locator('body.rd-legacy').waitFor();
   const archive=()=>p.locator('[data-tab=archive]').click();
   const expand=()=>p.locator('summary').filter({hasText:'Şifreli cihaz kasası'}).click();
   const status=async text=>p.waitForFunction(t=>document.getElementById('vaultStatus').textContent.includes(t),text);

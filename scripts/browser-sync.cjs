@@ -39,7 +39,7 @@ async function main(){
         }else if(u.pathname.startsWith('/api/')&&u.pathname!=='/api/health')return route.abort();
         return route.continue();
       });
-      await p.goto(origin);
+      await p.goto(origin+'/#laboratuvar');await p.locator('body.rd-legacy').waitFor();
       await p.locator('#universalBrief').fill('SyntheticSample pH 3,4');
       await p.locator('[data-tab="projects"]').click();
       await p.locator('#projectSync summary').click();

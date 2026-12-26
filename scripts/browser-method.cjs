@@ -25,7 +25,7 @@ async function run(){
     const field=id=>page.locator('#'+id);
     const save=()=>field('btnSaveRecipeLib').click();
     const library=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_saved_recipes_v10')||'[]'));
-    await page.goto(origin);
+    await page.goto(origin+'/#laboratuvar');await page.locator('body.rd-legacy').waitFor();
     await page.locator('[data-tab=rnd]').click();
     await field('rndCarrier').selectOption('ro_water');
     await field('rndGrade').selectOption('starter_black_carrot_liquid');
@@ -56,7 +56,7 @@ async function run(){
     assert.equal(await field('rndActivePct').inputValue(),'15');
     await field('rndActivePct').fill('17');
     const other=await context.newPage();
-    await other.goto(origin);
+    await other.goto(origin+'/#laboratuvar');await other.locator('body.rd-legacy').waitFor();
     await other.evaluate(()=>{
       const key='chemlab_saved_recipes_v10';
       const current=JSON.parse(localStorage.getItem(key));

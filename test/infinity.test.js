@@ -58,3 +58,29 @@ test('Bağlantı kopsa bile tek iş sürer, başkası iptal edemez, iptalden son
   const d=await r.json();assert.equal(d.code,'cancelled');assert.ok(!d.answer);assert.equal(n,1);
  }finally{srv.close();srv.closeAllConnections()}
 });
+
+const {massPlan,experiment,estimate,parseSeries,csv}=require('../public/factory-lab');
+test('Besleme, aktif, şarj, net maliyet ve kg–g dönüşümü',()=>{
+ const rows=[{name:'A',pct:20},{name:'Su',pct:80}];
+ const x=massPlan(rows,{kg:100,capacity:45,litres:40,density:1,moisture:5},[{solids:50,active:2},{solids:0,active:0}]);
+ assert.equal(x.charges,3);assert.equal(x.solidsKg,10);assert.ok(Math.abs(x.powderKg-10.5263158)<1e-6);assert.equal(x.recovery,null);
+ assert.equal(x.activeKg,.4);assert.equal(x.weights[0].g,20000);assert.equal(x.unitCost,null);
+ const r=massPlan(rows,{kg:20,litres:5,net:16,tariff:2,water:32,energy:8,extra:0},[{price:4},{price:0}]);
+ assert.equal(r.charges,null);assert.equal(r.unitCost,2);assert.equal(r.waterLKg,2);assert.equal(r.energyKwhKg,.5);
+ assert.throws(()=>massPlan(rows,{kg:-50}));assert.throws(()=>massPlan(rows,{kg:20},[{solids:101}]));
+ assert.throws(()=>massPlan([{name:'A',pct:99}],{kg:10}));
+ assert.match(csv(massPlan([{name:'=BAD()',pct:100}],{kg:1})),/"'=BAD/);
+});
+test('Geçmiş eğride veri sızıntısı olmadan geriye dönük hata ve güvenli ufuk',()=>{
+ const data=parseSeries('dakika;değer\n0;10,0\n5;12\n10;14');
+ const r=estimate(data,16,[[...data,[16,16]]]);
+ assert.equal(r.remaining,5);assert.equal(r.mae,1);assert.equal(r.count,1);
+ assert.equal(estimate(data,16).mae,null);
+ assert.throws(()=>estimate(data,20));assert.throws(()=>estimate([[0,1],[2,2],[5,2]],3));
+ assert.throws(()=>parseSeries('0;1;5'));assert.throws(()=>parseSeries('0;=1+1'));
+});
+test('İki düzeyli faktöriyel deneyde ana etki ve etkileşim birbirinden ayrılır',()=>{
+ const x=experiment([1,1,4,4,2,2,5,5]);
+ assert.deepEqual(x.effects,{A:3,B:1,AB:0});assert.equal(x.repeat,0);
+ assert.throws(()=>experiment([1,null]));assert.throws(()=>experiment([1,1,1,1,1,1,1,null]));
+});

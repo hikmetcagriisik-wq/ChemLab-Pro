@@ -750,7 +750,11 @@ function stockCandidates(row){
  const expected=rowPhase(row.name,row.form,row.phase),powder=/toz|powder|\bcwd\b/.test(f),liquid=/konsantre|sivi|liquid|oleoresin/.test(f)&&!powder;
  return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:((expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
 }
-function explicitConditions(q){const out={};for(const [k,re,min,max] of [['ph',/\bpH\s*[:=]?\s*(\d{1,2}(?:[.,]\d+)?)/i,0,14],['temp',/(\d{1,3}(?:[.,]\d+)?)\s*°\s*C/i,0,300],['seconds',/(\d+(?:[.,]\d+)?)\s*(?:sn|saniye|sec)\b/i,0,86400]]){const m=String(q||'').match(re),n=m?Number(m[1].replace(',','.')):NaN;if(Number.isFinite(n)&&n>=min&&n<=max)out[k]=n;}return out;}
+function explicitConditions(q){
+ const out={},s=String(q||'');
+ const m=s.match(/(?:^|[,;·]\s*|\b(?:parti|batch)\s*)(\d+(?:[.,]\d+)?)\s*kg\s*(?:[.!]|parti|üretim)?\s*$/i);
+ if(m&&Number(m[1].replace(',','.'))>0&&Number(m[1].replace(',','.'))<=50000)out.batchKg=Number(m[1].replace(',','.'));
+ for(const [k,re,min,max] of [['ph',/\bpH\s*[:=]?\s*(\d{1,2}(?:[.,]\d+)?)/i,0,14],['temp',/(\d{1,3}(?:[.,]\d+)?)\s*°\s*C/i,0,300],['seconds',/(\d+(?:[.,]\d+)?)\s*(?:sn|saniye|sec)\b/i,0,86400]]){const m=String(q||'').match(re),n=m?Number(m[1].replace(',','.')):NaN;if(Number.isFinite(n)&&n>=min&&n<=max)out[k]=n;}return out;}
 const markets={
  TR:{name:'Türkiye',url:'https://www.tarimorman.gov.tr/Sayfalar/Detay.aspx?TermId=fb841593-eb13-4a7b-90e6-762d1dc46795&TermSetId=2d27772a-6e08-4899-8453-5694a9eb6e6e&TermStoreId=368e785b-af33-487d-a98d-c11d5495130b&UrlSuffix=6053',basis:'TGK Gıda Katkı Maddeleri Yönetmeliği; ulusal kategori ve yasaklar'},
  EU:{name:'AB',url:'https://eur-lex.europa.eu/eli/reg/2008/1333/2026-08-18/eng',basis:'1333/2008, Ek II; 18.08.2026 konsolide metin'},
