@@ -34,7 +34,7 @@ test('mock joint review has a two POST limit, identical safe inputs and no hidde
     if(probe){
       assert.equal(body.max_output_tokens??body.generationConfig.maxOutputTokens,512);
       const ok='{"answer":"OK"}';
-      return Response.json(gemini?{candidates:[{content:{parts:[{text:ok}]}}]}:{output_text:ok});
+      return Response.json(gemini?{candidates:[{content:{parts:[{text:ok}]}}]}:{status:'completed',output_text:ok});
     }
     if(error&&gemini)return new Response('',{status:error});
     const text=JSON.stringify({

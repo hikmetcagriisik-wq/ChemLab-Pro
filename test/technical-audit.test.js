@@ -1393,11 +1393,11 @@ test('AI endpoint returns the structured validated food recipe to the browser', 
   };
   global.fetch = async () => ({
     ok: true,
-    json: async () => ({ choices: [{ message: { content: JSON.stringify({
+    json: async () => ({ status:'completed', output_text: JSON.stringify({
       answer: 'Sos reçetesi taslağı.',
       productDesign: { productFamily: 'sauce' },
       productRecipe: recipePayload
-    }) } }] })
+    }) })
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
@@ -1588,11 +1588,11 @@ test('single-provider invalid recipe remains incomplete without a second provide
     if (String(url).includes('openai.com')) {
       return {
         ok: true,
-        json: async () => ({ choices: [{ message: { content: JSON.stringify({
+        json: async () => ({ status:'completed', output_text: JSON.stringify({
           answer: 'İlk çeşni taslağı.',
           productDesign: { productFamily: 'seasoning', targetBatchKg: 25 },
           productRecipe: initialRecipe
-        }) } }] })
+        }) })
       };
     }
     if (String(url).includes('generativelanguage.googleapis.com')) {
@@ -1678,7 +1678,7 @@ test('configured access token protects AI API and accepts a valid Bearer token',
   process.env.OPENAI_API_KEY = 'test-openai-key';
   global.fetch = async () => ({
     ok: true,
-    json: async () => ({ choices: [{ message: { content: JSON.stringify({ answer: 'Yetkili test yanıtı.' }) } }] })
+    json: async () => ({ status:'completed', output_text: JSON.stringify({ answer: 'Yetkili test yanıtı.' }) })
   });
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));

@@ -2,7 +2,7 @@
 // Kept in the authenticated job, never in public health information or logs.
 function limitReason(data){
  const code=data?.error?.code;
- if(['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','billing_hard_limit_reached'].includes(code))return 'CREDIT_LIMIT';
+ if(['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded','billing_hard_limit_reached'].includes(code))return 'CREDIT_LIMIT';
  if(['rate_limit_exceeded','slow_down'].includes(code)||data?.error?.type==='rate_limit_error')return 'RATE_LIMIT';
  return 'LIMIT_UNKNOWN';
 }

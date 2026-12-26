@@ -22,6 +22,12 @@ app.use((req,res,next)=>{
 });
 const quotaUntil = new Map();
 const pauses=new Map();
+const statusTools=require('./openai-status');
+const openaiStatus=statusTools.createStatus({fetchImpl:(...args)=>fetch(...args)});
+function inspectOpenAI(){
+ return openaiStatus.inspect({key:normalizeProviderApiKey(process.env.OPENAI_API_KEY),model:process.env.OPENAI_MODEL,
+   ready:getProviderStatus().openai,pausedUntil:quotaUntil.get('openai')||0});
+}
 const {policy,createBudget}=require('./provider-budget');
 const budget=createBudget();
 function admit(names,res,reserve=false){
@@ -517,6 +523,13 @@ app.post('/api/gemini/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>
   catch(e){if(process.env.CHEMLAB_GEMINI_KEY_HINT!==undefined)catalogState=e.status===429?'paused':'unavailable';res.sendStatus([401,403,404,422,429].includes(e.status)?e.status:502)}
 });
 
+app.post('/api/openai/status',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  if(!req.is('application/json')||!req.body||Array.isArray(req.body)||Object.keys(req.body).length)return res.sendStatus(400);
+  const catalog=await inspectOpenAI();
+  return res.json({ok:true,catalog,last:openaiStatus.snapshot().last});
+});
+
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
   const limits=Object.fromEntries(Object.keys(getProviderStatus()).map(name=>[name,{
     ...budget.status(name),pausedUntil:quotaUntil.get(name)>Date.now()?quotaUntil.get(name):null
@@ -709,21 +722,32 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     headers,
     redirect:'error',
     body: JSON.stringify(payload)
-  });
-  if(resp.status===429&&provider==='openai'){
+  }).catch(e=>{openaiStatus.record('interrupted',null,signal?.aborted?'cancelled':'network');throw e});
+  if(!resp.ok&&provider==='openai'){
     const detail=await resp.json().catch(()=>null);
     try{checkProvider(provider,resp)}catch(e){
-      e.code=require('./expert-task').limitReason(detail);
-      pauses.set(provider,e.code);
+      e.category=statusTools.reason(resp.status,detail);
+      openaiStatus.record('refused',resp.status,e.category);
+      if(resp.status===429){
+        e.code=require('./expert-task').limitReason(detail);
+        pauses.set(provider,e.code);
+      }
       throw e;
     }
   }
   checkProvider(provider,resp);
-  const data = await resp.json();
+  const data = await resp.json().catch(()=>null);
   aiUsageTracker.recordUsage(provider, { inputTokens:data?.usage?.input_tokens, outputTokens:data?.usage?.output_tokens });
-  if (data?.status && data.status !== 'completed') throw Object.assign(new Error(config.label + ' yanıtı tamamlanmadı: ' + String(data.status)),{code:data.incomplete_details?.reason==='max_output_tokens'?'OUTPUT_LIMIT':'NO_TEXT'});
+  if (data?.status !== 'completed') {
+    openaiStatus.record('incomplete',resp.status,'incomplete');
+    throw Object.assign(new Error(config.label + ' yanıtı tamamlanmadı.'),{code:data?.incomplete_details?.reason==='max_output_tokens'?'OUTPUT_LIMIT':'NO_TEXT'});
+  }
   const responseText = extractOpenAiResponseText(data);
-  if (!responseText) throw new Error(config.label + ' yanıtında metin bulunamadı.');
+  if (!responseText?.trim()){
+    openaiStatus.record('incomplete',resp.status,'empty');
+    throw new Error(config.label + ' yanıtında metin bulunamadı.');
+  }
+  openaiStatus.record('completed',resp.status);
   const telemetry={model:data.model||config.model,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens,web:(data.output||[]).filter(x=>x.type==='web_search_call').length}};
   if(webResearch){
     const sources=new Map();
@@ -1658,6 +1682,13 @@ app.get('*', (req, res) => {
 async function startupAiProbe(){
   // Operator opt-in for one exact release. Never accept a URL, prompt or credential from an HTTP request.
   const check=process.env.CHEMLAB_VERIFY_COMMIT;
+  if(check&&/^inspect:[0-9a-f]{40}$/.test(check)&&check==='inspect:'+process.env.RENDER_GIT_COMMIT&&
+     process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_MULTI_INSTANCE!=='true'){
+    const result=await statusTools.verify({inspect:inspectOpenAI,admit:()=>!budget.check(['openai'],true),
+      request:callCompatibleProvider.bind(null,'openai')});
+    console.log('[CHEMLAB_INSPECT] '+JSON.stringify(result));
+    return;
+  }
   if(check&&/^[0-9a-f]{40}$/.test(check)&&check===process.env.RENDER_GIT_COMMIT&&
      process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_FACTORY_RD==='true'&&
      process.env.CHEMLAB_SPECIALIST_AGENTS==='true'&&getProviderStatus().openai){

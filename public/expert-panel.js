@@ -1034,6 +1034,29 @@
    start('dashboard',b);
   });localBtn.setAttribute('data-studio-busy','');aiBtn.setAttribute('data-studio-busy','');action.append(aiBtn,localBtn);const service=make('p','AI ayarları kontrol ediliyor. Yerel pilot ücretsiz.','muted');service.id='studioService';
   entry.append(action,service);
+  const statusPanel=collapse(entry,'OpenAI bağlantısı ve kullanım durumu',holder=>{
+   const status=make('p','Katalog kontrolü model yanıtı üretmez. Kredi bakiyenizi göstermez.');status.setAttribute('role','status');
+   const check=button('Model erişimini kontrol et',async()=>{
+    const access=window.StudioJobs?.token();
+    if(!access){status.textContent='AI ayarlarına ChemLab erişim anahtarı girin.';return}
+    check.disabled=true;status.textContent='Model kataloğu kontrol ediliyor…';
+    try{
+     const response=await fetch('/api/openai/status',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
+      cache:'no-store',redirect:'error',body:'{}',signal:AbortSignal.timeout(17000)});
+     if(!response.ok){status.textContent=response.status===401?'ChemLab oturumu reddedildi. Erişim anahtarını kontrol edin.':'Sunucu model erişimini kontrol edemedi.';return}
+     const {catalog:c,last}=await response.json();
+     if(access!==window.StudioJobs.token()){status.textContent='Oturum değişti.';return}
+     const reasons={network:'Bağlantı kesildi',cancelled:'İşlem iptal edildi',incomplete:'Yanıt tamamlanmadı',empty:'Yanıt boş',billing_hard_limit_reached:'Faturalandırma sınırı',unauthorized:'OpenAI kimliği reddedildi',forbidden:'Katalog erişim izni yok',invalid_api_key:'OpenAI anahtarı geçersiz',rate_limit_exceeded:'Hız sınırı',slow_down:'Hız sınırı',model_not_found:'Model erişilemedi',not_found:'Model bulunamadı',limit_unknown:'Kota türü bilinmiyor',credit_balance_exhausted:'API kredisi tükendi',insufficient_quota:'API kotası yetersiz',project_spend_limit_exceeded:'Proje harcama sınırı',organization_spend_limit_exceeded:'Kuruluş harcama sınırı',api_key_spend_limit_exceeded:'Anahtar harcama sınırı',organization_usage_limit_exceeded:'Kuruluş kullanım sınırı'};
+     const detail=x=>reasons[x.code]||('HTTP '+(x.http||'—'));
+     const result=({visible:'Katalogda görünüyor · '+c.model,paused:'Beklemede · '+new Date(c.until).toLocaleString('tr-TR'),unreachable:'Katalog erişilemedi',disabled:'Sunucuda model hazır değil'})[c.state]||detail(c);
+     const seen=last?(last.state==='completed'?'Son API yanıtı alındı (teknik doğrulama ayrı)':'Son API işlemi · '+detail(last))+' · '+new Date(last.at).toLocaleString('tr-TR'):'Bu sunucu oturumunda doğrulanmış model yanıtı yok.';
+     status.textContent=result+'. '+seen+' Kredi ve ücret bilgisi bilinmiyor.';
+    }catch{status.textContent='Bağlantı kontrolü tamamlanamadı. Yerel hesaplar kullanılabilir.'}
+    finally{check.disabled=false}
+   });
+   check.className='btn';holder.append(status,check);
+  });
+  statusPanel.classList.add('rdConnection');
   const serviceState=()=>{
    const access=!!(sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken'));
    if(window.ChemLabOpenAIOnly&&window.ChemLabAIPaused){service.textContent='OpenAI beklemede. Çevrimdışı pilot ve laboratuvar kullanılabilir.';return}

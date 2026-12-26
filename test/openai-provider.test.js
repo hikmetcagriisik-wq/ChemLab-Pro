@@ -50,3 +50,16 @@ test('OpenAI response parser supports both SDK output_text and REST output items
   assert.equal(extractOpenAiResponseText({ output_text: 'plain' }), 'plain');
   assert.equal(extractOpenAiResponseText({ output: [{ content: [{ type: 'output_text', text: 'first' }, { type: 'refusal', refusal: 'x' }] }, { content: [{ type: 'output_text', text: 'second' }] }] }), 'first\nsecond');
 });
+
+test('an absent completion marker, an unfinished response and empty text fail closed', async t=>{
+ const fields={CHEMLAB_OPENAI_ENABLED:'true',OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'lab-test'};
+ for(const [key,value] of Object.entries(fields)){
+  const old=process.env[key];process.env[key]=value;
+  t.after(()=>{if(old==null)delete process.env[key];else process.env[key]=old});
+ }
+ const old=global.fetch;t.after(()=>{global.fetch=old});
+ for(const body of [{output_text:'{}'},{status:'incomplete',output_text:'{}'},{status:'completed',output_text:'  '},null]){
+  global.fetch=async()=>Response.json(body);
+  await assert.rejects(callCompatibleProvider('openai','test','test',{draft:true}),/tamamlanmadı|metin/);
+ }
+});

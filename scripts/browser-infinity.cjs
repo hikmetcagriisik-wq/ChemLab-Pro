@@ -5,6 +5,10 @@ const {once}=require('node:events');
 const app=express();app.use(express.json());app.use(express.static('public'));
 app.get('/api/health',(_,res)=>res.json({ok:true,providers:{openai:true},openaiOnly:true,authRequired:true,aiConfigured:true,factoryResearch:true,specialistAgents:true}));
 let calls=0,complete=false,cancelled=false;
+app.post('/api/openai/status',(req,res)=>{
+ assert.deepEqual(req.body,{});assert.equal(req.get('Authorization'),'Bearer synthetic');
+ res.json({catalog:{state:'visible',model:'synthetic-model'},last:{state:'refused',http:429,code:'project_spend_limit_exceeded',at:Date.now()}});
+});
 require('../expert').mount(app,{
  auth:(req,res,next)=>req.get('Authorization')==='Bearer synthetic'?next():res.status(401).json({ok:false,error:'Yetki yok'}),
  limit:(_q,_s,n)=>n(),admit:()=>true,reserveProvider:()=>{},status:()=>({openai:true}),
@@ -36,6 +40,11 @@ require('../expert').mount(app,{
    const checkSize=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
    await checkSize();
    if(process.env.CHEMLAB_GUIDE==='1')await page.screenshot({path:'../../outputs/studio-'+width+'.png'});
+   const disclosure=page.locator('.rdConnection');
+   await disclosure.locator('summary').click();
+   const before=calls;await button('Model erişimini kontrol et').click();
+   await disclosure.getByText(/Katalogda görünüyor.*Proje harcama sınırı/).waitFor();
+   assert.equal(calls,before);await checkSize();await disclosure.locator('summary').click();
    if(width===390){
     await button('Fikir geliştir').click();
     await page.locator('#universalBrief').fill('PRIVATE siyah havuç için yeni ürün fikirleri');
