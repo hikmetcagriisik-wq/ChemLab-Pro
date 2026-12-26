@@ -1,5 +1,9 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+**Stüdyo v140** · [Çalışma akışı, OpenAI tanılaması, literatür ve risk incelemesi](docs/studyo-v140.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki sürümün kabul kaydı](docs/v139-kabul.md)
+
+Ana hizmette model sağlayıcısı OpenAI. Diğer sağlayıcılara ait eski belgeler ve sentetik uyumluluk testleri bu dağıtımın yetkilerini göstermez. Yerel analizler ağsız kullanılabilir. Günlük yayın takibi isteğe bağlıdır.
+
 ChemLab PRO; gıda renklendiricileri, doğal pigment preparatları, çeşni/sos reçeteleri, bitkisel ekstraksiyon, proses/CCP, kalite kontrol/spektro ve teknik satış alanlarını tek bir AI destekli çalışma alanında birleştirir.
 
 ## Entegre çalışma alanları

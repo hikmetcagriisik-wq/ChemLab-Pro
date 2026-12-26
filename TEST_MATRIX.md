@@ -1,5 +1,14 @@
 # Kabul matrisi
 
+## Stüdyo v140
+
+- Temiz kurulumda Node 24 ile 592 test geçti. İlk turdaki üç eski OpenAI yanıt örneği düzeltildi. Tamamlanma işareti olmayan model yanıtı reddediliyor. Model katalog denetimi, hatalar, kota, tekil istek ve kesinti senaryoları sentetiktir.
+- browser-infinity 320, 390 ve 1440 pikselde yerel öneri, pH/parti aktarımı, risk defteri, grafikte sapma, araştırma 429, yayın seçimi, proje değişikliği ve iki sentetik model çağrısını sınar. 390 pikselde ayrı anahtarla görev bileti açılamadı. Kayıtlı pilotla açılışta kapalı talep kutusunu bekleyen test düzeltildi.
+- browser-check, browser-method, browser-sync, browser-rd-studio, browser-expert, browser-pilot, browser-vault ve browser-acceptance çalıştırıldı. Çevrimdışı önbellek 38 dosya. İki profilli eşitleme ve proje doğrulaması sentetik verilerle yürütüldü. PGlite ile PostgreSQL izin ve geri yükleme denendi. PostgREST aktarımı simülasyondu.
+- check-literature --live genel bir terimle OpenAlex 8, Crossref 5, DOAJ 5 ve Europe PMC 8 kayıt, 17 resmî referans içinden 9 metin yanıtı aldı. Erişilen metinlerin uygulanabilirliği ayrıca doğrulanmalıdır. Bu test model çağırmaz. Özel arşive erişmez.
+
+## Önceki kontroller
+
 | Kapsam | Doğrulama | Durum |
 |---|---|---|
 | Gizlilik ve kota | sentetik veri sızıntısı, arşiv eşiği, 429, eksik ortak sağlayıcı | yerel HTTP ve mock geçti |

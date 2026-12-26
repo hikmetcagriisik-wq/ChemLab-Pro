@@ -1,4 +1,10 @@
-# Durum · 10 Aralık 2026
+# Stüdyo v140 · sürüm notları
+
+PR #176 birleşti. Çalışma mevcut ChemLab Pro uygulamasında ve codex/infinity-v138 geliştirme dalında sürdü. v139 ana sürümü c9eaf0e ile geliştirme dalındaki iki ek kayıt korundu. Önceki sürümde fikir ve sorun sekmeleri çevrimdışıyken yalnız ürün pilotuna dönüyordu. Bir HTTP 429 yanıtının sebebi ve model görünürlüğü birbirinden ayrı izlenemiyordu. Yeni sürüm bu eksikleri, devam eden işlemlerde sekmeler arası proje değişimini ve açık yayın takibini ele alıyor.
+
+[Stüdyo kılavuzu](docs/studyo-v140.md) · [Testler](TEST_MATRIX.md). Yerel kayıtlar aynı tarayıcı profili içinde paylaşılır. Arka plan görevleri sunucu belleğindedir. Yayın öncesinde bekleyen işleri kontrol edin. Tesis geçerlemesi ve ayrı yetki isteyen kaynaklar açık kalır.
+
+# Tarihsel kayıt · 10 Aralık 2026
 
 - Mimari tarama [denetim raporunda](docs/architecture-audit.md). Express sunucusu, tek sayfa uygulaması, cihazdaki kayıtlar ve yetki kontrollü özel arşiv ayrı katmanlar.
 - PR #176 taslak. GitHub ve Render önizleme bağlantısı doğrulandı. Bu fazda canlı sürüm ve üretim verileri değiştirilmedi.

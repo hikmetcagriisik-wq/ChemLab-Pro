@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v140
+
+Bağımlılıkları npm ci --ignore-scripts ile kurun. npm test ve npm run check:release çalıştırın. Tarayıcı testlerinde ayrı Playwright Core ortamında BROWSER_PATH ile Chromium uyumlu yürütülebilir dosyayı seçin. node scripts/browser-infinity.cjs ve node scripts/browser-check.cjs kullanın. [Kılavuz](studyo-v140.md).
+
+CHEMLAB_VERIFY_COMMIT için varsayılan değer off olmalıdır. Yalnız tek sunucuda, açık model kullanım yetkisiyle, dağıtım yöneticisi inspect: öneki ve tam hedef SHA kullanarak katalog sorgusu ve katalog başarılıysa tek sentetik hesap isteği açabilir. Sunucu yeniden başlatılırsa kontrol yinelenebilir. Başlatma değişkenini hemen off konumuna getirin. CHEMLAB_STARTUP_PROBE açmayın. Başarılı katalog sorgusu, üretim yanıtı veya bakiye kanıtı sağlamaz. Operatör testi için azami yanıt 512 token. Bir HTTP 429 sonrası kendiliğinden başka sağlayıcıya geçilmez.
+
+Geri dönüş için aktif işleri tamamlayın, tesis ve proje kayıtlarını yedekleyin. Mevcut hizmette önceki sağlıklı dağıtımı seçip sağlık ve dosya sürümünü doğrulayın. Gerekirse c9eaf0eeeae74497ef5cc7fde1f091502c4be7c1 içeriğine geri dönen ayrı bir düzeltme commit’i hazırlayın. Geçmişi zorla değiştirmeyin. Bu sürüm veritabanı göçü gerektirmez. Site verilerini temizlemek yerel kayıtları siler. Servis çalışanının değişmesi için uygulama sekmelerini kapatıp yeniden açın.
+
 ## Aday sürümü sınayın
 
 1. İncelenen dalı temiz bir dizinde açın. Node 24 ile `npm ci --ignore-scripts`, `npm audit --omit=dev`, `npm test` ve `npm run check:release` çalıştırın. Son komut geçici bir yerel sunucu açar. Kimlik doğrulamayı, sürümü, önbelleği ve çevrimdışı dosyaları sınar. Projenin ortam ayarlarını kullanmaz.
