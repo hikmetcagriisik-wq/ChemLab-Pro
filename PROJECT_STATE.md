@@ -1,3 +1,12 @@
+# Stüdyo v143 · teknik karşılaştırma ve deney sonuçları
+
+Başlangıç 9d3a72f. OpenAI fikir sonucu metinde kalıyor, talebe eklenen amaç ifadesi sondaki parti kütlesini düşürebiliyor, uzman aralıkları aynı kapsamda karşılaştırılmıyor ve deney notları model kökeni ile belirsizliğe göre ayrılmıyordu.
+
+- Amaç ayrı alana taşındı. Kimlik doğrulamalı kapsam önizlemesi model araştırması yapmaz. Uzman panellerinin kararları, çelişkileri ve sonraki deneyleri özetlenir. Açık teknik duruşta tasarım çağrısı yapılmaz.
+- Seçilebilir fikirler yerel şablonlara eşlenir. Açılan tek adaya ait reçete, proses, kalite ve deney aktarılır. Yeni çalışma, oturum, hedef ve başarısız deneme değişikliklerinde eski öneri engellenir.
+- Deney sonuçları aynı bileşim, aşamalar, hedefler ve kütle için yöntem, deney, model kökeni ve kabul aralığına göre gruplanır. Tesis yedeğiyle taşınır. Kalite kararı veya bağımsız model doğrulama oranı üretilmez.
+- Açık bağımlılıklar arasında gerçek OpenAI anahtar sınırı, gerçek cihaz kalibrasyonu, arşiv kapsamı ve fiziksel iOS doğrulaması sürüyor. Ücretli servis açılmadı. Deneyler ve tarayıcıdaki pilotlar bu cihazın kişisel profili içindir.
+
 # Stüdyo v142 · cihaz kapasitesi ve belgeli lot karşılaştırması
 
 Başlangıç sürümü 07ec1ff. Tesis defteri tek son kapasiteyi saklıyordu. Proje içindeki COA hesapları pilot reçetenin tartımına bağlanmıyordu. Tesis yedeği yalnız düz JSON idi. Mevcut proje zinciri, asitlik, renk ve kurutma hesapları korunarak bu üç açık ele alındı.

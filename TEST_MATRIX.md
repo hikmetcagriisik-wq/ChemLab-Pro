@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v143
+
+- Temiz kurulumda 613 Node testi başarılı. Hata ve atlama yok. npm run check:release ile 41 dosya ve yerel erişim denetimi doğrulandı.
+- decision-review.test.js ile farklı aşamalar, aynı kapsamın sınırları, deney değerleri, sahte kimlik, eksik karar, çağrı sayısı ve kota duruşu sınandı. pilot-review.test.js yalnız seçilen şablonun bileşimini, prosesini ve kalite planını aktarır. Ölçüm aralığı, aynı numuneyi tekrar ekleme ve yedek tutarlılığı denetlendi.
+- browser-decisions.cjs 320, 390, 1440 px Edge üzerinde sentetik sağlayıcı ve gerçek yerel uygulamayla çalışır. 320 px için önizleme iptali ve eski talep koruması, 390 px için çelişki duruşu, tümünde fikri pilota aktarma, 250 kg hedef, belirsizlik hesabı ve yeniden açılış doğrulandı.
+- browser-check 13 bölüm, çevrimdışı önbellek ve yerel araçlar. browser-infinity, browser-stations, browser-recovery, browser-vault, browser-expert, browser-rd-studio, browser-method, browser-sync, browser-pilot ve browser-acceptance geçti. Kimlik ve model testlerinde sentetik sonuçlar kullanıldı. Canlı API kullanımının kanıtı değildir.
+
 ## Stüdyo v142
 
 - Kök ve desktop için temiz npm ci --ignore-scripts kurulumundan sonra npm test 602 geçti, hata ve atlama yok. npm run check:release 40 dosyayı yerel sunucuda doğruladı.

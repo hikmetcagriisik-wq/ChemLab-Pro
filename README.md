@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v142** · [Windows paketi](docs/windows-v142.md) · [Kullanım kılavuzu](docs/studyo-v142.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v141-kabul.md)
+**Stüdyo v143** · [Windows paketi](docs/windows-v143.md) · [Kullanım kılavuzu](docs/studyo-v143.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v142-kabul.md)
+
+**Fikir geliştir** üzerinde eşleşen bir fikir kartından yerel reçete, proses ve kalite planını birlikte açın. Erişilebilir uzman incelemesinde model çağrısından önce beklenen kapsamı kontrol edin. Çakışan sınırlar tasarımı durdurur. **Deney sonucu ve performans** ölçüm belirsizliğini de dikkate alır. Kişisel plan bağlantısı veya ücretsiz API hakkı varsayılmaz.
 
 Tartılabilir bir reçete kartından **Cihaz ve lot kontrolü** ile kapasiteyi, eşit şarjları ve ölçülü debiden süreyi inceleyin. İki COA kaydını karşılaştırın. Belgeli sınırlar içindeki lot değişimini ayrı bir pilot olarak saklayın. Bu yerel akış dış model çağırmaz. **Sürüm geçmişi ve yedek** ile .clpf dosyası alın. Proje ve arşiv için ayrıca yedek gerekir.
 

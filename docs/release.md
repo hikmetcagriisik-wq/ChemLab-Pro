@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v143
+
+[Windows](windows-v143.md) · [Kullanım](studyo-v143.md) · [Çağrı sınırları](specialist-agents.md)
+
+Yeni ortam değişkeni ve şema dönüşümü yok. Önbellek chemlab-pro-shell-v143 ve 41 dosya. node scripts/browser-decisions.cjs komutu yerel sunucuda sentetik panelleri sınar. --live ile paylaşılan sunucuda yalnız okumaya izin verilir. Gerçek model denemesi sayılmaz.
+
+Geri dönüşte görevlerin bitmesini bekleyin. Tesis yedeğini .clpf olarak indirin. Kalite projesini ve özel arşivi ayrıca yedekleyin. Ayrı tarayıcı profilinde v143 ile deneme sonuçlarını doğrulayın. Önceki 9d3a72ff809b2ab6181a2543314bb44ae75b9dee sürümü yeni deney kayıtlarını göstermez. Yeni yedeği önceki istemciyle birleştirmeyin. Yetkili yayın dönüşü sonrasında sürüm kimliğini ve önbelleği denetleyin.
+
 ## Stüdyo v142
 
 [Windows](windows-v142.md) ve [kullanıcı kılavuzu](studyo-v142.md). Yeni ortam değişkeni yok. Yerel bağımlılıklar, cihaz ve lot denemeleri için hizmet anahtarı gerekmez. Yayın öncesi node scripts/browser-stations.cjs, yayın sonrası node scripts/browser-stations.cjs --live ile iki ayrı tarayıcı profilini kontrol edin. Önbellek adı chemlab-pro-shell-v142, 40 dosya beklenir.
