@@ -57,7 +57,16 @@ async function main(){
  const next=await start();
  try{
   assert.equal(next.origin,origin);assert.notEqual(next.link,link);
-  assert.equal((await fetch(link,{redirect:'manual'})).status,403);
+  // A pooled fetch socket can belong to the just-closed listener. Verify both
+  // tickets over fresh connections to the restarted server without redirects.
+  const fresh=url=>new Promise((resolve,reject)=>{
+   http.get(url,{agent:false},res=>{
+    res.on('end',()=>resolve(res.statusCode));res.on('error',reject);res.resume();
+   }).on('error',reject);
+  });
+  assert.equal(await fresh(link),403);
+  assert.equal(await fresh(next.link),303);
+  assert.equal(await fresh(next.link),403);
  }finally{await close(next.srv)}
  fs.unlinkSync(path.join(home,'device.json'));fs.rmdirSync(home);
  console.log('Loopback, one-time ticket, Host, Origin, protected cookie, local-only routes and restart OK');
