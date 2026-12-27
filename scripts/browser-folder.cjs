@@ -35,7 +35,8 @@ function example(){
  });
 }
 const file=(name,buffer)=>({name,buffer,mimeType:'application/octet-stream'});
-(async()=>{
+module.exports={example};
+if(require.main===module)(async()=>{
  const app=express();app.use(express.static('public'));const server=app.listen(0,'127.0.0.1');await once(server,'listening');
  const base=live?'https://chemlab-pro-zhxr.onrender.com':'http://127.0.0.1:'+server.address().port;
  const b=await chromium.launch({executablePath:process.env.BROWSER_PATH});

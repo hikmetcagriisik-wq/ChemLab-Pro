@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v145** · [Windows paketi](docs/windows-v145.md) · [Kullanım kılavuzu](docs/studyo-v145.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v144-kabul.md)
+**Stüdyo v146** · [Windows paketi](docs/windows-v146.md) · [Kullanım kılavuzu](docs/studyo-v146.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v145-kabul.md)
+
+**Excel arşivi aç** ile bir klasörü veya birden çok .xlsx dosyasını cihazda inceleyin. Yüzde dengesi, işlev profili ve inceleme gerektiren girdileri karşılaştırın. Belleğe aldıktan sonra stüdyoda yerel pilotu açın. Teknik ayrıntılarda en yakın tablolar görünür. **Şifreli cihaz kasası** üzerinden .clav yedeğini ayrı bir profilde doğrulayabilirsiniz. Bu yol dış modele, sunucuya veya üretim kaydına özel içerik aktarmaz.
 
 **Kesilen uzman incelemesi** için önce raporu getirin. Sunucuda uygun kayıt varsa tamamlanmış araştırma ve panel yanıtları korunur. Eksik aşamayı başlatma ek API kullanımı getirebilir. Devam seçeneği tek onaylı girişimle sınırlıdır. Kota ve kimlik hatasında sunulmaz. Açık notlarla yerel pilota geçmek model gerektirmez.
 

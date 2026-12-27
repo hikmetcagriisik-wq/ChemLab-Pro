@@ -1,5 +1,13 @@
 # Kabul matrisi
 
+## Stüdyo v146
+
+- Ayrı test araçları ve Edge ile kök ve desktop temiz kurulumu yapıldı. Başlangıçta 630, son durumda 634 Node testi geçti. Hata, iptal ve atlama yok. npm run check:release yerelde erişim kısıtını ve 42 dosyayı doğruladı. npm audit --omit=dev her iki dizinde de bilinen açık bildirmedi. TLS doğrulaması açık kaldı.
+- **archive-workbook.test.js** bağımsız yüzde kontrolü, 1 ve 100 bazı, formüllü girdi, kararsız/çift tablo, boyut, şifreli yedek, yanlış parola, bozuk kayıt, kopya, farklı form ve ortak taşıyıcının yetersizliğini kapsar.
+- **browser-folder.cjs** sentetik sıkıştırılmış XML kitaplarıyla tekli, çoklu ve klasör seçimi, taramayı iptal, gizli hücre/sayfa, dış bağlantı, DTD, yanlış toplam, geçersiz kitap, seçim önizlemesi, kayıtlı kasanın indirilmesi, diğer profilde reddetme ve açma, İnternet kapalı pilot ve oturum kapatma yollarını doğruladı. Açık dosya ve parola tarayıcı depolarında veya giden isteklerde görülmedi. İlk mobil denemede araçtan stüdyoya dönüş düğmesi görünmüyordu. Arşivden doğrudan dönüş yolu eklenerek sınandı.
+- İlk browser-check denemesinde yeni Excel okuyucusu çevrimdışı önbellekte bulundu, beklenen listede yoktu. Denetim listesi güncellendi. Çevrimdışı yenileme sonrasında önbellekten gerçek okuyucuyla sentetik kitap açma koşulu eklendi. API önbelleğe alınamaz.
+- Toplam 15 Edge programı geçti. browser-check, browser-folder, browser-method, browser-sync, browser-acceptance, browser-colour-fit, browser-continuity, browser-decisions, browser-expert, browser-infinity, browser-pilot, browser-rd-studio, browser-recovery, browser-stations, browser-vault. 320, 390 ve 1440 pikselde önizleme ve kullanılabilirlik denendi. Gerçek iOS veya saha kabulü yapılmadı. Sağlayıcı senaryoları sentetiktir. Harcama sınırı aşılmadı, canlı çıkarım başarısı varsayılmadı.
+
 ## Stüdyo v145
 
 - Temiz kurulum sonrası 630 test geçti. Hata ve atlama yok. İlk turda dördüncü panel için mükerrer ara kayıt saptandı. Sonuç kaydı korundu, yinelenen işlem kaldırıldı. Mevcut uzman uç noktası testi yeni rotayı da ayırt eder.

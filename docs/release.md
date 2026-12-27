@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v146
+
+[Windows](windows-v146.md) · [Kılavuz](studyo-v146.md) · [Testler](../TEST_MATRIX.md)
+
+Önbellek chemlab-pro-shell-v146, 42 uygulama dosyası. Kurulum ve ortam değişkenleri v145 ile aynı. Üretim arşivine, veri tabanına veya dış sağlayıcı bütçesine yazma yok. Yalnız sentetik kitaplarla node scripts/browser-folder.cjs çalıştırın. --live seçeneği yalnız herkese açık okumaya izin verir. Özel belgeleri ekran görüntülerinde, günlüklerde veya otomatik testlerde kullanmayın.
+
+Geçiş öncesi bekleyen görevleri kontrol edin. Cihaz kasasını ayrı bir profilde .clav ve parolayla doğrulayın. Projeleri ve tesis kayıtlarını ayrıca yedekleyin. Tarayıcı verilerini silmeyin. Gerektiğinde aynı hizmette 49299cf356e2e5ded5ce42404bacff577bbc4128 sürümüne yetkili dönüş yapın. v145 mevcut şifreli IndexedDB kaydını kullanabilir. .clav açma ve Excel taraması için v146 paketini saklayın. Önbellek, erişim ve sürüm kodunu yeniden karşılaştırın.
+
 ## Stüdyo v145
 
 [Windows](windows-v145.md) · [Kullanım](studyo-v145.md) · [Uzman görevleri](specialist-agents.md)

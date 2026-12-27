@@ -1,3 +1,12 @@
+# Stüdyo v146 · Excel arşivinden pilot karşılaştırmasına
+
+[Başlangıç incelemesi](docs/v146-baslangic.md) · [Kılavuz](docs/studyo-v146.md) · [Windows](docs/windows-v146.md)
+
+- XLSX okuması tarayıcı içinde, formül yürütmeden ve bağlantıları izlemeden çalışır. Dosya tekrarları, sayfa sorunları ve işlev profili ayrı sayılır. %100 kütle kontrolü üretim onayı vermez. PowerShell denetimi, sunucu arşivi ve tarayıcı önizlemesi farklı kapsamları ölçer. 413 hedefinin birebir doğrulanması için bağımsız kaynak envanteri gerekir.
+- Stüdyo pilotunda mevcut cihaz tabloları hammadde adı, işlev aralığı ve kütle örtüşmesine göre karşılaştırılır. Benzer ailelerde form eşitliği varsayılmaz. İsim farkı olan satırlara sayısal fark atanmaz. Aday ve ölçümler değişmez.
+- Seçim ve yedekten açma belleğe yazılır. Kalıcı kasa açık onay ister. Oturum değişimi, sayfadan ayrılma ve kapatma görünür karşılaştırmayı temizler. Dışa aktarım yalnız mevcut şifreli kaydı parolayla doğruladıktan sonra mümkündür.
+- Mevcut sunucu, OpenAI izinleri, maliyet sınırları, üretim veritabanı ve kimlik sistemi değişmedi. Son gerçek OpenAI yanıtı anahtar harcama sınırına takıldı. Yerel teknik hafıza dış model gerektirmez.
+
 # Stüdyo v145 · uzman görevlerini devam ettirme
 
 Başlangıç 17337cc. Durum sorgusu ve cihazda saklanan ara notlar mevcuttu. Sunucuda durmuş görevlerde tamamlanmış araştırma, uzman yanıtları ve tasarım aşamaları tekrar kullanılmıyordu.
