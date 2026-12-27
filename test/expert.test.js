@@ -19,7 +19,7 @@ test('reference formula grams calculated only for balanced actual percentage row
  const broken=report();broken.formulations[0].rows[1].pct=8;assert.equal(normalize(broken,b).formulations[0].rows[0].grams,null);
 });
 test('dual expert endpoint calls both models without asking for missing fields and preserves review status',async()=>{
- let handler;const calls=[];mount({post(path,...fns){assert.equal(path,'/api/expert');handler=fns.at(-1)}},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:p=>calls.push(p),openai:async(_s,input)=>{assert.match(input,/extraction/);return {answer:JSON.stringify(report())}},gemini:async()=>({answer:JSON.stringify({verdict:'revise',summary:'Pilot ayarı gerekli',findings:[{issue:'pH',action:'ölç'}]})})});
+ let handler;const calls=[];mount({post(path,...fns){if(path==='/api/expert/preview')return;assert.equal(path,'/api/expert');handler=fns.at(-1)}},{status:()=>({openai:true,gemini:true}),admit:()=>true,reserveProvider:p=>calls.push(p),openai:async(_s,input)=>{assert.match(input,/extraction/);return {answer:JSON.stringify(report())}},gemini:async()=>({answer:JSON.stringify({verdict:'revise',summary:'Pilot ayarı gerekli',findings:[{issue:'pH',action:'ölç'}]})})});
  const out={once(){},status(n){this.code=n;return this},json(d){this.data=d}};
  await handler({body:{question:'Black carrot antosiyanin ekstraksiyonu',mode:'ensemble'}},out);
  assert.deepEqual(calls,['openai','gemini']);assert.equal(out.data.ok,true);assert.equal(out.data.reviewed,false);assert.equal(out.data.audit.verdict,'revise');assert.equal(out.data.brief.basisSource,'reference');

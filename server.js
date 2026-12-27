@@ -479,6 +479,7 @@ app.get('/api/health', (req, res) => {
     openaiOnly:process.env.CHEMLAB_GEMINI_ENABLED==='false'&&process.env.AI_STRATEGY==='openai',
     factoryResearch:process.env.CHEMLAB_FACTORY_RD==='true',
     specialistAgents:process.env.CHEMLAB_SPECIALIST_AGENTS==='true',
+    specialistPlan:process.env.CHEMLAB_FACTORY_RD==='true',
     researchConnectors:{crossref:'public_read_only',doaj:'public_read_only',europePmc:'public_read_only',pubchem:'public_read_only',consensus:process.env.CHEMLAB_CONSENSUS_TOKEN?'configured':'authorization_required',chemicalCentury:'public_read_only',scholarSidekick:'public_read_only',elicit:process.env.CHEMLAB_ELICIT_TOKEN?'configured':'authorization_required',wiley:process.env.CHEMLAB_WILEY_TOKEN?'configured':'authorization_required'},
     openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
     providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',

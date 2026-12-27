@@ -89,3 +89,27 @@ test('quota stops all panels, consolidation and reservations without automatic r
  const {res,calls}=await scenario(t,input,'quota');
  assert.equal(res.code,429);assert.equal(calls.length,1);
 });
+
+test('authenticated plan preparation touches no company records, model, search connector or reservation',()=>{
+ let preview;const effects=[];
+ const flag=process.env.CHEMLAB_FACTORY_RD;
+ try{
+  process.env.CHEMLAB_FACTORY_RD='true';
+  const access=()=>{},limit=()=>{};
+  mount({post(path,...handlers){if(path==='/api/expert/preview'){
+   assert.equal(handlers[0],access);assert.equal(handlers[1],limit);preview=handlers.at(-1);
+  }}},{auth:access,limit,status:()=>({openai:true}),admit:()=>effects.push('admit'),companyChecks:()=>effects.push('private'),
+    reserveProvider:()=>effects.push('reserve'),openai:()=>effects.push('model'),research:()=>effects.push('search')});
+  const response={json:x=>x,set(k,v){assert.equal(v,'private, no-store')}};
+  const data=preview({body:input},response);
+  assert.equal(data.available,true);assert.doesNotMatch(JSON.stringify(data),/PRIVATE/);assert.deepEqual(effects,[]);
+  assert.equal(data.plan.targets.batchKg,250);
+ }finally{if(flag===undefined)delete process.env.CHEMLAB_FACTORY_RD;else process.env.CHEMLAB_FACTORY_RD=flag}
+ const api=require('../expert-specialists');
+ const env={CHEMLAB_SPECIALIST_AGENTS:'true',CHEMLAB_FACTORY_RD:'true',CHEMLAB_OPENAI_WEB_RESEARCH:'true'};
+ const b=prepare(input);
+ assert.equal(api.preview(b,true,env).maxCalls,6);
+ assert.equal(api.preview(b,false,env).maxCalls,14);
+ assert.equal(api.preview({...b,revision:{}},false,env).maxCalls,13);
+ assert.equal(api.preview(b,true,{}).maxCalls,1);
+});

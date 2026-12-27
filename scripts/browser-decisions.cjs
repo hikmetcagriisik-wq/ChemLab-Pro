@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core'),express=require('express');
 const {once}=require('node:events'),assert=require('node:assert/strict');
 const live=process.argv.includes('--live');
 const app=express();app.use(express.json());app.use(express.static('public'));
-app.get('/api/health',(_q,r)=>r.json({ok:true,providers:{openai:true},openaiOnly:true,aiConfigured:true,authRequired:true,factoryResearch:true,specialistAgents:true}));
+app.get('/api/health',(_q,r)=>r.json({ok:true,providers:{openai:true},openaiOnly:true,aiConfigured:true,authRequired:true,factoryResearch:true,specialistAgents:true,specialistPlan:true}));
 let calls=0,conflict=false;
 process.env.CHEMLAB_FACTORY_RD=process.env.CHEMLAB_SPECIALIST_AGENTS='true';
 process.env.CHEMLAB_OPENAI_WEB_RESEARCH='false';
@@ -35,7 +35,14 @@ require('../expert').mount(app,{
    const p=await context.newPage(),errors=[],posts=[];
    const click=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first().click();
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
-   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+   p.on('pageerror',e=>errors.push(e.message));let deny=!live&&width===320;const plans=[];
+   p.on('dialog',d=>{
+    if(d.message().includes('model çağrısı')){
+     plans.push(d.message());
+     if(deny){deny=false;return d.dismiss()}
+    }
+    return d.accept();
+   });
    p.setDefaultTimeout(11000);
    await p.route('**/*',r=>{
     const q=r.request();if(new URL(q.url()).origin!==base)return r.abort();
@@ -50,6 +57,12 @@ require('../expert').mount(app,{
    await brief.fill((live?'':'PRIVATE ')+question);
    const n=calls;
    if(!live){
+    if(deny){
+     await click('OpenAI ile fikir geliştir');
+     await p.waitForFunction(()=>!document.querySelector('#universalBrief').disabled);
+     assert.equal(calls,n);assert.equal(plans.length,1);
+     assert.doesNotMatch(plans[0],/PRIVATE/);assert.match(plans[0],/En fazla 5 model çağrısı/);assert.match(plans[0],/250 kg parti/);
+    }
     await click('OpenAI ile fikir geliştir');
     const cards=out.locator('.rdProposalCards');
     await cards.waitFor();await fits();assert.equal(calls,n+5);

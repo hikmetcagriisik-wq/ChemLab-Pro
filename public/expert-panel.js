@@ -247,6 +247,26 @@
    });
    refresh();next.disabled=read.size===nodes.length;
  }
+ let specialistPlan=false;
+ async function approvePlan(body,token){
+  const epoch=requestEpoch,version=studioVersion();
+  const r=await fetch('/api/expert/preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify(body),signal:AbortSignal.timeout(12000),cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error(r.status===401?'ChemLab oturumu doğrulanamadı.':r.status===422?'Teknik hedefi ve matrisi belirtin.':'İş kapsamı alınamadı. Model çağrılmadı.');
+  const {ok,plan,available}=await r.json();
+  if(!ok||plan?.version!==1||!Number.isSafeInteger(plan.maxCalls)||!Array.isArray(plan.roles))throw Error('İş kapsamı doğrulanamadı. Model çağrılmadı.');
+  if(!available)throw Error('OpenAI anahtarı veya kota kullanılamıyor. Yerel pilot açık.');
+  if(epoch!==requestEpoch||studioVersion()!==version||window.StudioJobs?.token()!==token)throw Error('Talep, proje veya oturum değişti. Model çağrılmadı.');
+  const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',ratio:'oran',cycles:'çevrim',minutes:'dk',dosePct:'% doz',recoveryPct:'% geri kazanım',targetE1:'E1'};
+  const values=Object.entries(plan.targets).map(([k,v])=>fmt(v)+' '+(unit[k]||k));
+  const lines=['OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
+   'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
+   plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
+   plan.web?'OpenAI web araştırması dahil.':'',
+   'Araştırmada genel teknik kavramlar kullanılır. Modele teknik kontroller, açık kaynak özetleri ve gerekirse aday taslaklar iletilir. Özel arşiv satırları ve tesis kayıtları aktarılmaz.',
+   'İnceleme başlatılsın mı?'];
+  return confirm(lines.filter(Boolean).join('\\n\\n'));
+ }
  function advisor(page,d,f,index){
   collapse(page,'AI ile konuş · soru sor veya değişiklik iste',p=>{
    const log=make('div'),q=make('textarea'),msg=make('p');
@@ -267,17 +287,25 @@
      const b=d.brief;
      const prev=getPending(),job=prev||{id:Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),started:Date.now()};
      const headers={Authorization:'Bearer '+token,'X-Expert-Job':job.id};
+     const payload={consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)};
+     const version=studioVersion(),query=q.value;
+     if(!prev&&specialistPlan&&payload.mode==='openai'){
+      msg.textContent='Uzmanlıklar ve çağrı kapsamı belirleniyor…';
+      if(!await approvePlan(payload,token)){msg.textContent='İnceleme başlatılmadı.';return}
+      if(!page.isConnected||q.value!==query)throw Error('Soru değişti. İstek gönderilmedi.');
+     }
      if(!prev)sessionStorage.setItem(pendingKey,JSON.stringify(job));
      let post=!prev,r,failures=0;
      while(Date.now()-job.started<1550000){
       const submit=post;post=false;let response;
-      try{response=await fetch(submit?'/api/expert':'/api/expert/status',{method:submit?'POST':'GET',headers:submit?{...headers,'Content-Type':'application/json'}:headers,signal:AbortSignal.timeout(submit?35000:15000),cache:'no-store',body:submit?JSON.stringify({consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)}):undefined});r=await response.json();}
+      try{response=await fetch(submit?'/api/expert':'/api/expert/status',{method:submit?'POST':'GET',headers:submit?{...headers,'Content-Type':'application/json'}:headers,signal:AbortSignal.timeout(submit?35000:15000),cache:'no-store',body:submit?JSON.stringify(payload):undefined});r=await response.json();}
       catch{if(++failures>=5)throw Error('Danışmanlık arka planda devam edebilir; aynı işi yeniden sorgula.');await new Promise(resolve=>setTimeout(resolve,3000));continue;}
       if(!response.ok||!r.ok){sessionStorage.removeItem(pendingKey);throw Error(r.error||'Danışmanlık alınamadı.');}
       if(response.status===202&&r.pending){msg.textContent=r.stage||'Uzman araştırması devam ediyor…';await new Promise(resolve=>setTimeout(resolve,3000));continue;}
       sessionStorage.removeItem(pendingKey);break;
      }
      if(!r?.answer)throw Error('Danışmanlık yanıtı henüz hazır değil.');
+     if(!page.isConnected||q.value!==query||window.StudioJobs?.token()!==token||studioVersion()!==version)throw Error('Talep, proje veya oturum değişti. Eski danışman yanıtı uygulanmadı.');
      d.dialog=[...(d.dialog||[]),{index,topic:r.topic,answer:r.answer,provider:r.provider,evidence:r.evidence,activity:r.activity}].slice(-16);
      if(latest===d)persist(d,mainStage);
      draw();msg.textContent='Reçete değişmedi. Yeni soru sorabilir veya değişiklik talebini aktarabilirsin.';
@@ -937,7 +965,14 @@
     button('Takibi bırak',()=>{liveTicket=null;window.StudioJobs?.forget(prior);el('expertResume')?.remove();out.textContent='Takip bırakıldı. Sunucudaki işlem iptal edilmedi.'}));
    return;
   }
-  if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode==='openai'&&window.ChemLabFactoryRD?(body.consult?'OpenAI teknik danışma (araştırma ve uzman görüşleri, API kredisi kullanılır)':'OpenAI Ar-Ge (araştırma, uzmanlar, en fazla 5 pilot ve denetim, API kredisi kullanılır)'):mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
+  if(specialistPlan&&mode==='openai'){
+   setBusy(true);
+   try{
+    if(!await approvePlan(body,token))return;
+   }catch(e){
+    out.replaceChildren(make('p',e.name==='TimeoutError'?'Önizleme zaman aşımı. Model çağrılmadı.':e.message),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;
+   }finally{setBusy(false)}
+  }else if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode==='openai'&&window.ChemLabFactoryRD?(body.consult?'OpenAI teknik danışma (araştırma ve uzman görüşleri, API kredisi kullanılır)':'OpenAI Ar-Ge (araştırma, uzmanlar, en fazla 5 pilot ve denetim, API kredisi kullanılır)'):mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
   const previous=body.previous;delete body.previous;
   const job={id,previous,consult:body.consult===true,base:restore()?.data?.revisionId||null,version:studioVersion(),returnStage:body.returnStage===2?2:1,started:Date.now(),projectId:body.followUp?body.projectId:undefined};
@@ -1218,6 +1253,7 @@
   setTimeout(serviceState,2000);
   fetch('/api/health',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(h=>{
    if(!h?.openaiOnly)return;
+   specialistPlan=h.specialistPlan===true;
    window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
    if(!h.providers?.openai){service.textContent='OpenAI yapılandırması eksik. Yerel pilot çalışır.';return}
    serviceState();

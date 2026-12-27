@@ -355,6 +355,15 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   if(!job)return res.status(404).json({ok:false,error:'Rapor bulunamadı veya saklama süresi doldu.'});
   return read(res,job);
  });
+ // No company lookup, external search, job creation or provider reservation during preview.
+ app.post('/api/expert/preview',auth,limit,(req,res)=>{
+  res.set?.('Cache-Control','private, no-store');
+  if(process.env.CHEMLAB_FACTORY_RD!=='true'||req.body?.mode!=='openai')return res.status(409).json({ok:false,error:'OpenAI tesis incelemesi kullanılamıyor.'});
+  const b=prepare(req.body);
+  if(!b.terms.length&&!Object.keys(b.hints).length&&!Object.keys(b.known).length)return res.status(422).json({ok:false,error:'Ürün, matris veya teknik hedef belirtin.'});
+  const plan=require('./expert-specialists').preview(b,req.body.consult===true);
+  return res.json({ok:true,plan,available:!!status().openai&&!paused('openai')});
+ });
  app.post('/api/expert',auth,limit,async(req,res)=>{
   const id=req.get?.('X-Expert-Job');
   const task=require('./expert-task').createTask(invoke,process.env.OPENAI_MODEL);

@@ -102,4 +102,15 @@ async function runSpecialists({brief,evidence,call,progress=()=>{},onError=()=>{
  results.push(...await group(groups[3],results));
  return summary();
 }
-module.exports={ROLES,selectRoles,validateReviews,runSpecialists};
+function preview(brief,consult,env=process.env){
+ const factory=env.CHEMLAB_FACTORY_RD==='true';
+ const panels=factory&&env.CHEMLAB_SPECIALIST_AGENTS==='true';
+ const roles=panels?selectRoles(brief,{consult}).map(id=>ROLES[id][0]):[];
+ const web=env.CHEMLAB_OPENAI_WEB_RESEARCH==='true'&&(consult?panels:factory);
+ // One initial revision (two batches for new work), initial audit, up to three
+ // repair/audit pairs. No panel is invoked when this plan is prepared.
+ const steps=consult?1:factory?(brief.revision?8:9):1;
+ return {version:1,roles,web,panels:panels?4:0,maxCalls:steps+(panels?4:0)+Number(web),
+  terms:brief.terms,targets:brief.known,checks:brief.archiveChecks?.length||0,scope:brief.manufacturingTarget};
+}
+module.exports={ROLES,selectRoles,validateReviews,runSpecialists,preview};
