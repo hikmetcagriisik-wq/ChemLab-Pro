@@ -41,7 +41,7 @@ function scopeFor(b){
  if(i.explicitCaramel&&cls)return {mode:'caramel_preparation',class:cls,task:'Kullanıcı hazır karamel preparasyonu veya kullanımını istiyor; yeni karamel sentezi değil.'};
  return {mode:'product_manufacture',target:b.manufacturingTarget};
 }
-async function runFactory({brief:b,evidence,context,prompt,normalize,call,progress=()=>{},onError=()=>{}}){
+async function runFactory({brief:b,evidence,context,prompt,normalize,call,progress=()=>{},onError=()=>{},saveCandidates=()=>{}}){
  const desired=b.revision?1:5, accepted=[], rejected=[], keys=new Set(), reports=[], findings=[];
  let calls=0, auditFailed=false;const auditCoverage=[];
  const sanitized=f=>JSON.parse(JSON.stringify(f,(k,v)=>['stock','identity','grams','factoryReview'].includes(k)?undefined:v));
@@ -60,6 +60,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
    if(issues.length){rejected.push({title:f.title,issues});continue;}
    if(accepted.length<desired){accepted.push(f);keys.add(key);}
   }
+  saveCandidates(accepted);
  }
  async function auditCandidates(list){
   if(!list.length)return [];

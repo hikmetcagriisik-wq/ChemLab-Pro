@@ -282,11 +282,12 @@ function failure(e,provider){
  }
  return {provider,code,message:(provider==='openai'?'OpenAI':'Gemini')+' · '+reason+'.'};
 }
-async function deepEvidence(b,{research,openai,reserveProvider,progress,signal,specialists,onError}){
+async function deepEvidence(b,{research,openai,reserveProvider,progress,signal,specialists,onError,saveWork=()=>{}}){
  progress('Bilimsel literatür, mevzuat ve sektör araştırması');
     let evidence={sources:[],literatureFound:0,legalFetched:0,industryFetched:0,webFound:0};
     if(research)try{evidence=await Promise.race([research(b),new Promise(resolve=>{const t=setTimeout(()=>resolve(evidence),35000);t.unref?.()})]);}catch{}
     evidence.sources=evidence.sources||[];
+    saveWork(evidence);
     if(process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true'){
      try{
       signal.throwIfAborted();reserveProvider('openai');
@@ -302,29 +303,50 @@ async function deepEvidence(b,{research,openai,reserveProvider,progress,signal,s
 
  signal.throwIfAborted();
  if(specialists){progress('Bilimsel ajan bağlantıları ve atıf denetimi');try{await require('./expert-connectors').collectConnectors(b,evidence,{signal:AbortSignal.any([signal,AbortSignal.timeout(70000)])});}catch(e){evidence.connectors=[{name:'Bilimsel bağlantılar',state:'unavailable'}];onError(e);}}
+ saveWork(evidence);
  return evidence;
 }
-function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research,companyChecks=()=>[],paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
+function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research,jobDirectory=process.env.CHEMLAB_JOB_DIRECTORY,companyChecks=()=>[],paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
  let busy=false;
  // The random capability is sent only in a header, in addition to normal AI auth.
+ const {identity,createJournal,checkpoint}=require('./expert-journal');
+ const journal=process.env.CHEMLAB_MULTI_INSTANCE==='true'?null:createJournal(jobDirectory);
+ if(journal)setInterval(()=>{try{journal.prune()}catch{}},300000).unref();
  const jobs=new Map();
+ const lookup=(req,id=req.get('X-Expert-Job'))=>{
+  const ref=identity(req,id);
+  return ref&&(jobs.get(ref.locator)||journal?.read(ref));
+ };
+ const encodeJob=job=>job.task?{...job.data,activity:job.task.summary(),
+  ...(job.code!==200&&job.code!==410&&job.checkpoint?{checkpoint:job.checkpoint}:{})}:job.data;
+ const commit=job=>{
+  if(!job||!journal)return;
+  try{journal.write(job.ref,{v:1,until:job.until,code:job.code,data:encodeJob(job)});job.saved=true}
+  catch{job.saved=false}
+ };
+ const begin=(req,id,job,duration)=>{
+  job.ref=identity(req,id);job.until=Date.now()+duration;
+  jobs.set(job.ref.locator,job);commit(job);
+  setTimeout(()=>{if(jobs.get(job.ref.locator)===job)jobs.delete(job.ref.locator)},duration).unref();
+ };
  const invoke=openai,charge=reserveProvider;
  const read=(res,job)=>{
   res.set?.('Cache-Control','private, no-store');
-  return res.status(job.code).json(job.task?{...job.data,activity:job.task.summary()}:job.data);
+  return res.status(job.code).json({...encodeJob(job),storage:job.task?(job.saved?'journal':'memory'):'restored'});
  };
  app.delete?.('/api/expert',auth,(req,res)=>{
-  const job=jobs.get(req.get('X-Expert-Job'));
+  const job=lookup(req);
   if(!job)return res.status(404).json({ok:false,error:'Görev bulunamadı.'});
   if(job.code===202&&job.task){
    job.task.cancel();
    job.code=410;
    job.data={ok:false,code:'cancelled',error:'Görev iptal edildi. Başlamış çağrıların maliyeti olabilir.'};
+   delete job.checkpoint;commit(job);
   }
   return read(res,job);
  });
  app.get?.('/api/expert/status',auth,(req,res)=>{
-  const job=jobs.get(req.get('X-Expert-Job'));
+  const job=lookup(req);
   if(!job)return res.status(404).json({ok:false,error:'Rapor bulunamadı veya saklama süresi doldu.'});
   return read(res,job);
  });
@@ -335,9 +357,21 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const reserveProvider=name=>{if(name==='openai')task.check();return charge(name)};
   if(id!==undefined){
    if(!/^[a-f0-9]{32}$/.test(id))return res.status(400).json({ok:false,error:'Geçersiz rapor kimliği.'});
-   if(jobs.has(id))return read(res,jobs.get(id));
+   const existing=lookup(req,id);
+   if(existing)return read(res,existing);
    if(jobs.size>=64)return res.status(503).json({ok:false,error:'Rapor kapasitesi dolu. Birkaç dakika sonra tekrar deneyin.'});
   }
+  let tracked;
+  const saveWork=(evidence,candidates)=>{
+   if(!tracked||tracked.code!==202||task.signal.aborted)return;
+   tracked.checkpoint=checkpoint(evidence,candidates);
+   commit(tracked);
+  };
+  const progress=stage=>{
+   task.progress(stage);
+   if(!tracked||task.signal.aborted)return;
+   tracked.data={ok:true,pending:true,stage};commit(tracked);
+  };
   const mode=req.body?.mode,providers=mode==='ensemble'?['openai','gemini']:['openai','gemini'].includes(mode)?[mode]:[];
   if(!providers.length)return res.status(400).json({ok:false,error:'Önce bir API çalışma modu seçin.'});
   if(process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_GEMINI_ENABLED==='false'&&mode!=='openai')return res.status(409).json({ok:false,error:'Bu kurulumda yalnız OpenAI etkin.'});
@@ -367,16 +401,16 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    busy=true;
    const deep=name==='openai'&&factoryMode&&process.env.CHEMLAB_SPECIALIST_AGENTS==='true';
    const consultJob=id?{task,code:202,data:{ok:true,pending:true,stage:'Teknik danışmanlık hazırlanıyor'}}:null;
-   if(consultJob){jobs.set(id,consultJob);setTimeout(()=>jobs.delete(id),2100000).unref();read(res,consultJob);}
-   const finishConsult=(code,data)=>{if(task.signal.aborted)return;if(consultJob){consultJob.code=code;consultJob.data=data;return;}return res.status(code).json(data);};
+   if(consultJob){tracked=consultJob;begin(req,id,consultJob,2100000);read(res,consultJob);}
+   const finishConsult=(code,data)=>{if(task.signal.aborted)return;if(consultJob){consultJob.code=code;consultJob.data=data;commit(consultJob);return;}return res.status(code).json(data);};
    const consultSignal=AbortSignal.any([task.signal,AbortSignal.timeout(deep?900000:50000)]);
-   const progress=stage=>{task.progress(stage);if(consultJob&&!task.signal.aborted)consultJob.data={ok:true,pending:true,stage}};
    try{
     let evidence;
     if(deep){
-     evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,signal:consultSignal,specialists:true,onError:()=>{}});
+     evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,saveWork,signal:consultSignal,specialists:true,onError:()=>{}});
      task.check();consultSignal.throwIfAborted();
      evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,call:async(system,prompt,opts)=>{consultSignal.throwIfAborted();reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
+     saveWork(evidence);
      context.evidence={sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,title,url,liveStatus,excerpt})=>({id,title,url,liveStatus,excerpt:str(excerpt).slice(0,800)})),specialists:evidence.specialists.reviews.filter(x=>x.status==='completed')};
     }
     progress('Teknik danışmanlık · bulguların birleştirilmesi');
@@ -397,13 +431,12 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const controller=new AbortController();
   const job=id?{task,code:202,data:{ok:true,pending:true}}:null;
   if(job){
-   jobs.set(id,job);
-   setTimeout(()=>jobs.delete(id),factoryMode?3000000:600000).unref();
+   tracked=job;begin(req,id,job,factoryMode?3000000:600000);
    read(res,job);
   }else res.once('close',()=>controller.abort());
   function finish(code,data){
    if(task.signal.aborted)return;
-   if(job){job.code=code;job.data=data;}
+   if(job){job.code=code;job.data=data;commit(job);}
    else if(!res.headersSent)res.status(code).json(data);
   }
   const signal=AbortSignal.any([task.signal,controller.signal,AbortSignal.timeout(factoryMode?2100000:240000)]);
@@ -416,14 +449,14 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   }
   try{
    if(factoryMode){
-    const progress=stage=>{task.progress(stage);if(job&&!task.signal.aborted)job.data={ok:true,pending:true,stage};};
     const specialists=process.env.CHEMLAB_SPECIALIST_AGENTS==='true';
-    const evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,signal,specialists,onError:e=>diagnose(e,'openai')});
+    const evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,saveWork,signal,specialists,onError:e=>diagnose(e,'openai')});
     task.check();signal.throwIfAborted();
     const context={excludedSourceIds:evidence.sources.filter(x=>x.citationStatus==='excluded').map(x=>x.id),sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,type,title,url,year,liveStatus,scope,excerpt,citationStatus,provider})=>({id,type,title,url,year,liveStatus,scope,excerpt:str(excerpt).slice(0,1200),citationStatus,provider})),webSummary:evidence.webSummary||''};
     if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{signal.throwIfAborted();reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
     task.check();signal.throwIfAborted();
-    const factory=await require('./expert-factory').runFactory({brief:b,evidence,context,prompt:factoryPrompt,normalize,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{
+    saveWork(evidence);
+    const factory=await require('./expert-factory').runFactory({brief:b,evidence,context,saveCandidates:list=>saveWork(evidence,list),prompt:factoryPrompt,normalize,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{
       signal.throwIfAborted();reserveProvider('openai');
       return openai(system,prompt,{draft:true,compact:false,signal:AbortSignal.any([signal,AbortSignal.timeout(260000)])});
     }});
@@ -435,6 +468,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    // Source retrieval is automatic and bounded; unavailable evidence never blocks a pilot.
    let evidence={sources:[],literatureFound:0,legalFetched:0,industryFetched:0};
    if(research)try{evidence=await Promise.race([research(b),new Promise(resolve=>{const t=setTimeout(()=>resolve(evidence),19000);t.unref?.()})]);}catch{}
+   saveWork(evidence);
    // Preserve full evidence for the user, bound model input and avoid sending derived stock metadata twice.
    const context={sources:(evidence.sources||[]).map(({id,type,title,year,liveStatus,scope,excerpt})=>
     ({id,type,title,year,liveStatus,scope,excerpt:str(excerpt).slice(0,420)}))};
