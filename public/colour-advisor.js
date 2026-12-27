@@ -91,7 +91,11 @@
   }
   for(const d of dirs.filter(x=>['light','dark'].includes(x)))actions.push(...ingredients(d,ctx));
   const dose=ctx.dose;
-  if(diff&&num(dose)&&dose>0){
+  if(['outside','inconclusive','invalid'].includes(ctx.calibration)){
+   actions.push('Tartım değişikliğini beklet. Aynı bazda denemeleri ve bağımsız kontrolü yeniden ölç.');
+  }else if(['within','unchecked'].includes(ctx.calibration)){
+   actions.push('Tartım için ölçülen aralık içindeki yerel denemeyi incele. Ayrı kontrolü ve hedef numuneyi karşılaştır.');
+  }else if(diff&&num(dose)&&dose>0){
    if(diff.d&&diff.de>0){
     if(diff.d[0]!==0)actions.push('Doz arttığında L düşüyorsa ilk ayrı pilotu '+fmt(dose*(diff.d[0]>0?.9:1.1))+' g ile '+(diff.d[0]>0?'azaltarak':'artırarak')+' başlat. Bu yalnız açıklık yönü hipotezidir; pigment, matris ve tonun cevabını ölç.');
     actions.push('Mevcut preparat için '+fmt(dose*.9)+' / '+fmt(dose)+' / '+fmt(dose*1.1)+' g kontrol serisi · ±%10 başlangıç taraması. Aynı son kütleyi uyumlu bazla tamamla. Tonun doğrudan eşleşeceğini varsayma.');
@@ -100,7 +104,7 @@
     if(num(newDose)&&newDose>0)actions.push('Aynı sabit son kütle ve doğrusal yöntem varsayımıyla '+fmt(dose)+' → '+fmt(newDose)+' g eş sinyal denemesi ('+fmt(newDose-dose)+' g). Hedef dozun baz ve kullanım sınırına sığdığını denetle.');
    }else if(diff.ratio&&ctx.space==='e1')actions.push('E1% için referans uygulama dozu ve eş yöntem gerekir. Spektro doz aracında tam tartımları gir.');
   }
-  if(chromatic.length)actions.push('Yeni pigment gramı tek ölçümden belirlenemez. Ayrı aday kontrolü hazırla; bilinen ek doz, sabit toplam ve L,a,b ölçümünü kullanarak iki pigmentli ton aracında en yakın tartımı hesapla.');
+  if(chromatic.length)actions.push('Yeni pigment gramı tek ölçümden belirlenemez. Ayrı aday kontrolü hazırla; bilinen ek doz, sabit toplam ve L,a,b ölçümünü kullanarak bir ila üç girdili renk hesabında en yakın tartımı hesapla.');
   if(ctx.history){
    const h=ctx.history;
    messages.push('Aynı üretim serisinin '+h.date+' tarihli kaydından '+h.days+' gün geçti. '+(h.change.d?'Renk değişimi '+fmt(h.change.de):'Sinyal farkı '+fmt(h.change.difference))+'.');
@@ -128,23 +132,99 @@
   if(actions.length)actions.push('Tüm yeni girdiler için ticari form, saflık, renk gücü, E kodu/kategori, izin ve kullanım oranı doğrulanmalı. Yasal izin veya raf ömrü bu hesapla belirlenmez.');
   return {messages,actions,dirs,asked,topic:t,trend:ctx.history?'measured_history':ctx.ageMismatch?'different_age':'none'};
  }
- // Search a measured one- or two-factor simplex; no extrapolation.
- function nearest({ref,base,tests,carrier,confirmed}){
-  need(confirmed&&validLab(ref)&&validLab(base),'Aynı yöntem ve sabit toplamı onayla; referans ve mevcut renk gerekli.');
-  need(Array.isArray(tests)&&tests.length>=1&&tests.length<=2&&num(carrier)&&carrier>=0,'Deneyler ve kullanılabilir baz gramı gerekli.');
-  need(tests.every(t=>typeof t.name==='string'&&t.name.trim()&&num(t.current)&&t.current>=0&&num(t.step)&&t.step!==0&&t.current+t.step>=0&&carrier-t.step>=0&&validLab(t.lab)),'Her denemede girdi adı, mevcut gram, gerçek değişim ve renk gerekir; negatif kütle olamaz.');
-  need(new Set(tests.map(t=>t.name.trim().toLocaleLowerCase('tr'))).size===tests.length,'A ve B farklı girdiler olmalı.');
-  const n=40,results=[];
-  for(let a=0;a<=n;a++)for(let b=0;b<=(tests.length===2?n-a:0);b++){
-   const factors=[a/n,b/n].slice(0,tests.length);
-   const changes=tests.map((t,i)=>t.step*factors[i]),newCarrier=carrier-changes.reduce((x,y)=>x+y,0);
-   if(newCarrier<0)continue;
-   const predicted=base.map((v,i)=>v+tests.reduce((sum,t,j)=>sum+(t.lab[i]-v)*factors[j],0));
-   const error=Math.hypot(...predicted.map((v,i)=>v-ref[i]));
-   results.push({rows:tests.map((t,i)=>({name:t.name,from:t.current,to:t.current+changes[i],change:changes[i]})),carrier:newCarrier,error,predicted});
+ // Each measured vertex is a separate, single-ingredient change balanced with carrier.
+ // Project onto every affine face of the measured simplex, including edges and vertices.
+ // A projection outside a face is discarded. No arbitrary dose grid or extrapolation.
+ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ const diff=(a,b)=>a.map((x,i)=>x-b[i]);
+ const norm=a=>Math.hypot(...a);
+ const distance=(a,b)=>norm(diff(a,b));
+ const mass=n=>num(n)&&n>=0&&n<=1e9;
+ const labelOK=s=>typeof s==='string'&&s.trim()&&s.length<=180&&!/[\u0000-\u001f]/.test(s);
+ function projectFace(vertices,ref,index){
+  const anchor=vertices[index[0]],y=diff(ref,anchor),q=[],r=[];
+  for(const id of index.slice(1)){
+   const col=diff(vertices[id],anchor),span=norm(col),v=col.slice(),j=q.length;
+   r[j]=[];
+   // Modified Gram-Schmidt with a second pass. Treat near-dependent axes as ambiguous.
+   for(let pass=0;pass<2;pass++)for(let k=0;k<j;k++){
+    const coeff=dot(v,q[k]);
+    r[k][j]=(r[k][j]||0)+coeff;
+    for(let m=0;m<3;m++)v[m]-=coeff*q[k][m];
+   }
+   const length=norm(v);
+   need(length>Math.max(1e-10,span*1e-6),'Ölçüm yanıtları birbirinden ayrılamıyor. Girdileri tek tek veya bağımsız yeni denemelerle inceleyin.');
+   r[j][j]=length;q.push(v.map(x=>x/length));
+  }
+  const local=q.map(axis=>dot(y,axis));
+  for(let j=local.length-1;j>=0;j--){
+   for(let k=j+1;k<local.length;k++)local[j]-=r[j][k]*local[k];
+   local[j]/=r[j][j];
+  }
+  local.unshift(1-local.reduce((s,n)=>s+n,0));
+  if(local.some(x=>!num(x)||x< -1e-10||x>1+1e-10))return null;
+  const weights=vertices.map(()=>0);
+  const sum=local.reduce((s,x)=>s+Math.max(0,x),0);
+  index.forEach((id,j)=>{weights[id]=Math.max(0,local[j])/sum});
+  return weights;
+ }
+ function nearest({ref,base,tests,carrier,confirmed,control=null,repeat=null,space='cie'}){
+  need(confirmed===true&&['cie','hunter'].includes(space)&&validLab(ref)&&validLab(base),'Aynı yöntem ve sabit toplamı onayla. Referans ve mevcut renk gerekli.');
+  need(Array.isArray(tests)&&tests.length>=1&&tests.length<=3&&mass(carrier),'Bir ila üç deney ve kullanılabilir baz gramı gerekli.');
+  need(tests.every(t=>labelOK(t?.name)&&mass(t.current)&&num(t.step)&&t.step!==0&&mass(t.current+t.step)&&mass(carrier-t.step)&&validLab(t.lab)),
+   'Her denemede girdi adı, mevcut gram, geçerli artış veya azalış ve üç renk koordinatı gerekli. Tartım ve baz negatif olamaz.');
+  need(new Set(tests.map(t=>t.name.trim().normalize().toLocaleLowerCase('tr'))).size===tests.length,'Her renk girdisi farklı olmalı.');
+  need(repeat===null||validLab(repeat),'Kontrol tekrarı için üç geçerli koordinat gerekli.');
+  const vertices=[base,...tests.map(t=>t.lab)],results=[],scatter=repeat?distance(base,repeat):null;
+  if(repeat)need(tests.every(t=>distance(base,t.lab)>scatter),'Girdi etkisi kontrol tekrarı farkını aşmıyor. Yeni ölçümler alın.');
+  function interpolate(weights){
+   const predicted=base.map((_,j)=>vertices.reduce((s,v,i)=>s+weights[i]*v[j],0));
+   const rows=tests.map((t,i)=>{
+    const change=weights[i+1]*t.step;
+    return {name:t.name.trim(),from:t.current,to:t.current+change,change};
+   });
+   const left=carrier-rows.reduce((s,x)=>s+x.change,0);
+   need(left>=-1e-10&&rows.every(x=>x.to>=0),'Baz dengesi geçersiz.');
+   return {rows,carrier:Math.max(0,left),weights,predicted,error:distance(ref,predicted)};
+  }
+  for(let mask=1;mask<(1<<vertices.length);mask++){
+   const ids=vertices.map((_,i)=>i).filter(i=>mask&(1<<i));
+   const weights=projectFace(vertices,ref,ids);
+   if(!weights||results.some(t=>distance(t.weights,weights)<1e-9))continue;
+   results.push(interpolate(weights));
   }
   results.sort((a,b)=>a.error-b.error);
-  return {before:Math.hypot(...ref.map((v,i)=>v-base[i])),best:results[0],alternatives:results.slice(1,3)};
+  const best=results[0],before=distance(base,ref);
+  const centre=interpolate(vertices.map(()=>1/vertices.length));
+  let validation=null;
+  if(control!==null){
+   need(validLab(control.lab)&&num(control.limit)&&control.limit>0&&control.limit<=1000&&control.confirmed===true,
+    'Ayrı orta nokta ölçümü, pozitif hata sınırı ve kontrol tartımı onayı gerekli.');
+   const residual=distance(control.lab,centre.predicted);
+   validation={limit:control.limit,residual,state:residual<=control.limit?'within':'outside'};
+  }
+  const state=validation?.state==='outside'?'outside':before-best.error<=(scatter??0)+1e-10?'inconclusive':validation?.state||'unchecked';
+  return {before,best,alternatives:results.slice(1,3),centre,validation,scatter,state,
+   boundary:best.weights.some(x=>x<=1e-10)&&best.error>1e-8};
+ }
+ function linked(rows,total,indices,carrier){
+  need(Array.isArray(rows)&&rows.length>1&&rows.length<=60&&rows.every(r=>labelOK(r?.name)&&num(r.pct)&&r.pct>=0&&r.pct<=100)&&
+   Math.abs(rows.reduce((s,r)=>s+r.pct,0)-100)<1e-6,'Pilotun yüzde toplamını ve satırlarını kontrol edin.');
+  need(mass(total)&&total>0&&Array.isArray(indices)&&indices.length>0&&indices.length<=3,'Numune kütlesi ve renk satırlarını seçin.');
+  const selection=[...indices,carrier];
+  need(selection.every(i=>Number.isInteger(i)&&rows[i])&&new Set(selection).size===selection.length,'Farklı renk ve dengeleme satırları seçin.');
+  const values=rows.map(x=>x.pct*total/100);
+  return {tests:indices.map(i=>({name:rows[i].name,current:values[i]})),carrier:values[carrier],values};
+ }
+ function trialSheet(recipe,model){
+  const {rows,total,indices,carrier}=recipe;
+  const base=linked(rows,total,indices,carrier);
+  need(model.rows.length===indices.length&&model.rows.every((change,i)=>change.name===base.tests[i].name.trim()&&change.from===base.tests[i].current),'Pilot satırları değişti. Tartımları tekrar alın.');
+  const proposed=base.values.slice();
+  indices.forEach((k,j)=>{proposed[k]=model.rows[j].to});
+  proposed[carrier]=model.carrier;
+  need(proposed.every(mass)&&Math.abs(proposed.reduce((a,b)=>a+b,0)-total)<=1e-8*total,'Numune kütle dengesi sağlanamadı.');
+  return rows.map((r,i)=>({name:r.name,from:base.values[i],to:proposed[i],pct:proposed[i]*100/total}));
  }
  // This is the only external payload. No raw question, sample dates, identifiers,
  // private formula, exact instrument readings, grams, or local history are sent.
@@ -154,9 +234,10 @@
    directions:[...new Set((Array.isArray(body?.directions)?body.directions:[]).filter(x=>typeof x==='string'&&Object.hasOwn(directions,x)))],
    trend:['measured_history','different_age'].includes(body?.trend)?body.trend:'none',
    phRisk:['acid','other'].includes(body?.phRisk)?body.phRisk:'unknown',heatRisk:['warm','other'].includes(body?.heatRisk)?body.heatRisk:'unknown',
+   calibration:['within','outside','inconclusive','unchecked','invalid'].includes(body?.calibration)?body.calibration:'none',
    measurement:spaces.includes(body?.measurement)?body.measurement:'unknown'};
  }
- const api={nearest,age,validValue,record,sameMethod,historyCompare,delta,advise,topic,requestedDirections,publicContext,pigmentOf};
+ const api={nearest,linked,trialSheet,age,validValue,record,sameMethod,historyCompare,delta,advise,topic,requestedDirections,publicContext,pigmentOf};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
  root.ColourAdvisor=api;
  const create=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
