@@ -21,8 +21,23 @@
   const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},await key(password,salt,'encrypt'),data));
   return {version:1,salt,iv,ciphertext};
  }
- async function open(record,password){
+ function validate(record){
   if(record?.version!==1||!bytes(record.salt,16)||!bytes(record.iv,12)||!(record.ciphertext instanceof Uint8Array)||record.ciphertext.byteLength<17||record.ciphertext.byteLength>maxBytes+16)throw Error('Şifreli arşiv biçimi geçersiz.');
+ }
+ const magic=encoder.encode('CLAV1');
+ function pack(record){
+  validate(record);
+  const data=new Uint8Array(33+record.ciphertext.length);
+  data.set(magic);data.set(record.salt,5);data.set(record.iv,21);data.set(record.ciphertext,33);
+  return data;
+ }
+ function unpack(data){
+  if(!(data instanceof Uint8Array)||!magic.every((b,i)=>data[i]===b))throw Error('Kasa dosyası tanınmadı.');
+  const record={version:1,salt:data.subarray(5,21),iv:data.subarray(21,33),ciphertext:data.subarray(33)};
+  validate(record);return record;
+ }
+ async function open(record,password){
+  validate(record);
   checkPassword(password);
   try{return decoder.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv,additionalData:aad},await key(password,record.salt,'decrypt'),record.ciphertext));}
   catch{throw Error('Parola yanlış veya şifreli arşiv bozuk.');}
@@ -40,5 +55,5 @@
    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Kasa işlemi iptal edildi.'));
   });}finally{db.close();}
  }
- return {maxBytes,seal,open,read:()=>storage('readonly',s=>s.get('archive')),write:r=>storage('readwrite',s=>s.put(r,'archive')),remove:()=>storage('readwrite',s=>s.delete('archive'))};
+ return {maxBytes,seal,open,pack,unpack,read:()=>storage('readonly',s=>s.get('archive')),write:r=>storage('readwrite',s=>s.put(r,'archive')),remove:()=>storage('readwrite',s=>s.delete('archive'))};
 });

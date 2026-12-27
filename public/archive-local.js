@@ -19,34 +19,44 @@
  const num=v=>typeof v==='number'&&Number.isFinite(v)?v:/^\d+(?:[.,]\d+)?(?:e[+-]?\d{1,3})?$/i.test(String(v??'').trim())?Number(String(v).replace(',','.')):NaN;
  const total=v=>/^(toplam|total)(\s|:|$)/.test(norm(v));
  const head=v=>norm(v).length<=32&&norm(v).includes('%')&&!/[\d]|price|cost|fiyat|maliyet|kdv|loss|kayip|purity|saflik|nem|moisture|kuru|dry|brix|ash|kul|active|aktif/.test(norm(v));
- function parse(rows,truncated=false){
-  if(truncated||!Array.isArray(rows)||rows.length>120||rows.some(r=>!Array.isArray(r)||r.length>128))return null;
-  let headers=[],result=null;
+ function inspect(rows,truncated=false,computed=new Set()){
+  if(truncated||!Array.isArray(rows)||rows.length>120||rows.some(r=>!Array.isArray(r)||r.length>128))return {reason:'size'};
+  let headers=[],result=null,reason='header';
+  const formula=(r,c)=>computed.has(r+':'+c);
   for(let i=0;i<rows.length;i++){
    const r=rows[i],label=r.findIndex(total);
-   if(label<0){r.forEach((v,c)=>{if(head(v))headers.push([i,c])});if(headers.length>16)return null;continue}
+   if(label<0){
+    r.forEach((v,c)=>{if(head(v)){headers.push([i,c]);if(reason==='header')reason='total'}});
+    if(headers.length>16)return {reason:'ambiguous'};
+    continue;
+   }
    for(const [start,col] of headers){
     if(col<=label)continue;
     const base=[1,100].find(v=>Math.abs(num(r[col])-v)<=64*Number.EPSILON*v);
-    if(!base)continue;
-    const values=[];let valid=true,packaging=false;
+    if(!base){reason='base';continue}
+    if(formula(start,col)||formula(i,label)){reason='formula';continue}
+    const values=[];let invalid='',packaging=false;
     for(let j=start+1;j<i;j++){
       const name=String(rows[j][label]??'').trim(),cell=rows[j][col],n=num(cell);
+      if(formula(j,label)||formula(j,col)){invalid='formula';break}
       if(!name&&!String(cell??'').trim())continue;
-      if(packaging){valid=false;break}
+      if(packaging){invalid='cell';break}
       if(/^(ambalaj( gideri| maliyeti| bedeli)?|packaging( cost)?|packing( cost)?)\s*:?$/i.test(norm(name))&&values.length&&(!String(cell??'').trim()||n===0)){packaging=true;continue}
       if(!name&&n===0)continue;
-      if(!name||total(name)||!Number.isFinite(n)||n<0||n>base){valid=false;break}
+      if(!name||name.length>240||total(name)||!Number.isFinite(n)||n<0||n>base){invalid='cell';break}
       if(n>0)values.push({name,pct:n*100/base});
     }
-    if(!valid||values.length<2||Math.abs(values.reduce((a,b)=>a+b.pct,0)-100)>1e-6)continue;
-    if(result)return null; // multiple plausible tables need human review
-    result=values;
+    if(invalid){reason=invalid;continue}
+    if(values.length<2){reason='short';continue}
+    if(Math.abs(values.reduce((a,b)=>a+b.pct,0)-100)>1e-6){reason='balance';continue}
+    if(result)return {reason:'ambiguous'};
+    result={values,profile:Roles.profile(values),cachedTotal:formula(i,col)};
    }
    headers=[];
   }
-  return result;
+  return result||{reason};
  }
+ function parse(rows,truncated=false){return inspect(rows,truncated).values||null}
  function rank(pages,query){
   const wanted=terms(query);
   if(!wanted.length)return [];
@@ -69,6 +79,6 @@
   if(!Array.isArray(ids)||ids.length>Object.keys(rules).length||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!Object.hasOwn(rules,id)))throw Error('archive checks');
   return ids.map(id=>rules[id][2]);
  }
- const api={norm,terms,parse,rank,signals,checkTexts};
+ const api={norm,terms,parse,inspect,rank,signals,checkTexts};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChemArchiveLocal=api;
 })(globalThis);
