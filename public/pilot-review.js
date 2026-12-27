@@ -59,9 +59,74 @@
    seen.add(key(x));byId.set(x.id,x);
   }
   need(byId.size<=5000,'En fazla 5000 deney kaydedilebilir.');
-  return [...byId.values()].sort((a,b)=>b.at.localeCompare(a.at));
+  const rows=[...byId.values()].sort((a,b)=>b.at.localeCompare(a.at));
+  cases(rows);return rows;
  }
- function stats(rows,scope,kg){
+ const factors={sampling:'Numune hazırlığı',device:'Cihaz kontrolü',lot:'Lot incelemesi',execution:'Uygulama kontrolü',other:'Diğer inceleme'};
+ const sameTest=(x,y)=>['scope','kg','test','metric','unit','method','low','high'].every(k=>x[k]===y[k]);
+ const stamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
+ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+ // A case is a chain of separate observations. A general passing sample never
+ // cancels a deviation. Branches, dangling records and modified bounds stop import.
+ function cases(rows,decisions=[]){
+  need(Array.isArray(rows)&&rows.length<=5000&&Array.isArray(decisions)&&decisions.length<=10000,'Deney defteri sınırı aşıldı.');
+  const byId=new Map(),next=new Map(),review=new Map(),reopened=new Map(),ids=new Set();
+  for(const x of rows){
+   validate(x);need(!byId.has(x.id),'Deney kimliği çakıştı.');
+   byId.set(x.id,x);ids.add(x.id);
+   if(x.candidate!==undefined)need(text(x.candidate,360),'Deney adayı geçersiz.');
+   if(x.lot!==undefined)need(text(x.lot,60),'Lot rumuzu geçersiz.');
+  }
+  for(const d of decisions){
+   need(exact(d,['v','id','at','trialId','action','owner','reason'])&&d.v===1&&text(d.id,64)&&!ids.has(d.id)&&stamp(d.at)&&
+    text(d.trialId,64)&&['review','reopen'].includes(d.action)&&text(d.owner,48)&&text(d.reason,400),'İnceleme kaydı geçersiz.');
+   const x=byId.get(d.trialId),map=d.action==='review'?review:reopened;
+   need(x?.retest&&x.state==='inside'&&d.at>=x.at&&!map.has(x.id),'İnceleme için aralık içinde yeni ölçüm gerekli.');
+   ids.add(d.id);map.set(x.id,d);
+  }
+  for(const [id,d] of reopened)need(review.has(id)&&review.get(id).at<=d.at,'İnceleme henüz yapılmamış.');
+  for(const x of rows){
+   if(x.retest===undefined)continue;
+   const r=x.retest;
+   need(exact(r,['priorId','factor','change'])&&text(r.priorId,64)&&typeof r.factor==='string'&&Object.hasOwn(factors,r.factor)&&text(r.change,400),'Tekrar ölçüm bağlantısı geçersiz.');
+   const prev=byId.get(r.priorId);
+   need(prev&&prev.id!==x.id&&!next.has(prev.id)&&x.at>=prev.at&&sameTest(x,prev),'Ölçüm koşulları veya önceki numune uyuşmuyor.');
+   need(!review.has(prev.id)||reopened.has(prev.id)&&reopened.get(prev.id).at<=x.at,'Kapatılmış incelemeyi önce yeniden açın.');
+   if(r.factor==='lot')need(text(x.lot,60),'Lot incelemesi için lot rumuzu gerekli.');
+   next.set(prev.id,x);
+  }
+  let linked=0;
+  const results=[];
+  for(const first of rows){
+   if(first.retest||first.state!=='outside')continue;
+   const chain=[first];let last=first;
+   while(next.has(last.id)){
+    last=next.get(last.id);chain.push(last);linked++;
+   }
+   const decision=review.get(last.id),undo=reopened.get(last.id);
+   const stage=undo?'reopened':decision?'reviewed':last.state==='inside'?'awaiting':'open';
+   results.push({first,last,chain,stage,decision,undo,reviews:chain.flatMap(x=>[review.get(x.id),reopened.get(x.id)].filter(Boolean))});
+  }
+  need(linked===next.size,'Tekrar ölçüm bir ilk sapmaya bağlanamadı.');
+  return results.sort((a,b)=>b.last.at.localeCompare(a.last.at));
+ }
+ function mergeDecisions(rows,a=[],b=[]){
+  need(Array.isArray(a)&&Array.isArray(b)&&a.length<=10000&&b.length<=10000,'İnceleme listesi geçersiz.');
+  const map=new Map();
+  for(const d of [...a,...b]){
+   need(d&&typeof d==='object','İnceleme okunamadı.');
+   if(map.has(d.id))need(JSON.stringify(d)===JSON.stringify(map.get(d.id)),'İnceleme kimliği çakıştı.');
+   else map.set(d.id,d);
+  }
+  const result=[...map.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  cases(rows,result);return result;
+ }
+ function records(data){
+  need(data?.version===1&&Array.isArray(data.records),'Tesis defteri doğrulanamadı.');
+  const rows=merge([],data.trials),decisions=mergeDecisions(rows,data.trialReviews);
+  return {rows,decisions,issues:cases(rows,decisions)};
+ }
+ function stats(rows,scope,kg,decisions=[]){
   const matched=rows.filter(x=>x.scope===scope&&x.kg===kg);
   const groups=new Map();
   for(const x of matched){
@@ -70,12 +135,34 @@
    if(!groups.has(k))groups.set(k,{mode:x.mode,metric:x.metric,method:x.method,low:x.low,high:x.high,test:x.test,inside:0,outside:0,overlap:0,unknown:0});
    groups.get(k)[x.state]++;
   }
-  return {groups:[...groups.values()],rows:matched,failed:matched.filter(r=>r.state==='outside').length};
+  const issues=cases(rows,decisions).filter(item=>item.first.scope===scope&&item.first.kg===kg);
+  const open=issues.filter(x=>x.stage!=='reviewed');
+  return {groups:[...groups.values()],rows:matched,issues,open,failed:open.length,reviewed:issues.length-open.length};
  }
  const kgFor=d=>d.brief.basisSource==='pilot-selected'?d.brief.basisKg:d.brief.known?.batchKg??d.brief.intent?.requested?.batchKg??d.brief.basisKg;
- function history(d,f){
-  try{return stats(read().trials||[],identity(d,f),kgFor(d))}
-  catch{return {groups:[],rows:[],failed:0,unavailable:true}}
+ let snapshotRaw,book;
+ function currentBook(){
+  const raw=localStorage.getItem(storage);
+  if(snapshotRaw!==raw||!book){
+   book=records(raw===null?{version:1,records:[]}:JSON.parse(raw));snapshotRaw=raw;
+  }
+  return book;
+ }
+ function history(d,f,kg=kgFor(d)){
+  try{
+   const {rows,decisions}=currentBook();
+   const scope=identity(d,f),subset=rows.filter(x=>x.scope===scope&&x.kg===kg);
+   const ids=new Set(subset.map(x=>x.id));
+   return stats(subset,scope,kg,decisions.filter(x=>ids.has(x.trialId)));
+  }catch{return {groups:[],rows:[],failed:0,open:[],issues:[],unavailable:true}}
+ }
+ function hold(d,f,kg=kgFor(d)){
+  for(const weight of new Set([kgFor(d),kg])){
+   const h=history(d,f,weight);
+   if(h.unavailable)return 'Deney defteri okunamadı. Yedeği doğrulayıp çalışmayı yeniden açın.';
+   if(h.failed)return fmt(weight)+' kg · '+h.failed+' açık sapma. Deney sonucu ve performans bölümünde tekrar ölçümü inceleyin.';
+  }
+  return '';
  }
  function match(rd,intent,idea,known,failed=()=>false){
   need(intent&&idea?.decision==='test'&&/^P[1-9]\d?$/.test(idea.id),'İncelenebilir bir fikir seçin.');
@@ -97,7 +184,7 @@
   d.selectedRecipe=0;d.autoDraft=false;d.pilotQuestion=idea.trial;
   return d;
  }
- const api={measure,merge,stats,origin,identity,match,history};
+ const api={measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
  const add=(p,tag,s,c)=>{const n=document.createElement(tag);if(c)n.className=c;if(s!=null)n.textContent=s;p.append(n);return n};
  const details=(p,s)=>{const el=add(p,'details',null,'expertMore');add(el,'summary',s);return el};

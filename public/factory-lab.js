@@ -111,7 +111,9 @@
   const machines=existing.machines||incoming.machines?{machines:plant().mergeMachines(existing.machines,incoming.machines)}:{};
   const reviews=typeof module==='object'?require('./pilot-review'):root.PilotReview;
   const trials=existing.trials!==undefined||incoming.trials!==undefined?{trials:reviews.merge(existing.trials,incoming.trials)}:{};
-  return {...existing,...machines,...trials,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+  const decisions=existing.trialReviews!==undefined||incoming.trialReviews!==undefined?
+   {trialReviews:reviews.mergeDecisions(trials.trials||[],existing.trialReviews,incoming.trialReviews)}:{};
+  return {...existing,...machines,...trials,...decisions,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
  }
  if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
@@ -169,7 +171,8 @@
     out.textContent='';const error=box.querySelector('[role=alert]');if(error)error.textContent='';
     const config=Object.fromEntries(Object.entries(fields).map(([k,get])=>[k,get()])),inputs=rows.map(fn=>fn());
     const p=massPlan(f.rows,config,inputs);
-    const text=['Pilot · '+fmt(p.kg)+' kg giriş · '+fmt(p.charges)+' şarj',...p.problems,
+    const warning=root.PilotReview?.hold(d,f,p.kg);
+    const text=[...(warning?['Yalnız inceleme · '+warning]:[]),'Pilot · '+fmt(p.kg)+' kg giriş · '+fmt(p.charges)+' şarj',...p.problems,
      ...p.weights.map(w=>w.name+' · '+fmt(w.kg)+' kg / '+fmt(w.g)+' g'+(p.charges>1?' · şarj başına '+fmt(w.chargeG)+' g':'')),
      'Kuru madde kg · '+fmt(p.solidsKg)+'   Aktif kg · '+fmt(p.activeKg),
      'Hammadde TL · '+fmt(p.material)+'   Toplam TL · '+fmt(p.cost)+'   Net TL/kg · '+fmt(p.unitCost),
@@ -177,6 +180,7 @@
     if(config.moisture!=null)text.push('Kayıpsız toz kg · '+fmt(p.powderKg)+'   Uzaklaşan su kg · '+fmt(p.evaporated)+'   Net / teorik % · '+fmt(p.recovery));
     if(p.recovery>100)text.push('Net kütle teorik miktarı aşıyor. Gerçek nemi ve kütle kaydını doğrulayın.');
     const record={...(station?{station}:{}),version:1,scope,project:d.projectId,revision:d.revisionId||null,candidate:f.title,equipment:equipment.value.trim(),at:new Date().toISOString(),config,inputs,plan:p,status:'pilot',sop:f.manufacturingSteps,qc:f.quality,risks:f.risks,sourceIds:d.report.sourceNotes?.map(x=>x.id)||[]};
+    if(warning)record.risks=[warning,...(record.risks||[])];
     if(station)text.push(plant().stationInfo(record));
     out.textContent=text.join('\n');
     return record;
@@ -193,7 +197,10 @@
     out.textContent+='\nBu cihazda kaydedildi. Eski sürümler korundu.';
     history();
    });
-   btn(actions,'Tartım CSV',()=>download('\uFEFF'+csv(calculate().plan),'csv','text/csv;charset=utf-8'));
+   btn(actions,'Tartım CSV',()=>{
+    const plan=calculate().plan,warning=root.PilotReview?.hold(d,f,plan.kg);
+    need(!warning,warning);download('\uFEFF'+csv(plan),'csv','text/csv;charset=utf-8');
+   });
    btn(actions,'Pilot dosyası JSON',()=>download(JSON.stringify(calculate(),null,2),'json','application/json'));
    btn(actions,'Yazdır / PDF',()=>{
     const r=calculate(),w=window.open('','_blank');need(w,'Yazdırma penceresine izin verin.');
@@ -239,7 +246,7 @@
       const json=/\.json$/i.test(selected.name);
       const parsed=json?JSON.parse(await selected.text()):await root.ChemProjects.decryptBook(new Uint8Array(await selected.arrayBuffer()),password);
       const current=read(),merged=mergeBackup(current,parsed);
-      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0);
+      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0);
       if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
       const existing=current.records.length||current.machines?.length||current.trials?.length;
       const before=existing?await root.ChemProjects.encryptBook(current,password):null;
@@ -247,7 +254,7 @@
       need(JSON.stringify(read())===JSON.stringify(current),'Tesis kaydı değişti. Dosyayı yeniden açın.');
       if(!confirm(n+' yeni kayıt eklenecek.'+(before?' Önce mevcut şifreli yedeği indireceğiz.':'')+' Devam edilsin mi?'))return;
       if(before)encrypted(before);
-      write(merged);
+      write(merged);root.dispatchEvent(new Event('chemlab-trials'));
       history();out.textContent=n+' kayıt eklendi. Güncel alanları yenilemek için adayı yeniden açın.';
      }catch(e){out.textContent=(e instanceof SyntaxError?'JSON okunamadı.':e.message)+' Mevcut kayıtlar korundu.'}
      finally{input.value='';input.disabled=false}
