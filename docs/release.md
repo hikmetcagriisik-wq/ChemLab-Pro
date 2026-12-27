@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v141
+
+CHEMLAB_JOB_DIRECTORY isteğe bağlıdır. Tek sunuculu bir kurulumda önceden ayrılmış, uygulamanın dışındaki, yalnız hizmet hesabının erişebildiği mutlak dizini seçin. Bu ayar ortak, dağıtık bir iş kuyruğu sağlamaz. Birden fazla sunucuda etkinleştirilmez. Kalıcı disk yoksa boş bırakın. Yeni disk oluşturmak gerekmez. Dizin tanımlı değilse iş sunucu belleğindedir. Ücretli iş kendiliğinden devam etmez.
+
+Bitiş yanıtı, aşama ve güvenli ara özetler AES-GCM ile şifrelenir. Başka erişim veya görev biletiyle okunamaz. Süreler iş türüne bağlıdır. Zaman aşımı sonrası dosya temizliği hizmet açıkken periyodiktir. Süre dolmadan süreç yeniden başlarsa aynı yetkili erişimle biten yanıt alınabilir. Yarım iş için yalnız inceleme ve yerel devam sunulur. Geçersiz veya bozuk kayıt yeni istek başlatmaz.
+
+Kontrol için node --test test/expert-journal.test.js ve node scripts/browser-recovery.cjs kullanın. Üretime özel şirket dosyalarını test ortamına taşımayın. Sorun halinde önceki dağıtım 5ab9d63824df292bc4e4244782b0a95ba88dfc5b sürümüne dönün. Bekleyen işleri aktarın. Cihaz v2 biletlerini v140 okuyamaz. Veri tabanı göçü gerekmez.
+
 ## Stüdyo v140
 
 Bağımlılıkları npm ci --ignore-scripts ile kurun. npm test ve npm run check:release çalıştırın. Tarayıcı testlerinde ayrı Playwright Core ortamında BROWSER_PATH ile Chromium uyumlu yürütülebilir dosyayı seçin. node scripts/browser-infinity.cjs ve node scripts/browser-check.cjs kullanın. [Kılavuz](studyo-v140.md).

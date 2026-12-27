@@ -1,3 +1,9 @@
+# Stüdyo v141 · görev kurtarma ve arşiv ön incelemesi
+
+v140 canlı web sürümü ile geliştirme dalındaki Windows paketi korundu. RAM tabanlı işlerin kaybı, kimlik değiştirmede tek yuvalı bilet, ayrıştırıcının dışladığı atıfların ikincil yola sızması ve otomatik düz metin talep kaydı ele alındı. Erişim anahtarı başına şifreli cihaz kaydı ve isteğe bağlı tek sunucu günlüğü eklendi. Sunucu kaydı yoksa yalnız korunmuş bilgilerle yerel deneye geçilebilir.
+
+[Stüdyo](docs/studyo-v141.md) · [Windows](docs/windows-v141.md) · [Önceki gerçek OpenAI tanısı](docs/v140-kabul.md). API anahtarı harcama limiti değişikliği doğrulanmadı. Gerçek yeni çıkarım yapılmadı. Otomatik ücretli tekrar, yeni altyapı ve üretim veri değişikliği yok.
+
 # Stüdyo v140 · sürüm notları
 
 PR #176 birleşti. Çalışma mevcut ChemLab Pro uygulamasında ve codex/infinity-v138 geliştirme dalında sürdü. v139 ana sürümü c9eaf0e ile geliştirme dalındaki iki ek kayıt korundu. Önceki sürümde fikir ve sorun sekmeleri çevrimdışıyken yalnız ürün pilotuna dönüyordu. Bir HTTP 429 yanıtının sebebi ve model görünürlüğü birbirinden ayrı izlenemiyordu. Yeni sürüm bu eksikleri, devam eden işlemlerde sekmeler arası proje değişimini ve açık yayın takibini ele alıyor.

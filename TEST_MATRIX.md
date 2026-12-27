@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v141
+
+- 597 Node testi geçti. expert-journal.test.js ayrı Node süreçlerinde tamamlanmış, iptal edilmiş ve kesilmiş işleri, farklı erişimleri, bozuk şifreli kayıtları ve tekrar gönderimi sınar. Model sentetiktir.
+- browser-recovery.cjs üç ekran genişliğinde aynı bağlantı noktasında sunucu belleği kaybı, iki erişim, şifreli hedefler, ağ kapalıyken veya HTTP 404 sonrasında ara notlarla yerel pilota geçiş ve sadece tek model çağrısını doğrular.
+- browser-vault.cjs arşiv özeti, hatalı sayımlar, temizleme ve şifreli kasayı doğrular. Kullandığı veriler yalnız sentetiktir. Gerçek şirket özetleri Git ve test ortamı dışında kalır.
+- browser-check.cjs üç genişlik, 13 bölüm ve çevrimdışı kabuk için çalıştırıldı. browser-method, browser-sync, browser-infinity, browser-expert, browser-rd-studio, browser-pilot ve browser-acceptance geçti.
+
 ## Stüdyo v140
 
 - Temiz kurulumda Node 24 ile 592 test geçti. İlk turdaki üç eski OpenAI yanıt örneği düzeltildi. Tamamlanma işareti olmayan model yanıtı reddediliyor. Model katalog denetimi, hatalar, kota, tekil istek ve kesinti senaryoları sentetiktir.
