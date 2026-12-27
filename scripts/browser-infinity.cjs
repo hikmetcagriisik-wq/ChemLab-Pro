@@ -104,7 +104,7 @@ require('../expert').mount(app,{
     await button('Fikir geliştir').click();
     await page.locator('#universalBrief').fill('PRIVATE siyah havuç için yeni ürün fikirleri');
     assert.equal(calls,0);await button('OpenAI ile fikir geliştir').click();
-    await page.waitForFunction(()=>!!localStorage.getItem('chemlab.work.v1'));
+    await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('chemlab.work.v2.')));
     assert.ok(await page.evaluate(()=>!JSON.stringify(localStorage).includes('synthetic')&&!sessionStorage.getItem('expertPending')));
     await page.waitForFunction(()=>document.body.innerText.includes('1 çağrı'));
     await page.close();

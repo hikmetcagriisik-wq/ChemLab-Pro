@@ -6918,11 +6918,19 @@ function initBriefReview(){
   };
   refresh();
 }
-function readUniversalWorkspace(){
+function readUniversalWorkspace(rememberBrief=false){
  const v=id=>String(document.getElementById(id)?.value||'').trim(),n=id=>{const x=v(id);return x&&Number.isFinite(Number(x))?Number(x):null;};
  const data={family:v('universalFamily')||'auto',product:v('universalProduct'),matrix:v('universalMatrix'),base:v('universalBase'),solubility:v('universalSolubility'),baseNotes:v('universalBaseNotes'),solubilityNotes:v('universalSolubilityNotes'),form:v('universalForm')||'auto',color:v('universalColor'),undertone:v('universalUndertone'),ph:n('universalPh'),phMin:n('universalPhMin'),phMax:n('universalPhMax'),temp:n('universalTemp'),batchKg:n('universalBatch'),dosePct:n('universalDose'),finishedKg:v('universalFinishedKg'),equipment:v('universalEquipment'),materials:selectedRawMaterialContext(),customer:v('universalCustomer'),dietary:v('universalDietary'),allergens:v('universalAllergens'),costTarget:v('universalCost'),labelConstraints:v('universalLabel'),market:v('universalMarket'),brief:v('universalBrief'),research:!!document.getElementById('universalResearch')?.checked};
  safeStorage.set('chemlab_selected_raw_materials_v1',JSON.stringify(selectedRawMaterialIds()));
- try{safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(data));}catch(_){}
+ try{
+  // Keep previously saved work. Typing in the studio must not autosave the raw request in plaintext.
+  const draft={...data};
+  if(rememberBrief!==true&&document.getElementById('rdComposer')?.contains(document.getElementById('universalBrief'))){
+   const prior=JSON.parse(safeStorage.get('chemlab_universal_workspace_v1','{}')||'{}');
+   draft.brief=typeof prior?.brief==='string'?prior.brief:'';
+  }
+  safeStorage.set('chemlab_universal_workspace_v1',JSON.stringify(draft));
+ }catch(_){}
  return data;
 }
 function loadUniversalWorkspace(){
@@ -6936,7 +6944,7 @@ function loadUniversalWorkspace(){
  const research=document.getElementById('universalResearch');if(research&&!research.dataset.universalBound){research.addEventListener('change',readUniversalWorkspace);research.dataset.universalBound='1';}
 }
 function commitUniversalWorkspaceRevision(source='Kullanıcı'){
- const next=readUniversalWorkspace();let previous={};let history=[];
+ const next=readUniversalWorkspace(source==='Kullanıcı');let previous={};let history=[];
  try{previous=JSON.parse(safeStorage.get('chemlab_universal_workspace_committed_v1','{}')||'{}');}catch(_){}
  try{history=JSON.parse(safeStorage.get('chemlab_universal_workspace_revisions_v1','[]')||'[]');}catch(_){}
  const keys=[...new Set([...Object.keys(previous),...Object.keys(next)])];

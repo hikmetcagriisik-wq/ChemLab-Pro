@@ -466,13 +466,15 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     return;
    }
    // Source retrieval is automatic and bounded; unavailable evidence never blocks a pilot.
+   progress('Açık yayınlar ve mevzuat kayıtları');
    let evidence={sources:[],literatureFound:0,legalFetched:0,industryFetched:0};
    if(research)try{evidence=await Promise.race([research(b),new Promise(resolve=>{const t=setTimeout(()=>resolve(evidence),19000);t.unref?.()})]);}catch{}
    saveWork(evidence);
    // Preserve full evidence for the user, bound model input and avoid sending derived stock metadata twice.
-   const context={sources:(evidence.sources||[]).map(({id,type,title,year,liveStatus,scope,excerpt})=>
+   const context={sources:(evidence.sources||[]).filter(x=>x.citationStatus!=='excluded').map(({id,type,title,year,liveStatus,scope,excerpt})=>
     ({id,type,title,year,liveStatus,scope,excerpt:str(excerpt).slice(0,420)}))};
    async function generate(name){
+    progress('Formülasyon ve proses taslağı');
     signal.throwIfAborted();
     reserveProvider(name);
     const stageSignal=AbortSignal.any([signal,AbortSignal.timeout(dual?160000:195000)]);
