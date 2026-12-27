@@ -685,3 +685,18 @@ body.rd-modern .colourAdvisor :is(input:not([type=checkbox]),select,textarea){ba
 body.rd-modern .colourAdvisor .fitLab .btn{background:#076958!important;color:#fff!important;border-color:#076958!important}
 body.rd-modern .colourAdvisor .fitLab .btn:hover{background:#065447!important}
 body.rd-modern .colourAdvisor .fitLab .btn:focus-visible{outline:3px solid var(--fit-accent);outline-offset:2px}
+
+/* İsteğe bağlı, tek kullanımlık uzman devamı */
+.rdContinue,.rdProgressCounts{--resume-bg:#142b3d;--resume-text:#e6f3f6;--resume-line:#365567;--resume-key:#80e2ca;min-width:0}
+.rd-light :is(.rdContinue,.rdProgressCounts){--resume-bg:#f3faf9;--resume-text:#17344a;--resume-line:#bfded8;--resume-key:#076354}
+body.rd-modern .rdContinue{margin:12px 0;padding:clamp(12px,3vw,22px);border-radius:16px;background:var(--resume-bg);border:1px solid var(--resume-line);overflow-wrap:anywhere}
+body.rd-modern .rdContinue :is(p,summary,h3){color:var(--resume-text)!important;margin:0 0 10px;line-height:1.45}
+body.rd-modern .rdContinue h3{font-size:18px;color:var(--resume-key)!important}
+body.rd-modern .rdContinue details{border:0;background:none;padding:0}
+body.rd-modern .rdContinue summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+body.rd-modern .rdContinue .btn{white-space:normal;height:auto;min-height:44px;max-width:100%;background:#096856!important;color:white!important;border:0!important}
+.rdProgressCounts:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px;margin:12px 0;width:100%}
+body.rd-modern .rdProgressCounts span{background:var(--resume-bg);color:var(--resume-text)!important;border-radius:10px;border:1px solid var(--resume-line);padding:8px;display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px}
+body.rd-modern .rdProgressCounts b{color:var(--resume-key)!important;font-size:18px;font-variant-numeric:tabular-nums}
+body.rd-modern .rdContinue .btn.rdRevoke{background:transparent!important;color:var(--resume-key)!important;border:1px solid var(--resume-line)!important;margin:6px}
+body.rd-modern .rdContinue .btn:disabled{opacity:.65;cursor:default}

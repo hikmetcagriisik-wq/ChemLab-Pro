@@ -106,7 +106,7 @@ async function runSpecialists({brief,evidence,call,progress=()=>{},onError=()=>{
  for(const rs of groups.slice(0,3)){
   results.push(...await group(rs));checkpoint(summary());
  }
- results.push(...await group(groups[3],results));checkpoint(summary());
+ results.push(...await group(groups[3],results));
  return summary();
 }
 function preview(brief,consult,env=process.env){

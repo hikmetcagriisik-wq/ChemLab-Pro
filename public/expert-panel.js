@@ -1070,7 +1070,7 @@
    detach();out.textContent='Cihazdaki takip bırakıldı.';
   }));
  }
- async function watchReport(job,body,submit=false){
+ async function watchReport(job,body,submit=false,ticket=null){
   if(busy)return;
   const out=el('expertProjectOut');
   const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
@@ -1080,11 +1080,13 @@
   progress.append(make('span',null,'rdSpinner'),make('h3','Uzman teknik raporu hazırlanıyor'),note);
   out.replaceChildren(progress);progress.scrollIntoView({block:'center',behavior:'smooth'});
   const tools=typeof window!=='undefined'?window.StudioJobs:null;
+  const counts=tools?.progress?.(progress);
   if(tools)tools.cancellation(progress,headers,note);
+  if(ticket)note.textContent='Onayınızla eksik aşama kontrol ediliyor. Önceki yanıtlar korunuyor.';
   const epoch=tools?requestEpoch:0;
   const stale=()=>tools&&(tools.token()!==token||epoch!==requestEpoch||(job.version?studioVersion()!==job.version:(restore()?.data?.revisionId||null)!==(job.base||null)));
-  let recover=true,failures=0,activity;
-  const deadline=Math.min(job.started+3000000,Date.now()+2150000);
+  let recover=true,failures=0,activity,continuation;
+  const deadline=Math.min(job.started+(job.consult?2100000:3000000),Date.now()+2150000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
@@ -1094,9 +1096,9 @@
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),post?35000:12000);
     let response,d;
     try{
-     response=await fetch(post?'/api/expert':'/api/expert/status',{
+     response=await fetch(post?(ticket?'/api/expert/continue':'/api/expert'):'/api/expert/status',{
       method:post?'POST':'GET',headers:post?{...headers,'Content-Type':'application/json'}:headers,
-      body:post?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});
+      body:post?JSON.stringify(ticket?{ticket}:body):undefined,cache:'no-store',redirect:'error',signal:controller.signal});
      d=await response.json();
      if(!post&&[502,503,504].includes(response.status)&&!d?.code)throw Error();
      if(!d||(typeof d.ok!=='boolean'&&!d.error))throw Error();
@@ -1117,13 +1119,16 @@
      if(stale())throw Error('Oturum değişti.');
     }
     if(!response.ok||!d.ok){
-     recover=!post&&([401,404].includes(response.status)||d.code==='interrupted'||(response.status===503&&!d.code));
+     if([409,502,504].includes(response.status)&&d.continuation)continuation=d.continuation;
+     recover=!!continuation||!!(ticket&&post&&[401,409,503].includes(response.status))||
+      !post&&([401,404].includes(response.status)||d.code==='interrupted'||(response.status===503&&!d.code));
      if(response.status===429)window.ChemLabAIPaused=true;
      if(response.status===429&&d.retryAt) d.error+=' Tekrar kontrol zamanı '+new Date(d.retryAt).toLocaleTimeString('tr-TR')+'.';
      throw Object.assign(Error(d.error||'HTTP '+response.status),{status:response.status});
     }
     failures=0;
     if(response.status===202&&d.pending){
+     counts?.(d);
      note.textContent=(d.stage?d.stage:'Rapor sunucuda hazırlanıyor')+' · '+Math.floor((Date.now()-job.started)/1000)+' sn · '+(activity?.calls?.length||0)+' çağrı. '+(saved?'Ara kayıt bu cihazda şifrelendi.':'Cihaz kaydı güncellenemedi.')+(d.storage==='journal'?' Sunucu kaydı var.':' Sunucu belleğinde çalışıyor.');
      await new Promise(resolve=>setTimeout(resolve,3000));continue;
     }
@@ -1151,7 +1156,7 @@
     out.textContent='Oturum, talep veya proje değişti. Eski sonuç uygulanmadı.';
     return;
    }
-   if(job.previous){
+   if(job.previous&&!continuation){
     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
     if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
    }
@@ -1160,9 +1165,16 @@
     local.brief.known={...local.brief.intent.requested};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
-   tools?.activity(out,activity);
+   if(continuation&&tools&&job.intent){
+    const initial=JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
+    const valid=()=>!busy&&!stale()&&job.version===studioVersion()&&initial===JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
+    tools.continueCard?.(out,job,token,continuation,valid,next=>{
+     liveTicket={job,owner:token};watchReport(job,null,true,next);
+    });
+   }
+   if(!job.snapshot?.activity||!job.intent)tools?.activity(out,activity);
    if(recover&&Date.now()-job.started<3000000){
-    out.append(make('p','Yeni AI çağrısı yapılmadı. Rapor başlatıldıysa aynı sunucuda üretim için 50, danışma için 35 dakika erişilebilir.'),
+    out.append(make('p','Durum sorgusu yeni model çağrısı yapmaz. Sunucuda takip süresi üretim için 50, danışma için 35 dakikadır.'),
      button('Aynı raporu kontrol et',()=>{if(!stale())watchReport(job,body);else out.textContent='Oturum veya proje değişti.'}));
    }
    if(tools&&job.intent&&![401,403,410].includes(e.status))recoveryOptions(out,job,token,recover);
@@ -1310,7 +1322,7 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)goMain(mainStage);else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v144.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v145.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
   const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';goMain(mainStage);});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);

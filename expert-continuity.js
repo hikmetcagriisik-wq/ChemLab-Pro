@@ -29,6 +29,7 @@ function offer(job,now=Date.now()){
  const maxCalls=4-panels+(work.topic?1:work.brief.revision?8:9)-steps;
  if(maxCalls<1||panels>4||steps>9)return;
  return {ticket:work.ticket,until:job.until,panels,steps,maxCalls,
+  terms:work.brief.terms||[],targets:work.brief.known||{},
   sources:work.evidence.sources.length,stage:job.data.stage||job.data.activity?.stages?.at(-1)?.name||job.task?.summary()?.stages.at(-1)?.name||'Teknik inceleme',
   mode:work.topic?(work.topic.ideation?'idea':'consult'):'design'};
 }

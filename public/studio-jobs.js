@@ -145,12 +145,78 @@
   details.append(label);
   for(const row of calls){
    const line=document.createElement('p');
-   const status=({pending:'sürüyor',completed:'yanıt alındı',failed:'başarısız',cancelled:'iptal edildi'})[row.status]||row.status;
+   const status=({pending:'sürüyor',completed:'yanıt alındı',failed:'başarısız',interrupted:'kesildi · sonucu belirsiz',cancelled:'iptal edildi'})[row.status]||row.status;
    line.textContent=[row.stage,row.model||'Model bilinmiyor',status,'Girdi '+(row.input??'—')+' / çıktı '+(row.output??'—'),row.web?'Web '+row.web:'',row.ms!=null?Math.ceil(row.ms/1000)+' sn':''].filter(Boolean).join(' · ');
    details.append(line);
   }
   const note=document.createElement('p');note.textContent='Çağrıların doğrulanmış ücreti bilinmiyor. Eksik sayaçlar sıfır sayılmaz. Model yanıtı ölçüm veya üretim izni sağlamaz.';details.append(note);
   parent.append(details);
+ }
+ function owns(job,secret){
+  const h=handles.get(job);
+  if(!h||!valid(job)||secret!==token())return false;
+  try{
+   const entry=envelope(localStorage.getItem(h.slot));
+   return entry?.mark===h.mark&&entry.seq===h.seq;
+  }catch{return false}
+ }
+ function progress(parent){
+  const holder=document.createElement('div');holder.className='rdProgressCounts';holder.hidden=true;holder.setAttribute('role','status');parent.append(holder);
+  return d=>{
+   const x=d.coverage;
+   if(!x||![x.sources,x.reviews,x.candidates].every(v=>Number.isSafeInteger(v)&&v>=0))return;
+   holder.hidden=false;holder.replaceChildren();
+   for(const [name,value] of [['Kaynak özeti',x.sources],['Uzman notu',x.reviews],['Ön aday',x.candidates]]){
+    const item=document.createElement('span'),n=document.createElement('b');n.textContent=value;
+    item.append(n,document.createTextNode(name));holder.append(item);
+   }
+  };
+ }
+ function continueCard(parent,job,owner,plan,validContext,onStart){
+  const title={idea:'Fikir geliştirme',consult:'Teknik danışma',design:'Ürün tasarımı'}[plan?.mode];
+  if(!title||!Number.isSafeInteger(plan.until)||!/^[a-f0-9]{32}$/.test(plan.ticket)||
+     ![plan.panels,plan.steps,plan.maxCalls,plan.sources].every(v=>Number.isSafeInteger(v)&&v>=0)||
+     plan.panels>4||plan.steps>9||plan.maxCalls>13||plan.maxCalls<1||typeof plan.stage!=='string')return;
+  const box=document.createElement('section');box.className='rdContinue';parent.append(box);
+  const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
+  const scope=title+' · '+plan.panels+'/4 panel yanıtı korundu';
+  const cost='OpenAI API · En fazla '+plan.maxCalls+' ek çağrı. Ücret bilinmiyor.';
+  const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',minutes:'dk',dosePct:'% doz'};
+  const targets=Object.entries(plan.targets||{}).filter(([k,v])=>unit[k]&&Number.isFinite(v))
+   .map(([k,v])=>v.toLocaleString('tr-TR',{maximumSignificantDigits:8})+' '+unit[k]).join(' · ');
+  const brief=Array.isArray(plan.terms)?plan.terms.join(', '):'';
+  add('h3',scope);
+  if(targets)add('p',targets);
+  add('p','Araştırma tekrarlanmaz. '+plan.sources+' kaynak kaydı saklandı.'+(plan.steps?' Tasarım ve inceleme sürecinde '+plan.steps+' adım korundu.':'')+' Uzman yanıtlarında eksikler olabilir.');
+  const details=add('details','');
+  const heading=document.createElement('summary');heading.textContent='Son aşama ve kullanım';details.append(heading);
+  const stage=document.createElement('p');stage.textContent=[plan.stage,brief].filter(Boolean).join(' · ');details.append(stage);
+  add('p',cost+' Kesilen çağrının maliyeti de olabilir. Onay olmadan yeni istek gönderilmez.');
+  const status=add('p','Devam için son saat · '+new Date(plan.until-60000).toLocaleTimeString('tr-TR'));status.setAttribute('role','status');
+  const button=add('button','Eksik aşamadan devam et');button.type='button';button.className='btn';
+  const revoke=add('button','Devam iznini kaldır');revoke.type='button';revoke.className='btn rdRevoke';
+  const check=()=>box.isConnected&&owns(job,owner)&&validContext()&&Date.now()+60000<plan.until;
+  revoke.onclick=async()=>{
+   if(!check()||!confirm('Bu işin kalan model adımları için devam izni iptal edilsin mi? Açık ekrandaki notlar yerel pilot için kullanılabilir. Başlamış işlemlerin ücreti değişmez.'))return;
+   if(!check())return;
+   revoke.disabled=button.disabled=true;
+   try{
+    const r=await fetch('/api/expert',{method:'DELETE',headers:{Authorization:'Bearer '+owner,'X-Expert-Job':job.id},
+     cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(!check())return;
+    if(r.status!==410)throw Error();
+    status.textContent='Devam izni kaldırıldı. Yeni model çağrısı yapılamaz.';
+    button.remove();revoke.remove();
+   }catch{status.textContent='İptal doğrulanamadı. Önce aynı raporu kontrol edin.'}
+  };
+  button.onclick=()=>{
+   if(!check()){button.disabled=true;status.textContent='Oturum, talep veya kayıt değişti ya da süre doldu. Çağrı yapılmadı.';return}
+   const message=[scope,brief,targets,plan.stage,cost,'Kesilen çağrı sağlayıcıya ulaşmış olabilir. İstek bir kez daha ücret doğurabilir.',
+    'Önceki teknik kapsam, kaynaklar ve taslaklar korunur. Yalnız eksik adımlar için bir defalık devam onayı veriyor musunuz?'];
+   if(!confirm(message.join('\n\n'))){status.textContent='Devam onaylanmadı. Yeni çağrı yok.';return}
+   if(!check()){status.textContent='Kayıt değişti. Çağrı yapılmadı.';return}
+   button.disabled=true;onStart(plan.ticket);
+  };
  }
  function cancellation(node,headers,message){
   const cancel=document.createElement('button');
@@ -167,5 +233,5 @@
   };
   node.append(cancel);
  }
- window.StudioJobs={save,restore,forget,capture,summary,activity,cancellation,valid,token};
+ window.StudioJobs={save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
 })();

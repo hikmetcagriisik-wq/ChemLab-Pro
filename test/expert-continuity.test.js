@@ -7,6 +7,12 @@ Object.assign(process.env,{CHEMLAB_FACTORY_RD:'true',CHEMLAB_SPECIALIST_AGENTS:'
 require('../expert-connectors').collectConnectors=async()=>{};
 const id='d'.repeat(32);
 const payload={question:'PRIVATE berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg',mode:'openai',aim:'idea',consult:true};
+function candidate(name,extras={}){
+ const row=(name,pct)=>({name,pct,role:'girdi',why:'pilot oran gerekçesi',effect:'işlev',form:'gıda tipi',phase:'water',substitutes:[{name:'ikame',condition:'KM yeniden hesapla'}]});
+ return {title:name,kind:'colorant_preparation',targetForm:'liquid_ws',targetPhase:'water',balanced:true,complete:true,rows:[row(name,70),row('Su',30)],
+ manufacturingSteps:Array.from({length:5},(_,n)=>({step:'Adım '+n,equipment:'Tank',settings:'20°C pilot',reason:'gerekçe',check:'ölçüm',correction:'dur ve ölç',execution:'ekle ve karıştır',record:'kayıt'})),
+ quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
+}
 const tick=()=>new Promise(r=>setTimeout(r,5));
 async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,hold=false}={}){
  const calls=[],traces=[],servers=[];let searches=0,billed=0,paused=false;
@@ -24,7 +30,9 @@ async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,h
    openai:async(_system,json)=>{
     const q=JSON.parse(json);calls.push(q);traces.push(q.roles?.[0].role||'synthesis');
     if(calls.length===failAt||failTwice&&calls.length===failAt+1)throw Object.assign(Error('PRIVATE'),{status});
-    const data=q.roles?{reviews:q.roles.map(x=>({role:x.role,findings:['Sentetik bulgu'],tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:x.role==='safety'&&hold?'hold':'test'}))}
+    const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
+    const data=q.requiredCount?{title:'Sentetik deneme',formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
+      q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:q.roles?{reviews:q.roles.map(x=>({role:x.role,findings:['Sentetik bulgu'],tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:x.role==='safety'&&hold?'hold':'test'}))}
       :{answer:'İnceleme tamamlandı',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1']}]};
     return {model:'synthetic-model',usage:{input:20,output:3},answer:JSON.stringify(data)};
    }});
@@ -32,8 +40,8 @@ async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,h
   base='http://127.0.0.1:'+s.address().port+'/api/expert';
  };
  await start();
- const run=async(body,token='one',endpoint=body===undefined?'/status':'',job=id)=>{
-  const r=await fetch(base+endpoint,{method:body?'POST':'GET',headers:{'content-type':'application/json','X-Expert-Job':job,...(token?{authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+ const run=async(body,token='one',endpoint=body===undefined?'/status':'',job=id,method)=>{
+  const r=await fetch(base+endpoint,{method:method||(body?'POST':'GET'),headers:{'content-type':'application/json','X-Expert-Job':job,...(token?{authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
   return {status:r.status,data:r.status===401?null:await r.json()};
  };
  const next=(ticket,token='one',other={},job=id)=>run({ticket,...other},token,'/continue',job);
@@ -106,4 +114,28 @@ test('factory checkpoints reuse normalized results only for matching step and in
  const fresh=replay(rows)('audit',{id:4}).value;fresh.verdicts[0].score=0;
  assert.equal(rows[0].value.verdicts[0].score,80);
  assert.throws(()=>replay(rows)('audit',{id:3}));assert.throws(()=>replay(rows)('design',{id:4}));
+});
+
+test('production resumes an interrupted audit on the same five designs after remount without redisclosing drafts',async t=>{
+ const a=await fixture(t,{failAt:7,persistent:true});
+ await a.run({question:'PRIVATE E150A sıfırdan üret',mode:'openai'});
+ const failed=await a.end(),plan=failed.data.continuation;
+ assert.equal(failed.status,502);assert.equal(a.calls[6]?.candidates?.length,5);
+ assert.deepEqual([plan.panels,plan.steps,plan.mode,plan.maxCalls],[4,2,'design',7]);
+ assert.doesNotMatch(JSON.stringify(failed),/"formulations"|"factorySteps"|"rows"|PRIVATE/);
+ await a.start();
+ assert.equal((await a.next(plan.ticket)).status,202);
+ const result=await a.end();assert.equal(result.status,200);
+ assert.deepEqual(a.calls[6],a.calls[7]);
+ assert.equal(result.data.factory.reviewed,5);
+ assert.ok(result.data.report.formulations.every(x=>x.balanced&&x.factoryReview.verdict==='pilot'));
+ assert.deepEqual(a.totals(),[8,8,1]);
+});
+test('cancellation permanently revokes outstanding continuation permission',async t=>{
+ const a=await fixture(t,{persistent:true});
+ await a.run(payload);const failed=await a.end(),plan=failed.data.continuation;
+ await a.start();
+ const r=await a.run(null,'one','',id,'DELETE');assert.equal(r.status,410);
+ await a.start();assert.equal((await a.next(plan.ticket)).status,409);
+ assert.equal((await a.run()).status,410);assert.deepEqual(a.totals(),[3,3,1]);
 });
