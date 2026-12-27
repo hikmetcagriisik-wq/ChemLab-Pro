@@ -1,10 +1,19 @@
-# ChemLab Pro · Uzman incelemesi v143
+# ChemLab Pro · Uzman incelemesi v145
 
 ## Çalışma kapsamı
 
 CHEMLAB_FACTORY_RD=true ve CHEMLAB_SPECIALIST_AGENTS=true ile yetkili OpenAI üretim ve teknik danışma akışında dört panel çalışır. Aynı panelde birden fazla rol yer alır. Rol sayısı ayrı model ya da ayrı çağrı sayısı değildir. İlk üç panel girdi ve bilim, proses ve ekipman, kalite ve risk alanlarını kapsar. Son panel önceki bulgular, eksikler ve teknik karşılaştırmayla bağımsız inceleme ve koordinasyon yapar. Çağrılar seri yürütülür. Her panelden sonra, sunucuda izlenen iş için tamamlanmış notlar korunur.
 
 POST /api/expert/preview erişim denetimiyle hazırlanan işin teknik terimlerini, hedeflerini, rol adlarını ve olası en yüksek çağrı sayısını gösterir. Özel şirket kayıtlarını okumaz, iş başlatmaz ve model kredisi ayırmaz. Bu istek de hizmetin HTTP hız sınırına tabidir. Web araştırması etkin olduğunda tam kapsamlı fikir danışması en fazla 6 çağrı, yeni tasarım 14, revizyon 13 çağrıdır. Ücret modele ve kullanım miktarına bağlıdır. Önizleme model erişimini garanti etmez.
+
+## Kesilme ve tek kullanımlık onay
+
+Yalnız tek sunucu ve etkin uzman panelleri için, açık araştırma tamamlandığında sunucu işin teknik kapsamını ve kaynaklarını saklar. Önceki kullanıcı metni, istek başlıkları, ham model cevabı ve özel arşiv satırları devam verisine eklenmez. Panel yanıtları ayrıştırılmış biçimde ve rol sırasıyla saklanır. Tasarım ve denetim adımları aynı girdi ve adım özetiyle eşleşirse önceki yapılandırılmış rapor veya denetim sonucu kullanılır. Adaylara aynı kütle, uygunluk, çeşitlilik ve bağımsız inceleme kontrolleri uygulanır. Eksik uzman görüşü veya kaynak kaydı onay sayılmaz.
+
+- GET /api/expert/status aynı görev bileti ve ChemLab yetkisini gerektirir. Tamamlanmamış işte kullanıcıya yalnız ara özetler verilir. Geçici bağlantı hatası, sunucu kesintisi veya zaman aşımı sonrasında sunucu uygunluk koşullarını denetler. Uygunsa yanıttaki continuation kaydı teknik hedefleri, kalan çağrı tavanını ve rastgele bir defalık izni gösterir. Açık rapor ve kilitli adım kayıtları ayrı tutulur.
+- POST /api/expert/continue aynı kimlik ve X-Expert-Job ile yalnız ticket alanını kabul eder. İstemci yeni istem, taslak, karar veya aşama gönderemez. Eski ana işlem tekrar başlatılmaz. Yetkilendirme, işin süresi, kullanım sınırı, imza, başka iş, kota ve önceden kullanılmış izin kontrol edilir. Günlük varsa devam hakkının tüketildiği kaydedilmeden model çağrısı başlamaz. İkinci başarısızlık sonrasında bir daha devam edilemez.
+- DELETE /api/expert aktif işi veya bekleyen devam hakkını iptal eder. İptal edilen çağrılar maliyet doğurmuş olabilir. Durum sorgusu maliyetli bir aşamayı başlatmaz. Birden fazla sunucuda, 401/403/429 yanıtında, farklı modelde, farklı dağıtım sürümünde ve son dakikada devam sunulmaz. Render sürümü RENDER_GIT_COMMIT üzerinden ayırt edilir.
+- İsteğe bağlı CHEMLAB_JOB_DIRECTORY için tek hizmetin özel ve kalıcı konumunu kullanın. Günlük yoksa iş yalnız bellekte yaşar. Tarayıcı bileti son ara notları korur. Bilet tek başına yeni bir sunucuda üretimi kaldığı yerden başlatamaz. Başlamış dış isteğin ücret durumu belirsiz olabilir. Cihazdaki izleme ve sunucudaki çalışma süresi uzatılmaz.
 
 ## Karar ve aktarım
 

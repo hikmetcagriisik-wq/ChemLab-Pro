@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v145
+
+[Windows](windows-v145.md) · [Kullanım](studyo-v145.md) · [Uzman görevleri](specialist-agents.md)
+
+Önbellek chemlab-pro-shell-v145 ve 41 uygulama dosyası. Yeni ortam değişkeni, hesap, disk veya veritabanı gerektirmez. Etkin işler bitmeden dağıtım yapmayın. Aynı sürümde sunucu yeniden başlatma testi için özel bir geçici dizinle node --test test/expert-journal.test.js test/expert-continuity.test.js çalıştırın. Yalnız yerel sentetik akış için node scripts/browser-continuity.cjs kullanın. BROWSER_PATH ve ayrı test ortamında Playwright Core gerekir. Canlı ortamda gerçek ücretli çağrı tetiklemeden node scripts/check-release.cjs --url <adres> --commit <tam-sürüm> --require-archive ile karşılaştırın.
+
+Yetkili dönüş için çalışan işleri kontrol edin, tesis, kalite projesi ve özel arşivi ayrı yedekleyip farklı profilde doğrulayın. Önceki 17337cc383f98f6bc16769e802ee27b88320e1b3 sürümüne aynı hizmette geri dönüldüğünde devam izni kullanılamaz. Ara sonuçları önceden saklayın. Görevi yeniden göndermeyin. Sürüm, önbellek ve kullanıcı verilerini denetleyin.
+
 ## Stüdyo v144
 
 [Windows](windows-v144.md) · [Kılavuz](studyo-v144.md) · [Uzmanlar](specialist-agents.md)

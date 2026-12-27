@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v144** · [Windows paketi](docs/windows-v144.md) · [Kullanım kılavuzu](docs/studyo-v144.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v143-kabul.md)
+**Stüdyo v145** · [Windows paketi](docs/windows-v145.md) · [Kullanım kılavuzu](docs/studyo-v145.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v144-kabul.md)
+
+**Kesilen uzman incelemesi** için önce raporu getirin. Sunucuda uygun kayıt varsa tamamlanmış araştırma ve panel yanıtları korunur. Eksik aşamayı başlatma ek API kullanımı getirebilir. Devam seçeneği tek onaylı girişimle sınırlıdır. Kota ve kimlik hatasında sunulmaz. Açık notlarla yerel pilota geçmek model gerektirmez.
 
 **Renk eşitle** ile bir ila üç ayrı pigment denemesinden başlayın. Tam bir pilot reçetede **Teknik ayrıntılar → Seç ve renk tonu ayarla** yoluyla mevcut tartımları yükleyin. Haricî model gerekmiyor. Bağımsız kontrol ve ayrı pilot ölçümü, tahmini ve gerçek renk farkını karşılaştırır. Kontrol öncesinde yalnız hipotez gösterilir. Reçete otomatik değiştirilmez.
 

@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v145
+
+- Temiz kurulum sonrası 630 test geçti. Hata ve atlama yok. İlk turda dördüncü panel için mükerrer ara kayıt saptandı. Sonuç kaydı korundu, yinelenen işlem kaldırıldı. Mevcut uzman uç noktası testi yeni rotayı da ayırt eder.
+- expert-continuity.test.js ve expert-journal.test.js bellek, şifreli kayıt, kapatılan sunucu süreci, iki erişim, farklı iş, eşzamanlı çift devam, tek kullanımlık izin iptali, süre ve model değişimini kapsar. 401/403/429 sonrasında devam kapalıdır. Üretim denetimi beş sentetik tasarım üzerinden sürdürülür. Yeni bir teknik duruşta reçete üretilmez.
+- browser-continuity.cjs 320, 390 ve 1440 pikselde sentetik OpenAI ile çalıştı. Onay reddi, değişen talep veya kullanıcı, yenileme, aynı kaynaklar ve teknik hedeflerle fikirden pilota geçiş ve sunucu iznini iptal etme denetlendi.
+- Toplam 14 tarayıcı senaryosu geçti. Diğerleri browser-check, browser-method, browser-sync, browser-colour-fit, browser-decisions, browser-stations, browser-infinity, browser-acceptance, browser-recovery, browser-vault, browser-expert, browser-rd-studio ve browser-pilot. npm run check:release yerelde 41 dosyayı ve erişimi doğruladı. npm audit sertifika tarihi hatası nedeniyle tamamlanmadı.
+
 ## Stüdyo v144
 
 - Kök ve desktop için npm ci --ignore-scripts ardından 620 Node testi geçti. Hata ve atlama yok. npm run check:release yerel korumayı ve 41 dosyayı doğruladı. npm audit sistem sertifikalarıyla da tarih hatası verdi. Sonuç alınmadı.

@@ -1,3 +1,11 @@
+# Stüdyo v145 · uzman görevlerini devam ettirme
+
+Başlangıç 17337cc. Durum sorgusu ve cihazda saklanan ara notlar mevcuttu. Sunucuda durmuş görevlerde tamamlanmış araştırma, uzman yanıtları ve tasarım aşamaları tekrar kullanılmıyordu.
+
+- Sunucu geçici hata ve işlem kesintisinde uygun tek sunuculu iş için ek çağrı tavanı, aşama, teknik hedefler ve tek kullanımlık onay sunar. Yalnız eksik aşamalar yürütülür. Eski işlem yeniden başlatılmaz. Girdi değişikliği, iptal, süre, erişim ve kota denetimi yapılır.
+- Kayıtlar bellekte tutulur. Özel görev dizini yapılandırılırsa diske şifreli yazılır. Bellek kalıcı değildir. Mevcut Render hizmetinde kalıcı disk doğrulanmadı. Tarayıcıdaki korumalı ara notlarla yerel pilota geçiş korunur. Çevrimdışı Windows paketi sağlayıcıya bağlanmaz.
+- API anahtarının 429 harcama sınırının değiştiği doğrulanmadı. Yeni ücretli istek gönderilmedi. Kullanıcı kaydı, üretim şeması ve bütçe değişmedi. Ayrıntılar TEST_MATRIX.md, docs/specialist-agents.md ve docs/release.md içindedir.
+
 # Stüdyo v144 · renk denemesi
 
 Başlangıç 0a12b4d. İki pigment için sabit 40 basamak kullanan arama, birbirinden ayırt edilemeyen deneyleri, bağımsız kontrol sapmasını ve pilotun tam kütle dengesini izlemiyordu.
