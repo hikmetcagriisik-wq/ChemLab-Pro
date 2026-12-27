@@ -6,8 +6,10 @@ function limitReason(data){
  if(['rate_limit_exceeded','slow_down'].includes(code)||data?.error?.type==='rate_limit_error')return 'RATE_LIMIT';
  return 'LIMIT_UNKNOWN';
 }
-function createTask(invoke,model) {
- const controller=new AbortController(),calls=[],stages=[];
+function createTask(invoke,model,prior,onActivity=()=>{}) {
+ const controller=new AbortController();
+ const calls=(prior?.calls||[]).map(x=>x.status==='pending'?{...x,status:'interrupted'}:{...x});
+ const stages=(prior?.stages||[]).slice();
  let blocked,stage='Başlangıç';
  const progress=name=>{
   if(controller.signal.aborted)return;
@@ -23,7 +25,7 @@ function createTask(invoke,model) {
   options.signal?.throwIfAborted();
   const row={stage,model:model||null,status:'pending',input:null,output:null,web:null};
   const start=Date.now();
-  calls.push(row);
+  calls.push(row);onActivity();
   try {
    const result=await invoke(system,body,{...options,signal:options.signal?
     AbortSignal.any([options.signal,controller.signal]):controller.signal});
@@ -39,7 +41,7 @@ function createTask(invoke,model) {
    row.status=controller.signal.aborted?'cancelled':Number.isInteger(error.status)?'http_'+error.status:'failed';
    if(error.status||error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError)blocked=error;
    throw error;
-  }finally{row.ms=Date.now()-start}
+  }finally{row.ms=Date.now()-start;onActivity()}
  }
  return {openai,check,progress,signal:controller.signal,cancel:()=>controller.abort(),
   summary:()=>({stages:stages.slice(),calls:calls.map(x=>({...x})),cost:null})};

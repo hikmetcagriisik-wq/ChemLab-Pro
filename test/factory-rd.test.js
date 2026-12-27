@@ -67,3 +67,17 @@ test('factory keeps repairing distinct rejected candidates until five reviewed p
  assert.equal(reviews,4);
  assert.equal(new Set(result.report.formulations.map(keyFor)).size,5);
 });
+
+test('normalized formulation batches survive a lost audit and are never proposed before review',async()=>{
+ const saved=[],log=[];
+ const actual=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'].map(n=>candidate(n));
+ const run=()=>runFactory({brief:b,evidence:{sources:[]},context:{sources:[]},factorySteps:saved,prompt:()=>'',normalize:x=>JSON.parse(x),call:async(_,json)=>{
+  const data=JSON.parse(json);log.push(data.candidates?'audit':'design');
+  if(log.length===3)throw Object.assign(Error('offline'),{status:503});
+  if(data.candidates)return {answer:JSON.stringify({reviews:data.candidates.map(x=>({id:x.id,verdict:'pilot',score:80,issue:'pilot',action:'ölçüm'}))})};
+  return {answer:JSON.stringify({title:'Deneme',formulations:log.length===1?actual.slice(0,3):actual.slice(3)})};
+ }});
+ assert.equal((await run()).report.formulations.length,0);assert.equal(saved.length,2);
+ const r=await run();assert.equal(r.factory.reviewed,5);
+ assert.deepEqual(log,['design','design','audit','audit']);assert.equal(r.factory.providerCalls,1);
+});

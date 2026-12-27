@@ -58,7 +58,7 @@ function createJournal(directory,now=Date.now){
    cipher.setAAD(Buffer.from(ref.locator));cipher.setAuthTag(data.subarray(-16));
    const row=JSON.parse(Buffer.concat([cipher.update(data.subarray(12,-16)),cipher.final()]));
    if(row.v!==1||!Number.isSafeInteger(row.until)||row.until<=now()||row.until>now()+3000000)return null;
-   if(row.code===202)return {code:409,until:row.until,data:{ok:false,code:'interrupted',stage:row.data.stage,checkpoint:row.data.checkpoint,activity:row.data.activity,
+   if(row.code===202)return {code:409,until:row.until,continuity:row.continuity,data:{ok:false,code:'interrupted',stage:row.data.stage,checkpoint:row.data.checkpoint,activity:row.data.activity,
     error:'Sunucu oturumu sonlandı. Son model çağrısının durumu belirsiz. Yeni çağrı başlatılmadı.'}};
    return row;
   }catch(e){

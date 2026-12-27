@@ -4,6 +4,7 @@ const {spawn}=require('node:child_process'),{once}=require('node:events');
 const {identity,createJournal,checkpoint}=require('../expert-journal');
 const fixture=String.raw`
  const app=require('express')(),dir=process.argv[1];
+ require('./expert-connectors').collectConnectors=async()=>{};
  let calls=0;
  app.use(require('express').json());
  app.get('/count',(_,res)=>res.json(calls));
@@ -14,6 +15,11 @@ const fixture=String.raw`
   openai:async(_system,prompt,options)=>{
    calls++;
    if(prompt.includes('PRIVATE'))throw Error();
+   if(process.argv[2]==='panels'&&calls===3)await new Promise(()=>{});
+   if(process.argv[2].startsWith('panels')){
+    const {roles}=JSON.parse(prompt);
+    if(roles)return {answer:JSON.stringify({reviews:roles.map(x=>({role:x.role,disposition:'test',findings:['test'],tests:['test'],limitations:'test',sourceIds:['A1']}))})};
+   }
    if(process.argv[2]==='wait')await new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('cancel')),{once:true}));
    return {answer:JSON.stringify({answer:'Synthetic private result'}),model:'test-only',usage:{input:8,output:4}};
   }
@@ -27,12 +33,14 @@ function scratch(t){
  t.after(()=>{for(const name of fs.readdirSync(dir))fs.unlinkSync(path.join(dir,name));fs.rmdirSync(dir)});
  return dir;
 }
-async function launch(dir,wait=false){
- const child=spawn(process.execPath,['-e',fixture,dir,wait?'wait':'complete'],{cwd:path.resolve(__dirname,'..'),stdio:['ignore','ignore','inherit','ipc'],
-  env:{...process.env,CHEMLAB_MULTI_INSTANCE:'false',CHEMLAB_FACTORY_RD:'false',AI_STRATEGY:'openai'}});
+async function launch(dir,wait=false,panels=''){
+ const factory=panels?'true':'false';
+ const child=spawn(process.execPath,['-e',fixture,dir,panels||(wait?'wait':'complete')],{cwd:path.resolve(__dirname,'..'),stdio:['ignore','ignore','inherit','ipc'],
+  env:{...process.env,CHEMLAB_MULTI_INSTANCE:'false',CHEMLAB_FACTORY_RD:factory,CHEMLAB_SPECIALIST_AGENTS:factory,CHEMLAB_OPENAI_WEB_RESEARCH:'false',AI_STRATEGY:'openai'}});
  const [port]=await once(child,'message');
  const url='http://127.0.0.1:'+port;
  return {stop:async()=>{if(child.exitCode!==null||child.signalCode)return;const done=once(child,'exit');child.kill();await done},
+  resume:ticket=>fetch(url+'/api/expert/continue',{method:'POST',headers:{Authorization:'Bearer one','X-Expert-Job':id,'Content-Type':'application/json'},body:JSON.stringify({ticket})}),
   count:()=>fetch(url+'/count').then(r=>r.json()),
   run:(method='GET',token='one',key=id)=>fetch(url+'/api/expert'+(method==='GET'?'/status':''),{
    method,headers:{Authorization:'Bearer '+token,'X-Expert-Job':key,'Content-Type':'application/json'},
@@ -99,4 +107,25 @@ test('journal expiry, safe directory and public checkpoint allowlist',t=>{
   [{balanced:true,complete:true,title:'trial',rows:[{name:'PRIVATE'}]}]);
  assert.deepEqual(snap.ideas,['trial']);assert.equal(snap.reviews.length,1);
  assert.doesNotMatch(JSON.stringify(snap),/PRIVATE|secret/);
+});
+
+test('killed worker after two panels requires fresh consent and runs only missing reviews and synthesis', {timeout:25000},async t=>{
+ const dir=scratch(t),first=await launch(dir,false,'panels');
+ try{
+  assert.equal((await first.run('POST')).status,202);
+  for(let i=0;i<120&&await first.count()!==3;i++)await new Promise(r=>setTimeout(r,10));
+  assert.equal(await first.count(),3);
+ }finally{await first.stop()}
+ const second=await launch(dir,false,'panels-complete');
+ try{
+  const d=await (await second.run()).json();
+  assert.equal(d.code,'interrupted');assert.equal(d.continuation.panels,2);assert.equal(d.continuation.maxCalls,3);
+  assert.equal(await second.count(),0);
+  assert.equal((await second.resume(d.continuation.ticket)).status,202);
+  const r=await (await second.run()).json();
+  assert.equal(r.ok,true);assert.equal(r.answer,'Synthetic private result');
+  assert.equal(r.activity.calls[2].status,'interrupted');
+  assert.equal(r.activity.calls.length,6);assert.equal(await second.count(),3);
+  assert.equal((await second.resume(d.continuation.ticket)).status,409);
+ }finally{await second.stop()}
 });

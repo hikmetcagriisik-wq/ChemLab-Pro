@@ -41,17 +41,21 @@ function scopeFor(b){
  if(i.explicitCaramel&&cls)return {mode:'caramel_preparation',class:cls,task:'Kullanıcı hazır karamel preparasyonu veya kullanımını istiyor; yeni karamel sentezi değil.'};
  return {mode:'product_manufacture',target:b.manufacturingTarget};
 }
-async function runFactory({brief:b,evidence,context,prompt,normalize,call,progress=()=>{},onError=()=>{},saveCandidates=()=>{}}){
+async function runFactory({brief:b,evidence,context,prompt,normalize,call,progress=()=>{},onError=()=>{},saveCandidates=()=>{},factorySteps=[],persist=()=>{}}){
+ const step=require('./expert-continuity').replay(factorySteps,persist);
  const desired=b.revision?1:5, accepted=[], rejected=[], keys=new Set(), reports=[], findings=[];
  let calls=0, auditFailed=false;const auditCoverage=[];
  const sanitized=f=>JSON.parse(JSON.stringify(f,(k,v)=>['stock','identity','grams','factoryReview'].includes(k)?undefined:v));
  async function ask(system,body,opts={}){
-  calls++;return call(system,JSON.stringify(body),opts);
+  const record=step(opts.audit?'audit':'design',body);
+  if(record.value)return record;
+  calls++;return {...await call(system,JSON.stringify(body),opts),record};
  }
  async function develop(count,reason,extra=[]){
   progress('Reçete geliştirme · '+accepted.length+'/'+desired+' aday');
   const result=await ask(prompt(b,count),{brief:b,manufacturingRequest:scopeFor(b),evidence:context,existing:accepted.map(f=>({title:f.title,kind:f.kind,phase:f.targetPhase,inputs:f.rows.map(r=>r.name)})),rejected:rejected.slice(-15),reviewFindings:extra,task:reason,requiredCount:count,coverageQuestions:Coverage.plan(b).map(({id,question})=>({id,question})),diversityHint:b.intent?.makeCaramel?'Sınıf sabit kalsın. Belgeli gıda tipi karbonhidrat bazları (sakkaroz, glikoz şurubu, dekstroz, invert şurup, uygun karışım) ve ticari kuru madde farkları açısından gerçek seçenekleri araştır; aynı girdi ve oranı kopyalama. İlgisiz hazır karamel veya yanlış sınıf reaktantı kullanma. Kesin RG, basınç, sıcaklık ve verim iddiası değil ölçülecek pilot hedefi. E150a için asitsiz, sitrik asit destekli ve NaOH destekli yolları ayrı kıyasla; güvenli ve doğrulanabilir olmayanları koşullu/elenmiş olarak belirt. Asit/baz kullanılacaksa tesis ve güvenlik doğrulaması gerekli.':'Farklı hammadde ticari formları, pigment veya teknoloji, proses ve uygulamaya göre gerçek farklılık oluştur.'});
-  const report=normalize(result.answer,b,evidence);
+  const report=result.value||normalize(result.answer,b,evidence);
+  result.record?.save(report);
   reports.push(report);
   rejected.push(...(report.rejectedFormulations||[]));
   for(const raw of report.formulations||[]){
@@ -67,9 +71,13 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
   progress('OpenAI teknik ve gıda güvenliği denetimi · '+list.length+' aday');
   try{
    const result=await ask(reviewer+' Üretim hedefi için manufacturingRequest alanı bağlayıcıdır; talep dışı kabul etme. Sınıfı ve güvenlik koşullarını ayrıca denetle. Gözlemlenmemiş kaynak kimliğini varsayma.',{manufacturingRequest:scopeFor(b),brief:{intent:b.intent,known:b.known,manufacturingTarget:b.manufacturingTarget,archiveChecks:b.archiveChecks},evidence:context,coverageQuestions:Coverage.plan(b).map(({id,question})=>({id,question})),coverageDecisions:reports.flatMap(r=>r.coverage||[]),candidates:list.map((f,id)=>({id,recipe:sanitized(f)}))},{audit:true});
+   if(result.value){
+    auditCoverage.push(...result.value.coverage);
+    return list.map((f,id)=>({...f,factoryReview:result.value.verdicts[id]}));
+   }
    const raw=JSON.parse(result.answer);
    if(!Array.isArray(raw.reviews))throw Error('audit');
-   auditCoverage.push(...Coverage.normalize(raw.coverage));
+   const coverage=Coverage.normalize(raw.coverage);auditCoverage.push(...coverage);
    const byId=new Map(),duplicates=new Set();
    for(const x of raw.reviews){
     if(byId.has(x?.id))duplicates.add(x.id);
@@ -77,8 +85,11 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
     byId.set(x.id,{verdict:x.verdict,score:Math.round(x.score),issue:String(x.issue).slice(0,1200),action:String(x.action).slice(0,1200)});
    }
    for(const id of duplicates)byId.delete(id);
-   return list.map((f,id)=>({...f,factoryReview:byId.get(id)||{verdict:'unreviewed',issue:'Bu aday için geçerli denetim sonucu alınamadı.',action:'Teknik ve laboratuvar incelemesi gerekli.'}}));
+   const verdicts=list.map((_,id)=>byId.get(id)||{verdict:'unreviewed',issue:'Bu aday için geçerli denetim sonucu alınamadı.',action:'Teknik ve laboratuvar incelemesi gerekli.'});
+   result.record.save({coverage,verdicts});
+   return list.map((f,id)=>({...f,factoryReview:verdicts[id]}));
   }catch(e){
+   if(e.status===409)throw e;
    auditFailed=true;onError(e);
    return list.map(f=>({...f,factoryReview:{verdict:'unreviewed',issue:'OpenAI denetimi tamamlanmadı.',action:'Teknik ve laboratuvar incelemesi gerekli.'}}));
   }
@@ -119,7 +130,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
    await develop(Math.min(3,desired-before),'Düzeltme turu '+(round+1)+': elenenlerin somut gerekçelerini gider. Daha önce kabul edilenleri kopyalama. Eksik sayıyı gerçekten farklı ve uygulanabilir, güvenli koşullu pilotlarla tamamla.',retryFindings.slice(-12));
    retained.push(...keepReviewed(await auditCandidates(accepted.slice(before))));
    stalled=retained.length===before?stalled+1:0;
-  }catch(e){lastError=e;onError(e);break;}
+  }catch(e){if(e.status===409)throw e;lastError=e;onError(e);break;}
  }
  if(!reports.length)throw lastError||Error('incomplete_report');
  const report={...reports[0],formulations:retained.sort((a,b)=>(b.factoryReview?.score??-1)-(a.factoryReview?.score??-1)),rejectedFormulations:rejected};
