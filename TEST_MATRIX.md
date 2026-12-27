@@ -1,5 +1,13 @@
 # Kabul matrisi
 
+## Stüdyo v147
+
+- Başlangıçta 634, son temiz kurulumdan sonra 641 Node testi geçti. Hata, iptal ve atlama yok. Yerel check:release 42 dosya ve erişim kontrolünü doğruladı. Kök ve desktop dizinlerinde npm audit --omit=dev bilinen açık bildirmedi. Sertifika doğrulaması açık.
+- Yeni test/pilot-follow-up.test.js bağımsız olumlu ölçümü, değiştirilmiş koşul ve numuneyi, kopuk ve çatallı bağlantıları, belirsizliği, geri alınan incelemeyi, yedek birleştirmeyi ve ilk ölçüm oranının paydasını sınar.
+- scripts/browser-follow-up.cjs sentetik 250 kg pilotta pH 3,8 ± 0,05 ölçümünü izledi. 3,3–3,5 dışındaki sonuçtan sonra ikinci aday seçildi. Elle prosese geçiş durdu. Yeni numunede 3,42 ± 0,05 kaydedilmesi tek başına uyarıyı kaldırmadı. İnceleme reddi ve onayı, diğer sekmenin eski kararı, ilk ölçüm oranı, yeniden açma, çevrimdışı işlem ve .clpf içerik dönüşü sınandı. Açık tema renkleri düzeltildi.
+- browser-decisions içinde sentetik OpenAI fikri aktarıldı. Yeni sapmadan sonra aynı fikir tekrar gösterildiğinde aktarım düğmesi sunulmadı. Numune ve lot rumuzları model girdisinde yoktu.
+- 16 Edge programı geçti. browser-acceptance, browser-check, browser-colour-fit, browser-continuity, browser-decisions, browser-expert, browser-folder, browser-follow-up, browser-infinity, browser-method, browser-pilot, browser-rd-studio, browser-recovery, browser-stations, browser-sync, browser-vault. Masaüstü ve 320/390 piksel tarayıcı görünümü sınandı. Fiziksel iOS, tesis ve canlı model kabulü ayrı.
+
 ## Stüdyo v146
 
 - Ayrı test araçları ve Edge ile kök ve desktop temiz kurulumu yapıldı. Başlangıçta 630, son durumda 634 Node testi geçti. Hata, iptal ve atlama yok. npm run check:release yerelde erişim kısıtını ve 42 dosyayı doğruladı. npm audit --omit=dev her iki dizinde de bilinen açık bildirmedi. TLS doğrulaması açık kaldı.

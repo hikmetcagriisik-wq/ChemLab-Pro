@@ -1,5 +1,14 @@
 # Mühendislik sınırları
 
+## Deney sapması ve inceleme
+
+- Ölçüm aralığı bütünüyle sınır dışındaysa o teknik seri için inceleme açılır. Belirsizlik bilinmiyorsa kesin hüküm verilmez. Aralığın sınırla kısmen örtüşmesi kapanış dayanağı değildir.
+- Aynı reçete, hedefler, proses, giriş kütlesi, yöntem, test, birim ve sınırlar korunur. Takip ölçümü ayrı numune, yapılan kontrol ve önceki ölçüm bağlantısı gerektirir. Bağlantısız olumlu bir kayıt önceki sapmayı kapatamaz.
+- İnceleme kararında ölçüm, sorumlu rumuzu, zaman ve gerekçe korunur. Rumuz kimlik doğrulaması veya elektronik imza sağlamaz. Yeni kanıtla inceleme yeniden açılabilir. Eski ölçüm veya karar silinmez.
+- İlk ölçümlerde hedefe uyum, aynı serinin kesin sınıflanabilen ilk sonuçlarından aralık içinde olanların payıdır. Tekrarlar, sınırla örtüşen sonuçlar ve belirsizliği bilinmeyen ölçümler ayrı tutulur. Payda yoksa oran üretilmez. Farklı lot ve temsiliyet etkileri ayrıca değerlendirilir.
+
+## Genel kurallar
+
 - Reçetede kütle birimleri, baz, faz, ticari form ve toplamı göster. Eksik ölçümü sıfırla doldurma. %100 kütle dengesi üretim onayı sağlamaz.
 - Pigmenti uygulama, çözünürlük, pH, sıcaklık ve süre, ambalaj ve stabiliteyle incele. Birimleri veya tedarikçi metotları farklı güç değerlerini eşitleme.
 - Ölçülen, hesaplanan ve varsayılan değerleri ayır. Spektrumda dalga boyu, blank, optik yol ve seyreltmeyi kaydet. Titrasyon eğrisi olmadan kesin doz verme.

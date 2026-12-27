@@ -1,3 +1,13 @@
+# Stüdyo v147 · sapma takibi ve tekrar ölçümleri
+
+[Başlangıç](docs/v147-baslangic.md) · [Kılavuz](docs/studyo-v147.md) · [Windows](docs/windows-v147.md)
+
+- PilotReview eski ölçümleri korur. Tamamen sınır dışında kalan bir sonuç yeni numune ve aynı yöntemle takip edilebilir. Koşul değişikliği ayrı seri gerektirir. Aralık içi tekrarın ardından rumuz ve gerekçeyle değerlendirme kaydı alınır. Yeni sapma incelemesi başlatmak için önceki karar yeniden açılabilir.
+- Birden çok sapma varsa yalnız incelenen zincirin uyarısı kalkar. İnceleme üretim veya resmî kalite kabulü sağlamaz. Başarısız eski aile notları, kesin serilerden ayrı kalır.
+- Otomatik seçim bekleyen adaydan sonraki teknik olarak uygun adayı arar. OpenAI fikir aktarımı, yerel danışman, manuel proses seçimi, hesap alanlarına aktarım ve tartım çıktısı açık sapmayı yeniden denetler. Taslak hesap ve ölçümler görülebilir.
+- Deney hafızası tarayıcı profiline aittir. İlk ölçümlerin kesin sınıflanan kısmı aynı teknik seri ve tasarım kaynağı içinde gösterilir. Bilinmeyen belirsizlik, sınırla örtüşen ölçüm ve tekrarlar ayrıca sayılır. Bunlar resmî veya istatistiksel bir başarı iddiası oluşturmaz.
+- Mevcut tesis defterinde trials ve trialReviews alanları isteğe bağlıdır. Yeni kayıtlar .clpf dosyasıyla yedeklenir. Özel veriler yapay zekâ isteğine otomatik eklenmez. Bu sürüm yeni bir sağlayıcı hesabı ya da üretim şeması gerektirmez.
+
 # Stüdyo v146 · Excel arşivinden pilot karşılaştırmasına
 
 [Başlangıç incelemesi](docs/v146-baslangic.md) · [Kılavuz](docs/studyo-v146.md) · [Windows](docs/windows-v146.md)

@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v147
+
+[Windows](windows-v147.md) · [Kılavuz](studyo-v147.md) · [Kabul matrisi](../TEST_MATRIX.md)
+
+Önbellek chemlab-pro-shell-v147, 42 uygulama dosyası. Yeni ortam değişkeni yok. Yayın öncesinde çalışan görevleri kontrol edin. Sentetik arayüz doğrulaması için ayrı test dizininde Playwright Core ve BROWSER_PATH ile node scripts/browser-follow-up.cjs çalıştırın. --live yalnız genel okumalara izin verir. OpenAI kabul testi ayrıca erişim ve kota gerektirir.
+
+Tesis defterini şifreli .clpf dosyası olarak saklayın. Özel arşivi ve projeleri ayrıca yedekleyin. Ayrı profilde açık sapma, kontrol ölçümü ve inceleme kayıtlarını doğrulayın. Eski tarayıcı verilerini silmeyin.
+
+Gerekirse aynı Render hizmetinde önceki 54533b3f6b5782f6797b6f9eafa33cde843da586 sürümüne yetkili dönüş yapın. v146 yeni incelemeleri yorumlayamaz, geçmiş sapmayı açık sayabilir. Eski sürüme yeni yedekleri aktarmayın. Geçişte v147 kopyasını ve yedeği koruyun. Sürüm, erişim kontrolü ve çevrimdışı dosyaları tekrar karşılaştırın.
+
 ## Stüdyo v146
 
 [Windows](windows-v146.md) · [Kılavuz](studyo-v146.md) · [Testler](../TEST_MATRIX.md)

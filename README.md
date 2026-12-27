@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v146** · [Windows paketi](docs/windows-v146.md) · [Kullanım kılavuzu](docs/studyo-v146.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v145-kabul.md)
+**Stüdyo v147** · [Windows paketi](docs/windows-v147.md) · [Kullanım kılavuzu](docs/studyo-v147.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v146-kabul.md)
+
+**Deney hafızası** üzerinden sınır dışı bir pilot sonucunu bulun. Yeni numunenin yöntem ve sınırlarını ilk deneyden alın. Yapılan kontrolü, ölçümü ve belirsizliği kaydedin. Aralık içi tekrar ayrıca inceleme gerektirir. Açık sapmalı aday otomatik öneriden çıkar. Ölçüm, karar ve yeniden açılan inceleme şifreli tesis yedeğine dahildir.
 
 **Excel arşivi aç** ile bir klasörü veya birden çok .xlsx dosyasını cihazda inceleyin. Yüzde dengesi, işlev profili ve inceleme gerektiren girdileri karşılaştırın. Belleğe aldıktan sonra stüdyoda yerel pilotu açın. Teknik ayrıntılarda en yakın tablolar görünür. **Şifreli cihaz kasası** üzerinden .clav yedeğini ayrı bir profilde doğrulayabilirsiniz. Bu yol dış modele, sunucuya veya üretim kaydına özel içerik aktarmaz.
 
