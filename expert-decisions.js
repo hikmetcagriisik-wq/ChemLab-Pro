@@ -1,0 +1,111 @@
+'use strict';
+// The comparison is limited to explicit, like-for-like constraints in one request.
+// Model ranges are proposals. They cannot update a specification or measurement.
+const RD=require('./public/rd-engine');
+const fields={
+ ph:['pH','pH',0,14],temp:['Ürün sıcaklığı','°C',-50,250],seconds:['Isıl işlem süresi','s',0.001,864000],
+ batchKg:['Giriş kütlesi','kg',0.001,50000],dosePct:['Uygulama dozu','% k/k',0,100]
+};
+const stages={application:'Son ürün',preparation:'Preparat',feed:'Besleme'};
+const note=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[\u0000-\u0008\u000B-\u001F]/.test(s)?s.trim():'';
+const exact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k));
+const numbers=(a,b)=>a===b?String(a):a+'–'+b;
+function readDecision(row){
+ const ranges=[];
+ let invalid=0;
+ if(row.ranges!==undefined&&(!Array.isArray(row.ranges)||row.ranges.length>4))invalid++;
+ else for(const x of row.ranges||[]){
+  if(!exact(x,['metric','stage','unit','low','high','kind'])||
+     typeof x.metric!=='string'||typeof x.stage!=='string'||
+     !Object.hasOwn(fields,x.metric)||!Object.hasOwn(stages,x.stage)||!['boundary','experiment'].includes(x.kind)){
+   invalid++;continue;
+  }
+  const [,unit,min,max]=fields[x.metric];
+  if(x.unit!==unit||!Number.isFinite(x.low)||!Number.isFinite(x.high)||x.low<min||x.high>max||x.low>x.high||
+    (x.metric==='dosePct'&&x.stage!=='application')||(x.metric==='batchKg'&&x.stage!=='feed')){
+   invalid++;continue;
+  }
+  ranges.push({metric:x.metric,stage:x.stage,unit,kind:x.kind,low:x.low,high:x.high});
+ }
+ const disposition=['test','hold','review'].includes(row.disposition)?row.disposition:'unknown';
+ return {ranges,invalid,disposition};
+}
+function compare(reviews,known={}){
+ const groups=new Map(),holds=[],gaps=[],experiments=[];
+ let dropped=0;
+ for(const r of reviews){
+  if(r.status!=='completed'){gaps.push({role:r.role,reason:'Uzman değerlendirmesi eksik.'});continue}
+  if(r.disposition==='hold')holds.push({roles:[r.role],reason:r.findings[0],next:r.tests[0]});
+  if(!r.disposition||r.disposition==='unknown'||r.disposition==='review')gaps.push({role:r.role,reason:'Teknik karar açık.'});
+  if(r.invalid){
+   dropped+=r.invalid;
+   gaps.push({role:r.role,reason:'Geçersiz aralık veya birim çıkarıldı.'});
+  }
+  if(r.unverified)gaps.push({role:r.role,reason:'Doğrulanamayan kaynak kimliği çıkarıldı.'});
+  for(const x of r.ranges||[]){
+   if(x.kind==='experiment'){experiments.push({role:r.role,...x});continue}
+   const k=x.metric+'|'+x.stage;
+   if(!groups.has(k))groups.set(k,[]);
+   groups.get(k).push({...x,role:r.role});
+  }
+ }
+ const comparisons=[];
+ for(const list of groups.values()){
+  const {stage,metric,unit}=list[0];
+  // An unlabeled application pH or heat target must not constrain an intermediate feed.
+  const target=stage===(metric==='batchKg'?'feed':'application')&&Number.isFinite(known[metric])?known[metric]:null;
+  const low=Math.max(...list.map(v=>v.low)),high=Math.min(...list.map(v=>v.high));
+  const different=high<low,outside=target!==null&&(target<low||target>high);
+  const state=different?'conflict':outside?'outside':'compatible';
+  const label=stages[stage]+' · '+fields[metric][0],roles=[...new Set(list.map(x=>x.role))];
+  comparisons.push({label,metric,stage,unit,roles,list,target,state});
+  if(different||outside){
+   holds.push({roles,reason:label+(different?' için ortak aralık yok.':' için belirtilen hedef '+target+' '+unit+' önerilen aralığın dışında.'),
+    next:'Matris, baz ve ölçüm yöntemini kontrol edin. '+list.map(x=>numbers(x.low,x.high)+' '+unit).join(' / ')+' değerlerini ortalamayın.'});
+  }
+ }
+ const tests=[];
+ for(const r of reviews.filter(r=>r.status==='completed')){
+  for(const t of r.tests){
+   const id=t.toLocaleLowerCase('tr-TR').replace(/\s+/g,' ').trim();
+   const old=tests.find(x=>x.id===id);
+   if(!old)tests.push({id,text:t,roles:[r.role]});else if(!old.roles.includes(r.role))old.roles.push(r.role);
+  }
+ }
+ return {version:1,state:holds.length?'hold':gaps.length||!reviews.length?'review':'test',comparisons,holds,gaps,dropped,experiments,
+  tests:tests.map(({text,roles})=>({text,roles}))};
+}
+const instruction='Her rolde disposition alanı test (yalnız deney önerisi), review (eksik teknik inceleme) veya hold (talebi durduran gerekçeli uygunsuzluk) olmalı. Duruşta ilk bulguya neden, ilk teste çıkış koşulu yaz. ranges dizisine yalnız bu talebin aynı matrisi için karşılaştırılabilir, açık birim ve aşaması olan değerleri ekle. Bilinmeyenlerde [] gönder. En çok 4 öğe, her biri {"stage":"application","metric":"ph","unit":"pH","low":3,"high":4,"kind":"experiment"} biçiminde. Örnekteki sayıları kullanma. stage application (son ürün), preparation (preparat), feed (besleme). metric ve unit çiftleri ph/pH, temp/°C (ürün sıcaklığı), seconds/s (ısıl süre), dosePct/% k/k (yalnız son ürün), batchKg/kg (yalnız giriş kütlesi). Farklı pilot önerileri experiment, hepsini sınırlayan teknik koşul boundary. Deney değerini sınır sayma. Her rol için mevcut kaynak ve yönteme göre incele. Geçersiz veya eksik sonuçları tamamlanmış sayma.';
+// The model can annotate only IDs generated from public local templates.
+// Neither private archive rows nor weighing tables are sent for idea selection.
+function menu(brief){
+ const r=RD.localReport(brief.intent);
+ return RD.rankedOptions(r).filter(a=>a.selectable&&a.index>=0&&a.f.balanced&&a.f.complete&&!a.f.feedOnly).slice(0,4)
+  .map(({index,f})=>({id:'P'+(index+1),title:f.title,kind:f.kind,phase:f.targetPhase}));
+}
+const ideaPrompt=' Ek olarak ideas dizisi döndür. Yalnız optionMenu içindeki kimliklerden bir ila dört farklı yolu değerlendir. Her öğe {"id":"P1","decision":"test","why":"teknik fark","risk":"kritik belirsizlik","trial":"ölçüm ve karşılaştırma","sourceIds":[]} şeklinde olsun. Uygun olmayan yolu exclude kararıyla açıkla. Uygun yol yoksa [] gönder. Sayısal doz veya değişiklik uygulama. Kaynak belirtmek için yalnız erişilen metindeki kimlikleri kullan. Kaynaklar teknik iddiaları otomatik doğrulamaz.';
+function routes(raw,options,evidence){
+ const rows=Array.isArray(raw)&&raw.length<=4?raw:[];
+ const allowed=new Set((evidence?.sources||[]).filter(s=>s.citationStatus!=='excluded'&&['retrieved','fetched'].includes(s.liveStatus)&&s.excerpt).map(s=>s.id));
+ const result=[];
+ for(const idea of rows){
+  const match=options.find(o=>o.id===idea?.id);
+  if(!match||rows.filter(x=>x?.id===match.id).length!==1||!exact(idea,['id','decision','why','risk','trial','sourceIds'])||
+    !['test','exclude'].includes(idea.decision)||!note(idea.why,500)||!note(idea.risk,500)||!note(idea.trial,700)||
+    !Array.isArray(idea.sourceIds)||idea.sourceIds.length>6||!idea.sourceIds.every(id=>typeof id==='string'&&allowed.has(id)))continue;
+  result.push({...match,decision:idea.decision,why:idea.why.trim(),risk:idea.risk.trim(),trial:idea.trial.trim(),sourceIds:[...new Set(idea.sourceIds)]});
+ }
+ return result;
+}
+function stopMessage(review){
+ return 'Uzman karşılaştırması tamamlandı. Çelişki veya durdurma gerekçesi nedeniyle pilot oluşturulmadı. '+review.holds[0].reason+' '+review.holds[0].next;
+}
+function heldReport(brief,evidence){
+ const summary=stopMessage(evidence.specialists.decision);
+ const d=RD.localReport({...brief.intent,conflict:true});
+ const report={...d.report,title:'Teknik inceleme bekleniyor',summary,recommendation:summary,formulations:[],parameters:[],quality:[],dosages:[],verification:[],process:[],sourceNotes:[],alternatives:[],formulationNote:summary};
+ return {ok:true,brief,evidence,report,providers:['openai'],reviewed:false,balanced:false,complete:false,status:'hold',
+  factory:{requested:brief.revision?1:5,eligible:0,reviewed:0,providerCalls:0,validation:'held'},
+  audit:{provider:'local',verdict:'reject',summary,findings:evidence.specialists.decision.holds.map(x=>({issue:x.reason,action:x.next}))}};
+}
+module.exports={readDecision,compare,instruction,menu,ideaPrompt,routes,stopMessage,heldReport};

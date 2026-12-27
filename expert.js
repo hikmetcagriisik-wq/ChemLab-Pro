@@ -4,6 +4,7 @@ const Pilot=require('./public/pilot');
 const {validateReferences}=require('./expert-evidence');
 const Product=require('./expert-product');
 const RD=require('./public/rd-engine');
+const Decisions=require('./expert-decisions');
 const {checkTexts}=require('./public/archive-local');
 // Fixed public vocabulary. No original question, customer identifiers, prices or private recipe rows reach providers.
 const EXTRA=[
@@ -91,6 +92,10 @@ function prepare(body){
  const k=body?.known&&typeof body.known==='object'?body.known:{};
  const previous=body?.followUp===true&&Array.isArray(body?.priorTerms)?body.priorTerms.slice(0,30).filter(t=>typeof t==='string'&&techTerms(t).includes(t)):[];
  const terms=[...new Set([...techTerms([question,body?.technicalContext,k.matrix,k.color,k.form,k.targetForm,k.phase,k.family].map(v=>typeof v==='string'?v.slice(0,4000):'').join(' ')),...previous])];
+ if(body?.consult===true){
+  const purpose=body.aim==='idea'?'new product development':body.aim==='problem'?'troubleshooting':null;
+  if(purpose&&!terms.includes(purpose))terms.push(purpose);
+ }
  const known={};
  for(const [n,[lo,hi]] of Object.entries(numeric)){const v=safeNumber(k[n],lo,hi);if(v!==null)known[n]=v;}
  // Only explicit numeric values from the request; never infer measured values.
@@ -395,6 +400,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
    context.design={caramel:b.intent.explicitCaramel?b.intent.caramel:undefined,makeCaramel:b.intent.makeCaramel,app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio};
    if(!context.topic.length&&!b.terms.length&&!/pH|°C/i.test(req.body.question))return res.status(422).json({ok:false,error:'Konuyu tanıyamadım. Örneğin “Neden bu emülgatör?” veya “Çökelme nasıl önlenir?” yaz.'});
    if(!context.topic.length)context.topic=b.terms.slice(0,8);
+   const ideation=name==='openai'&&req.body.aim==='idea'&&!b.terms.includes('troubleshooting');
+   if(ideation)context.optionMenu=Decisions.menu(b);
    if(b.terms.includes('new product development'))context.assignment='Sunulan teknik girdilerle yeni ürün fikirlerini karşılaştır. Ayrı matris, yatırım gereksinimi, maliyet belirsizliği, pazar riski ve ilk doğrulama deneyi belirt. Stok varsayma.';
    if(b.terms.includes('troubleshooting'))context.assignment='Olası kök nedenleri kanıtlarına göre sırala. Her hipotez için ayırt edici ölçüm, güvenli düzeltme ve önleme planı ver. Partiyi serbest bırakma.';
    if(!admit([name],res,false))return;
@@ -409,16 +416,22 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     if(deep){
      evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,saveWork,signal:consultSignal,specialists:true,onError:()=>{}});
      task.check();consultSignal.throwIfAborted();
-     evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,call:async(system,prompt,opts)=>{consultSignal.throwIfAborted();reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
+     evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,checkpoint:s=>saveWork({...evidence,specialists:s}),call:async(system,prompt,opts)=>{consultSignal.throwIfAborted();reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
      saveWork(evidence);
+     task.check();consultSignal.throwIfAborted();
+     context.comparison=evidence.specialists.decision;
+     if(context.comparison.state==='hold'){
+      return finishConsult(200,{ok:true,answer:Decisions.stopMessage(context.comparison),provider:name,topic:context.topic.join(', '),evidence,ideas:[]});
+     }
      context.evidence={sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,title,url,liveStatus,excerpt})=>({id,title,url,liveStatus,excerpt:str(excerpt).slice(0,800)})),specialists:evidence.specialists.reviews.filter(x=>x.status==='completed')};
     }
     progress('Teknik danışmanlık · bulguların birleştirilmesi');
     reserveProvider(name);
-    const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında Türkçe yanıt ver. Uzman bulguları veya kaynaklar verilmişse ayrıntılı gerekçeli cevap ver; kaynak ID ile ilişkilendir, alıntı uydurma, çelişkileri ve pilot varsayımlarını belirt. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme.',JSON.stringify(context),{draft:true,compact:true,outputLimit:deep?3000:800,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(deep?100000:45000)])});
-    const answer=JSON.parse(result.answer).answer;
+    const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında Türkçe yanıt ver. Uzman bulguları veya kaynaklar verilmişse ayrıntılı gerekçeli cevap ver; kaynak ID ile ilişkilendir, alıntı uydurma, çelişkileri ve pilot varsayımlarını belirt. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme. comparison içindeki aralıklar yalnız teknik öneridir. Eksik incelemeyi tamamlanmış sayma.'+(ideation?Decisions.ideaPrompt:''),JSON.stringify(context),{draft:true,compact:true,outputLimit:deep?3000:800,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(deep?100000:45000)])});
+    const raw=JSON.parse(result.answer),answer=raw.answer;
+    const ideas=ideation?Decisions.routes(raw.ideas,context.optionMenu,evidence):null;
     if(typeof answer!=='string'||!answer.trim())throw Error();
-    return finishConsult(200,{ok:true,answer:answer.slice(0,deep?12000:2000),provider:name,topic:context.topic.join(', ')||'pH / °C',...(evidence?{evidence}: {})});
+    return finishConsult(200,{ok:true,...(ideation?{ideas,targets:b.known}:{}),answer:answer.slice(0,deep?12000:2000),provider:name,topic:context.topic.join(', ')||'pH / °C',...(evidence?{evidence}: {})});
    }catch(e){return finishConsult(e.status===429?429:502,{ok:false,code:failure(e,name).code,error:failure(e,name).message})}
    finally{busy=false}
   }
@@ -453,14 +466,24 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     const evidence=await deepEvidence(b,{research,openai,reserveProvider,progress,saveWork,signal,specialists,onError:e=>diagnose(e,'openai')});
     task.check();signal.throwIfAborted();
     const context={excludedSourceIds:evidence.sources.filter(x=>x.citationStatus==='excluded').map(x=>x.id),sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,type,title,url,year,liveStatus,scope,excerpt,citationStatus,provider})=>({id,type,title,url,year,liveStatus,scope,excerpt:str(excerpt).slice(0,1200),citationStatus,provider})),webSummary:evidence.webSummary||''};
-    if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{signal.throwIfAborted();reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
+    if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,checkpoint:s=>saveWork({...evidence,specialists:s}),onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{signal.throwIfAborted();reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.comparison=evidence.specialists.decision;context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
     task.check();signal.throwIfAborted();
     saveWork(evidence);
+    if(context.comparison?.state==='hold'){
+     progress('Teknik duruş · çelişkilerin incelenmesi gerekiyor');
+     finish(200,Decisions.heldReport(b,evidence));return;
+    }
     const factory=await require('./expert-factory').runFactory({brief:b,evidence,context,saveCandidates:list=>saveWork(evidence,list),prompt:factoryPrompt,normalize,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{
       signal.throwIfAborted();reserveProvider('openai');
       return openai(system,prompt,{draft:true,compact:false,signal:AbortSignal.any([signal,AbortSignal.timeout(260000)])});
     }});
     task.check();signal.throwIfAborted();
+    if(context.comparison?.state==='review'){
+     factory.reviewed=false;
+     if(factory.audit.verdict==='approve')factory.audit.verdict='revise';
+     factory.audit.summary+=' Uzman kapsamı eksik. Karar için teknik inceleme gerekli.';
+     factory.report.formulationNote=factory.audit.summary;
+    }
     const formulations=factory.report.formulations;
     finish(200,{ok:true,brief:b,evidence,...factory,providers:['openai'],balanced:formulations.length>0&&formulations.every(f=>f.balanced),complete:formulations.length>0&&formulations.every(f=>f.complete),status:'pilot-taslak'});
     return;
