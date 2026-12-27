@@ -182,6 +182,7 @@
   if(!active&&(stage>=2||stage===0))for(const m of methods)detail(box,m.title,d=>{line(d,'Kaynak',source(m));list(d,m.steps);list(d,m.notes)});
  }
  async function open(parent,intent,recipe,stage,basis=100,project,candidates=[],eligible=false){
+  root.mountDeviceArchive?.(parent,recipe,candidates);
   const section=node('details',undefined,'expertOption');section.setAttribute?.('data-memory','');section.append(node('summary','Şirket teknik hafızası'));const box=node('div');section.append(box);parent.append(section);
   const t=resetIfTokenChanged();
   if(!t){box.append(node('p','Özel kaynaklar için uygulama erişim anahtarını gir. Çevrimdışı taslaklar ayrı çalışır.','muted'));return}

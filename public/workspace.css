@@ -700,3 +700,16 @@ body.rd-modern .rdProgressCounts span{background:var(--resume-bg);color:var(--re
 body.rd-modern .rdProgressCounts b{color:var(--resume-key)!important;font-size:18px;font-variant-numeric:tabular-nums}
 body.rd-modern .rdContinue .btn.rdRevoke{background:transparent!important;color:var(--resume-key)!important;border:1px solid var(--resume-line)!important;margin:6px}
 body.rd-modern .rdContinue .btn:disabled{opacity:.65;cursor:default}
+
+/* Private workbook review */
+.wbActions{display:flex;gap:8px;flex-wrap:wrap;margin-block:10px}
+.wbActions [hidden],.localWorkbook [hidden],details.localWorkbook[hidden]{display:none!important}
+.wbActions .btn{min-height:42px;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.localWorkbook{min-width:0;overflow-wrap:anywhere;scroll-margin-top:90px}
+.localWorkbook progress{width:100%;accent-color:#168570}
+.localWorkbook details{margin:10px 0}
+.localWorkbook ul{max-height:290px;overflow:auto;padding-inline-start:22px;line-height:1.6}
+.localWorkbook li{padding-bottom:5px;font-variant-numeric:tabular-nums}
+.localWorkbook strong{display:block;margin-top:14px}
+body:has(#tab-archive:not(.hidden) #privateExcel[open]) #clai3-open{display:none!important}
+@media print{.localWorkbook,#privateHits,#privateCount,.wbActions{display:none!important}}

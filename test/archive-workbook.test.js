@@ -34,3 +34,13 @@ test('portable vault round trip, authentication, unsupported version and size gu
  await assert.rejects(V.open(V.unpack(tampered),password));
  bytes[4]=50;assert.throws(()=>V.unpack(bytes));
 });
+test('device pilots rank complete names above family resemblance without equating forms or counting copies',()=>{
+ const sheet=(name,p=30)=>({rows:[['Ad','%'],[name,p],['Water',100-p],['Toplam',100]]});
+ const pilot=[{name:'Siyah havuç tozu',pct:28},{name:'Su',pct:72}];
+ const near=sheet('Siyah havuç sıvı konsantresi'),same=sheet('Black carrot powder');
+ const items=A.comparePages([near,sheet('Paprika'),same,same,{...same,unverifiedCache:true},sheet('Siyah havuç tozu',15)],pilot);
+ assert.equal(items.length,3);assert.equal(items[0].full,true);assert.equal(items[0].lines[0].delta,-2);
+ assert.equal(items[2].similar,1);assert.equal(items[2].lines[0].delta,null);
+ assert.equal(A.comparePages([same],[{name:'Siyah havuç tozu'}])[0].lines[0].delta,null);
+ assert.deepEqual(A.comparePages([same],[{name:'Water',pct:100}]),[]);
+});

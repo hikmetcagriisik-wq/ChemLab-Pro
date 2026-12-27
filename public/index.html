@@ -2489,6 +2489,27 @@
   <section id="tab-archive" class="tab-panel hidden">
     <div class="card">
       <h2 class="card-title">Cihazdaki reçete arşivi</h2>
+      <details class="archiveHealth localWorkbook" id="privateExcel">
+        <summary>Excel arşivini aç</summary>
+        <p>Bir klasör veya birden çok .xlsx seçin. Önce önizlemeyi inceleyin. Dosyalar cihazda kalır.</p>
+        <div class="wbActions">
+         <button type="button" class="btn btn-primary" id="wbChooseFolder">Klasör seç</button>
+         <button type="button" class="btn" id="wbChooseFiles">Excel seç</button>
+         <input type="file" hidden id="wbFolder" webkitdirectory multiple aria-label="Excel klasörü">
+         <input type="file" hidden id="wbFiles" multiple accept=".xlsx" aria-label="Excel kitapları">
+        </div>
+        <p id="wbStatus" role="status"></p>
+        <progress id="wbProgress" aria-label="Taranan kitaplar" hidden></progress>
+        <div id="wbReview"></div>
+        <div class="wbActions">
+         <button type="button" class="btn btn-primary" id="wbApply" hidden>Bellekte aç</button>
+         <button type="button" class="btn" id="wbCancel" hidden>Vazgeç</button>
+        </div>
+        <details><summary>Kabul ölçütleri ve sınırlar</summary>
+         <p>Tek açık % tablosu, adlar, en az iki pozitif oran, 1 veya 100 toplamı ve bağımsız %100 kontrolü gerekir. Girdi formülleri çalıştırılmaz. Formüllü toplam yalnız doğrudan girilen satırlarla uyuşuyorsa kullanılabilir. Gizli veriler ve belirsiz tablolar ayrılır.</p>
+         <p>Yalnız kitap ve sayfa adı, toplam türü, malzemeler ve oranlar açılır. En çok 1.500 dosya, toplam 128 MiB, kitap başına 8 MiB, XML başına 4 MiB, 120 dolu satır ve 128 sütun. Büyük arşivleri bölün. Asıl Excel dosyalarını saklayın.</p>
+        </details>
+      </details>
       <details class="archiveHealth" id="archiveHealth">
         <summary>İçe aktarmadan önce arşivi denetle</summary>
         <p>Yerel tarama özetiyle aday sayısını, tekrarları ve incelenecek tabloları görün. Bu işlem reçete eklemez. Özet yalnız bu ekranda tutulur.</p>
@@ -2502,13 +2523,19 @@
       </details>
       <p class="card-sub">Özel çalışma kitabı arşivini (.json) seçin. Ham hücreler ve reçeteler cihazda kalır. Açık yüzde tablosu ve toplamı bulunan sayfalarda parti ölçeklemesi yapılabilir; bu üretim onayı değildir.</p>
       <input class="input" type="file" id="privateFile" accept=".json">
-      <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button></div>
+      <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button><button type="button" id="wbReturn" class="btn btn-sm">Arşivle stüdyoya dön</button></div>
       <details style="margin:12px 0"><summary>Şifreli cihaz kasası</summary>
         <p class="card-sub">İsteğe bağlı. Arşiv yalnız bu tarayıcıda şifreli saklanır, sunucuya gönderilmez. En az 12 karakterli benzersiz parola kullanın; parola kurtarılamaz. Tarayıcı verileri silinirse kayıt kaybolabilir; orijinal dosyanızı koruyun.</p>
         <label for="vaultPassword">Arşiv parolası</label><input id="vaultPassword" class="input" type="password" autocomplete="new-password" maxlength="1024">
-        <div class="btn-group" style="margin:12px 0"><button class="btn btn-sm" id="vaultSave">Cihaza şifrele ve kaydet</button><button class="btn btn-sm" id="vaultUnlock">Şifreli arşivi aç</button><button class="btn btn-sm" id="vaultDelete">Cihaz kaydını sil</button></div><p id="vaultStatus" role="status"></p>
+        <div class="btn-group" style="margin:12px 0"><button class="btn btn-sm" id="vaultSave">Cihaza şifrele ve kaydet</button><button class="btn btn-sm" id="vaultUnlock">Şifreli arşivi aç</button><button class="btn btn-sm" id="vaultDelete">Cihaz kaydını sil</button></div>
+        <p class="card-sub">Yedek için kayıtlı kasayı parolanızla doğrulayın. Başka cihazda aynı parolayla .clav dosyasını açın. İçe aktarma yalnız belleği değiştirir.</p>
+        <div class="wbActions">
+         <button type="button" class="btn btn-sm" id="vaultExport">Şifreli yedeği indir</button>
+         <button type="button" class="btn btn-sm" id="vaultImport">Yedekten aç</button>
+         <input type="file" hidden id="vaultRestore" accept=".clav" aria-label="Şifreli arşiv yedeği">
+        </div><p id="vaultStatus" role="status"></p>
       </details>
-      <input class="input" id="privateQuery" placeholder="Sayfa, pigment veya hammadde ara" aria-label="Yerel arşivde ara">
+      <input class="input" id="privateQuery" autocomplete="off" spellcheck="false" placeholder="Sayfa, pigment veya hammadde ara" aria-label="Yerel arşivde ara">
       <label><input type="checkbox" id="privateChecks" style="width:auto"> Taslak incelemesinde yalnız genel arşiv kontrol önerilerini kullan (ham reçete paylaşılmaz).</label><p id="privateCount" role="status"></p><div id="privateHits" style="overflow-wrap:anywhere"></div>
     </div>
     <div class="card">
@@ -2700,6 +2727,7 @@
 <script src="/workspace.js"></script>
 <script src="/pilot.js"></script>
 <script src="/archive-local.js"></script>
+<script src="/archive-workbook.js"></script>
 <script src="/archive-vault.js"></script>
 <script defer src="/draft.js"></script>
 <script defer src="/colour-advisor.js"></script>

@@ -79,6 +79,43 @@
   if(!Array.isArray(ids)||ids.length>Object.keys(rules).length||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!Object.hasOwn(rules,id)))throw Error('archive checks');
   return ids.map(id=>rules[id][2]);
  }
- const api={norm,terms,parse,inspect,rank,signals,checkTexts};
+ // Search terms may be broad. A numeric difference, however, requires the
+ // same full label after a small translation dictionary, never just a role.
+ function identity(value){
+  return String(value).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i')
+   .replace(/\s+/g,' ').trim().replace(/\bblack carrot\b/g,'siyah havuc').replace(/\bred cabbage\b/g,'kirmizi lahana')
+   .replace(/\bgarlic powder\b/g,'sarimsak tozu').replace(/\bpowder\b/g,'tozu').replace(/\bwater\b/g,'su')
+   .replace(/\bmaltodextrin\b/g,'maltodekstrin').replace(/\bsalt\b/g,'tuz').replace(/\bsugar\b/g,'seker')
+   .replace(/\bcitric acid\b/g,'sitrik asit').replace(/\bcoffee\b/g,'kahve');
+ }
+ const families=[/siyah havuc/,/kirmizi lahana/,/pancar|beetroot/,/spirulina|phycocyanin|fikosiyanin/,/paprika/,/kurkumin|curcumin/,/karoten|carotene/,/sarimsak|garlic/,/kahve/,/kakao|cocoa/,/domates|tomato/,/karabiber|black pepper/];
+ const family=name=>families.findIndex(r=>r.test(identity(name)));
+ function comparePages(pages,pilot){
+  if(!Array.isArray(pilot)||!pilot.length||pilot.some(r=>typeof r?.name!=='string'||!r.name.trim()))return [];
+  const unique=rows=>new Set(rows.map(r=>identity(r.name))).size===rows.length;
+  const valid=pilot.every(r=>Number.isFinite(r.pct)&&r.pct>0&&r.pct<=100)&&Math.abs(pilot.reduce((s,r)=>s+r.pct,0)-100)<1e-6&&unique(pilot);
+  const target=valid&&Roles.profile(pilot),matches=[],seen=new Set();
+  for(const p of pages){
+   const rows=parse(p.rows,p.truncated||p.unverifiedCache);
+   if(!rows||!unique(rows))continue;
+   const key=JSON.stringify(rows.map(r=>[identity(r.name),r.pct]).sort());
+   if(seen.has(key))continue;
+   seen.add(key);
+   const a=new Map(rows.map(r=>[identity(r.name),r])),b=new Map(pilot.map(r=>[identity(r.name),r]));
+   const common=[...a.keys()].filter(k=>b.has(k));
+   const anchors=common.filter(k=>!['carrier','sweetener','acid','antioxidant','preservative','alkali','emulsifier','stabilizer'].includes(Roles.role(a.get(k).name))&&k!=='tuz');
+   const similar=rows.filter(r=>!b.has(identity(r.name))&&family(r.name)>=0&&pilot.some(t=>family(t.name)===family(r.name)));
+   if(!anchors.length&&!similar.length)continue;
+   const bins=Roles.profile(rows),roles=target&&bins?Object.keys(bins).filter(k=>bins[k]===target[k]).length:0;
+   const lines=[...new Set([...a.keys(),...b.keys()])].map(k=>{
+    const x=a.get(k),y=b.get(k);
+    return {name:(x||y).name,archive:x?.pct??null,pilot:valid&&y?y.pct:null,shared:!!(x&&y),delta:valid&&x&&y?y.pct-x.pct:null};
+   });
+   const overlap=valid?lines.reduce((s,r)=>s+Math.min(r.archive||0,r.pilot||0),0):0;
+   matches.push({p,lines,valid,anchors:anchors.length,roles,similar:similar.length,overlap,common:common.length,full:valid&&common.length===lines.length});
+  }
+  return matches.sort((x,y)=>Number(y.full)-Number(x.full)||y.anchors-x.anchors||y.roles-x.roles||y.overlap-x.overlap||y.common-x.common).slice(0,4);
+ }
+ const api={norm,terms,parse,inspect,rank,signals,checkTexts,comparePages};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChemArchiveLocal=api;
 })(globalThis);
