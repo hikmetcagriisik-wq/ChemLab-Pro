@@ -609,3 +609,13 @@ body.rd-modern .rdRadar select{width:100%;max-width:100%}
 body.rd-modern .rdRadar .btn{margin:4px 5px 4px 0;white-space:normal}
 body.rd-modern :is(.rdAdvice,.rdRadar,.researchDigest) a{color:#006456!important;text-decoration:underline}
 body.rd-modern .rdRadar small{color:#34566a;font-weight:600}
+
+.archiveHealth{border:1px solid #3b6472;border-radius:12px;padding:12px 15px;margin:12px 0 18px;overflow-wrap:anywhere}
+.archiveHealth details{margin:10px 0}
+.archiveHealth summary{cursor:pointer;font-weight:650;min-height:36px;line-height:1.5}
+.archiveHealth .input{display:block;max-width:100%;margin:8px 0 12px}
+.archiveHealthGrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding-block:12px;border-block:1px solid #407473}
+.archiveHealthGrid dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.archiveHealth p{font-size:14px;line-height:1.5}
+
+body:has(#tab-archive:not(.hidden) #archiveHealth[open]) #clai3-open{display:none!important}

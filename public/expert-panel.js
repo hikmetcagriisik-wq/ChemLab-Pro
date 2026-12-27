@@ -1187,6 +1187,7 @@
   studioRoute('Üretim sorunu çöz',()=>{if(latest){goMain(2);const q=homeOut.querySelector('[aria-label="Pilota danış"]');if(q){q.closest('details').open=true;q.focus()}}else{brief.placeholder='Ürün ve gözlenen sorunu yaz. Örn. Yağlı dolguda faz ayrıldı.';brief.focus()}});
   studioRoute('Renk eşitle',()=>toolJump('qc','qcSpace'));
   studioRoute('Analiz değerlendir',()=>toolJump('qc'));
+  studioRoute('Arşivi denetle',()=>{toolJump('archive','archiveHealth');el('archiveHealthInput')?.focus({preventScroll:true})});
   studioRoute('Teknik hafıza',()=>{if(latest){goMain(0);const panel=homeOut.querySelector('[data-memory]');if(panel){panel.open=true;panel.scrollIntoView({block:'center'})}}else{intentLine.textContent='Ürünü tarif edip bir pilot aç. Teknik hafıza, çalışmayla eşleşen kayıtları getirecek.';brief.focus()}});
   const quickActions=collapse(composer,'Laboratuvar, teknik hafıza ve diğer araçlar',body=>body.append(actions));quickActions.classList.add('rdSecondaryActions');
   const advanced=make('details',null,'expertMore rdAdvanced');advanced.append(make('summary','Gelişmiş eski form ve hesap araçları'));

@@ -2489,6 +2489,17 @@
   <section id="tab-archive" class="tab-panel hidden">
     <div class="card">
       <h2 class="card-title">Cihazdaki reçete arşivi</h2>
+      <details class="archiveHealth" id="archiveHealth">
+        <summary>İçe aktarmadan önce arşivi denetle</summary>
+        <p>Yerel tarama özetiyle aday sayısını, tekrarları ve incelenecek tabloları görün. Bu işlem reçete eklemez. Özet yalnız bu ekranda tutulur.</p>
+        <label for="archiveHealthInput">Tarama özeti (.json)</label>
+        <input type="file" class="input" id="archiveHealthInput" accept=".json,application/json">
+        <button type="button" class="btn btn-sm" id="archiveHealthClear">Özeti kapat</button>
+        <div id="archiveHealthResult" role="status"></div>
+        <details><summary>Tarama özeti nasıl oluşturulur?</summary>
+         <p>Windows paketinde Arsiv-Denetle.cmd dosyasını açın. Excel kitaplarının ana klasörünü seçin. Kayıtların aslına dokunulmaz. Araç için PowerShell 7 gerekir.</p>
+        </details>
+      </details>
       <p class="card-sub">Özel çalışma kitabı arşivini (.json) seçin. Ham hücreler ve reçeteler cihazda kalır. Açık yüzde tablosu ve toplamı bulunan sayfalarda parti ölçeklemesi yapılabilir; bu üretim onayı değildir.</p>
       <input class="input" type="file" id="privateFile" accept=".json">
       <div class="btn-group" style="margin:12px 0"><button id="privateMatch" class="btn btn-sm">Proje talebiyle karşılaştır</button><button class="btn btn-sm" id="privateClose">Arşivi kapat</button></div>
@@ -2693,6 +2704,7 @@
 <script defer src="/draft.js"></script>
 <script defer src="/colour-advisor.js"></script>
 <script defer src="/company-panel.js"></script>
+<script defer src="/archive-health.js"></script>
 <script defer src="/expert-panel.js"></script>
 <script>
 (function() {
