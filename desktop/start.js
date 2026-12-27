@@ -1,12 +1,16 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const {createPlan}=require('./plan');
-function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLabPersonal')}={}){
+function launch({open=true,offline=false,home=path.join(process.env.LOCALAPPDATA||'.','ChemLabPersonal')}={}){
   fs.mkdirSync(home,{recursive:true});
   const file=path.join(home,'device.json');
   const device=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{host:'urn:uuid:'+crypto.randomUUID(),port:0};
   process.env.NODE_ENV='production';
-  require('./settings').load(home);
+  if(offline){
+    Object.assign(process.env,require('./settings').config({}),{
+      OPENAI_API_KEY:'',OPENAI_MODEL:'',CHEMLAB_GEMINI_ENABLED:'false',AI_STRATEGY:'openai'
+    });
+  }else require('./settings').load(home);
   process.env.CHEMLAB_ACCESS_TOKEN=crypto.randomUUID();
   const {app}=require('../server');
   const ticket=crypto.randomUUID(),secret=crypto.randomUUID();
@@ -21,6 +25,8 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
       used=true;res.setHeader('Set-Cookie','cl='+secret+'; Path=/; HttpOnly; SameSite=Strict');
       res.setHeader('Location','/');return end(303);
     }
+    if(offline&&(req.method!=='GET'||req.url.startsWith('/auth/')||
+       req.url.startsWith('/api/')&&!['/api/health','/api/ai/usage'].includes(req.url)))return end(403);
     if(req.method==='GET'&&req.url.startsWith('/auth/callback?')){
       try{
         const params=new URL(req.url,origin).searchParams;
@@ -69,5 +75,13 @@ function launch({open=true,home=path.join(process.env.LOCALAPPDATA||'.','ChemLab
   });
   return server;
 }
-if(require.main===module)launch();
+if(require.main===module){
+  const offline=process.argv.includes('--offline');
+  const instance=launch({offline});
+  instance.on('error',e=>{
+    console.error(e.code==='EADDRINUSE'?'Bu cihazda ChemLab baglanti noktasi kullanimda. Acik ChemLab penceresini kontrol edin.':'ChemLab baslatilamadi.');
+    process.exitCode=1;
+  });
+  instance.once('ready',()=>console.log((offline?'ChemLab Pro - Yerel calisma. ':'ChemLab Pro. ')+'Kapatmak icin Ctrl+C.'));
+}
 module.exports={launch};
