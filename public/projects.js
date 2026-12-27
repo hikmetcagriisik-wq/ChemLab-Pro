@@ -996,9 +996,10 @@
     return root.crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,
       {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   }
-  async function encrypt(project,password){
-    const bytes=new TextEncoder().encode(JSON.stringify(project));
-    if(bytes.length>8388608||project.events.length>5000)throw Error('Yedek sınırı 8 MiB veya 5000 kayıt.');
+  const factoryHeader=new TextEncoder().encode('CLP-FACTORY-1');
+  async function seal(value,password,header){
+    const bytes=new TextEncoder().encode(JSON.stringify(value));
+    if(bytes.length>8388608)throw Error('Yedek sınırı 8 MiB.');
     const salt=root.crypto.getRandomValues(new Uint8Array(16));
     const iv=root.crypto.getRandomValues(new Uint8Array(12));
     const key=await fileKey(password,salt);
@@ -1008,18 +1009,30 @@
     result.set(new Uint8Array(ciphertext),header.length+28);
     return result;
   }
-  async function decrypt(bytes,password){
+  async function unseal(bytes,password,header){
     const n=header.length;
     if(!(bytes instanceof Uint8Array)||bytes.length<n+44||bytes.length>8388608+n+44||header.some((b,i)=>bytes[i]!==b))
-      throw Error('Geçersiz proje yedeği.');
+      throw Error(header===factoryHeader?'Geçersiz tesis yedeği.':'Geçersiz proje yedeği.');
     const key=await fileKey(password,bytes.slice(n,n+16));
     let raw;
     try{
       const plain=await root.crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(n+16,n+28),additionalData:header},key,bytes.slice(n+28));
       raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
     }catch{throw Error('Yedek açılamadı. Parolayı ve dosya bütünlüğünü kontrol edin.')}
-    return replay(raw);
+    return raw;
   }
+  async function encrypt(project,password){
+    if(project.events.length>5000)throw Error('Yedek sınırı 8 MiB veya 5000 kayıt.');
+    return seal(project,password,header);
+  }
+  async function decrypt(bytes,password){return replay(await unseal(bytes,password,header))}
+  function checkBook(value){
+    if(value?.version!==1||!Array.isArray(value.records)||value.records.length>5000)throw Error('Tesis yedeği geçersiz veya 5000 kayıt sınırı aşıldı.');
+    return value;
+  }
+  async function encryptBook(value,password){return seal(checkBook(value),password,factoryHeader)}
+  // Validate the mass balance and machine constraints in FactoryLab before importing.
+  async function decryptBook(bytes,password){return checkBook(await unseal(bytes,password,factoryHeader))}
 
   // Each append reads and checks the previous version in the same IndexedDB transaction.
   function repository(indexedDB){
@@ -1080,7 +1093,7 @@
     }
     return {all,save,restore};
   }
-  const api={guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt};
+  const api={guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt,encryptBook,decryptBook};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

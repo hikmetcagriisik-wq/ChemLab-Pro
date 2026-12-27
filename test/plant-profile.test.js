@@ -42,7 +42,7 @@ function setup(a=check,b=other,c=solids){
 
 const project=setup(),day='2026-10-11';
 const ctx={sourceId:'a',alternativeId:'b',alternativeSolids:'c',project:project.id,version:project.version,row:0,balance:1,
-  stock:26,price:2,owner:'QC',spec:'T1',expiry:'2027-01-01',production:day,approvals:[true,true,true,true]};
+  bounds:{doseMin:5,doseMax:10,balanceMin:35,balanceMax:45},stock:26,price:2,owner:'QC',spec:'T1',expiry:'2027-01-01',production:day,approvals:[true,true,true,true]};
 test('COA lot variant preserves mass, reference active and other rows without changing source inputs',()=>{
  const snapshot=JSON.stringify(record),r=rebalance(record,project,ctx,day);
  const plan=massPlan(r.next,{kg:250},r.updated);
@@ -53,7 +53,7 @@ test('COA lot variant preserves mass, reference active and other rows without ch
  assert.equal(rebalance(record,project,{...ctx,price:null},day).trace.difference,null);
 });
 test('missing or unsafe evidence and stale COA cannot be substituted',()=>{
- for(const patch of [{alternativeSolids:null},{balance:0},{version:0},{project:'other'},{stock:24},{owner:''},{spec:''},
+ for(const patch of [{alternativeSolids:null},{balance:0},{version:0},{bounds:null},{bounds:{...ctx.bounds,doseMax:9}},{bounds:{...ctx.bounds,balanceMin:39}},{project:'other'},{stock:24},{owner:''},{spec:''},
   {expiry:'2026-02-29'},{expiry:'2026-10-10'},{production:'2026-10-10'},{approvals:[true,true,false,true]}]){
   assert.throws(()=>rebalance(record,project,{...ctx,...patch},day));
  }
@@ -61,4 +61,21 @@ test('missing or unsafe evidence and stale COA cannot be substituted',()=>{
  const hold=append(project,{type:'issue',sampleId:'s2',kind:'separation',finding:'Test',containment:'Hold',owner:'QC',due:'2027-01-17'},'hold');
  assert.throws(()=>rebalance(record,hold,{...ctx,version:hold.version},day),/uygunsuzluk/);
  assert.throws(()=>rebalance(record,setup(check,{...other,specMethod:'M2',labMethod:'M2'}),ctx,day),/yöntemi/);
+});
+
+test('encrypted station backup is separated from project backups and revalidates device records',async()=>{
+ const {encryptBook,decryptBook,decrypt,encrypt}=require('../public/projects');
+ const pw='synthetic-backup-only',data={version:1,machines:[device],records:[]};
+ await assert.rejects(encryptBook(data,'short'),/12/);
+ const bytes=await encryptBook(data,pw);
+ assert.deepEqual(await decryptBook(bytes,pw),data);
+ const restored=mergeBackup({version:1,records:[]},await decryptBook(bytes,pw));
+ assert.equal(restored.machines[0].capacity,120);
+ assert.equal(mergeBackup(restored,data).machines.length,1);
+ assert.throws(()=>mergeBackup(restored,{...data,machines:[{...device,capacity:160}]}),/farklı/);
+ await assert.rejects(decrypt(bytes,pw),/proje/);
+ await assert.rejects(decryptBook(await encrypt(project,pw),pw),/tesis/);
+ await assert.rejects(decryptBook(bytes,pw+'2'),/açılamadı/);
+ bytes[bytes.length-1]^=1;
+ await assert.rejects(decryptBook(bytes,pw),/açılamadı/);
 });

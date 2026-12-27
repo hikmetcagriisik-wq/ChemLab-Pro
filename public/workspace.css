@@ -619,3 +619,17 @@ body.rd-modern .rdRadar small{color:#34566a;font-weight:600}
 .archiveHealth p{font-size:14px;line-height:1.5}
 
 body:has(#tab-archive:not(.hidden) #archiveHealth[open]) #clai3-open{display:none!important}
+
+/* Pilot station comparison and certificate review */
+.stationOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:12px;margin-block:12px}
+.stationCard{padding:14px;min-width:0;border:1px solid #7a969552;border-radius:12px;overflow-wrap:anywhere}
+.stationCard[data-screen=blocked] .plantSummary{border-color:#bd5141;background:#da613a15}
+.stationCard[data-screen=missing] .plantSummary{border-color:#c68a2a;background:#ca9a2217}
+.stationCheck{display:flex!important;gap:10px;align-items:center;min-height:42px;cursor:pointer}
+.stationCheck input{flex:0 0 20px;width:20px!important;height:20px;accent-color:#008877}
+[data-pilot-sheet] [hidden]{display:none!important}
+[data-pilot-sheet] .plantRow>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-pilot-sheet] [role=alert]{border-left:4px solid #bd5141;padding:10px;background:#da613a15}
+body.rd-modern .rdHome [data-pilot-sheet] .plantRow :is(input,select){background:#f5f8fa!important;color:#17344a!important;border:1px solid #d1dfe5!important;padding:8px 10px;border-radius:9px;font-size:16px;color-scheme:light}
+body.rd-modern .rdHome [data-pilot-sheet] .plantRow :is(input,select):focus{outline:2px solid #008475;outline-offset:1px}
+[data-pilot-sheet] .plantRow{grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}

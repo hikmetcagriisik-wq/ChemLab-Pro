@@ -486,7 +486,7 @@
  }
 
  // The default result is a weighing sheet. Technical review stays available on demand.
- function compactRecipes(parent,d,ranked,details,overview){
+ function compactRecipes(parent,d,ranked,details,overview,showStation){
    const head=make('div',null,'expertWizardHead');
    head.append(make('h2',d.report.title||'100 kg reçeteler'),make('p','100 kg giriş bazında · Pilot taslakları','muted'));
    if(d.report.application?.matrix)head.append(make('p',d.report.application.matrix,'muted'));
@@ -524,6 +524,9 @@
      foot.append(total);table.append(foot);
      const wrap=make('div',null,'table-wrap');wrap.append(table);card.append(wrap);
      const more=button('Teknik ayrıntılar',()=>details(entry.index));more.className='btn';card.append(more);
+     if(entry.selectable&&showStation){
+      const pilot=button('Cihaz ve lot kontrolü',()=>details(entry.index,true));pilot.className='btn';card.append(pilot);
+     }
      parent.append(card);
    }
    if(!ranked.length)parent.append(make('p','Uygun reçete bulunamadı.','callout callout-warn'));
@@ -547,7 +550,15 @@
     d.selectedRecipe=null;d.autoDraft=false;if(current===2||current===3)current=1;
    }
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
-   if(current===1&&recipeOnly){compactRecipes(panel,d,ranked,index=>{candidatePreview=index;recipeOnly=false;paint();},()=>{recipeOnly=false;jump(0);});return;}
+   if(current===1&&recipeOnly){
+    compactRecipes(panel,d,ranked,(index,openStation)=>{
+     candidatePreview=index;recipeOnly=false;paint();
+     if(openStation){
+      const sheet=Array.from(panel.querySelectorAll('[data-pilot-sheet]')).find(n=>!n.closest('[hidden]'));
+      if(sheet){sheet.open=true;sheet.scrollIntoView({block:'start'})}
+     }
+    },()=>{recipeOnly=false;jump(0);},isMain);return;
+   }
    const heading=make('div',null,'expertWizardHead');
    heading.append(make('p','ÜRETİM HEDEFİ · '+(targetNames[d.brief.manufacturingTarget]||'Pilot taslağı'),'expertEyebrow'),make('h2',r.title||'Ar-Ge çalışma planı'),make('p',d.status==='offline-pilot'?(d.aiFailure?'Yerel reçete · AI yanıtı alınamadı':'Çevrimdışı mühendislik taslağı · model çağrısı yapılmadı'):d.reviewed?(d.factory?'OpenAI ayrı teknik denetimi tamamlandı · Pilot taslağı':'Ortak denetim tamamlandı · Pilot taslağı'):d.audit?.verdict==='reject'?'Denetçi reddetti · Revizyon gerekli':d.audit?'Teknik denetim var · Pilot doğrulama gerekli':'Pilot önerisi · Bağımsız denetim yok','muted'));const idLine=make('p',(d.projectId?'Çalışma '+d.projectId+' · ':'')+(d.brief.intent?.phase==='oil_solution'?'Gerçek yağ çözeltisi':d.brief.intent?.phase==='oil_continuous'?'Yağ sürekli faz':d.brief.intent?.phase==='water_solution'?'Gerçek sulu çözelti':d.brief.intent?.phase==='water_continuous'?'Su sürekli faz':'Üretim hedefi')+' · 100 kg referans','expertIdentity');heading.append(idLine);if(r.application?.name&&d.brief.manufacturingTarget==='colorant')heading.append(make('p',r.application.name,'rdApplicationName'));
    if(d.autoDraft&&activeDraft(d))heading.append(make('p','Otomatik çalışma taslağı · '+activeDraft(d).title+' · Proses ve kalite planı hazır. Üretim onayı bekler.','rdSignal'));
@@ -1255,7 +1266,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/studio-jobs.js','/factory-lab.js','/adviser.js','/radar.js'];
+  const files=['/studio-jobs.js','/plant-profile.js','/factory-lab.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);
