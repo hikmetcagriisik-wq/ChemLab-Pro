@@ -654,3 +654,34 @@ body.rd-modern .rdProposalCards .rdIdeaItem p:empty{display:none}
 body.rd-modern .rdDecision .rdHold{color:#812e1b!important;background:#fff1e9;border-left:3px solid #b75330;border-radius:6px;padding:10px}
 body.rd-modern:not(.rd-light) .rdProposalCards .rdIdeaItem{background:#162838;border-color:#49717e}
 body.rd-modern:not(.rd-light) .rdProposalCards .rdIdeaItem :is(p,h4,small,a){color:#e0f7f1!important}
+
+/* Renk denemeleri */
+.colourAdvisorBody .fitLab{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.colourAdvisorBody .fitLab:not([open]){display:block}
+.colourAdvisorBody .fitLab [hidden],.colourAdvisorBody .fitLab[hidden]{display:none}
+.fitLab :is(input,select,.btn){max-width:100%;min-width:0;width:100%;box-sizing:border-box}
+.fitLab .btn{white-space:normal;height:auto;min-height:42px;margin-block:5px}
+.fitLab label{display:block;min-width:0;margin:6px 0}
+.fitLab input[readonly]{opacity:.8}
+.fitCard,.fitCentre:not(:empty){border:1px solid var(--border-strong);border-inline-start:4px solid #6291a4;border-radius:12px;padding:14px;background:var(--surface-2,var(--bg));min-width:0}
+.fitCard[data-fit-state=within]{border-inline-start-color:#14a380}
+.fitCard[data-fit-state=outside],.fitCard[data-fit-state=inconclusive]{border-inline-start-color:#e08a38}
+.fitCard h4{font-size:1.1rem;line-height:1.35;color:inherit;margin:.85em 0 .35em}
+.fitCard p,.fitCentre p{margin:.5em 0}
+.fitRows{container-type:inline-size;font-variant-numeric:tabular-nums}
+.fitRows>div{display:grid;align-items:baseline;grid-template-columns:1fr minmax(0,1fr) minmax(0,1fr);gap:8px;padding-block:8px;border-bottom:1px solid var(--border-strong)}
+.fitRows>div>:not(:first-child){text-align:right}
+@container (max-width:340px){.fitRows>div{grid-template-columns:repeat(2,minmax(0,1fr))}.fitRows>div>:first-child{grid-column:1/-1}.fitRows>div>b:nth-child(2){text-align:left}}
+
+body.rd-modern .colourAdvisor{--fit-ink:#e5f4f3;--fit-edge:#466077;--fit-paper:#15283b;--fit-fill:#1b3549;--fit-accent:#8ce2ca;--fit-alert:#ffca84;background:var(--fit-paper);border-color:var(--fit-edge);color:var(--fit-ink);line-height:1.48}
+body.rd-modern.rd-light .colourAdvisor{--fit-ink:#17344a;--fit-edge:#c7d9df;--fit-paper:#fff;--fit-fill:#f1f7f8;--fit-accent:#056756;--fit-alert:#9c4607}
+body.rd-modern .colourAdvisor :is(.fitCard,.fitCentre,.colourAdvisorBubble){background:var(--fit-fill);color:var(--fit-ink)}
+body.rd-modern .colourAdvisor :is(details,.fitRows>div){border-color:var(--fit-edge)}
+body.rd-modern .colourAdvisor :is(strong,p,b,h4,label,summary,span){color:var(--fit-ink)!important;line-height:1.48}
+body.rd-modern .colourAdvisor :is(.fitCard,.fitCentre,.colourAdvisorBubble){border-block-color:var(--fit-edge);border-inline-end-color:var(--fit-edge)}
+body.rd-modern .colourAdvisor .fitCard[data-fit-state=within] strong{color:var(--fit-accent)!important}
+body.rd-modern .colourAdvisor .fitCard:is([data-fit-state=outside],[data-fit-state=inconclusive]) strong{color:var(--fit-alert)!important}
+body.rd-modern .colourAdvisor :is(input:not([type=checkbox]),select,textarea){background:var(--fit-paper)!important;border:1px solid var(--fit-edge)!important;color:var(--fit-ink)!important;min-height:42px;border-radius:8px;padding:8px}
+body.rd-modern .colourAdvisor .fitLab .btn{background:#076958!important;color:#fff!important;border-color:#076958!important}
+body.rd-modern .colourAdvisor .fitLab .btn:hover{background:#065447!important}
+body.rd-modern .colourAdvisor .fitLab .btn:focus-visible{outline:3px solid var(--fit-accent);outline-offset:2px}

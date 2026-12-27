@@ -60,3 +60,30 @@ test('external advice contains only a known verification state and local rejecti
  const v=advise({...init,reference:init.ref,sample:init.base,calibration:'outside',dose:50},'Kaç gram?');
  assert.doesNotMatch(v.actions.join(' '),/45 g|55 g/);assert.match(v.actions.join(' '),/yeniden ölç/);
 });
+
+test('OpenAI colour route refuses invalid calibration before reserving a call and retains only safe telemetry',async()=>{
+ let handler,count=0;
+ require('../colour-advisor-api').mount({post:(_p,_a,_l,h)=>{handler=h}},{
+  status:()=>({openai:true}),available:()=>true,admit:()=>true,record:()=>count++,
+  providers:{openai:async(_s,json)=>{
+   assert.doesNotMatch(json,/private|52.5/);assert.equal(JSON.parse(json).calibration,'within');
+   return {model:'synthetic',usage:{input:15,output:7,secret:'private'},answer:'{"advice":["Deneme"]}'};
+  }}
+ });
+ const run=async calibration=>{
+  const res={code:200,status(n){this.code=n;return this},json(body){this.body=body}};
+  await handler({body:{calibration,control,question:'private'}},res);return res;
+ };
+ for(const s of ['inconclusive','outside','invalid'])assert.equal((await run(s)).code,422);
+ assert.equal(count,0);
+ const {body}=await run('within');assert.equal(count,1);assert.equal(body.provider,'OpenAI');
+ assert.equal(body.model,'synthetic');assert.deepEqual(body.usage,{input:15,output:7});
+});
+
+test('repeat scatter can obscure two large but nearly parallel pigment responses',()=>{
+ const pair=[tests[0],{...tests[1],lab:[50,8,.01]}];
+ assert.throws(()=>nearest({...init,tests:pair,repeat:[50,.05,0]}),/tekrar farkı/);
+ const triple=[...pair,tests[2]];
+ assert.throws(()=>nearest({...init,tests:triple,repeat:[50,.05,0]}),/tekrar farkı/);
+ assert.equal(nearest({...init,tests:triple,repeat:[50,.001,0],control:{...control,lab:[52.5,4.5,.0025]}}).state,'within');
+});

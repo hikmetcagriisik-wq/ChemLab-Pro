@@ -176,7 +176,23 @@
   need(new Set(tests.map(t=>t.name.trim().normalize().toLocaleLowerCase('tr'))).size===tests.length,'Her renk girdisi farklı olmalı.');
   need(repeat===null||validLab(repeat),'Kontrol tekrarı için üç geçerli koordinat gerekli.');
   const vertices=[base,...tests.map(t=>t.lab)],results=[],scatter=repeat?distance(base,repeat):null;
-  if(repeat)need(tests.every(t=>distance(base,t.lab)>scatter),'Girdi etkisi kontrol tekrarı farkını aşmıyor. Yeni ölçümler alın.');
+  if(repeat){
+   need(tests.every(t=>distance(base,t.lab)>scatter),'Girdi etkisi kontrol tekrarı farkını aşmıyor. Yeni ölçümler alın.');
+   // Compare each measured vertex with the affine span of the remaining vertices.
+   // A large absolute change can still be indistinguishable from the other ingredients.
+   if(tests.length>1)for(let i=0;i<vertices.length;i++){
+    const edge=vertices.filter((_,j)=>j!==i),v=diff(vertices[i],edge[0]);
+    const u=diff(edge[1],edge[0]),l=norm(u);
+    need(l>0,'Deneme yanıtları aynı.');
+    const w=diff(v,u.map(x=>x*dot(v,u)/(l*l)));
+    if(edge.length===3){
+     const b=diff(edge[2],edge[0]),z=diff(b,u.map(x=>x*dot(b,u)/(l*l)));
+     const m=norm(z);need(m>0,'Deneme yanıtları bağımsız değil.');
+     for(let k=0;k<3;k++)w[k]-=z[k]*dot(v,z)/(m*m);
+    }
+    need(norm(w)>scatter,'Girdi etkileri tekrar farkı içinde kalıyor. Tek değişkenli denemeleri yenileyin.');
+   }
+  }
   function interpolate(weights){
    const predicted=base.map((_,j)=>vertices.reduce((s,v,i)=>s+weights[i]*v[j],0));
    const rows=tests.map((t,i)=>{
@@ -245,7 +261,7 @@
  const historyKey='chemlab_colour_advisor_v1';
  const load=()=>{try{const a=JSON.parse(localStorage.getItem(historyKey)||'[]');return Array.isArray(a)?a.filter(x=>{try{return !!record(x)}catch{return false}}).slice(-200):[]}catch{return []}};
  const id=x=>document.getElementById(x);
- function read(e){const t=e?.value?.trim();if(!t)return null;const n=Number(t.replace(',','.'));return num(n)?n:null}
+ function read(e){const t=e?.value?.trim().replace('−','-');if(!t||!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(t))return null;const n=Number(t.replace(',','.'));return num(n)?n:null}
  function mount(parent,context={}){
   const box=create('details',null,'colourAdvisor');parent.append(box);
   const title=create('summary','Renk danışmanı · ne eklemeliyim?');box.append(title);
@@ -272,7 +288,7 @@
    }else if(id('qcSpace')){
     metric.value=id('qcSpace').value;['labL1','labA1','labB1'].forEach((x,n)=>ref[n].value=id(x).value);['labL2','labA2','labB2'].forEach((x,n)=>sample[n].value=id(x).value);dose.value=id('doselabG')?.value||'';
    }
-   confirmed.checked=false;linear.checked=false;lastDirections=[];syncMetric();
+   confirmed.checked=false;linear.checked=false;lastDirections=[];syncMetric();resetFit(true);
   });
   const archive=create('details');archive.append(create('summary','Tarihli referans ve ölçüm geçmişi'));content.append(archive);
   const dates=create('div',null,'colourAdvisorGrid');archive.append(dates);
@@ -289,7 +305,7 @@
   const historyButtons=create('div',null,'colourAdvisorButtons');archive.append(historyButtons);
   button(historyButtons,'Referansı kaydet',()=>save('reference'));button(historyButtons,'Numuneyi kaydet',()=>save('sample'));
   let loadedRef=null,loadedSample=null;
-  past.onchange=()=>{const r=load()[Number(past.value)];if(past.value===''||!r)return;lastDirections=[];
+  past.onchange=()=>{const r=load()[Number(past.value)];if(past.value===''||!r)return;lastDirections=[];resetFit(true);
    if(metric.value!==r.space){[...ref,...sample].forEach(e=>e.value='');metric.value=r.space;syncMetric()}
    const other=r.kind==='reference'?loadedSample:loadedRef;
    const mismatch=other&&!sameMethod(r,other),changedMethod=method.value.trim()&&method.value.trim()!==r.method;
@@ -300,26 +316,166 @@
    (r.kind==='reference'?refDate:date).value=r.date;(r.kind==='reference'?refProd:production).value=r.production;confirmed.checked=false;linear.checked=false;result.textContent=mismatch||changedMethod?'Farklı ölçüm koşulu: diğer değerler temizlendi. Uyumlu kaydı yükle.':'Ölçüm yüklendi. Karşılaştırmadan önce koşulları doğrula.';
   };
   for(const e of [...ref,...sample,phase,matrix,pigment,series,refSeries,method,refDate,refProd,date,production])e.addEventListener('input',()=>{confirmed.checked=false;linear.checked=false;lastDirections=[]});
-  const calibration=create('details');calibration.append(create('summary','Pigment gramını ölçümlerden hesapla'));content.append(calibration);
-  calibration.append(create('p','Mevcut reçeteyi sabit tut. Her aday için ayrı numunede yalnız o girdiyi değiştir ve aynı miktarı uyumlu bazdan düş veya baza ekle. Yeni girdi için mevcut gram 0 olabilir.','muted'));
+  const calibration=create('details',null,'fitLab');calibration.append(create('summary','Pigment gramını ölçümlerden hesapla'));content.append(calibration);
+  calibration.append(create('p','Her ayrı numunede tek girdiyi değiştirin. Farkı aynı bazla dengeleyin. Diğer bileşenler, lot, yöntem ve toplam kütle sabit kalsın.','muted'));
+  const sub=(p,title)=>{const d=create('details');d.append(create('summary',title));p.append(d);return d};
+  const panel=p=>{const g=create('div',null,'colourAdvisorGrid');p.append(g);return g};
+  const labInputs=(p,label)=>['L','a','b'].map(k=>field(p,label+' '+k));
+  const tick=(p,label)=>{const w=create('label'),e=create('input');e.type='checkbox';w.append(e,' '+label);p.append(w);return e};
+  const letters=['A','B','C'];
+  let recipe=null,assessment='none',epoch=0;
+  const active=()=>box.isConnected&&(!context.current||context.current());
+  const checkProject=()=>need(active(),'Pilot veya oturum değişti. Renk hesabını yeniden açın.');
+  const transfer=create('div');calibration.append(transfer);
   const balance=field(calibration,'Mevcut uyumlu baz / taşıyıcı (g)');
-  const trials=['A','B'].map((letter,i)=>{
-   const holder=create('details');holder.open=i===0;holder.append(create('summary','Deneme '+letter+(i?' · isteğe bağlı':'')));calibration.append(holder);
-   const g=create('div',null,'colourAdvisorGrid');holder.append(g);
-   return {name:field(g,'Girdi adı'),current:field(g,'Başlangıç g'),step:field(g,'Denemedeki fark g (+ / −)'),lab:['L','a','b'].map(n=>field(g,'Ölçülen '+n))};
+  const trials=letters.map((letter,i)=>{
+   const holder=sub(calibration,'Deneme '+letter+(i?' · isteğe bağlı':''));holder.open=i===0;
+   const g=panel(holder);
+   return {holder,name:field(g,'Girdi adı'),current:field(g,'Başlangıç g'),step:field(g,'Denemedeki fark g (+ / −)'),lab:labInputs(g,'Ölçülen')};
   });
-  const calcConfirmLabel=create('label'),calcConfirm=create('input');calcConfirm.type='checkbox';calcConfirmLabel.append(calcConfirm,' Denemelerde aynı son toplam, aynı baz ve yöntem kullanıldı.');calibration.append(calcConfirmLabel);
-  const calcOut=create('div',null,'colourAdvisorBubble');calibration.append(calcOut);
+  const checkRepeat=sub(calibration,'Başlangıç numunesini tekrar ölçtüm');
+  const repeat=labInputs(panel(checkRepeat),'Tekrar');
+  const calcConfirm=tick(calibration,'Son kütle, baz ve yöntem aynı. Her denemede tek renk girdisi değişti.');
+  const centre=create('div',null,'fitCentre');calibration.append(centre);
+  const holdout=sub(calibration,'Ayrı kontrol numunesiyle tahmini sına');
+  holdout.append(create('p','Önce hesapla düğmesiyle kontrol tartımını bulun. Bu karışımı ayrıca hazırlayın ve ölçmeden önce kabul edeceğiniz en yüksek tahmin hatasını belirleyin.'));
+  const limit=field(holdout,'Tahmin hatası sınırı'),observed=labInputs(panel(holdout),'Kontrol');
+  const weighed=tick(holdout,'Yukarıdaki kontrol tartımını ayrı hazırladım ve aynı yöntemle ölçtüm.');
+  const calcOut=create('div',null,'fitResult');calcOut.setAttribute('aria-live','polite');
+  const supplied=a=>a.some(e=>e.value.trim());
+  const showMass=x=>x!==0&&Math.abs(x)<.00001?x.toExponential(5):x.toLocaleString('tr-TR',{maximumSignificantDigits:9});
+  const triple=v=>v.map(fmt).join(' / ');
+  function resetFit(full=false){
+   epoch++;calcOut.replaceChildren();centre.replaceChildren();assessment='none';
+   calibration.hidden=['net','e1'].includes(metric.value);
+   for(const e of [...observed,limit])e.value='';
+   weighed.checked=calcConfirm.checked=false;
+   if(full){
+    for(const t of trials)for(const e of [t.step,...t.lab])e.value='';
+    for(const e of repeat)e.value='';
+   }
+  }
+  resetFit();
+  for(const e of [metric,phase,matrix,pigment,series,method,date,production,ph,temp,...sample])e.addEventListener('input',()=>resetFit(true));
+  for(const e of [refSeries,refProd,refDate,...ref])e.addEventListener('input',()=>resetFit());
+  for(const e of [balance,...trials.flatMap(t=>[t.name,t.current,t.step,...t.lab])])e.oninput=()=>resetFit();
+  for(const e of [limit,...observed])e.oninput=()=>{weighed.checked=false};
+  content.addEventListener('input',e=>{
+   epoch++;
+   if((calibration.contains(e.target)&&!calcOut.contains(e.target))||e.target===confirmed){
+    calcOut.replaceChildren();assessment=calibration.hidden?'none':'invalid';
+   }
+  });
+  if(context.recipe){
+   const {title,rows}=context.recipe;
+   const inputs=sub(transfer,'Seçili pilotun tartımlarını kullan');
+   inputs.append(create('p',title+' · Ölçülen numunenin kütlesini yazın. Yalnız renk girdilerini ve uygun dengeleme satırını seçin.'));
+   const g=panel(inputs),total=field(g,'Numune toplamı (g)');
+   const options=Object.fromEntries(rows.map((r,i)=>['r'+i,r.name+' · %'+fmt(r.pct)]));
+   const picks=[...letters.map(x=>'Girdi '+x),'Baz / taşıyıcı'].map((label,i)=>select(g,label,{'':i===0||i===3?'Satır seçin':'Kullanma',...options},''));
+   const info=create('p');info.setAttribute('role','status');
+   const clear=()=>{
+    if(!recipe)return;
+    recipe=null;resetFit(true);
+    for(const t of trials){
+     t.holder.hidden=false;t.name.readOnly=t.current.readOnly=false;t.name.value=t.current.value='';
+    }
+    balance.value='';balance.readOnly=false;
+    info.textContent='Pilottan alınan değerler temizlendi.';
+   };
+   g.oninput=clear;
+   button(inputs,'Tartımları yükle',()=>{
+    try{
+     checkProject();
+     need(picks[0].value&&picks[3].value&&(picks[1].value||!picks[2].value),'Önce A ve baz satırını seçin. C için B de gereklidir.');
+     const indices=picks.slice(0,3).filter(e=>e.value).map(e=>Number(e.value.slice(1)));
+     const carrier=Number(picks[3].value.slice(1)),mass=read(total);
+     const spec=linked(rows,mass,indices,carrier);
+     if(trials.some(t=>supplied([t.name,t.current,t.step,...t.lab]))&&!confirm('Mevcut deneme girişleri silinsin ve pilot değerleri yüklensin mi?'))return;
+     resetFit(true);
+     recipe={rows,total:mass,indices,carrier};
+     balance.value=String(spec.carrier);balance.readOnly=true;
+     trials.forEach((t,i)=>{
+      const x=spec.tests[i];t.name.value=x?.name||'';t.current.value=x?String(x.current):'';
+      t.holder.hidden=!x;t.holder.open=!!x;t.name.readOnly=t.current.readOnly=true;
+     });
+     info.textContent=showMass(mass)+' g numune · '+rows[carrier].name+' dengelenecek. Asıl reçete korunuyor.';
+    }catch(e){info.textContent=e.message}
+   });
+   button(inputs,'Bağlantıyı kaldır',clear);inputs.append(info);
+  }
+  function weigh(p,model){
+   const wrap=create('div',null,'fitRows');p.append(wrap);
+   const lines=[];
+   const row=(name,from,to)=>{
+    const line=create('div'),change=to-from;
+    line.append(create('span',name),create('b',showMass(to)+' g'),create('span',change===0?'sabit':(change>0?'+':'')+showMass(change)+' g'));
+    wrap.append(line);lines.push(name+' | '+showMass(from)+' → '+showMass(to)+' g');
+   };
+   for(const x of model.rows)row(x.name,x.from,x.to);
+   row(recipe?recipe.rows[recipe.carrier].name:'Baz',read(balance),model.carrier);
+   return lines;
+  }
   button(calibration,'Referansa en yakın gramı hesapla',()=>{
-   calcOut.replaceChildren();
+   epoch++;calcOut.replaceChildren();centre.replaceChildren();assessment='invalid';
    try{
-    need(['cie','hunter'].includes(metric.value),'Bu hesap üç renk koordinatıyla çalışır.');
-    const test=trials.filter((t,i)=>i===0||[t.name,t.current,t.step,...t.lab].some(e=>e.value.trim())).map(t=>({name:t.name.value,current:read(t.current),step:read(t.step),lab:t.lab.map(read)}));
-    const r=nearest({ref:valueOf(ref),base:valueOf(sample),tests:test,carrier:read(balance),confirmed:confirmed.checked&&calcConfirm.checked});
+    checkProject();
+    const tests=trials.filter((t,i)=>i===0||supplied([t.name,t.current,t.step,...t.lab])).map(t=>({name:t.name.value,current:read(t.current),step:read(t.step),lab:t.lab.map(read)}));
+    const args={space:metric.value,ref:valueOf(ref),base:valueOf(sample),tests,carrier:read(balance),
+     repeat:supplied(repeat)?repeat.map(read):null,confirmed:confirmed.checked&&calcConfirm.checked};
+    const fit=nearest(args),unit=metric.value==='cie'?'ΔE76':'Hunter Lab uzaklığı';
+    const measureText='Beklenen L / a / b · '+triple(fit.centre.predicted);
+    centre.append(create('strong','Bağımsız kontrol tartımı'),create('p',measureText));
+    const centreLines=weigh(centre,fit.centre);
+    const r=supplied([...observed,limit])||weighed.checked?nearest({...args,control:{lab:observed.map(read),limit:read(limit),confirmed:weighed.checked}}):fit;
     const b=r.best;
-    calcOut.append(create('strong','En yakın pilot · '+fmt(r.before)+' → '+fmt(b.error)+' tahmini renk farkı'),...b.rows.map(t=>create('p',t.name+' · '+fmt(t.from)+' → '+fmt(t.to)+' g ('+(t.change>=0?'+':'')+fmt(t.change)+' g)')),create('p','Uyumlu taşıyıcı '+fmt(b.carrier)+' g. Diğer girdiler sabit. Ölçülen aralıkta doğrusal yaklaşım; yeni numune hazırlayıp ölç.'));
+    const sheet=recipe?trialSheet(recipe,b):null;
+    const card=create('div',null,'fitCard');calcOut.append(card);
+    assessment=r.state;card.dataset.fitState=r.state;
+    const heading={within:'Kontrol hatası sınır içinde',outside:'Durdur · kontrol hatası sınırı aştı',inconclusive:'Ayırt edilebilir iyileşme yok',unchecked:'Ön tahmin · bağımsız kontrol eksik'}[r.state];
+    card.append(create('strong',heading));
+    if(r.validation)card.append(create('p','Kontrol hatası '+fmt(r.validation.residual)+' · sınır '+fmt(r.validation.limit)));
+    card.append(create('p',r.scatter==null?'Başlangıç tekrarı yok. Ölçüm saçılımı bilinmiyor.':'Tekrar farkı '+fmt(r.scatter)+' · iki okumadan belirsizlik çıkarılamaz.'));
+    if(['outside','inconclusive'].includes(r.state)){
+     card.append(create('p','Tartımı değiştirmeyin. Başlangıç, ayrı denemeler ve kontrolü aynı koşullarda yeniden ölçün.'));return;
+    }
+    card.append(create('h4',unit+' · '+fmt(r.before)+' → '+fmt(b.error)),create('p','En yakın pilot · tahmini L / a / b · '+triple(b.predicted)));
+    const lines=weigh(card,b);
+    if(r.boundary)card.append(create('p','Ölçüm bölgesinin sınırındasınız. Kalan fark için yeni deneme gerekir.'));
+    card.append(create('p','Ölçümler arasında doğrusal yaklaşım. Terazi çözünürlüğü, faz ve kullanım sınırlarını doğrulayın. Pilot karışımı yeniden ölçün. Üretim onayı vermez.'));
+    if(sheet){
+     const list=sub(card,'Tam numune · '+showMass(recipe.total)+' g');
+     for(const x of sheet)list.append(create('p',x.name+' · '+showMass(x.to)+' g · %'+showMass(x.pct)));
+    }
+    if(r.state!=='within')return;
+    const verify=sub(card,'Yeni pilotun gerçek rengini karşılaştır');
+    const fresh=labInputs(panel(verify),'Yeni pilot');
+    const ok=tick(verify,'Önerilen tartım ayrı hazırlandı ve aynı yöntemle ölçüldü.');
+    const result=create('p');result.setAttribute('role','status');
+    verify.oninput=e=>{if(e.target!==ok)ok.checked=false;result.textContent=''};
+    button(verify,'Pilot ölçümünü değerlendir',()=>{
+     try{
+      checkProject();need(ok.checked,'Yeni pilotun ölçümünü teyit edin.');
+      const v=fresh.map(read),de=delta(args.space,args.ref,v).de;
+      result.textContent='Ölçülen '+unit+' · '+fmt(de)+' · tahmin hatası '+fmt(distance(b.predicted,v))+' · '+(de<r.before?'Hedefe yaklaştı.':'İyileşme gözlenmedi.')+' Başlangıç kaydı korunuyor.';
+     }catch(e){result.textContent=e.message}
+    });
+    verify.append(result);
+    button(card,'Deneme föyünü indir',()=>{
+     if(!active()||!confirm('Tartım ve ölçümleri içeren dosya bu cihaza indirilsin mi? Dosya şifresizdir.'))return;
+     const log=['ChemLab Pro · Renk denemesi · Üretim veya kalite onayı değildir.',new Date().toISOString(),unit,
+      'Referans '+triple(args.ref),'Başlangıç '+triple(args.base),'Tekrar '+(args.repeat?triple(args.repeat):'yok'),
+      ...args.tests.map(t=>t.name+' | '+showMass(t.step)+' g fark | '+triple(t.lab)),
+      'Kontrol · '+measureText,...centreLines,'Ölçülen '+triple(observed.map(read))+' · hata '+fmt(r.validation.residual)+' / '+fmt(r.validation.limit),
+      'Pilot tahmini '+triple(b.predicted)+' · kalan fark '+fmt(b.error),...lines,
+      ...(sheet?['Toplam '+showMass(recipe.total)+' g',...sheet.map(x=>x.name+' · '+showMass(x.to)+' g · %'+showMass(x.pct))]:[]),
+      ok.checked&&validLab(fresh.map(read))&&result.textContent?'Pilot '+triple(fresh.map(read))+' · '+result.textContent:'Yeni pilot ölçümü kaydedilmedi.'];
+     const a=create('a'),url=URL.createObjectURL(new Blob([log.join('\n')],{type:'text/plain;charset=utf-8'}));
+     a.href=url;a.download='ChemLab-Renk-Deneme.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+    });
    }catch(e){calcOut.textContent=e.message}
   });
+  calibration.append(calcOut);
   const conversation=create('div',null,'colourAdvisorConversation');conversation.setAttribute('aria-live','polite');content.append(conversation);
   const chips=create('div',null,'colourAdvisorButtons');content.append(chips);
   const question=create('textarea');question.className='input';question.rows=2;question.placeholder='Örn. Daha sarı olsun; hangi pigmenti eklemeliyim?';content.append(question);
@@ -328,7 +484,7 @@
   function ctx(){
    let history=null;try{const r=makeRecord('sample');if(confirmed.checked)history=historyCompare(load(),r)}catch{}
    const a=age(refProd.value,refDate.value),b=age(production.value,date.value);
-   return {lastDirections,space:metric.value,phase:phase.value,matrix:matrix.value,pigment:pigment.value,reference:valueOf(ref),sample:valueOf(sample),dose:read(dose),ph:read(ph),temp:read(temp),confirmed:confirmed.checked,linear:linear.checked,history,ageMismatch:a!=null&&b!=null&&a!==b};
+   return {lastDirections,calibration:assessment,space:metric.value,phase:phase.value,matrix:matrix.value,pigment:pigment.value,reference:valueOf(ref),sample:valueOf(sample),dose:read(dose),ph:read(ph),temp:read(temp),confirmed:confirmed.checked,linear:linear.checked,history,ageMismatch:a!=null&&b!=null&&a!==b};
   }
   function bubble(label,lines){const b=create('div',null,'colourAdvisorBubble');b.append(create('strong',label));for(const line of lines)b.append(create('p',line));conversation.append(b);while(conversation.children.length>16)conversation.firstElementChild.remove();return b}
   function ask(q){const s=q.trim()||'Referans tona nasıl yaklaşırım?';previous=s;const c=ctx(),a=advise(c,s);lastDirections=a.dirs.slice();bubble('Sen',[s]);bubble('Danışman · yerel',[...a.messages,...a.actions]);return {c,a}}
@@ -336,16 +492,33 @@
   button(actions,'Danışmana sor · ücretsiz',()=>{ask(question.value);question.value=''});
   const ai=button(actions,'AI ile ayrıntılı yorum · 1 istek',async()=>{
    if(locked)return;
-   let token='';try{token=sessionStorage.getItem('chemlab_access_token')||id('apiAccessToken')?.value||''}catch{}
+   const session=()=>{try{return sessionStorage.getItem('chemlab_access_token')||id('apiAccessToken')?.value?.trim()||''}catch{return ''}};
+   const token=session();
    if(!token){bubble('AI',['API ayarlarında erişim anahtarını gir. Yerel danışman çalışmaya devam eder.']);return}
+   if(!active()){bubble('AI',['Pilot değişti. Renk hesabını yeniden açın.']);return}
+   if(['outside','inconclusive','invalid'].includes(assessment)){
+    bubble('Ölçüm kontrolü',['Tartım değerlendirmesi beklemede. Girdileri doğrulayın ve hesabı tekrarlayın. Model çağrılmadı.']);return;
+   }
    const {c,a}=ask(question.value||previous);
-   const p=publicContext({phase:c.phase,matrix:c.matrix,pigment:c.pigment,topic:a.topic,asked:a.asked,directions:a.dirs,trend:a.trend,measurement:c.space,phRisk:c.ph==null?'unknown':c.ph<5?'acid':'other',heatRisk:c.temp==null?'unknown':c.temp>=50?'warm':'other'});
-   locked=true;ai.disabled=true;const reply=bubble('AI · hazırlanıyor',['Genel teknik bağlam gönderiliyor. Ölçümler, tarihler, reçete ve mesaj metni cihazda kalır.']);
-   try{const r=await fetch('/api/colour-advisor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p),signal:AbortSignal.timeout(65000)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'AI yanıtı alınamadı.');reply.replaceChildren(create('strong',d.provider+' · teknik değerlendirme'));for(const line of d.advice)reply.append(create('p',line))}
-   catch(e){reply.replaceChildren(create('strong','AI yanıtı alınamadı'),create('p','Yerel plan yukarıda korunuyor. '+(e.name==='TimeoutError'?'Bekleme süresi doldu.':e.message)+' Otomatik tekrar yapılmadı.'))}
-   finally{locked=false;ai.disabled=false;question.value=''}
+   const p=publicContext({phase:c.phase,matrix:c.matrix,pigment:c.pigment,topic:a.topic,asked:a.asked,directions:a.dirs,trend:a.trend,calibration:c.calibration,measurement:c.space,phRisk:c.ph==null?'unknown':c.ph<5?'acid':'other',heatRisk:c.temp==null?'unknown':c.temp>=50?'warm':'other'});
+   if(!confirm('Renk yorumu için en fazla 1 API çağrısı. Sağlayıcı kotası ve maliyet geçerli olabilir.\nYalnız şu kategoriler gönderilecek\n'+JSON.stringify(p,null,2)))return;
+   const stamp=epoch,query=question.value;
+   const fresh=()=>active()&&stamp===epoch&&session()===token&&query===question.value;
+   locked=true;ai.disabled=true;const reply=bubble('AI · hazırlanıyor',['Ölçümler, tarihler, reçete ve mesaj metni cihazda kalır.']);
+   try{
+    const r=await fetch('/api/colour-advisor',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p),signal:AbortSignal.timeout(65000)});
+    const d=await r.json();
+    if(!fresh()){reply.textContent='Oturum veya girişler değişti. Eski yanıt kullanılmadı.';return}
+    if(!r.ok||!d.ok)throw Error(d.error||'AI yanıtı alınamadı.');
+    reply.replaceChildren(create('strong',d.provider+' · teknik yorum · ölçüm değildir'));
+    const counts=[d.model||'Model bildirilmedi','Giriş '+(d.usage?.input??'bilinmiyor'),'Çıkış '+(d.usage?.output??'bilinmiyor'),'Ücret bilinmiyor'];
+    reply.append(create('p',counts.join(' · ')));
+    for(const line of d.advice)reply.append(create('p',line));
+   }catch(e){
+    reply.replaceChildren(create('strong','AI yanıtı alınamadı'),create('p','Yerel plan korunuyor. '+(e.name==='TimeoutError'?'Bekleme süresi doldu.':e.message)+' Otomatik tekrar yapılmadı.'));
+   }finally{locked=false;ai.disabled=false;if(fresh())question.value=''}
   });
-  if(context.onRevision)button(actions,'Önerilen yönü reçete revizyonuna taşı',()=>{const a=advise(ctx(),question.value||previous);if(!a.dirs.length){bubble('Danışman',['Önce ölçüm veya açık ton yönü gir.']);return}context.onRevision(a.dirs.map(d=>'Daha '+directions[d]).join(', ')+'; stabilite ve proses kontrolü; yeni pigment adaylarını karşılaştır.');});
+  if(context.onRevision)button(actions,'Önerilen yönü reçete revizyonuna taşı',()=>{if(!active()||['outside','inconclusive','invalid'].includes(assessment)){bubble('Danışman',['Önce güncel pilotu ve kontrol ölçümlerini doğrulayın.']);return}const a=advise(ctx(),question.value||previous);if(!a.dirs.length){bubble('Danışman',['Önce ölçüm veya açık ton yönü gir.']);return}context.onRevision(a.dirs.map(d=>'Daha '+directions[d]).join(', ')+'; stabilite ve proses kontrolü; yeni pigment adaylarını karşılaştır.');});
   if(context.metric)box.addEventListener('toggle',()=>{if(box.open&&!ref.some(e=>e.value)&&!sample.some(e=>e.value)){row.querySelector('button')?.click()}},{once:true});
   return box;
  }

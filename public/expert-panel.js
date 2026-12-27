@@ -782,7 +782,11 @@
      page.append(bar);
     }
     if(shown.index>=0&&!shown.f.column&&shown.f.rows?.length){
-     if(window.ColourAdvisor?.mount)window.ColourAdvisor.mount(page,{phase:({o_w:'water_continuous',w_o:'oil_continuous',dry_blend:'dry',powder:'dry'}[shown.f.targetPhase]||(['water_solution','oil_solution','water_continuous','oil_continuous'].includes(d.brief.intent?.phase)?d.brief.intent.phase:({oil:'oil_continuous',water:'water_continuous'}[shown.f.targetPhase]||'unknown'))),matrix:({mayonnaise:'sauce',tomato_sauce:'sauce',snack:'sauce'}[d.brief.intent?.app]||d.brief.intent?.app),pigment:shown.f.rows.map(r=>window.ColourAdvisor.pigmentOf(r.name)).find(x=>x!=='other')||'other',series:d.projectId||'',onRevision:query=>{
+     const colourVersion=studioVersion();
+     if(window.ColourAdvisor?.mount)window.ColourAdvisor.mount(page,{
+      current:()=>!busy&&colourVersion===studioVersion()&&page.isConnected,
+      recipe:shown.selectable&&shown.f.complete&&!shown.f.feedOnly?{title:shown.f.title,rows:shown.f.rows.map(({name,pct})=>({name,pct}))}:null,
+      phase:({o_w:'water_continuous',w_o:'oil_continuous',dry_blend:'dry',powder:'dry'}[shown.f.targetPhase]||(['water_solution','oil_solution','water_continuous','oil_continuous'].includes(d.brief.intent?.phase)?d.brief.intent.phase:({oil:'oil_continuous',water:'water_continuous'}[shown.f.targetPhase]||'unknown'))),matrix:({mayonnaise:'sauce',tomato_sauce:'sauce',snack:'sauce'}[d.brief.intent?.app]||d.brief.intent?.app),pigment:shown.f.rows.map(r=>window.ColourAdvisor.pigmentOf(r.name)).find(x=>x!=='other')||'other',series:d.projectId||'',onRevision:query=>{
        const box=page.querySelector('[aria-label="AI değişiklik talebi"]');
        if(box){box.value=query;for(let n=box.parentElement;n&&n!==page;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;box.focus();box.scrollIntoView({block:'center'})}
      }});
@@ -1285,7 +1289,14 @@
   studioRoute('Yeni ürün',()=>{reset.click()});
   studioRoute('Reçeteyi iyileştir',()=>{if(latest)goMain(1);else{historyBox.open=true;refresh();history.focus()}});
   studioRoute('Üretim sorunu çöz',()=>{if(latest){goMain(2);const q=homeOut.querySelector('[aria-label="Pilota danış"]');if(q){q.closest('details').open=true;q.focus()}}else{brief.placeholder='Ürün ve gözlenen sorunu yaz. Örn. Yağlı dolguda faz ayrıldı.';brief.focus()}});
-  studioRoute('Renk eşitle',()=>toolJump('qc','qcSpace'));
+  studioRoute('Renk eşitle',()=>{
+   let target=homeOut.querySelector('.colourAdvisor');
+   if(latest&&!target){goMain(3);target=homeOut.querySelector('.colourAdvisor')}
+   target=target||composer.querySelector('.colourAdvisor');
+   if(!target){toolJump('qc','qcSpace');return}
+   for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;
+   target.scrollIntoView({block:'start'});target.querySelector('select')?.focus({preventScroll:true});
+  });
   studioRoute('Analiz değerlendir',()=>toolJump('qc'));
   studioRoute('Arşivi denetle',()=>{toolJump('archive','archiveHealth');el('archiveHealthInput')?.focus({preventScroll:true})});
   studioRoute('Teknik hafıza',()=>{if(latest){goMain(0);const panel=homeOut.querySelector('[data-memory]');if(panel){panel.open=true;panel.scrollIntoView({block:'center'})}}else{intentLine.textContent='Ürünü tarif edip bir pilot aç. Teknik hafıza, çalışmayla eşleşen kayıtları getirecek.';brief.focus()}});
@@ -1299,7 +1310,7 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)goMain(mainStage);else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v143.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v144.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
   const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';goMain(mainStage);});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);
