@@ -1,6 +1,12 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v142
+
+[Windows](windows-v142.md) ve [kullanıcı kılavuzu](studyo-v142.md). Yeni ortam değişkeni yok. Yerel bağımlılıklar, cihaz ve lot denemeleri için hizmet anahtarı gerekmez. Yayın öncesi node scripts/browser-stations.cjs, yayın sonrası node scripts/browser-stations.cjs --live ile iki ayrı tarayıcı profilini kontrol edin. Önbellek adı chemlab-pro-shell-v142, 40 dosya beklenir.
+
+Geri dönüşten önce tüm aktif çalışmaları durdurun ve yedekleyin. Projeler, tesis ve özel arşiv üç ayrı dosyadır. Şifreli tesis yedeğini boş bir v142 profilinde açıp kayıtları kontrol edin. Önceki v141 sürümü .clpf okuyamaz ve lot denemesiyle temel reçeteyi ayıramaz. v141 için ayrı tarayıcı profili kullanın. Eski sürüme yeni tesis yedeğini aktarmayın. Onaylı geri dönüşte önceki ana sürüm 07ec1ffbf551db5ae254c336372d965176e10d9d esas alınır. Hizmeti, önbelleği ve erişim sınırını tekrar kontrol edin. Veri tabanı dönüşümü yok.
+
 ## Stüdyo v141
 
 CHEMLAB_JOB_DIRECTORY isteğe bağlıdır. Tek sunuculu bir kurulumda önceden ayrılmış, uygulamanın dışındaki, yalnız hizmet hesabının erişebildiği mutlak dizini seçin. Bu ayar ortak, dağıtık bir iş kuyruğu sağlamaz. Birden fazla sunucuda etkinleştirilmez. Kalıcı disk yoksa boş bırakın. Yeni disk oluşturmak gerekmez. Dizin tanımlı değilse iş sunucu belleğindedir. Ücretli iş kendiliğinden devam etmez.

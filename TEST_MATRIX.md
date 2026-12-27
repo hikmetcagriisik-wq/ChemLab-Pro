@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v142
+
+- Kök ve desktop için temiz npm ci --ignore-scripts kurulumundan sonra npm test 602 geçti, hata ve atlama yok. npm run check:release 40 dosyayı yerel sunucuda doğruladı.
+- plant-profile.test.js aynı türde kapasite sıralaması, sıcaklık, basınç, devir, asgari yük, eksik yoğunluk, tartım, kuru baz, maliyet, stok, COA uyuşmazlığı, açık uygunsuzluk ve tarih kontrolü yapar. Yedekte yanlış parola, değiştirilmiş veri, farklı dosya türü ve cihaz çakışması reddedilir.
+- browser-stations.cjs sentetik kalite projesiyle dört kontrol, yerel tartım, açık kayıt değişimi ve ikinci profilde şifreli yedek sınamalarını Edge 320, 390 ve 1440 px üzerinde çalıştırır. --live seçeneği ana uygulamaya yalnız okuma istekleri gönderir. Gerçek ekipman, üretim veya model bağlantısı testi değildir.
+- browser-check, browser-infinity, browser-recovery, browser-vault, browser-expert, browser-rd-studio, browser-method, browser-sync, browser-pilot ve browser-acceptance geçti. Çevrimdışı önbellek ve erişim sınırı dahil. npm audit komutu yerel sertifika tarih hatası verdi. TLS denetimi açık bırakıldı.
+
 ## Stüdyo v141
 
 - 597 Node testi geçti. expert-journal.test.js ayrı Node süreçlerinde tamamlanmış, iptal edilmiş ve kesilmiş işleri, farklı erişimleri, bozuk şifreli kayıtları ve tekrar gönderimi sınar. Model sentetiktir.

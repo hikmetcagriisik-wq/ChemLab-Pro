@@ -1,3 +1,12 @@
+# Stüdyo v142 · cihaz kapasitesi ve belgeli lot karşılaştırması
+
+Başlangıç sürümü 07ec1ff. Tesis defteri tek son kapasiteyi saklıyordu. Proje içindeki COA hesapları pilot reçetenin tartımına bağlanmıyordu. Tesis yedeği yalnız düz JSON idi. Mevcut proje zinciri, asitlik, renk ve kurutma hesapları korunarak bu üç açık ele alındı.
+
+- plant-profile.js aynı tip cihazları yük, hacim, tartım ve beyan edilen proses sınırlarına göre süzer. Debi ve hazırlık yoksa süre bilinmiyor. Aşama geçişlerinde kütle kendiliğinden taşınmaz.
+- factory-lab.js, ChemAssay.plan ve ChemProjects.repository üzerinden aynı talebin iki kontrollü lotunu okur. Karşılaştırma, dört kontrol, belge kodu, son kullanım tarihi, stok ve iki girdi sınırını gerektirir. Sürüm değişiminde kayıt engellenir. Net kütle, enerji, su ve ek maliyet önceki partiden taşınmaz. Lot denemesi ayrı kayıttır. Resmî kalite kararı ve otomatik stok hareketi yok.
+- Tesis ve proje dosyaları farklı başlıklarla şifrelenir. Eski JSON aktarımı ve tarayıcı kaydı korunur. Tesis verileri sadece yerel tarayıcı profilinde tutulur. Tarayıcı içi şifreli kasa veya ortak stok veritabanı sağlanmaz.
+- OpenAI için son canlı üretim girişiminin anahtar harcama sınırı devam eden açık bağımlılık. Tekrar deneme veya ücretli ek hizmet yok. Kişisel plan yetkisi doğrulanmadı. Arşivde 413 kayıt için birebir doğrulama ve gerçek cihaz kalibrasyonu açık. Yeni süreçlerin teknik ve kalite uygunluğu tesis doğrulamasına bağlı.
+
 # Stüdyo v141 · görev kurtarma ve arşiv ön incelemesi
 
 v140 canlı web sürümü ile geliştirme dalındaki Windows paketi korundu. RAM tabanlı işlerin kaybı, kimlik değiştirmede tek yuvalı bilet, ayrıştırıcının dışladığı atıfların ikincil yola sızması ve otomatik düz metin talep kaydı ele alındı. Erişim anahtarı başına şifreli cihaz kaydı ve isteğe bağlı tek sunucu günlüğü eklendi. Sunucu kaydı yoksa yalnız korunmuş bilgilerle yerel deneye geçilebilir.

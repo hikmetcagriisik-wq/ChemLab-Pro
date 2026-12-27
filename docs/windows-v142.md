@@ -1,0 +1,27 @@
+# ChemLab Pro v142 · Windows çevrimdışı çalışma
+
+## Başlatma
+
+1. ChemLab-Pro-v142-Windows.zip paketini kişisel bir klasöre tümüyle çıkarın. Sıkıştırılmış klasör içinden çalıştırmayın. Windows x64 için Node.js 24.22.3 ve kilit dosyalarındaki bağımlılıklar pakettedir. Yönetici izni, hesap, npm veya abonelik gerekmez.
+2. **Baslat.cmd** dosyasını çift tıklayın. Konsol açık kalır ve Windows varsayılan tarayıcıyı açar. Uygulama yalnızca bu bilgisayardaki 127.0.0.1 adresinde çalışır. İlk giriş adresi tek kullanımlıktır. Paylaşmayın. Port ilk çalıştırmada işletim sisteminden alınır ve yerel verilerin aynı kökende kalması için sonraki açılışlarda korunur.
+3. **Fikir geliştir → Yerel fikirleri incele** ile başlayın. Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg örneğinde ikinci pilotu açın. Kontrol adımlarını inceleyin. **Sorun çöz → Yerel nedenleri incele** ile ayrı bir ölçüm serisi girebilirsiniz.
+4. Uygulama aynı web arayüzünü kullanır. Baslat.cmd açıkken dış model ve yayın sorguları, kişisel giriş ve uzak eşitleme kapalıdır. Arayüzde ortak sürümün çevrimiçi seçenekleri görünebilir. Açık kaynak bağlantıları ayrı internet sayfalarıdır. Çevrimiçi adres https://chemlab-pro-zhxr.onrender.com/ ayrı bir tarayıcı kökenidir. Yerel veriler kendiliğinden taşınmaz.
+5. Durdurmak için kayıtları tamamlayın, sekmeyi kapatın ve başlatıcı penceresinde Ctrl+C kullanın. Tekrar açmak için Baslat.cmd çalıştırın. Aynı anda ikinci kez açmayın. Yenilemede önceki bağlantı reddedilirse çalışan tek başlatıcıyı kapatıp tekrar başlatın.
+
+## Çalışma kitaplarını denetleme
+
+Windows üzerinde PowerShell 7 kuruluysa **Arsiv-Denetle.cmd** ile Excel kitaplarının ana klasörünü seçin. Yeni bir JSON dosyasını paket klasörünün dışına kaydedin. Var olan bir dosya değiştirilmez. Baslat.cmd ile stüdyoyu açıp **Laboratuvar, teknik hafıza ve diğer araçlar → Arşivi denetle** yolunu izleyin. Bu rapor sadece yapısal özet içerir. Reçete yükleme ve arşiv kasası başka işlemlerdir. Raporu paylaşmayın.
+
+Alternatif olarak PowerShell 7 içinde Node.js kurulu ortamda şu komutu kullanın. Girdi ve çıktı yollarını kendi cihazınızdaki klasörlere göre güncelleyin.
+
+```powershell
+./scripts/archive-review.ps1 -Folders @('D:\Kaynak') -OutputFile 'D:\Inceleme\ozet.json' -Target 413
+```
+
+## Gizlilik ve kaldırma
+
+- Kullanıcılar ayrı Windows hesapları ve ayrı tarayıcı profilleri kullanmalıdır. Cihazdaki tüm çalışma alanları şifreli değildir. Model anahtarlarını projeye, ayarlara veya komut dosyasına yazmayın.
+- Tesis defterinde **Tüm tesis kayıtlarını yedekle** ile kayıt alın. Projeler ve numunelerden proje yedeğini, varsa özel kasadan şifreli arşiv yedeğini ayrıca alın. Geri yükleme denemesini boş bir profilde yapın. Tesis defterinde Şifreli tesis yedeği al seçeneği cihaz ve deneme sürümlerini .clpf dosyasına yazar. Parolayı ayrı saklayın. JSON ve CSV dosyaları ile tarayıcıdaki tesis defteri şifresizdir. Paylaşılan bilgisayarda kişisel bir işletim sistemi ve tarayıcı profili kullanın.
+- Bu paket kimlik veya plan yetkisi başlatmaz. Önceden kullandığınız bağımsız bağlantılar varsa önce ilgili hesap yönetiminden iptal edin. Bu işlem aboneliği değiştirmez.
+- Paket kurulumsuzdur. Kapatıp çıkarılan klasörü silerek kaldırabilirsiniz. Tarayıcıda 127.0.0.1 için yalnız kullanılan bağlantı noktasının site verileri ve %LOCALAPPDATA% altında ChemLabPersonal cihaz kaydı ayrı kalır. Bunları kaldırmak önceki yerel çalışmalara erişimi kaybettirebilir. Yedekleri doğrulamadan silmeyin.
+- Kaynak ZIP yalnız kaynak dosyaları içerir. Geliştirici için kökte ve desktop klasöründe ayrı ayrı npm ci --ignore-scripts ardından node desktop/start.js --offline komutunu kullanın. Masaüstü sınamaları node desktop/check-portable.cjs ve node desktop/check-session.cjs ile çalışır.
