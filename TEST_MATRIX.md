@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v144
+
+- Kök ve desktop için npm ci --ignore-scripts ardından 620 Node testi geçti. Hata ve atlama yok. npm run check:release yerel korumayı ve 41 dosyayı doğruladı. npm audit sistem sertifikalarıyla da tarih hatası verdi. Sonuç alınmadı.
+- colour-fit.test.js ile ideal olmayan basamaklar, eğik eksenler, negatif adım, çoklu yüzey, sınır, tekrar farkı, bağımsız kontrol, hatalı değer, eski pilot, tam kütle, anonim istek ve duruş sırasında sıfır çağrı denetlendi. Önceki yedi renk testi de geçti.
+- browser-colour-fit.cjs ile 320, 390 ve 1440 px Edge, iki tema, reçeteden satır alma, hatalı seçim, gravimetrik kontrol, yerel föy, farklı oturum, sentetik AI ve çevrimdışı kullanım geçti. Karanlık zeminle metin çakışması ilk ekran kontrolünde görüldü, giderildi ve iki tema için sınama eklendi.
+- Ayrıca browser-check, browser-method, browser-sync, browser-decisions, browser-stations, browser-infinity, browser-acceptance, browser-recovery, browser-vault, browser-expert, browser-rd-studio ve browser-pilot geçti. Fiziksel cihaz veya gerçek model testi sayılmaz.
+
 ## Stüdyo v143
 
 - Temiz kurulumda 613 Node testi başarılı. Hata ve atlama yok. npm run check:release ile 41 dosya ve yerel erişim denetimi doğrulandı.

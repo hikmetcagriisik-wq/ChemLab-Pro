@@ -69,3 +69,8 @@ The curated local reference catalogue in public/rd-engine.js explicitly tags ref
 - Green Solvents for Extraction of Natural Food Colorants from Plants (Foods, 2024): https://doi.org/10.3390/foods13040605 — polar/lipofilik solvent seçimi ve stabilite; her sayısal pilotu doğrulamaz.
 - Betalains ve proses koşulları: https://doi.org/10.1016/j.foodres.2016.08.034 — ısı, matris ve ekstraksiyon koşulu; doz/ürün spesifikasyonu değildir.
 - FAO/JECFA Monographs 11: https://www.fao.org/4/i2358e/i2358e00.pdf — karamel sınıfı ve saflık; Türkiye/AB kategori izni ayrı.
+
+## Renk denemesi · v144
+
+- [NIST/SEMATECH e-Handbook 5.5.4 · Karışım deneyleri](https://www.itl.nist.gov/div898/handbook/pri/section5/pri54.htm). Genel deney tasarımı için bölüm metni incelendi. Kısıtlı oranlar, sabit toplam ve modelin yeterliliğini denetleme ilkeleri için kullanıldı. Yıl, gıda matrisi, pH, sıcaklık ve cihaza özgü kabul sınırları bu bölümden çıkarılmadı.
+- Uygulama varsayımı başlangıç ile ayrı tek girdili denemelerin ölçümlerini negatif olmayan ve toplamı bir olan ağırlıklarla yaklaştırmaktır. Her tartım değişikliği eşit kütlede uyumlu baz ile dengelenir. Ara değer doğrusal kabul edilir. Gerçek pigmentlerin optik karışım yasası veya yöntem validasyonu değildir. Ayrı kontrol karışımı model seçimine girmez. Hata limiti kullanıcıya aittir. Kontrol yalnız bu noktadaki sapmayı gösterir.

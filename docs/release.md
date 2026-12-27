@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v144
+
+[Windows](windows-v144.md) · [Kılavuz](studyo-v144.md) · [Uzmanlar](specialist-agents.md)
+
+Yeni ortam değişkeni, veritabanı işlemi veya ücretli bağlantı yok. Önbellek chemlab-pro-shell-v144 ve 41 dosya. Temiz kurulum sonrası npm test, npm run check:release ve node scripts/browser-colour-fit.cjs çalıştırın. Playwright Core test dizininde, BROWSER_PATH Edge yolunda olmalı. --live yalnız aynı kökene GET erişimi kullanır. Yerel sürüm sentetik OpenAI ve iki oturum kimliğiyle eski yanıtı sınar. Canlı kabulde yayındaki kaynak kimliğini ve 41 dosyayı denetleyin.
+
+Dönüş için açık işlerin bitmesini bekleyin. Renk föyü oturumda tutulur. Kontrolü geçen föyü güvenli bir yere indirin. Tesis defteri, projeler ve şirket kasasını ayrı ayrı şifreli yedekleyin. Ayrı profilde geri yükleme testi yapın. Önceki 0a12b4d45b0ed2a4fcd5b48d24980243953371c0 sürümüyle aynı servise yetkili geri dönüşte yeni renk tahminleri görünmez. Tarayıcıyı yenileyin. Önbellek kimliği ve kayıtları doğrulayın. Site verilerini silmeyin.
+
 ## Stüdyo v143
 
 [Windows](windows-v143.md) · [Kullanım](studyo-v143.md) · [Çağrı sınırları](specialist-agents.md)

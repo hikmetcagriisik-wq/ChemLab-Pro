@@ -1,3 +1,11 @@
+# Stüdyo v144 · renk denemesi
+
+Başlangıç 0a12b4d. İki pigment için sabit 40 basamak kullanan arama, birbirinden ayırt edilemeyen deneyleri, bağımsız kontrol sapmasını ve pilotun tam kütle dengesini izlemiyordu.
+
+- public/colour-advisor.js tekli, ikili ve üçlü deneme noktalarıyla sınırlanan bölgede en yakın noktayı bulur. Tekrar farkının ayıramadığı yönler durur. Aynı yöntemdeki CIELAB ve Hunter Lab akışları birbirinden ayrıdır. Net absorbans ve E1% bu hesaba girmez.
+- public/expert-panel.js üzerinden uygun pilotun gramlarını yükleme, kontrol tartımı, düzeltme ve yeniden ölçüm bağlıdır. Kayıt değişmez. Özellikle kontrol sapması sınır dışındayken tartım ve model isteği durur. Renk danışmanı kontrol sınıfını paylaşabilir. Ham değer ve isim göndermez.
+- Gerçek model erişimi için önceki 429 harcama sınırı açık kalır. Yeni gerçek istek yok. Fiziksel pilot ve cihaz kalibrasyonu ayrıca gerekir. TEST_MATRIX.md ve docs/release.md dosyalarına bakın.
+
 # Stüdyo v143 · teknik karşılaştırma ve deney sonuçları
 
 Başlangıç 9d3a72f. OpenAI fikir sonucu metinde kalıyor, talebe eklenen amaç ifadesi sondaki parti kütlesini düşürebiliyor, uzman aralıkları aynı kapsamda karşılaştırılmıyor ve deney notları model kökeni ile belirsizliğe göre ayrılmıyordu.
