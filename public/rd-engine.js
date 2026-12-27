@@ -899,11 +899,11 @@ function rankedOptions(d){
  }).sort((a,b)=>a.tier-b.tier||(d.factory?((b.f.factoryReview?.score??-1)-(a.f.factoryReview?.score??-1)):0)||a.priority-b.priority);
 }
 
-function autoDraft(d){
+function autoDraft(d,eligible=()=>true){
  const i=d.brief.intent||{};
  if(autoPigment(i)&&i.app==='unknown'&&i.target==='colorant')return null;
  if(d.audit?.verdict==='reject'||d.audit?.verdict==='revise'||i.column&&i.column.mode!=='water'&&!bedAllowed(i))return null;
- const pick=rankedOptions(d).find(x=>x.selectable&&x.tier===0&&x.f.complete&&x.f.balanced&&(!bedAllowed(i)||x.f.column));
+ const pick=rankedOptions(d).find(x=>x.selectable&&x.tier===0&&x.f.complete&&x.f.balanced&&(!bedAllowed(i)||x.f.column)&&eligible(x.f));
  return pick?.index??null;
 }
 function columnRun(bed,flow,liquid,density){

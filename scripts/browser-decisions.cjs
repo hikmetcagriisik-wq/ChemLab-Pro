@@ -14,7 +14,7 @@ require('../expert').mount(app,{
  auth:(q,r,next)=>q.get('Authorization')==='Bearer synthetic-session'?next():r.sendStatus(401),limit:(_q,_r,n)=>n(),
  research:async()=>({sources:[{id:'L1',liveStatus:'retrieved',title:'Sentetik dayanak',excerpt:'Sentetik veri',url:'https://example.org/study'}]}),
  openai:async(_,json)=>{
-  calls++;const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-01|synthetic-session/);
+  calls++;const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-0|SYN-LOT|synthetic-session/);
   const result=input.roles?{reviews:input.roles.map(({role})=>({
    role,disposition:'test',findings:['Sentetik bulgu'],tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
    ranges:role==='process'||role==='quality'?[{metric:'ph',stage:'application',unit:'pH',kind:'boundary',low:role==='process'&&conflict?5:3,high:role==='process'&&conflict?6:4}]:[]
@@ -98,6 +98,16 @@ require('../expert').mount(app,{
    if(!live)assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.report.formulations.length),1);
    assert.equal(result.kg,250);assert.equal(result.state,'inside');assert.equal(result.mode,live?'local':'idea');
    await p.reload();await p.locator('#expertProjectOut').getByText(/Deney sonucu ve performans · 1/).first().waitFor();
+   if(!live&&width===1440){
+    const review=out.locator('[data-trial]').first();await review.locator('summary').first().click();
+    await review.getByLabel('Deney özelliği').selectOption('ph');
+    for(const [label,v] of Object.entries({'Yöntem kodu':'P-01','Deney numunesi':'NUM-02','Deneyi yapan':'QC','Lot rumuzu (isteğe bağlı)':'SYN-LOT','Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,8','Belirsizlik ±':'0,05'}))await review.getByLabel(label,{exact:true}).fill(v);
+    await click('Aralıkları karşılaştır',review);await click('Deney sonucunu kaydet',review);
+    await review.getByText(/bu cihazda kaydedildi/).waitFor();
+    await p.locator('#rdEditRequest').click();await click('Fikir geliştir');await brief.fill(question);
+    await click('OpenAI ile fikir geliştir');await out.getByText(/deney geçmişi değişti/i).first().waitFor();
+    assert.equal(await out.getByRole('button',{name:'Fikri yerel pilota aktar'}).count(),0);
+   }
    if(!live&&width===390){
     await p.locator('#rdEditRequest').click();await click('Ürün tasarla');await brief.fill(question);conflict=true;
     const k=calls;await click('AI ile 100 kg reçete oluştur');

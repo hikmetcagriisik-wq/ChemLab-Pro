@@ -713,3 +713,28 @@ body.rd-modern .rdContinue .btn:disabled{opacity:.65;cursor:default}
 .localWorkbook strong{display:block;margin-top:14px}
 body:has(#tab-archive:not(.hidden) #privateExcel[open]) #clai3-open{display:none!important}
 @media print{.localWorkbook,#privateHits,#privateCount,.wbActions{display:none!important}}
+
+/* Pilot measurements, rechecks and human review. */
+.rdTrialFlag:not([hidden]),.trialSummary{
+ padding:10px 12px;border-inline-start:3px solid #e4a63c;background:rgba(235,168,61,.13);
+ font-weight:600;line-height:1.55;overflow-wrap:anywhere
+}
+.trialMemory,.trialCase,.trialAction{overflow-wrap:anywhere;min-width:0;scroll-margin-top:96px}
+.trialMemory,.trialCase{border:1px solid #456578;border-radius:12px;margin:12px 0;padding:12px}
+.trialMemory summary,.trialCase summary{font-weight:650;cursor:pointer;line-height:1.5}
+.trialMemory label,.trialCase label{display:block;min-width:0;margin-block:8px;font-size:14px}
+.trialMemory :is(input,select,textarea),.trialCase :is(input,select,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:42px;padding:8px;margin-top:5px;font-size:16px;border-radius:8px}
+.trialMemory .btn,.trialCase .btn{white-space:normal;min-height:42px;max-width:100%;margin:6px 6px 6px 0}
+.trialPoint{border-inline-start:3px solid #d5962f;padding:8px 12px;margin-block:10px;display:grid;gap:4px;line-height:1.45;font-variant-numeric:tabular-nums}
+.trialPoint+.trialPoint{border-color:#49aba7}
+.trialCase[data-case-stage=reviewed]{border-color:#379582}
+.trialAction{margin-block:10px;border-top:1px solid #73969d77;padding-top:10px}
+body.rd-light .rdHome :is(.trialMemory,.trialCase){border-color:#c4d9e1;background:white;color:#17344a}
+body.rd-modern.rd-light .rdHome :is(.trialMemory,.trialCase) :is(input,select,textarea){color:#17344a!important;background:#f5f8fa!important;border:1px solid #8da9b6!important}
+body.rd-modern.rd-light .rdHome :is(.trialMemory,.trialCase) :is(strong,small,span){color:#17344a!important}
+body.rd-modern.rd-light .rdHome :is(.trialMemory,.trialCase) details{background:#fff!important;border-color:#c4d9e1!important}
+body.rd-modern.rd-light .rdHome :is(.trialMemory,.trialCase) :is(summary,label){color:#126054!important}
+.trialStat{padding:9px 0;border-top:1px solid #73969d66}
+.trialStat p{margin:5px 0}
+body.rd-light .rdHome .rdTrialFlag:not([hidden]){background:#fff4d9;color:#674413}
+@media print{.trialMemory,.trialCase,.trialAction{display:none!important}}

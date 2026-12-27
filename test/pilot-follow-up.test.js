@@ -24,7 +24,7 @@ test('a later unrelated pass cannot dispose a deviation and repeat data cannot a
  assert.equal(summary([...rows,more],[decision,reopen]).issues[0].chain.length,3);
 });
 test('retakes must keep the exact series, method, test and limits and use a new sample',()=>{
- for(const change of [{scope:'x'},{kg:100},{method:'Z'},{test:'Z'},{low:3.2},{high:3.6},{sample:'s'},{at:at(0)},
+ for(const change of [{scope:'x'},{project:'other'},{revision:'other'},{mode:'ai'},{kg:100},{method:'Z'},{test:'Z'},{low:3.2},{high:3.6},{sample:'s'},{at:at(0)},
   {retest:{...next.retest,priorId:'other'}},{retest:{...next.retest,factor:'__proto__'}},{retest:{...next.retest,other:true}},
   {retest:{...next.retest,factor:'lot'},lot:undefined}]){
   assert.throws(()=>R.merge([first],[{...next,...change}]));
@@ -61,4 +61,18 @@ test('an unavailable or changed journal is rechecked before further pilot use',(
   raw=JSON.stringify({...empty,trials:rows,trialReviews:[decision]});assert.equal(R.hold(d,f),'');
   raw=JSON.stringify({...empty,trials:rows,trialReviews:[decision,reopen]});assert.match(R.hold(d,f),/açık/);
  }finally{global.localStorage=prior}
+});
+test('descriptive first-observation rates exclude repeats and unclassified results and isolate different sources',()=>{
+ const sample=(id,patch)=>({...first,sample:id,id,...patch});
+ const a=R.performance([...rows,sample('Q',{mode:'ai'}),sample('P',{value:3.4,state:'inside'}),
+  sample('T',{method:'other'}),sample('U',{uncertainty:null,state:'unknown'}),
+  sample('V',{value:3.5,state:'overlap'}),sample('K',{kg:50,state:'unknown',uncertainty:null})]);
+ assert.equal(a.length,4);assert.equal(a.find(g=>g.first.kg===50).share,null);
+ const g=a.find(g=>g.repeats);assert.equal(g.share,.5);assert.equal(g.unresolved,2);assert.equal(g.definite,2);
+ assert.equal(g.outside,1);assert.equal(g.repeats,1);
+});
+test('alternative automatic selection still requires every technical and market gate',()=>{
+ assert.equal(rd.autoDraft(d,x=>x!==f),1);
+ assert.equal(rd.autoDraft(d,()=>false),null);
+ assert.equal(rd.autoDraft({...d,audit:{verdict:'reject'}},()=>true),null);
 });

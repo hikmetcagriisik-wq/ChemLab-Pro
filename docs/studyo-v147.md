@@ -1,0 +1,166 @@
+# ChemLab Pro v147 kullanım kılavuzu
+
+## Bir talepten çalışma başlatma
+
+Ana sayfada **Ürün tasarla**, **Fikir geliştir** veya **Sorun çöz** seçin. Ürünü ve bilinen teknik koşulları aynı kutuya yazın. Ticari sır, müşteri adı, fiyat ve lot yazmayın. AI ayarlarında ChemLab erişimi gerekir. OpenAI anahtarı yalnız sunucudadır. OpenAI API tüketimi ChatGPT planından ayrıdır. Yerel pilot ve laboratuvar hesapları API kullanmaz.
+
+- **Ürün** için “Berrak mor içecek, pH 3,4, 85 °C, 30 sn, 250 kg” yazın. Hedef parti ile 100 kg karşılaştırma temeli farklıdır. Isıdan sonra renk kayması ve berraklığı kontrol edin. Ticari güç ve form olmadan kesin dozu kabul etmeyin.
+- **Fikir** için “Siyah havuç ve spirulina ile yeni ürün fikirleri” yazın. Maliyet ve pazar varsayımlarını inceleyin. Eşleşen fikir kartından pilota geçin.
+- **Sorun** için “O/W karotenoid emülsiyonunda faz ayrışması” yazın. Hipotezleri ayıracak ölçümü seçin. Bir model önerisi parti serbest bırakma belgesi değildir.
+
+Yalnız eylem düğmesi ve onay çağrı başlatır. Kredi yoksa veya oturum reddedilirse önce hata nedenine bakın. **Görevi iptal et** başlatılmış çağrının ücretini geri almaz. Sekme kapandıysa aynı cihaz, tarayıcı profili ve erişim anahtarıyla **Yarım kalan raporu getir** düğmesini kullanın. Sunucu yeniden başlarsa kayıt bulunamayabilir. Yerel profil başka cihaza kendiliğinden taşınmaz.
+
+## Reçeteden ölçüme
+
+1. **Teknik ayrıntılar** ile adayı ve fazı inceleyin. Tire gösterilen miktarla üretim yapmayın. Araştırma özetinden kaynağa gidin. Bir bağlantı veya özet, tam metin ve üretim doğrulaması yerine geçmez.
+2. **Tesis, maliyet ve deney defteri** içinde giriş kütlesi, kullanılabilir kapasite ve terazi bölüntüsünü girin. 250 kg giriş ve 100 kg kapasite için 3 eşit şarj önerilir. Isı transferi ve karıştırma ayrıca doğrulanır. Litre için yoğunluk gerekir.
+3. **Lot, kuru madde ve fiyatlar** bölümünde yalnız belgeli değerleri kullanın. Aktif yüzdeleri aynı analite ait olmalıdır. Eksikleri sıfır girmeyin. Maliyetler TL bazındadır. Net ürün kütlesi birim maliyet hesabı için gereklidir.
+4. **Hesapla** ve **Yerel sürüm kaydet** ile adayın ayrı kaydını oluşturun. Kaydedilmeyen hesaplar ekran değişince kaybolabilir. **Tartım CSV**, **Pilot dosyası JSON** ve **Yazdır / PDF** ile rapor alın. Lot ve fiyat bilgileri içeren çıktıları paylaşmayın.
+5. **Proses eğrisi** için aynı yöntemle elde edilmiş dakika ve değer çiftlerini noktalı virgülle ayırın. Örneğin 0, 5, 10 dakikada 10, 12, 14 birim ölçülmüşse 16 hedefi için doğrusal tahmin 5 dakika kalandır. Geçmiş partileri boş satırla ayırın. Tahmin kontrol cihazına aktarılmaz.
+6. **İki faktörlü deney** içinde önceden güvenli bulunan iki değişkenin düşük ve yüksek düzeylerini ikişer kez ölçün. Sıra etkisini azaltmak için gerçek denemeleri rastgele yürütün. A, B ve etkileşim etkileri ile tekrar sapmasını karşılaştırın.
+
+## Veriler ve yedek
+
+**Sürüm geçmişi ve yedek** içinde en az 12 karakterlik bir parola girin. **Şifreli tesis yedeği al** ile cihazlar, deneyler ve kayıtlı pilotlar için .clpf dosyası indirin. Parolayı ayrı saklayın. Yedek kalitesini boş bir profilde sınayın. **Tesis yedeğini birleştir** için parolayı yazıp dosyayı seçin. Eski JSON dosyaları da okunur. Mevcut kayıtlar varsa onayla önce şifreli kopya indirilir. Aynı sürüm tekrarlanmaz. Hesap uyuşmazlığı veya aynı cihaz kodunda farklı bilgiler aktarımı durdurur.
+
+**Tüm laboratuvar araçlarını aç** ile projeler ve numuneler ekranından kalite projesini ayrıca yedekleyin. Tesis defteri, proje ve şirket arşivi farklı yedeklerdir. Tarayıcıdaki tesis verileri ve JSON, CSV, PDF çıktıları şifresizdir. Ayrı kullanıcı profili kullanın. Kayıtlar diğer cihazlara kendiliğinden taşınmaz.
+
+## İki pilotu yan yana düşünme
+
+**Fikir geliştir** sekmesine “Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg” yazıp **Yerel fikirleri incele** düğmesine basın. İki yaklaşım karşılaştırılabilir. İlkinde iki farklı antosiyanin profili kullanılır. İkincisinde siyah havucun etkisini ayırmak için lahana kontrolü vardır.
+
+**Pilot 2 taslağını aç** ile ikinci seçeneği aynı çalışma alanına alın. Bu işlem mevcut ölçümleri doğrulamaz. Deneyi sabit pH ve ısıl geçmişte kör matrisle karşılaştırın. Taze ve işlem sonrası rengi, bulanıklığı ve tortuyu ölçün.
+
+Seçilebilir taslak yoksa dışlama nedenlerine bakın. Talep veya proje değiştiyse yeniden inceleyin. Önceki başarısız denemeler aynı yerel geçmişte biliniyorsa fikir listesinden çıkarılır.
+
+## Sorun çözme ve deney defteri
+
+**Sorun çöz** sekmesine “Mayonezde faz ayrışması” yazın. **Yerel nedenleri incele** ile ilk hipotezi açın. Damlacık görüntüsü ve ayrılan tabakayı aynı koşullarda kaydedin. Gıda güvenliği şüphesinde yetkili kalite ekibine başvurun. Belirti taraması bütün tehlikeleri algılayamaz.
+
+**Kök neden ve risk defteri** bölümünde makine, malzeme, yöntem, ölçüm, ortam ve insan etkilerini ayırın. Her neden için dayanak girin. FMEA örneğinde 8 × 3 × 4 sonucu 96 olur. Tespit zorluğunda yüksek puan daha zor tespiti ifade eder. Notları ayrılmadan önce JSON olarak indirin. Dosya şifresizdir ve ayrı tutulur.
+
+**Proses sapması** altında aynı yöntemle alınmış en az 20 geçmiş değeri, ardından yeni ölçümleri girin. Örnek olarak 10 ve 11 çiftini on kez tekrarlayın. Yeni seri “10,5 28” olduğunda ikinci gözlem üst sınırı aşar. Referansı ve ölçüm çözünürlüğünü kontrol edin. Kontrol grafiği serbest bırakma kararı vermez.
+
+## Açık yayınlar ve model durumu
+
+**Bilimsel radar** bölümünde gönderilecek genel konuyu seçin. **Şimdi tara** açık katalogları sorgular. **Deney fikrine bağla** yayın bağlantısını aday olarak korur ve yerel fikirleri açar. Pilot seçildiğinde çalışma, kaynağı ve kontrol deneyini içerir. Yayının yöntemini ve matrise uygunluğunu ayrıca inceleyin.
+
+**Bu oturumda günlük izle** aynı konuyu 24 saatten önce kendiliğinden yenilemez. Sekme açık ve görünür olmalıdır. Yetki veya bağlantı hatasında takip durur. Yeni görülen kayıt eski bir makale olabilir. Patent, kapalı veri tabanı ve mevzuat değişikliği izleme garantisi yoktur.
+
+**OpenAI bağlantısı ve kullanım durumu** içinden **Model erişimini kontrol et** seçeneği sadece katalog sorgular. Beş dakika önbellek kullanabilir. Son yanıt bilgisi bu sunucu sürecine aittir. HTTP 401 için ChemLab ve sağlayıcı kimliğini ayrı denetleyin. HTTP 429 durumunda sağlayıcının bildirdiği nedeni kontrol edin. Kredi durumu ChatGPT planından çıkarılamaz.
+
+## Kesintiden sonra çalışmaya devam
+
+Talep üzerinde çalışılırken bu cihazda bir takip bileti oluşur. Aşama, teknik hedef, sınırlı kaynak kesiti, dönen uzman notları ve varsa aday başlıkları şifrelenir. Ham talep yazılırken stüdyo alanından otomatik kaydedilmez. Bilerek kaydettiğiniz eski kayıtlar korunur.
+
+Sekmeyi yeniden açıp aynı tarayıcı profilini ve aynı ChemLab erişimini kullanın. **Yarım kalan raporu getir** yalnızca mevcut görevin durumunu sorar. Aynı iş için yeni model çağrısı başlatmaz.
+
+Sunucuda sonuç bulunmuyorsa **Bu cihazdaki ara sonuçları aç** ile son notları okuyun. **Ara notlarla yerel pilota geç** seçeneği aynı teknik hedefleri ve eldeki kaynakları taşır. İşlemi onayladığınızda takip bileti kaldırılır. Sunucuda başlayan bir çağrının ücret veya iptal durumunu değiştirmez.
+
+Cihaz bileti 50 dakika içinde kullanılmalıdır. Sunucudaki süre iş türüne göre 10, 35 veya 50 dakika olabilir. Başka bir proje açılmışsa eski yanıt uygulanmaz. Sekme kapalıyken yeni gelişmeler cihaza yazılamaz. Sunucu kaydı da kaybolmuşsa yalnız son yerel ara sonuç kullanılabilir.
+
+## Arşiv ön incelemesi
+
+**Laboratuvar, teknik hafıza ve diğer araçlar → Arşivi denetle** yolunu açın. Windows paketindeki Arsiv-Denetle.cmd ile hazırladığınız tarama özetini seçin. Tarama PowerShell 7 gerektirir.
+
+Örnek görsel tamamen sentetiktir. Dosya, sayfa, aday ve teknik örüntü sayıları farklı ölçülerdir. Eşit adetler kayıtların aynı olduğunu kanıtlamaz.
+
+Sorun başlıklarını açarak kontrol sırasını inceleyin. Kilitli defterleri kapatın. Hatalı hücre veya eksik hesap sonucu için kaynak sahibinin kontrolünü isteyin. Yalnızca kontrollü bir kopyada düzeltme yapın. Eksik miktarı sıfır kabul etmeyin.
+
+**Özeti kapat** ile ekrandaki değerleri kaldırın. Yerel JSON dosyası cihazınızda kalır. Bu işlem şirkete ait bir reçeteyi yayımlamaz ve mevcut kasayı değiştirmez.
+
+## Cihaz seçimi ve eşit şarjlar
+
+Reçete kartında **Cihaz ve lot kontrolü** ile tesis defterini açın. Giriş kütlesini yazın. Varsa yoğunluğu kg/L olarak girin. **Cihazlarım ve kapasite karşılaştırması** altında türü seçin. **Yeni cihaz ekle** ile cihaz kodunu, çalışma sınırlarını ve varsa ölçülmüş debiyi kaydedin. Bir sınır değiştiğinde ayrı bir kod kullanın.
+
+**Cihazları karşılaştır** yalnız aynı ekipman türündeki istasyonları inceler. Kütle ve kullanılabilir hacmin izin verdiği küçük sınır geçerlidir. Eşit yük ve tartım bölüntüsü denetlenir. Eksik yoğunluk, istenen işlem için bilinmeyen sınır ve yetersiz tartım hassasiyeti aktarımı engeller.
+
+Sentetik örnekte 250 kg giriş ve 100 kg sınır için üç şarj gerekir. 500 kg/sa debi ve şarj başına 5 dakika hazırlık ile hesap 30 + 15 = 45 dakikadır. Gerçek bekleme ve temizlik sürelerini ayrıca kaydedin.
+
+**Pilota aktar** ile yalnızca seçili cihazın sınırlarını alın. **Yerel sürüm kaydet** ile pilotu saklayın. Temas malzemesi ve işlem koşulları için yetkili incelemesi gerekir. Çıktı, cihazı çalıştırmaz.
+
+## Analiz belgesiyle lot denemesi
+
+**Projeler ve numuneler** içinde aynı talebin iki lotunu ve analiz kontrollerini kaydedin. **COA ile lot değişimi** içinden projeyi ve iki satırı seçin. **Referans lotu boş satıra al** ile boş lot kodunu doldurun. Kuru bazdaki analiz için aynı numunenin toplam kuru madde sonucu gerekir. Stok, tarih, belge ve iki girdinin izinli yüzde aralıklarını girin. Uygunluğu kontrol edip hesaplayın.
+
+Ekrandaki sentetik örnekte 80 kg × %10 = 8 kg aktif bulunur. %10,2 aktif için yeni tartım 8 ÷ 0,102 ≈ 78,431 kg olur. Dengeleme girdisi yaklaşık 1,569 kg artar. Belirlenen aralıklar aşılırsa deneme durur.
+
+**Denemeyi ayrı sürüm kaydet** kalite projesini tekrar okur. Başka bir kontrol eklenirse dosyayı yeniden inceleyin. Stok düşülmez. Örnek değerler yalnız hesap denemesidir. Tat, stabilite, renk ve yasal uygunluğu ayrıca doğrulayın.
+
+## Uzman değerlendirmesinden pilota
+
+**Fikir geliştir** bölümünde hammaddenizi ve hedeflerinizi yazın. **OpenAI ile fikir geliştir** seçildiğinde destekleyen sunucu, tanınan teknik terimleri, hedefleri, panel üyelerini ve model çağrılarının üst sınırını gösterir. Bu önizleme model çalıştırmaz. Onaylanan iş API kredisi kullanabilir.
+
+İnceleme sonunda her geçerli fikir için gerekçe, risk ve önerilen deney görünür. **Fikri yerel pilota aktar** seçilen adayın tartım, proses ve kalite adımlarını birlikte açar. Bu adım ek model isteği göndermez. Özel reçeteler ve fiyatlar modele taşınmaz.
+
+Ekran örneği **simülasyondur**. Gerçek model bağlantısı veya ticari uygunluk göstermez. Kartla eşleşmeyen bir serbest metin, geçersiz atıf ve elenmiş fikir aktarılamaz.
+
+## Çelişki durumunda
+
+Örnekte proses ve kalite rolleri aynı son ürün için kesişmeyen iki pH aralığı öneriyor. Koordinasyon paneli önceki bulguları ve yerel karşılaştırmayı görür. Ortak sınır yoksa üretim reçetesi çağrısı durur. Aralıklar ortalanmaz. Bileşen, besleme ve son ürün aşamaları birbirine karıştırılmaz.
+
+**Teknik duruş** içinde etkilenen uzmanlıkları, gerekçeyi ve önerilen deneyi okuyun. Kaynağı ve yöntemi kontrol edin. Varsayımları deney sonucuyla karıştırmayın. Düzeltme gerekiyorsa hedefi netleştirin ve yalnız hazır olduğunuzda yeni bir çalışma başlatın.
+
+Birden fazla rol aynı OpenAI panelinde çalışabilir. Örnekte 21 rol görünür. Bu sayı API çağrısı sayısı değildir. Dört panel kullanılır. Doğrulama için ayrı tutulan deney aralıkları kendi başına çelişki oluşturmaz. Sayısal karşılaştırma yalnız yapılandırılmış alanlarla sınırlıdır. Görseldeki yanıt sentetiktir.
+
+## Deney performansı
+
+Reçete veya kalite ekranından **Deney sonucu ve performans** bölümünü açın. Yöntem ve numune için rumuz girin. Ölçümünüzün birimini ve aralık sınırlarını kontrol edin.
+
+**Aralıkları karşılaştır** ile ölçümün tamamının hedef aralığında kalıp kalmadığını inceleyin. Örneğin pH hedefi 3,3–3,5 ise 3,4 ± 0,05 aralık içindedir. 3,4 ± 0,2 sınıra taşar. Belirsizlik yoksa sonuç açık kalır.
+
+**Deney sonucunu kaydet** ölçümü bu tarayıcıda tutar. Tekrar ölçümleri için ayrı numune kodu girin. Kriterler aynıysa ölçümler birlikte sayılır. Bileşim, proses, hedef veya kütle değişince seri ayrılır.
+
+Yalnız yerel pilot, model fikrinden açılan yerel pilot ve OpenAI reçetesi ayrı değerlendirilir. Bu sayılar fabrika başarısı veya model doğruluğu yüzdesi vermez. Verileri şifreli tesis yedeğiyle koruyun. Ekran örneği sentetiktir.
+
+## Ölçümden renk denemesine
+
+**Renk eşitle** aracını Laboratuvar, teknik hafıza ve diğer araçlar içinde açın. Bir reçeteyle çalışıyorsanız **Teknik ayrıntılar → Seç ve renk tonu ayarla** yolunu izleyin.
+
+**1. Referans ve numune** için tek bir sistem seçin. CIELAB ve Hunter Lab okumalarını karıştırmayın. L, a, b değerlerini girin. Cihaz, yöntem ve hazırlama aynıysa onaylayın.
+
+**2. Pigment gramını ölçümlerden hesapla** bölümünde uygun bir reçeteden tartımları yükleyin veya başlangıç gramlarını yazın. A, B ve C için aynı bazdan ayrı numuneler hazırlayın. Her birinde tek girdiyi değiştirin. Azaltmayı eksi işaretiyle yazın. Aynı kütleyi baz ile tamamlayın.
+
+**3. Referansa en yakın gramı hesapla** ile kontrol tartımını bulun. Kontrolü ayrıca hazırlayın. Hata sınırını ölçümden önce belirleyin. Kontrol değerlerini girip yeniden hesaplayın. Sınır aşılmışsa düzeltme yapmayın.
+
+**4. Yeni pilotu ölçün.** Yandaki sentetik örnekte tahmini fark sıfır. Gerçek karışım farklı çıkabilir. Ayrı deneme ile karşılaştırın. Sonucu **Deneme föyünü indir** ile alın. Şifresiz dosyayı yalnız korumalı ortamda saklayın.
+
+Hesap yalnız ölçülen bölge içinde doğrusallık varsayar. Tek kontrol tüm karışımları doğrulamaz. Terazi, ticari form, faz ve yasal kullanım sınırları ayrıca incelenir. Bu ekran reçeteyi değiştirmez. Yeni hesap açmadan önce föyü alın.
+
+## Yarım kalan uzman incelemesi
+
+**Yarım kalan raporu getir** düğmesiyle sunucudaki durumu sorun. Yalnız bu düğmeye basmak model kullanmaz. İş sürüyorsa bekleyin. Bildirilen kaynak, uzman notu ve ön aday sayıları teknik onay anlamına gelmez.
+
+**Geçici hata** sonrasında sunucuda güvenilir ara kayıt varsa bir devam kartı açılır. Hedefleri ve son aşamayı kontrol edin. Yan taraftaki sentetik örnekte iki panel yanıtı kaydedilmiş. Kalan iki panel ve bir sentez için en fazla üç yeni çağrı gerekir. Araştırma tekrarlanmaz.
+
+**Eksik aşamadan devam et** seçeneği yeni API kullanımı gerektirebilir. Önce kapsamı inceleyin. Son çağrının ücreti bilinmeyebilir. Onay vermezseniz model çağrılmaz. Her çalışma için bu hak bir kez kullanılabilir. Takip süresi uzamaz.
+
+**Devam iznini kaldır** sunucudaki izni iptal eder. **Takibi bırak** yalnız bu cihazdaki takip kaydını kaldırır. İkisi de başlamış işlemlerin ücretini geri almaz.
+
+**Kota veya erişim sorunu** varsa eksik aşamayı yeniden başlatma seçeneği verilmez. **Ara notlarla yerel pilota geç** yolunu kullanabilirsiniz. Erişim ve arşiv anahtarlarını sohbete yazmayın.
+
+Sunucu yeniden başlarsa kalıcı kayıt dizini olmayan kurulumlarda yalnız cihazdaki şifreli notlar kalabilir. Windows çevrimdışı paketinde sağlayıcı bağlantısı yoktur. Bu sayfa çevrimiçi stüdyo içindir.
+
+## Excel arşivinden pilota
+
+1. **Laboratuvar, teknik hafıza ve diğer araçlar → Excel arşivi aç** yolunu kullanın. Klasörü veya .xlsx dosyalarını seçin. Aşağıdaki örnekte üç dosyadan biri tekrar, biri okunamıyor. İki tablo belleğe alınabilir.
+2. Önizlemede ayrılan sayfaları inceleyin. Eksik toplamı asıl kitabın bir kopyasında denetleyin. Formül girdilerini doğrulamadan sabit sayıya çevirmeyin. **Vazgeç** açık arşivi korur.
+3. **Bellekte aç** ile yalnız adları ve oranları yükleyin. **Arşivle stüdyoya dön** ile pilot oluşturun. **Teknik ayrıntılar → Cihaz arşivi** altında en çok dört benzer tabloyu karşılaştırın. Aynı adlarda pilot eksi arşiv farkı yüzde puandır. Benzer formlarda dozu aktarmayın.
+4. **Şifreli cihaz kasası** içinde en az 12 karakterli ayrı bir parola ile kaydedin. Parolayı yeniden girip **Şifreli yedeği indir** ile kayıtlı kasayı alın. Orijinal kitaplar dosyaya dahil edilmez.
+5. Başka profilde parolayı girin ve **Yedekten aç** ile .clav dosyasını seçin. Önce bellekte denetleyin. Kalıcı kayıt ayrıca onay ister. Paylaşılan bilgisayarda işiniz bitince arşivi kapatın.
+
+## Sapmadan yeni deneye
+
+1. **Deney hafızası** tüm yerel projelerdeki sapmaları gösterir. Numune veya proje koduyla arayın. İlk ölçüm aralığı tamamen hedef dışında kalmışsa aynı koşullardaki aday bekler. Uygun başka bir aday varsa öncelik ona geçebilir.
+2. **Yeni numuneyle tekrar ölç** seçeneğinde kontrol ettiğiniz etkeni ve neyi değiştirdiğinizi belirtin. Ayrı bir numune kodu girin. Reçete, proses, yöntem, sınırlar veya kütle değiştiyse yeni deney serisi gerekir.
+3. **Tekrarı karşılaştır → Tekrarı kaydet** ile ilk sonuç korunur. Örnekte pH 3,8 ± 0,05 hedef dışında. Tekrar 3,42 ± 0,05, hedef 3,3–3,5 içinde. Ölçüm belirsizliği eksikse veya aralık sınırı kesiyorsa sapma açık kalır.
+4. Sonucu inceleyin. Rumuz ve gerekçeyle **İncelemeyi kaydet** seçeneğini onaylayın. Yalnız ilgili sapma kapanır. **İncelenenler → Sapmayı yeniden aç** yeni ölçüm gerektirir. Bu işlem üretim izni vermez.
+5. **İlk ölçümlerde hedefe uyum** kesin sınıflanan ilk ölçümleri sayar. Tekrarlar ayrı görünür. Yöntem ve lot koşullarını doğrulayın. Tüm kayıtları şifreli tesis yedeğiyle koruyun.
+
+## Yöntemler
+
+- [NIST karışım deneyleri](https://www.itl.nist.gov/div898/handbook/pri/section5/pri54.htm). Sabit toplam ve deney bölgesi için genel yöntem. Pigmentin doğrusal yanıtını kanıtlamaz. Başlangıç ve ayrı değişimler eşit ağırlıkla birleştirilerek kontrol noktası bulunur. En yakın nokta araması Öklid uzaklığını ölçülen bölge içinde en aza indirir.
+
+- [NIST bireysel ölçüm kontrol grafiği](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc322.htm)
+- [OpenAI hata kodları](https://developers.openai.com/api/docs/guides/error-codes)
+- [OpenAI model erişim sorgusu](https://developers.openai.com/api/reference/resources/models/methods/retrieve)

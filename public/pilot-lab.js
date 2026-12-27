@@ -215,7 +215,9 @@
    const doc=section(p,'Teknik dosya · taslak indir');
    const type=pick(doc,'Belge',['Tartım föyü','Proses talimatı','COA boş ölçüm formu','TDS ön taslak','Ar-Ge değerlendirmesi']);
    action(doc,'Metin dosyasını indir',()=>{
-    const rows=[type.selectedOptions[0].text+' · ONAYSIZ TASLAK',f.title,'Giriş '+kg+' kg'];
+    const warning=root.PilotReview?.hold(d,f,kg);
+    if(warning&&type.selectedIndex<2){add(doc,'p',warning);return}
+    const rows=[type.selectedOptions[0].text+' · ONAYSIZ TASLAK',f.title,'Giriş '+kg+' kg',warning];
     const sections=[f.rows.map(r=>r.name+' · %'+r.pct+' · '+fmt(kg*r.pct/100)+' kg'),(f.manufacturingSteps||[]).map((s,n)=>(n+1)+'. '+[s.step,s.settings,s.check,s.correction].filter(Boolean).join(' / ')),['Lot ____ Tarih ____ Onay ____',...(f.quality||[]).map(x=>x.test+' · '+x.method+' · Sonuç ____ Birim ____')],[f.targetForm,f.targetPhase,...(f.useConditions||[]),...(f.risks||[])],[f.reason,...(f.advantages||[]),...(f.disadvantages||[]),...(f.critical||[]),d.audit?.summary]];
     const a=make('a');a.href=URL.createObjectURL(new Blob([[...rows,...sections[type.selectedIndex]].filter(Boolean).join('\n')],{type:'text/plain;charset=utf-8'}));a.download='ChemLab-'+type.selectedOptions[0].text+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
    });
@@ -315,6 +317,7 @@
    ['Operatör ______','Kalite ______','Sapma ______','İmza ______']];
   }
   action(box,'Yazdır / PDF',()=>{
+   const warning=root.PilotReview?.hold(d,f,d.brief.basisKg);if(warning){add(box,'p',warning);return}
    const w=window.open('','_blank');if(!w){add(box,'p','Yazdırma için açılır pencereye izin ver.');return}
    w.opener=null;const doc=w.document;doc.title='ChemLab Pilot';
    const style=doc.createElement('style');style.textContent='@page{size:A4;margin:10mm}table{font:11px system-ui;border-collapse:collapse;width:100%;table-layout:fixed}td{border:1px solid #888;padding:5px;overflow-wrap:anywhere}tr{break-inside:avoid}tr:first-child{font-weight:bold}';doc.head.append(style);
@@ -323,6 +326,7 @@
    w.focus();w.print();
   });
   action(box,'Excel XML indir',()=>{
+   const warning=root.PilotReview?.hold(d,f,d.brief.basisKg);if(warning){add(box,'p',warning);return}
    const esc=v=>String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
    const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Pilot"><Table>'+data().map(row=>'<Row>'+row.map(v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+esc(v)+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>';
    const a=make('a');a.download='Pilot.xml';a.href=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
@@ -337,17 +341,20 @@
   const h=profile(d,f,['rdObservations1','chemTrialHistory3'].flatMap(k=>{const a=local(k,[]);return Array.isArray(a)?a:[]}));
   const observed=root.PilotReview?.history(d,f);
   if(observed?.failed)h.failed+=observed.failed;
+  h.unavailable=!!observed?.unavailable;
+  h.open=observed?.failed||0;h.reviewed=observed?.reviewed||0;
   return h;
  }
  function prioritize(d,ranked){
   const scores=new Map(ranked.map(x=>[x,historyFor(d,x.f)]));
-  const order=x=>scores.get(x).failed?2:scores.get(x).passed?0:1;
+  const order=x=>scores.get(x).open||scores.get(x).unavailable?3:scores.get(x).failed?2:scores.get(x).passed?0:1;
   return [...ranked].sort((a,b)=>a.tier-b.tier||Number(b.selectable)-Number(a.selectable)||order(a)-order(b));
  }
  function review(p,d,f){
   const box=section(p,'Karar özeti ve danışman · '+f.title);
   const h=historyFor(d,f);
   add(box,'p','Aynı uygulama, faz ve girdi listesi · '+h.passed+' başarılı, '+h.failed+' başarısız cihaz kaydı. Oranlar ve lotlar farklı olabilir.');
+  if(h.reviewed)add(box,'p',h.reviewed+' sapmanın tekrar ölçümü incelendi. Kayıt bir üretim onayı vermez.');
   const issues=lessons(d,f);
   if(h.failed)add(box,'strong','Önceki sapmayı tekrar denemeden incele. '+issues.join(' · '));
   const tips=guidance(f,f.rows),risks=[...(f.phaseCheck?.issues||[]),...(f.risks||[]),...tips];
