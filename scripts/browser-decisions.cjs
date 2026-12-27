@@ -1,0 +1,101 @@
+'use strict';
+// Only test doubles for OpenAI and research on localhost. The public URL accepts GETs only.
+const {chromium}=require('playwright-core'),express=require('express');
+const {once}=require('node:events'),assert=require('node:assert/strict');
+const live=process.argv.includes('--live');
+const app=express();app.use(express.json());app.use(express.static('public'));
+app.get('/api/health',(_q,r)=>r.json({ok:true,providers:{openai:true},openaiOnly:true,aiConfigured:true,authRequired:true,factoryResearch:true,specialistAgents:true}));
+let calls=0,conflict=false;
+process.env.CHEMLAB_FACTORY_RD=process.env.CHEMLAB_SPECIALIST_AGENTS='true';
+process.env.CHEMLAB_OPENAI_WEB_RESEARCH='false';
+require('../expert-connectors').collectConnectors=async()=>{};
+require('../expert').mount(app,{
+ status:()=>({openai:true}),admit:()=>true,reserveProvider:()=>{},
+ auth:(q,r,next)=>q.get('Authorization')==='Bearer synthetic-session'?next():r.sendStatus(401),limit:(_q,_r,n)=>n(),
+ research:async()=>({sources:[{id:'L1',liveStatus:'retrieved',title:'Sentetik dayanak',excerpt:'Sentetik veri',url:'https://example.org/study'}]}),
+ openai:async(_,json)=>{
+  calls++;const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-01|synthetic-session/);
+  const result=input.roles?{reviews:input.roles.map(({role})=>({
+   role,disposition:'test',findings:['Sentetik bulgu'],tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
+   ranges:role==='process'||role==='quality'?[{metric:'ph',stage:'application',unit:'pH',kind:'boundary',low:role==='process'&&conflict?5:3,high:role==='process'&&conflict?6:4}]:[]
+  }))}:{answer:'Sentetik değerlendirme',ideas:[
+   {id:'P1',decision:'test',why:'Suda dağılımı kıyasla.',risk:'Ton değişimi',trial:'Isıl işlemden önce ve sonra ölç.',sourceIds:['L1']},
+   {id:'P2',decision:'exclude',why:'Ek kanıt gerekli.',risk:'Bulanıklık',trial:'Berraklığı kaydet.',sourceIds:[]}
+  ]};
+  return {answer:JSON.stringify(result),model:'synthetic-only',usage:{input:11,output:4}};
+ }
+});
+(async()=>{
+ const server=app.listen(0,'127.0.0.1');await once(server,'listening');
+ const base=live?'https://chemlab-pro-zhxr.onrender.com':'http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH});
+ try{
+  for(const width of [320,390,1440]){
+   const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:900}});
+   const p=await context.newPage(),errors=[],posts=[];
+   const click=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first().click();
+   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
+   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+   p.setDefaultTimeout(11000);
+   await p.route('**/*',r=>{
+    const q=r.request();if(new URL(q.url()).origin!==base)return r.abort();
+    if(q.method()!=='GET'){posts.push(q.method());if(live)return r.abort()}
+    return r.continue();
+   });
+   if(!live)await p.addInitScript(()=>sessionStorage.setItem('chemlab_access_token','synthetic-session'));
+   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut');
+   await click('Fikir geliştir');
+   const question='Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg';
+   await brief.fill((live?'':'PRIVATE ')+question);
+   const n=calls;
+   if(!live){
+    await click('OpenAI ile fikir geliştir');
+    const cards=out.locator('.rdProposalCards');
+    await cards.waitFor();await fits();assert.equal(calls,n+5);
+    assert.equal(await cards.locator('h4').first().evaluate(n=>getComputedStyle(n).color),'rgb(23, 52, 74)');
+    assert.equal(await cards.getByRole('button').count(),1);
+    assert.equal(await cards.getByRole('link').count(),1);
+    if(process.env.CHEMLAB_GUIDE==='1')await cards.screenshot({path:'../../outputs/proposals-'+width+'.png'});
+    if(width===320){
+     await brief.fill('Ketçap');await click('Fikri yerel pilota aktar');
+     await out.getByText(/Eski fikir/).waitFor();assert.equal(calls,n+5);
+     await brief.fill(question);await click('OpenAI ile fikir geliştir');await out.getByText(/Eski fikir/).waitFor({state:'detached'});
+    }
+    await click('Fikri yerel pilota aktar');
+    await out.locator('.rdIdeaLink').first().waitFor();assert.equal(calls,n+(width===320?10:5));
+   }else{
+    await click('Yerel fikirleri incele');await click('Pilot 1 taslağını aç');
+   }
+   const trial=out.locator('[data-trial]').first();await trial.locator('summary').first().click();
+   const target=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.brief.known);
+   assert.deepEqual([target.ph,target.temp,target.seconds,target.batchKg],[3.4,85,30,250]);
+   await trial.getByLabel('Deney özelliği').selectOption('ph');
+   for(const [label,value] of Object.entries({'Yöntem kodu':'P-01','Deney numunesi':'NUM-01','Deneyi yapan':'QC','Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,4','Belirsizlik ±':'0,2'})){
+    await trial.getByLabel(label,{exact:true}).fill(value);
+   }
+   await click('Aralıkları karşılaştır',trial);
+   await trial.getByText(/Sınırla örtüşüyor/).waitFor();
+   await trial.getByLabel('Belirsizlik ±').fill('0,05');
+   assert.equal(await trial.getByRole('button',{name:'Deney sonucunu kaydet'}).isDisabled(),true);
+   await click('Aralıkları karşılaştır',trial);await trial.getByText(/Aralığın içinde/).waitFor();await fits();
+   if(!live&&process.env.CHEMLAB_GUIDE==='1')await trial.screenshot({path:'../../outputs/measurement-'+width+'.png'});
+   await click('Deney sonucunu kaydet',trial);await trial.getByText(/bu cihazda kaydedildi/).waitFor();
+   const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab.factory.v1')).trials[0]);
+   if(!live)assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.report.formulations.length),1);
+   assert.equal(result.kg,250);assert.equal(result.state,'inside');assert.equal(result.mode,live?'local':'idea');
+   await p.reload();await p.locator('#expertProjectOut').getByText(/Deney sonucu ve performans · 1/).first().waitFor();
+   if(!live&&width===390){
+    await p.locator('#rdEditRequest').click();await click('Ürün tasarla');await brief.fill(question);conflict=true;
+    const k=calls;await click('AI ile 100 kg reçete oluştur');
+    await out.getByText(/ortak aralık yok/).first().waitFor();await fits();
+    assert.equal(calls,k+4);assert.equal(await out.locator('[data-trial]').count(),0);
+    if(process.env.CHEMLAB_GUIDE==='1')await out.locator('.rdDecision').first().screenshot({path:'../../outputs/conflict-390.png'});
+    conflict=false;
+   }
+   if(live)assert.deepEqual(posts,[]);
+   assert.deepEqual(errors,[]);await context.close();
+   console.log(width,'px ·',live?'Yerel motor':'Sentetik OpenAI','· hedef, pilot, belirsizlik ve kayıt geçti.');
+  }
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

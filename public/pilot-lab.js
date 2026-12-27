@@ -334,7 +334,10 @@
   return {failed:related.filter(x=>x.ok===false||x.outcome==='Başarısız').length,passed:related.filter(x=>x.ok===true||x.outcome==='Başarılı').length};
  }
  function historyFor(d,f){
-  return profile(d,f,['rdObservations1','chemTrialHistory3'].flatMap(k=>{const a=local(k,[]);return Array.isArray(a)?a:[]}));
+  const h=profile(d,f,['rdObservations1','chemTrialHistory3'].flatMap(k=>{const a=local(k,[]);return Array.isArray(a)?a:[]}));
+  const observed=root.PilotReview?.history(d,f);
+  if(observed?.failed)h.failed+=observed.failed;
+  return h;
  }
  function prioritize(d,ranked){
   const scores=new Map(ranked.map(x=>[x,historyFor(d,x.f)]));

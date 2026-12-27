@@ -109,7 +109,9 @@
    }else{records.push(record);seen.set(key,record)}
   }
   const machines=existing.machines||incoming.machines?{machines:plant().mergeMachines(existing.machines,incoming.machines)}:{};
-  return {...existing,...machines,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+  const reviews=typeof module==='object'?require('./pilot-review'):root.PilotReview;
+  const trials=existing.trials!==undefined||incoming.trials!==undefined?{trials:reviews.merge(existing.trials,incoming.trials)}:{};
+  return {...existing,...machines,...trials,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
  }
  if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
@@ -211,7 +213,7 @@
     const items=read().records.filter(x=>x.scope===scope);
     log.replaceChildren();add(log,'summary','Sürüm geçmişi ve yedek · '+items.length);
     for(const r of items)btn(log,(r.variant?'Lot '+r.variant.lot+' · ':'')+new Date(r.at).toLocaleString('tr-TR')+' · '+fmt(r.plan.kg)+' kg · JSON',()=>download(JSON.stringify(r,null,2),'json','application/json'));
-    add(log,'p','Cihazlar, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
+    add(log,'p','Cihazlar, deney sonuçları, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
     const vault=grid(log),secret=add(add(vault,'label','Tesis yedek parolası'),'input');
     secret.type='password';secret.autocomplete='new-password';secret.placeholder='En az 12 karakter';
     const encrypted=bytes=>download(bytes,'clpf','application/octet-stream');
@@ -237,9 +239,9 @@
       const json=/\.json$/i.test(selected.name);
       const parsed=json?JSON.parse(await selected.text()):await root.ChemProjects.decryptBook(new Uint8Array(await selected.arrayBuffer()),password);
       const current=read(),merged=mergeBackup(current,parsed);
-      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0);
+      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0);
       if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
-      const existing=current.records.length||current.machines?.length;
+      const existing=current.records.length||current.machines?.length||current.trials?.length;
       const before=existing?await root.ChemProjects.encryptBook(current,password):null;
       if(!box.isConnected)return;
       need(JSON.stringify(read())===JSON.stringify(current),'Tesis kaydı değişti. Dosyayı yeniden açın.');
