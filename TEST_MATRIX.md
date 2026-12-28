@@ -1,5 +1,17 @@
 # Kabul matrisi
 
+## Stüdyo v149
+
+- Başlangıç 651/651. Kök ve desktop için ikinci temiz kurulumdan sonra 663, yerel ana talep yönlendirmesi sonrası 664/664 Node testi geçti. Atlanan, iptal edilen veya hatalı test yok. Yerel npm run check:release 45 uygulama dosyasını ve erişim denetimini doğruladı. Her iki npm audit --omit=dev taraması sertifika kontrolü açıkken bilinen açık bildirmedi.
+- test/batch-review.test.js içinde 12 test. İlk çalışma, sınıra temas eden ölçümü tamamen dışarıda sayan test verisini ve ΔE00 için sıfırdaki tek yönlü sınır hatasını ortaya çıkardı. İlk örnek düzeltildi, renk farkında üst eşik kullanıldı. Negatif, bilinmeyen, yanlış yöntem, yanlış birim, aynı lot, ters yön, belirsizlik, bağımsız tekrar, eşzamanlı iki hedef, dört stok, bağlı projeler ve yedek çakışması kapsanır. test/adviser.test.js yerel parti niyeti ve güvenlik önceliğini sınar.
+- test/studio-focus.test.js kalite sekmesindeki tek kutuyla miktar çıkarma yerine güvenli incelemeye geçişi sınar. Önceki 100 kg ve 25 kg sayısal örnek test/decision.test.js içinde korunur. Aynı sonuç, eksiksiz kalite değerlendirmesi sonrasında scripts/browser-batch.cjs ile gerçek arayüzde de doğrulanır.
+- 18 Edge programı geçti. browser-check, batch, process, follow-up, decisions, folder, infinity, acceptance, vault, expert, method, sync, recovery, continuity, colour-fit, rd-studio, pilot, stations. Ana talep yönlendirmesi sonrası browser-check, batch, acceptance, expert ve infinity denetimleri yapıldı. Model çağrısı içeren yerel senaryolar sentetiktir.
+- Yeni tarayıcı sınamasında E150A kapalı partisindeki son güç ve Brix alındı. 250 kg giriş net kütle alanına yazılmadı. 100 g başlangıç numunesinde 25 g baz, 100 kg için 25 kg kuramsal ilave doğrulandı. İki hedef, pH, ton ve su dengesi ayrı denendi. Kayıt iptali, bağımsız ölçüm, şifreli yedek çözümü, ana talebin yerelde kalması ve ikinci sekmede açık uygunsuzluk sonrası eski sonucun kalkması 320, 390 ve 1440 pikselde sınandı. Bağlantı kapatılınca da aynı lotta duruş korundu.
+
+### Bağımsız kütle denetimi
+
+`node scripts/batch-validation.cjs` bilinen iki stok kütlesinden iki hedef üretir. Beş kaynak kütlesi, beşer stok oranı ve iki giriş sırası ile 250 kurulumda kütleler geri bulundu. En büyük sayısal fark 1,14 × 10⁻¹³ kg altındaydı. Her kurulumda kapasite veya kullanılabilir stok ayrıca düşürüldü. 500 uygunsuz örneğin tamamı reddedildi. Sayısal fark tartım doğruluğunu göstermez. Kütle ile doğrusal yanıt, stok durumu ve güvenlik incelemesi gerçek üründe ayrıca doğrulanmalıdır.
+
 ## Stüdyo v148
 
 - Kök ve desktop dizininde çevrimdışı npm ci --ignore-scripts. İlk 641 Node testi geçti. Son durumda 651 test, 0 hata, 0 atlama. Kök ve desktop için sertifika denetimi açık npm audit --omit=dev bilinen açık bildirmedi. npm run check:release yerel 43 dosyayı ve erişim kurallarını denetledi.

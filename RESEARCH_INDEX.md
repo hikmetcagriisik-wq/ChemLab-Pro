@@ -1,5 +1,13 @@
 # Kaynak dizini
 
+## v149 parti incelemesi
+
+- [AB 2023/915, madde 2](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A32023R0915). Ek I kapsamındaki bulaşan üst sınırını aşan gıda ile uygun gıdanın karıştırılması yasağı, analitik düzeltme ile bulaşan sorununun ayrılmasına örnektir.
+- [AB 178/2002, madde 14 ve 18](https://eur-lex.europa.eu/eli/reg/2002/178/oj?eliuri=eli%3Areg%3A2002%3A178%3Aoj). Güvenlik ve izlenebilirlik çerçevesi. Bu örnekler Türkiye veya başka bir ülke için kategoriye özel izin sağlamaz. Pazar, kategori, geçerli tarih ve güncel resmî metin ayrıca incelenmelidir.
+- [IUPAC Gold Book, pH](https://goldbook.iupac.org/terms/view/P04524/plain). Tanım hidrojen iyonu aktivitesine dayanır. Hesapta ölçülen titrasyon noktaları arasında ara değer kullanılır. pH değerleri kütlece ortalanmaz.
+- [ISO 2173, kapsam ve tanım](https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso%3A2173%3Aed-2%3Av1%3Aen). Meyve ve sebze ürünlerinde refraktometrik çözünebilir katı madde ölçümünün açık kapsamı incelendi. Sakkaroz eşdeğeri ile toplam kuru madde ayrılır. Bu referans tüm matrislerde doğrusal Brix karışımı doğrulamaz.
+
+
 ## v148 süreç tahmini
 
 - [Hyndman ve Athanasopoulos, Forecasting, Principles and Practice, 3. baskı, bölüm 5](https://otexts.com/fpp3/toolbox.html). Tahmini yalnız eski gözlemlerle oluşturma ve ortalama mutlak hatayı değerlendirme için yöntem kaynağı. Uygulama aynı geçmiş partinin ilerideki numunesini tahmin girdisine katmaz. Bu kitap karamel kinetiğini, tesisin ölçüm sıklığını veya seçim eşiklerini doğrulamaz.

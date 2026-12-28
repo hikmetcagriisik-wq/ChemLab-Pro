@@ -1,5 +1,12 @@
 # Mühendislik sınırları
 
+## Analitik sapma ve parti düzeltme
+
+1. Tehlike, uygunsuz yasal durum, bilinmeyen sapma sınıfı veya açık ilgili kalite bulgusu sayısal düzeltmeyi durdurur. Salt değer düzeltmesiyle serbest bırakma, uygunsuz bir girdiyi seyreltme veya güvenlik açısından kritik pH müdahalesi önerilmez. Yerel kod eşleşmesi ve onay beyanı hukuki veya fiziksel doğrulama değildir.
+2. Güç ve gerektiğinde görünür Brix için kaynak miktarı sabittir. Her hedefte toplam özellik yükü ve son kütle × hedef eşitlenir. Stok ve kapasiteyi aşmayan sınır kesişimleri taranır. Belirsizlik paylarının ağırlıklı en olumsuz birleşimi kabul aralığında kalmalıdır. Yöntem yalnız matriste doğrusal yük varsayımı ayrıca geçerliyse anlamlıdır.
+3. Paçalda en fazla dört stok kullanılabilir. Aynı lotun iki kez sayılması reddedilir. Ek bedel tüm stok fiyatları biliniyorsa sunulur. Köşe taraması ara noktalardaki bütün seçenekleri veya genel optimumu garanti etmez. Terazi bölüntüsü girilirse pilot miktarları adımın katlarına yuvarlanır. Tüm pozitif tartımlarda yarım adım değişimin uç kombinasyonları ile özellik payları kontrol edilir. Bu tarama tam ölçüm belirsizliği analizi sağlamaz.
+4. Brix su dengesi yalnız sulu ürün için varsayımsaldır. pH için aynı stokla en az üç nokta ve ölçülmüş aralık içinde kalma zorunludur. CIELAB ton farkında tek taraflı üst sınır kullanılır. ΔE00 değerinden doğrudan doz türetilmez. Her ölçüt için bağımsız numune, aynı yöntem ve belirsizlik payı ile inceleme gerekir. Sınırla örtüşme kesin sonuca dönüştürülmez.
+
 ## Kesikli parti takibi
 
 - Hedefe doğru tek yönlü en az üç gözlem, pozitif süre ve gözlenen aralığı aşmayan öngörü ufku gerekir. Hız ilk ve son numuneden, yakın hız son çiftten hesaplanır. Numune dakikaları artar. Brix ve nem aynı ölçüm değildir. Sürekli püskürtmeli kurutucuda kalış süresi hesaplanmaz.

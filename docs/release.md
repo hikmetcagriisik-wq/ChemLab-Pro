@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v149
+
+[Windows](windows-v149.md) · [Kılavuz](studyo-v149.md) · [Kabul matrisi](../TEST_MATRIX.md)
+
+Önbellek chemlab-pro-shell-v149. Erişim kontrolü ve 45 dosya. Yeni ortam değişkeni, sunucu şeması, sağlayıcı veya ödeme yok. Kök ve desktop dizininde npm ci --ignore-scripts sonrasında kökte npm test, npm run check:release ve node scripts/batch-validation.cjs çalıştırın. Tarayıcı için ayrı test dizininde Playwright Core ve BROWSER_PATH kullanın. node scripts/browser-batch.cjs ile deneme, yerel inceleme ve kalite duruşunu sınayın. --live seçeneği mevcut siteyi okuyarak geçici profillerde aynı sentetik kontrolleri yapar. Harici model veya üretim yazımı yok.
+
+Etkin görevleri kontrol edin. Yayın öncesinde tesis yedeği .clpf, arşiv .clav ve proje yedeğini ayrı tutun. Geri yüklemede kapalı proses, bağlı deneme taslağı ve tekrar ölçümü aynı profilde görünmelidir. Kalite projeleri ayrıca yüklenmelidir. v148 yeni batchReviews kayıtlarını gösteremez. Gerekirse aynı hizmette önceki 0d8eefa8ae107e8f9d98f72e458f79a80de568eb sürümüne yetkili dönüş yapın. v149 yedeklerini eski sürüme aktarmayın. Sürüm, erişim ve önbelleği tekrar denetleyin.
+
 ## Stüdyo v148
 
 [Windows](windows-v148.md) · [Kılavuz](studyo-v148.md) · [Kabul matrisi](../TEST_MATRIX.md)

@@ -1,3 +1,12 @@
+# Stüdyo v149 · parti düzeltme ve paçal
+
+[Başlangıç](docs/v149-baslangic.md) · [Kılavuz](docs/studyo-v149.md) · [Windows](docs/windows-v149.md)
+
+- Kaynak, son kapalı parti ölçümü veya operatör girişidir. Başlangıç şarjı net ürün yerine geçmez. Yeni deneme kararı, yöntem ve ölçüm payları ayrı tutulur. Kalite ekranındaki tek onay kutulu seyreltme yerini ortak deftere bırakır. Önceki saf hesaplar korunur.
+- BatchReview verilen stok ve kapasite sınırlarıyla nominal hedefleri çözer. Pilot terazi adımı verilirse yuvarlama ve yarım adım uçları taranır. Doğrusal varsayımı olmayan ölçütler mevcut Brix, titrasyon ve ΔE00 araçlarıyla ayrılır.
+- Kaynak ve girdilerin yerel kalite projeleri taranır. Kayıtlı giriş zincirleri, açık uygunsuzluk, COA, stabilite, faz, renk ve pilot incelemeleri kontrol edilir. Proje değiştiğinde etkin sonuç geçersizleşir. Kayıtlı bir incelemenin sürümü değişmişse yeni deneme gerekir.
+- Uygunluğu yalnız ilgili kişi yazılı dayanakla beyan edebilir. Sistem bir kimlik veya imza doğrulama makamı değildir. Tarayıcıdaki incelemeler ve tekrarlar .clpf içindedir. Proje yedekleri ayrıdır. Ticari veriler modele verilmez. Uzak üretim sisteminde herhangi bir işlem yapılmaz.
+
 # Stüdyo v148 · kesikli proses takibi
 
 [Başlangıç](docs/v148-baslangic.md) · [Kılavuz](docs/studyo-v148.md) · [Windows](docs/windows-v148.md)

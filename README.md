@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v148** · [Windows paketi](docs/windows-v148.md) · [Kullanım kılavuzu](docs/studyo-v148.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v147-kabul.md)
+**Stüdyo v149** · [Windows paketi](docs/windows-v149.md) · [Kullanım kılavuzu](docs/studyo-v149.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v148-kabul.md)
+
+**Parti düzeltme** ile kapalı partinin son ölçümünü alın veya manuel başlayın. Renk gücü, birleşik Brix ve güç, su dengesi, ölçülmüş titrasyon ve CIELAB karşılaştırması aynı incelemededir. Ana kutuda **Sorun çöz** üzerinden “Spesifikasyon dışı parti için otomatik paçal” yazdığınızda mevcut çalışma için yerel inceleme açılabilir. Güvenlik veya yasal uygunluk belirsizse partiyi ayırın. Hiçbir taslak serbest bırakma kararı vermez.
 
 **Proses eğrisini izle** ile reçeteden kesikli parti takibine geçin. Zaman, renk gücü, Brix, sıcaklık, pH ve nemi elle veya CSV ile girin. Kalan süre, tahmin hatası ve karşılaştırılabilir geçmiş partiler aynı ekrandadır. Ara ölçümleri saklayıp aynı cihazda devam edin. Şifreli tesis yedeği alın. Bu hesap otomatik ekipman kontrolü sağlamaz.
 
