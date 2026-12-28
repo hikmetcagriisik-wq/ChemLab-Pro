@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v154** · [Windows paketi](docs/windows-v154.md) · [Kullanım kılavuzu](docs/studyo-v154.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v153-kabul.md)
+**Stüdyo v155** · [Windows paketi](docs/windows-v155.md) · [Kullanım kılavuzu](docs/studyo-v155.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v154-kabul.md)
+
+**Deney sonucu ve performans → Ölçüm öncesi tahmin** ile beklediğiniz değeri kaydedin. **Deney hafızası → Tahmin ve ölçüm** içinde numuneyi bulun. Ölçümün hedefe uyumu ile tahminin hatası ayrı gösterilir. İlk sonuç ve karşılaştırma kaydı şifreli tesis yedeğinde korunur.
 
 **Uzman çalışma sırası** ile yetkili OpenAI işinde tasarım ve proses incelemesini birlikte başlatabilirsiniz. İlk iki çağrı da ücret doğurabilir. Denetçi iki yanıtı bekler. Varsayılan sıralı çalışma korunur.
 

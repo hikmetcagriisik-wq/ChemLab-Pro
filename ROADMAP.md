@@ -24,3 +24,7 @@ Cihaz kasasında belirsiz işlevlere ait sayfa bazlı karar ve geri alma tamamla
 ## v154 · Uzman çalışma sırası
 
 Tek sunucuda ilk iki uzman paneli için isteğe bağlı birlikte başlatma, kota kontrolü ve sıra dışı tamamlanma desteği geldi. Çoklu sunucuda kalıcı ortak sayaç, gerçek sağlayıcıda çağrı doğrulaması ve ölçülmüş performans karşılaştırması açık.
+
+## v155 · Tahmin ve ölçüm
+
+İlk deney için önceden sabitlenen tahmin, ortalama mutlak hata ve aynı örneklerde geçmiş ölçüm kıyası eklendi. Gerçek tesiste bağımsız ölçümlerle ileriye dönük izleme, güvenilir zaman kaydı ve yetkili kullanıcı imzası açık.

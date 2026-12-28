@@ -1,3 +1,9 @@
+# Stüdyo v155 · Tahmin ve ölçüm
+
+[Başlangıç](docs/v155-baslangic.md) · [Kılavuz](docs/studyo-v155.md) · [Windows](docs/windows-v155.md)
+
+Mühendis öngörüsü ilk ölçümden önce tesis defterine kaydedilir. Reçete kaynağı, hedef sapması, tahmin hatası ve karşılaştırılabilir önceki ölçüm ayrı izlenir. Özellik çevrimdışı çalışır. Gerçek OpenAI harcama sınırı ve saha ölçümleri açık.
+
 # Stüdyo v154 · Eşzamanlı uzman incelemesi
 
 [Başlangıç](docs/v154-baslangic.md) · [Kılavuz](docs/studyo-v154.md) · [Windows](docs/windows-v154.md) · [Paneller](docs/specialist-agents.md)

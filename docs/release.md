@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v155
+
+[Windows](windows-v155.md) · [Kılavuz](studyo-v155.md)
+
+Önbellek chemlab-pro-shell-v155. Yeni ortam değişkeni, ücretli hizmet veya sunucu veri geçişi yok. node scripts/browser-forecast.cjs --live yalnızca herkese açık dosyaları okur ve sentetik kayıtları ayrı tarayıcı profillerinde sınar. Tahminler çalışma yedeğinden ayrı .clpf dosyasındadır.
+
+Geri dönüş için çalışan işleri kontrol edin. İşlem öncesinde şifreli tesis, çalışma ve arşiv yedeklerini alın ve temiz bir profilde doğrulayın. Mevcut hizmeti d6d643cebd0269f6a3708b2039055fa93e7e53f8 sürümüne geri alın. Sekmeleri yeniden açın, sağlık yanıtını ve önbelleği kontrol edin. Eski sürüm eşleşmeleri izleyemez. v155 defterini eski uygulamada açıp düzenlemeyin veya yeniden yedeklemeyin. Yeni sürüme dönünce korunan dosyayı önce ayrı profilde açın, numuneleri ve bağları kontrol edin. Devam biletleri dağıtımla geçersizleşir.
+
 ## Stüdyo v154
 
 [Windows](windows-v154.md) · [Kılavuz](studyo-v154.md) · [Uzman akışı](specialist-agents.md)

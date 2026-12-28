@@ -163,3 +163,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 ## v154 · Uzman çalışma sırası
 
 İki panelin yanıtı iki bağımsız bilimsel kanıt oluşturmaz. Aynı modelin ayrı çağrılarıyla üretilirler. Ayrı kaynak ve ölçüm şartları geçerlidir. Çatışan aralıklar ortalanmaz. Teknik duruş, yetki reddi, kota veya iptal sonucu yeni üretim talimatı oluşmamalıdır.
+
+## v155 · Tahmin ve ölçüm
+
+Hedef aralığı, tahmin hata payı ve ölçüm belirsizliği ayrı girdilerdir. Tahmini kullanıcı kaydeder. Reçete kaynağına model tahmini başarısı atfedilemez. Desteklenen ilk ölçümden sonra aynı numuneye geriye dönük tahmin bağlanmaz. Belirsizliği bilinmeyen ölçüm nokta farkına katılır, aralık başarısına katılmaz. Hedef sapması, tahmin isabetinden bağımsız olarak ele alınır.

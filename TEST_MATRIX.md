@@ -380,3 +380,7 @@ node --test test/archive-roles.test.js ile kapsam, iptal, sıra, belge, geçersi
 ## v154 · Uzman çalışma sırası
 
 node --test test/expert-continuity.test.js ile iki çağrıya tek rezervasyon, dakika ve gün sınırları, sırasız tamamlanma, şifreli yeniden başlatma, 401/429, geçersiz JSON, iptal, üretim denetimi ve teknik duruş. node scripts/browser-parallel.cjs ile 320, 390 ve 1440 pikselde önizleme, ret, onay, ayrı durumlar, fikri pilota aktarma ve 320 pikselde tek panelden devam. Sağlayıcı yanıtları sentetiktir.
+
+## v155 · Tahmin ve ölçüm
+
+node --test test/pilot-forecast.test.js ile beş senaryo. Sabit referans, hedef ve tahmin ayrımı, eksik belirsizlik, sınır örtüşmesi, çakışan kayıtlar ve .clpf birleşim mantığı. node scripts/browser-forecast.cjs ile 320, 390, 1440 pikselde yeniden açma, iptal, eşzamanlı sekmeler, çevrimdışı kayıt ve şifreli geri okuma. node scripts/browser-parallel.cjs ile sentetik OpenAI fikrinden pilota, tahmin ve ilk ölçüm kaydına geçiş. Yeni ağ çağrısı beklenmez.
