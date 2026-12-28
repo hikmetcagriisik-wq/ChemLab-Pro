@@ -1,3 +1,11 @@
+# Stüdyo v151 · OpenAI erişim kontrolü
+
+[Başlangıç](docs/v151-baslangic.md) · [Kılavuz](docs/studyo-v151.md) · [Windows](docs/windows-v151.md)
+
+- Hız ve harcama sınırlamaları ayrıldı. Yanıt isteğinde görülen harcama veya yetki sorunu aynı süreçte kendiliğinden açılmaz. Yerel araçlar çalışır. Mevcut özel görev dizini varsa duruş bilgisi burada korunur.
+- Erişim panelinde katalog ile ayrı onay gerektiren tek Responses denemesi bulunur. Süreli onay, seçilen model ve sunucu kimlik bilgileri değişince kullanılamaz. Eski görev tekrarlanmaz.
+- Önceki gerçek anahtar harcama sınırının kalktığı doğrulanmadı. Model testleri sentetik. Geçmiş ret kodu yeni sunucuya kopyalanmadı. Sağlık yanıtındaki yapılandırma gerçek model yanıtını garanti etmez.
+
 # Stüdyo v150 · uzmanlar arası denetim
 
 [Başlangıç](docs/v150-baslangic.md) · [Kılavuz](docs/studyo-v150.md) · [Windows](docs/windows-v150.md) · [Çalışma biçimi](docs/specialist-agents.md)

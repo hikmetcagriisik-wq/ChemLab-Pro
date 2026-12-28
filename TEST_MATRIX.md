@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v151
+
+- Temiz kurulum 687 test. Son koşulda 700/700 Node testi. 13 yeni test, sunucu erişim ve harcama engelleri, bekleme başlıkları, kopya istek, model değişimi, süre, bozuk duruş kaydı, sabit hesap ve yeniden başlatmayı kapsar. npm run check:release 45 dosyayı ve erişim ayarını doğruladı.
+- 19 Edge programı geçti. Yeni browser-access.cjs ile 320, 390 ve 1440 piksel, açık ve koyu tema, sentetik 429 anahtar sınırı, katalog, kontrol onayı, iptal ve yerel fikir akışı sınandı. İlk ekran görüntüsünde açık temada uyarı soluk kaldı. Renk düzeltilerek iki temada yeniden denendi.
+- Tek onayda bir sentetik Responses isteği görüldü. Önceki uzman görevi tekrarlanmadı. Gerçek API kredi tüketimi, hesaba özel anahtar değişikliği, fiziksel telefon ve tesis kabulü bu testlerin dışındadır.
+
 ## Stüdyo v150
 
 - Temiz kurulum ve 664 başlangıç testi geçti. Son koşuda 687 test geçti. Geçersiz alan, mükerrer rol, sahte kimlik, tek taraflı duruş ve kopya yanıtlar ayrı sınandı. Kesinti testindeki eski sağlayıcı taklidi karşı inceleme üretmediğinde sentez durdu. Test verisi yeni sözleşmeye taşındı. Yeniden başlatma sonrası altı eşleşme de doğrulandı.

@@ -1,6 +1,18 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v151
+
+[Windows](windows-v151.md) · [Kılavuz](studyo-v151.md) · [Hata sınıfları](../RESEARCH_INDEX.md)
+
+Önbellek chemlab-pro-shell-v151. Yeni ortam değişkeni, abonelik ve veritabanı gerekmez. CHEMLAB_OPENAI_ENABLED ayrı izinle açık, CHEMLAB_ACCESS_TOKEN tanımlı ve geçerli model ayarları olan tek sunucuda yetkili kullanıcılar doğrulama isteğini başlatabilir. Yetkiyi yalnız API harcamasına izin verilen kişilerle paylaşın. Ortak anahtar kişi bazlı rol denetimi sağlamaz. Çoklu sunucuda tek yanıt denemesi devre dışıdır.
+
+1. Önce node --test ve npm run check:release çalıştırın. Ayrı test ortamında Playwright Core ve BROWSER_PATH ile node scripts/browser-access.cjs komutunu kullanın. --live seçeneği statik dosyaları mevcut hizmetten alır. API çağrıları yerel sınama sunucusuna yönlendirilir. Gerçek anahtarla deneme yapmaz.
+2. **Model erişimini kontrol et** ile katalog kontrol edilir. Yetkili bir kullanıcı, model görünür ve kota uygunsa **Tek yanıtı doğrula** işlemine iki dakika içinde ayrı onay verebilir. Bir çağrı, azami 512 çıktı tokenı, 45 saniye yanıt süresi. Bu gerçek işlem ücret doğurabilir. Otomatik yeniden deneme yok. Yeni doğrulama için en az bir dakika beklenir. Normal kullanıcı işi kendiliğinden başlamaz.
+3. Katalog, tek hesap, tam uzman görevi ve saha onayı ayrı kanıt gerektirir. Deneme yalnız tek sayılı JSON yanıtını kuramsal kurutma hesabıyla karşılaştırır. Sunucuya yeni bir model, URL veya istem gönderilemez. Kontrol tamamlanmazsa ağ kesintisinde ücretin gerçekleşip gerçekleşmediği bilinmeyebilir.
+4. CHEMLAB_JOB_DIRECTORY mevcutsa özel görev dizininde cl-openai-pause-v1.json sadece izinli neden, zamanlar ve elle doğrulama gereksinimini tutar. Erişim anahtarı ve şirket bilgisi yoktur. Kalıcı disk olmadan hizmet yenilendiğinde kayıt kaybolabilir. Dizin yoksa duruş yalnız süreç belleğindedir. Bozuk kayıt erişimi durdurur. Dizin ve doğrulanmış yedekleri yetkili yönetici incelemelidir.
+5. Etkin işler tamamlanınca üç yedeği ayrı alın. Geri dönüş gerekirse mevcut serviste 2fe161bce2bf4348abad74807285db4125167976 sürümünü kullanın. Önceki sürüm duruş dosyasını okumaz. Erişim engeli açıksa model kullanımını kapalı tutun. Yeni uygulama kurmayın. Sürüm, önbellek, erişim ve dosyaları tekrar kontrol edin.
+
 ## Stüdyo v150
 
 [Windows](windows-v150.md) · [Kılavuz](studyo-v150.md) · [Kapsam](specialist-agents.md)

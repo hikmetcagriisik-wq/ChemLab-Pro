@@ -1,5 +1,11 @@
 # Kaynak dizini
 
+## v151 sağlayıcı erişimi
+
+- [OpenAI hata kodları](https://developers.openai.com/api/docs/guides/error-codes) API anahtarının aylık sınırını, proje ve kuruluş sınırlarını, bakiye tükenmesini ve istek hızını ayrı sınıflandırıyor. Hesaba özel kalan kredi bu belgeden çıkarılamaz.
+- [OpenAI hız sınırları](https://developers.openai.com/api/docs/guides/rate-limits) süre ve tekrar başlıklarını açıklıyor. Yerel kural, sağlanan sürelerden daha uzun olanı bekler. Zaman bilgisi olmayan geçici 429 için 15 dakika uygulama varsayımıdır. Süre sonunda istek otomatik gitmez.
+- [API anahtar ayarları](https://platform.openai.com/settings/organization/api-keys) hesap erişimi gerektirir. Çalışan sunucuda kullanılan anahtarın harcama sınırını yalnız yetkili kişi kontrol etmelidir.
+
 ## v149 parti incelemesi
 
 - [AB 2023/915, madde 2](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A32023R0915). Ek I kapsamındaki bulaşan üst sınırını aşan gıda ile uygun gıdanın karıştırılması yasağı, analitik düzeltme ile bulaşan sorununun ayrılmasına örnektir.

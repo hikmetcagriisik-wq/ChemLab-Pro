@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Model erişiminin doğrulanması
+
+Katalogda listelenme, tamamlanmış hesap, teknik tasarım ve laboratuvar doğrulaması ayrıdır. Tek yanıt kontrolü yalnız 10 kg kuru madde ve %5 hedef nem için kayıpsız kuramsal kütleyi 0,001 kg'dan küçük farkla sınar. Gözlenen verim veya reçete oluşturmaz. Yanıtta başka alanlar bulunursa, süre dolarsa veya sunucuda eşzamanlı yeni bir duruş oluşursa eski erişim izniyle iş başlatılmaz.
+
 ## Uzmanlar arası denetim
 
 1. Önceki rolün ilk bulgusu, denetçi ve koordinatör yanıtı aynı rol kimliğine ait olmalı. Eşleşme sayısı deney sonucu veya doğruluk puanı değildir.
