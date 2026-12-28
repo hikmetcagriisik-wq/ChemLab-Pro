@@ -19,3 +19,8 @@ v152 ile iki bağımsız karıştırma değişkeni ve iki yanıt için reçete s
 ## v153 · Arşiv işlevleri
 
 Cihaz kasasında belirsiz işlevlere ait sayfa bazlı karar ve geri alma tamamlandı. İmzalı şirket ana listesi, lot ve revizyon bazlı onaylı ürün sayımı ile çok kullanıcılı yetki ayrımı açık.
+
+
+## v154 · Uzman çalışma sırası
+
+Tek sunucuda ilk iki uzman paneli için isteğe bağlı birlikte başlatma, kota kontrolü ve sıra dışı tamamlanma desteği geldi. Çoklu sunucuda kalıcı ortak sayaç, gerçek sağlayıcıda çağrı doğrulaması ve ölçülmüş performans karşılaştırması açık.

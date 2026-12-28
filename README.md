@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v153** · [Windows paketi](docs/windows-v153.md) · [Kullanım kılavuzu](docs/studyo-v153.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v152-kabul.md)
+**Stüdyo v154** · [Windows paketi](docs/windows-v154.md) · [Kullanım kılavuzu](docs/studyo-v154.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v153-kabul.md)
+
+**Uzman çalışma sırası** ile yetkili OpenAI işinde tasarım ve proses incelemesini birlikte başlatabilirsiniz. İlk iki çağrı da ücret doğurabilir. Denetçi iki yanıtı bekler. Varsayılan sıralı çalışma korunur.
 
 **Excel arşivi aç → Hammadde işlevlerini incele** ile seçilen satırlardaki işlevleri belgeye göre işaretleyin. Kararları cihaz kasasına şifreli kaydedin. Kaynak, oranlar ve dış sağlayıcı kontrolleri korunur.
 

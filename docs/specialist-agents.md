@@ -1,14 +1,24 @@
-# ChemLab Pro · Uzman incelemesi v150
+# ChemLab Pro · Uzman incelemesi v154
 
 ## Çalışma kapsamı
 
-CHEMLAB_FACTORY_RD=true ve CHEMLAB_SPECIALIST_AGENTS=true ile yetkili OpenAI üretim ve teknik danışma akışında dört panel çalışır. Aynı panelde birden fazla rol yer alır. Rol sayısı ayrı model ya da ayrı çağrı sayısı değildir. İlk iki grup, tasarım ve proses uygunluğunu ayrı değerlendirir. Üçüncü çağrıda denetçi her iki sonucu görür. Dördüncü çağrıda koordinatör ayrıca denetçinin tamamlanmış yanıtını alır. Aynı OpenAI modeli kullanılır. Çağrılar seri yürütülür. Her panelden sonra, sunucuda izlenen iş için tamamlanmış notlar korunur.
+CHEMLAB_FACTORY_RD=true ve CHEMLAB_SPECIALIST_AGENTS=true ile yetkili OpenAI üretim ve teknik danışma akışında dört panel çalışır. Aynı panelde birden fazla rol yer alır. Rol sayısı ayrı model ya da ayrı çağrı sayısı değildir. İlk iki grup, tasarım ve proses uygunluğunu ayrı değerlendirir. Üçüncü çağrıda denetçi her iki sonucu görür. Dördüncü çağrıda koordinatör ayrıca denetçinin tamamlanmış yanıtını alır. Aynı OpenAI modeli kullanılır. Varsayılan çalışma sıralıdır. Her panelden sonra, sunucuda izlenen iş için tamamlanmış notlar korunur.
 
 Karşı inceleme ilk bulguyu rol kimliğiyle sabitler. Gıda güvenliği, formülasyon, proses, kalite ve mevzuatın yanında seçili rollerden ilk uygun alan eklenir. Öncelik sırası ekstraksiyon, kurutma, emülsiyon, renk, stabilite ve kimyadır. Diğer bulgular da iki çağrıda incelenebilir. Sayısal sınır denetimi tüm roller için devam eder. Bağlantılı kimlikler rolün kaynak kayıtlarıdır. İddianın yayın tarafından desteklendiğini tek başına göstermez.
 
 Her aşama bu altı rol için durum, gerekçe ve deney bildirir. Aynı gerekçenin kopyalanması, yanlış rol veya geçersiz kayıt açık inceleme gerektirir. Eksik karşı inceleme ve teknik duruş sentezi durdurur. Tek bir duruş bile diğer görüşlerle kaldırılamaz. Uygulama metinlerin anlamca bağımsız olduğunu veya modelin gizli muhakemesini doğrulayamaz. Rol düzeyindeki tamamlanmış yanıt sayısı ve eşleşme sayısı ayrı değerlendirilir.
 
 POST /api/expert/preview erişim denetimiyle hazırlanan işin teknik terimlerini, hedeflerini, rol adlarını ve olası en yüksek çağrı sayısını gösterir. Özel şirket kayıtlarını okumaz, iş başlatmaz ve model kredisi ayırmaz. Bu istek de hizmetin HTTP hız sınırına tabidir. Web araştırması etkin olduğunda tam kapsamlı fikir danışması en fazla 6 çağrı, yeni tasarım 14, revizyon 13 çağrıdır. Ücret modele ve kullanım miktarına bağlıdır. Önizleme model erişimini garanti etmez.
+
+## Birlikte çalışabilen paneller
+
+Tek sunucuda uzman panelleri etkinse, ana talep alanındaki **Uzman çalışma sırası** seçeneği yeni bir üretim veya fikir talebinin ilk iki çağrısını birlikte başlatabilir. Kullanıcı her iş için yeniden seçer. Bu iki grup birbirinin bulgularını görmez. Aynı teknik kapsam ve uygun kaynaklar iki gruba iletilir. Denetçi ikisini de bekler. Koordinatör ayrıca denetçinin kaydını alır. İşlem süresi sağlayıcıya ve göreve bağlıdır.
+
+- İstemci, önizleme ve yeni istek gövdelerinde parallelPanels alanını true olarak yollar. Takip kimliği ve normal erişim izni gerekir. Önizleme çağrı tüketmez. Kapalı, çok sunuculu veya yerel sınırı yetersiz kurulumda eşzamanlı çalışma başlatılmaz.
+- Yerel RPM ve RPD kullanıldığında önce iki panelin ve varsa daha önceki web çağrısının yeterli yeri olup olmadığı denetlenir. Araştırma sonrası iki panel için aynı süreçte tek rezervasyon yapılır. Kalan çağrıların bütçesi her adımda yeniden kontrol edilir. Sağlayıcı yönetiminde uzaktaki bakiye ve iki yerin gerçekten müsait olduğu doğrulanamaz.
+- Toplam çağrı üst sınırı değişmez. İlk istek hata verse bile ikincisi karşı sisteme ulaşmış olabilir. Görev iptali iki isteği de durdurmaya çalışır. Başlamış isteklerin maliyeti geri alınamaz. 401 veya 429 sonrasında yeni çağrı ve devam izni verilmez.
+- Tamamlanan panel, diğerinin durumundan bağımsız olarak kendi konumunda saklanır. Geçerli bir devam onayı verilirse sonuç yeniden kullanılır ve eksik aşamalar sıralı yürütülür. Yanıt alındığı bilgisi, içerik ve kaynak doğrulamasından ayrıdır.
+- node scripts/browser-parallel.cjs sentetik model ve geçici yerel sunucu kullanır. --live sadece arayüz dosyalarını canlı hizmetten alır. Tüm API trafiği yerel test sunucusuna yönlendirilir.
 
 ## Kesilme ve tek kullanımlık onay
 

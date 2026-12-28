@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v154
+
+[Windows](windows-v154.md) · [Kılavuz](studyo-v154.md) · [Uzman akışı](specialist-agents.md)
+
+Önbellek chemlab-pro-shell-v154. Yeni ortam değişkeni, abonelik veya veritabanı gerektirmez. Sağlık yanıtındaki parallelPanels alanı sunucu yeteneğini bildirir. Bakiye ölçümü sağlamaz. node scripts/browser-parallel.cjs ve node --test test/expert-continuity.test.js sentetik sınamalardır.
+
+Geri dönüşte önce devam eden uzman işlerini kontrol edin. Çalışma, cihaz kasası ve tesis yedeklerini ayrı ayrı alın. Mevcut hizmette e8877201a6b94662c21a8deed97f9238ea8d5579 sürümüne dönün. Açık ekranları kapatıp yeniden açın. Sağlık yanıtını doğrulayın. Dağıtım değişince kesilmiş iş izni geçerli olmaz. İşin önceki aşamalarını otomatik tekrarlamayın.
+
 ## Stüdyo v153
 
 [Windows](windows-v153.md) · [Kılavuz](studyo-v153.md)

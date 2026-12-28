@@ -107,3 +107,8 @@ The curated local reference catalogue in public/rd-engine.js explicitly tags ref
 ## v153 · Arşiv işlevleri
 
 Bu sürümde bilimsel yöntem veya yeni dış kaynak eklenmedi. Yerel kullanıcı belge kodu ve sürümü girer. Uygulama belgenin gerçekliğini veya hammadde uygunluğunu doğrulamaz. Arşiv sayfası, dengeli yüzde tablosu ve karşılaştırılabilir işlev profili farklı sayımlardır.
+
+
+## v154 · Uzman çalışma sırası
+
+Yeni bilimsel veri eklenmedi. Çalışma sırası değiştirilse de uygun kaynak kümesi ve ölçüm ile model çıktısı ayrımı korunur. Teknik dayanakların gücü çağrı sayısından çıkarılamaz.

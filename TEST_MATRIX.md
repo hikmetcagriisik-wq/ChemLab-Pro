@@ -375,3 +375,8 @@ node --test test/response-study.test.js ile merkezler, eğrilik, çapraz terim, 
 ## v153 · Arşiv işlevleri
 
 node --test test/archive-roles.test.js ile kapsam, iptal, sıra, belge, geçersiz kayıt, dış kontrollerin yalıtımı, şifreleme ve sürüm çakışması. node scripts/browser-roles.cjs ile 320, 390 ve 1440 pikselde taslak, geri alma, toplu seçim, iki sekme, kasa yedeği, pilot karşılaştırması ve oturum temizliği. Yalnız sentetik veri.
+
+
+## v154 · Uzman çalışma sırası
+
+node --test test/expert-continuity.test.js ile iki çağrıya tek rezervasyon, dakika ve gün sınırları, sırasız tamamlanma, şifreli yeniden başlatma, 401/429, geçersiz JSON, iptal, üretim denetimi ve teknik duruş. node scripts/browser-parallel.cjs ile 320, 390 ve 1440 pikselde önizleme, ret, onay, ayrı durumlar, fikri pilota aktarma ve 320 pikselde tek panelden devam. Sağlayıcı yanıtları sentetiktir.

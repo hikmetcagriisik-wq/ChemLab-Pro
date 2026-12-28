@@ -158,3 +158,8 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 ## v153 · Arşiv işlevleri
 
 İşlev kararı yalnız seçili kaynak sayfa, satır, ad ve yüzde için kullanılır. Çok işlevli hammaddeyi tüm ürünlerde tek işlevli kabul etme. Belge kodu kullanıcı beyanıdır. Satır onayı ürün kimliği, gıda uygunluğu, miktar veya ticari onay sağlamaz. Toplam kütle, iki işlev ve %80 tanınma sınırı korunur. İşlev kararlarını genel model kontrollerine ekleme.
+
+
+## v154 · Uzman çalışma sırası
+
+İki panelin yanıtı iki bağımsız bilimsel kanıt oluşturmaz. Aynı modelin ayrı çağrılarıyla üretilirler. Ayrı kaynak ve ölçüm şartları geçerlidir. Çatışan aralıklar ortalanmaz. Teknik duruş, yetki reddi, kota veya iptal sonucu yeni üretim talimatı oluşmamalıdır.

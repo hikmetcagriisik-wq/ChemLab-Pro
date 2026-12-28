@@ -1,3 +1,9 @@
+# Stüdyo v154 · Eşzamanlı uzman incelemesi
+
+[Başlangıç](docs/v154-baslangic.md) · [Kılavuz](docs/studyo-v154.md) · [Windows](docs/windows-v154.md) · [Paneller](docs/specialist-agents.md)
+
+Yeni talep için kullanıcı seçimiyle tasarım ve proses panelleri birlikte çalışabilir. Her panelin durumu ve tüketimi ayrı izlenir. Koordinasyon, teknik duruş, yetki ve tek kullanımlık devam kuralları korunur. Gerçek API harcama sınırının değiştiği doğrulanmadı.
+
 # Stüdyo v153 · Arşiv işlevleri
 
 [Başlangıç](docs/v153-baslangic.md) · [Kılavuz](docs/studyo-v153.md) · [Windows](docs/windows-v153.md)
