@@ -55,5 +55,29 @@
    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Kasa işlemi iptal edildi.'));
   });}finally{db.close();}
  }
- return {maxBytes,seal,open,pack,unpack,read:()=>storage('readonly',s=>s.get('archive')),write:r=>storage('readwrite',s=>s.put(r,'archive')),remove:()=>storage('readwrite',s=>s.delete('archive'))};
+ // Compare and replace in the same IndexedDB transaction. A second tab may
+ // have saved a newer archive during password derivation or review.
+ function sameRecord(expected,current){
+  if(!current||!expected)return current===expected;
+  validate(expected);validate(current);
+  return ['iv','salt','ciphertext'].every(k=>current[k].length===expected[k].length&&current[k].every((v,i)=>v===expected[k][i]));
+ }
+ async function replace(expected,next){
+  if(next)validate(next);
+  let stale=false;
+  try{
+   await storage('readwrite',s=>{
+    const req=s.get('archive');
+    req.onsuccess=()=>{
+     const current=req.result;
+     if(!sameRecord(expected,current)){
+      stale=true;s.transaction.abort();return;
+     }
+     if(next)s.put(next,'archive');else s.delete('archive');
+    };
+    return req;
+   });
+  }catch(e){if(stale)throw Error('Kasa başka sekmede değişti. Güncel kasayı açın.');throw e}
+ }
+ return {maxBytes,seal,open,pack,unpack,replace,sameRecord,read:()=>storage('readonly',s=>s.get('archive')),write:r=>storage('readwrite',s=>s.put(r,'archive')),remove:()=>storage('readwrite',s=>s.delete('archive'))};
 });

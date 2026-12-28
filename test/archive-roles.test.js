@@ -53,3 +53,11 @@ test('private role decisions round-trip through the existing sealed archive only
  const restored=JSON.parse(await vault.open(vault.unpack(bytes),password));
  assert.equal(analyze(papers,restored.roleLog).after,1);
 });
+test('vault comparison rejects a new encryption or changed ciphertext',async()=>{
+ const x=await vault.seal('SYN','synthetic-archive-pass'),y=structuredClone(x);
+ assert.ok(vault.sameRecord(x,y));assert.ok(vault.sameRecord(undefined,undefined));
+ assert.equal(vault.sameRecord(x,undefined),false);
+ for(const key of ['iv','salt','ciphertext']){
+  const copy=structuredClone(x);copy[key][0]^=1;assert.equal(vault.sameRecord(x,copy),false);
+ }
+});

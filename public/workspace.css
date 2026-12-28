@@ -832,3 +832,22 @@ body.rd-modern .rdHome .studyPanel .studyMap .inside{color:#06463f!important;bac
 body.rd-modern .rdHome .studyPanel .studyMap .overlap{color:#663e02!important;background:#ffe19e!important}
 body.rd-modern .rdHome .studyPanel .studyMap button[aria-pressed=true]{outline:2px solid #347bd9!important;z-index:1}
 body.rd-modern.rd-light .rdHome .studyPanel :is(strong,label,p,summary){color:#17344a!important}
+
+#archiveRoleReview{margin-block:1rem;padding:.9rem;border:1px solid #518ba958;border-radius:14px;overflow-wrap:anywhere;scroll-margin-top:60px}
+#archiveRoleReview summary{cursor:pointer;font-weight:650;padding-block:.5rem}
+#archiveRoleReview .roleStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-block:.65rem}
+#archiveRoleReview .roleStats div{background:#268f991a;border-radius:.65rem;padding:.45rem;text-align:center}
+#archiveRoleReview span,#archiveRoleReview strong,#archiveRoleReview label{display:block;min-width:0;line-height:1.5;white-space:normal}
+#archiveRoleReview .roleStats strong{font-size:1.35rem}
+#archiveRoleReview .roleStats span{font-size:.78rem}
+#archiveRoleReview :is(input,select,button){max-width:100%;min-width:0;margin-block:.3rem;white-space:normal}
+#archiveRoleReview .roleSources{max-height:245px;overflow-y:auto;margin-block:.6rem}
+#archiveRoleReview .roleSources label{display:flex;gap:.7rem;align-items:flex-start;padding:.6rem;border-bottom:1px solid #518ba950;cursor:pointer}
+#archiveRoleReview .roleSources input{flex:none;width:18px;height:18px;accent-color:#147971}
+#archiveRoleReview .roleSources label:has(input:checked),#archiveRoleReview .roleNotice{background:#38b9a720;border-radius:.5rem}
+#archiveRoleReview .roleNotice{padding:.65rem}
+#archiveRoleReview p{font-size:.88rem;margin:.55rem 0;line-height:1.5}
+#archiveRoleReview{background:#132339;color:#e7f2ff}
+body.rd-modern #archiveRoleReview :is(strong,label,span,p,summary){color:#e7f2ff!important}
+body.rd-modern #archiveRoleReview :is(select,input:not([type=checkbox])){background:#0e192b!important;color:#f2f7ff!important;border-color:#50708d!important}
+body.rd-modern #archiveRoleReview summary,body.rd-modern #archiveRoleReview .roleStats strong{color:#92ecda!important}
