@@ -5,7 +5,7 @@ const {once}=require('node:events'),assert=require('node:assert/strict');
 const live=process.argv.includes('--live');
 const app=express();app.use(express.json());app.use(express.static('public'));
 app.get('/api/health',(_q,r)=>r.json({ok:true,providers:{openai:true},openaiOnly:true,aiConfigured:true,authRequired:true,factoryResearch:true,specialistAgents:true,specialistPlan:true}));
-let calls=0,conflict=false;
+let calls=0,conflict=false,missing=false;
 process.env.CHEMLAB_FACTORY_RD=process.env.CHEMLAB_SPECIALIST_AGENTS='true';
 process.env.CHEMLAB_OPENAI_WEB_RESEARCH='false';
 require('../expert-connectors').collectConnectors=async()=>{};
@@ -16,12 +16,13 @@ require('../expert').mount(app,{
  openai:async(_,json)=>{
   calls++;const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-0|SYN-LOT|synthetic-session/);
   const result=input.roles?{reviews:input.roles.map(({role})=>({
-   role,disposition:'test',findings:['Sentetik bulgu'],tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
+   role,disposition:'test',...require('./peer-fixture.cjs')(input,role),tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
    ranges:role==='process'||role==='quality'?[{metric:'ph',stage:'application',unit:'pH',kind:'boundary',low:role==='process'&&conflict?5:3,high:role==='process'&&conflict?6:4}]:[]
   }))}:{answer:'Sentetik değerlendirme',ideas:[
    {id:'P1',decision:'test',why:'Suda dağılımı kıyasla.',risk:'Ton değişimi',trial:'Isıl işlemden önce ve sonra ölç.',sourceIds:['L1']},
    {id:'P2',decision:'exclude',why:'Ek kanıt gerekli.',risk:'Bulanıklık',trial:'Berraklığı kaydet.',sourceIds:[]}
   ]};
+  if(missing&&result.reviews?.[0].role==='coordinator')result.reviews[0].checks.pop();
   return {answer:JSON.stringify(result),model:'synthetic-only',usage:{input:11,output:4}};
  }
 });
@@ -66,6 +67,12 @@ require('../expert').mount(app,{
     await click('OpenAI ile fikir geliştir');
     const cards=out.locator('.rdProposalCards');
     await cards.waitFor();await fits();assert.equal(calls,n+5);
+    const peer=out.locator('.rdPeer').first();
+    await peer.evaluate(n=>{for(let t=n;t;t=t.parentElement)if(t.tagName==='DETAILS')t.open=true});
+    assert.match(await peer.innerText(),/6\/6 eşleşme/);
+    await peer.locator('details summary').first().click();await fits();
+    assert.match(await peer.innerText(),/Denetçi[\s\S]+Koordinatör/);
+    if(process.env.CHEMLAB_PEER_GUIDE==='1')await peer.screenshot({path:'../../outputs/peer-'+width+'.png'});
     assert.equal(await cards.locator('h4').first().evaluate(n=>getComputedStyle(n).color),'rgb(23, 52, 74)');
     assert.equal(await cards.getByRole('button').count(),1);
     assert.equal(await cards.getByRole('link').count(),1);
@@ -115,6 +122,14 @@ require('../expert').mount(app,{
     assert.equal(calls,k+4);assert.equal(await out.locator('[data-trial]').count(),0);
     if(process.env.CHEMLAB_GUIDE==='1')await out.locator('.rdDecision').first().screenshot({path:'../../outputs/conflict-390.png'});
     conflict=false;
+    await p.locator('#rdEditRequest').click();
+    await click('Fikir geliştir');await brief.fill(question);
+    missing=true;const prior=calls;
+    await click('OpenAI ile fikir geliştir');
+    await out.getByText(/Pilot aktarımı kapalı/).first().waitFor();
+    assert.equal(calls,prior+4);
+    assert.equal(await out.locator('.rdIdeaItem').count(),0);
+    missing=false;
    }
    if(live)assert.deepEqual(posts,[]);
    assert.deepEqual(errors,[]);await context.close();

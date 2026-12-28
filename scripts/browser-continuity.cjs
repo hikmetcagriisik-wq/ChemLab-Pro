@@ -18,7 +18,7 @@ require('../expert').mount(app,{
   if(calls===stopAt)throw Object.assign(Error('Synthetic failure'),{status:503});
   const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-01|synthetic-session/);
   const result=input.roles?{reviews:input.roles.map(({role})=>({
-   role,disposition:'test',findings:['Sentetik bulgu'],tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
+   role,disposition:'test',...require('./peer-fixture.cjs')(input,role),tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
    ranges:role==='process'||role==='quality'?[{metric:'ph',stage:'application',unit:'pH',kind:'boundary',low:role==='process'&&conflict?5:3,high:role==='process'&&conflict?6:4}]:[]
   }))}:{answer:'Sentetik değerlendirme',ideas:[
    {id:'P1',decision:'test',why:'Suda dağılımı kıyasla.',risk:'Ton değişimi',trial:'Isıl işlemden önce ve sonra ölç.',sourceIds:['L1']},

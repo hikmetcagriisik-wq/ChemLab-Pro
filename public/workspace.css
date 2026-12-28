@@ -803,3 +803,8 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
  .rdHome .batchReview .batchGrid label:last-child:nth-child(odd){grid-column:1/-1}
 }
 @media print{.batchReview{display:none!important}}
+
+.rdPeer {overflow-wrap:anywhere;min-width:0}
+.rdPeer > details {border-inline-start:3px solid #489d99;padding-inline-start:12px}
+.rdPeer > details strong {display:block;margin-block-start:12px}
+.rdPeer > details p {margin:4px 0 8px;line-height:1.5}

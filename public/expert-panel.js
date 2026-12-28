@@ -149,7 +149,8 @@
  }
  const trialHold=(d,f,kg)=>window.PilotReview?.hold?.(d,f,kg)??'Deney denetimi yüklenemedi. Çalışmayı yeniden açın.';
  const avoid=(d,f)=>!!trialHold(d,f)||!!window.PilotLab?.historyFor?.(d,f)?.failed;
- const autoCandidate=d=>ChemRD.autoDraft(d,f=>!avoid(d,f));
+ const needsReview=d=>!!d.evidence?.specialists?.decision?.peer&&d.evidence.specialists.decision.state!=='test';
+ const autoCandidate=d=>needsReview(d)?null:ChemRD.autoDraft(d,f=>!avoid(d,f));
  function applyRecipe(d,index,batch){
    const f=d.report.formulations[index];if(!f?.balanced||d.audit?.verdict==='reject'||d.factory&&f.factoryReview?.verdict!=='pilot'||!Number.isFinite(batch)||batch<=0||batch>50000)throw Error('Dengeli, reddedilmemiş pilot ve geçerli kg miktarı gerekli.');
    const hold=trialHold(d,f,batch);if(hold)throw Error(hold);
@@ -266,6 +267,7 @@
   const lines=['OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
    plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
+   plan.peerReview?'İki teknik çalışma → ayrı denetim → koordinatör yanıtı. Aynı model, dört panel.':'',
    plan.web?'OpenAI web araştırması dahil.':'',
    'Araştırmada genel teknik kavramlar kullanılır. Modele teknik kontroller, açık kaynak özetleri ve gerekirse aday taslaklar iletilir. Özel arşiv satırları ve tesis kayıtları aktarılmaz.',
    'İnceleme başlatılsın mı?'];
@@ -709,7 +711,7 @@
    if(current===1)page.append(button('Tüm reçeteleri karşılaştır · '+ranked.length,()=>jump(0)));
    if(isMain&&current===0){
     window.PilotReview?.link(page,d);
-    if(d.status==='hold')window.PilotReview?.board(page,d.evidence);
+    if(d.status==='hold'||d.status==='review')window.PilotReview?.board(page,d.evidence);
    }
    if(isMain&&current===3&&shown?.selectable&&!shown.f.feedOnly){
     const version=studioVersion(),session=window.StudioJobs?.token();
@@ -1048,7 +1050,8 @@
   window.StudioJobs?.activity(panel,d.activity);
   drawDigest(panel,{evidence:d.evidence||{},report:{},brief:{terms:[]}},{stage:'consult'});
   if(d.evidence)drawEvidence(panel,{evidence:d.evidence,report:{},brief:{terms:[]}});
-  if(Array.isArray(d.ideas)&&job?.intent&&window.PilotReview&&d.evidence?.specialists?.decision?.state!=='hold'){
+  if(needsReview(d))panel.append(make('p','Uzman kontrolü açık. Pilot aktarımı kapalı. Gerekçeleri ve deneyleri yukarıda inceleyin.','rdHold'));
+  if(!needsReview(d)&&Array.isArray(d.ideas)&&job?.intent&&window.PilotReview&&d.evidence?.specialists?.decision?.state!=='hold'){
    const owner=window.StudioJobs?.token(),epoch=requestEpoch;
    const signature=()=>JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id,studioVersion()]);
    const before=signature();
@@ -1375,7 +1378,7 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)goMain(mainStage);else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v149.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v150.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
   const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';goMain(mainStage);});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);

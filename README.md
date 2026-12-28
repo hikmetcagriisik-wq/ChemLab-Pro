@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v149** · [Windows paketi](docs/windows-v149.md) · [Kullanım kılavuzu](docs/studyo-v149.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v148-kabul.md)
+**Stüdyo v150** · [Windows paketi](docs/windows-v150.md) · [Kullanım kılavuzu](docs/studyo-v150.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v149-kabul.md)
+
+**Karşı inceleme** ile ürün veya fikir çalışmasında bir bulguyu açın. Denetçi ve koordinatörün ayrı değerlendirmelerini, açık soruları ve önerilen deneyleri karşılaştırın. Yetkili OpenAI erişimi gerekir. Eksik karşı incelemede ek tasarım veya sentez çağrısı yapılmaz. Yerel hesaplar erişimden bağımsızdır.
 
 **Parti düzeltme** ile kapalı partinin son ölçümünü alın veya manuel başlayın. Renk gücü, birleşik Brix ve güç, su dengesi, ölçülmüş titrasyon ve CIELAB karşılaştırması aynı incelemededir. Ana kutuda **Sorun çöz** üzerinden “Spesifikasyon dışı parti için otomatik paçal” yazdığınızda mevcut çalışma için yerel inceleme açılabilir. Güvenlik veya yasal uygunluk belirsizse partiyi ayırın. Hiçbir taslak serbest bırakma kararı vermez.
 

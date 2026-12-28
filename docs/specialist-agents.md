@@ -1,8 +1,12 @@
-# ChemLab Pro · Uzman incelemesi v145
+# ChemLab Pro · Uzman incelemesi v150
 
 ## Çalışma kapsamı
 
-CHEMLAB_FACTORY_RD=true ve CHEMLAB_SPECIALIST_AGENTS=true ile yetkili OpenAI üretim ve teknik danışma akışında dört panel çalışır. Aynı panelde birden fazla rol yer alır. Rol sayısı ayrı model ya da ayrı çağrı sayısı değildir. İlk üç panel girdi ve bilim, proses ve ekipman, kalite ve risk alanlarını kapsar. Son panel önceki bulgular, eksikler ve teknik karşılaştırmayla bağımsız inceleme ve koordinasyon yapar. Çağrılar seri yürütülür. Her panelden sonra, sunucuda izlenen iş için tamamlanmış notlar korunur.
+CHEMLAB_FACTORY_RD=true ve CHEMLAB_SPECIALIST_AGENTS=true ile yetkili OpenAI üretim ve teknik danışma akışında dört panel çalışır. Aynı panelde birden fazla rol yer alır. Rol sayısı ayrı model ya da ayrı çağrı sayısı değildir. İlk iki grup, tasarım ve proses uygunluğunu ayrı değerlendirir. Üçüncü çağrıda denetçi her iki sonucu görür. Dördüncü çağrıda koordinatör ayrıca denetçinin tamamlanmış yanıtını alır. Aynı OpenAI modeli kullanılır. Çağrılar seri yürütülür. Her panelden sonra, sunucuda izlenen iş için tamamlanmış notlar korunur.
+
+Karşı inceleme ilk bulguyu rol kimliğiyle sabitler. Gıda güvenliği, formülasyon, proses, kalite ve mevzuatın yanında seçili rollerden ilk uygun alan eklenir. Öncelik sırası ekstraksiyon, kurutma, emülsiyon, renk, stabilite ve kimyadır. Diğer bulgular da iki çağrıda incelenebilir. Sayısal sınır denetimi tüm roller için devam eder. Bağlantılı kimlikler rolün kaynak kayıtlarıdır. İddianın yayın tarafından desteklendiğini tek başına göstermez.
+
+Her aşama bu altı rol için durum, gerekçe ve deney bildirir. Aynı gerekçenin kopyalanması, yanlış rol veya geçersiz kayıt açık inceleme gerektirir. Eksik karşı inceleme ve teknik duruş sentezi durdurur. Tek bir duruş bile diğer görüşlerle kaldırılamaz. Uygulama metinlerin anlamca bağımsız olduğunu veya modelin gizli muhakemesini doğrulayamaz. Rol düzeyindeki tamamlanmış yanıt sayısı ve eşleşme sayısı ayrı değerlendirilir.
 
 POST /api/expert/preview erişim denetimiyle hazırlanan işin teknik terimlerini, hedeflerini, rol adlarını ve olası en yüksek çağrı sayısını gösterir. Özel şirket kayıtlarını okumaz, iş başlatmaz ve model kredisi ayırmaz. Bu istek de hizmetin HTTP hız sınırına tabidir. Web araştırması etkin olduğunda tam kapsamlı fikir danışması en fazla 6 çağrı, yeni tasarım 14, revizyon 13 çağrıdır. Ücret modele ve kullanım miktarına bağlıdır. Önizleme model erişimini garanti etmez.
 

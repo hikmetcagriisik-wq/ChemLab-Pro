@@ -210,11 +210,28 @@
   const names=roles=>roles.map(x=>panel.reviews.find(r=>r.role===x)?.label||x).join(' · ');
   const title=({test:'Doğrulama deneyleri',review:'Teknik inceleme gerekli',hold:'Teknik duruş'})[c.state];
   const section=details(p,title+' · '+panel.completed+'/'+panel.requested+' uzman sonucu');
-  section.classList.add('rdDecision');section.open=c.state==='hold';
+  section.classList.add('rdDecision');section.open=c.state==='hold'||c.peer?.version===1&&c.state==='review';
   add(section,'p','OpenAI önerileri yerel kurallarla karşılaştırıldı. Belirtilen aralıklar ölçüm veya resmî sınır sayılmaz.');
   for(const h of c.holds){
    add(section,'strong',names(h.roles));
    add(section,'p',h.reason+' '+h.next,'rdHold');
+  }
+  if(c.peer?.version===1){
+   const list=c.peer.records;
+   const box=details(section,'Karşı inceleme · '+c.peer.paired+'/'+list.length+' eşleşme');
+   box.classList.add('rdPeer');
+   add(box,'p','İki teknik grubun öncelikli bulguları aynı modelin ayrı denetim ve koordinasyon çağrılarında incelendi. Eşleşme sayısı bilimsel doğruluk ölçmez.');
+   for(const item of list){
+    const cell=details(box,names([item.role])+' · '+({hold:'Duruş',review:'Açık kontrol',test:'Deney önerisi'})[item.state]);
+    add(cell,'strong','İlk bulgu');
+    add(cell,'p',item.finding);
+    if(item.sourceIds.length)add(cell,'p','İlgili kaynak kayıtları · '+item.sourceIds.join(', ')+'. Bulguya doğrudan destek ayrıca incelenmeli.');
+    for(const [label,x] of [['Denetçi',item.audit],['Koordinatör',item.reply]]){
+     add(cell,'strong',label);
+     add(cell,'p',x?x.reason:'Geçerli yanıt eksik.');
+     if(x)add(cell,'p','Deney · '+x.trial);
+    }
+   }
   }
   for(const row of c.comparisons){
    const block=add(section,'div',null,'rdDecisionMetric');

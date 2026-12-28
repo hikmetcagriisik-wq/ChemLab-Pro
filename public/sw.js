@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'chemlab-pro-shell-v149';
+const CACHE_NAME = 'chemlab-pro-shell-v150';
 const SHELL = ['/', '/adviser.js', '/radar.js', '/studio-jobs.js', '/pilot-review.js', '/plant-profile.js', '/process-curve.js', '/batch-review.js', '/batch-panel.js', '/factory-lab.js', '/pilot-lab.js', '/colour-advisor.js', '/pilot.js', '/archive-health.js', '/archive-local.js', '/archive-workbook.js', '/archive-vault.js', '/draft.js', '/company-panel.js', '/expert-panel.js', '/rd-engine.js', '/deliberation-panel.js', '/workspace.css', '/provider-gate.js', '/workspace.js', '/research-desk.js', '/market-review.js', '/batch-cost.js', '/engineering.js', '/drying.js', '/brief.js', '/formulation.js', '/role-profile.js', '/assay.js', '/qc-dose.js', '/projects.js', '/project-sync.js', '/project-panel.js', '/offers.js', '/food-lab.js', '/production.js', '/extraction-balance.js', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
