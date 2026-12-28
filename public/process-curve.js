@@ -165,13 +165,16 @@
   const scored=prior.filter(x=>x.error!==null),paired=scored.filter(x=>x.correctedError!==null);
   const mae=xs=>mean(xs.map(x=>Math.abs(x.error)));
   const correctedMae=mean(paired.map(x=>Math.abs(x.correctedError))),pairedMae=mae(paired);
-  const useHistory=learned!==null&&paired.length>=3&&correctedMae<pairedMae;
+  // An older advantage can mask a recent reversal. Compare the same pairs in both windows.
+  const recent=paired.slice(-3),recentMae=mae(recent),recentCorrectedMae=mean(recent.map(x=>Math.abs(x.correctedError)));
+  const degraded=recent.length===3&&recentCorrectedMae>=recentMae;
+  const useHistory=learned!==null&&paired.length>=3&&correctedMae<pairedMae&&!degraded;
   const remaining=useHistory?learned:raw.remaining;
   const b=raw.brix;
   const projected=b?.count>=3&&b.steady&&remaining!==null&&remaining<=b.span?r.points.at(-1)[2]+b.rate*remaining:null;
   return {...raw,reference:reference(r,earlier),remaining,baseline:raw.remaining,learned,useHistory,eta:remaining===null?null:cut+remaining,
    brixEnd:valid(projected,2)?projected:null,bands,prior,excluded,n:scored.length,mae:mae(scored),
-   bias:mean(scored.map(x=>x.error)),paired:paired.length,pairedMae,correctedMae};
+   bias:mean(scored.map(x=>x.error)),paired:paired.length,pairedMae,correctedMae,recentMae,recentCorrectedMae,degraded};
  }
  const api={analyze,validate,parse,merge,save,series,id,crossing,columns};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
@@ -370,6 +373,7 @@
    const divergent=a.bands.filter(b=>b.outside);
    if(divergent.length)say('Geçmiş aralığının dışında · '+divergent.map(b=>b.name).join(', ')+'. Yöntem ve numune koşullarını kontrol edin. Geçmiş düzeltmesi kullanılmadı.',true);
    say(a.n?'Geriye dönük sınama · '+a.n+' parti · Doğrusal tahminin ortalama mutlak hatası '+minutes(a.mae)+' dk.':'Bu dakikada sınanabilir geçmiş parti yok. Hata payı bilinmiyor.');
+   if(a.degraded&&a.learned!==null)say('Son üç sınamada düzeltme hata ortalamasını azaltmadı. Doğrusal tahmin kullanıldı. Proses değişikliğini kontrol edin.',true);
    if(a.n>0&&a.n<3)say('Bu örnek sayısı hata payını genellemek için yetersiz.');
    if(r.closed)say('Kapalı kayıttaki tahmin son ölçüm anının geriye dönük hesabıdır.');
    const stats=section(results,'Partiler ve tahmin hataları');
@@ -383,7 +387,8 @@
     table(stats,['Parti','Doğrusal','Geçiş','Hata (dk)','Düzeltilmiş','Hata (dk)'],a.prior.map(b=>[b.batch,minutes(b.estimate),!b.label?'—':b.label.exact?minutes(b.label.at):'≈ '+minutes(b.label.at)+' ('+minutes(b.label.from)+'–'+minutes(b.label.to)+')',minutes(b.error),minutes(b.corrected),minutes(b.correctedError)]));
    }
    add(stats,'p','Tahmin eksi hedef geçişi · Ortalama hata '+minutes(a.bias)+' dk. İki yöntemin de sınandığı '+a.paired+' partide ortalama mutlak hata · Doğrusal '+minutes(a.pairedMae)+' dk · Düzeltilmiş '+minutes(a.correctedMae)+' dk.');
-   add(stats,'p','Önceki en az üç hatanın ortancası süre tahmininden çıkarılır. Bu düzeltme en az üç ortak sınamada daha düşük ortalama mutlak hata ve ölçülen süre içinde pozitif bir tahmin gerektirir. Geçmiş sonuç gelecekteki isabeti garanti etmez.');
+   if(a.paired>=3)add(stats,'p','Son üç ortak sınamada ortalama mutlak hata · Doğrusal '+minutes(a.recentMae)+' dk · Düzeltilmiş '+minutes(a.recentCorrectedMae)+' dk.');
+   add(stats,'p','Önceki en az üç hatanın ortancası süre tahmininden çıkarılır. Bu düzeltme tüm ortak sınamalarda ve son üçünde daha düşük ortalama mutlak hata ve ölçülen süre içinde pozitif bir tahmin gerektirir. Geçmiş sonuç gelecekteki isabeti garanti etmez.');
    if(a.learned!==null)add(stats,'p','Kalan süre · Doğrusal '+minutes(a.baseline)+' dk · Geçmişle düzeltilmiş '+minutes(a.learned)+' dk.');
   }
   function paint(){

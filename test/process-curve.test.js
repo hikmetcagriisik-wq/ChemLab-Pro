@@ -105,3 +105,11 @@ test('Geçmiş aralığı yalnız ortak dakikalarda ve ölçülen özelliklerde 
  const sparse=structuredClone(six);sparse[0].points[1][0]=6;
  assert.equal(analyze(run(),sparse).reference[1].bands[0].n,5);
 });
+
+test('Eski avantaj son üç ortak sınamada kaybolunca düzeltme askıya alınır',()=>{
+ const history=Array.from({length:14},(_,i)=>old(i,i<12?16:12));
+ const a=analyze(run(15),history);
+ assert.ok(a.correctedMae<a.pairedMae);
+ assert.ok(a.recentCorrectedMae>a.recentMae);
+ assert.equal(a.degraded,true);assert.equal(a.useHistory,false);assert.equal(a.eta,15);
+});

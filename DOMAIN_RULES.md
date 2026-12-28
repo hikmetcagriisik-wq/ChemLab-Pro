@@ -1,5 +1,12 @@
 # Mühendislik sınırları
 
+## Kesikli parti takibi
+
+- Hedefe doğru tek yönlü en az üç gözlem, pozitif süre ve gözlenen aralığı aşmayan öngörü ufku gerekir. Hız ilk ve son numuneden, yakın hız son çiftten hesaplanır. Numune dakikaları artar. Brix ve nem aynı ölçüm değildir. Sürekli püskürtmeli kurutucuda kalış süresi hesaplanmaz.
+- Geçmişte yalnız daha önce biten kapalı partiler alınır. Karşılaştırma dakikası geçmişte ölçülmüş olmalıdır. Bir sonraki numune tahmin girdisini tamamlayamaz. Hedef geçişi iki değer arasındaysa hata için kullanılan doğrusal ara değerin örnek aralığı ayrıca gösterilir. Geçişi görülmeyen partiyi başarılı saymayın.
+- Hata tahmin eksi geçiş dakikasıdır. Düzeltme yalnız daha eski partilerin en az üç hatasının ortancasını çıkarır. Önceki tüm ortak sınamalar ve son üç ortak sınama için ayrı ayrı düzeltilmiş yöntemin ortalama mutlak hatası daha küçük olmalıdır. Eşleşen okumaların geçmiş aralığı dışında olması veya düzeltilmiş sürenin ufuk dışında kalması düzeltmeyi durdurur. Örnek sayısı eşiği bir tasarım kararıdır. Geçmiş aralığı kontrol limiti veya güven aralığı değildir.
+- Proses defteri gözlem kaydıdır. Operatör doğrulaması, ekipman kontrolü, analitik kabul veya güvenli proses validasyonu yerine geçmez.
+
 ## Deney sapması ve inceleme
 
 - Ölçüm aralığı bütünüyle sınır dışındaysa o teknik seri için inceleme açılır. Belirsizlik bilinmiyorsa kesin hüküm verilmez. Aralığın sınırla kısmen örtüşmesi kapanış dayanağı değildir.
