@@ -128,15 +128,17 @@
   need(data?.version===1&&Array.isArray(data.records),'Tesis defteri doğrulanamadı.');
   const rows=merge([],data.trials),decisions=mergeDecisions(rows,data.trialReviews);
   const forecasts=mergeForecasts(rows,data.forecasts);
-  return {rows,decisions,forecasts,issues:cases(rows,decisions)};
+  const issues=cases(rows,decisions);
+  const references=reference.scan(rows,issues,data.lotReferences);
+  return {rows,decisions,forecasts,issues,references};
  }
  function stats(rows,scope,kg,decisions=[]){
   const matched=rows.filter(x=>x.scope===scope&&x.kg===kg);
   const groups=new Map();
   for(const x of matched){
    validate(x);
-   const k=JSON.stringify([x.mode,x.metric,x.method,x.low,x.high,x.test]);
-   if(!groups.has(k))groups.set(k,{mode:x.mode,metric:x.metric,method:x.method,low:x.low,high:x.high,test:x.test,inside:0,outside:0,overlap:0,unknown:0});
+   const k=seriesKey(x);
+   if(!groups.has(k))groups.set(k,{project:x.project,revision:x.revision,lot:x.lot,mode:x.mode,metric:x.metric,method:x.method,low:x.low,high:x.high,test:x.test,inside:0,outside:0,overlap:0,unknown:0});
    groups.get(k)[x.state]++;
   }
   const issues=cases(rows,decisions).filter(item=>item.first.scope===scope&&item.first.kg===kg);
@@ -192,8 +194,11 @@
  // reported separately; changing the sample after a miss cannot erase it.
  function performance(rows){
   const groups=new Map();
-  for(const x of merge([],rows)){
-   const k=JSON.stringify([x.scope,x.kg,x.metric,x.unit,x.method,x.test,x.low,x.high,x.mode]);
+  const sorted=merge([],rows),roots=new Map();
+  // Repeats belong to their original deviation even after a change of lot.
+  for(const c of cases(sorted))for(const y of c.chain)roots.set(y.id,c.first);
+  for(const x of sorted){
+   const k=seriesKey(roots.get(x.id)||x);
    if(!groups.has(k))groups.set(k,{first:x,inside:0,outside:0,unknown:0,overlap:0,repeats:0});
    const g=groups.get(k);
    if(x.retest)g.repeats++;
@@ -281,7 +286,9 @@
     paired:paired.length,pairedMae:mean(paired,t=>Math.abs(t.error)),referenceMae:mean(paired,t=>Math.abs(t.y.value-t.prior.value))};
   });
  }
- const api={register,mergeForecasts,compareForecasts,observed,measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
+ const createReference=typeof module==='object'?require('./lot-reference'):root.LotReference;
+ const reference=createReference({need,text,stamp,exact,seriesKey,measure});
+ const api={reference,register,mergeForecasts,compareForecasts,observed,measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
  const add=(p,tag,s,c)=>{const n=document.createElement(tag);if(c)n.className=c;if(s!=null)n.textContent=s;p.append(n);return n};
  const details=(p,s)=>{const el=add(p,'details',null,'expertMore');add(el,'summary',s);return el};
@@ -583,7 +590,7 @@
     performanceBox.addEventListener('toggle',()=>{
      if(!performanceBox.open||performanceBox.dataset.drawn)return;
      performanceBox.dataset.drawn='1';
-     add(performanceBox,'p','Aynı tasarım kaynağı, reçete, koşul, kütle, yöntem, test ve sınırlar birlikte sayılır. Payda yalnız kesin sınıflanabilen ilk ölçümlerden oluşur. Lot ve numune temsilini ayrıca kontrol edin. Küçük seriler genellenemez.');
+     add(performanceBox,'p','Aynı proje, sürüm, lot, tasarım kaynağı, reçete, koşul, kütle, yöntem, test ve sınırlar birlikte sayılır. Payda yalnız kesin sınıflanabilen ilk ölçümlerden oluşur. Lot ve numune temsilini ayrıca kontrol edin. Küçük seriler genellenemez.');
      const groups=performance(rows);
      let n=0;
      const results=add(performanceBox,'div');
@@ -591,6 +598,7 @@
       for(const g of groups.slice(n,n+10)){
        const x=g.first,card=add(results,'div',null,'trialStat');
        add(card,'strong',[x.candidate||x.project,modes[x.mode],fmt(x.kg)+' kg'].join(' · '));
+       add(card,'p',[x.project,x.revision,'Lot '+(x.lot||'belirtilmedi')].join(' · '));
        add(card,'p',x.test+' · '+x.method+' · '+metrics[x.metric][0]+' · '+fmt(x.low)+'–'+fmt(x.high)+' '+x.unit);
        add(card,'p',g.share===null?'Kesin sınıflanmış ilk ölçüm yok.':'Aralıkta '+g.inside+' / '+g.definite+' · %'+(100*g.share).toLocaleString('tr-TR',{maximumFractionDigits:1}));
        add(card,'p','Dışında '+g.outside+' · Sınırda veya belirsiz '+g.unresolved+' · Ayrı tekrar '+g.repeats);
@@ -647,7 +655,7 @@
     if(!summary.groups.length)add(log,'p','Bu reçete, hedefler ve pilot kütlesi için ölçüm bulunamadı.');
     for(const g of summary.groups){
      const el=details(log,[modes[g.mode],metrics[g.metric][0],g.method].join(' · '));el.open=true;
-     add(el,'p',g.test);
+     add(el,'p',[g.project,g.revision,'Lot '+(g.lot||'belirtilmedi'),g.test].join(' · '));
      add(el,'p','Hedef '+fmt(g.low)+'–'+fmt(g.high)+' '+metrics[g.metric][1]);
      add(el,'p','İçinde '+g.inside+' · Dışında '+g.outside+' · Sınırda '+g.overlap+' · Eksik '+g.unknown,'plantSummary');
     }

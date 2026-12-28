@@ -117,6 +117,9 @@
    {forecasts:reviews.mergeForecasts(trials.trials||[],existing.forecasts,incoming.forecasts)}:{};
   const decisions=existing.trialReviews!==undefined||incoming.trialReviews!==undefined?
    {trialReviews:reviews.mergeDecisions(trials.trials||[],existing.trialReviews,incoming.trialReviews)}:{};
+  const references=existing.lotReferences!==undefined||incoming.lotReferences!==undefined||trials.trials?.some(t=>t.referenceId!==undefined)?
+   {lotReferences:reviews.reference.merge(existing.lotReferences,incoming.lotReferences)}:{};
+  if(references.lotReferences)reviews.reference.scan(trials.trials||[],reviews.cases(trials.trials||[],decisions.trialReviews),references.lotReferences);
   const curves=typeof module==='object'?require('./process-curve'):root.ProcessCurve;
   const runs=existing.processRuns!==undefined||incoming.processRuns!==undefined?
    {processRuns:curves.merge(existing.processRuns,incoming.processRuns)}:{};
@@ -126,7 +129,7 @@
   const study=typeof module==='object'?require('./response-study'):root.ResponseStudy;
   const series=existing.studies!==undefined||incoming.studies!==undefined?
    {studies:study.merge(existing.studies,incoming.studies)}:{};
-  return {...existing,...forecasts,...series,...machines,...trials,...decisions,...runs,...checks,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+  return {...existing,...references,...forecasts,...series,...machines,...trials,...decisions,...runs,...checks,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
  }
  if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
@@ -262,13 +265,13 @@
       const json=/\.json$/i.test(selected.name);
       const parsed=json?JSON.parse(await selected.text()):await root.ChemProjects.decryptBook(new Uint8Array(await selected.arrayBuffer()),password);
       const current=read(),merged=mergeBackup(current,parsed);
-      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.forecasts?.length||0)-(current.forecasts?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0)+(merged.processRuns||[]).filter(row=>{
+      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.lotReferences?.length||0)-(current.lotReferences?.length||0)+(merged.forecasts?.length||0)-(current.forecasts?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0)+(merged.processRuns||[]).filter(row=>{
        const old=current.processRuns?.find(x=>root.ProcessCurve.id(x)===root.ProcessCurve.id(row));
        return !old||old.closed!==row.closed||old.points.length!==row.points.length;
       }).length+(merged.batchReviews?.length||0)-(current.batchReviews?.length||0)+
        (merged.studies||[]).filter(row=>!current.studies?.some(old=>old.id===row.id&&old.samples.length===row.samples.length)).length;
       if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
-      const existing=current.records.length||current.forecasts?.length||current.machines?.length||current.trials?.length||current.processRuns?.length||current.batchReviews?.length||current.studies?.length;
+      const existing=current.records.length||current.lotReferences?.length||current.forecasts?.length||current.machines?.length||current.trials?.length||current.processRuns?.length||current.batchReviews?.length||current.studies?.length;
       const before=existing?await root.ChemProjects.encryptBook(current,password):null;
       if(!box.isConnected)return;
       need(JSON.stringify(read())===JSON.stringify(current),'Tesis kaydı değişti. Dosyayı yeniden açın.');
