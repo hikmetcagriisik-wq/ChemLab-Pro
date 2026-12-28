@@ -484,7 +484,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
      saveWork(evidence);
      task.check();consultSignal.throwIfAborted();
      context.comparison=evidence.specialists.decision;
-     if(context.comparison.state==='hold'){
+     if(context.comparison.state==='hold'||context.comparison.peer?.incomplete){
       return finishConsult(200,{ok:true,answer:Decisions.stopMessage(context.comparison),provider:name,topic:context.topic.join(', '),evidence,ideas:[]});
      }
      context.evidence={sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,title,url,liveStatus,excerpt})=>({id,title,url,liveStatus,excerpt:str(excerpt).slice(0,800)})),specialists:evidence.specialists.reviews.filter(x=>x.status==='completed')};
@@ -493,7 +493,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     reserveProvider(name);
     const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında Türkçe yanıt ver. Uzman bulguları veya kaynaklar verilmişse ayrıntılı gerekçeli cevap ver; kaynak ID ile ilişkilendir, alıntı uydurma, çelişkileri ve pilot varsayımlarını belirt. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme. comparison içindeki aralıklar yalnız teknik öneridir. Eksik incelemeyi tamamlanmış sayma.'+(ideation?Decisions.ideaPrompt:''),JSON.stringify(context),{draft:true,compact:true,outputLimit:deep?3000:800,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(deep?100000:45000)])});
     const raw=JSON.parse(result.answer),answer=raw.answer;
-    const ideas=ideation?Decisions.routes(raw.ideas,context.optionMenu,evidence):null;
+    const ideas=ideation?(context.comparison?.peer&&context.comparison.state!=='test'?[]:Decisions.routes(raw.ideas,context.optionMenu,evidence)):null;
     if(typeof answer!=='string'||!answer.trim())throw Error();
     return finishConsult(200,{ok:true,...(ideation?{ideas,targets:b.known}:{}),answer:answer.slice(0,deep?12000:2000),provider:name,topic:context.topic.join(', ')||'pH / °C',...(evidence?{evidence}: {})});
    }catch(e){return finishConsult(e.status===429?429:502,{ok:false,code:failure(e,name).code,error:failure(e,name).message})}
@@ -534,8 +534,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{signal.throwIfAborted();reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.comparison=evidence.specialists.decision;context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
     task.check();signal.throwIfAborted();
     saveWork(evidence);
-    if(context.comparison?.state==='hold'){
-     progress('Teknik duruş · çelişkilerin incelenmesi gerekiyor');
+    if(context.comparison?.state==='hold'||context.comparison?.peer?.incomplete){
+     progress('Teknik inceleme · eksik veya çelişkili bulgular');
      finish(200,Decisions.heldReport(b,evidence));return;
     }
     const factory=await require('./expert-factory').runFactory({brief:b,evidence,context,factorySteps:work?.factory,persist:()=>commit(tracked),saveCandidates:list=>saveWork(evidence,list),prompt:factoryPrompt,normalize,progress,onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{

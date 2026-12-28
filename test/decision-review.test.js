@@ -65,7 +65,8 @@ async function scenario(t,body,mode){
   openai:async(_,text)=>{
    const x=JSON.parse(text);calls.push(x);assert.ok(!text.includes('PRIVATE'));
    if(mode==='quota')throw Object.assign(Error('quota'),{status:429});
-   if(x.roles)return {answer:JSON.stringify({reviews:x.roles.map(({role})=>review(role,mode==='hold'&&role==='process'?[limit(6,7)]:[]))})};
+   if(x.roles&&mode==='missing'&&x.roles[0].role==='independent')return {answer:JSON.stringify({reviews:[review('independent')]})};
+   if(x.roles)return {answer:JSON.stringify({reviews:x.roles.map(({role})=>({...review(role,mode==='hold'&&role==='process'?[limit(6,7)]:[]),...require('../scripts/peer-fixture.cjs')(x,role)}))})};
    return {answer:JSON.stringify({answer:'Öneri',ideas:[idea]})};
   }
  });
@@ -112,4 +113,13 @@ test('authenticated plan preparation touches no company records, model, search c
  assert.equal(api.preview(b,false,env).maxCalls,14);
  assert.equal(api.preview({...b,revision:{}},false,env).maxCalls,13);
  assert.equal(api.preview(b,true,{}).maxCalls,1);
+});
+
+for(const consult of [true,false])test('incomplete independent review skips consolidation or production without pretending rejection '+consult,async t=>{
+ const {res,calls}=await scenario(t,{...input,consult},'missing');
+ assert.equal(calls.length,4);assert.equal(res.code,200);
+ const c=res.data.evidence.specialists.decision;
+ assert.equal(c.state,'review');assert.ok(c.peer.incomplete);
+ if(consult)assert.deepEqual(res.data.ideas,[]);
+ else{assert.equal(res.data.audit.verdict,'revise');assert.deepEqual(res.data.report.formulations,[])}
 });

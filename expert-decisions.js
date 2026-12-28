@@ -98,14 +98,16 @@ function routes(raw,options,evidence){
  return result;
 }
 function stopMessage(review){
+ if(review.state!=='hold')return 'Karşı inceleme eksik. Geçerli yanıtlar korundu. Ek tasarım veya sentez çağrısı yapılmadı. Açık kontrolleri inceleyin.';
  return 'Uzman karşılaştırması tamamlandı. Çelişki veya durdurma gerekçesi nedeniyle pilot oluşturulmadı. '+review.holds[0].reason+' '+review.holds[0].next;
 }
 function heldReport(brief,evidence){
- const summary=stopMessage(evidence.specialists.decision);
+ const decision=evidence.specialists.decision,summary=stopMessage(decision);
+ const missing=decision.state!=='hold';
  const d=RD.localReport({...brief.intent,conflict:true});
  const report={...d.report,title:'Teknik inceleme bekleniyor',summary,recommendation:summary,formulations:[],parameters:[],quality:[],dosages:[],verification:[],process:[],sourceNotes:[],alternatives:[],formulationNote:summary};
- return {ok:true,brief,evidence,report,providers:['openai'],reviewed:false,balanced:false,complete:false,status:'hold',
-  factory:{requested:brief.revision?1:5,eligible:0,reviewed:0,providerCalls:0,validation:'held'},
-  audit:{provider:'local',verdict:'reject',summary,findings:evidence.specialists.decision.holds.map(x=>({issue:x.reason,action:x.next}))}};
+ return {ok:true,brief,evidence,report,providers:['openai'],reviewed:false,balanced:false,complete:false,status:missing?'review':'hold',
+  factory:{requested:brief.revision?1:5,eligible:0,reviewed:0,providerCalls:0,validation:missing?'incomplete':'held'},
+  audit:{provider:'local',verdict:missing?'revise':'reject',summary,findings:missing?decision.gaps.map(x=>({issue:x.reason,action:'Eksik incelemeyi tamamlayın.'})):decision.holds.map(x=>({issue:x.reason,action:x.next}))}};
 }
 module.exports={readDecision,compare,instruction,menu,ideaPrompt,routes,stopMessage,heldReport};

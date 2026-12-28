@@ -3,7 +3,7 @@
 // confirms a one-use challenge. It cannot supply a prior prompt, report or step.
 const crypto=require('node:crypto');
 const copy=value=>JSON.parse(JSON.stringify(value));
-const signature=()=>JSON.stringify([1,process.env.RENDER_GIT_COMMIT||'',process.env.OPENAI_MODEL||'',
+const signature=()=>JSON.stringify([2,process.env.RENDER_GIT_COMMIT||'',process.env.OPENAI_MODEL||'',
  process.env.CHEMLAB_FACTORY_RD,process.env.CHEMLAB_SPECIALIST_AGENTS,process.env.CHEMLAB_OPENAI_WEB_RESEARCH]);
 const enabled=()=>process.env.CHEMLAB_MULTI_INSTANCE!=='true'&&process.env.CHEMLAB_FACTORY_RD==='true'&&process.env.CHEMLAB_SPECIALIST_AGENTS==='true';
 function create(brief,topic=null){

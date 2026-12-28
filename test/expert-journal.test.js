@@ -17,8 +17,8 @@ const fixture=String.raw`
    if(prompt.includes('PRIVATE'))throw Error();
    if(process.argv[2]==='panels'&&calls===3)await new Promise(()=>{});
    if(process.argv[2].startsWith('panels')){
-    const {roles}=JSON.parse(prompt);
-    if(roles)return {answer:JSON.stringify({reviews:roles.map(x=>({role:x.role,disposition:'test',findings:['test'],tests:['test'],limitations:'test',sourceIds:['A1']}))})};
+    const data=JSON.parse(prompt),{roles}=data;
+    if(roles)return {answer:JSON.stringify({reviews:roles.map(x=>({role:x.role,disposition:'test',...require('./scripts/peer-fixture.cjs')(data,x.role),tests:['test'],limitations:'test',sourceIds:['A1']}))})};
    }
    if(process.argv[2]==='wait')await new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('cancel')),{once:true}));
    return {answer:JSON.stringify({answer:'Synthetic private result'}),model:'test-only',usage:{input:8,output:4}};
@@ -124,6 +124,7 @@ test('killed worker after two panels requires fresh consent and runs only missin
   assert.equal((await second.resume(d.continuation.ticket)).status,202);
   const r=await (await second.run()).json();
   assert.equal(r.ok,true);assert.equal(r.answer,'Synthetic private result');
+  assert.equal(r.evidence.specialists.decision.peer.paired,6);
   assert.equal(r.activity.calls[2].status,'interrupted');
   assert.equal(r.activity.calls.length,6);assert.equal(await second.count(),3);
   assert.equal((await second.resume(d.continuation.ticket)).status,409);

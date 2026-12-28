@@ -32,7 +32,7 @@ async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,h
     if(calls.length===failAt||failTwice&&calls.length===failAt+1)throw Object.assign(Error('PRIVATE'),{status});
     const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
     const data=q.requiredCount?{title:'Sentetik deneme',formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
-      q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:q.roles?{reviews:q.roles.map(x=>({role:x.role,findings:['Sentetik bulgu'],tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:x.role==='safety'&&hold?'hold':'test'}))}
+      q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('../scripts/peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:x.role==='safety'&&hold?'hold':'test'}))}
       :{answer:'İnceleme tamamlandı',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1']}]};
     return {model:'synthetic-model',usage:{input:20,output:3},answer:JSON.stringify(data)};
    }});
