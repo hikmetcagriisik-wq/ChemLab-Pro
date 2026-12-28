@@ -1,3 +1,9 @@
+# Stüdyo v157 · Windows OpenAI API oturumu
+
+[Başlangıç](docs/v157-baslangic.md) · [Kılavuz](docs/studyo-v157.md) · [Windows](docs/windows-v157.md)
+
+Çevrimdışı başlatıcı korunur. Açık ücret onayı, geçici model anahtarı ve kullanıcı tarafından belirlenen çağrı tavanı ile aynı stüdyonun uzman işlevleri Windows üzerinde kullanılabilir. Yerel oturum Render erişimini değiştirmez. Gerçek sağlayıcı harcama sınırı ve kişisel plan uygunluğu doğrulanmadı.
+
 # Stüdyo v156 · Lot referansları
 
 [Başlangıç](docs/v156-baslangic.md) · [Kılavuz](docs/studyo-v156.md) · [Windows](docs/windows-v156.md)

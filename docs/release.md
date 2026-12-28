@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v157
+
+[Windows](windows-v157.md) · [Kılavuz](studyo-v157.md)
+
+Önbellek chemlab-pro-shell-v157. Paylaşılan sunucuda ek yapılandırma veya veri geçişi gerekmez. CHEMLAB_WINDOWS_API yalnız masaüstü sürecinin özel işaretidir. Render ortamına veya .env içine eklemeyin. Yeni başlatıcı kullanıcıdan o oturuma özel çağrı tavanı, model kimliği ve API anahtarı alır. Uygulama bunu ayar dosyasına yazmaz. Var olan uzak anahtar değiştirilmez. Çağrı sayısı sınırı para veya token tavanı değildir.
+
+Windows paketini ayrı klasöre çıkarın. Baslat.cmd varsayılan çevrimdışı yolu açar. Operatör onaylı API oturumunda desktop/OpenAI.cmd kullanın. Anahtar ve ücret onayı için otomasyon kullanmayın. Doğrulama için node --test test/windows-api.test.js ve node scripts/browser-windows-api.cjs çalıştırın. Sağlayıcı ve kaynak istemcileri test sürecinde sentetik yanıt verir. Kullanıcı formu testi pencereyi göstermeden boş alanları, maskeyi ve kapalı onayı denetler.
+
+Geri dönüşte devam eden istekleri iptal edin veya bitmesini bekleyin. Kullanıcı çalışmalarını, şifreli tesis ve arşiv kasası dosyalarını yedekleyin. Windows konsolunu kapatıp önceki yerel paketin Baslat.cmd dosyasını çalıştırın. Mevcut hizmeti 8695aa4418a142608e14dab4cbbc9aee5e166f86 sürümüne döndürün. Eski sekmeleri kapatıp sağlık yanıtını, önbelleği ve kayıtları kontrol edin. Yeniden başlatmadan önceki devam biletleri kullanılamaz.
+
 ## Stüdyo v156
 
 [Windows](windows-v156.md) · [Kılavuz](studyo-v156.md)

@@ -388,3 +388,7 @@ node --test test/pilot-forecast.test.js ile beş senaryo. Sabit referans, hedef 
 ## v156 · Lot referansları
 
 node --test test/lot-reference.test.js ile lot ve sürüm ayrımı, belirsizlik, kaynak ve geri çekme bağları, değişen seri, yeni sapma ve yedek çakışmaları. node scripts/browser-reference.cjs ile 320, 390, 1440 pikselde kaynak inceleme, ret, yeni lot, fark, değişiklikte geçersizleştirme, eski sekme, geri çekme ve şifreli geri okuma. node scripts/browser-parallel.cjs ile yerel referansın sentetik OpenAI fikrinde görünmesi ve belge veya lot rumuzlarının ağ isteklerinde yer almaması.
+
+## v157 · Windows API oturumu
+
+node --test test/windows-api.test.js ile yerel sunucu, yanlış Origin, eksik çerez, eski pencere, genel istek reddi, onaysız ve değişen önizleme, aynı iş, üretim denetimi, fikir aktarımı, 429 ve çağrı sınırı. Windows formu gösterilmeden maskeli alan, kapalı onay ve boş değerler kontrol edilir. node scripts/browser-windows-api.cjs ile 320, 390, 1440 pikselde yerel uygulama, aynı Responses bağdaştırıcısı ve sentetik HTTP uçları. Gerçek anahtar veya kullanıcı eylemi kullanılmaz.

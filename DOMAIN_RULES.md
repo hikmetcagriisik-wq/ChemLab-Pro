@@ -171,3 +171,7 @@ Hedef aralığı, tahmin hata payı ve ölçüm belirsizliği ayrı girdilerdir.
 ## v156 · Lot referansları
 
 İki ayrı ilk numune ve belirsizlikleriyle hedef içinde olma, yalnız yerel karşılaştırma ön kontrolüdür. Kaynağın laboratuvar veya fabrika olduğunu kullanıcı beyan eder. Belge rumuzu doğrulama ya da onay sağlamaz. Benzer ailedeki olumlu sonuç sıralamayı yükseltmez. Başarısız kayıt engelleri korunur. Farklı lot, proje ve sürümler tek oran altında birleştirilmez. Tekrarlar ilk sapmanın yanında ayrı sayılır.
+
+## v157 · Windows API oturumu
+
+Yerel hesap, OpenAI API ve ChatGPT planı ayrı tutulur. Masaüstü API çağrı tavanı oturum boyunca geçerlidir. Tahmini üst sınır sığmıyorsa yeni uzman işi başlamaz. Eksik veya reddedilen yanıt da çağrı tüketebilir. Katalog erişimi model çıktısını veya yeterli bakiyeyi kanıtlamaz. Yerel süreç bilgileri ve anahtarlar raporlara eklenmez.

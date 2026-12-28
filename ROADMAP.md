@@ -32,3 +32,7 @@ Tek sunucuda ilk iki uzman paneli için isteğe bağlı birlikte başlatma, kota
 ## v156 · Lot referansları
 
 Ölçüm grupları proje, lot ve sürüme ayrıldı. İncelenen seriler eşleşen reçete ve fikir kartlarında gösterilir. Açık sapma ve değişen seri yeni kullanımı engeller. Tesis belgelerinin bağımsız doğrulanması, cihazdan imzalı ölçüm alınması ve kişi bazında yetkilendirme açık.
+
+## v157 · Windows API oturumu
+
+Yerel API oturumu, sınırlı uzman komutları, durum ve kota ile yetkili Windows kullanımı eklendi. Gerçek sağlayıcı yanıtı, yetkili kullanıcıyla yerel anahtar girişi, kişisel plan uygunluğu ve fiziksel cihaz testleri açık.

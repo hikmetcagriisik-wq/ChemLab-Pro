@@ -120,3 +120,7 @@ Hesap tanımı public/pilot-review.js içinde compareForecasts. Fark, ilk ölç�
 ## v156 · Lot referansları
 
 public/lot-reference.js karşılaştırma kuralı. Kaynak alt ucu ölçüm eksi belirsizliklerin en küçüğü, üst ucu ölçüm artı belirsizliklerin en büyüğüdür. Yeni ölçüm aralığının alt ucundan kaynak üst ucu, üst ucundan kaynak alt ucu çıkarılır. Sıfır içerilirse aralıklar örtüşür. Bu betimsel karşılaştırma güven aralığı, lot eşdeğerliği, bağımsız numune veya ürün kabul kanıtı sağlamaz. Yeni bir literatür veya mevzuat iddiası yok.
+
+## v157 · Windows API oturumu
+
+[OpenAI başlangıç belgesi](https://developers.openai.com/siwc/quickstart) ve [kullanım koşulları](https://openai.com/policies/sign-in-with-chatgpt-terms/) kimlik girişi, istemci uygunluğu ve plan izinlerini ayırır. Bu istemci için yetki doğrulanmadı. Masaüstü seçeneği var olan Responses API bağdaştırıcısını ayrı ücret onayıyla kullanır. Ücret veya hesap bakiyesi varsayılmaz.

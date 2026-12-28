@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v156** · [Windows paketi](docs/windows-v156.md) · [Kullanım kılavuzu](docs/studyo-v156.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v155-kabul.md)
+**Stüdyo v157** · [Windows paketi](docs/windows-v157.md) · [Kullanım kılavuzu](docs/studyo-v157.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v156-kabul.md)
+
+Windows için **Baslat.cmd** çevrimdışı açılır. İsteğe bağlı **desktop/OpenAI.cmd** mevcut ücretli API erişimi ve açık onay gerektirir. Windows penceresinde model, çağrı sınırı ve maskelenen geçici anahtar girilir. Model çağrıları ayrıca önizlenir. ChatGPT aboneliği bağlanmaz. Anahtarınızı tarayıcıya, sohbete, projeye veya yapılandırma dosyasına yazmayın.
 
 **Deney sonucu ve performans → Lot referansları** ile aynı lot ve sürümde iki ayrı ilk ölçümü belgeyle inceleyin. Eşleşen bir pilotta farklı lotu karşılaştırın. Hedef içinde kalsa bile referanstan ayrılan sonuçlar gösterilir. Kararı **Deney hafızası** içinde geri çekebilirsiniz.
 
