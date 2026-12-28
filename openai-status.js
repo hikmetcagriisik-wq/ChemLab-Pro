@@ -10,10 +10,11 @@ function reason(status,payload){
  return ({401:'unauthorized',403:'forbidden',404:'not_found',400:'bad_request'})[status]||'unavailable';
 }
 function createStatus({fetchImpl=globalThis.fetch,now=Date.now}={}){
- let catalog=null,last=null,pending;
+ let catalog=null,last=null,pending,owner,selected;
  const record=(state,http=null,code=null)=>{last={state,http,code,at:now()}};
  async function inspect({key,model,ready,pausedUntil=0}){
   if(!ready||!key||!model||model===key||!(/^[a-z0-9][a-z0-9_.:-]{0,127}$/i.test(model)))return {state:'disabled'};
+  if(key!==owner||model!==selected){owner=key;selected=model;catalog=null;pending=null}
   if(pausedUntil>now())return {state:'paused',until:pausedUntil};
   if(catalog&&catalog.model===model&&now()-catalog.at<300000)return catalog;
   if(pending)return pending;
@@ -26,28 +27,32 @@ function createStatus({fetchImpl=globalThis.fetch,now=Date.now}={}){
     const ok=r.ok&&payload?.id===model&&payload?.object==='model';
     result={state:ok?'visible':'unverified',http:r.status,code:ok?null:reason(r.status,payload)};
    }catch{result={state:'unreachable'}}
+   if(owner!==key||model!==selected)return {state:'disabled'};
    return catalog={...result,model,at:now()};
   })();
-  try{return await pending}finally{pending=null}
+  const current=pending;
+  try{return await current}finally{if(current===pending)pending=null}
  }
  const snapshot=()=>({catalog,last});
  return {inspect,record,snapshot};
 }
-// Exactly one bounded check, only on an operator-selected commit. No account data or provider text is logged.
+// Exactly one fixed calculation after approval. No account data or provider text is logged.
 async function verify({inspect,request,admit}){
  const catalog=await inspect();
  const result={catalog:catalog.state,http:catalog.http??null,code:catalog.code??null,attempts:0,verified:false};
  if(catalog.state!=='visible'||!admit())return result;
  try{
-  result.attempts=1;
+  result.attempts=1;result.http=null;
   const r=await request('Return only JSON {"kg":number}. Calculate the theoretical powder mass in kg from dry mass and final moisture. Do not give other fields.',
    '{"dryKg":10,"moisturePercent":5}',{probe:true,draft:true,signal:AbortSignal.timeout(45000)});
-  result.input=r.usage?.input??null;result.output=r.usage?.output??null;
+  result.http=200;
+  const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+  result.input=count(r.usage?.input);result.output=count(r.usage?.output);
   const x=JSON.parse(r.answer);
-  result.verified=Number.isFinite(x?.kg)&&Math.abs(x.kg-10/.95)<0.001;
+  result.verified=Object.keys(x||{}).length===1&&Number.isFinite(x?.kg)&&Math.abs(x.kg-10/.95)<0.001;
   result.code=result.verified?'checked':'unexpected_output';
  }catch(e){
-  result.http=Number.isInteger(e?.status)?e.status:null;
+  result.http=Number.isInteger(e?.status)?e.status:result.http;
   result.code=recognized.has(e?.category)?e.category:e instanceof SyntaxError?'invalid_json':reason(result.http);
  }
  return result;

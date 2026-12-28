@@ -21,12 +21,19 @@ app.use((req,res,next)=>{
   next();
 });
 const quotaUntil = new Map();
-const pauses=new Map();
+const access=require('./openai-access').createAccess({directory:process.env.CHEMLAB_JOB_DIRECTORY});
+const recoveryProbe=Symbol('one bounded service check');
+const stopped=name=>name==='openai'?access.state().blocked:quotaUntil.get(name)>Date.now();
+function refuseOpenAI(res){
+  const state=access.state();
+  if(state.retryAt)res.set('Retry-After',String(Math.max(1,Math.ceil((state.retryAt-Date.now())/1000))));
+  return res.status(state.pending?409:429).json({ok:false,error:state.message+' Yerel araçlar açık.',access:state,retryAt:state.retryAt});
+}
 const statusTools=require('./openai-status');
 const openaiStatus=statusTools.createStatus({fetchImpl:(...args)=>fetch(...args)});
 function inspectOpenAI(){
  return openaiStatus.inspect({key:normalizeProviderApiKey(process.env.OPENAI_API_KEY),model:process.env.OPENAI_MODEL,
-   ready:getProviderStatus().openai,pausedUntil:quotaUntil.get('openai')||0});
+   ready:getProviderStatus().openai,pausedUntil:access.state().checkAfter});
 }
 const {policy,createBudget}=require('./provider-budget');
 const budget=createBudget();
@@ -34,8 +41,9 @@ function admit(names,res,reserve=false){
   if(process.env.CHEMLAB_MULTI_INSTANCE==='true'){
     res.status(409).json({error:'Kalıcı ortak kota sayacı yapılandırılmadı.'});return false;
   }
+  if(names.includes('openai')&&stopped('openai')){refuseOpenAI(res);return false}
   const pause=Math.max(...names.map(n=>quotaUntil.get(n)||0));
-  const waitMessage=names.includes('openai')&&pauses.get('openai')==='CREDIT_LIMIT'?'OpenAI API kredi veya harcama sınırı. Hesabın faturalandırma yöneticisine danışın. Yerel araçlar açık.':'Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.';
+  const waitMessage='Sağlayıcı kota beklemesinde. Yerel araçları kullanabilirsiniz.';
   const refusal=pause>Date.now()?{code:429,retryAt:pause,error:waitMessage}:budget.check(names,reserve);
   if(!refusal)return true;
   if(refusal.retryAt)res.set('Retry-After',String(Math.max(1,Math.ceil((refusal.retryAt-Date.now())/1000))));
@@ -43,16 +51,17 @@ function admit(names,res,reserve=false){
   return false;
 }
 function quotaResponse(res,selected){
+  if(selected.includes('openai')&&stopped('openai'))return refuseOpenAI(res);
   const retryAt=Math.max(Date.now()+1000,...selected.map(name=>quotaUntil.get(name)||0));
   res.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
   return res.status(429).json({ok:false,error:'Sağlayıcı kotası doldu. Yerel hesaplar ve arşiv kullanılabilir.',retryAt});
 }
 function providerReady(name) {
-  if(quotaUntil.get(name)>Date.now()) throw Object.assign(Error(name+' kota beklemesinde.'),{status:429});
+  if(stopped(name)) throw Object.assign(Error(name+' kota beklemesinde.'),{status:429});
 }
 function checkProvider(name,response) {
   if(response.ok)return;
-  if(response.status===429) {
+  if(response.status===429&&name!=='openai') {
     const retry=response.headers?.get?.('retry-after');
     const delay=Number(retry)>0?Number(retry)*1000:Date.parse(retry)-Date.now();
     quotaUntil.set(name, Date.now()+Math.max(60000,delay||900000));
@@ -484,7 +493,7 @@ app.get('/api/health', (req, res) => {
     openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
     providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',
     geminiPolicy:process.env.CHEMLAB_GEMINI_ENABLED==='false'?'disabled':normalizeProviderApiKey(process.env.GEMINI_API_KEY)&&!providers.gemini?'pending':'unknown',
-    quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(name=>quotaUntil.get(name)>Date.now())},
+    quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(stopped)},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
     outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null},
@@ -528,12 +537,38 @@ app.post('/api/openai/status',requireAiAccessToken,aiRateLimit,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!req.is('application/json')||!req.body||Array.isArray(req.body)||Object.keys(req.body).length)return res.sendStatus(400);
   const catalog=await inspectOpenAI();
-  return res.json({ok:true,catalog,last:openaiStatus.snapshot().last});
+  const challenge=catalog.state==='visible'&&canCheckOpenAI()&&!budget.check(['openai'])?access.issue(openAIScope()):null;
+  return res.json({ok:true,catalog,last:openaiStatus.snapshot().last,access:access.state(),challenge});
+});
+
+// Scope stays in this process. The client receives just a short-lived random ticket.
+function openAIScope(){
+ return crypto.createHash('sha256').update(JSON.stringify([process.env.CHEMLAB_ACCESS_TOKEN,process.env.OPENAI_MODEL,process.env.OPENAI_API_KEY])).digest('hex');
+}
+function canCheckOpenAI(){
+  return Boolean(process.env.CHEMLAB_ACCESS_TOKEN?.trim())&&getProviderStatus().openai&&process.env.CHEMLAB_MULTI_INSTANCE!=='true';
+}
+app.post('/api/openai/check-response',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const body=req.body;
+  if(!canCheckOpenAI())return res.sendStatus(409);
+  if(!req.is('application/json')||!body||Object.keys(body).length!==2||
+    body.confirm!=='one-paid-check'||typeof body.ticket!=='string')return res.sendStatus(400);
+  const scope=openAIScope();
+  const result=await access.once(body.ticket,()=>statusTools.verify({
+   inspect:()=>openaiStatus.inspect({key:normalizeProviderApiKey(process.env.OPENAI_API_KEY),
+    model:process.env.OPENAI_MODEL,ready:canCheckOpenAI()}),
+   admit:()=>canCheckOpenAI()&&scope===openAIScope()&&!budget.check(['openai'],true),
+   request:(system,input,opts)=>callCompatibleProvider('openai',system,input,{...opts,recovery:recoveryProbe})
+  }),scope);
+  if(!result)return res.status(409).json({ok:false,error:'Kontrol izni geçersiz veya süresi doldu. Yeni çağrı yapılmadı.'});
+  return res.json({ok:true,result,model:process.env.OPENAI_MODEL,access:access.state(),cost:null});
 });
 
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
   const limits=Object.fromEntries(Object.keys(getProviderStatus()).map(name=>[name,{
-    ...budget.status(name),pausedUntil:quotaUntil.get(name)>Date.now()?quotaUntil.get(name):null
+    ...budget.status(name),pausedUntil:name==='openai'?access.state().retryAt:quotaUntil.get(name)>Date.now()?quotaUntil.get(name):null,
+    ...(name==='openai'?{access:access.state()}:{})
   }]));
   res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits});
 });
@@ -682,7 +717,7 @@ function normalizeProviderApiKey(value) {
   return key.replace(/\s+/g, '');
 }
 
-async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,webResearch=false,outputLimit,signal} = {}) {
+async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe=false,draft=false,compact=false,webResearch=false,outputLimit,signal,recovery} = {}) {
   const configurations = {
     openai: {
       label: 'OpenAI',
@@ -716,7 +751,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     payload.tool_choice='required';
   }
   if(compact&&/^gpt-5(?:\.\d+)?(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/.test(config.model))payload.reasoning={effort:'low'};
-  providerReady(provider);
+  if(recovery!==recoveryProbe)providerReady(provider);
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {signal,
     method: 'POST',
@@ -726,12 +761,12 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   }).catch(e=>{openaiStatus.record('interrupted',null,signal?.aborted?'cancelled':'network');throw e});
   if(!resp.ok&&provider==='openai'){
     const detail=await resp.json().catch(()=>null);
+    access.reject(resp,detail);
     try{checkProvider(provider,resp)}catch(e){
       e.category=statusTools.reason(resp.status,detail);
       openaiStatus.record('refused',resp.status,e.category);
       if(resp.status===429){
         e.code=require('./expert-task').limitReason(detail);
-        pauses.set(provider,e.code);
       }
       throw e;
     }
@@ -1331,6 +1366,7 @@ app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
     if(probeResults.some(r=>!r.ok)){
       const reason=r=>({400:'model/istek uyumsuz',401:'API anahtarı geçersiz',403:'model veya proje yetkisi yok',404:'model bulunamadı',429:'kota veya API bakiyesi yetersiz'}[r.httpStatus]||'beklenen JSON yanıtı alınamadı');
       const error=probeResults.filter(r=>!r.ok).map(r=>r.provider.toUpperCase()+': '+reason(r)).join('; ');
+      if(selected.includes('openai')&&stopped('openai'))return refuseOpenAI(res);
       if(probeResults.some(r=>r.httpStatus===429)){
         const retryAt=Math.max(Date.now()+1000,...selected.map(name=>quotaUntil.get(name)||0));
         res.set('Retry-After',String(Math.max(1,Math.ceil((retryAt-Date.now())/1000))));
@@ -1671,8 +1707,8 @@ app.post('/api/company-evidence',requireAiAccessToken,archiveRateLimit,(req,res)
   const result=companyEvidence.matches(companyEvidence.getPack(),intent);
   return res.json({ok:true,...result});
 });
-require('./expert').mount(app,{companyChecks:companyEvidence.checksFor,paused:name=>quotaUntil.get(name)>Date.now()||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
-require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>(quotaUntil.get(name)||0)<=Date.now()&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
+require('./expert').mount(app,{companyChecks:companyEvidence.checksFor,paused:name=>stopped(name)||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>!stopped(name)&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
@@ -1683,6 +1719,7 @@ app.get('*', (req, res) => {
 async function startupAiProbe(){
   // Operator opt-in for one exact release. Never accept a URL, prompt or credential from an HTTP request.
   const check=process.env.CHEMLAB_VERIFY_COMMIT;
+  if(stopped('openai'))return;
   if(check&&/^inspect:[0-9a-f]{40}$/.test(check)&&check==='inspect:'+process.env.RENDER_GIT_COMMIT&&
      process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_MULTI_INSTANCE!=='true'){
     const result=await statusTools.verify({inspect:inspectOpenAI,admit:()=>!budget.check(['openai'],true),
