@@ -167,3 +167,7 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 ## v155 · Tahmin ve ölçüm
 
 Hedef aralığı, tahmin hata payı ve ölçüm belirsizliği ayrı girdilerdir. Tahmini kullanıcı kaydeder. Reçete kaynağına model tahmini başarısı atfedilemez. Desteklenen ilk ölçümden sonra aynı numuneye geriye dönük tahmin bağlanmaz. Belirsizliği bilinmeyen ölçüm nokta farkına katılır, aralık başarısına katılmaz. Hedef sapması, tahmin isabetinden bağımsız olarak ele alınır.
+
+## v156 · Lot referansları
+
+İki ayrı ilk numune ve belirsizlikleriyle hedef içinde olma, yalnız yerel karşılaştırma ön kontrolüdür. Kaynağın laboratuvar veya fabrika olduğunu kullanıcı beyan eder. Belge rumuzu doğrulama ya da onay sağlamaz. Benzer ailedeki olumlu sonuç sıralamayı yükseltmez. Başarısız kayıt engelleri korunur. Farklı lot, proje ve sürümler tek oran altında birleştirilmez. Tekrarlar ilk sapmanın yanında ayrı sayılır.

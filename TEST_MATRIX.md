@@ -384,3 +384,7 @@ node --test test/expert-continuity.test.js ile iki çağrıya tek rezervasyon, d
 ## v155 · Tahmin ve ölçüm
 
 node --test test/pilot-forecast.test.js ile beş senaryo. Sabit referans, hedef ve tahmin ayrımı, eksik belirsizlik, sınır örtüşmesi, çakışan kayıtlar ve .clpf birleşim mantığı. node scripts/browser-forecast.cjs ile 320, 390, 1440 pikselde yeniden açma, iptal, eşzamanlı sekmeler, çevrimdışı kayıt ve şifreli geri okuma. node scripts/browser-parallel.cjs ile sentetik OpenAI fikrinden pilota, tahmin ve ilk ölçüm kaydına geçiş. Yeni ağ çağrısı beklenmez.
+
+## v156 · Lot referansları
+
+node --test test/lot-reference.test.js ile lot ve sürüm ayrımı, belirsizlik, kaynak ve geri çekme bağları, değişen seri, yeni sapma ve yedek çakışmaları. node scripts/browser-reference.cjs ile 320, 390, 1440 pikselde kaynak inceleme, ret, yeni lot, fark, değişiklikte geçersizleştirme, eski sekme, geri çekme ve şifreli geri okuma. node scripts/browser-parallel.cjs ile yerel referansın sentetik OpenAI fikrinde görünmesi ve belge veya lot rumuzlarının ağ isteklerinde yer almaması.

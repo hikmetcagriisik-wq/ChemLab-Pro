@@ -1,3 +1,9 @@
+# Stüdyo v156 · Lot referansları
+
+[Başlangıç](docs/v156-baslangic.md) · [Kılavuz](docs/studyo-v156.md) · [Windows](docs/windows-v156.md)
+
+Yeni lotun hedefi ve kaynak ölçüm aralığı ayrı karşılaştırılır. Kaynak kararı kullanıcının belge incelemesine dayanır. Fikir ve reçete önerilerinde yerel eşleşme ek çağrı yapmaz. Gerçek OpenAI harcama sınırı ve fiziksel deneyler açık.
+
 # Stüdyo v155 · Tahmin ve ölçüm
 
 [Başlangıç](docs/v155-baslangic.md) · [Kılavuz](docs/studyo-v155.md) · [Windows](docs/windows-v155.md)

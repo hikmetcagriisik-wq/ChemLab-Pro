@@ -28,3 +28,7 @@ Tek sunucuda ilk iki uzman paneli için isteğe bağlı birlikte başlatma, kota
 ## v155 · Tahmin ve ölçüm
 
 İlk deney için önceden sabitlenen tahmin, ortalama mutlak hata ve aynı örneklerde geçmiş ölçüm kıyası eklendi. Gerçek tesiste bağımsız ölçümlerle ileriye dönük izleme, güvenilir zaman kaydı ve yetkili kullanıcı imzası açık.
+
+## v156 · Lot referansları
+
+Ölçüm grupları proje, lot ve sürüme ayrıldı. İncelenen seriler eşleşen reçete ve fikir kartlarında gösterilir. Açık sapma ve değişen seri yeni kullanımı engeller. Tesis belgelerinin bağımsız doğrulanması, cihazdan imzalı ölçüm alınması ve kişi bazında yetkilendirme açık.

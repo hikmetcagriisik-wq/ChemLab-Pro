@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v156
+
+[Windows](windows-v156.md) · [Kılavuz](studyo-v156.md)
+
+Önbellek chemlab-pro-shell-v156. lot-reference.js pilot-review.js öncesinde yüklenir. Yeni ortam değişkeni veya sunucu veri geçişi yok. node scripts/browser-reference.cjs --live yalnızca herkese açık dosyaları okur, veriler geçici profildedir. node scripts/browser-parallel.cjs --live arayüzü canlıdan açar ve uzman isteklerini geçici yerel test sunucusunda karşılar.
+
+Geri dönüş için önce devam eden işleri kontrol edin. Şifreli .clpf tesis yedeğini, çalışma dosyasını ve arşiv kasasını ayrı alın. Geri okumayı temiz profilde doğrulayın. Mevcut hizmeti f86fe1413453fba5dad28f849a310e44e1f53263 sürümüne geri alın. Sağlık yanıtını doğrulayın, sekmeleri yeniden açın. Eski sürüm referans ilişkilerini tanımaz. Geri dönüş süresince yeni defterleri düzenlemeyin ve eski sürümle tekrar yedeklemeyin. v156 açılınca kararları ve ölçüm bağlarını ayrı profilde kontrol edin. Dağıtım değişince devam biletleri geçersizleşir.
+
 ## Stüdyo v155
 
 [Windows](windows-v155.md) · [Kılavuz](studyo-v155.md)

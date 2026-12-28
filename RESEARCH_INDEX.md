@@ -116,3 +116,7 @@ Yeni bilimsel veri eklenmedi. Çalışma sırası değiştirilse de uygun kaynak
 ## v155 · Tahmin ve ölçüm
 
 Hesap tanımı public/pilot-review.js içinde compareForecasts. Fark, ilk ölçüm eksi kayıtlı öngörü. Ortalama fark ve ortalama mutlak hata aynı sürüm, reçete, süreç, kütle, yöntem, test, lot, hedef ve hata payında hesaplanır. Kıyas için kayıt anında bilinen son uygun ilk ölçüm sabitlenir. Kıyasın iki hatası yalnız bu eşleşmelere dayanır. Geçmiş ölçümde aynı hedef şarttır, geçmişte bir tahmin girmek gerekmez. Yerel hesap tanımıdır. Yeni yayın, doğrulanmış başarı oranı veya ürün kabul sınırı iddiası yok.
+
+## v156 · Lot referansları
+
+public/lot-reference.js karşılaştırma kuralı. Kaynak alt ucu ölçüm eksi belirsizliklerin en küçüğü, üst ucu ölçüm artı belirsizliklerin en büyüğüdür. Yeni ölçüm aralığının alt ucundan kaynak üst ucu, üst ucundan kaynak alt ucu çıkarılır. Sıfır içerilirse aralıklar örtüşür. Bu betimsel karşılaştırma güven aralığı, lot eşdeğerliği, bağımsız numune veya ürün kabul kanıtı sağlamaz. Yeni bir literatür veya mevzuat iddiası yok.

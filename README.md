@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v155** · [Windows paketi](docs/windows-v155.md) · [Kullanım kılavuzu](docs/studyo-v155.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v154-kabul.md)
+**Stüdyo v156** · [Windows paketi](docs/windows-v156.md) · [Kullanım kılavuzu](docs/studyo-v156.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v155-kabul.md)
+
+**Deney sonucu ve performans → Lot referansları** ile aynı lot ve sürümde iki ayrı ilk ölçümü belgeyle inceleyin. Eşleşen bir pilotta farklı lotu karşılaştırın. Hedef içinde kalsa bile referanstan ayrılan sonuçlar gösterilir. Kararı **Deney hafızası** içinde geri çekebilirsiniz.
 
 **Deney sonucu ve performans → Ölçüm öncesi tahmin** ile beklediğiniz değeri kaydedin. **Deney hafızası → Tahmin ve ölçüm** içinde numuneyi bulun. Ölçümün hedefe uyumu ile tahminin hatası ayrı gösterilir. İlk sonuç ve karşılaştırma kaydı şifreli tesis yedeğinde korunur.
 
