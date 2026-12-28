@@ -44,7 +44,17 @@ function createBudget(now=Date.now,env){
   }
   function check(names,reserve=false){
     const time=now();
-    const states=names.map(name=>status(name,time));
+    const requested=new Map();
+    for(const name of names)requested.set(name,(requested.get(name)||0)+1);
+    const states=[...requested].map(([name,n])=>{
+      const s=status(name,time);
+      if(!s.ready||s.providerManaged||n===1)return s;
+      if(n>s.rpm||n>s.rpd)return {...s,ready:false};
+      const h=ledger[name];
+      const retryAt=Math.max(s.minuteLeft<n?h[h.length-s.rpm+n-1]+minute:0,
+        s.dayLeft<n?h[h.length-s.rpd+n-1]+day:0);
+      return {...s,retryAt,available:!retryAt};
+    });
     if(states.some(s=>!s.ready))return {code:409,error:'Model izni veya istek sınırları tanımlanmadı.'};
     if(states.some(s=>!s.available))return {code:429,retryAt:Math.max(...states.map(s=>s.retryAt)),
       error:'Sunucu istek sınırına ulaşıldı. Yerel hesaplar ve arşiv kullanılabilir.'};

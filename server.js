@@ -489,6 +489,7 @@ app.get('/api/health', (req, res) => {
     factoryResearch:process.env.CHEMLAB_FACTORY_RD==='true',
     specialistAgents:process.env.CHEMLAB_SPECIALIST_AGENTS==='true',
     specialistPlan:process.env.CHEMLAB_FACTORY_RD==='true',
+    parallelPanels:process.env.CHEMLAB_FACTORY_RD==='true'&&process.env.CHEMLAB_SPECIALIST_AGENTS==='true'&&process.env.CHEMLAB_MULTI_INSTANCE!=='true',
     researchConnectors:{crossref:'public_read_only',doaj:'public_read_only',europePmc:'public_read_only',pubchem:'public_read_only',consensus:process.env.CHEMLAB_CONSENSUS_TOKEN?'configured':'authorization_required',chemicalCentury:'public_read_only',scholarSidekick:'public_read_only',elicit:process.env.CHEMLAB_ELICIT_TOKEN?'configured':'authorization_required',wiley:process.env.CHEMLAB_WILEY_TOKEN?'configured':'authorization_required'},
     openaiWebResearch:process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true',
     providerManagedQuota:process.env.CHEMLAB_OPENAI_USE_PROVIDER_QUOTA==='true',
@@ -1707,7 +1708,9 @@ app.post('/api/company-evidence',requireAiAccessToken,archiveRateLimit,(req,res)
   const result=companyEvidence.matches(companyEvidence.getPack(),intent);
   return res.json({ok:true,...result});
 });
-require('./expert').mount(app,{companyChecks:companyEvidence.checksFor,paused:name=>stopped(name)||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./expert').mount(app,{
+ panelBudget:(count,reserve)=>budget.check(Array(count).fill('openai'),reserve),
+ companyChecks:companyEvidence.checksFor,paused:name=>stopped(name)||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
 require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>!stopped(name)&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {

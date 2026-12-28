@@ -20,11 +20,12 @@ function offer(job,now=Date.now()){
     !['interrupted','timeout','connection','http_500','http_502','http_503','http_504'].includes(job.data.code))return;
  const calls=job.task?.summary()?.calls||job.data.activity?.calls||[];
  // A completed but invalid response may leave a gap. Never silently repeat that work.
+ const panels=work.panels.filter(Boolean).length,steps=work.factory.length;
  const web=process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true'?1:0;
- if(calls.filter(x=>x.status==='completed').length>web+work.panels.length+work.factory.length)return;
+ if(calls.filter(x=>x.status==='completed').length>web+panels+steps)return;
  if(calls.some(row=>/^http_4/.test(row.status)||row.status==='cancelled')||
-    job.data.code==='connection'&&calls.at(-1)?.status!=='failed')return;
- const panels=work.panels.length,steps=work.factory.length;
+    job.data.code==='connection'&&!(work.parallel?calls.some(x=>x.status==='failed'):calls.at(-1)?.status==='failed'))return;
+ if(work.panels.length>4)return;
  // Research (including optional web search) is complete. Never repeat it.
  const maxCalls=4-panels+(work.topic?1:work.brief.revision?8:9)-steps;
  if(maxCalls<1||panels>4||steps>9)return;
@@ -55,4 +56,4 @@ function replay(records=[],persist=()=>{}){
   }};
  };
 }
-module.exports={create,offer,consume,replay,copy};
+module.exports={enabled,create,offer,consume,replay,copy};

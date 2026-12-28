@@ -14,7 +14,7 @@ function candidate(name,extras={}){
  quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
 }
 const tick=()=>new Promise(r=>setTimeout(r,5));
-async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,hold=false}={}){
+async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,hold=false,panelBudget=()=>null,intercept}={}){
  const calls=[],traces=[],servers=[];let searches=0,billed=0,paused=false;
  const dir=persistent?fs.mkdtempSync(path.join(os.tmpdir(),'chemlab-resume-')):undefined;
  t.after(()=>{
@@ -25,11 +25,17 @@ async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,h
  const start=async()=>{
   const app=express();app.use(express.json());
   mount(app,{jobDirectory:dir,limit:(_q,_r,n)=>n(),auth:(q,r,n)=>q.get('authorization')?n():r.sendStatus(401),
-   admit:()=>true,status:()=>({openai:true}),paused:()=>paused,reserveProvider:()=>billed++,
+   admit:()=>true,status:()=>({openai:true}),paused:()=>paused,reserveProvider:()=>billed++,panelBudget:(n,reserve)=>{
+    const denial=panelBudget(n,reserve);
+    if(reserve&&!denial)billed+=n;
+    return denial;
+   },
    research:async()=>{searches++;return {sources:[{id:'L1',title:'Sentetik kaynak',url:'https://example.org/a',liveStatus:'retrieved',excerpt:'Test özeti'}]}},
-   openai:async(_system,json)=>{
+   openai:async(_system,json,options)=>{
     const q=JSON.parse(json);calls.push(q);traces.push(q.roles?.[0].role||'synthesis');
-    if(calls.length===failAt||failTwice&&calls.length===failAt+1)throw Object.assign(Error('PRIVATE'),{status});
+    const callNo=calls.length;
+    if(intercept)await intercept(callNo,q,options.signal);
+    if(callNo===failAt||failTwice&&callNo===failAt+1)throw Object.assign(Error('PRIVATE'),{status});
     const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
     const data=q.requiredCount?{title:'Sentetik deneme',formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
       q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('../scripts/peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:x.role==='safety'&&hold?'hold':'test'}))}
@@ -41,7 +47,7 @@ async function fixture(t,{failAt=3,status=503,persistent=false,failTwice=false,h
  };
  await start();
  const run=async(body,token='one',endpoint=body===undefined?'/status':'',job=id,method)=>{
-  const r=await fetch(base+endpoint,{method:method||(body?'POST':'GET'),headers:{'content-type':'application/json','X-Expert-Job':job,...(token?{authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(base+endpoint,{method:method||(body?'POST':'GET'),headers:{'content-type':'application/json',...(job===null?{}:{'X-Expert-Job':job}),...(token?{authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
   return {status:r.status,data:r.status===401?null:await r.json()};
  };
  const next=(ticket,token='one',other={},job=id)=>run({ticket,...other},token,'/continue',job);
@@ -138,4 +144,113 @@ test('cancellation permanently revokes outstanding continuation permission',asyn
  const r=await a.run(null,'one','',id,'DELETE');assert.equal(r.status,410);
  await a.start();assert.equal((await a.next(plan.ticket)).status,409);
  assert.equal((await a.run()).status,410);assert.deepEqual(a.totals(),[3,3,1]);
+});
+
+const parallel={...payload,parallelPanels:true};
+async function waitFor(fn){
+ for(let k=0;k<200;k++){if(await fn())return;await tick()}
+ throw Error('condition not met');
+}
+test('concurrent design and process are independent, charged once, and joined in logical order',async t=>{
+ const release={},budget=[];release.promise=new Promise(resolve=>{release.resolve=resolve});
+ const a=await fixture(t,{failAt:0,panelBudget:(n,r)=>{budget.push([n,r]);return null},intercept:i=>i===1?release.promise:null});
+ t.after(()=>release.resolve());
+ const plan=await a.run(parallel,'one','/preview');
+ assert.equal(plan.data.plan.parallelPanels,true);assert.equal(plan.data.plan.maxCalls,5);
+ assert.deepEqual(a.totals(),[0,0,0]);
+ assert.equal((await a.run(parallel)).status,202);
+ await waitFor(async()=>!!(await a.run()).data.checkpoint?.reviews.length);
+ const partial=await a.run(parallel);
+ assert.deepEqual(partial.data.activity.calls.map(x=>x.status),['pending','completed']);
+ assert.deepEqual(budget,[[2,false],[2,false],[2,true]]);
+ assert.deepEqual(a.totals(),[2,2,1]);
+ assert.deepEqual(a.calls[0].previous,[]);assert.deepEqual(a.calls[1].previous,[]);
+ assert.deepEqual(a.calls[0].brief,a.calls[1].brief);
+ assert.doesNotMatch(JSON.stringify(a.calls),/PRIVATE|parallelPanels/);
+ release.resolve();
+ const result=await a.end();
+ assert.equal(result.status,200);
+ assert.equal(result.data.evidence.specialists.parallel,true);
+ assert.deepEqual(a.calls[2].previous.map(r=>r.role),a.calls.slice(0,2).flatMap(c=>c.roles.map(x=>x.role)));
+ assert.equal(a.calls[3].previous.at(-1).role,'independent');
+ assert.deepEqual(a.totals(),[5,5,1]);
+});
+test('out-of-order saved panel survives a restart, continuation runs only the missing sibling and downstream steps',async t=>{
+ const a=await fixture(t,{failAt:1,persistent:true});
+ await a.run(parallel);
+ const failed=await a.end(),plan=failed.data.continuation;
+ assert.equal(failed.status,502);assert.equal(plan.panels,1);assert.equal(plan.maxCalls,4);
+ assert.deepEqual(failed.data.activity.calls.map(x=>x.status),['http_503','completed']);
+ assert.ok(failed.data.checkpoint.reviews.length);
+ await a.start();assert.equal((await a.next(plan.ticket)).status,202);
+ const result=await a.end();assert.equal(result.status,200);
+ assert.deepEqual(a.traces,['science','process','science','independent','coordinator','synthesis']);
+ assert.deepEqual(a.totals(),[6,6,1]);
+ assert.equal((await a.next(plan.ticket)).status,409);
+});
+test('parallel production honors a safety stop before drafting and completes real workflow with synthetic designs',async t=>{
+ for(const hold of [false,true]){
+  const a=await fixture(t,{failAt:0,hold});
+  await a.run({question:'E150A sıfırdan üret',mode:'openai',parallelPanels:true});
+  const r=await a.end();assert.equal(r.status,200);
+  assert.equal(r.data.report.formulations.length,hold?0:5);
+  assert.deepEqual(a.totals(),hold?[4,4,1]:[7,7,1]);
+ }
+});
+test('two requests require paired admission before research and again before dispatch',async t=>{
+ for(const late of [true,false]){
+  const a=await fixture(t,{panelBudget:(n,reserve)=>reserve===late?{code:429}:null});
+  const preview=await a.run(parallel,'one','/preview');assert.equal(preview.data.plan.parallelPanels,late);
+  const first=await a.run(parallel);
+  const r=late?await a.end():first;assert.equal(r.status,429);
+  assert.deepEqual(a.totals(),[0,0,late?1:0]);assert.equal(r.data.continuation,undefined);
+ }
+});
+test('simultaneous 429 or authorization failure blocks all new calls, never retried',async t=>{
+ for(const status of [401,429]){
+  const a=await fixture(t,{failAt:1,status});
+  await a.run(parallel);const r=await a.end();
+  assert.equal(r.data.continuation,undefined);assert.deepEqual(a.totals(),[2,2,1]);
+  assert.deepEqual(r.data.activity.calls.map(x=>x.status),['http_'+status,'completed']);
+  assert.equal(r.data.activity.calls[1].output,3);
+ }
+});
+test('one cancellation stops both running panels, no later checkpoint or restart',async t=>{
+ let stops=0;
+ const a=await fixture(t,{failAt:0,intercept:(_i,_q,signal)=>new Promise((_,reject)=>{
+  signal.addEventListener('abort',()=>{stops++;reject(signal.reason)},{once:true});
+ })});
+ await a.run(parallel);await waitFor(()=>a.calls.length===2);
+ assert.equal((await a.run(null,'one','',id,'DELETE')).status,410);
+ await waitFor(()=>stops===2);
+ const r=await a.run();assert.equal(r.status,410);assert.equal(r.data.checkpoint,undefined);assert.equal(r.data.continuation,undefined);
+ assert.deepEqual(a.totals(),[2,2,1]);
+});
+test('rolling provider guard reserves two units together, including the later retry boundary',()=>{
+ const {createBudget}=require('../provider-budget');
+ const env={OPENAI_MODEL:'mock',CHEMLAB_OPENAI_ENABLED:'true',CHEMLAB_OPENAI_RPD:'4',CHEMLAB_OPENAI_RPM:'2'};
+ let time=1;const b=createBudget(()=>time,env),pair=['openai','openai'];
+ assert.equal(b.check(['openai'],true),null);time=100;
+ assert.equal(b.check(pair,true).retryAt,60001);assert.equal(b.status('openai').minuteLeft,1);
+ b.check(['openai'],true);assert.equal(b.check(pair,true).retryAt,60100);
+ time=60100;assert.equal(b.check(pair,true),null);assert.equal(b.status('openai').dayLeft,0);
+ assert.equal(b.check(pair,true).retryAt,86400100);
+ assert.equal(b.check([...pair,'openai'],true).code,409);
+});
+test('pair selection requires a tracked single-instance job and never increases the web ceiling',async t=>{
+ const checks=[],a=await fixture(t,{panelBudget:(n,r)=>{checks.push([n,r]);return null}});
+ assert.equal((await a.run(parallel,'one','',null)).status,409);
+ process.env.CHEMLAB_OPENAI_WEB_RESEARCH='true';
+ try{
+  const plan=await a.run(parallel,'one','/preview');assert.equal(plan.data.plan.maxCalls,6);
+  assert.deepEqual(checks,[[3,false]]);
+  process.env.CHEMLAB_MULTI_INSTANCE='true';
+  assert.equal((await a.run(parallel)).status,409);assert.deepEqual(a.totals(),[0,0,0]);
+ }finally{process.env.CHEMLAB_MULTI_INSTANCE='false';process.env.CHEMLAB_OPENAI_WEB_RESEARCH='false'}
+});
+test('malformed paired response stops review before a third invocation',async()=>{
+ let attempts=0;const panels=[];
+ await assert.rejects(require('../expert-specialists').runSpecialists({brief:{terms:[]},evidence:{sources:[]},reservePair:()=>{},panels,
+  call:async()=>({answer:++attempts===1?'invalid':'{"reviews":[]}'})}),SyntaxError);
+ assert.equal(attempts,2);assert.equal(panels[0],undefined);assert.ok(panels[1].every(r=>r.status==='incomplete'));
 });

@@ -34,12 +34,16 @@ function createTask(invoke,model,prior,onActivity=()=>{}) {
     const value=result.usage?.[key];
     if(Number.isSafeInteger(value)&&value>=0)row[key]=value;
    }
-   check();
+   // Keep the actual response and usage if a sibling failed while this was in flight.
+   // The shared stop still blocks any later calls.
+   controller.signal.throwIfAborted();options.signal?.throwIfAborted();
    row.status='completed';
    return result;
   }catch(error){
    row.status=controller.signal.aborted?'cancelled':Number.isInteger(error.status)?'http_'+error.status:'failed';
-   if(error.status||error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError)blocked=error;
+   if(error.status||error.name==='AbortError'||error.name==='TimeoutError'||error instanceof TypeError){
+    if(!blocked||error.status===429||(!(blocked.status>=400&&blocked.status<500)&&error.status))blocked=error;
+   }
    throw error;
   }finally{row.ms=Date.now()-start;onActivity()}
  }

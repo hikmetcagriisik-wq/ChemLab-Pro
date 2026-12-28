@@ -311,7 +311,7 @@ async function deepEvidence(b,{research,openai,reserveProvider,progress,signal,s
  saveWork(evidence);
  return evidence;
 }
-function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,research,jobDirectory=process.env.CHEMLAB_JOB_DIRECTORY,companyChecks=()=>[],paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
+function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,gemini,research,jobDirectory=process.env.CHEMLAB_JOB_DIRECTORY,companyChecks=()=>[],paused=()=>false,waitForRetry=(ms,signal)=>require("node:timers/promises").setTimeout(ms,undefined,{signal})}){
  let busy=false;
  // The random capability is sent only in a header, in addition to normal AI auth.
  const {identity,createJournal,checkpoint}=require('./expert-journal');
@@ -367,6 +367,10 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   if(!job)return res.status(404).json({ok:false,error:'Rapor bulunamadı veya saklama süresi doldu.'});
   return read(res,job);
  });
+ // Preview and submission both check the two panels plus any preceding web call.
+ // Actual reservation is atomic and occurs after research, immediately before dispatch.
+ const pairCheck=()=>!panelBudget||!continuity.enabled()?{code:409}:
+   panelBudget(process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true'?3:2,false);
  // No company lookup, external search, job creation or provider reservation during preview.
  app.post('/api/expert/preview',auth,limit,(req,res)=>{
   res.set?.('Cache-Control','private, no-store');
@@ -374,6 +378,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const b=prepare(req.body);
   if(!b.terms.length&&!Object.keys(b.hints).length&&!Object.keys(b.known).length)return res.status(422).json({ok:false,error:'Ürün, matris veya teknik hedef belirtin.'});
   const plan=require('./expert-specialists').preview(b,req.body.consult===true);
+  if(req.body.parallelPanels===true)plan.parallelPanels=!pairCheck();
   return res.json({ok:true,plan,available:!!status().openai&&!paused('openai')});
  });
  app.post('/api/expert/continue',auth,limit,async(req,res)=>{
@@ -427,6 +432,18 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
   const b=resumed?.brief||prepare(req.body);
   const factoryMode=mode==='openai'&&process.env.CHEMLAB_FACTORY_RD==='true';
   if(factoryMode)b.factoryResearch=true;
+  const parallel=!attempt&&req.body?.parallelPanels===true;
+  if(parallel){
+   const refusal=!factoryMode||!id?{code:409}:pairCheck();
+   if(refusal)return res.status(refusal.code).json({ok:false,error:'İki panel için birlikte kullanılabilir kota veya görev takibi yok. Yeni çağrı yapılmadı.'});
+  }
+  const reservePair=parallel?()=>{
+   task.check();
+   if(!status().openai||paused('openai'))throw Object.assign(Error('provider paused'),{status:429});
+   const denied=panelBudget(2,true);
+   if(denied)throw Object.assign(Error('panel budget'),{status:denied.code});
+   if(work)work.parallel=true;
+  }:undefined;
   // Private matching contributes fixed public checklist sentences only, not raw source records.
   if(!attempt)try{b.archiveChecks=[...new Set([...b.archiveChecks,...companyChecks(b.intent)])];}catch{}
   if(!consult&&!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
@@ -480,7 +497,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     if(deep){
      evidence=await researchFor({research,openai,reserveProvider,progress,saveWork,signal:consultSignal,specialists:true,onError:()=>{}});
      task.check();consultSignal.throwIfAborted();
-     evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),call:async(system,prompt,opts)=>{consultSignal.throwIfAborted();reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
+     evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,reservePair,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),call:async(system,prompt,opts,paired)=>{consultSignal.throwIfAborted();if(!paired)reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
      saveWork(evidence);
      task.check();consultSignal.throwIfAborted();
      context.comparison=evidence.specialists.decision;
@@ -531,7 +548,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,openai,gemini,resear
     const evidence=await researchFor({research,openai,reserveProvider,progress,saveWork,signal,specialists,onError:e=>diagnose(e,'openai')});
     task.check();signal.throwIfAborted();
     const context={excludedSourceIds:evidence.sources.filter(x=>x.citationStatus==='excluded').map(x=>x.id),sources:evidence.sources.filter(x=>x.citationStatus!=='excluded').map(({id,type,title,url,year,liveStatus,scope,excerpt,citationStatus,provider})=>({id,type,title,url,year,liveStatus,scope,excerpt:str(excerpt).slice(0,1200),citationStatus,provider})),webSummary:evidence.webSummary||''};
-    if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts)=>{signal.throwIfAborted();reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.comparison=evidence.specialists.decision;context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
+    if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,reservePair,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts,paired)=>{signal.throwIfAborted();if(!paired)reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.comparison=evidence.specialists.decision;context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
     task.check();signal.throwIfAborted();
     saveWork(evidence);
     if(context.comparison?.state==='hold'||context.comparison?.peer?.incomplete){
