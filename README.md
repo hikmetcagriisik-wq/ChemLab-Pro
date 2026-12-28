@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v150** · [Windows paketi](docs/windows-v150.md) · [Kullanım kılavuzu](docs/studyo-v150.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v149-kabul.md)
+**Stüdyo v151** · [Windows paketi](docs/windows-v151.md) · [Kullanım kılavuzu](docs/studyo-v151.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v150-kabul.md)
+
+**OpenAI bağlantısı ve kullanım durumu** bölümünden harcama, yetki ve hız sorunlarını ayırt edin. Katalog sorgusu model çalıştırmaz. Ayrı onaylı tek yanıt kontrolü mevcut API üzerinden ücret doğurabilir. Eski çalışmayı yeniden başlatmaz. [Kontrol sınırları ve kurulum](docs/release.md) ile [resmî hata açıklamalarını](https://developers.openai.com/api/docs/guides/error-codes) inceleyin.
 
 **Karşı inceleme** ile ürün veya fikir çalışmasında bir bulguyu açın. Denetçi ve koordinatörün ayrı değerlendirmelerini, açık soruları ve önerilen deneyleri karşılaştırın. Yetkili OpenAI erişimi gerekir. Eksik karşı incelemede ek tasarım veya sentez çağrısı yapılmaz. Yerel hesaplar erişimden bağımsızdır.
 

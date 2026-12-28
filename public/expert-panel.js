@@ -981,6 +981,10 @@
   }
   showReport(d,d.report.formulations.length?1:0);
  }
+ function openAccess(){
+  const box=el('studioAccess');if(!box)return;
+  compose(true);box.open=true;box.scrollIntoView({block:'center'});box.querySelector('button')?.focus();
+ }
  function outFor(scope){if(scope==='dashboard'||scope==='project')return el('expertProjectOut');return controls.get(scope)?.out||el('expertProjectOut')}
  async function start(scope='dashboard',override,outOverride){
   if(busy)return;
@@ -994,12 +998,16 @@
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
   body.mode=mode;
   if(mode==='openai'&&window.ChemLabAIPaused){
+   const initial=requestEpoch;
    try{
     const h=await (await fetch('/api/health',{cache:'no-store'})).json();
     window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
    }catch{}
+   if(initial!==requestEpoch||window.StudioJobs?.token()!==token)return;
    if(window.ChemLabAIPaused){
-    out.replaceChildren(make('p','OpenAI beklemede. Yeni API çağrısı yapılmadı.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;
+    out.replaceChildren(make('p','OpenAI beklemede. Yeni API çağrısı yapılmadı.'),button('Duruş nedenini incele',openAccess),
+     button('Çevrimdışı pilotu aç',()=>{if(!busy&&initial===requestEpoch&&window.StudioJobs?.token()===token)runLocal(body);
+      else out.textContent='Talep veya oturum değişti. Güncel talebi kullanın.'}));return;
    }
   }
   const epoch=requestEpoch;
@@ -1211,6 +1219,7 @@
     local.brief.known={...local.brief.intent.requested};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
+   if([429,502].includes(e.status))out.append(button('Bağlantıyı incele',openAccess));
    if(continuation&&tools&&job.intent){
     const initial=JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
     const valid=()=>!busy&&!stale()&&job.version===studioVersion()&&initial===JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
@@ -1283,7 +1292,57 @@
   entry.append(action,service);
   const statusPanel=collapse(entry,'OpenAI bağlantısı ve kullanım durumu',holder=>{
    const status=make('p','Katalog kontrolü model yanıtı üretmez. Kredi bakiyenizi göstermez.');status.setAttribute('role','status');
+   let offer=null,checking=false;
+   const notice=make('div',null,'rdAccessNotice');notice.hidden=true;
+   const clear=()=>{offer=null;probe.hidden=true;notice.replaceChildren();notice.hidden=true};
+   const present=state=>{
+    if(!state)return;
+    window.ChemLabAIPaused=state.blocked;
+    notice.replaceChildren();notice.hidden=!state.blocked;
+    if(state.blocked){
+     notice.append(make('strong',state.message),make('p',state.manual?
+      'Zaman aşımı bu duruşu kaldırmaz. Yetkili kişi nedeni giderdikten sonra tek yanıt kontrolünü kullanın.':
+      state.retryAt?'En erken yeni istek · '+new Date(state.retryAt).toLocaleString('tr-TR'):'Kontrol sonucunu bekleyin.'));
+     const dest=({api_key_spend_limit_exceeded:'api-keys',project_spend_limit_exceeded:'projects',
+      organization_spend_limit_exceeded:'limits',organization_usage_limit_exceeded:'limits',credit_balance_exhausted:'billing',
+      insufficient_quota:'billing',billing_hard_limit_reached:'billing'})[state.code];
+     if(dest){
+      const link=make('a','OpenAI ayarlarını aç ↗');link.href='https://platform.openai.com/settings/organization/'+dest;
+      link.rel='noopener noreferrer';link.target='_blank';notice.append(link);
+     }
+     if(state.manual&&state.checkAfter>Date.now())notice.append(make('p','En erken kontrol · '+new Date(state.checkAfter).toLocaleString('tr-TR')));
+     notice.append(make('p',state.storage==='directory'?'Duruş görev dizininde kayıtlı.':state.storage==='process'?'Duruş bu sunucu süreciyle sınırlı.':'Kayıt konumunu kontrol edin.'));
+    }
+    serviceState();
+   };
+   const probe=button('Tek yanıtı doğrula · API kullanır',async()=>{
+    const item=offer;
+    if(checking||busy||!item)return;
+    if(item.owner!==window.StudioJobs.token()||item.until<=Date.now()){
+     clear();status.textContent='Kontrol izni eskidi. Model erişimini tekrar kontrol edin.';return;
+    }
+    if(!confirm('Sunucudaki OpenAI hesabının yetkisi ve harcama sınırı kontrol edildi mi?\n\n'+item.model+' ile tek gerçek API çağrısı yapılacak. Sabit örnek 10 kg kuru madde ve %5 nem içerir. En fazla 512 çıktı tokenı. Tutar bilinmiyor. API kredisi kullanılabilir. Projeniz gönderilmez ve önceki görev yeniden başlamaz. Çağrıyı onaylıyor musunuz?'))return;
+    if(item!==offer||item.owner!==window.StudioJobs.token())return;
+    checking=true;probe.hidden=true;offer=null;check.disabled=true;
+    status.textContent='Tek yanıt doğrulanıyor…';
+    try{
+     const response=await fetch('/api/openai/check-response',{method:'POST',headers:{Authorization:'Bearer '+item.owner,'Content-Type':'application/json'},
+       cache:'no-store',redirect:'error',body:JSON.stringify({ticket:item.ticket,confirm:'one-paid-check'}),signal:AbortSignal.timeout(62000)});
+     const d=await response.json();
+     if(item.owner!==window.StudioJobs.token()){clear();status.textContent='Oturum değişti.';return}
+     if(!response.ok||!d.ok||!d.result){status.textContent='Kontrol onayı geçerli değil veya bekleme süresi dolmadı. Durumu yeniden kontrol edin.';return}
+     present(d.access);
+     const r=d.result;
+     status.textContent=(r.restored?'Tek yanıt doğrulandı. Uzman görevi ayrıca onay gerektirir.':r.attempts?'Yanıt doğrulanamadı.':'Yeni model çağrısı yapılmadı.')+
+      ' '+d.model+' · '+r.attempts+' çağrı · girdi '+(r.input??'bilinmiyor')+' · çıktı '+(r.output??'bilinmiyor')+' token · ücret bilinmiyor.';
+    }catch{status.textContent='Sonuç alınamadı. İstek ücretlenmiş olabilir. Otomatik tekrar yok.'}
+    finally{checking=false;check.disabled=false}
+   });
+   probe.className='btn';probe.hidden=true;
+   el('apiAccessToken')?.addEventListener('change',()=>{clear();status.textContent='Oturum değişti. Erişimi kontrol edin.'});
    const check=button('Model erişimini kontrol et',async()=>{
+    if(checking)return;
+    clear();
     const access=window.StudioJobs?.token();
     if(!access){status.textContent='AI ayarlarına ChemLab erişim anahtarı girin.';return}
     check.disabled=true;status.textContent='Model kataloğu kontrol ediliyor…';
@@ -1291,19 +1350,25 @@
      const response=await fetch('/api/openai/status',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
       cache:'no-store',redirect:'error',body:'{}',signal:AbortSignal.timeout(17000)});
      if(!response.ok){status.textContent=response.status===401?'ChemLab oturumu reddedildi. Erişim anahtarını kontrol edin.':'Sunucu model erişimini kontrol edemedi.';return}
-     const {catalog:c,last}=await response.json();
+     const {catalog:c,last,challenge,access:state}=await response.json();
      if(access!==window.StudioJobs.token()){status.textContent='Oturum değişti.';return}
+     present(state);
+     if(challenge?.ticket&&c.state==='visible'){
+      offer={...challenge,owner:access,model:c.model};
+      probe.hidden=false;
+     }
      const reasons={network:'Bağlantı kesildi',cancelled:'İşlem iptal edildi',incomplete:'Yanıt tamamlanmadı',empty:'Yanıt boş',billing_hard_limit_reached:'Faturalandırma sınırı',unauthorized:'OpenAI kimliği reddedildi',forbidden:'Katalog erişim izni yok',invalid_api_key:'OpenAI anahtarı geçersiz',rate_limit_exceeded:'Hız sınırı',slow_down:'Hız sınırı',model_not_found:'Model erişilemedi',not_found:'Model bulunamadı',limit_unknown:'Kota türü bilinmiyor',credit_balance_exhausted:'API kredisi tükendi',insufficient_quota:'API kotası yetersiz',project_spend_limit_exceeded:'Proje harcama sınırı',organization_spend_limit_exceeded:'Kuruluş harcama sınırı',api_key_spend_limit_exceeded:'Anahtar harcama sınırı',organization_usage_limit_exceeded:'Kuruluş kullanım sınırı'};
      const detail=x=>reasons[x.code]||('HTTP '+(x.http||'—'));
      const result=({visible:'Katalogda görünüyor · '+c.model,paused:'Beklemede · '+new Date(c.until).toLocaleString('tr-TR'),unreachable:'Katalog erişilemedi',disabled:'Sunucuda model hazır değil'})[c.state]||detail(c);
      const seen=last?(last.state==='completed'?'Son API yanıtı alındı (teknik doğrulama ayrı)':'Son API işlemi · '+detail(last))+' · '+new Date(last.at).toLocaleString('tr-TR'):'Bu sunucu oturumunda doğrulanmış model yanıtı yok.';
-     status.textContent=result+'. '+seen+' Kredi ve ücret bilgisi bilinmiyor.';
+     status.textContent=result+'. '+seen+' Kredi ve ücret bilgisi bilinmiyor.'+
+      (!challenge&&c.state==='visible'?' Tek yanıt kontrolü için yetki, bütçe ve bekleme süresini kontrol edin.':'');
     }catch{status.textContent='Bağlantı kontrolü tamamlanamadı. Yerel hesaplar kullanılabilir.'}
     finally{check.disabled=false}
    });
-   check.className='btn';holder.append(status,check);
+   check.className='btn';holder.append(status,notice,check,probe);
   });
-  statusPanel.classList.add('rdConnection');
+  statusPanel.classList.add('rdConnection');statusPanel.id='studioAccess';
   const serviceState=()=>{
    const access=!!(sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken'));
    if(window.ChemLabOpenAIOnly&&window.ChemLabAIPaused){service.textContent='OpenAI beklemede. Çevrimdışı pilot ve laboratuvar kullanılabilir.';return}
@@ -1378,7 +1443,7 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)goMain(mainStage);else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v150.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v151.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
   const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';goMain(mainStage);});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);

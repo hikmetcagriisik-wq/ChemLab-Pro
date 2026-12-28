@@ -808,3 +808,15 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 .rdPeer > details {border-inline-start:3px solid #489d99;padding-inline-start:12px}
 .rdPeer > details strong {display:block;margin-block-start:12px}
 .rdPeer > details p {margin:4px 0 8px;line-height:1.5}
+
+.rdAccessNotice {padding:12px 14px;margin:10px 0;border-inline-start:4px solid #bf791b;background:rgba(215,153,48,.11);border-radius:6px;overflow-wrap:anywhere}
+.rdAccessNotice p {margin:6px 0;line-height:1.55}
+.rdAccessNotice a {color:inherit;text-decoration:underline}
+.rdConnection button[hidden] {display:none!important}
+.rdConnection .btn {max-width:100%;margin:4px 4px 4px 0;white-space:normal}
+
+body.rd-modern .rdHome #studioAccess .rdAccessNotice strong {display:block;color:#ffda96!important;line-height:1.5}
+body.rd-modern.rd-light .rdHome #studioAccess .rdAccessNotice strong {color:#703600!important}
+body.rd-modern #studioAccess .rdAccessNotice a {display:inline-block;padding:7px 0;font-weight:600}
+body.rd-modern #studioAccess .btn {display:block;width:100%;min-height:42px}
+body.rd-modern #studioAccess .btn[hidden] {display:none!important}
