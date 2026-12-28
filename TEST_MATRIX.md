@@ -365,3 +365,8 @@ The browser scenario checks request composer collapsing, light/dark toggle, alte
 
 ## v139
 578 test. E kodsuz kaplama, 429 sınıflandırması, değiştirilmiş yedek ve çoklu içe aktarım. 11 ürün senaryosu için node scripts/browser-acceptance.cjs. Gerçek hizmette salt okunur arayüz denetimi için --live seçeneği. Sağlayıcı erişimi ayrı değerlendirilir.
+
+
+## v152 · Deney tasarımı
+
+node --test test/response-study.test.js ile merkezler, eğrilik, çapraz terim, uyum, belirsizlik, baskın ölçüm, doğrulama, sıra, sahte kayıt ve yedek çakışması. node scripts/browser-study.cjs ile 320, 390 ve 1440 pikselde 11+1 bağımsız sentetik kayıt, 81 hücre, çevrimdışı kullanım, CLPF dönüşü, eski ekranın kapanması ve dış isteğin engellenmesi.

@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v152
+
+[Windows](windows-v152.md) · [Kılavuz](studyo-v152.md) · [Yöntem](../RESEARCH_INDEX.md)
+
+Önbellek chemlab-pro-shell-v152. Yeni ortam değişkeni veya sunucu göçü yok. node scripts/browser-study.cjs ile üç genişlikte doğrulama ve yerel yedek sınanır. --live seçeneğinde sayfa dosyaları aynı kökenden okunur, sentetik veriler tarayıcıda kalır. Üretim onayı verilmez.
+
+Geri dönüş gerekirse önce .clpf ve çalışma yedeklerini ayrı alın. Aynı hizmette dd28a270bfc0bb25dc91eca870cf897092354cf0 sürümünü seçin. Açık sayfaları kapatıp yeniden açın ve sağlık yanıtını denetleyin. v151 yeni deney alanını göstermez. Eski sürümde defteri birleştirmeyin. Verileri silmeden v152 ile geri yükleyin.
+
 ## Stüdyo v151
 
 [Windows](windows-v151.md) · [Kılavuz](studyo-v151.md) · [Hata sınıfları](../RESEARCH_INDEX.md)

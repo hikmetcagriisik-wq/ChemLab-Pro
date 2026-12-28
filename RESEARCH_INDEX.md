@@ -94,3 +94,11 @@ The curated local reference catalogue in public/rd-engine.js explicitly tags ref
 
 - [NIST/SEMATECH e-Handbook 5.5.4 · Karışım deneyleri](https://www.itl.nist.gov/div898/handbook/pri/section5/pri54.htm). Genel deney tasarımı için bölüm metni incelendi. Kısıtlı oranlar, sabit toplam ve modelin yeterliliğini denetleme ilkeleri için kullanıldı. Yıl, gıda matrisi, pH, sıcaklık ve cihaza özgü kabul sınırları bu bölümden çıkarılmadı.
 - Uygulama varsayımı başlangıç ile ayrı tek girdili denemelerin ölçümlerini negatif olmayan ve toplamı bir olan ağırlıklarla yaklaştırmaktır. Her tartım değişikliği eşit kütlede uyumlu baz ile dengelenir. Ara değer doğrusal kabul edilir. Gerçek pigmentlerin optik karışım yasası veya yöntem validasyonu değildir. Ayrı kontrol karışımı model seçimine girmez. Hata limiti kullanıcıya aittir. Kontrol yalnız bu noktadaki sapmayı gösterir.
+
+
+## v152 · Deney tasarımı
+
+- NIST/SEMATECH [merkezi bileşik tasarımlar](https://www.itl.nist.gov/div898/handbook/pri/section3/pri3361.htm) ve [uyumsuzluk ile saf hata](https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd446.htm). Genel istatistik yöntemi. Gıda matrisi, sıcaklık, pH, cihaz sınırı veya işletme kabul kanıtı sağlamaz.
+- Uygulama kuralı. İki kodlanmış etken için dört köşe ve dört kenar ortası kendi grupları içinde karıştırılır. Üç merkezle birlikte 11 satırdan sabit, iki doğrusal, etkileşim ve iki kare terimi eşit ağırlıklı en küçük karelerle kestirilir. Merkez kareler toplamı 2, geri kalan artık kareler toplamı 3 serbestlik derecesine bölünür. Kareköklere sırasıyla s ve u denir.
+- Tahmin payı mutlak doğrusal ağırlıklar ile girilen belirsizliklerin çarpımları toplamına s ve u ekler. Yüzdesel güven düzeyi yoktur. En yüksek girdi belirsizliği B için s > 2B veya u > 2 max(s,B) olursa araç aday vermez. Eşikler uygulamaya ait sezgisel taramadır. Üç merkez tüm bölgede sabit varyansı veya zamana bağlı sürüklenmenin yokluğunu kanıtlamaz.
+- 9 × 9 taramada ΔE00 üst ve verim alt sınırlarını birlikte sağlayan, ölçülmemiş ve fiziksel tahminler karşılaştırılır. İki ölçütte de daha iyi veya eşit bir ölçüm varsa aday elenir. Kalan baskın olmayan seçeneklerde her ölçüt kendi açıklığına göre ölçeklenir. Eşit ağırlıklı toplamda eşitlik olursa daha yüksek tahmin kaldıracı seçilir. Doğrulama ölçümü hedef içinde olmalı ve her iki fark da ilgili paylar toplamını geçmemelidir.

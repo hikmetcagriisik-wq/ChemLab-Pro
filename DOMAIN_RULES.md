@@ -148,3 +148,8 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 - Aqueous pigment in W/O is not molecularly oil-soluble; require explicit water tolerance, suitable interfacial system, verified continuous phase, droplet/stability and microbiology checks. Oil-soluble request cannot be satisfied with a hydrophilic pigment or a W/O recipe. Conversely a true aqueous solution is not an O/W dispersion or an emulsion. E141(i) identity is not E141(ii); actual commercial grade needs TDS and CoA. E code is not permission for any food category.
 - Customer application is not the manufactured colorant. Application dose is separate from concentrate percentage/actual active strength. Preserve explicit phase, product and pigment; do not fill stale pH/heat defaults. A missing measurement does not prevent a labeled pilot plan but blocks unsupported verified claims.
 - Extraction / drying recipe basis is input mass. Evaporation Brix balance assumes no soluble-solids loss, is only a refractometric approximation, and must not be represented as pigment yield or gravimetric dry matter. Heat targets are pilot scans; actual food safety needs a validated process.
+
+
+## v152 · Deney tasarımı
+
+Önceden değerlendirilmiş hız ve süre sınırları bağımsız değiştirilebilir olmalı. Tam sayılı ara ayarlar için her açıklık sekize bölünebilir. Karışım oranı ve güvenlik değişkenleri bu araçta optimize edilmez. Cihaz, lot, parti kütlesi, yöntem, renk referansı ve diğer koşullar sabit tutulur. Tekrarlar bağımsız hazırlamadır. Aykırı ölçümü silme veya hedef dışı veriyi uydurma. On ikinci hazırlama ayrı tutulur. Bir serinin sonucu başka reçeteye, üretim talimatına veya kalite onayına otomatik geçmez.

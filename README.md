@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v151** · [Windows paketi](docs/windows-v151.md) · [Kullanım kılavuzu](docs/studyo-v151.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v150-kabul.md)
+**Stüdyo v152** · [Windows paketi](docs/windows-v152.md) · [Kullanım kılavuzu](docs/studyo-v152.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v151-kabul.md)
+
+**Deney tasarla** ile reçeteye bağlı hız ve süre denemelerini planlayın. Renk farkı ve net verimi birlikte izleyin. On bir ölçümden sonra tahmin haritasını ve varsa bağımsız doğrulama adayını inceleyin. Yerel hesaplama için API gerekmez.
 
 **OpenAI bağlantısı ve kullanım durumu** bölümünden harcama, yetki ve hız sorunlarını ayırt edin. Katalog sorgusu model çalıştırmaz. Ayrı onaylı tek yanıt kontrolü mevcut API üzerinden ücret doğurabilir. Eski çalışmayı yeniden başlatmaz. [Kontrol sınırları ve kurulum](docs/release.md) ile [resmî hata açıklamalarını](https://developers.openai.com/api/docs/guides/error-codes) inceleyin.
 

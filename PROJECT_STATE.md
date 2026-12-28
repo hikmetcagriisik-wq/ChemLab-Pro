@@ -1,3 +1,9 @@
+# Stüdyo v152 · Renk ve verim deneyleri
+
+[Başlangıç](docs/v152-baslangic.md) · [Kılavuz](docs/studyo-v152.md) · [Windows](docs/windows-v152.md)
+
+Reçete kartındaki deney serisi hazır hız ve süre aralıkları, cihaz, lot, yöntem ve reçete sürümüne bağlıdır. Merkez tekrarlarını, uyumsuzluğu ve ayrı doğrulama sonucunu izler. Hesap yereldir. Önceki OpenAI erişim sınırı ayrıca izlenmelidir.
+
 # Stüdyo v151 · OpenAI erişim kontrolü
 
 [Başlangıç](docs/v151-baslangic.md) · [Kılavuz](docs/studyo-v151.md) · [Windows](docs/windows-v151.md)
