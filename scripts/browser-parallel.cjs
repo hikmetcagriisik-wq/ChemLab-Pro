@@ -109,8 +109,25 @@ require('../expert').mount(app,{
    assert.equal(data.brief.known.batchKg,250);assert.equal(data.activity.calls.length,total);
    if(width!==320)assert.equal(data.evidence.specialists.parallel,true);
    else assert.equal(data.activity.calls[0].status,'http_503');
+   const trial=out.locator('[data-trial]').first();
+   await trial.locator('summary').first().click();
+   await trial.getByLabel('Deney özelliği').selectOption('ph');
+   await trial.getByText('Ölçüm öncesi tahmin',{exact:true}).click();
+   for(const [name,value] of Object.entries({'Yöntem kodu':'SYN-M','Deney numunesi':'SYN-01','Deneyi yapan':'LAB',
+    'Lot rumuzu (isteğe bağlı)':'L01','Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Beklediğiniz değer':'3,4','Tahmin hata payı ±':'0,1'}))
+    await trial.getByLabel(name,{exact:true}).fill(value);
+   await click('Tahmini sabitle');
+   await trial.getByText('Bekleyen tahmine ölçüm gir',{exact:true}).click();
+   for(const [name,value] of Object.entries({'İlk ölçüm (pH)':'3,35','Ölçüm belirsizliği ±':'0,02','Ölçen kişi rumuzu':'LAB'}))
+    await trial.getByLabel(name,{exact:true}).fill(value);
+   await click('İlk ölçümü kaydet');
+   await trial.getByText('Hata payı içinde',{exact:true}).waitFor();
+   const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab.factory.v1')));
+   assert.equal(result.forecasts[0].mode,'idea');assert.equal(result.forecasts[0].owner,'LAB');
+   assert.equal(result.trials[0].revision,data.revisionId);assert.equal(result.trials[0].state,'inside');
+   assert.equal(calls,before+total);assert.equal(posts.length,4);
    assert.deepEqual(errors,[]);await fits();await context.close();
-   console.log(width,'px · synthetic parallel panels, refusal, cancel, ordering, activity, pilot transfer OK');
+   console.log(width,'px · synthetic parallel panels, refusal, cancel, ordering, activity, pilot transfer and measured forecast OK');
   }
  }finally{release?.();await browser.close();server.closeAllConnections();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

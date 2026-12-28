@@ -463,6 +463,95 @@
   });
   return panel;
  }
+ const accuracy={inside:'Hata payı içinde',outside:'Hata payı dışında',overlap:'Sınırla örtüşüyor',unknown:'Belirsizlik eksik'};
+ function forecastLog(parent,guard,refresh,context){
+  const {rows,forecasts}=currentBook();
+  const matches=x=>!context||['scope','mode','kg','project','revision','candidate'].every(k=>x[k]===context[k]);
+  const selected=forecasts.filter(matches);
+  if(!selected.length)return;
+  const linked=new Set(rows.map(y=>y.forecastId));
+  const pending=selected.filter(x=>!linked.has(x.id)).length;
+  const panel=details(parent,'Tahmin ve ölçüm · '+(selected.length-pending)+' sonuç · '+pending+' bekliyor');
+  panel.classList.add('forecastLog');
+  panel.addEventListener('toggle',()=>{
+   if(!panel.open||panel.dataset.drawn)return;
+   panel.dataset.drawn='1';
+   add(panel,'p','Tahmini mühendis girer. Tasarım kaynağı reçeteyi belirtir. Fark = ölçüm − tahmin. Her ilk ölçüm hata hesabına girer. Belirsizlik eksikse hata payına uyum açık kalır.');
+   add(panel,'p','Tahminli ilk ölçüm '+(selected.length-pending)+' / '+rows.filter(y=>!y.retest&&matches(y)).length+'. Küçük ve seçilmiş seriler genellenemez.');
+   const search=field(panel,'Tahminde numune, lot veya yöntem ara',80);
+   const list=add(panel,'div');
+   const groups=compareForecasts(rows,forecasts).filter(g=>matches(g.first)).sort((a,b)=>Number(!!b.pending)-Number(!!a.pending));
+   let count=6;
+   const next=makeButton(panel,'6 seri daha',()=>{count+=6;draw()});
+   function draw(){
+    list.replaceChildren();
+    const q=search.value.trim().toLocaleLowerCase('tr-TR');
+    const found=groups.filter(g=>g.items.some(({x})=>[x.sample,x.lot,x.method,x.candidate,x.project].join(' ').toLocaleLowerCase('tr-TR').includes(q)));
+    next.hidden=found.length<=count;
+    if(!found.length)add(list,'p','Eşleşen seri yok.');
+    for(const g of found.slice(0,count)){
+     const x=g.first,unit=' '+x.unit;
+     const card=add(list,'div',null,'forecastCard');
+     add(card,'small',modes[x.mode]+' · '+fmt(x.kg)+' kg');
+     add(card,'strong',metrics[x.metric][0]+' · '+x.method+' · Lot '+x.lot);
+     add(card,'span','Hedef '+fmt(x.low)+'–'+fmt(x.high)+unit+' · Tahmin payı ± '+fmt(x.tolerance)+unit);
+     const detail=details(card,'Reçete ve deney planı');
+     add(detail,'p',[x.candidate,x.project,x.revision,x.test].join(' · '));
+     if(g.n){
+      const strip=add(card,'div',null,'forecastStats');
+      for(const [label,value] of [['Ort. mutlak hata',g.mae],['Ort. fark',g.bias]]){
+       const cell=add(strip,'div');add(cell,'small',label);add(cell,'strong',fmt(value)+unit);
+      }
+      add(card,'span','Hata payı içinde '+g.inside+' · Dışında '+g.outside+' · Sınırda '+g.overlap+' · Belirsiz '+g.unknown);
+      if(g.paired)add(card,'p',g.paired+' eşleşmede ortalama mutlak hata · Tahmin '+fmt(g.pairedMae)+unit+' · Önceki ölçüm '+fmt(g.referenceMae)+unit);
+     }
+     const hits=g.items.filter(({x})=>[x.sample,x.lot,x.method,x.candidate,x.project].join(' ').toLocaleLowerCase('tr-TR').includes(q));
+     if(q)add(card,'small','Özet serinin tümüne aittir. Eşleşen numune '+hits.length);
+     hits.sort((a,b)=>Number(!!a.y)-Number(!!b.y));
+     const entries=add(card,'div');let n=0;
+     const more=makeButton(card,'5 numune daha',()=>{
+      for(const {x,y,prior,state,error} of hits.slice(n,n+5)){
+       const block=add(entries,'div',null,'forecastReading');
+       block.dataset.accuracy=state;
+       add(block,'strong',x.sample+' · Tahmin '+fmt(x.expected)+unit);
+       if(y){
+        add(block,'span','Ölçüm '+reading(y)+' · Fark '+fmt(error)+unit);
+        add(block,'strong',accuracy[state]);
+        add(block,'span','Deney hedefi · '+states[y.state]);
+       }
+       if(prior)add(block,'small','Önceki ölçüm · '+prior.sample+' · '+reading(prior));
+       const trace=details(block,'Kayıt bilgileri');
+       for(const r of [x,y].filter(Boolean))add(trace,'p',(r===x?'Tahmin':'Ölçüm')+' · '+r.owner+' · '+new Date(r.at).toLocaleString('tr-TR'));
+       if(!y)pendingReading(block,x,guard,refresh);
+      }
+      n+=5;more.hidden=n>=hits.length;
+     });more.click();
+    }
+   }
+   search.oninput=()=>{count=6;draw()};draw();
+  });
+ }
+ function pendingReading(block,x,guard,refresh){
+  const form=details(block,'Bekleyen tahmine ölçüm gir');
+  const grid=add(form,'div',null,'plantRow');
+  const value=field(grid,'İlk ölçüm ('+x.unit+')'),u=field(grid,'Ölçüm belirsizliği ±'),owner=field(grid,'Ölçen kişi rumuzu');
+  value.inputMode=u.inputMode='decimal';
+  add(form,'small','Belirsizlik bilinmiyorsa boş bırakın. Kaydettiğiniz ilk sonuç korunur.');
+  const status=add(form,'p');status.setAttribute('role','status');
+  makeButton(form,'İlk ölçümü kaydet',()=>{
+   try{
+    need(guard()&&form.isConnected,'Çalışma değişti. Kaydı yeniden açın.');
+    const raw=localStorage.getItem(storage),data=read();
+    need(records(data).forecasts.some(f=>JSON.stringify(f)===JSON.stringify(x))&&!data.trials?.some(t=>t.forecastId===x.id),'Tahmin veya ölçüm değişti. Yenileyin.');
+    const y=observed(x,{value:decimal(value),uncertainty:decimal(u),owner:owner.value.trim(),id:crypto.randomUUID(),at:new Date().toISOString()});
+    if(!confirm(x.sample+' · '+reading(y)+' ilk ölçüm olarak kaydedilsin mi?'))return;
+    data.trials=merge(data.trials,[y]);records(data);
+    need(guard()&&form.isConnected&&raw===localStorage.getItem(storage),'Kayıt değişti. Yenileyin.');
+    localStorage.setItem(storage,JSON.stringify(data));
+    refresh();notify();
+   }catch(e){status.textContent=e.message}
+  });
+ }
  function memory(parent,guard){
   const box=details(parent,'Deney hafızası');box.classList.add('trialMemory');box.id='trialMemory';
   const header=add(box,'div'),grid=add(box,'div',null,'plantRow');
@@ -480,6 +569,8 @@
     const active=issues.filter(i=>i.stage!=='reviewed').length;
     add(header,'strong',rows.length+' ölçüm · '+active+' açık sapma · '+(issues.length-active)+' incelendi');
     add(header,'p','Bu tarayıcıdaki tüm projeler. Kayıtlar özelliğe ve yönteme göre değerlendirilir. Toplamlar ürün veya model başarı oranı vermez.');
+    const reopen=()=>{render();const el=header.querySelector('.forecastLog');if(el)el.open=true};
+    forecastLog(header,guard,reopen);
     const summary=details(header,'Tasarım kaynağına göre ölçümler');
     for(const [mode,title] of Object.entries(modes)){
      const a=rows.filter(x=>x.mode===mode);
@@ -538,12 +629,15 @@
   let drawn=false;
   article.addEventListener('toggle',()=>{
    if(drawn||!article.open)return;drawn=true;
+   const context={scope:identity(d,f),mode,kg,project:d.projectId,revision:d.revisionId||'local',candidate:f.title};
    const log=add(article,'div');
    function refresh(){
     const summary=history(d,f);
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
+    forecastLog(log,guard,refresh,context);
+    const forecastView=log.querySelector('.forecastLog');if(forecastView)forecastView.open=true;
     if(summary.issues.length){
      add(log,'p','Açık sapma '+summary.failed+' · İncelenen '+summary.reviewed+'. İlk sonuçlar korunur. Yeni numune üretim onayı vermez.','trialSummary');
      for(const item of summary.issues)casePanel(log,item,guard,()=>{
@@ -583,24 +677,47 @@
    const low=input('Deney alt sınırı'),high=input('Deney üst sınırı'),value=input('Ölçülen sonuç'),u=input('Belirsizlik ±');
    for(const n of [low,high,value,u])n.inputMode='decimal';
    metric.onchange=()=>{for(const n of [low,high,value,u])n.value=''};
-   const readNum=n=>{
-    const s=n.value.trim();
-    if(!s)return null;
-    need(/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(s),'Sayısal ölçüm girin.');
-    return Number(s.replace(',','.'));
-   };
+   const readNum=decimal;
    add(article,'p','Aynı birimde sonuç ve belgeli ± belirsizlik girin. Bilinmiyorsa boş bırakın. Numune ve kullanıcı için rumuz kullanın. Kayıtlar bu profilde ve tesis yedeğinde saklanır.');
+   const forecast=details(article,'Ölçüm öncesi tahmin');
+   forecast.classList.add('forecastForm');
+   add(forecast,'p','Önce yukarıda deneyi, yöntemi, lotu, numuneyi, rumuzunuzu ve hedef sınırlarını belirtin. Ölçümü boş bırakın. Tahmin sabitlenir ve sonradan değiştirilemez.');
+   const estimate=field(forecast,'Beklediğiniz değer'),margin=field(forecast,'Tahmin hata payı ±');
+   estimate.inputMode=margin.inputMode='decimal';
+   const hint=add(forecast,'p');
+   metric.addEventListener('change',()=>{estimate.value=margin.value='';hint.textContent=''});
+   makeButton(forecast,'Tahmini sabitle',()=>{
+    try{
+     need(guard()&&p.isConnected,'Çalışma değişti. Pilotu yeniden açın.');
+     need(!value.value.trim()&&!u.value.trim(),'Ölçüm girildikten sonra tahmin kaydedilmez.');
+     const raw=localStorage.getItem(storage),data=read(),book=records(data);
+     const x=register(book.rows,{...conditions(),at:new Date().toISOString(),id:crypto.randomUUID(),
+      expected:decimal(estimate),tolerance:decimal(margin),reference:null});
+     data.forecasts=mergeForecasts(book.rows,book.forecasts,[x]);
+     if(!confirm(x.sample+' · '+fmt(x.expected)+' ± '+fmt(x.tolerance)+' '+x.unit+' tahminini ölçüm öncesinde sabitlemek istiyor musunuz?'))return;
+     need(guard()&&p.isConnected&&raw===localStorage.getItem(storage),'Kayıt değişti. Pilotu yeniden açın.');
+     localStorage.setItem(storage,JSON.stringify(data));
+     clear();estimate.value=margin.value=sample.value='';hint.textContent='';
+     forecast.open=false;refresh();notify();
+     status.textContent='Tahmin sabitlendi. İlk sonucu Tahmin ve ölçüm bölümünden girin.';
+     log.querySelector('.forecastLog')?.scrollIntoView({block:'nearest'});
+    }catch(e){hint.textContent=e.message}
+   });
    const status=add(article,'p');status.setAttribute('role','status');
    const actions=add(article,'div',null,'plantRow');
    const preview=add(actions,'button','Aralıkları karşılaştır','btn'),save=add(actions,'button','Deney sonucunu kaydet','btn');
    preview.type=save.type='button';save.disabled=true;
    let checked='';
-   const snapshot=()=>{
+   const conditions=()=>{
     const x={v:1,scope:identity(d,f),mode,kg,project:d.projectId,revision:d.revisionId||'local',
      test:test.value,metric:metric.value,unit:metrics[metric.value]?.[1],method:method.value.trim(),sample:sample.value.trim(),owner:owner.value.trim(),
-     value:readNum(value),uncertainty:readNum(u),low:readNum(low),high:readNum(high)};
+     low:readNum(low),high:readNum(high)};
     if(text(f.title,360))x.candidate=f.title;
     if(lot.value.trim())x.lot=lot.value.trim();
+    return x;
+   };
+   const snapshot=()=>{
+    const x={...conditions(),value:readNum(value),uncertainty:readNum(u)};
     x.state=measure(x);return x;
    };
    const clear=()=>{save.disabled=true;checked='';status.textContent=''};

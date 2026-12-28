@@ -866,3 +866,20 @@ body.rd-modern .rdHome :is(.rdPairOptions,.rdPairLedger) :is(summary,span,strong
 body.rd-modern.rd-light .rdHome :is(.rdPairOptions,.rdPairLedger){background:#f4fafc;border-color:#c9dee6}
 body.rd-modern.rd-light .rdHome :is(.rdPairOptions,.rdPairLedger) :is(summary,span,strong,p,b){color:#153a4c!important}
 body.rd-modern.rd-light .rdHome .rdLoading h3{color:#145d59!important}
+
+.forecastLog,.forecastForm,.forecastCard,.forecastReading{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.forecastLog,.forecastForm{scroll-margin-top:92px}
+.forecastCard,.forecastReading{display:grid;gap:7px;line-height:1.45;margin-block:10px}
+.forecastCard{padding-block:12px;border-top:1px solid #7a949d66}
+.forecastStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr));gap:8px}
+.forecastStats div{display:grid;gap:3px;border-radius:10px;padding:10px;background:#25968722}
+.forecastStats strong{font-size:1.12rem}
+.forecastReading{border-inline-start:4px solid #bc8527;padding-inline-start:10px}
+.forecastReading[data-accuracy=inside]{border-color:#319586}
+.forecastReading[data-accuracy=outside]{border-color:#c85e40}
+:is(.forecastLog,.forecastForm) :is(label,input){display:block;width:100%;min-width:0;box-sizing:border-box;margin-block:6px}
+:is(.forecastLog,.forecastForm) input{min-height:42px;font-size:16px;padding:8px;border-radius:8px}
+:is(.forecastLog,.forecastForm) button[hidden]{display:none!important}
+body.rd-modern.rd-light .rdHome :is(.forecastLog,.forecastForm) :is(strong,small,span,p,label){color:#17344a!important}
+body.rd-modern.rd-light .rdHome :is(.forecastLog,.forecastForm) input{color:#17344a!important;background:#f5f8fa!important;border:1px solid #8da9b6!important}
+@media print{.forecastLog,.forecastForm{display:none!important}}
