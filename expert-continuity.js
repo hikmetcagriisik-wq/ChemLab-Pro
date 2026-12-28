@@ -31,7 +31,8 @@ function offer(job,now=Date.now()){
  if(maxCalls<1||panels>4||steps>9)return;
  return {ticket:work.ticket,until:job.until,panels,steps,maxCalls,
   terms:work.brief.terms||[],targets:work.brief.known||{},
-  sources:work.evidence.sources.length,stage:job.data.stage||job.data.activity?.stages?.at(-1)?.name||job.task?.summary()?.stages.at(-1)?.name||'Teknik inceleme',
+  ...(work.parallel&&panels===1?{retainedPanel:work.panels[0]?'design':'process'}:{}),
+  sources:work.evidence.sources.length,stage:work.parallel&&panels<2?'Eşzamanlı teknik inceleme':job.data.stage||job.data.activity?.stages?.at(-1)?.name||job.task?.summary()?.stages.at(-1)?.name||'Teknik inceleme',
   mode:work.topic?(work.topic.ideation?'idea':'consult'):'design'};
 }
 // Applications write a consumed record before starting a second attempt.

@@ -179,7 +179,7 @@ test('out-of-order saved panel survives a restart, continuation runs only the mi
  const a=await fixture(t,{failAt:1,persistent:true});
  await a.run(parallel);
  const failed=await a.end(),plan=failed.data.continuation;
- assert.equal(failed.status,502);assert.equal(plan.panels,1);assert.equal(plan.maxCalls,4);
+ assert.equal(failed.status,502);assert.equal(plan.panels,1);assert.equal(plan.maxCalls,4);assert.equal(plan.retainedPanel,'process');
  assert.deepEqual(failed.data.activity.calls.map(x=>x.status),['http_503','completed']);
  assert.ok(failed.data.checkpoint.reviews.length);
  await a.start();assert.equal((await a.next(plan.ticket)).status,202);

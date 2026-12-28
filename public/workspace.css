@@ -851,3 +851,18 @@ body.rd-modern.rd-light .rdHome .studyPanel :is(strong,label,p,summary){color:#1
 body.rd-modern #archiveRoleReview :is(strong,label,span,p,summary){color:#e7f2ff!important}
 body.rd-modern #archiveRoleReview :is(select,input:not([type=checkbox])){background:#0e192b!important;color:#f2f7ff!important;border-color:#50708d!important}
 body.rd-modern #archiveRoleReview summary,body.rd-modern #archiveRoleReview .roleStats strong{color:#92ecda!important}
+
+.rdHome .rdPairOptions:not([hidden]),.rdHome .rdPairLedger{display:block;margin:10px 0;padding:12px 15px;background:#10283a;border-radius:13px;border:1px solid #427383;text-align:left;line-height:1.5;overflow-wrap:anywhere;font-size:.9rem}
+.rdHome .rdPairOptions[hidden]{display:none!important}
+.rdHome .rdPairOptions summary{cursor:pointer;font-weight:650}
+.rdHome .rdPairOptions label{display:flex;align-items:center;gap:.6rem;margin-top:.7rem;cursor:pointer}
+.rdHome .rdPairOptions input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#1b907d}
+.rdHome .rdPairLedger>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:.5rem 0 0}
+.rdHome .rdPairLedger>div>div{border-radius:8px;padding:7px 10px;background:#569ec629;border-left:3px solid #6dc4f1}
+.rdHome .rdPairLedger [data-state=done]{border-color:#25b597;background:#26b89627}
+.rdHome .rdPairLedger [data-state=stopped]{border-color:#f7994e;background:#f999471d}
+.rdHome .rdPairLedger b{display:block}
+body.rd-modern .rdHome :is(.rdPairOptions,.rdPairLedger) :is(summary,span,strong,p,b){color:#e1f4ff!important}
+body.rd-modern.rd-light .rdHome :is(.rdPairOptions,.rdPairLedger){background:#f4fafc;border-color:#c9dee6}
+body.rd-modern.rd-light .rdHome :is(.rdPairOptions,.rdPairLedger) :is(summary,span,strong,p,b){color:#153a4c!important}
+body.rd-modern.rd-light .rdHome .rdLoading h3{color:#145d59!important}

@@ -135,6 +135,25 @@
   }
   activity(box,s.activity);node.append(box);
  }
+ function panelState(parent,calls){
+  if(!Array.isArray(calls))return;
+  const pair=calls.filter(x=>['Eşzamanlı panel · Tasarım','Eşzamanlı panel · Proses'].includes(x.stage));
+  if(!pair.length)return;
+  const ledger=document.createElement('section');ledger.className='rdPairLedger';
+  const heading=document.createElement('strong');heading.textContent='İlk iki panel · eşzamanlı';ledger.append(heading);
+  const grid=document.createElement('div');ledger.append(grid);
+  for(const title of ['Tasarım','Proses']){
+   const item=document.createElement('div'),name=document.createElement('span'),out=document.createElement('b');
+   name.textContent=title;
+   const row=pair.find(x=>x.stage==='Eşzamanlı panel · '+title);
+   const statuses={completed:'Yanıt alındı',failed:'Hata',pending:'Çalışıyor',interrupted:'Kesildi',cancelled:'İptal'};
+   const state=row?.status;
+   out.textContent=!state?'Bekliyor':statuses[state]||(/^http_\d{3}$/.test(state)?state.replace('http_','HTTP '):'Belirsiz');
+   item.dataset.state=state==='completed'?'done':!state||state==='pending'?'active':'stopped';
+   item.append(name,out);grid.append(item);
+  }
+  parent.append(ledger);
+ }
  function activity(parent,info){
   const calls=info?.calls||[];
   if(!calls.length)return;
@@ -142,7 +161,7 @@
   const label=document.createElement('summary');
   const sum=k=>calls.every(x=>Number.isSafeInteger(x[k]))?calls.reduce((a,x)=>a+x[k],0).toLocaleString('tr-TR'):'eksik';
   label.textContent='OpenAI · '+calls.length+' çağrı · Girdi '+sum('input')+' / çıktı '+sum('output')+' token';
-  details.append(label);
+  details.append(label);panelState(details,calls);
   for(const row of calls){
    const line=document.createElement('p');
    const status=({pending:'sürüyor',completed:'yanıt alındı',failed:'başarısız',interrupted:'kesildi · sonucu belirsiz',cancelled:'iptal edildi'})[row.status]||row.status;
@@ -161,8 +180,10 @@
   }catch{return false}
  }
  function progress(parent){
+  const progress=document.createElement('div');progress.setAttribute('role','status');parent.append(progress);
   const holder=document.createElement('div');holder.className='rdProgressCounts';holder.hidden=true;holder.setAttribute('role','status');parent.append(holder);
   return d=>{
+   progress.replaceChildren();panelState(progress,d.activity?.calls);
    const x=d.coverage;
    if(!x||![x.sources,x.reviews,x.candidates].every(v=>Number.isSafeInteger(v)&&v>=0))return;
    holder.hidden=false;holder.replaceChildren();
@@ -186,6 +207,9 @@
    .map(([k,v])=>v.toLocaleString('tr-TR',{maximumSignificantDigits:8})+' '+unit[k]).join(' · ');
   const brief=Array.isArray(plan.terms)?plan.terms.join(', '):'';
   add('h3',scope);
+  const kept=plan.retainedPanel==='process'?'Proses kaydı korunur. Tasarım panelinden devam edilir.':
+   plan.retainedPanel==='design'?'Tasarım kaydı korunur. Proses panelinden devam edilir.':'';
+  if(kept)add('p',kept);
   if(targets)add('p',targets);
   add('p','Araştırma tekrarlanmaz. '+plan.sources+' kaynak kaydı saklandı.'+(plan.steps?' Tasarım ve inceleme sürecinde '+plan.steps+' adım korundu.':'')+' Uzman yanıtlarında eksikler olabilir.');
   const details=add('details','');
@@ -211,7 +235,7 @@
   };
   button.onclick=()=>{
    if(!check()){button.disabled=true;status.textContent='Oturum, talep veya kayıt değişti ya da süre doldu. Çağrı yapılmadı.';return}
-   const message=[scope,brief,targets,plan.stage,cost,'Kesilen çağrı sağlayıcıya ulaşmış olabilir. İstek bir kez daha ücret doğurabilir.',
+   const message=[scope,brief,targets,kept||plan.stage,cost,'Kesilen çağrı sağlayıcıya ulaşmış olabilir. İstek bir kez daha ücret doğurabilir.',
     'Önceki teknik kapsam, kaynaklar ve taslaklar korunur. Yalnız eksik adımlar için bir defalık devam onayı veriyor musunuz?'];
    if(!confirm(message.join('\n\n'))){status.textContent='Devam onaylanmadı. Yeni çağrı yok.';return}
    if(!check()){status.textContent='Kayıt değişti. Çağrı yapılmadı.';return}
