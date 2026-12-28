@@ -63,3 +63,11 @@ test('Windows isolated server verifies cookie, origin, generation and review bef
  assert.equal(after.available,false);assert.equal(after.plan.windowsApi.remaining,12);
  assert.equal(a.calls.length,13);
 });
+
+test('desktop mask and spending consent start empty and disabled on Windows',()=>{
+ if(process.platform==='win32')assert.equal(require('../desktop/api-dialog').request(true),true);
+ const src=require('node:fs').readFileSync(require.resolve('../desktop/api-dialog'),'utf8');
+ assert.match(src,/UseSystemPasswordChar=\$true/);
+ assert.match(src,/\$start\.Enabled=\$false/);
+ assert.ok(!src.includes('process.env.OPENAI_API_KEY'));
+});

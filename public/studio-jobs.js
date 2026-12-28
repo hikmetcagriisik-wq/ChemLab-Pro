@@ -1,7 +1,15 @@
 'use strict';
 (() => {
  const ttl=50*60*1000,legacy='chemlab.work.v1',prefix='chemlab.work.v2.',saltKey='chemlab.work.salt';
- const token=()=>sessionStorage.getItem('chemlab_access_token')||document.getElementById('apiAccessToken')?.value?.trim();
+ // Local operator authentication stays in the HttpOnly cookie. The public
+ // generation marker rejects stale tabs. It never authorizes a request alone.
+ let desktop='';
+ function attachDesktop(id){
+  if(location.hostname!=='127.0.0.1'||location.protocol!=='http:'||!/^[0-9a-f-]{36}$/.test(id))return false;
+  desktop='desktop-'+id;
+  return true;
+ }
+ const token=()=>desktop||sessionStorage.getItem('chemlab_access_token')||document.getElementById('apiAccessToken')?.value?.trim();
  const valid=j=>/^[a-f0-9]{32}$/.test(j?.id)&&Number.isSafeInteger(j?.started)&&Date.now()-j.started>=0&&Date.now()-j.started<ttl;
  const encode=new TextEncoder(),handles=new WeakMap();
  const bytes=length=>crypto.getRandomValues(new Uint8Array(length));
@@ -26,7 +34,14 @@
   if(!salt){salt=pack(bytes(16));localStorage.setItem(saltKey,salt)}
   if(salt.length!==24||unpack(salt).length!==16)throw Error('storage');
   if(cache?.secret===secret&&cache.salt===salt)return cache;
-  const material=await derive(secret,unpack(salt),512);
+  let pass=secret;
+  if(desktop){
+   const k='chemlab.localWorkSalt';
+   let tab=sessionStorage.getItem(k);
+   if(!tab){tab=hex(bytes(32));sessionStorage.setItem(k,tab)}
+   pass=desktop+tab;
+  }
+  const material=await derive(pass,unpack(salt),512);
   if(token()!==secret)throw Error('session');
   const key=await aes(material.slice(0,32)),slot=prefix+hex(material.slice(32));material.fill(0);
   return cache={secret,salt,key,slot};
@@ -257,5 +272,5 @@
   };
   node.append(cancel);
  }
- window.StudioJobs={save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
+ window.StudioJobs={attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
 })();

@@ -2,7 +2,6 @@
 // Optional single-user Windows runtime. No API key in files, environment,
 // command-line arguments, callback URLs or web responses.
 const crypto=require('node:crypto'),path=require('node:path');
-const {execFileSync}=require('node:child_process');
 const validModel=m=>typeof m==='string'&&/^(?:gpt-|o[1-9])[\w.:-]{0,100}$/i.test(m)&&!m.toLowerCase().includes('sk-');
 function create({model,limit,key,consent}={}){
  if(consent!=='OPENAI API'||!validModel(model)||!Number.isSafeInteger(limit)||limit<1||limit>10000||
@@ -49,31 +48,15 @@ function configure(home,model){
   CHEMLAB_JOB_DIRECTORY:path.join(home,'operator-jobs')
  });
 }
-function promptKey(){
- const bin=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
- // PowerShell owns masked keyboard input. Only the parent reads its pipe.
- const script='$ErrorActionPreference="Stop";$s=Read-Host -AsSecureString;try{[Console]::Out.WriteLine("KEY="+[System.Net.NetworkCredential]::new("",$s).Password)}finally{$s.Dispose()}';
- return execFileSync(bin,['-NoProfile','-Command',script],{stdio:['inherit','pipe','ignore'],encoding:'utf8',windowsHide:true,maxBuffer:8192})
-  .match(/KEY=(sk-[\w-]{20,512})\s*$/)?.[1];
-}
 async function start(){
- if(process.platform!=='win32'||!process.stdin.isTTY||!process.stdout.isTTY)throw Error('terminal');
- const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
- let model,limit,consent;
- try{
-  console.log('ChemLab Pro • Yalnız bu Windows oturumu\nBu seçenek mevcut ve yetkili OpenAI API hesabınızı kullanır. ChatGPT aboneliğinden ayrıdır.\nHer model isteği ücret doğurabilir. Çağrı sınırı TL sınırı sağlamaz. Başlangıçta model çağrılmaz.\nYetkiniz veya harcama izniniz yoksa pencereyi kapatıp Baslat.cmd kullanın.');
-  consent=await rl.question('Bu oturumda ücretli kullanımı onaylıyorsanız OPENAI API yazın. ');
-  if(consent!=='OPENAI API')return;
-  model=(await rl.question('Yetkili Responses model kimliği ')).trim();
-  const raw=await rl.question('Bu oturum için en fazla kaç model çağrısına izin veriyorsunuz? ');
-  limit=Number(raw);
-  if(!validModel(model)||!/^[1-9]\d{0,4}$/.test(raw)||limit>10000)throw Error('setup');
- }finally{rl.close()}
- console.log('API anahtarını yalnız bu pencerede girip Enter tuşuna basın. Giriş gizlidir.');
- const session=create({model,limit,consent,key:promptKey()});
+ if(process.platform!=='win32')throw Error('Windows required');
+ const input=require('./api-dialog').request();
+ if(!input)return;
+ const session=create(input);
+ input.key='';
  const server=require('./start').launch({session});
  server.once('error',()=>{session.close();console.error('Başlatılamadı. Önce açık ChemLab konsolunu kapatın.');process.exitCode=1});
  server.once('ready',()=>console.log('OpenAI API oturumu hazır. Sağlayıcı yanıtı henüz doğrulanmadı. Kapatmak için Ctrl+C.'));
 }
-if(require.main===module)start().catch(()=>{console.error('Oturum açılmadı. Model, sınır ve Windows konsolunu kontrol edin.');process.exitCode=1});
+if(require.main===module)start().catch(()=>{console.error('Oturum açılmadı. Windows ayarlarını ve model kimliğini kontrol edin. Yerel araçlar için Baslat.cmd kullanın.');process.exitCode=1});
 module.exports={create,configure};
