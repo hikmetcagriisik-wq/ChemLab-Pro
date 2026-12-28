@@ -63,10 +63,12 @@
   const errors=[];
   for(const old of history){
    read(old);
-   const at=crossing(old,y),actual=crossing(old,target);
-   if(at==null||actual==null)continue;
-   const prefix=old.filter(([t])=>t<at).concat([[at,y]]);
-   if(prefix.length>=3)errors.push((target-y)/rate(prefix)-(actual-at));
+   const prefix=old.filter(([t])=>t<=end);
+   if(prefix.length<3||prefix.at(-1)[0]!==end||prefix.at(-1)[1]>=target)continue;
+   const forecast=(target-prefix.at(-1)[1])/rate(prefix);
+   if(forecast>end-prefix[0][0])continue;
+   const actual=crossing(old,target);
+   if(actual!==null&&actual>end)errors.push(forecast-(actual-end));
   }
   const remaining=(target-y)/rate(points);
   need(remaining<=end-points[0][0],'Tahmin ufku ölçülen süreyi aşar. Yeni bir ölçüm alın.');
@@ -113,7 +115,10 @@
   const trials=existing.trials!==undefined||incoming.trials!==undefined?{trials:reviews.merge(existing.trials,incoming.trials)}:{};
   const decisions=existing.trialReviews!==undefined||incoming.trialReviews!==undefined?
    {trialReviews:reviews.mergeDecisions(trials.trials||[],existing.trialReviews,incoming.trialReviews)}:{};
-  return {...existing,...machines,...trials,...decisions,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+  const curves=typeof module==='object'?require('./process-curve'):root.ProcessCurve;
+  const runs=existing.processRuns!==undefined||incoming.processRuns!==undefined?
+   {processRuns:curves.merge(existing.processRuns,incoming.processRuns)}:{};
+  return {...existing,...machines,...trials,...decisions,...runs,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
  }
  if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
