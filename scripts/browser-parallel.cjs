@@ -17,7 +17,7 @@ require('../expert').mount(app,{
  openai:async(_,json)=>{
   calls++;
 
-  const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-01|synthetic-session/);
+  const input=JSON.parse(json);assert.doesNotMatch(json,/PRIVATE|NUM-01|synthetic-session|SYN-REF|SYN-OLD/);
   if(input.roles?.[0].role==='science'&&gate){waiting=true;await gate;waiting=false;
    if(failOnce){failOnce=false;throw Object.assign(Error('synthetic'),{status:503})}
   }
@@ -57,6 +57,7 @@ require('../expert').mount(app,{
     if(u.origin!==base)return r.abort();
     if(u.pathname.startsWith('/api/')){
      if(!['/api/health','/api/expert','/api/expert/preview','/api/expert/status','/api/expert/continue'].includes(u.pathname))return r.abort();
+     if(req.method()==='POST'&&/SYN-REF|SYN-OLD/.test(req.postData()||''))errors.push('lot leaked');
      if(req.method()==='POST')posts.push([u.pathname,req.postDataJSON().parallelPanels]);
      if(live){
       const response=await r.fetch({url:local+u.pathname,maxRedirects:0});
@@ -71,6 +72,14 @@ require('../expert').mount(app,{
    const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut'),option=p.locator('#rdParallelPanels');
    const before=calls,startQueries=queries;
    await click('Fikir geliştir');await brief.fill('PRIVATE berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
+   await p.evaluate(()=>{
+    const d=ChemRD.localReport(ChemRD.intent(document.getElementById('universalBrief').value)),f=d.report.formulations[0];
+    const trials=[1,2].map(n=>({v:1,id:'SYN-OLD'+n,at:new Date(2024,0,n).toISOString(),scope:PilotReview.identity(d,f),
+     project:'SYN-OLD',revision:'SYN-OLD-v1',candidate:f.title,mode:'local',kg:250,sample:'old sample '+n,lot:'SYN-OLD',owner:'LAB',
+     metric:'ph',unit:'pH',test:'SYN-OLD',method:'SYN-M',value:3.4,uncertainty:0.01,low:3.3,high:3.5,state:'inside'}));
+    const lotReferences=[{v:1,id:'SYN-REF',at:new Date(2024,0,4).toISOString(),owner:'QA',reason:'SYN-REF',document:'SYN-REF',level:'lab',action:'adopt',trials:trials.map(t=>t.id)}];
+    localStorage.setItem('chemlab.factory.v1',JSON.stringify({version:1,records:[],trials,lotReferences}));
+   });
    await p.locator('.rdPairOptions>summary').click();
    assert.equal(await option.isChecked(),false);
    await option.check();await fits();
@@ -97,6 +106,8 @@ require('../expert').mount(app,{
     assert.equal(calls,before+2);await click('Eksik aşamadan devam et');
    }
    await out.locator('.rdProposalCards').waitFor();
+   await out.locator('.rdProposalCards .lotHint:visible').first().waitFor();
+   assert.doesNotMatch(await out.locator('.rdProposalCards').innerText(),/SYN-REF|SYN-OLD/);
    const total=width===320?6:5;
    assert.equal(calls,before+total);assert.equal(queries,startQueries+1);
    assert.equal(calls,billed);
@@ -111,6 +122,8 @@ require('../expert').mount(app,{
    else assert.equal(data.activity.calls[0].status,'http_503');
    const trial=out.locator('[data-trial]').first();
    await trial.locator('summary').first().click();
+   await trial.locator('.lotBook summary').first().click();
+   await trial.getByText(/SYN-REF · Etkin/).waitFor();
    await trial.getByLabel('Deney özelliği').selectOption('ph');
    await trial.getByText('Ölçüm öncesi tahmin',{exact:true}).click();
    for(const [name,value] of Object.entries({'Yöntem kodu':'SYN-M','Deney numunesi':'SYN-01','Deneyi yapan':'LAB',

@@ -559,6 +559,23 @@
    }catch(e){status.textContent=e.message}
   });
  }
+ function lotBook(parent,context,guard,render){
+  reference.panel(parent,context,guard,()=>{
+   render();
+   const panel=parent.querySelector('.lotBook');
+   if(panel)panel.open=true;
+  },{add,details,field,button:makeButton,decimal,fmt,reading,records,book:currentBook,storage,notify,states,metrics,modes,reference});
+ }
+ function lotHint(parent,d,f){
+  const note=add(parent,'p',null,'lotHint');
+  const context={scope:identity(d,f),kg:kgFor(d),candidate:f.title};
+  watch(note,()=>{
+   let n=0;
+   try{n=currentBook().references.reviews.filter(r=>r.status==='active'&&reference.matches(r.first,context)).length}catch{}
+   note.hidden=!n;
+   note.textContent=n?n+' incelenmiş lot referansı · Deney sonucu ve performans bölümünde yeni lotu karşılaştırın.':'';
+  });
+ }
  function memory(parent,guard){
   const box=details(parent,'Deney hafızası');box.classList.add('trialMemory');box.id='trialMemory';
   const header=add(box,'div'),grid=add(box,'div',null,'plantRow');
@@ -578,6 +595,7 @@
     add(header,'p','Bu tarayıcıdaki tüm projeler. Kayıtlar özelliğe ve yönteme göre değerlendirilir. Toplamlar ürün veya model başarı oranı vermez.');
     const reopen=()=>{render();const el=header.querySelector('.forecastLog');if(el)el.open=true};
     forecastLog(header,guard,reopen);
+    lotBook(header,null,guard,render);
     const summary=details(header,'Tasarım kaynağına göre ölçümler');
     for(const [mode,title] of Object.entries(modes)){
      const a=rows.filter(x=>x.mode===mode);
@@ -644,6 +662,7 @@
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
+    lotBook(log,context,guard,refresh);
     forecastLog(log,guard,refresh,context);
     const forecastView=log.querySelector('.forecastLog');if(forecastView)forecastView.open=true;
     if(summary.issues.length){
@@ -751,5 +770,5 @@
    };
   });
  }
- root.PilotReview={...api,entry,link,board,memory,flag};
+ root.PilotReview={...api,entry,link,board,memory,flag,lotHint};
 })(globalThis);

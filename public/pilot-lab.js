@@ -345,13 +345,13 @@
  }
  function prioritize(d,ranked){
   const scores=new Map(ranked.map(x=>[x,historyFor(d,x.f)]));
-  const order=x=>scores.get(x).open||scores.get(x).unavailable?3:scores.get(x).failed?2:scores.get(x).passed?0:1;
+  const order=x=>scores.get(x).open||scores.get(x).unavailable?3:scores.get(x).failed?2:1;
   return [...ranked].sort((a,b)=>a.tier-b.tier||Number(b.selectable)-Number(a.selectable)||order(a)-order(b));
  }
  function review(p,d,f){
   const box=section(p,'Karar özeti ve danışman · '+f.title);
   const h=historyFor(d,f);
-  add(box,'p','Aynı uygulama, faz ve girdi listesi · '+h.passed+' başarılı, '+h.failed+' başarısız cihaz kaydı. Oranlar ve lotlar farklı olabilir.');
+  add(box,'p','Aynı uygulama, faz ve girdi listesi · '+h.passed+' başarılı, '+h.failed+' başarısız cihaz kaydı. Oran ve lot farklı olabileceği için ailedeki başarı sıralamayı yükseltmez.');
   if(h.reviewed)add(box,'p',h.reviewed+' sapmanın tekrar ölçümü incelendi. Kayıt bir üretim onayı vermez.');
   const issues=lessons(d,f);
   if(h.failed)add(box,'strong','Önceki sapmayı tekrar denemeden incele. '+issues.join(' · '));

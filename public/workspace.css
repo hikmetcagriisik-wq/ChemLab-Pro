@@ -883,3 +883,15 @@ body.rd-modern.rd-light .rdHome .rdLoading h3{color:#145d59!important}
 body.rd-modern.rd-light .rdHome :is(.forecastLog,.forecastForm) :is(strong,small,span,p,label){color:#17344a!important}
 body.rd-modern.rd-light .rdHome :is(.forecastLog,.forecastForm) input{color:#17344a!important;background:#f5f8fa!important;border:1px solid #8da9b6!important}
 @media print{.forecastLog,.forecastForm{display:none!important}}
+
+.lotBook,.lotRecord,.lotResult{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.lotRecord,.lotResult{display:grid;line-height:1.45;gap:6px;padding:12px 0;border-top:1px solid #8ba2b955;margin-block:10px}
+.lotResult:not(:empty){background:#21978318;padding:12px;border-radius:10px;border-inline-start:3px solid #26907d}
+.lotResult:empty,.lotBook button[hidden],.lotHint[hidden]{display:none!important}
+.lotHint:not([hidden]){border-inline-start:3px solid #3ba597;padding:6px 12px}
+.lotBook :is(label,select,input,textarea){display:block;width:100%;min-width:0;box-sizing:border-box;margin-block:6px}
+.lotBook :is(input,select,textarea){min-height:42px;font-size:16px;padding:8px;border-radius:8px}
+.lotBook .btn{white-space:normal;max-width:100%;min-height:42px}
+body.rd-modern.rd-light .rdHome .lotBook :is(strong,small,span,p,label){color:#17344a!important}
+body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344a!important;background:#f5f8fa!important;border:1px solid #8da9b6!important}
+@media print{.lotBook,.lotHint{display:none!important}}
