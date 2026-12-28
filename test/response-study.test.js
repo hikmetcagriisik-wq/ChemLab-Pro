@@ -63,3 +63,17 @@ test('only append-only series merge; concurrent edits and foreign scopes cannot 
  assert.throws(()=>merge([s],[diff]));assert.throws(()=>merge([s],[{...short,scope:'another'}]));
  assert.throws(()=>merge(null));assert.deepEqual(merge(),[]);
 });
+test('facility restore adds a series or newer prefix without touching unrelated data',()=>{
+ const {mergeBackup}=require('../public/factory-lab');
+ const v={version:1,records:[]},s=complete();
+ const updated=mergeBackup({...v,profile:{kg:8},studies:[{...s,samples:[]}]},{...v,studies:[s]});
+ assert.deepEqual(updated.studies,[s]);assert.equal(updated.profile.kg,8);
+ assert.deepEqual(mergeBackup(updated,v),updated);
+ assert.throws(()=>mergeBackup(v,{...v,studies:[{...s,plan:[]}]}));
+});
+test('a known measurement that wins on both criteria rules out needless confirmation',()=>{
+ const s=complete();
+ for(const m of s.samples){m.delta=1;m.yield=90}
+ const result=analyze(s);
+ assert.equal(result.weak,false);assert.equal(result.candidate,undefined);
+});

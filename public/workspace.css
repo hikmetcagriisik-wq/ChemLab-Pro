@@ -820,3 +820,15 @@ body.rd-modern.rd-light .rdHome #studioAccess .rdAccessNotice strong {color:#703
 body.rd-modern #studioAccess .rdAccessNotice a {display:inline-block;padding:7px 0;font-weight:600}
 body.rd-modern #studioAccess .btn {display:block;width:100%;min-height:42px}
 body.rd-modern #studioAccess .btn[hidden] {display:none!important}
+
+.rdHome .studyPanel{overflow-wrap:anywhere;scroll-margin-top:5rem}
+.rdHome .studyPanel :is(input,select){min-width:0;max-width:100%}
+.rdHome .studyPanel input[type=checkbox]{width:1.1rem;height:1.1rem;margin-right:.5rem;vertical-align:middle}
+.rdHome .studyPanel [role=status]:empty{display:none}
+.rdHome .studyPanel .studyResult{border-inline-start:4px solid #18b890;padding:.8rem;background:#36bc9917;border-radius:.5rem;margin-block:1rem}
+.rdHome .studyPanel .studyMap{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));max-width:360px;gap:2px;margin:12px auto}
+body.rd-modern .rdHome .studyPanel .studyMap button{display:block!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:4px!important;width:100%!important;height:auto!important;aspect-ratio:1;font:600 14px system-ui!important;color:#713121!important;background:#f5c2b3!important}
+body.rd-modern .rdHome .studyPanel .studyMap .inside{color:#06463f!important;background:#8addc6!important}
+body.rd-modern .rdHome .studyPanel .studyMap .overlap{color:#663e02!important;background:#ffe19e!important}
+body.rd-modern .rdHome .studyPanel .studyMap button[aria-pressed=true]{outline:2px solid #347bd9!important;z-index:1}
+body.rd-modern.rd-light .rdHome .studyPanel :is(strong,label,p,summary){color:#17344a!important}

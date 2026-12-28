@@ -125,7 +125,9 @@
     measured:data.some(m=>equal(m.point,point)),physical,leverage:a.leverage});
   }
   const weak=color.weak||net.weak;
-  const options=weak?[]:pareto(grid.filter(p=>!p.measured&&p.physical));
+  const baseline=pareto(data);
+  const options=weak?[]:pareto(grid.filter(p=>!p.measured&&p.physical))
+   .filter(p=>!baseline.some(m=>m.upper<=p.upper&&m.lower>=p.lower));
   // Equal weights on the two conservative spans. Higher leverage breaks ties.
   function scale(key){
    const values=options.map(p=>p[key]),min=Math.min(...values),span=Math.max(...values)-min;
