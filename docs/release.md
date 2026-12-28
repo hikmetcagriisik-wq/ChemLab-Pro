@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v150
+
+[Windows](windows-v150.md) · [Kılavuz](studyo-v150.md) · [Kapsam](specialist-agents.md)
+
+Önbellek chemlab-pro-shell-v150. Yeni anahtar veya şema gerekmez. v149 kurulum ve yedekleme adımları geçerlidir. Önce node --test ve npm run check:release, ardından ayrı Playwright Core ortamında node scripts/browser-decisions.cjs ile node scripts/browser-continuity.cjs çalıştırın. Simülasyonda eşleşmeler, devam, duruş ve eksik yanıtta kesilen çağrı sayısını kontrol edin. Canlı --live denemesi yalnız herkese açık sayfayı okur ve yerel pilotu sınar. Gerçek API çağrısı için harcama yetkisi ve çalışan erişim ayrıca gerekir.
+
+Etkin işleri tamamlamadan güncellemeyin. Devam sözleşmesi değişti. Gerekirse aynı serviste önceki 39e65107fecd94fb188e73db02749f87e1e7f66e sürümüne dönün. Çalışan sürümü ve dosyaları yeniden kontrol edin. Eski sürüm yeni denetçi bağlantılarını gösteremez. Yedekleri ve yeni raporları koruyun.
+
 ## Stüdyo v149
 
 [Windows](windows-v149.md) · [Kılavuz](studyo-v149.md) · [Kabul matrisi](../TEST_MATRIX.md)

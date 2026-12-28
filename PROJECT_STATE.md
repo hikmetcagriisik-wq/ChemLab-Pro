@@ -1,3 +1,11 @@
+# Stüdyo v150 · uzmanlar arası denetim
+
+[Başlangıç](docs/v150-baslangic.md) · [Kılavuz](docs/studyo-v150.md) · [Windows](docs/windows-v150.md) · [Çalışma biçimi](docs/specialist-agents.md)
+
+- OpenAI üretim, danışma ve fikir akışında ayrı teknik panellerin ardından önce denetim sonra koordinasyon çalışır. Dört panel korunur. Roller aynı modelde yürütülen görevlerdir.
+- İlk bulgular rol kimliği üzerinden iki çağrıdan gelen gerekçelere bağlanır. Teknik duruş genel olumlu görüşle kaldırılmaz. Eksik karşı inceleme ek tasarım veya sentezi önler. Kayıtlı kararlar salt okunur kalır. v149 sunucu görevleri yeni sürümde yeniden oynatılamaz.
+- Gerçek sağlayıcı harcama sınırının değiştiği doğrulanmadı. Yeni ücretli çağrı yok. Windows paketi yerel çalışır. Denetim ekranının örnekleri sentetiktir.
+
 # Stüdyo v149 · parti düzeltme ve paçal
 
 [Başlangıç](docs/v149-baslangic.md) · [Kılavuz](docs/studyo-v149.md) · [Windows](docs/windows-v149.md)

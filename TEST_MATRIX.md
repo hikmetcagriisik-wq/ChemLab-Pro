@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v150
+
+- Temiz kurulum ve 664 başlangıç testi geçti. Son koşuda 687 test geçti. Geçersiz alan, mükerrer rol, sahte kimlik, tek taraflı duruş ve kopya yanıtlar ayrı sınandı. Kesinti testindeki eski sağlayıcı taklidi karşı inceleme üretmediğinde sentez durdu. Test verisi yeni sözleşmeye taşındı. Yeniden başlatma sonrası altı eşleşme de doğrulandı.
+- 18 Edge programı geçti. Sentetik sağlayıcıyla ürün ve fikir akışında mevcut dört panel, ayrı denetimden sonra koordinasyon, eksik yanıtta sentezin kesilmesi, pH çelişkisi, devam, kullanıcı onayı ve laboratuvar aktarımı denendi. 320, 390 ve 1440 pikselde ilk bulgu ve iki karşılık kontrol edildi.
+- Yerel yayın denetiminde 45 dosya ve erişim kuralı doğrulandı. Paçal kontrolünde 250 çift hedefli çözüm ve 500 uygunsuz örnek, proses kontrolünde 96 sentetik seri sınandı. Gerçek OpenAI erişimi, fabrika sonuçları ve bağımsız insan değerlendirmesi bunlarla doğrulanmaz.
+
 ## Stüdyo v149
 
 - Başlangıç 651/651. Kök ve desktop için ikinci temiz kurulumdan sonra 663, yerel ana talep yönlendirmesi sonrası 664/664 Node testi geçti. Atlanan, iptal edilen veya hatalı test yok. Yerel npm run check:release 45 uygulama dosyasını ve erişim denetimini doğruladı. Her iki npm audit --omit=dev taraması sertifika kontrolü açıkken bilinen açık bildirmedi.

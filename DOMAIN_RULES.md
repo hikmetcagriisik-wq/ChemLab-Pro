@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Uzmanlar arası denetim
+
+1. Önceki rolün ilk bulgusu, denetçi ve koordinatör yanıtı aynı rol kimliğine ait olmalı. Eşleşme sayısı deney sonucu veya doğruluk puanı değildir.
+2. Kaynak kimliği uzman kaydına aittir. Kaynağın iddiayı desteklemesi, ölçüm yöntemi ve ürün matrisi ayrıca değerlendirilir.
+3. Aynı modelin iki ayrı incelemesi insan onayı sağlamaz. Bir duruş çözülmeden fikir veya üretim taslağına geçilemez. Geçersiz karşı inceleme eksik sayılır ve ek çağrılar durur.
+
 ## Analitik sapma ve parti düzeltme
 
 1. Tehlike, uygunsuz yasal durum, bilinmeyen sapma sınıfı veya açık ilgili kalite bulgusu sayısal düzeltmeyi durdurur. Salt değer düzeltmesiyle serbest bırakma, uygunsuz bir girdiyi seyreltme veya güvenlik açısından kritik pH müdahalesi önerilmez. Yerel kod eşleşmesi ve onay beyanı hukuki veya fiziksel doğrulama değildir.

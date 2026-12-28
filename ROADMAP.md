@@ -7,3 +7,4 @@
 5. Mobil PWA akışları, kullanıcı kabul testleri, sağlayıcıların erişim ve maliyet doğrulaması, güvenli sürüm kontrolü.
 6. Kesikli proseslerde yeni bağımsız referans partileriyle doğrusal ve geçmişle düzeltilen tahminleri karşılaştırma. Hedefi gözlenmeyen partileri, örnekleme sıklığını, ara değer belirsizliğini ve hedef aşımını ayrı raporlama.
 7. Paçal hesaplarını gerçek matriste bağımsız numune ve tartım belirsizliğiyle sınama. Proses değişiminden sonra yöntemi yeniden doğrulama. Harici kalite ve stok sistemine bağlanmadan önce kapsam, erişim, imza, aktarım ve geri dönüş denetimi.
+8. Karşı incelemenin rol ve bulgu düzeyinde tutarlılığını ayrı bir laboratuvar incelemesi ve yetkili gerçek OpenAI hesabıyla değerlendirme. Yanlış olumlu, eksik, tekrar ve duruşları model sürümüyle birlikte ayrı izleme.
