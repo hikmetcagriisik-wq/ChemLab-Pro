@@ -525,6 +525,10 @@
  }
 
  // The default result is a weighing sheet. Technical review stays available on demand.
+ function guardBatch(){
+  const version=studioVersion(),session=window.StudioJobs?.token();
+  return ()=>!busy&&version===studioVersion()&&session===window.StudioJobs?.token();
+ }
  function compactRecipes(parent,d,ranked,details,overview,showStation){
    const head=make('div',null,'expertWizardHead');
    head.append(make('h2',d.report.title||'100 kg reçeteler'),make('p','100 kg giriş bazında · Pilot taslakları','muted'));
@@ -574,6 +578,9 @@
       const pilot=button('Cihaz ve lot kontrolü',()=>details(entry.index,true));pilot.className='btn';card.append(pilot);
       if(window.ProcessCurve){
        const curve=button('Proses eğrisini izle',()=>details(entry.index,'curve'));curve.className='btn';card.append(curve);
+       if(window.BatchPanel){
+        const review=button('Parti düzeltme',()=>details(entry.index,'batch'));review.className='btn';review.dataset.batchIndex=String(entry.index);card.append(review);
+       }
       }
      }
      parent.append(card);
@@ -608,6 +615,7 @@
      if(openStation){
       const sheet=Array.from(panel.querySelectorAll('[data-pilot-sheet]')).find(n=>!n.closest('[hidden]'));
       if(sheet){
+       if(openStation==='batch')return window.BatchPanel.reveal(sheet);
        if(openStation==='curve')sheet.addEventListener('toggle',()=>{
         const curve=sheet.querySelector('[data-process-curve]');
         if(curve){curve.open=true;curve.scrollIntoView({block:'start'})}
@@ -695,7 +703,7 @@
     window.StudioJobs?.activity(page,d.activity);
     if(current!==0){window.PilotReview?.link(page,d);window.PilotReview?.board(page,d.evidence)}
     advisor(page,d,shown?.f,shown?.index??-1);
-    if(shown?.selectable&&current!==1)window.FactoryLab?.mount(page,d,shown.f,shown.index);
+    if(shown?.selectable&&current!==1)window.FactoryLab?.mount(page,d,shown.f,shown.index,guardBatch());
    }
    if(current<=1&&ChemRD.purpleDrink(d.brief.intent))page.append(make('p',ChemRD.purplePlan(d.brief.intent).context,'rdSignal'));
    if(current===1)page.append(button('Tüm reçeteleri karşılaştır · '+ranked.length,()=>jump(0)));
@@ -748,7 +756,7 @@
       b.append(make('span',(n+1)+'. '+entry.status+(recipeIndex(d)===i?' · Seçili':''),'rdRecipeLabel'),make('strong',option.title||'Pilot reçete'),make('small',entry.codes));
       b.onclick=()=>{candidatePreview=i;paint();panel.querySelector('.rdRecipeCards')?.scrollIntoView({block:'start'})};selectors.append(b);
       recipeCard(cards,d,option,i,entry.selectable?select:null,entry);
-      if(entry.selectable&&isMain)window.FactoryLab?.mount(cards.lastElementChild,d,option,i);
+      if(entry.selectable&&isMain)window.FactoryLab?.mount(cards.lastElementChild,d,option,i,guardBatch());
 
       if(!entry.selectable){
        const box=cards.lastElementChild;
@@ -941,15 +949,25 @@
   const i=ChemRD.intent(body.question,body.manufacturingTarget);
   const d=ChemRD.localReport(i);d.brief.known={...i.requested};
   const adviser=window.ChemAdviser;
-  const aim=body.aim||(body.consult?(/sorun çözme/.test(body.question)?'problem':'idea'):'product');
-  if(aim!=='product'||adviser?.diagnose(body.question).hold){
+  const screening=adviser?.diagnose(body.question);
+  const aim=screening?.batch?'problem':body.aim||(body.consult?(/sorun çözme/.test(body.question)?'problem':'idea'):'product');
+  if(aim!=='product'||screening?.hold){
    const out=el('expertProjectOut');
    if(!adviser){out.textContent='Yerel inceleme modülü yüklenemedi.';return}
    const failed=f=>avoid(d,f);
    const attached=watchChoice&&body.question===watchChoice.question?watchChoice.source:null;
    const signature=()=>JSON.stringify([project(),watchChoice?.source?.url,document.querySelector('.rdAim [aria-pressed=true]')?.id,localStorage.getItem(activeKey)]);
    const before=signature();
-   adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,onSelect:(index,trial)=>{
+   const active=screening?.batch&&window.BatchPanel?restore()?.data:null;
+   const batchChoices=active?ChemRD.rankedOptions(active).filter(e=>e.selectable).map(e=>({
+    title:e.f.title,open:()=>{
+     if(busy||signature()!==before){out.textContent='Talep veya proje değişti. Yeniden inceleyin.';return}
+     latest=active;compose(false);goMain(1);
+     const link=out.querySelector('[data-batch-index="'+e.index+'"]');
+     if(link)link.click();else out.prepend(make('p','Kaynak reçete kullanılamıyor. Kayıtlı çalışmayı kontrol edin.'));
+    }
+   })):[];
+   adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,batchChoices,onSelect:(index,trial)=>{
     if(busy||signature()!==before||!adviser.ideas(ChemRD,d,failed).options.some(o=>o.index===index)){
      out.textContent='Talep, proje veya deneme geçmişi değişti. Fikirleri yeniden inceleyin.';return;
     }
@@ -967,7 +985,8 @@
   const out=el('expertProjectOut')||outOverride||outFor(scope),body=override||gather(scope),mode=body.mode||strategy();
   if(!internalNav){internalNav=true;try{document.querySelector('[data-tab="dashboard"]')?.click()}finally{internalNav=false}}
   if(!body.question?.trim()){out.textContent='Yalnız ne yapmak istediğinizi yazın. Örnek: Black carrot antosiyanin ekstraksiyonu veya mor içecek.';return;}
-  if(window.ChemAdviser?.diagnose(body.question).hold){runLocal({...body,aim:'problem'});return}
+  const screening=window.ChemAdviser?.diagnose(body.question);
+  if(screening?.hold||screening?.batch){runLocal({...body,aim:'problem'});return}
   const token=sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
@@ -1356,7 +1375,7 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)goMain(mainStage);else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v148.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v149.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings)).classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
   const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';goMain(mainStage);});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);
@@ -1412,7 +1431,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/studio-jobs.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/factory-lab.js','/adviser.js','/radar.js'];
+  const files=['/studio-jobs.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/factory-lab.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

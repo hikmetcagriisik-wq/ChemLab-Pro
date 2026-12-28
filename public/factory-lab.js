@@ -138,7 +138,7 @@
   a.href=url;a.download='ChemLab-pilot.'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }
 
- function mount(parent,d,f,index){
+ function mount(parent,d,f,index,isCurrent=()=>false){
   const box=section(parent,'Tesis, maliyet ve deney defteri');
   box.dataset.pilotSheet='1';
   box.addEventListener('toggle',()=>{
@@ -160,7 +160,8 @@
    for(const [key,title] of Object.entries({kg:'Giriş kg',capacity:'Şarj sınırı kg',litres:'Kullanılabilir hacim L',density:'Yoğunluk kg/L',resolution:'Terazi bölüntüsü g',net:'Ölçülen net ürün kg',energy:'Enerji kWh',tariff:'TL/kWh',water:'Su tüketimi L',extra:'Diğer gider TL',...(f.kind==='spray_feed'?{moisture:'Hedef nem %'}:{})})){
     fields[key]=field(setup,title,prior?.config?.[key]??book.profile?.[key]??(key==='kg'?d.brief.known?.batchKg??d.brief.basisKg??100:null));
    }
-   if(root.ProcessCurve&&root.PilotReview)root.ProcessCurve.mount(box,d,f,{add,section,btn,field,equipment,kg:fields.kg,read,write,download});
+   const review=root.PilotReview&&root.BatchPanel?.mount(box,d,f,{add,section,field,read,write,capacity:fields.capacity,resolution:fields.resolution,isCurrent});
+   if(root.ProcessCurve&&root.PilotReview)root.ProcessCurve.mount(box,d,f,{add,section,btn,field,equipment,kg:fields.kg,read,write,download,review});
    const lot=section(box,'Lot, kuru madde ve fiyatlar');
    add(lot,'p','Aynı aktif bileşeni ve aynı ölçüm bazını kullanın. Girdi yüzdeleri yaş bazdadır. Brix kuru madde yerine geçmez.');
    const refs=[];
@@ -229,7 +230,7 @@
     const items=read().records.filter(x=>x.scope===scope);
     log.replaceChildren();add(log,'summary','Sürüm geçmişi ve yedek · '+items.length);
     for(const r of items)btn(log,(r.variant?'Lot '+r.variant.lot+' · ':'')+new Date(r.at).toLocaleString('tr-TR')+' · '+fmt(r.plan.kg)+' kg · JSON',()=>download(JSON.stringify(r,null,2),'json','application/json'));
-    add(log,'p','Cihazlar, deney sonuçları, proses ölçümleri, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
+    add(log,'p','Cihazlar, deneyler, parti incelemeleri, proses ölçümleri, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
     const vault=grid(log),secret=add(add(vault,'label','Tesis yedek parolası'),'input');
     secret.type='password';secret.autocomplete='new-password';secret.placeholder='En az 12 karakter';
     const encrypted=bytes=>download(bytes,'clpf','application/octet-stream');

@@ -110,3 +110,16 @@ test('Eklemeli şifreli tesis yedeği bağlantıları ve bağımsız tekrarlar k
  assert.throws(()=>B.merge([run],[x,y],[{...x,revision:'bad'}]));
  assert.throws(()=>B.merge([run],[x,y],[{...y,id:'z'}]));
 });
+
+test('Pilot tartımında bölüntü, ağırlık uçları ve ölçüm payı hedefi bozarsa aday elenir',()=>{
+ const pass=B.plan(input({detail:{step:.1}})).options[0];
+ assert.equal(pass.pilot[0],25);assert.equal(pass.realized[0].nominal,12);
+ assert.ok(pass.realized[0].min<11.92&&pass.realized[0].max>12.08);
+ const exact=input({targets:[[11.9,12,12.1]],detail:{step:5}});
+ assert.equal(B.plan(exact).options.length,0);assert.match(B.plan(exact).reason,/terazi/);
+ const tiny=input({pilot:1,detail:{step:1}});assert.equal(B.plan(tiny).options.length,0);
+ const rounded=B.plan(input({pilot:101,detail:{step:1}})).options[0];
+ assert.equal(rounded.ideal[0],25.25);assert.equal(rounded.pilot[0],25);
+ assert.equal(rounded.total,125);approach(rounded.realized[0].nominal,1515/126);
+ for(const step of [-1,3,0,null])assert.throws(()=>B.plan(input({detail:{step}})));
+});

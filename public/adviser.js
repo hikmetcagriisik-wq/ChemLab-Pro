@@ -18,10 +18,11 @@
  ];
  function diagnose(text){
   const q=normalize(text);
-  const hold=/kontamin|bulas|alerjen|yabanci (madde|cisim)|metal parca|cam (parca|kir)|kuf|bozul|sismis|ambalaj sis|patojen|mikrob|zehirlen|salmonel|listeri|e[ .-]?coli|toksin|kritik limit|ccp sap|guvensiz|guvenlik suphe/.test(q);
+  const hold=/kontamin|bulas|alerjen|yabanci (madde|cisim)|metal parca|cam (parca|kir)|kuf|bozul|sismis|ambalaj sis|patojen|mikrob|zehirlen|salmonel|listeri|e[ .-]?coli|toksin|kritik limit|ccp sap|guvensiz|guvenlik suphe|kkp sap|kritik ph sap|geri cagirma|yasakli (madde|girdi)|mevzuata aykiri|yasal (limit|sinir).{0,20}(asildi|ust|as[aı]|gecti)|pestisit|agir metal|ta(g|k)sis|aflatoksin|kontamine|kirlilik suphe/.test(q);
+  const batch=!hold&&/(parti|lot|urun).{0,24}(kurtar|duzeltme|spesifikasyon disi|standart disi)|spesifikasyon disi.{0,28}(parti|lot|urun)|uygunsuz parti|otomatik pacal/.test(q);
   const matched=rules.filter(([id,re])=>id!=='baseline'&&re.test(q));
   const causes=hold?[]:[...matched,rules.at(-1)].map(([id,,name,branch,reason,trial,action])=>({id,name,branch,reason,trial,action}));
-  return {hold,causes,needsDetail:!matched.length,notice:hold?'Partiyi izole et ve kalite sorumlusuna bildir. Serbest bırakma, tadım, paçal veya yeniden işleme önerisi durduruldu.':'Olası nedenler gözlenen belirtilere göre sıralandı. Referans ve ölçüm ile doğrula.'};
+  return {hold,batch,causes,needsDetail:!matched.length,notice:hold?'Partiyi izole et ve kalite sorumlusuna bildir. Serbest bırakma, tadım, paçal veya yeniden işleme önerisi durduruldu.':'Olası nedenler gözlenen belirtilere göre sıralandı. Referans ve ölçüm ile doğrula.'};
  }
  function score(values){
   if(!Array.isArray(values)||values.length!==3||values.some(v=>!/^(10|[1-9])$/.test(String(v))||!['number','string'].includes(typeof v)))throw Error('Üç puanı da 1–10 arasında tam sayı olarak girin.');
@@ -68,7 +69,7 @@
   }
   return {options:options.slice(0,4),excluded,trial:plan(i)};
  }
- function screen({out,body,engine,report,make,button,collapse,onSelect,failed}){
+ function screen({out,body,engine,report,make,button,collapse,onSelect,failed,batchChoices=[]}){
   const panel=make('section',null,'expertStage rdAdvice'),check=diagnose(body.question);
   panel.setAttribute('aria-label','Yerel teknik inceleme');
   const head=body.aim==='problem'||check.hold?'Sorun incelemesi':'Ürün fikirleri';
@@ -77,13 +78,22 @@
    const text=make('p',check.notice,'rdHold');text.setAttribute('role','alert');
    panel.append(text,make('p','Olayı, etkilenen lotları ve ölçüm kanıtlarını tesisin uygunsuzluk kaydına ekleyin.'));
   }else if(body.aim==='problem'){
-   panel.append(make('p',check.needsDetail?'Belirti anlaşılmadı. Ne değişti, hangi aşamada ve hangi ölçüme göre?':check.notice));
+   panel.append(make('p',check.batch?'Önce partiyi ayırın. Güvenlik veya yasal uygunluk belirsizse kalite birimine bildirin.':check.needsDetail?'Belirti anlaşılmadı. Ne değişti, hangi aşamada ve hangi ölçüme göre?':check.notice));
    let first=true;
    for(const c of check.causes){
     const block=collapse(panel,c.name+' · '+c.branch,part=>{
      for(const [title,text] of [['Hipotez',c.reason],['Karşılaştırma deneyi',c.trial],['Doğrulanırsa',c.action]])part.append(make('strong',title),make('p',text));
     });
     block.open=first;first=false;
+   }
+   if(check.batch){
+    panel.append(make('strong','Parti düzeltme · yalnız bu cihazda'));
+    if(batchChoices.length){
+     const choices=make('select');choices.setAttribute('aria-label','İncelenecek aktif reçete');
+     for(const [i,item] of batchChoices.entries())choices.add(new Option(item.title,i));
+     panel.append(make('p','Partinin bağlı olduğu reçeteyi seçin. Analitik koşulları ve kalite kaydını birlikte denetleyin.'),choices,
+      button('Seçilen reçetede parti incele',()=>batchChoices[choices.selectedIndex]?.open()));
+    }else panel.append(make('p','Çalışmayı açıp reçete kartından Parti düzeltme seçin. Önce ürün ve parti kimliğini doğrulayın.'));
    }
    workshop(panel,check.causes,{make,button,collapse});
   }else{

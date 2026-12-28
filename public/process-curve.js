@@ -219,7 +219,7 @@
   return 'Yeşil ölçüm'+(main?' · Sarı hedef '+fmt(r.target,4)+' '+r.unit+(a.eta===null?'':' · Mavi tahmin'):'')+
    (refs.some(Boolean)?' · Mor aralık ve ortanca (en az 3 parti)':'');
  }
- function mount(box,d,f,{add,section,btn,field,equipment,kg,read,write,download}){
+ function mount(box,d,f,{add,section,btn,field,equipment,kg,read,write,download,review}){
   const scope=JSON.stringify([f.title,root.PilotReview.identity(d,f)]);
   const panel=section(box,'Parti takibi ve süre tahmini');
   panel.dataset.processCurve='1';panel.classList.add('processCurve');
@@ -297,6 +297,10 @@
   btn(footer,'Ölçümleri indir',()=>{
    need(rows.length,'Önce ölçüm girin.');
    download([columns,...rows.map(x=>x.join(';'))].join('\r\n'),'csv','text/csv');
+  });
+  const assess=review&&btn(footer,'Düzeltmeye aktar',()=>{
+   need(base?.closed&&['strength','brix'].includes(base.metric),'Önce renk veya Brix partisini kapatın.');
+   review(base);
   });
   const feedback=add(panel,'p');feedback.setAttribute('role','status');
   add(panel,'p','Yalnız saklanan ölçümler tesis yedeğine girer. Tahmin, durdurma emri veya kalite onayı vermez. Ürün ve proses kararını yetkili kişi doğrular.');
@@ -397,6 +401,7 @@
    undo.disabled=persist.disabled=!dirty;close.disabled=!rows.length;
    configured().forEach(node=>node.disabled=!!base||!!rows.length);
    entry.hidden=persist.hidden=close.hidden=!!base?.closed;
+   if(assess)assess.hidden=!base?.closed||!['strength','brix'].includes(base.metric);
    if(rows.length)cells.querySelectorAll('label').forEach((n,i)=>n.classList.toggle('curveCore',!i||axis[metric.value]===i));
    title.textContent=rows.length?batch.value+' · '+line.value+' · '+stages[stage.value]+' · '+(base?.closed?'Kapalı':dirty?'Saklanmadı':'Açık'):'İlk numune';
    log.replaceChildren();add(log,'summary','Ölçüm listesi · '+rows.length);

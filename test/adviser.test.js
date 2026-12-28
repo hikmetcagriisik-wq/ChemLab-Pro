@@ -39,3 +39,13 @@ test('individuals chart uses baseline only, moving ranges and decimal comma, cat
  for(const b of ['1 2 3','2 '.repeat(20),base+' error',base+'1e3',base+'1..1'])assert.throws(()=>a.chart(b,'1'));
  assert.throws(()=>a.chart(base,''));
 });
+
+test('Parti incelemesi yerelde kalır, tehlike ifadesi miktar hesabına yönlendirilmez',()=>{
+ for(const q of ['Parti düzeltme hesabı','Spesifikasyon dışı lot','Ürün kurtarma','Otomatik paçal istiyorum']){
+  assert.equal(a.diagnose(q).batch,true);
+ }
+ for(const q of ['Ağır metal bulundu, parti kurtar','Parti düzeltme, yasal limit aşıldı','KKP sapması, parti kurtarma','Spesifikasyon dışı lot mevzuata aykırı']){
+  const v=a.diagnose(q);assert.ok(v.hold);assert.equal(v.batch,false);
+ }
+ assert.equal(a.diagnose('Doğal kırmızı renkli ürün tasarla').batch,false);
+});

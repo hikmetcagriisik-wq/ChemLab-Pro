@@ -104,7 +104,12 @@
    });
   }
   for(const s of [x,...x.stocks])need(s.run===null||typeof s.run==='string'&&s.run.length>0&&s.run.length<=600,'Geçersiz proses kaydı.');
-  if(mix)need(x.detail===null,'Paçal girdilerini kontrol edin.');
+  if(mix&&x.detail!==null){
+   exact(x.detail,'step');
+   const step=x.detail.step;
+   need(number(step,1e-6,1e4)&&x.pilot>=step&&x.pilot/step<=1e9&&Math.abs(x.pilot/step-Math.round(x.pilot/step))<1e-6,
+    'Başlangıç numunesi terazinin pozitif gram bölüntüsüne uymalı.');
+  }
   return dims;
  }
  // Solve a small normalized square system. Dependent or ill-conditioned faces
@@ -137,6 +142,29 @@
   }
   for(let i=start;i<=rows.length-n+chosen.length;i++)vertices(rows,n,cb,chosen.concat([rows[i]]),i+1);
  }
+ // Test the actual pilot, without changing the unrounded plant balance or claiming
+ // that display resolution describes the full instrument uncertainty.
+ function weighing(x,ideal){
+  if(!x.detail)return {pilot:ideal,realized:null};
+  const step=x.detail.step;
+  const pilot=ideal.map(g=>Math.round(g/step)*step);
+  if(pilot.some((g,i)=>(ideal[i]>0&&g===0)||g>1000*x.stocks[i].kg+1e-9||g/step>1e9))return null;
+  const weights=[x.pilot,...pilot],readings=[x,...x.stocks].map(v=>v.values);
+  if(sum(weights)>1000*x.capacity+1e-9)return null;
+  const realized=x.targets.map((t,j)=>{
+   const nominal=dot(weights,readings.map(row=>row[j][0]))/sum(weights);
+   let min=Infinity,max=-Infinity;
+   // With a positive denominator each extreme of a ratio over a box occurs at a corner.
+   for(let mask=0;mask<2**weights.length;mask++){
+    const trial=weights.map((v,i)=>v===0?0:v+(mask&(1<<i)?step/2:-step/2));
+    min=Math.min(min,dot(trial,readings.map(row=>row[j][0]-row[j][1]))/sum(trial));
+    max=Math.max(max,dot(trial,readings.map(row=>row[j][0]+row[j][1]))/sum(trial));
+   }
+   return {nominal,min,max};
+  });
+  if(realized.some((r,i)=>r.min<x.targets[i][0]||r.max>x.targets[i][2]))return null;
+  return {pilot,realized};
+ }
  function mix(x){
   const {stocks,targets,kg:m}=x,n=stocks.length;
   const eq=[],limits=[[stocks.map(()=>1),x.capacity-m]];
@@ -151,6 +179,7 @@
    limits.push([stocks.map(s=>low-s.values[i][0]+s.values[i][1]),m*(v-u-low)]);
    limits.push([stocks.map(s=>s.values[i][0]+s.values[i][1]-high),m*(high-v-u)]);
   }
+  let rejected=0;
   const rows=[],priced=stocks.every(s=>s.price!==null);
   const close=(a,b)=>Math.abs(a-b)<=1e-10*Math.max(1e-6,Math.abs(a),Math.abs(b));
   // At most 4 candidate lots. Enumerate bounded corners even for redundant targets.
@@ -162,11 +191,15 @@
    if(total>x.capacity+1e-10||limits.some(([a,b])=>dot(a,amounts)>b&&!close(dot(a,amounts),b)))return;
    const metrics=targets.map((_,i)=>[0,1].map(k=>(m*x.values[i][k]+sum(stocks.map((s,j)=>amounts[j]*s.values[i][k])))/total));
    if(metrics.some((r,i)=>!close(r[0],targets[i][1])||checkReading(r,targets[i])!=='inside'))return;
+   const ideal=amounts.map(v=>v*x.pilot/m);
+   const weighed=weighing(x,ideal);
+   if(!weighed){rejected++;return}
    const cost=priced?dot(amounts,stocks.map(s=>s.price)):null;
    rows.push({amounts,added,total,metrics,cost,used:amounts.filter(Boolean).length,
     margin:Math.min(...metrics.map(([v,u],j)=>(Math.min(v-targets[j][0],targets[j][2]-v)-u)/(targets[j][2]-targets[j][0]))),
-    pilot:amounts.map(v=>v*x.pilot/m)});
+    ideal,...weighed});
   });
+  if(!rows.length&&rejected)return {reason:'Hedefe ulaşan kuramsal seçenekler terazi adımında doğrulanamadı. Numune kütlesini veya tartım yöntemini inceleyin.',options:[]};
   if(!rows.length)return {reason:'Bu stok, kapasite ve belirsizlik sınırlarında hedefi sağlayan paçal bulunamadı. Yöntemi ve uygun stokları yeniden kontrol edin.',options:[]};
   const options=[];
   function best(label,score){
@@ -177,7 +210,7 @@
   if(priced)best('En düşük ek girdi bedeli',r=>r.cost);
   best('En az stok çeşidi',r=>r.used);
   best('Sınıra en uzak oransal aralık',r=>-r.margin);
-  return {options,priced};
+  return {options,priced,rejected};
  }
  function delta(ref,lab){
   need([ref,lab].every(xs=>Array.isArray(xs)&&xs.length===3&&xs.every(v=>number(v,-500,500))),'CIELAB değerlerini kontrol edin.');

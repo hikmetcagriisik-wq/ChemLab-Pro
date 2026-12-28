@@ -54,9 +54,10 @@ function scenario(){
    stage(2);el('.rdRead input').click();stage(3);
    expect(studio.textContent.includes('Üretim föyü'),'sheet');
    const recovery=[...studio.querySelectorAll('details')].find(x=>x.firstElementChild?.textContent.startsWith('Parti kurtarma'));
-   const fields=recovery.querySelectorAll('input');fields[0].checked=true;
-   [100,15,12,100,125].forEach((v,j)=>fields[j+1].value=v);recovery.querySelector('button').click();
-   expect(recovery.textContent.includes('+25 kg'),'pilot correction');
+   // Positive +25 kg and its sample equivalent are checked after the async lot review in browser-batch.
+   expect(!recovery.querySelector('input')&&!recovery.textContent.includes('+25 kg'),'no unguarded dilution');
+   recovery.querySelector('button').click();
+   expect(studio.querySelector('[data-pilot-sheet][open]'),'review opens guarded factory ledger');
    expect(!el('.rdRead input').checked,'independent QC');
    stage(2);expect(el('.rdRead input').checked,'retain progress');
    for(const n of [4,5,6])stage(n);

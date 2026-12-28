@@ -288,13 +288,11 @@
   }
   if(stage===3){
    const box=section(p,'Parti kurtarma · karar ve küçük deneme');
-   add(box,'p','Partiyi ayır. Yalnız homojen, fazla güçlü ve doğrusal yanıt veren renklendiricide seyreltme hesabı. ΔE, ton, çökelti veya gıda güvenliği sorununu bu hesapla düzeltme.');
-   const ok=check(box,'Kalite birimi pilotu uygun buldu. Aynı analiz yöntemi ve uyumlu renksiz baz kullanıyorum.');
-   const g=grid(box),xs=['Mevcut kg','Ölçülen güç','Hedef güç','Pilot numune g','Azami son kg'].map(x=>field(g,x));
-   result(box,'Pilot düzeltmeyi hesapla',()=>{
-    need(ok.checked,'Önce uygunluk kontrolü yap.');
-    const [a,b,c]=recovery(...xs.map(val));
-    return 'A · İşlem görmemiş kontrolü ayır. B · '+fmt(val(xs[3]))+' g numuneye '+fmt(c)+' g baz ekle.\nParti karşılığı +'+fmt(a)+' kg → '+fmt(b)+' kg. Numune kaybı hariç. Güç, ΔE, KM, pH (sulu faz), viskozite, koruyucu düzeyi ve stabiliteyi tekrar doğrula. Yazılı onay olmadan partiye uygulama.';
+   add(box,'p','Partiyi ayırın. Kapalı partiden veya manuel ölçümden başlayın. Sınıflandırma ve kalite incelemesi olmadan miktar önerilmez.');
+   action(box,'Düzeltme incelemesini aç',()=>{
+    const sheet=p.querySelector('[data-pilot-sheet]');
+    if(sheet&&root.BatchPanel)root.BatchPanel.reveal(sheet);
+    else add(box,'p','Bu reçetede inceleme aracı kullanılamıyor. Kalite sorumlusuna başvurun.');
    });
    sheet(p,d,f);
   }
@@ -366,6 +364,8 @@
   paint();
   action(box,'Bu pilotu değerlendir',()=>{
    const q=ask.value.trim();if(!q)return;
+   const safety=root.ChemAdviser?.diagnose(q);
+   if(safety?.hold){transcript.replaceChildren();add(transcript,'p',safety.notice);return}
    const result=diagnose(q),topic=result.map(x=>x[0]).join(', ')||'Pilot incelemesi';
    const answer=[...result.flatMap(x=>x.slice(1)),...risks.slice(0,3),...(f.quality||[]).slice(0,3).map(x=>x.test)].filter(Boolean).join(' ');
    dialog.push({title:f.title,topic,answer:answer||'Mevcut ölçümlerle neden belirlenemedi. Kontrol numunesiyle karşılaştır.'});
@@ -680,15 +680,19 @@
   const query=add(box,'input');query.placeholder='Örn. Emülsiyon ayrıştı';query.setAttribute('aria-label','Gözlenen sorun');
   const answer=add(box,'div');answer.setAttribute('aria-live','polite');
   query.oninput=()=>{
-   answer.replaceChildren();if(!query.value.trim())return;
+   answer.replaceChildren();mixResult.textContent='';if(!query.value.trim())return;
+   const safety=root.ChemAdviser?.diagnose(query.value);
+   if(safety?.hold){add(answer,'p',safety.notice);return}
    const hits=diagnose(query.value);
    if(!hits.length)add(answer,'p','Eşleşme yok. Çökelti, verim, renk, yapışma, parlaklık, ayrışma veya topaklanma deneyin.');
    for(const [title,why,trial] of hits){add(answer,'strong',title);add(answer,'p',why+' '+trial)}
   };
   const mix=section(box,'İki lotla hedef güce ulaş');
+  add(mix,'p','Bu tasarım aracı yalnız onaylı stoklar içindir. Spesifikasyon dışındaki partiler için Parti düzeltme bölümünü açın.');
   const [a,b,t,m]=['Lot A gücü','Lot B gücü','Hedef güç','Toplam kg'].map((s,j)=>field(mix,s,j===3?kg:null));
-  const confirmed=check(mix,'Aynı pigment, matris, yöntem ve doğrusal güç ölçeği');
-  result(mix,'Paçalı hesapla',()=>{
+  const confirmed=check(mix,'İki lot da kullanım için uygun. Pigment, matris, yöntem ve doğrusal güç ölçeği aynı.');
+  const mixResult=result(mix,'Paçalı hesapla',()=>{
+   need(!root.ChemAdviser?.diagnose(query.value).hold,'Güvenlik şüphesi. Partiyi ayırın.');
    need(confirmed.checked,'Ölçüm bazını kontrol edin.');
    const [x,y]=standardize(val(m),val(a),val(b),val(t));
    return 'A '+fmt(x)+' kg + B '+fmt(y)+' kg. Ton, KM ve stabiliteyi ayrıca ölç. L*a*b* için kullanma.';

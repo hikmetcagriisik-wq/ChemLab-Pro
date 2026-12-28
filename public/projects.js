@@ -1035,6 +1035,9 @@
   async function decryptBook(bytes,password){return checkBook(await unseal(bytes,password,factoryHeader))}
 
   // Each append reads and checks the previous version in the same IndexedDB transaction.
+  function saved(){
+    if(typeof window!=='undefined')window.dispatchEvent(new Event('chemlab-quality-update'));
+  }
   function repository(indexedDB){
     let connection;
     function open(){
@@ -1071,7 +1074,7 @@
             store.put(next);
           }catch(e){failure=e;tx.abort()}
         };
-        tx.oncomplete=()=>resolve(next);
+        tx.oncomplete=()=>{resolve(next);saved()};
         tx.onabort=()=>reject(failure||Error('Depolama başarısız. Önceki sürüm korundu.'));
       });
     }
@@ -1087,7 +1090,7 @@
           if(!canExtend(read.result,next)){conflict=true;tx.abort();return}
           store.put(next);
         };
-        tx.oncomplete=()=>resolve(next);
+        tx.oncomplete=()=>{resolve(next);saved()};
         tx.onabort=()=>reject(Error(conflict?'Aynı, eski veya çakışan sürüm. Mevcut proje korundu.':'Yedek kaydedilemedi.'));
       });
     }
