@@ -33,6 +33,9 @@
   const {low,high,value,uncertainty:u}=x;
   need([low,high,value].every(n=>Number.isFinite(n)&&n>=min&&n<=max)&&low<=high,'Ölçüm ve alt–üst sınırları kontrol edin.');
   need(u===null||Number.isFinite(u)&&u>0&&u<=max-min,'Belirsizlik pozitif olmalı. Bilinmiyorsa boş bırakın.');
+  return interval(value,u,low,high);
+ }
+ function interval(value,u,low,high){
   if(u===null)return 'unknown';
   const tol=8*Number.EPSILON*Math.max(1,Math.abs(value),Math.abs(low),Math.abs(high),u);
   if(value+u<low-tol||value-u>high+tol)return 'outside';
@@ -124,7 +127,8 @@
  function records(data){
   need(data?.version===1&&Array.isArray(data.records),'Tesis defteri doğrulanamadı.');
   const rows=merge([],data.trials),decisions=mergeDecisions(rows,data.trialReviews);
-  return {rows,decisions,issues:cases(rows,decisions)};
+  const forecasts=mergeForecasts(rows,data.forecasts);
+  return {rows,decisions,forecasts,issues:cases(rows,decisions)};
  }
  function stats(rows,scope,kg,decisions=[]){
   const matched=rows.filter(x=>x.scope===scope&&x.kg===kg);
@@ -200,7 +204,84 @@
    return {...g,definite,unresolved:g.unknown+g.overlap,share:definite?g.inside/definite:null};
   });
  }
- const api={measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
+ // A prediction is committed separately before its first measurement. It can
+ // never be inferred from target limits or an existing observation on import.
+ const seriesKey=x=>JSON.stringify([x.scope,x.kg,x.mode,x.project,x.revision,x.candidate,x.lot,x.metric,x.unit,x.method,x.test,x.low,x.high]);
+ const specimen=x=>JSON.stringify([x.scope,x.kg,x.sample.trim().normalize().toLocaleUpperCase('tr-TR'),x.metric]);
+ const forecastFields=['v','id','at','scope','project','revision','mode','kg','candidate','method','sample','lot','owner','test','metric','unit','low','high','expected','tolerance','reference'];
+ function prediction(x){
+  need(exact(x,forecastFields)&&text(x.candidate,360)&&text(x.lot,60)&&stamp(x.at)&&Date.parse(x.at)<=Date.now(),
+   'Tahmin için aday, lot ve geçerli kayıt zamanı gerekli.');
+  const probe={...x,value:x.expected,uncertainty:x.tolerance};
+  need(x.tolerance!==null,'Tahmin için pozitif hata payı belirtin.');
+  validate({...probe,state:measure(probe)});
+  need(x.reference===null||text(x.reference,64),'Başvuru ölçümü geçersiz.');
+ }
+ function register(rows,x){
+  prediction(x);
+  need(!rows.some(y=>specimen(y)===specimen(x)),'Bu numunede ölçüm var. Tahmin için ölçülmemiş numune seçin.');
+  // Compare to the last comparable first observation known at registration.
+  const prior=rows.filter(y=>!y.retest&&y.at<x.at&&seriesKey(y)===seriesKey(x))
+   .sort((a,b)=>b.at.localeCompare(a.at)||a.id.localeCompare(b.id))[0];
+  return {...x,reference:prior?.id??null};
+ }
+ function mergeForecasts(rows,a=[],b=[]){
+  need(Array.isArray(a)&&Array.isArray(b)&&a.length<=5000&&b.length<=5000,'Tahmin defteri sınırı aşıldı.');
+  const map=new Map(),samples=new Map(),trials=new Map(rows.map(x=>[x.id,x]));
+  for(const x of [...a,...b]){
+   prediction(x);
+   if(map.has(x.id)){
+    need(JSON.stringify(map.get(x.id))===JSON.stringify(x),'Tahmin kimliği çakıştı. Önceki kayıt korundu.');continue;
+   }
+   need(!trials.has(x.id)&&!samples.has(specimen(x)),'Numune için önceden tahmin kaydedilmiş.');
+   if(x.reference!==null){
+    const y=trials.get(x.reference);
+    need(y&&!y.retest&&y.at<x.at&&seriesKey(y)===seriesKey(x),'Tahminin başvuru ölçümü uyuşmuyor.');
+   }
+   map.set(x.id,x);samples.set(specimen(x),x);
+  }
+  need(map.size<=5000,'En fazla 5000 tahmin kaydedilebilir.');
+  const seen=new Set();
+  for(const y of rows){
+   const x=samples.get(specimen(y));
+   if(y.forecastId===undefined&&(!x||y.at>x.at&&x.method.trim().normalize().toLocaleUpperCase('tr-TR')!==y.method.trim().normalize().toLocaleUpperCase('tr-TR')))continue;
+   need(x&&x.id===y.forecastId&&!y.retest&&!seen.has(x.id)&&x.at<y.at&&Date.parse(y.at)<=Date.now()&&
+    x.sample===y.sample&&seriesKey(x)===seriesKey(y),'Tahmin ile deney uyuşmuyor. Bekleyen tahmin üzerinden ölçümü girin.');
+   seen.add(x.id);
+  }
+  return [...map.values()].sort((a,b)=>b.at.localeCompare(a.at));
+ }
+ function observed(x,{value,uncertainty,owner,id,at}){
+  prediction(x);
+  const {expected,tolerance,reference,...context}=x;
+  const y={...context,value,uncertainty,owner,id,at,forecastId:x.id};
+  need(x.at<at&&Date.parse(at)<=Date.now(),'Ölçüm zamanı tahminden sonra olmalı.');
+  return validate({...y,state:measure(y)});
+ }
+ function compareForecasts(rows,forecasts){
+  const byId=new Map(rows.map(y=>[y.id,y])),pairs=new Map(rows.filter(y=>y.forecastId).map(y=>[y.forecastId,y]));
+  const groups=new Map();
+  for(const x of mergeForecasts(rows,forecasts)){
+   const k=JSON.stringify([seriesKey(x),x.tolerance]);
+   if(!groups.has(k))groups.set(k,{first:x,items:[],inside:0,outside:0,unknown:0,overlap:0,pending:0});
+   const g=groups.get(k),y=pairs.get(x.id),prior=byId.get(x.reference);
+   let state='pending',error=null;
+   if(y){
+    error=y.value-x.expected;
+    // Compare the full uncertainty interval to the error band, which may
+    // legitimately extend beyond the physical bounds of the measured property.
+    state=interval(y.value,y.uncertainty,x.expected-x.tolerance,x.expected+x.tolerance);
+   }
+   g[state]++;g.items.push({x,y,prior,error,state});
+  }
+  return [...groups.values()].map(g=>{
+   const done=g.items.filter(t=>t.y),paired=done.filter(t=>t.prior);
+   const mean=(list,fn)=>list.length?list.reduce((a,t)=>a+fn(t),0)/list.length:null;
+   return {...g,n:done.length,mae:mean(done,t=>Math.abs(t.error)),bias:mean(done,t=>t.error),
+    paired:paired.length,pairedMae:mean(paired,t=>Math.abs(t.error)),referenceMae:mean(paired,t=>Math.abs(t.y.value-t.prior.value))};
+  });
+ }
+ const api={register,mergeForecasts,compareForecasts,observed,measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
  const add=(p,tag,s,c)=>{const n=document.createElement(tag);if(c)n.className=c;if(s!=null)n.textContent=s;p.append(n);return n};
  const details=(p,s)=>{const el=add(p,'details',null,'expertMore');add(el,'summary',s);return el};
