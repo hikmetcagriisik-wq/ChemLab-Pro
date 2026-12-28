@@ -25,7 +25,8 @@
     const matches=Object.keys(vocabulary).filter(k=>vocabulary[k].test(s)||(k==='pigment'&&caramelClasses(s).length>0));
     return matches.length===1?matches[0]:null;
   }
-  function profile(rows){
+  function profile(rows){return profileWith(rows,role)}
+  function profileWith(rows,resolve){
     if(!Array.isArray(rows)||rows.length<2||rows.length>200)return null;
     const mass={};
     let total=0,known=0;
@@ -33,7 +34,8 @@
       if(typeof row?.name!=='string'||!row.name.trim()||!Number.isFinite(row.pct)||row.pct<0||row.pct>100)return null;
       total+=row.pct;
       // Only the local form builder marks explicitly selected A and B rows.
-      const key=row.pigmentRow===true?'pigment':role(row.name);
+      const key=row.pigmentRow===true?'pigment':resolve(row.name);
+      if(key&&!Object.hasOwn(vocabulary,key))return null;
       if(!key||!row.pct)continue;
       known+=row.pct;
       mass[key]=(mass[key]||0)+row.pct;
@@ -47,7 +49,7 @@
     const keys=Object.keys(value);
     return keys.length>=2&&keys.every(k=>Object.hasOwn(vocabulary,k)&&[1,2,3,4].includes(value[k]));
   }
-  const api={profile,valid,role,caramelClasses};
+  const api={profile,profileWith,valid,role,caramelClasses};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemRoles=api;
 })(globalThis);

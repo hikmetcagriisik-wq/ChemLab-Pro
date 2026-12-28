@@ -90,7 +90,7 @@
  }
  const families=[/siyah havuc/,/kirmizi lahana/,/pancar|beetroot/,/spirulina|phycocyanin|fikosiyanin/,/paprika/,/kurkumin|curcumin/,/karoten|carotene/,/sarimsak|garlic/,/kahve/,/kakao|cocoa/,/domates|tomato/,/karabiber|black pepper/];
  const family=name=>families.findIndex(r=>r.test(identity(name)));
- function comparePages(pages,pilot){
+ function comparePages(pages,pilot,profiles){
   if(!Array.isArray(pilot)||!pilot.length||pilot.some(r=>typeof r?.name!=='string'||!r.name.trim()))return [];
   const unique=rows=>new Set(rows.map(r=>identity(r.name))).size===rows.length;
   const valid=pilot.every(r=>Number.isFinite(r.pct)&&r.pct>0&&r.pct<=100)&&Math.abs(pilot.reduce((s,r)=>s+r.pct,0)-100)<1e-6&&unique(pilot);
@@ -102,14 +102,15 @@
    if(seen.has(key))continue;
    seen.add(key);
    const a=new Map(rows.map(r=>[identity(r.name),r])),b=new Map(pilot.map(r=>[identity(r.name),r]));
+   const reviewed=profiles?.get(p);
    const common=[...a.keys()].filter(k=>b.has(k));
-   const anchors=common.filter(k=>!['carrier','sweetener','acid','antioxidant','preservative','alkali','emulsifier','stabilizer'].includes(Roles.role(a.get(k).name))&&k!=='tuz');
+   const anchors=common.filter(k=>!['carrier','sweetener','acid','antioxidant','preservative','alkali','emulsifier','stabilizer'].includes(reviewed?.manual.get(a.get(k).name)||Roles.role(a.get(k).name))&&k!=='tuz');
    const similar=rows.filter(r=>!b.has(identity(r.name))&&family(r.name)>=0&&pilot.some(t=>family(t.name)===family(r.name)));
    if(!anchors.length&&!similar.length)continue;
-   const bins=Roles.profile(rows),roles=target&&bins?Object.keys(bins).filter(k=>bins[k]===target[k]).length:0;
+   const bins=reviewed?reviewed.bins:Roles.profile(rows),roles=target&&bins?Object.keys(bins).filter(k=>bins[k]===target[k]).length:0;
    const lines=[...new Set([...a.keys(),...b.keys()])].map(k=>{
     const x=a.get(k),y=b.get(k);
-    return {name:(x||y).name,archive:x?.pct??null,pilot:valid&&y?y.pct:null,shared:!!(x&&y),delta:valid&&x&&y?y.pct-x.pct:null};
+    return {name:(x||y).name,...(x&&reviewed?.manual.has(x.name)?{localRole:reviewed.manual.get(x.name)}:{}),archive:x?.pct??null,pilot:valid&&y?y.pct:null,shared:!!(x&&y),delta:valid&&x&&y?y.pct-x.pct:null};
    });
    const overlap=valid?lines.reduce((s,r)=>s+Math.min(r.archive||0,r.pilot||0),0):0;
    matches.push({p,lines,valid,anchors:anchors.length,roles,similar:similar.length,overlap,common:common.length,full:valid&&common.length===lines.length});
