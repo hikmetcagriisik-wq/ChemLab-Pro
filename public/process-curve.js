@@ -129,15 +129,23 @@
   const remaining=raw.remaining-median(errors);
   return remaining>0&&remaining<=raw.obs.span?remaining:null;
  }
+ function reference(r,earlier){
+  const samples=new Map(r.points.map(row=>[row[0],[]]));
+  for(const old of earlier)for(const row of old.points){
+   if(samples.has(row[0]))samples.get(row[0]).push({last:row});
+  }
+  return r.points.map(row=>({minute:row[0],bands:compare(row,samples.get(row[0]))}));
+ }
  function analyze(r,history=[]){
   validate(r);
-  const raw=prediction(r),cut=raw.elapsed,prior=[],excluded={other:0,open:0,time:0,missing:0};
+  const raw=prediction(r),cut=raw.elapsed,earlier=[],prior=[],excluded={other:0,open:0,time:0,missing:0};
   const runs=merge(history).sort((a,b)=>a.start-b.start);
   for(const old of runs){
    if(id(old)===id(r))continue;
    if(series(old)!==series(r)){excluded.other++;continue}
    if(!old.closed){excluded.open++;continue}
    if(finish(old)>=r.start){excluded.time++;continue}
+   earlier.push(old);
    // Always cut at the same observed minute. Never synthesize a point using the next sample.
    const prefix=old.points.filter(p=>p[0]<=cut),last=prefix.at(-1);
    if(!last||last[0]!==cut){excluded.missing++;continue}
@@ -161,11 +169,247 @@
   const remaining=useHistory?learned:raw.remaining;
   const b=raw.brix;
   const projected=b?.count>=3&&b.steady&&remaining!==null&&remaining<=b.span?r.points.at(-1)[2]+b.rate*remaining:null;
-  return {...raw,remaining,baseline:raw.remaining,learned,useHistory,eta:remaining===null?null:cut+remaining,
+  return {...raw,reference:reference(r,earlier),remaining,baseline:raw.remaining,learned,useHistory,eta:remaining===null?null:cut+remaining,
    brixEnd:valid(projected,2)?projected:null,bands,prior,excluded,n:scored.length,mae:mae(scored),
    bias:mean(scored.map(x=>x.error)),paired:paired.length,pairedMae,correctedMae};
  }
  const api={analyze,validate,parse,merge,save,series,id,crossing,columns};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
- root.ProcessCurve=api;
+ const fmt=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumFractionDigits:d}):'—';
+ const minutes=v=>v===null?'—':v>0&&v<.1?'<0,1':fmt(v,1);
+ const date=v=>new Date(v).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'});
+ function chart(parent,r,a,i){
+  const el=(tag,attrs,label)=>{
+   const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
+   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+   if(label!==undefined)n.textContent=label;
+   return n;
+  };
+  const svg=el('svg',{viewBox:'0 0 332 155',role:'img','aria-label':'Zamana karşı '+labels[i]+' ölçümleri. Değerler ölçüm listesinde.'});
+  const draw=(...args)=>svg.append(el(...args));
+  const p=r.points,main=i===axis[r.metric],t0=p[0][0],end=(main?a.eta:null)??a.elapsed;
+  const refs=a.reference.map(x=>x.bands.find(b=>b.i===i));
+  const values=p.map(x=>x[i]).filter(Number.isFinite).concat(main?[r.target]:[],refs.flatMap(b=>b?[b.low,b.high]:[]));
+  const lo=Math.min(...values),hi=Math.max(...values);
+  const x=t=>62+256*((t-t0)/(end-t0||1)),y=v=>120-96*((v-lo)/(hi-lo||1));
+  const line=(x1,y1,x2,y2,stroke,dash='')=>draw('line',{x1,y1,x2,y2,stroke,'stroke-width':1.7,'stroke-dasharray':dash||'none'});
+  const label=(x,y,text,anchor='end')=>draw('text',{x,y,fill:'currentColor','text-anchor':anchor,'font-size':parent.clientWidth<300?16:12},text);
+  const short=v=>Math.abs(v)>=10000?v.toExponential(1):fmt(v);
+  if(hi!==lo){label(56,28,short(hi));line(62,24,318,24,'currentColor','1 6')}
+  label(56,124,short(lo));line(62,120,318,120,'currentColor','1 6');
+  label(62,144,minutes(t0),'start');if(end>t0)label(320,144,minutes(end)+' dk');
+  if(main){
+   line(62,y(r.target),318,y(r.target),'#d58c20','5 4');
+   if(a.eta!==null)line(x(a.elapsed),y(a.value),318,y(r.target),'#4099da','3 4');
+  }
+  p.forEach((row,j)=>{
+   const b=refs[j],prev=p[j-1],at=x(row[0]);
+   if(b){
+    line(at,y(b.low),at,y(b.high),'#9982cd');
+    line(at-6,y(b.median),at+6,y(b.median),'#9982cd');
+   }
+   if(row[i]===null)return;
+   if(prev&&prev[i]!==null)line(x(prev[0]),y(prev[i]),at,y(row[i]),'#13ac96');
+   draw('circle',{cx:at,cy:y(row[i]),r:3.3,fill:'#13ac96'});
+  });
+  parent.replaceChildren(svg);
+  return 'Yeşil ölçüm'+(main?' · Sarı hedef '+fmt(r.target,4)+' '+r.unit+(a.eta===null?'':' · Mavi tahmin'):'')+
+   (refs.some(Boolean)?' · Mor aralık ve ortanca (en az 3 parti)':'');
+ }
+ function mount(box,d,f,{add,section,btn,field,equipment,kg,read,write,download}){
+  const scope=JSON.stringify([f.title,root.PilotReview.identity(d,f)]);
+  const panel=section(box,'Parti takibi ve süre tahmini');
+  panel.dataset.processCurve='1';panel.classList.add('processCurve');
+  const form=p=>add(p,'div',null,'curveGrid');
+  const text=(p,label)=>{const e=add(add(p,'label',label),'input');e.maxLength=64;return e};
+  const select=(p,label)=>add(add(p,'label',label),'select');
+  const options=(p,items)=>{p.replaceChildren();for(const [v,t] of Object.entries(items))add(p,'option',t).value=v};
+  const clock=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const cols=['dk','Renk','°Bx','°C','pH','Nem %'];
+  const table=(p,titles,rows)=>{
+   const node=add(p,'div',null,'curveTable');node.tabIndex=0;
+   const t=add(node,'table'),tr=add(add(t,'thead'),'tr');
+   for(const title of titles)add(tr,'th',title).scope='col';
+   const body=add(t,'tbody');
+   for(const row of rows){const line=add(body,'tr');for(const value of row)add(line,'td',value)}
+  };
+  const stageFor=()=>d.brief?.intent?.makeCaramel||/karamel/i.test(f.title)?'caramel':f.kind==='extraction_charge'?'extraction':'other';
+  let base,rows=[],history=[],pending,dirty=false,serial=0;
+  add(panel,'p','Aynı partiden zaman sırasıyla numune girin. Bu cihazdaki ölçümler modele gitmez. Yalnız kesikli işlemler için kullanın.');
+  const nav=add(panel,'div',null,'curveNav'),pick=select(nav,'Bu reçetenin kayıtları');
+  const open=btn(nav,'Partiyi aç',()=>restore()),fresh=btn(nav,'Yeni parti',()=>reset());
+  const settings=section(panel,'Parti bilgileri');settings.open=true;
+  const setup=form(settings),stage=select(setup,'İşlem'),batch=text(setup,'Parti kodu'),start=text(setup,'Parti başlangıcı');
+  start.type='datetime-local';
+  const line=text(setup,'Üretim hattı'),weight=field(setup,'Parti girişi kg',kg.input.value);
+  line.value=equipment.value;
+  const route=text(setup,'Proses sürümü'),method=text(setup,'Yöntem kodu'),metric=select(setup,'İzlenen özellik');
+  const unit=select(setup,'Renk birimi'),target=field(setup,'Parti hedefi');
+  const info=add(settings,'p','Proses sürümünü hammadde, koşul veya rota değişince yenileyin. Aynı cihaz, numune hazırlığı, seyreltme ve ölçüm bazına aynı yöntem kodunu verin. Hat ve kütle ilk açılışta tesis formundan alınır.');
+  options(stage,stages);stage.value=stageFor();start.value=clock(Date.now());
+  function refreshMetric(v){
+   const keys={caramel:['strength'],concentration:['brix'],drying:['moisture']}[stage.value]||['strength','brix','moisture'];
+   options(metric,Object.fromEntries(keys.map(k=>[k,labels[axis[k]]])));
+   if(keys.includes(v))metric.value=v;
+   const values=units[metric.value];options(unit,Object.fromEntries(values.map(x=>[x,x])));
+   unit.parentElement.firstChild.textContent=metric.value==='strength'?'Renk birimi':'Hedef birimi';
+   target.input.value='';
+   info.textContent=info.textContent.split(' • ')[0]+(stage.value==='drying'?' • Kesikli numunede yaş bazda nem izlenir. Sürekli kurutucuda kalış süresi hesaplanmaz.':'');
+  }
+  refreshMetric();stage.onchange=()=>refreshMetric();metric.onchange=()=>refreshMetric(metric.value);
+  const title=add(panel,'strong'),results=add(panel,'div',null,'curveReport');
+  results.setAttribute('aria-live','polite');
+  const entry=add(panel,'div'),cells=form(entry);
+  const inputs=['Dakika','Renk gücü','Brix °Bx','Sıcaklık °C','Ölçülen pH','Nem %'].map(name=>field(cells,name));
+  const commands=add(entry,'div',null,'curveNav');
+  const append=btn(commands,'Ölçüm ekle',()=>apply([inputs.map(x=>x())]));
+  append.classList.add('curveMain');
+  const undo=btn(commands,'Son satırı çıkar',()=>{
+   need(rows.length>(base?.points.length||0),'Kayıtlı satırlar korunur.');
+   rows.pop();paint();
+  });
+  const csv=section(entry,'CSV ile ölçüm ekle');
+  add(csv,'p','Sırasıyla dakika, renk gücü, Brix, °C, pH ve nem %. Boş ölçüm için iki ayıracı bitişik bırakın. Başlık isteğe bağlıdır.');
+  add(csv,'code',columns);
+  const source=add(add(csv,'label','Altı sütunlu CSV'),'input');source.type='file';source.accept='.csv,text/csv';
+  const preview=add(csv,'div');
+  const accept=btn(csv,'Satırları ekle',()=>{need(pending,'Önce dosyayı seçin.');apply(pending);csv.open=false});
+  function cancel(){serial++;pending=null;source.value='';preview.replaceChildren();accept.disabled=true}
+  cancel();
+  source.onchange=async()=>{
+   const file=source.files[0];cancel();const request=serial;
+   if(!file)return;
+   try{
+    need(file.size>0&&file.size<=100000,'Dosya boş veya 100 KB sınırını aşıyor.');
+    const data=await file.text();if(serial!==request||!panel.isConnected)return;
+    const points=parse(data,metric.value);
+    readings(rows.concat(points),metric.value);
+    pending=points;add(preview,'p',points.length+' yeni ölçüm · İlk beş satırı ve birimleri kontrol edin.');
+    table(preview,cols,points.slice(0,5).map(row=>row.map(v=>fmt(v,5))));
+    accept.disabled=false;
+   }catch(e){preview.textContent=e.message}
+  };
+  const log=section(panel,'Ölçüm listesi'),footer=add(panel,'div',null,'curveNav');
+  const persist=btn(footer,'Partiyi sakla',()=>record(false)),close=btn(footer,'Partiyi kapat',()=>record(true));
+  btn(footer,'Ölçümleri indir',()=>{
+   need(rows.length,'Önce ölçüm girin.');
+   download([columns,...rows.map(x=>x.join(';'))].join('\r\n'),'csv','text/csv');
+  });
+  const feedback=add(panel,'p');feedback.setAttribute('role','status');
+  add(panel,'p','Yalnız saklanan ölçümler tesis yedeğine girer. Tahmin, durdurma emri veya kalite onayı vermez. Ürün ve proses kararını yetkili kişi doğrular.');
+  function reload(){
+   history=merge(read().processRuns).filter(x=>x.scope===scope).sort((a,b)=>b.start-a.start);
+   options(pick,history.length?history.map(x=>x.batch+' · '+x.equipment+' · '+stages[x.stage]+(x.closed?' · Kapalı':' · Açık')):['Henüz parti yok']);
+   open.disabled=pick.disabled=!history.length;
+  }
+  function current(points=rows){
+   if(base)return {...base,points};
+   return {scope,project:d.projectId||'local',revision:d.revisionId||'local',batch:batch.value.trim(),start:new Date(start.value).getTime(),
+    route:route.value.trim(),stage:stage.value,method:method.value.trim(),equipment:line.value.trim(),kg:weight(),
+    metric:metric.value,unit:unit.value,target:target(),points,closed:false};
+  }
+  const configured=()=>Array.from(setup.querySelectorAll('input,select'));
+  const typing=()=>inputs.some(x=>x.input.value.trim())||pending;
+  function canLeave(){return !((!base&&rows.length)||dirty||typing())||confirm('Saklanmamış girişler bırakılacak. Devam edilsin mi?')}
+  function reset(){
+   if(!canLeave())return;
+   base=undefined;rows=[];batch.value='';start.value=clock(Date.now());settings.open=true;
+   inputs.forEach(x=>x.input.value='');reload();paint();batch.focus();
+  }
+  function restore(){
+   const r=history[Number(pick.value)];
+   if(!r||!canLeave())return;
+   const latest=merge(read().processRuns).find(x=>id(x)===id(r));
+   if(!latest||latest.scope!==scope){reload();throw Error('Parti değişti. Güncel listeyi kontrol edin.')}
+   base=latest;rows=latest.points.slice();
+   stage.value=base.stage;refreshMetric(base.metric);unit.value=base.unit;target.input.value=base.target;
+   batch.value=base.batch;line.value=base.equipment;weight.input.value=base.kg;
+   route.value=base.route;method.value=base.method;start.value=clock(base.start);
+   inputs.forEach(x=>x.input.value='');settings.open=false;paint();
+  }
+  function apply(extra){
+   need(extra===pending?!inputs.some(x=>x.input.value.trim()):!pending,'Dosya ve tek satır girişini ayrı ekleyin.');
+   need(!base?.closed,'Parti kapalı.');
+   const next=rows.concat(extra);validate(current(next));
+   need(finish(current(next))<=Date.now(),'Gelecekteki ölçüm kullanılamaz. Parti başlangıcını kontrol edin.');
+   rows=next;inputs.forEach(x=>x.input.value='');settings.open=false;paint();
+   results.scrollIntoView({block:'nearest'});
+  }
+  function record(closed){
+   need(panel.isConnected&&!base?.closed,'Partiyi yeniden açın.');
+   need(!typing(),'Bekleyen satırı önce ekleyin veya temizleyin.');
+   const r=validate({...current(),closed});
+   if(closed&&!confirm('Parti kapanınca yeni satır eklenemez. Kayıt geçmiş karşılaştırmasına girebilir. Kapatılsın mı?'))return;
+   const book=read(),processRuns=save(book.processRuns,r,base);
+   write({...book,processRuns});
+   base=r;rows=r.points.slice();reload();pick.value=String(history.findIndex(x=>id(r)===id(x)));paint();
+   feedback.textContent=closed?'Parti kapatıldı.':'Ölçümler bu cihazda saklandı.';
+  }
+  function report(r,a){
+   const say=(s,warn=false)=>add(results,'p',s,warn?'curveWarn':null);
+   const kpi=add(results,'div',null,'curveKpi');
+   for(const [title,value] of [['Son ölçüm',fmt(a.value,4)+' '+r.unit],['Kalan',a.remaining===null?'—':'≈ '+minutes(a.remaining)+' dk'],['Hedef dakika',a.eta===null?'—':'≈ '+minutes(a.eta)]]){
+    const cell=add(kpi,'div');add(cell,'span',title);add(cell,'strong',value);
+   }
+   if(a.reason)say(a.reason,true);
+   if(a.eta!==null)say((a.useHistory?'Geçmiş hata düzeltmesi':'Doğrusal tahmin')+' · Yaklaşık '+date(r.start+Math.round(a.eta)*60000)+' · Son numuneden itibaren.');
+   const choose=select(results,'Grafikte göster'),plot=add(results,'div'),legend=add(results,'p');
+   options(choose,Object.fromEntries(labels.map((name,i)=>[i,name+' · '+(i===axis[r.metric]?r.unit:cols[i])])
+    .filter(([i])=>i>0&&r.points.some(row=>row[i]!==null))));
+   choose.value=String(axis[r.metric]);
+   choose.onchange=()=>{legend.textContent=chart(plot,r,a,Number(choose.value))};
+   choose.onchange();
+   const speed=x=>fmt(x,5);
+   if(a.obs){
+    say('Ortalama hız '+speed(a.obs.rate)+' '+r.unit+'/dk · Son aralık '+speed(a.obs.recent)+' '+r.unit+'/dk');
+    if(a.remaining!==null&&Math.abs(a.obs.recent)>Math.abs(a.obs.rate))say('Son aralık hızlandı. Hedef aşımı olasılığını yeni numuneyle kontrol edin.',true);
+    if(a.remaining!==null&&Math.abs(a.obs.recent)<Math.abs(a.obs.rate))say('Son aralık yavaşladı. Hedefin gerisinde kalma riski var.',true);
+   }
+   if(a.colour&&r.metric!=='strength')say('Renk gücü değişimi '+speed(a.colour.rate)+' yöntem birimi/dk');
+   if(a.brix)say('Brix değişimi '+speed(a.brix.rate)+' °Bx/dk'+(a.brixEnd===null?' · Hedefte Brix tahmini yok.':' · Hedefte ≈ '+fmt(a.brixEnd)+' °Bx'));
+   const divergent=a.bands.filter(b=>b.outside);
+   if(divergent.length)say('Geçmiş aralığının dışında · '+divergent.map(b=>b.name).join(', ')+'. Yöntem ve numune koşullarını kontrol edin. Geçmiş düzeltmesi kullanılmadı.',true);
+   say(a.n?'Geriye dönük sınama · '+a.n+' parti · Doğrusal tahminin ortalama mutlak hatası '+minutes(a.mae)+' dk.':'Bu dakikada sınanabilir geçmiş parti yok. Hata payı bilinmiyor.');
+   if(a.n>0&&a.n<3)say('Bu örnek sayısı hata payını genellemek için yetersiz.');
+   if(r.closed)say('Kapalı kayıttaki tahmin son ölçüm anının geriye dönük hesabıdır.');
+   const stats=section(results,'Partiler ve tahmin hataları');
+   const e=a.excluded;
+   add(stats,'p',minutes(a.elapsed)+'. dakikada '+a.prior.length+' önceki kapalı parti. Dışarıda kalanlar · Farklı seri '+e.other+' · Açık '+e.open+' · Sonraki veya çakışan '+e.time+' · Aynı dakika yok '+e.missing+'.');
+   add(stats,'p','Aynı reçete, proses, sürüm, hat, kütle, ölçüt, birim, hedef ve yöntem gerekir. Ölçülen aralıklar kontrol limiti değildir. Eksik ölçüm sıfır sayılmaz.');
+   if(a.bands.length)table(stats,['Özellik','n','Alt','Ortanca','Üst','Şimdi'],a.bands.map(b=>[b.name,b.n,...[b.low,b.median,b.high,b.value].map(n=>fmt(n,4))]));
+   else add(stats,'p','Sapma için aynı dakikada en az üç karşılaştırılabilir parti gerekir.');
+   if(a.prior.length){
+    add(stats,'p','İlk hedef geçişi dakika cinsinden verilir. İki örnek arasındaki geçiş yaklaşık değerdir. Hedefe ulaşmayan, önceden geçen veya öngörü yapılamayan parti hata ortalamasına girmez.');
+    table(stats,['Parti','Doğrusal','Geçiş','Hata (dk)','Düzeltilmiş','Hata (dk)'],a.prior.map(b=>[b.batch,minutes(b.estimate),!b.label?'—':b.label.exact?minutes(b.label.at):'≈ '+minutes(b.label.at)+' ('+minutes(b.label.from)+'–'+minutes(b.label.to)+')',minutes(b.error),minutes(b.corrected),minutes(b.correctedError)]));
+   }
+   add(stats,'p','Tahmin eksi hedef geçişi · Ortalama hata '+minutes(a.bias)+' dk. İki yöntemin de sınandığı '+a.paired+' partide ortalama mutlak hata · Doğrusal '+minutes(a.pairedMae)+' dk · Düzeltilmiş '+minutes(a.correctedMae)+' dk.');
+   add(stats,'p','Önceki en az üç hatanın ortancası süre tahmininden çıkarılır. Bu düzeltme en az üç ortak sınamada daha düşük ortalama mutlak hata ve ölçülen süre içinde pozitif bir tahmin gerektirir. Geçmiş sonuç gelecekteki isabeti garanti etmez.');
+   if(a.learned!==null)add(stats,'p','Kalan süre · Doğrusal '+minutes(a.baseline)+' dk · Geçmişle düzeltilmiş '+minutes(a.learned)+' dk.');
+  }
+  function paint(){
+   cancel();feedback.textContent='';results.replaceChildren();panel.querySelectorAll('[role=alert]').forEach(n=>n.remove());
+   dirty=rows.length>(base?.points.length||0);
+   undo.disabled=persist.disabled=!dirty;close.disabled=!rows.length;
+   configured().forEach(node=>node.disabled=!!base||!!rows.length);
+   entry.hidden=persist.hidden=close.hidden=!!base?.closed;
+   if(rows.length)cells.querySelectorAll('label').forEach((n,i)=>n.classList.toggle('curveCore',!i||axis[metric.value]===i));
+   title.textContent=rows.length?batch.value+' · '+line.value+' · '+stages[stage.value]+' · '+(base?.closed?'Kapalı':dirty?'Saklanmadı':'Açık'):'İlk numune';
+   log.replaceChildren();add(log,'summary','Ölçüm listesi · '+rows.length);
+   if(rows.length){
+    table(log,cols,rows.map(row=>row.map(v=>fmt(v,6))));
+    try{const run=current();report(run,analyze(run,read().processRuns))}
+    catch{feedback.textContent='Kayıtlar okunamadı. Tesis yedeğini kontrol edin.'}
+   }
+  }
+  settings.addEventListener('input',cancel);
+  btn(csv,'Dosyayı bırak',cancel);
+  panel.addEventListener('toggle',()=>{
+   if(!panel.open)return;
+   if(!base&&!rows.length&&!line.value)line.value=equipment.value;
+   try{reload()}catch{feedback.textContent='Proses defteri okunamadı. Kayıtlar korundu.'}
+  });
+  box.addEventListener('process-restored',()=>{reload();paint()});
+  paint();
+ }
+ root.ProcessCurve={...api,mount};
 })(globalThis);

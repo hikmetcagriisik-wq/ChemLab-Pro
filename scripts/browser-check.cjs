@@ -1699,9 +1699,10 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,["/","/adviser.js","/archive-health.js","/archive-local.js","/archive-vault.js","/archive-workbook.js","/assay.js","/batch-cost.js","/brief.js","/colour-advisor.js","/company-panel.js","/deliberation-panel.js","/draft.js","/drying.js","/engineering.js","/expert-panel.js","/extraction-balance.js","/factory-lab.js","/food-lab.js","/formulation.js","/icon.svg","/manifest.webmanifest","/market-review.js","/offers.js","/pilot-lab.js","/pilot-review.js","/pilot.js","/plant-profile.js","/production.js","/project-panel.js","/project-sync.js","/projects.js","/provider-gate.js","/qc-dose.js","/radar.js","/rd-engine.js","/research-desk.js","/role-profile.js","/studio-jobs.js","/workspace.css","/workspace.js"]);
+    assert.deepEqual(cached,["/","/adviser.js","/archive-health.js","/archive-local.js","/archive-vault.js","/archive-workbook.js","/assay.js","/batch-cost.js","/brief.js","/colour-advisor.js","/company-panel.js","/deliberation-panel.js","/draft.js","/drying.js","/engineering.js","/expert-panel.js","/extraction-balance.js","/factory-lab.js","/food-lab.js","/formulation.js","/icon.svg","/manifest.webmanifest","/market-review.js","/offers.js","/pilot-lab.js","/pilot-review.js","/pilot.js","/plant-profile.js","/process-curve.js","/production.js","/project-panel.js","/project-sync.js","/projects.js","/provider-gate.js","/qc-dose.js","/radar.js","/rd-engine.js","/research-desk.js","/role-profile.js","/studio-jobs.js","/workspace.css","/workspace.js"]);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
+    await page.waitForFunction(()=>typeof window.ProcessCurve?.analyze==='function');
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');
     assert.equal(await page.evaluate(()=>typeof ChemArchiveLocal.parse),'function');
     await page.locator('#wbFiles').setInputFiles({name:'offline.xlsx',mimeType:'application/octet-stream',buffer:require('./browser-folder.cjs').example()});

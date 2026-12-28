@@ -6,7 +6,7 @@ const start=Date.UTC(2022,0,1);
 const points=[[0,10,32,22,6,null],[5,12,33,25,5.5,null],[10,14,34,28,5,null]];
 const run=(n=10,data={})=>({project:'P',revision:'V1',batch:'SYN-'+n,scope:'SYN-1',stage:'caramel',equipment:'E1',
  route:'A',method:'M',metric:'strength',unit:'CU',target:16,kg:10,start:start+n*86400000,closed:false,points,...data});
-const old=(n,t=16)=>run(n,{closed:true,points:points.concat([[t,16,35,30,5,null]])});
+const old=(n,t=16)=>run(n,{closed:true,points:structuredClone(points).concat([[t,16,35,30,5,null]])});
 const six=Array.from({length:6},(_,i)=>old(i));
 test('Renk, Brix, süre ve bilinmeyenler ayrı hesaplanır',()=>{
  const a=analyze(run());
@@ -94,4 +94,14 @@ test('Eski tesis yedeği korunur, bozuk, çatallı veya değişmiş ölçümler 
  const altered=structuredClone(fresh);altered.processRuns[0].points[0][2]=0;
  assert.throws(()=>mergeBackup(prior,altered));assert.equal(prior.processRuns[0].points[0][2],32);
  assert.throws(()=>mergeBackup(empty,{...empty,processRuns:[{...run(),closed:'false'}]}));
+});
+
+test('Geçmiş aralığı yalnız ortak dakikalarda ve ölçülen özelliklerde kurulur',()=>{
+ const q=structuredClone(points);q[1][3]=null;
+ const a=analyze(run(10,{points:q}),six);
+ assert.deepEqual(a.reference.map(x=>x.minute),[0,5,10]);
+ assert.equal(a.reference[1].bands.some(x=>x.i===3),false);
+ assert.equal(a.reference[0].bands.find(x=>x.i===1).median,10);
+ const sparse=structuredClone(six);sparse[0].points[1][0]=6;
+ assert.equal(analyze(run(),sparse).reference[1].bands[0].n,5);
 });

@@ -738,3 +738,39 @@ body.rd-modern.rd-light .rdHome :is(.trialMemory,.trialCase) :is(summary,label){
 .trialStat p{margin:5px 0}
 body.rd-light .rdHome .rdTrialFlag:not([hidden]){background:#fff4d9;color:#674413}
 @media print{.trialMemory,.trialCase,.trialAction{display:none!important}}
+
+/* Batch measurements stay in the local factory ledger. */
+.processCurve{scroll-margin-block-start:90px;container-type:inline-size;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.processCurve :is(details,div,label,input,select){min-width:0;max-width:100%;box-sizing:border-box}
+.processCurve :is(.curveNav,.curveGrid,.curveKpi){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px;margin:12px 0;align-items:end}
+.processCurve .curveGrid label,.processCurve .curveNav label{display:grid;gap:6px;font-size:13px}
+.processCurve input,.processCurve select,.processCurve .btn{width:100%;min-height:42px;white-space:normal;margin:0}
+.processCurve .curveKpi{grid-template-columns:repeat(3,1fr);gap:4px;align-items:stretch}
+.processCurve .curveKpi div{background:#47aab41a;border:1px solid #759fa455;padding:10px;border-radius:10px}
+.processCurve .curveKpi span{font-size:12px}
+.processCurve .curveKpi strong{display:block;font-size:clamp(14px,4cqi,20px);margin-top:6px}
+.processCurve svg{display:block;width:100%;max-width:530px;height:auto;margin:auto;overflow:visible}
+.processCurve .curveTable{overflow:auto;max-height:300px;overscroll-behavior-inline:contain}
+.processCurve .curveTable table{width:100%;min-width:max-content;font-size:13px;font-variant-numeric:tabular-nums}
+.processCurve .curveTable :is(td,th){padding:7px;white-space:nowrap;text-align:right}
+.processCurve .curveWarn{border-left:4px solid #d58c20;padding:7px 10px;background:#cc822213}
+.processCurve [hidden]{display:none!important}
+.processCurve button:disabled{opacity:.55}
+.rdHome .processCurve .curveNav .curveMain{color:white!important;background:#107163!important}
+body.rd-modern.rd-light .rdHome .processCurve :is(input,select){color:#17344a!important;background:#f5f8fa!important;border:1px solid #8da9b6!important}
+body.rd-modern.rd-light .rdHome .processCurve :is(strong,span,svg,code,th,td){color:#17344a!important}
+body.rd-modern.rd-light .rdHome .processCurve details{background:#fff!important;border-color:#c4d9e1!important}
+body.rd-modern.rd-light .rdHome .processCurve :is(summary,label){color:#126054!important}
+@container (max-width:360px){
+ .processCurve .curveKpi div{padding:6px}
+ .processCurve .curveKpi span{font-size:11px}
+ .processCurve .curveGrid{grid-template-columns:1fr 1fr}
+ .processCurve .curveGrid label:has(input[type=datetime-local]){grid-column:1/-1}
+ .processCurve .curveNav{grid-template-columns:1fr 1fr}
+ .processCurve .curveNav>:first-child:nth-last-child(3){grid-column:1/-1}
+ .processCurve .btn{padding:8px 4px!important;font-size:12px!important}
+}
+@media print{.processCurve{display:none!important}}
+.processCurve .curveCore input{border-inline-start:3px solid #209e8a!important}
+.processCurve .curveReport>label{display:flex;align-items:center;gap:10px;margin-block:10px;font-size:13px}
+.processCurve .curveReport>label select{max-width:min(60%,240px);margin-inline-start:auto}

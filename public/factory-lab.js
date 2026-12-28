@@ -157,6 +157,7 @@
    for(const [key,title] of Object.entries({kg:'Giriş kg',capacity:'Şarj sınırı kg',litres:'Kullanılabilir hacim L',density:'Yoğunluk kg/L',resolution:'Terazi bölüntüsü g',net:'Ölçülen net ürün kg',energy:'Enerji kWh',tariff:'TL/kWh',water:'Su tüketimi L',extra:'Diğer gider TL',...(f.kind==='spray_feed'?{moisture:'Hedef nem %'}:{})})){
     fields[key]=field(setup,title,prior?.config?.[key]??book.profile?.[key]??(key==='kg'?d.brief.known?.batchKg??d.brief.basisKg??100:null));
    }
+   if(root.ProcessCurve&&root.PilotReview)root.ProcessCurve.mount(box,d,f,{add,section,btn,field,equipment,kg:fields.kg,read,write,download});
    const lot=section(box,'Lot, kuru madde ve fiyatlar');
    add(lot,'p','Aynı aktif bileşeni ve aynı ölçüm bazını kullanın. Girdi yüzdeleri yaş bazdadır. Brix kuru madde yerine geçmez.');
    const refs=[];
@@ -225,7 +226,7 @@
     const items=read().records.filter(x=>x.scope===scope);
     log.replaceChildren();add(log,'summary','Sürüm geçmişi ve yedek · '+items.length);
     for(const r of items)btn(log,(r.variant?'Lot '+r.variant.lot+' · ':'')+new Date(r.at).toLocaleString('tr-TR')+' · '+fmt(r.plan.kg)+' kg · JSON',()=>download(JSON.stringify(r,null,2),'json','application/json'));
-    add(log,'p','Cihazlar, deney sonuçları, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
+    add(log,'p','Cihazlar, deney sonuçları, proses ölçümleri, lotlar ve fiyatlar bu tarayıcı profilinde saklanır. Paylaşılan bir profilde gizli veri girmeyin. Şifreli tesis yedeği ve ayrı kalite projesi yedeği alın.');
     const vault=grid(log),secret=add(add(vault,'label','Tesis yedek parolası'),'input');
     secret.type='password';secret.autocomplete='new-password';secret.placeholder='En az 12 karakter';
     const encrypted=bytes=>download(bytes,'clpf','application/octet-stream');
@@ -239,7 +240,7 @@
      finally{backup.disabled=false}
     });
     btn(log,'Şifresiz JSON yedeği al',()=>{
-     if(confirm('Lot ve fiyatlar şifresiz dosyaya yazılacak. Devam edilsin mi?'))download(JSON.stringify(read()),'json','application/json');
+     if(confirm('Ölçümler, lot ve fiyatlar şifresiz dosyaya yazılacak. Devam edilsin mi?'))download(JSON.stringify(read()),'json','application/json');
     });
     add(log,'p','Geri yükleme için parolayı girin ve .clpf dosyasını seçin. Eski JSON dosyasında parola, işlemden önceki yedeği korur. Eski sürümler korunur.');
     const input=add(add(log,'label','Tesis yedeğini birleştir'),'input');input.type='file';input.accept='.clpf,.json,application/json';
@@ -251,15 +252,18 @@
       const json=/\.json$/i.test(selected.name);
       const parsed=json?JSON.parse(await selected.text()):await root.ChemProjects.decryptBook(new Uint8Array(await selected.arrayBuffer()),password);
       const current=read(),merged=mergeBackup(current,parsed);
-      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0);
+      const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0)+(merged.processRuns||[]).filter(row=>{
+       const old=current.processRuns?.find(x=>root.ProcessCurve.id(x)===root.ProcessCurve.id(row));
+       return !old||old.closed!==row.closed||old.points.length!==row.points.length;
+      }).length;
       if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
-      const existing=current.records.length||current.machines?.length||current.trials?.length;
+      const existing=current.records.length||current.machines?.length||current.trials?.length||current.processRuns?.length;
       const before=existing?await root.ChemProjects.encryptBook(current,password):null;
       if(!box.isConnected)return;
       need(JSON.stringify(read())===JSON.stringify(current),'Tesis kaydı değişti. Dosyayı yeniden açın.');
       if(!confirm(n+' yeni kayıt eklenecek.'+(before?' Önce mevcut şifreli yedeği indireceğiz.':'')+' Devam edilsin mi?'))return;
       if(before)encrypted(before);
-      write(merged);root.dispatchEvent(new Event('chemlab-trials'));
+      write(merged);box.dispatchEvent(new Event('process-restored'));root.dispatchEvent(new Event('chemlab-trials'));
       history();out.textContent=n+' kayıt eklendi. Güncel alanları yenilemek için adayı yeniden açın.';
      }catch(e){out.textContent=(e instanceof SyntaxError?'JSON okunamadı.':e.message)+' Mevcut kayıtlar korundu.'}
      finally{input.value='';input.disabled=false}
@@ -274,13 +278,15 @@
    });
    else add(box,'p','Cihaz ve lot araçları yüklenemedi. Bağlantı geri geldiğinde sayfayı yenileyin.');
    try{history()}catch{add(log,'p','Kayıt okunamadı. Mevcut veriler değiştirilmedi.')}
-   const time=section(box,'Proses eğrisi ve kalan süre');
-   add(time,'p','Aynı hat, yöntem, ürün ve birim için artan değerleri girin. Her satırda dakika ve değer arasına noktalı virgül koyun. Geçmiş partileri boş satırla ayırın.');
+   const time=section(box,'İki sütunlu hızlı süre hesabı');
+   add(time,'p','Aynı hat, yöntem, ürün ve birim için artan değerleri girin. Her satırda dakika ve değer arasına noktalı virgül koyun. Geçmiş partileri boş satırla ayırın. Hata hesabı için son dakika geçmiş partide de ölçülmüş olmalıdır.');
    const now=add(add(time,'label','Güncel parti'),'textarea');now.placeholder='0;10\n5;12\n10;14';
    const file=add(add(time,'label','Ölçüm CSV yükle'),'input');file.type='file';file.accept='.csv,text/csv';
    const old=add(add(time,'label','Geçmiş partiler'),'textarea');
    const target=field(time,'Hedef değer'),line=add(time,'p');
-   file.onchange=async()=>{try{const f=file.files[0];need(f&&f.size<100000,'Dosya 100 KB altında olmalı.');const raw=await f.text();parseSeries(raw);now.value=raw;line.textContent='CSV alındı. Birimi ve değerleri kontrol edin.'}catch(e){line.textContent=e.message}};
+   let edit=0;
+   time.addEventListener('input',()=>{edit++;line.textContent=''});
+   file.onchange=async()=>{try{const request=++edit,f=file.files[0];need(f&&f.size<100000,'Dosya 100 KB altında olmalı.');const raw=await f.text();if(request!==edit)return;parseSeries(raw);now.value=raw;line.textContent='CSV alındı. Birimi ve değerleri kontrol edin.'}catch(e){line.textContent=e.message}};
    btn(time,'Eğriyi karşılaştır',()=>{
     line.textContent='';const v=estimate(parseSeries(now.value),target(),old.value.trim()?old.value.trim().split(/\r?\n\s*\r?\n/).map(parseSeries):[]);
     line.textContent='Doğrusal varsayım · '+fmt(v.rate)+' birim/dk · kalan '+fmt(v.remaining)+' dk · '+v.count+' geçmiş partide ortalama mutlak hata (dk) '+fmt(v.mae)+'. Otomatik durdurma ayarı değildir.';
