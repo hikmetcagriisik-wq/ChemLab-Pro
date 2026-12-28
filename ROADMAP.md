@@ -5,3 +5,4 @@
 3. Özel arşivde anonim içerik eşleme, sürüm ve yedek bütünlüğü, yetki kontrollü senkronizasyon. Özel verileri taşımadan önce kapsam denetimi.
 4. Proses ölçekleme, ekipman, maliyet, uygunsuzluk ve CAPA, pazar bazlı kanıt, numune ve TDS yönetimi.
 5. Mobil PWA akışları, kullanıcı kabul testleri, sağlayıcıların erişim ve maliyet doğrulaması, güvenli sürüm kontrolü.
+6. Kesikli proseslerde yeni bağımsız referans partileriyle doğrusal ve geçmişle düzeltilen tahminleri karşılaştırma. Hedefi gözlenmeyen partileri, örnekleme sıklığını, ara değer belirsizliğini ve hedef aşımını ayrı raporlama.

@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v147** · [Windows paketi](docs/windows-v147.md) · [Kullanım kılavuzu](docs/studyo-v147.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v146-kabul.md)
+**Stüdyo v148** · [Windows paketi](docs/windows-v148.md) · [Kullanım kılavuzu](docs/studyo-v148.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v147-kabul.md)
+
+**Proses eğrisini izle** ile reçeteden kesikli parti takibine geçin. Zaman, renk gücü, Brix, sıcaklık, pH ve nemi elle veya CSV ile girin. Kalan süre, tahmin hatası ve karşılaştırılabilir geçmiş partiler aynı ekrandadır. Ara ölçümleri saklayıp aynı cihazda devam edin. Şifreli tesis yedeği alın. Bu hesap otomatik ekipman kontrolü sağlamaz.
 
 **Deney hafızası** üzerinden sınır dışı bir pilot sonucunu bulun. Yeni numunenin yöntem ve sınırlarını ilk deneyden alın. Yapılan kontrolü, ölçümü ve belirsizliği kaydedin. Aralık içi tekrar ayrıca inceleme gerektirir. Açık sapmalı aday otomatik öneriden çıkar. Ölçüm, karar ve yeniden açılan inceleme şifreli tesis yedeğine dahildir.
 

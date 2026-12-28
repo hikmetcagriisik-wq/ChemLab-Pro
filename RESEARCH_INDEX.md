@@ -1,5 +1,11 @@
 # Kaynak dizini
 
+## v148 süreç tahmini
+
+- [Hyndman ve Athanasopoulos, Forecasting, Principles and Practice, 3. baskı, bölüm 5](https://otexts.com/fpp3/toolbox.html). Tahmini yalnız eski gözlemlerle oluşturma ve ortalama mutlak hatayı değerlendirme için yöntem kaynağı. Uygulama aynı geçmiş partinin ilerideki numunesini tahmin girdisine katmaz. Bu kitap karamel kinetiğini, tesisin ölçüm sıklığını veya seçim eşiklerini doğrulamaz.
+- [OIML R 108](https://www.oiml.org/en/publications/recommendations/108/) meyve sularında refraktometrik şeker ölçümü kapsamındadır. Karamel veya diğer matrislerde yöntem eşdeğerliği çıkarılmadı.
+
+
 10 Aralık 2026 tarihinde incelenen genel başvuru sayfaları
 
 - [ISO 22000](https://www.iso.org/standard/22000) ve [ISO kayıt sayfası](https://www.iso.org/standard/88410.html). Sürüm kontrolü için kullanılır.

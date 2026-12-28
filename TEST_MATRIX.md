@@ -1,5 +1,25 @@
 # Kabul matrisi
 
+## Stüdyo v148
+
+- Kök ve desktop dizininde çevrimdışı npm ci --ignore-scripts. İlk 641 Node testi geçti. Son durumda 651 test, 0 hata, 0 atlama. Kök ve desktop için sertifika denetimi açık npm audit --omit=dev bilinen açık bildirmedi. npm run check:release yerel 43 dosyayı ve erişim kurallarını denetledi.
+- test/process-curve.test.js içinde 10 sınama var. Kütle, birim, yöntem, hat, yön, dakika, veri eksikliği, Brix tahmin sınırı, renk artışı, nem düşüşü, geçmiş hedef aralığı, zaman sırası, gelecek veri sızıntısı, çakışan kayıtlar, eski sekme ve geri yükleme denetlendi. İlk toplu koşuda bir test fikstürü ortak dizi kullandığından tek partideki değişiklik diğerlerine de yansıyordu. Her partiye bağımsız dizi verilince test geçti.
+- scripts/browser-process.cjs içinde E150A yerel pilotundan başlandı. Formül içeren hatalı CSV reddedildi. Altı sütunlu dosya onay öncesinde kaydedilmedi. İlk partideki gerçekleşen değerle ikinci partinin aynı dakikadaki öngörüsü karşılaştırıldı. Grafik, pH seçimi, kapatma iptali, yeniden yükleme, çevrimdışı devam, eski kayıt engeli ve .clpf geri yükleme doğrulandı. Veri sadece sentetiktir.
+- 17 Edge programı geçti. browser-check, process, follow-up, decisions, folder, infinity, acceptance, vault, expert, method, sync, recovery, continuity, colour-fit, rd-studio, pilot ve stations. 320, 390 ve 1440 pikselde 13 panel, önbellekten çevrimdışı açılış, iki profil, 11 ürün senaryosu, Excel, ölçüm ve yedekler kapsandı. API yanıtları ilgili otomasyonlarda benzetimdir. Son hata penceresi değişikliğinden sonra Node, browser-check, browser-process ve browser-acceptance tekrar çalıştırıldı.
+
+### Kronolojik deneme
+
+`node scripts/process-validation.cjs` dört sentetik seri üretir. Her seri 30 partiden oluşur. İlk 6 parti ısınma verisi, sonraki 24 parti sırayla sınamadır. Her partinin son ölçümü tahmin yapılana dek saklanır. Her seride 10. dakikaya kadarki numuneler aynıdır. Sonuçlar dakika cinsindendir.
+
+| Geçiş dakikası | Düzeltme kullanılan parti | Doğrusal ortalama mutlak hata | Seçilen tahminin ortalama mutlak hatası | En büyük mutlak hata |
+|---|---:|---:|---:|---:|
+| Sabit 16 | 24 | 1 | 0 | 0 |
+| Sabit 15 | 0 | 0 | 0 | 0 |
+| 18 parti 16, sonraki 12 parti 12 | 14 | 2 | 1,58 | 4 |
+| Sırayla 14 ve 16 | 0 | 1 | 1 | 1 |
+
+Yalnız tüm geçmişe bakılan ilk uygulamada ani değişim serisinin ortalama mutlak hatası 2 dakikaydı. Son 3 ortak sınamayı ekleyince düzeltme değişimden iki parti sonra askıya alındı. İlk değişimi bu gözlemlerle önceden saptamak mümkün olmadı. Bu sonuçlar varsayım sınamasıdır. Fabrika performansı, proses güvenliği veya güven aralığı çıkarılamaz.
+
 ## Stüdyo v147
 
 - Başlangıçta 634, son temiz kurulumdan sonra 641 Node testi geçti. Hata, iptal ve atlama yok. Yerel check:release 42 dosya ve erişim kontrolünü doğruladı. Kök ve desktop dizinlerinde npm audit --omit=dev bilinen açık bildirmedi. Sertifika doğrulaması açık.

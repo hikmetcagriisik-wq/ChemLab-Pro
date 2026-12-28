@@ -1,3 +1,12 @@
+# Stüdyo v148 · kesikli proses takibi
+
+[Başlangıç](docs/v148-baslangic.md) · [Kılavuz](docs/studyo-v148.md) · [Windows](docs/windows-v148.md)
+
+- Reçete kartındaki **Proses eğrisini izle** doğrudan tesis defterine gider. Isıtma veya durdurma komutu üretmez. Karamelde renk gücü, konsantrasyonda Brix, kesikli kurutmada yaş bazda nem izlenir. Ekstraksiyon ve diğer kesikli işlemlerde özellik seçilir.
+- ProcessCurve her parti için gerçek gözlem dakikaları, rota, ölçüm yöntemi, birim, hat, yük ve yerel teknik seri bilgisini korur. Tarayıcıya girilen numuneler, tahmin, gerçek hedef geçişi ve ara değerler ayrıdır. Geçmiş sınamaların hatası ve alınmayan kayıtlar görünür.
+- Tesis defterinde isteğe bağlı processRuns alanı vardır. Açık kayıtlar yalnız yeni satır alır, kapananlar korunur. İki şifreli yedekte aynı kaydın eski ve uzatılmış biçimi varsa doğrulanan uzun biçim kalır. Çakışan geçmiş reddedilir. Bu özellik tek tarayıcı profiline aittir. Sunucuya veya OpenAI'ye ölçüm, kimlik ve ticari veri taşımaz.
+- Test verileri sentetiktir. Gerçek tesis aralıkları ve gelecekteki tahmin hatası için ayrı saha denemesi gerekir. Model kotasının değiştiği doğrulanmadı. Özel arşivin birebir kapsamı ve fiziksel telefon kabulü açık.
+
 # Stüdyo v147 · sapma takibi ve tekrar ölçümleri
 
 [Başlangıç](docs/v147-baslangic.md) · [Kılavuz](docs/studyo-v147.md) · [Windows](docs/windows-v147.md)

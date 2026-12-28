@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v148
+
+[Windows](windows-v148.md) · [Kılavuz](studyo-v148.md) · [Kabul matrisi](../TEST_MATRIX.md)
+
+Önbellek chemlab-pro-shell-v148, 43 dosya. Yeni servis, veritabanı şeması veya ortam değişkeni yok. Proses takibi için API izni gerekmez. Kök ve desktop için temiz kurulumdan sonra npm test, npm run check:release ve ayrı Playwright Core ile BROWSER_PATH ayarını kullanın. node scripts/browser-process.cjs komutu sentetik parti ve .clpf aktarımını denetler. --live seçeneği mevcut siteyi yalnız okur. Ücretli çağrı yapmaz.
+
+Yayın öncesinde çalışan görevleri denetleyin. Tesis defterini şifreli .clpf ile alın. Arşiv ve proje yedeklerini ayrıca saklayın. Yeni sürümde açılmış bir partiye satır ekleyip ayrı, güvenli profilde geri yüklemeyi doğrulayın. Eşleşen kod, hat ve işlemde farklı satır varsa aktarımı durdurun.
+
+Gerekirse aynı Render hizmetinde önceki 0914310cd2bb926ca6ffcd7de1b3372e8c78a718 sürümüne yetkili dönüş yapın. v147 yeni proses kayıtlarını göstermez. v148 yedeğini eski sürüme aktarmayın. Eski profili ve yedekleri koruyun. Sürüm kimliği, erişim ve önbellek denetimlerini tekrarlayın.
+
 ## Stüdyo v147
 
 [Windows](windows-v147.md) · [Kılavuz](studyo-v147.md) · [Kabul matrisi](../TEST_MATRIX.md)
