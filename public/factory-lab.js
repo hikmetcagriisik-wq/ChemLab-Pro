@@ -118,7 +118,10 @@
   const curves=typeof module==='object'?require('./process-curve'):root.ProcessCurve;
   const runs=existing.processRuns!==undefined||incoming.processRuns!==undefined?
    {processRuns:curves.merge(existing.processRuns,incoming.processRuns)}:{};
-  return {...existing,...machines,...trials,...decisions,...runs,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
+  const batch=typeof module==='object'?require('./batch-review'):root.BatchReview;
+  const checks=existing.batchReviews!==undefined||incoming.batchReviews!==undefined?
+   {batchReviews:batch.merge(runs.processRuns||[],existing.batchReviews,incoming.batchReviews)}:{};
+  return {...existing,...machines,...trials,...decisions,...runs,...checks,records:records.sort((a,b)=>b.at.localeCompare(a.at))};
  }
  if(typeof module==='object'&&module.exports){module.exports={massPlan,estimate,experiment,parseSeries,csv,mergeBackup};return}
  const add=(p,tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;p.append(n);return n};
@@ -255,9 +258,9 @@
       const n=merged.records.length-current.records.length+(merged.machines?.length||0)-(current.machines?.length||0)+(merged.trials?.length||0)-(current.trials?.length||0)+(merged.trialReviews?.length||0)-(current.trialReviews?.length||0)+(merged.processRuns||[]).filter(row=>{
        const old=current.processRuns?.find(x=>root.ProcessCurve.id(x)===root.ProcessCurve.id(row));
        return !old||old.closed!==row.closed||old.points.length!==row.points.length;
-      }).length;
+      }).length+(merged.batchReviews?.length||0)-(current.batchReviews?.length||0);
       if(!n){out.textContent='Kayıtlar zaten mevcut.';return}
-      const existing=current.records.length||current.machines?.length||current.trials?.length||current.processRuns?.length;
+      const existing=current.records.length||current.machines?.length||current.trials?.length||current.processRuns?.length||current.batchReviews?.length;
       const before=existing?await root.ChemProjects.encryptBook(current,password):null;
       if(!box.isConnected)return;
       need(JSON.stringify(read())===JSON.stringify(current),'Tesis kaydı değişti. Dosyayı yeniden açın.');
