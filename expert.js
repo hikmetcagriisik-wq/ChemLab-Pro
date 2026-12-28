@@ -379,7 +379,10 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   if(!b.terms.length&&!Object.keys(b.hints).length&&!Object.keys(b.known).length)return res.status(422).json({ok:false,error:'Ürün, matris veya teknik hedef belirtin.'});
   const plan=require('./expert-specialists').preview(b,req.body.consult===true);
   if(req.body.parallelPanels===true)plan.parallelPanels=!pairCheck();
-  return res.json({ok:true,plan,available:!!status().openai&&!paused('openai')});
+  const desktop=app.locals?.windowsApi;
+  const available=!!status().openai&&!paused('openai');
+  if(desktop)plan.windowsApi={...desktop.view(),fits:desktop.preview(req.body,available?plan.maxCalls:0)};
+  return res.json({ok:true,plan,available});
  });
  app.post('/api/expert/continue',auth,limit,async(req,res)=>{
   res.set?.('Cache-Control','private, no-store');
@@ -416,6 +419,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
    if(existing)return read(res,existing);
    if(jobs.size>=64)return res.status(503).json({ok:false,error:'Rapor kapasitesi dolu. Birkaç dakika sonra tekrar deneyin.'});
   }
+  if(app.locals?.windowsApi&&!attempt&&(!id||!app.locals.windowsApi.confirm(req.body)))
+   return res.status(409).json({ok:false,error:'Windows önizlemesi geçersiz veya kalan oturum sınırı yetersiz. Yeniden inceleyin.'});
   const saveWork=(evidence,candidates)=>{
    if(!tracked||tracked.code!==202||task.signal.aborted)return;
    tracked.checkpoint=checkpoint(evidence,candidates);

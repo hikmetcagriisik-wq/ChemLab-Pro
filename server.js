@@ -1,4 +1,4 @@
-require('dotenv').config();
+if(process.env.CHEMLAB_WINDOWS_API!=='true')require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -13,6 +13,7 @@ const evidence=createEvidenceStore();
 const verification=require('./archive-verification').loadVerification(process.env.CHEMLAB_ARCHIVE_VERIFIED_FILE);
 const {valid:validRoleProfile}=require('./public/role-profile');
 const app = express();
+const openAIKey=()=>app.locals.windowsApi?app.locals.windowsApi.key():process.env.OPENAI_API_KEY;
 app.disable('x-powered-by');
 app.use((req,res,next)=>{
   res.set('X-Content-Type-Options','nosniff');
@@ -32,7 +33,7 @@ function refuseOpenAI(res){
 const statusTools=require('./openai-status');
 const openaiStatus=statusTools.createStatus({fetchImpl:(...args)=>fetch(...args)});
 function inspectOpenAI(){
- return openaiStatus.inspect({key:normalizeProviderApiKey(process.env.OPENAI_API_KEY),model:process.env.OPENAI_MODEL,
+ return openaiStatus.inspect({key:normalizeProviderApiKey(openAIKey()),model:process.env.OPENAI_MODEL,
    ready:getProviderStatus().openai,pausedUntil:access.state().checkAfter});
 }
 const {policy,createBudget}=require('./provider-budget');
@@ -465,7 +466,7 @@ function getProviderStatus() {
   return {
     gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready&&
       (process.env.CHEMLAB_GEMINI_KEY_HINT===undefined||catalogState==='verified'&&matchesProject(key('GEMINI_API_KEY'),process.env.CHEMLAB_GEMINI_KEY_HINT)),
-    openai: policy('openai').ready && Boolean(key('OPENAI_API_KEY')),
+    openai: policy('openai').ready && Boolean(normalizeProviderApiKey(openAIKey())),
   };
 }
 
@@ -477,6 +478,7 @@ app.get('/api/health', (req, res) => {
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
     deviceSession: Boolean(app.locals.plan),
+    ...(app.locals.windowsApi?{windowsApi:app.locals.windowsApi.view()}:{}),
     authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
     archiveConfigured: Boolean(archiveEndpoint())&&verification.mode!=='unavailable',
@@ -538,13 +540,13 @@ app.post('/api/openai/status',requireAiAccessToken,aiRateLimit,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!req.is('application/json')||!req.body||Array.isArray(req.body)||Object.keys(req.body).length)return res.sendStatus(400);
   const catalog=await inspectOpenAI();
-  const challenge=catalog.state==='visible'&&canCheckOpenAI()&&!budget.check(['openai'])?access.issue(openAIScope()):null;
-  return res.json({ok:true,catalog,last:openaiStatus.snapshot().last,access:access.state(),challenge});
+  const challenge=(!app.locals.windowsApi||app.locals.windowsApi.view().remaining>0)&&catalog.state==='visible'&&canCheckOpenAI()&&!budget.check(['openai'])?access.issue(openAIScope()):null;
+  return res.json({ok:true,catalog,...(app.locals.windowsApi?{windowsApi:app.locals.windowsApi.view()}:{}),last:openaiStatus.snapshot().last,access:access.state(),challenge});
 });
 
 // Scope stays in this process. The client receives just a short-lived random ticket.
 function openAIScope(){
- return crypto.createHash('sha256').update(JSON.stringify([process.env.CHEMLAB_ACCESS_TOKEN,process.env.OPENAI_MODEL,process.env.OPENAI_API_KEY])).digest('hex');
+ return crypto.createHash('sha256').update(JSON.stringify([process.env.CHEMLAB_ACCESS_TOKEN,process.env.OPENAI_MODEL,openAIKey()])).digest('hex');
 }
 function canCheckOpenAI(){
   return Boolean(process.env.CHEMLAB_ACCESS_TOKEN?.trim())&&getProviderStatus().openai&&process.env.CHEMLAB_MULTI_INSTANCE!=='true';
@@ -557,7 +559,7 @@ app.post('/api/openai/check-response',requireAiAccessToken,aiRateLimit,async(req
     body.confirm!=='one-paid-check'||typeof body.ticket!=='string')return res.sendStatus(400);
   const scope=openAIScope();
   const result=await access.once(body.ticket,()=>statusTools.verify({
-   inspect:()=>openaiStatus.inspect({key:normalizeProviderApiKey(process.env.OPENAI_API_KEY),
+   inspect:()=>openaiStatus.inspect({key:normalizeProviderApiKey(openAIKey()),
     model:process.env.OPENAI_MODEL,ready:canCheckOpenAI()}),
    admit:()=>canCheckOpenAI()&&scope===openAIScope()&&!budget.check(['openai'],true),
    request:(system,input,opts)=>callCompatibleProvider('openai',system,input,{...opts,recovery:recoveryProbe})
@@ -733,7 +735,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');
   const controls=policy(provider);
   if(!controls.ready)throw Error('OpenAI modeli ve sınırlar doğrulanmadı.');
-  const apiKey = normalizeProviderApiKey(process.env[config.envKey]);
+  const apiKey = normalizeProviderApiKey(openAIKey());
   if (!apiKey) throw new Error(config.label + ' API anahtarı yapılandırılmamış.');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + apiKey };
   const payload = {
@@ -753,6 +755,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   }
   if(compact&&/^gpt-5(?:\.\d+)?(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/.test(config.model))payload.reasoning={effort:'low'};
   if(recovery!==recoveryProbe)providerReady(provider);
+  app.locals.windowsApi?.consume();
   aiUsageTracker.recordRequest(provider);
   const resp = await fetchWithTimeout(config.endpoint, {signal,
     method: 'POST',

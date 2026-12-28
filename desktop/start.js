@@ -1,18 +1,22 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
 const {createPlan}=require('./plan');
-function launch({open=true,offline=false,home=path.join(process.env.LOCALAPPDATA||'.','ChemLabPersonal')}={}){
+function launch({open=true,offline=false,session=null,home=path.join(process.env.LOCALAPPDATA||'.','ChemLabPersonal')}={}){
   fs.mkdirSync(home,{recursive:true});
   const file=path.join(home,'device.json');
   const device=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{host:'urn:uuid:'+crypto.randomUUID(),port:0};
   process.env.NODE_ENV='production';
-  if(offline){
+  if(session){
+    if(offline||require.cache[require.resolve('../server')])throw Error('Use an isolated Windows session');
+    require('./api-session').configure(home,session.view().model);
+  }else if(offline){
     Object.assign(process.env,require('./settings').config({}),{
       OPENAI_API_KEY:'',OPENAI_MODEL:'',CHEMLAB_GEMINI_ENABLED:'false',AI_STRATEGY:'openai'
     });
   }else require('./settings').load(home);
   process.env.CHEMLAB_ACCESS_TOKEN=crypto.randomUUID();
   const {app}=require('../server');
+  if(session)app.locals.windowsApi=session;
   const ticket=crypto.randomUUID(),secret=crypto.randomUUID();
   let origin,plan,used=false;
   const server=http.createServer(async(req,res)=>{
@@ -21,9 +25,16 @@ function launch({open=true,offline=false,home=path.join(process.env.LOCALAPPDATA
     res.setHeader('X-Frame-Options','DENY');
     const end=(code,msg='')=>{res.writeHead(code);res.end(msg)};
     if('http://'+req.headers.host!==origin||req.headers.origin&&req.headers.origin!==origin)return end(403);
-    if(req.url==='/start/'+ticket&&!used){
+    if(req.method==='GET'&&req.url==='/start/'+ticket&&!used){
       used=true;res.setHeader('Set-Cookie','cl='+secret+'; Path=/; HttpOnly; SameSite=Strict');
       res.setHeader('Location','/');return end(303);
+    }
+    if(session){
+      if(!req.headers.cookie?.split('; ').includes('cl='+secret)||!session.allow(req))return end(403);
+      if(req.method!=='GET'&&(req.headers.origin!==origin||
+         req.method==='POST'&&req.headers['content-type']?.split(';')[0].trim()!=='application/json'))return end(403);
+      req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
+      return app(req,res);
     }
     if(offline&&(req.method!=='GET'||req.url.startsWith('/auth/')||
        req.url.startsWith('/api/')&&!['/api/health','/api/ai/usage'].includes(req.url)))return end(403);
@@ -57,6 +68,7 @@ function launch({open=true,offline=false,home=path.join(process.env.LOCALAPPDATA
     }
     app(req,res);
   });
+  if(session)server.once('close',()=>session.close());
   server.listen(device.port||0,'127.0.0.1',()=>{
     device.port=server.address().port;
     const persist=registration=>{
@@ -70,7 +82,7 @@ function launch({open=true,offline=false,home=path.join(process.env.LOCALAPPDATA
       enabled:process.env.CHEMLAB_PERSONAL_AUTHORIZED==='yes'&&process.env.CHEMLAB_PLAN_CREDITS_OFF==='yes'});
     app.locals.plan=plan;
     const url=origin+'/start/'+ticket;
-    if(open)require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true});
+    if(open)require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true,env:{...process.env,CHEMLAB_ACCESS_TOKEN:'',OPENAI_API_KEY:'',GEMINI_API_KEY:''}});
     server.emit('ready',url);
   });
   return server;

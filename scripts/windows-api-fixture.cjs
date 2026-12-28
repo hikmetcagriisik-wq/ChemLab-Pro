@@ -1,0 +1,53 @@
+'use strict';
+// Loopback-only exercise of the packaged Windows server. Never reads credentials.
+const assert=require('node:assert/strict'),path=require('node:path'),{once}=require('node:events');
+const fs=require('node:fs'),crypto=require('node:crypto'),os=require('node:os');
+function candidate(name,extras={}){
+ const row=(name,pct)=>({name,pct,role:'girdi',why:'pilot oran gerekçesi',effect:'işlev',form:'gıda tipi',phase:'water',substitutes:[{name:'ikame',condition:'KM yeniden hesapla'}]});
+ return {title:name,kind:'colorant_preparation',targetForm:'liquid_ws',targetPhase:'water',balanced:true,complete:true,rows:[row(name,70),row('Su',30)],
+ manufacturingSteps:Array.from({length:5},(_,n)=>({step:'Adım '+n,equipment:'Tank',settings:'20°C pilot',reason:'gerekçe',check:'ölçüm',correction:'dur ve ölç',execution:'ekle ve karıştır',record:'kayıt'})),
+ quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
+}
+
+async function synthetic(root,limit=24){
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'chem-api-check-'));
+ const original=global.fetch;
+ const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
+ const session=require(path.join(root,'desktop/api-session')).create({model,limit,key,consent:'OPENAI API'});
+ const calls=[],issues=[];
+ let denied=0;
+ global.fetch=async(url,o)=>{
+  if(url==='https://api.openai.com/v1/models/'+model)return Response.json({id:model,object:'model'});
+  if(url!=='https://api.openai.com/v1/responses'){issues.push('unexpected endpoint');throw Error('outbound blocked')}
+  if(o.headers.Authorization!=='Bearer '+key||o.redirect!=='error')issues.push('auth');
+  const body=JSON.parse(o.body);
+  if(body.store!==false||body.model!==model||o.body.includes(key)||/PRIVATE|synthetic-session|SYN-SECRET/.test(o.body))issues.push('payload');
+  const q=JSON.parse(body.input[1].content[0].text);
+  calls.push(q.roles?.[0].role||'synthesis');
+  if(denied)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
+  const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
+  const data=q.requiredCount?{title:'Sentetik deneme',formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
+   q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
+   q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:'test'}))}:
+   {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1']}]};
+  return Response.json({model,status:'completed',usage:{input_tokens:21,output_tokens:5},
+   output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
+ };
+ require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'SYN',liveStatus:'retrieved',excerpt:'SYN',url:'https://example.org/s'}]});
+ require(path.join(root,'expert-connectors')).collectConnectors=async()=>{};
+ const srv=require(path.join(root,'desktop/start')).launch({session,home,open:false});
+ const [link]=await once(srv,'ready');
+ const origin=new URL(link).origin;
+ const check=s=>{if(s.includes(key)||s.includes(process.env.CHEMLAB_ACCESS_TOKEN))throw Error('credential disclosure')};
+ const stop=async()=>{
+  srv.closeAllConnections();await new Promise(resolve=>srv.close(resolve));global.fetch=original;
+  assert.ok(!session.key());assert.deepEqual(issues,[]);
+  for(const name of fs.readdirSync(home,{recursive:true})){
+   const file=path.join(home,name);if(!fs.statSync(file).isFile())continue;
+   check(fs.readFileSync(file,'utf8'));fs.unlinkSync(file);
+  }
+  fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
+ };
+ return {origin,link,request:original,check,calls,deny:n=>{denied=n},stop};
+}
+module.exports=synthetic;
