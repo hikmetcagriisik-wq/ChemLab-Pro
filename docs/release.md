@@ -1,6 +1,12 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v153
+
+[Windows](windows-v153.md) · [Kılavuz](studyo-v153.md)
+
+Önbellek chemlab-pro-shell-v153. Ortam değişkeni ve veritabanı değişikliği yok. node scripts/browser-roles.cjs ile yerel akış, --live ile canlı site dosyaları ve tarayıcıdaki sentetik arşiv sınanır. Kasa sunucuya aktarılmaz. Geri dönüşte güncel .clav, .clpf ve çalışma yedeklerini ayrı alın. Aynı hizmette f36803f240ba933982631a3b819e19bda2bb3494 sürümüne dönün. Sayfaları yeniden açıp sağlık yanıtını doğrulayın. Eski sürüm kararları göstermez. Eski arşivi yeni dosyanın üzerine kaydetmeyin.
+
 ## Stüdyo v152
 
 [Windows](windows-v152.md) · [Kılavuz](studyo-v152.md) · [Yöntem](../RESEARCH_INDEX.md)

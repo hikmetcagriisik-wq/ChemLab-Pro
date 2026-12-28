@@ -14,3 +14,8 @@
 ## v152 · Deney tasarımı
 
 v152 ile iki bağımsız karıştırma değişkeni ve iki yanıt için reçete serisi eklendi. Ayrı cihazlarda süreç karşılaştırması, çoklu lot doğrulaması ve maliyetle birlikte optimizasyon henüz bu serinin kapsamında yok.
+
+
+## v153 · Arşiv işlevleri
+
+Cihaz kasasında belirsiz işlevlere ait sayfa bazlı karar ve geri alma tamamlandı. İmzalı şirket ana listesi, lot ve revizyon bazlı onaylı ürün sayımı ile çok kullanıcılı yetki ayrımı açık.

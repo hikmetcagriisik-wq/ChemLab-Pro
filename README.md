@@ -1,6 +1,8 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-**Stüdyo v152** · [Windows paketi](docs/windows-v152.md) · [Kullanım kılavuzu](docs/studyo-v152.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v151-kabul.md)
+**Stüdyo v153** · [Windows paketi](docs/windows-v153.md) · [Kullanım kılavuzu](docs/studyo-v153.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v152-kabul.md)
+
+**Excel arşivi aç → Hammadde işlevlerini incele** ile seçilen satırlardaki işlevleri belgeye göre işaretleyin. Kararları cihaz kasasına şifreli kaydedin. Kaynak, oranlar ve dış sağlayıcı kontrolleri korunur.
 
 **Deney tasarla** ile reçeteye bağlı hız ve süre denemelerini planlayın. Renk farkı ve net verimi birlikte izleyin. On bir ölçümden sonra tahmin haritasını ve varsa bağımsız doğrulama adayını inceleyin. Yerel hesaplama için API gerekmez.
 

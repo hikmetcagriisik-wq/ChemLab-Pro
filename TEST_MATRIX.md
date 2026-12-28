@@ -370,3 +370,8 @@ The browser scenario checks request composer collapsing, light/dark toggle, alte
 ## v152 · Deney tasarımı
 
 node --test test/response-study.test.js ile merkezler, eğrilik, çapraz terim, uyum, belirsizlik, baskın ölçüm, doğrulama, sıra, sahte kayıt ve yedek çakışması. node scripts/browser-study.cjs ile 320, 390 ve 1440 pikselde 11+1 bağımsız sentetik kayıt, 81 hücre, çevrimdışı kullanım, CLPF dönüşü, eski ekranın kapanması ve dış isteğin engellenmesi.
+
+
+## v153 · Arşiv işlevleri
+
+node --test test/archive-roles.test.js ile kapsam, iptal, sıra, belge, geçersiz kayıt, dış kontrollerin yalıtımı, şifreleme ve sürüm çakışması. node scripts/browser-roles.cjs ile 320, 390 ve 1440 pikselde taslak, geri alma, toplu seçim, iki sekme, kasa yedeği, pilot karşılaştırması ve oturum temizliği. Yalnız sentetik veri.

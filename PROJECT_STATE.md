@@ -1,3 +1,9 @@
+# Stüdyo v153 · Arşiv işlevleri
+
+[Başlangıç](docs/v153-baslangic.md) · [Kılavuz](docs/studyo-v153.md) · [Windows](docs/windows-v153.md)
+
+Dengeli tabloların belirsiz işlevleri kaynak satır ve belge sürümüyle ilişkilendirilebilir. Seçilen satırların etkisi önce gösterilir. Karar geçmişi yalnız şifreli kasayla geri gelir. Eski sekmeden kayıt ve dışa aktarma engellenir. Erişim sınırı ve onaylı ana arşiv eşleştirmesi ayrıca izlenmelidir.
+
 # Stüdyo v152 · Renk ve verim deneyleri
 
 [Başlangıç](docs/v152-baslangic.md) · [Kılavuz](docs/studyo-v152.md) · [Windows](docs/windows-v152.md)

@@ -153,3 +153,8 @@ Titrasyon işareti reaktif yönüne uymalı. Yalnız artan kümülatif ilave ve 
 ## v152 · Deney tasarımı
 
 Önceden değerlendirilmiş hız ve süre sınırları bağımsız değiştirilebilir olmalı. Tam sayılı ara ayarlar için her açıklık sekize bölünebilir. Karışım oranı ve güvenlik değişkenleri bu araçta optimize edilmez. Cihaz, lot, parti kütlesi, yöntem, renk referansı ve diğer koşullar sabit tutulur. Tekrarlar bağımsız hazırlamadır. Aykırı ölçümü silme veya hedef dışı veriyi uydurma. On ikinci hazırlama ayrı tutulur. Bir serinin sonucu başka reçeteye, üretim talimatına veya kalite onayına otomatik geçmez.
+
+
+## v153 · Arşiv işlevleri
+
+İşlev kararı yalnız seçili kaynak sayfa, satır, ad ve yüzde için kullanılır. Çok işlevli hammaddeyi tüm ürünlerde tek işlevli kabul etme. Belge kodu kullanıcı beyanıdır. Satır onayı ürün kimliği, gıda uygunluğu, miktar veya ticari onay sağlamaz. Toplam kütle, iki işlev ve %80 tanınma sınırı korunur. İşlev kararlarını genel model kontrollerine ekleme.

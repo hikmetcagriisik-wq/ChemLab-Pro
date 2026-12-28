@@ -102,3 +102,8 @@ The curated local reference catalogue in public/rd-engine.js explicitly tags ref
 - Uygulama kuralı. İki kodlanmış etken için dört köşe ve dört kenar ortası kendi grupları içinde karıştırılır. Üç merkezle birlikte 11 satırdan sabit, iki doğrusal, etkileşim ve iki kare terimi eşit ağırlıklı en küçük karelerle kestirilir. Merkez kareler toplamı 2, geri kalan artık kareler toplamı 3 serbestlik derecesine bölünür. Kareköklere sırasıyla s ve u denir.
 - Tahmin payı mutlak doğrusal ağırlıklar ile girilen belirsizliklerin çarpımları toplamına s ve u ekler. Yüzdesel güven düzeyi yoktur. En yüksek girdi belirsizliği B için s > 2B veya u > 2 max(s,B) olursa araç aday vermez. Eşikler uygulamaya ait sezgisel taramadır. Üç merkez tüm bölgede sabit varyansı veya zamana bağlı sürüklenmenin yokluğunu kanıtlamaz.
 - 9 × 9 taramada ΔE00 üst ve verim alt sınırlarını birlikte sağlayan, ölçülmemiş ve fiziksel tahminler karşılaştırılır. İki ölçütte de daha iyi veya eşit bir ölçüm varsa aday elenir. Kalan baskın olmayan seçeneklerde her ölçüt kendi açıklığına göre ölçeklenir. Eşit ağırlıklı toplamda eşitlik olursa daha yüksek tahmin kaldıracı seçilir. Doğrulama ölçümü hedef içinde olmalı ve her iki fark da ilgili paylar toplamını geçmemelidir.
+
+
+## v153 · Arşiv işlevleri
+
+Bu sürümde bilimsel yöntem veya yeni dış kaynak eklenmedi. Yerel kullanıcı belge kodu ve sürümü girer. Uygulama belgenin gerçekliğini veya hammadde uygunluğunu doğrulamaz. Arşiv sayfası, dengeli yüzde tablosu ve karşılaştırılabilir işlev profili farklı sayımlardır.
