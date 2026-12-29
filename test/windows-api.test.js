@@ -19,6 +19,7 @@ test('Windows API setup requires a masked input path and explicit consent, model
 test('Windows isolated server verifies cookie, origin, generation and review before any Responses work',async t=>{
  const a=await synthetic(path.resolve(__dirname,'..'),25);
  t.after(a.stop);
+ assert.equal(require.cache[require.resolve('../desktop/plan')],undefined);
  const req=(p,options)=>a.request(a.origin+p,options);
  const first=await a.request(a.link,{redirect:'manual'}),cookie=first.headers.get('set-cookie').split(';')[0];
  assert.equal(first.status,303);assert.equal((await a.request(a.link,{redirect:'manual'})).status,403);

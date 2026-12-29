@@ -1,7 +1,8 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
-const {createPlan}=require('./plan');
 function launch({open=true,offline=false,session=null,home=path.join(process.env.LOCALAPPDATA||'.','ChemLabPersonal')}={}){
+  // Neither disconnected mode nor a separately authorized API session needs plan credentials.
+  const createPlan=offline||session?null:require('./plan').createPlan;
   fs.mkdirSync(home,{recursive:true});
   const file=path.join(home,'device.json');
   const device=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{host:'urn:uuid:'+crypto.randomUUID(),port:0};
@@ -16,6 +17,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   }else require('./settings').load(home);
   process.env.CHEMLAB_ACCESS_TOKEN=crypto.randomUUID();
   const {app}=require('../server');
+  app.locals.deviceSession=true;
   if(session)app.locals.windowsApi=session;
   const ticket=crypto.randomUUID(),secret=crypto.randomUUID();
   let origin,plan,used=false;
@@ -78,7 +80,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
     };
     persist(device.registration);
     origin='http://127.0.0.1:'+server.address().port;
-    plan=createPlan({registration:device.registration,saveRegistration:persist,hostId:device.host,redirect:origin+'/auth/callback',
+    if(createPlan)plan=createPlan({registration:device.registration,saveRegistration:persist,hostId:device.host,redirect:origin+'/auth/callback',
       enabled:process.env.CHEMLAB_PERSONAL_AUTHORIZED==='yes'&&process.env.CHEMLAB_PLAN_CREDITS_OFF==='yes'});
     app.locals.plan=plan;
     const url=origin+'/start/'+ticket;

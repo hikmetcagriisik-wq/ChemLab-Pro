@@ -477,7 +477,7 @@ app.get('/api/health', (req, res) => {
     ok: true,
     service: 'CHEMLAB ENTERPRISE ULTIMATE v10',
     gitCommit: process.env.RENDER_GIT_COMMIT || null,
-    deviceSession: Boolean(app.locals.plan),
+    deviceSession: Boolean(app.locals.deviceSession),
     ...(app.locals.windowsApi?{windowsApi:app.locals.windowsApi.view()}:{}),
     authRequired: Boolean(String(process.env.CHEMLAB_ACCESS_TOKEN || '').trim()),
     aiConfigured: activeCount > 0,
