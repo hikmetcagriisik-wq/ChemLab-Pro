@@ -217,6 +217,9 @@
   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
   const scope=title+' · '+plan.panels+'/4 panel yanıtı korundu';
   const cost='OpenAI API · En fazla '+plan.maxCalls+' ek çağrı. Ücret bilinmiyor.';
+  const remaining=plan.windowsRemaining;
+  const bounded=remaining!==undefined;
+  const fits=!bounded||Number.isSafeInteger(remaining)&&remaining>=plan.maxCalls;
   const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',minutes:'dk',dosePct:'% doz'};
   const targets=Object.entries(plan.targets||{}).filter(([k,v])=>unit[k]&&Number.isFinite(v))
    .map(([k,v])=>v.toLocaleString('tr-TR',{maximumSignificantDigits:8})+' '+unit[k]).join(' · ');
@@ -231,8 +234,13 @@
   const heading=document.createElement('summary');heading.textContent='Son aşama ve kullanım';details.append(heading);
   const stage=document.createElement('p');stage.textContent=[plan.stage,brief].filter(Boolean).join(' · ');details.append(stage);
   add('p',cost+' Kesilen çağrının maliyeti de olabilir. Onay olmadan yeni istek gönderilmez.');
+  if(bounded){
+   const budget=add('p','Windows oturumu · '+remaining+' çağrı kaldı. '+(fits?'Devam etmeden önce sınır yeniden denetlenir.':'Bu işlem için en fazla '+plan.maxCalls+' çağrı gerekir. Yeni çağrı başlatılamaz. Ara notlarla yerel pilota geçebilirsiniz.'));
+   budget.className='rdResumeBudget';budget.setAttribute('role','status');
+  }
   const status=add('p','Devam için son saat · '+new Date(plan.until-60000).toLocaleTimeString('tr-TR'));status.setAttribute('role','status');
   const button=add('button','Eksik aşamadan devam et');button.type='button';button.className='btn';
+  if(!fits)button.disabled=true;
   const revoke=add('button','Devam iznini kaldır');revoke.type='button';revoke.className='btn rdRevoke';
   const check=()=>box.isConnected&&owns(job,owner)&&validContext()&&Date.now()+60000<plan.until;
   revoke.onclick=async()=>{
@@ -249,8 +257,9 @@
    }catch{status.textContent='İptal doğrulanamadı. Önce aynı raporu kontrol edin.'}
   };
   button.onclick=()=>{
+   if(!fits)return;
    if(!check()){button.disabled=true;status.textContent='Oturum, talep veya kayıt değişti ya da süre doldu. Çağrı yapılmadı.';return}
-   const message=[scope,brief,targets,kept||plan.stage,cost,'Kesilen çağrı sağlayıcıya ulaşmış olabilir. İstek bir kez daha ücret doğurabilir.',
+   const message=[scope,brief,targets,kept||plan.stage,cost,...(bounded?['Windows oturumu · '+remaining+' çağrı kaldı.']:[]),'Kesilen çağrı sağlayıcıya ulaşmış olabilir. İstek bir kez daha ücret doğurabilir.',
     'Önceki teknik kapsam, kaynaklar ve taslaklar korunur. Yalnız eksik adımlar için bir defalık devam onayı veriyor musunuz?'];
    if(!confirm(message.join('\n\n'))){status.textContent='Devam onaylanmadı. Yeni çağrı yok.';return}
    if(!check()){status.textContent='Kayıt değişti. Çağrı yapılmadı.';return}

@@ -342,9 +342,17 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   setTimeout(()=>{if(jobs.get(job.ref.locator)===job)jobs.delete(job.ref.locator)},duration).unref();
  };
  const invoke=openai,charge=reserveProvider;
+ // A retry can cost an extra call even if the original preview fit exactly.
+ // Reading the budget must not arm or invalidate a separate preview.
+ const continuationFor=job=>{
+  const plan=continuity.offer(job),session=app.locals?.windowsApi;
+  if(!plan||!session)return plan;
+  const {remaining}=session.view();
+  return {...plan,windowsRemaining:remaining};
+ };
  const read=(res,job)=>{
   res.set?.('Cache-Control','private, no-store');
-  const next=continuity.offer(job);
+  const next=continuationFor(job);
   const coverage=job.code===202&&job.checkpoint?{reviews:job.checkpoint.reviews.length,sources:job.checkpoint.sources.length,candidates:job.checkpoint.ideas.length}:null;
   return res.status(job.code).json({...encodeJob(job),...(next?{continuation:next}:{}),...(coverage?{coverage}:{}),storage:job.task?(job.saved?'journal':'memory'):'restored'});
  };
@@ -389,9 +397,12 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
  app.post('/api/expert/continue',auth,limit,async(req,res)=>{
   res.set?.('Cache-Control','private, no-store');
   const id=req.get?.('X-Expert-Job');
-  const existing=lookup(req,id),offer=continuity.offer(existing);
+  const existing=lookup(req,id),offer=continuationFor(existing);
   if(!offer||req.body?.ticket!==offer.ticket||Object.keys(req.body).length!==1)
    return res.status(409).json({ok:false,error:'Devam izni geçersiz, kullanılmış veya süresi dolmuş. Yeni model çağrılmadı.'});
+  if(app.locals?.windowsApi&&(!Number.isSafeInteger(offer.windowsRemaining)||offer.windowsRemaining<offer.maxCalls))
+   return res.status(409).json({ok:false,code:'desktop_limit',continuation:offer,
+    error:'Windows oturumunda bu incelemeyi bitirmek için yeterli çağrı hakkı yok. Yeni çağrı yapılmadı.'});
   if(busy||jobs.size>=64&&!jobs.has(identity(req,id).locator))
    return res.status(409).json({ok:false,error:'Sunucu meşgul. Aynı raporun durumunu kontrol edin.'});
   if(!status().openai||paused('openai'))return res.status(409).json({ok:false,error:'OpenAI erişimi beklemede. Yeni çağrı yapılmadı.'});
