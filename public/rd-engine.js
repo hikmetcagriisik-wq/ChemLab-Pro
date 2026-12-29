@@ -544,21 +544,81 @@ const caramelFor=i=>caramelClasses.find(x=>x.id===i.caramel)||caramelClasses[0];
 const round=n=>Math.round(n*10000)/10000;
 function brixBalance(m,b,t){if(![m,b,t].every(Number.isFinite)||m<=0||b<=0||b>100||t<b||t>100)return null;return {concentrate:round(m*b/t),evaporated:round(m-m*b/t)}}
 function solidsBalance(m,km,target){return brixBalance(m,km,target)}
+// Only a direct wet charge shares a weighing table with the drying plan.
+// An extraction charge is upstream and may have an independent downstream plan.
+function sprayRecipe(f,batch=100){
+ const fail=reason=>({ok:false,reason});
+ const p=f?.powderPlan,rows=f?.rows;
+ if(f?.kind!=='spray_feed'||f.targetForm!=='powder_sd'||f.targetPhase!=='powder'||!p||
+    !Array.isArray(rows)||!rows.length||rows.length>60)return fail('Sprey besleme tablosu, toz hedefi veya kurutma hesabı eksik.');
+ if(!Number.isFinite(batch)||batch<0.001||batch>50000)return fail('Besleme kütlesi 0,001–50000 kg olmalı.');
+ const positive=x=>Number.isFinite(x)&&x>0&&x<=100;
+ if(!positive(p.extractKg)||!positive(p.extractKM)||!Number.isFinite(p.carrierKg)||p.carrierKg<0||
+   (p.carrierKg>0?!positive(p.carrierKM):p.carrierKM!=null&&p.carrierKM!==0)||
+   typeof p.carrier!=='string'||!p.carrier.trim()||!Number.isFinite(p.addedWater)||p.addedWater<0)
+  return fail('Konsantre, taşıyıcı, ek su ve kuru madde değerlerini doğrulayın.');
+ if(rows.some(r=>typeof r?.name!=='string'||!r.name.trim()||!positive(r.pct))||
+    Math.abs(rows.reduce((s,r)=>s+r.pct,0)-100)>1e-6)return fail('Yaş besleme yüzdeleri 100 olmalı.');
+ const label=s=>lower(s).normalize('NFC').trim().replace(/\s+/g,' ');
+ const carrier=label(p.carrier);
+ const none=/^(?:taşiyicisiz|yok|none|no carrier)$/.test(carrier);
+ if((p.carrierKg===0)!==none)return fail('Taşıyıcı adı ve kütlesi uyuşmuyor. Taşıyıcısız denemeyi açıkça belirtin.');
+ const waterName=s=>/^(?:(?:saf|ro|proses|ar[ıi]t[ıi]lm[ıi]ş|deiyonize|distile|purified|deionized|distilled|process) )?(?:su|suyu|water)$/.test(s);
+ const explicit=p.components!==undefined;
+ if(explicit&&(!Array.isArray(p.components)||p.components.length!==rows.length))
+  return fail('Kuru madde tablosu her besleme satırını bir kez içermeli.');
+ const sum={extract:0,carrier:0,water:0},solids={extract:0,carrier:0,water:0},parts=[],names=[];
+ for(const [index,r] of rows.entries()){
+  const name=label(r.name),water=waterName(name);
+  const auto=water?['water',0]:name===carrier?['carrier',p.carrierKM]:['extract',p.extractKM];
+  const item=explicit?p.components[index]:auto;
+  if(!Array.isArray(item)||item.length!==2||!['extract','carrier','water'].includes(item[0]))
+   return fail('Besleme satırının grubu veya kuru madde biçimi eksik.');
+  const [group,km]=item;
+  if(water!==(group==='water')||(water?km!==0:!positive(km)))
+   return fail('Ek su yalnız ayrı su satırıdır. Diğer girdilerde pozitif kuru madde gerekir.');
+  if(group==='carrier')names.push(name);
+  sum[group]+=r.pct;solids[group]+=r.pct*km/100;
+  parts.push({name:r.name,group,km,kg:r.pct*batch/100,dryKg:r.pct*batch*km/10000});
+ }
+ if(!none&&names.join(' + ')!==carrier)return fail('Kurutma taşıyıcısının adı reçete satırlarıyla uyuşmuyor.');
+ if(!explicit&&parts.filter(x=>x.group==='extract').length>1&&
+    !(p.extractKM===100&&parts.every((x,n)=>x.group!=='extract'||rows[n].phase==='oil')))
+  return fail('Birden çok ana girdi için satır bazında kuru madde ve grup gerekli.');
+ for(const [group,value,title] of [['extract',p.extractKg,'Ana girdiler'],['carrier',p.carrierKg,'Taşıyıcı'],['water',p.addedWater,'İlave su']]){
+  if(Math.abs(sum[group]-value)>1e-6)return fail(title+' için reçete '+round(sum[group])+' kg, kurutma planı '+round(value)+' kg gösteriyor. 100 kg referansı düzeltin.');
+ }
+ // Group percentages can be rounded in the provider response. Always use row masses.
+ if(Math.abs(solids.extract-sum.extract*p.extractKM/100)>0.0001||
+    Math.abs(solids.carrier-sum.carrier*(p.carrierKM??0)/100)>0.0001)
+  return fail('Satırların kuru madde toplamı kurutma planıyla uyuşmuyor.');
+ const factor=batch/100,extract=solids.extract*factor,carrierDry=solids.carrier*factor,dry=extract+carrierDry;
+ if(!Number.isFinite(p.moisture)||p.moisture<0||p.moisture>=100)return fail('Hedef nem geçersiz.');
+ const theoretical=dry/(1-p.moisture/100);
+ if(!Number.isFinite(theoretical)||!Number.isFinite(dry)||dry<=0||theoretical-batch>1e-10*batch||
+    (p.recovery!=null&&(!Number.isFinite(p.recovery)||p.recovery<0||p.recovery>100)))
+  return fail('Hedef nem, geri kazanım veya su dengesi geçersiz.');
+ return {ok:true,parts,batch,moisture:p.moisture,extractKg:sum.extract*factor,carrierKg:sum.carrier*factor,addedWater:sum.water*factor,
+  dryKg:dry,waterKg:Math.max(0,batch-dry),feedKM:dry*100/batch,carrierDryShare:carrierDry*100/dry,
+  theoreticalPowder:theoretical,theoreticalWaterRemoval:Math.max(0,batch-theoretical),
+  collectedScenario:p.recovery==null?null:theoretical*p.recovery/100};
+}
 function powderBalance(extractKg,extractKM,carrierKg,carrierKM,addedWater,moisture,recovery){
- if(![extractKg,extractKM,carrierKg,carrierKM,addedWater,moisture,recovery].every(Number.isFinite)||extractKg<0||carrierKg<0||addedWater<0||[extractKM,carrierKM,recovery].some(x=>x<0||x>100)||moisture<0||moisture>=100)return null;
+ if(carrierKg===0&&carrierKM==null)carrierKM=0;
+ if(![extractKg,extractKM,carrierKg,carrierKM,addedWater,moisture,recovery??0].every(Number.isFinite)||extractKg<0||carrierKg<0||addedWater<0||[extractKM,carrierKM,recovery??0].some(x=>x<0||x>100)||moisture<0||moisture>=100)return null;
  const total=extractKg+carrierKg+addedWater,dry=extractKg*extractKM/100+carrierKg*carrierKM/100;if(total<=0||dry<=0)return null;
  const theoretical=dry/(1-moisture/100),collected=theoretical*recovery/100;
- if(theoretical>total+1e-8)return null;
- return {feedKg:round(total),dryKg:round(dry),feedKM:round(dry/total*100),waterKg:round(total-dry),theoreticalPowder:round(theoretical),collectedScenario:round(collected),uncollectedDry:round(dry*(1-recovery/100)),carrierDryShare:round(carrierKg*carrierKM/100/dry*100),theoreticalWaterRemoval:round(total-theoretical)};
+ if(![total,dry,theoretical].every(n=>Number.isFinite(round(n)))||theoretical>total+1e-8)return null;
+ return {feedKg:round(total),dryKg:round(dry),feedKM:round(dry/total*100),waterKg:round(total-dry),theoreticalPowder:round(theoretical),collectedScenario:recovery==null?null:round(collected),uncollectedDry:recovery==null?null:round(dry*(1-recovery/100)),carrierDryShare:round(carrierKg*carrierKM/100/dry*100),theoreticalWaterRemoval:round(total-theoretical)};
 }
-function makeDryPlan(c,j,exKg=30,sourceKM=c.concentrateKM||30){
+function makeDryPlan(c,j,exKg=30,sourceKM=c.concentrateKM||30,recovery=80){
  const isProtein=c.route==='protein',oil=c.route==='oil';
  if(oil)return null; // solvent/oil extracts must first have a validated encapsulation feed.
  const target=isProtein?[15,18,20][j]:[20,25,22][j],carrierKM=95,carrierNames=['Maltodekstrin DE 10–15','Gam arabik','Maltodekstrin + gam arabik ön karışımı'];
  const carrierKg=round((target-exKg*sourceKM/100)/(carrierKM/100)),waterKg=round(100-exKg-carrierKg);if(carrierKg<0||waterKg<0)return null;
- const calc=powderBalance(exKg,sourceKM,carrierKg,carrierKM,waterKg,4,80);
- return {extractKg:exKg,extractKM:sourceKM,carrierKg,carrierKM,carrier:carrierNames[j],addedWater:waterKg,moisture:4,recovery:80,...calc,
-  inlet:isProtein?'120–140°C':'145–165°C',outlet:isProtein?'55–65°C':'65–80°C',note:'100 kg yaş besleme; %4 nem ve %80 kuru madde geri kazanımı yalnız hesap senaryosu. Hedef besleme KM, viskozite ve renk retansiyonu ile deneysel ayarlanır; hava ve ürün sıcaklığı ayrı.'};
+ const calc=powderBalance(exKg,sourceKM,carrierKg,carrierKM,waterKg,4,recovery);
+ return {extractKg:exKg,extractKM:sourceKM,carrierKg,carrierKM,carrier:carrierNames[j],addedWater:waterKg,moisture:4,recovery,...calc,
+  inlet:isProtein?'120–140°C':'145–165°C',outlet:isProtein?'55–65°C':'65–80°C',note:'100 kg referansta hedef nem %4 varsayılmıştır. '+(recovery==null?'Geri kazanım ölçülmedi.':'Kuru madde geri kazanımı %'+recovery+' senaryodur.')+' Hedef besleme KM, viskozite ve renk retansiyonu ile deneysel ayarlanır; hava ve ürün sıcaklığı ayrı.'};
 }
 const extendedSources=[
  {id:'K10',type:'literature',title:'Green Solvents for Extraction of Natural Food Colorants from Plants: Selectivity and Stability Issues (2024)',url:'https://doi.org/10.3390/foods13040605',liveStatus:'reference',excerpt:'Polar ve lipofilik pigmentlerin çözücü seçimi farklıdır; kaynak, pigment ve stabiliteye göre yöntem taranır. Bu katalogdaki rakamlar doğrulanmış optimum değildir.'},
@@ -660,9 +720,9 @@ function sprayCatalogue(i){
  const c=catFor(i)||(i.color==='brown'?{name:caramelFor(i).name,pigment:'Belgeli karamel sınıfı',route:'water',concentrateKM:40}:((i.color==='purple'||i.color==='red')?catalogue[0]:null));
  if(!c)return [];if(c.route==='oil')return oilSpray(c);
  return [0,1,2].map(j=>{
-  const p=makeDryPlan(c,j);if(!p)return null;
+  const p=makeDryPlan(c,j,30,c.concentrateKM||30,null);if(!p)return null;
   const rows=[R(c.name+' '+c.pigment+' sulu konsantresi',p.extractKg,'Ana pigment','Varsayılan %'+p.extractKM+' KM konsantre ile beslemede pigment kuru kütlesini planla.','Renk; ekstrakt gücü ve kuru madde birbirinden farklıdır.','Aynı pigmentin sulu konsantresi','Lot KM/marker değişirse taşıyıcı ve su kütlesini yeniden hesapla.','sulu konsantre','water'),R(p.carrier,p.carrierKg,'Kurutma taşıyıcısı','Hedef %'+p.feedKM+' yaş besleme KM için hesaplanan tartım; cam geçişi ve yapışmayı değerlendir.','Toz akışı ve kapsülleme; renk gücü seyrelir.','Diğer gıda sınıfı kurutma taşıyıcısı','KM, Tg, viskozite, rehidrasyon, maliyet ve kategori kontrolü.','kuru toz','solid'),water(p.addedWater)];
-  const steps=[S('Konsantre kabul','Terazi, gravimetrik KM, UV-Vis','30 kg konsantre; %'+p.extractKM+' KM yalnız senaryo. Ölçülen Brix ayrı kaydet.','Gerçek kurutulabilir katı miktarı ve renk gücünü ayır.','Gerçek KM ile hesabı yenile; çözünürlük ve kontaminant kontrolü. '),S('Taşıyıcı hidrasyonu','Ceketli tank, karıştırıcı',p.addedWater+' kg suyun bir kısmına '+p.carrierKg+' kg '+p.carrier+' yavaş ekle; 20–40°C ve tedarikçi hidrasyon süresi, ısı hassas pigmenti ayrı tut.','Taşıyıcı topaklarını önle; viskozite ve film oluşturmayı ayarla.','Tam hidratasyon, köpük/tortu ve gerçek katı kontrolü.'),S('Pigment beslemesi','Kapalı tank, düşük kesme','Konsantreyi soğutulmuş taşıyıcıya yavaş ver; 10–20 dk pilot; kalan suyla 100 kg tamamla.','Pigment ısı kaybını azalt ve denemeleri aynı bazda karşılaştır.','pH, KM, viskozite, renk gücü; uygun olmayan viskozitede su/KM dengesiyle tekrar tasarla.'),S('Ön filtrasyon ve homojen besleme','Filtre, besleme tankı ve pompa','Nozul açıklığına uygun filtre; hava almayan kontrollü karıştırma, debi ve damlacık boyutunu ekipman verisine göre ayarla.','Nozul tıkanması ve değişken damlacıkları azalt.','Basınç, debi, besleme sıcaklığı, tortu; anormal basınçta güvenli durdur.'),S('Sprey kurutma','Pilot sprey kurutucu','Giriş '+p.inlet+' · çıkış '+p.outlet+' başlangıç taraması; ekipman nozul/atomizasyon kapasitesi ve çıkış sıcaklığına göre besleme hızını düzenle.','Isı, yapışma ve nemin dengesini bul; hava sıcaklığı ürün sıcaklığı değildir.','Ürün sıcaklığı, duvar yapışması, renk kaybı, gerçek toz nemi; kötü trendde ayarı düşür/durdur.'),S('Siklon ve toplama','Siklon / filtre / kuru toplama','Kurutucu güvenli işletme prosedürü; toplama kütlesini tart, toz emişi ve patlayıcı toz riskini tesis planıyla yönet.','Kuru madde kapanışı, kayıp ve renk retansiyonunu ayrı hesapla.','Ölçülen toz, nem, aw, renk gücü, duvar birikimi.'),S('Soğutma ve paketleme','Kuru ortam, opak nem bariyerli ambalaj','Tozu ortam nemine maruz bırakmadan soğut; ambalaj ve sızdırmazlığı kontrol.','Topaklanma, ışık ve oksidasyon kaybını azalt.','Nem/aw, akış, rehidrasyon, stabilite ve mikrobiyolojik validasyon.')];
+  const steps=[S('Konsantre kabul','Terazi, gravimetrik KM, UV-Vis','Besleme tablosundaki konsantreyi kullan. %'+p.extractKM+' KM yalnız senaryo. Ölçülen Brix ayrı kaydet.','Gerçek kurutulabilir katı miktarı ve renk gücünü ayır.','Gerçek KM ile hesabı yenile; çözünürlük ve kontaminant kontrolü. '),S('Taşıyıcı hidrasyonu','Ceketli tank, karıştırıcı','Tablodaki suyun bir kısmına '+p.carrier+' girdisini tartım planına göre yavaş ekle; 20–40°C ve tedarikçi hidrasyon süresi, ısı hassas pigmenti ayrı tut.','Taşıyıcı topaklarını önle; viskozite ve film oluşturmayı ayarla.','Tam hidratasyon, köpük/tortu ve gerçek katı kontrolü.'),S('Pigment beslemesi','Kapalı tank, düşük kesme','Konsantreyi soğutulmuş taşıyıcıya yavaş ver; 10–20 dk pilot; kalan suyla seçilen giriş kütlesine tamamla.','Pigment ısı kaybını azalt ve denemeleri aynı bazda karşılaştır.','pH, KM, viskozite, renk gücü; uygun olmayan viskozitede su/KM dengesiyle tekrar tasarla.'),S('Ön filtrasyon ve homojen besleme','Filtre, besleme tankı ve pompa','Nozul açıklığına uygun filtre; hava almayan kontrollü karıştırma, debi ve damlacık boyutunu ekipman verisine göre ayarla.','Nozul tıkanması ve değişken damlacıkları azalt.','Basınç, debi, besleme sıcaklığı, tortu; anormal basınçta güvenli durdur.'),S('Sprey kurutma','Pilot sprey kurutucu','Giriş '+p.inlet+' · çıkış '+p.outlet+' başlangıç taraması; ekipman nozul/atomizasyon kapasitesi ve çıkış sıcaklığına göre besleme hızını düzenle.','Isı, yapışma ve nemin dengesini bul; hava sıcaklığı ürün sıcaklığı değildir.','Ürün sıcaklığı, duvar yapışması, renk kaybı, gerçek toz nemi; kötü trendde ayarı düşür/durdur.'),S('Siklon ve toplama','Siklon / filtre / kuru toplama','Kurutucu güvenli işletme prosedürü; toplama kütlesini tart, toz emişi ve patlayıcı toz riskini tesis planıyla yönet.','Kuru madde kapanışı, kayıp ve renk retansiyonunu ayrı hesapla.','Ölçülen toz, nem, aw, renk gücü, duvar birikimi.'),S('Soğutma ve paketleme','Kuru ortam, opak nem bariyerli ambalaj','Tozu ortam nemine maruz bırakmadan soğut; ambalaj ve sızdırmazlığı kontrol.','Topaklanma, ışık ve oksidasyon kaybını azalt.','Nem/aw, akış, rehidrasyon, stabilite ve mikrobiyolojik validasyon.')];
   return recipe({title:c.name+' sprey beslemesi · '+p.carrier,kind:'spray_feed',targetPhase:'powder',targetForm:'powder_sd',reason:'Farklı taşıyıcı ve besleme KM; 100 kg yaş giriş, toz çıkışı değil.',colorStrategy:c.pigment,rows,manufacturingSteps:steps,quality:[Q('Besleme','Gravimetrik KM, viskozite, pH, tane boyu','Hedef KM '+p.feedKM+'% taraması; nozul ve ekipman şartı'),Q('Toz','Nem, aw, akış ve yığın yoğunluğu','%4 nem hesap senaryosu; gerçek ürün spesifikasyonu ayrıca'),Q('Renk retansiyonu','Aynı analitik metot ve kuru baz düzeltmesi','Ölçülen retansiyon ve kuru madde geri kazanımı'),Q('Güvenlik','Toz güvenliği, mikrobiyoloji ve ambalaj','Tesis validasyonu')],advantages:['Kurutma taşıyıcısı ve katı oranı karşılaştırması'],disadvantages:['Seyrelme, ısı kaybı, viskozite ve yapışma'],useConditions:['Ticari ekstrakt CoA, kurutucu kapasitesi, güvenlik ve kalite planı'],critical:['KM senaryosu ölçüm değildir; Brix yalnız optik referans.'],powderPlan:p});
  }).filter(Boolean);
 }
@@ -671,8 +731,8 @@ function oilSpray(c){
  const pigmentKg=[5,5,5][j],oilKg=[5,5,5][j],carrierKg=[20,25,22][j],waterKg=100-pigmentKg-oilKg-carrierKg;
  const pig=R(c.name+' '+c.pigment+' belgeli yağ uyumlu preparat',pigmentKg,'Pigment yağı','Ticari yağ uyumlu konsantre ile kapsülleme pilotu.','Renk gücü tedarikçi formuna bağlı.','Aynı pigmentin belgeli yağ konsantresi','Aktif ve gerçek kuru maddeyi ölç, aynı doz kabul etme.','oil-soluble','oil');
  const em=R(carrier,carrierKg,'O/W arayüz ve kurutma taşıyıcısı','Yağ/su damlacıklarını korur, kurutma duvar materyali oluşturur.','Kapsülleme ve suya dispersiyon; gerçek moleküler çözünürlük değil.','Belgelendirilmiş diğer O/W duvar materyali','Hidrasyon, arayüz stabilitesi, viskozite, kategori ve kuru madde yeniden hesaplanmalı.','kuru toz','water');
- const p={extractKg:pigmentKg+oilKg,extractKM:100,carrierKg,carrierKM:95,carrier,addedWater:waterKg,moisture:4,recovery:80,...powderBalance(pigmentKg+oilKg,100,carrierKg,95,waterKg,4,80),inlet:'145–165°C',outlet:'65–80°C',note:'100 kg O/W yaş besleme; yağ + pigment susuz varsayımıyla su dışı kütle hesabı. Yağlı aktif ve gravimetrik KM aynı değildir; gerçek CoA ölç. %4 nem ve %80 geri kazanım yalnız senaryo.'};
- const steps=[S('Pigment ve taşıyıcı kabul','Terazi, CoA','5 kg pigment preparatı + 5 kg MCT + '+carrierKg+' kg '+carrier+' + '+waterKg+' kg su.','Yağ kütlesi ve gerçek aktif gücü ayrılır.','KM, yağ/su formu, marker ve izin.'),S('Sulu faz hidrasyonu','Ceketli tank','20–40°C; suya taşıyıcı yavaş ver; TDS hidrasyon süresi.','Arayüz filmi ve kurutma duvarı.','Tortu ve viskozite.'),S('Yağ fazı ön karışım','Kapalı tank','25–35°C; MCT içinde pigmenti kontrollü karıştır.','Pigmenti yağ fazına al; ışık ve oksijeni azalt.','Solubilite ve homojenlik.'),S('O/W ön emülsiyon','Rotor-stator','Yağ fazını su fazına yavaş besle, 3–5 dk pilot.','Damlacıkları sulu sürekli faza dağıt.','İletkenlik, faz yönü ve damlacık.'),S('Homojenizasyon ve filtre','Pilot homojenizatör','1–2 geçiş, TDS basıncı; nozul uygunluğu ve besleme viskozitesini ölç.','Damlacık boyu ve atomizasyon.','Ayrışma, yüzey yağ ve basınç.'),S('Sprey kurutma','Pilot kurutucu / siklon',p.inlet+' giriş, '+p.outlet+' çıkış pilot; debi ve atomizasyon ekipmana göre.','Film oluşumu, duvar kaybı ve retansiyon dengesi.','Çıkış sıcaklığı, yapışma, gerçek nem, toz güvenliği.'),S('Soğutma, ambalaj ve analiz','Kuru toplama ve nem bariyerli paket','Toplanan kütleyi tart; ışık ve oksijen kontrolü.','Yağ oksidasyonu, toz topaklaşması ve renk kaybını sınırla.','Nem, aw, yüzey yağı, rehidrasyon, renk, mikrobiyoloji.')];
+ const p={extractKg:pigmentKg+oilKg,extractKM:100,carrierKg,carrierKM:95,carrier,addedWater:waterKg,moisture:4,recovery:null,...powderBalance(pigmentKg+oilKg,100,carrierKg,95,waterKg,4,null),inlet:'145–165°C',outlet:'65–80°C',note:'100 kg O/W yaş besleme; yağ + pigment susuz varsayımıyla su dışı kütle hesabı. Yağlı aktif ve gravimetrik KM aynı değildir; gerçek CoA ölç. %4 nem bir senaryodur. Geri kazanım ölçülmedi.'};
+ const steps=[S('Pigment ve taşıyıcı kabul','Terazi, CoA','Pigment, MCT, '+carrier+' ve su için seçili parti tablosunu kullan.','Yağ kütlesi ve gerçek aktif gücü ayrılır.','KM, yağ/su formu, marker ve izin.'),S('Sulu faz hidrasyonu','Ceketli tank','20–40°C; suya taşıyıcı yavaş ver; TDS hidrasyon süresi.','Arayüz filmi ve kurutma duvarı.','Tortu ve viskozite.'),S('Yağ fazı ön karışım','Kapalı tank','25–35°C; MCT içinde pigmenti kontrollü karıştır.','Pigmenti yağ fazına al; ışık ve oksijeni azalt.','Solubilite ve homojenlik.'),S('O/W ön emülsiyon','Rotor-stator','Yağ fazını su fazına yavaş besle, 3–5 dk pilot.','Damlacıkları sulu sürekli faza dağıt.','İletkenlik, faz yönü ve damlacık.'),S('Homojenizasyon ve filtre','Pilot homojenizatör','1–2 geçiş, TDS basıncı; nozul uygunluğu ve besleme viskozitesini ölç.','Damlacık boyu ve atomizasyon.','Ayrışma, yüzey yağ ve basınç.'),S('Sprey kurutma','Pilot kurutucu / siklon',p.inlet+' giriş, '+p.outlet+' çıkış pilot; debi ve atomizasyon ekipmana göre.','Film oluşumu, duvar kaybı ve retansiyon dengesi.','Çıkış sıcaklığı, yapışma, gerçek nem, toz güvenliği.'),S('Soğutma, ambalaj ve analiz','Kuru toplama ve nem bariyerli paket','Toplanan kütleyi tart; ışık ve oksijen kontrolü.','Yağ oksidasyonu, toz topaklaşması ve renk kaybını sınırla.','Nem, aw, yüzey yağı, rehidrasyon, renk, mikrobiyoloji.')];
  return recipe({title:c.pigment+' O/W kapsüllü toz · '+carrier,kind:'spray_feed',targetPhase:'powder',targetForm:'powder_sd',reason:'Yağ uyumlu pigment ayrı O/W emülsifiye besleme ile kurutulur; gerçek su çözünürlüğü değil.',colorStrategy:c.pigment,rows:[pig,oilCarrier(oilKg),em,water(waterKg)],manufacturingSteps:steps,quality:[Q('Besleme','KM, viskozite, damlacık','Ölçülen besleme ve O/W faz doğrulaması'),Q('Toz','Nem, aw, yüzey yağ ve rehidrasyon','Pilot ve gerçek spesifikasyon kıyas'),Q('Renk ve oksidasyon','UV-Vis ve uygun yağ analizi','Retansiyon ve stabilite'),Q('Güvenlik','Toz sistemi, mikrobiyoloji','Tesis validasyonu')],advantages:['Yağ rengini toz preparata dönüştürür; taşıyıcı karşılaştırması'],disadvantages:['Güç seyrelmesi, yüzey yağı, oksidasyon ve yapışma; berraklık garanti değil'],useConditions:['Belgeli yağ konsantresi, O/W arayüz ve ekipman uygunluğu'],critical:['Yağ maceratından doğrudan spray besleme yapılmaz; önce pigment/yağ içeriğini analiz et.'],powderPlan:p});
  });
 }
@@ -869,6 +929,10 @@ function rankedOptions(d){
   const {f,index,note}=o,why=[],names=lower(f.rows.map(r=>r.name).join(' '));
   const legal=marketReview(f,market,category);
   const issues=[...(f.phaseCheck?.issues||[])];
+  if(f.kind==='spray_feed'){
+   const balance=sprayRecipe(f);
+   if(!balance.ok)issues.push(balance.reason);
+  }
   if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
   const barrier=reviewBarrier(d);
@@ -918,5 +982,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);

@@ -2,6 +2,7 @@
 // Manufacture-focused, multi-pass OpenAI pipeline. All output remains a pilot hypothesis.
 // Deterministic checks and a second model pass are not factory approval or measured accuracy.
 const Coverage=require('./expert-coverage');
+const {sprayRecipe}=require('./public/rd-engine');
 const plain=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
 const ingredient=name=>plain(name).replace(/^(?:sugar|seker|sucrose|sakkaroz|sukroz)$/,'sakkaroz')
  .replace(/^(?:saf su|ro su|water|ro water|deiyonize su)$/,'su')
@@ -20,7 +21,10 @@ function candidateIssues(f,b){
  if((f.quality||[]).length<3||f.quality.some(q=>!fields(q,['test','method','target'])))issues.push('Adayın kendi analitik, proses ve son ürün QC planı eksik.');
  if(['risks','advantages','disadvantages','critical','useConditions'].some(k=>!f[k]?.some(text)))issues.push('Risk, avantaj, dezavantaj, kullanım veya durdurma koşulu eksik.');
  if(f.kind==='extraction_charge'&&!fields(f.extractionPlan,['rawBasis','solvent','ratio','pH','temperature','time','separation','evaporation','massBalance']))issues.push('Ekstraksiyon şarjı/çözücü/konsantrasyon hesabı eksik.');
- if(f.kind==='spray_feed'&&!f.powderPlan)issues.push('Sprey besleme kütle/KM hesabı eksik.');
+ if(f.kind==='spray_feed'){
+  const balance=sprayRecipe(f);
+  if(!balance.ok)issues.push(balance.reason);
+ }
  if(i.noCode&&rows.some(r=>/\be[ -]?\d{3,4}[a-z]?\b/i.test(r.name)))issues.push('E kodsuz talep ile açık katkı kodu çelişiyor. Bileşim ve işlevi belgeleyin.');
  if(i.makeCaramel){
   const names=rows.map(r=>plain(r.name)).join(' | '),cls=String(i.caramel||'150a').toLowerCase();

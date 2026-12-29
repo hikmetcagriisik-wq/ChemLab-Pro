@@ -268,6 +268,31 @@
     }
     return {a,b,delta,reason,notices};
   }
-  const api={composition,feedBalance,trial,lines,allocations,compareTrials,conditionKeys};
+  // Compare the wet charge and collected batch only from operator readings.
+  // A recipe, planned dry mass or target moisture cannot stand in for a reading.
+  function observeSpray(plan,measured){
+    if(!plan?.ok||!Number.isFinite(plan.batch)||plan.batch<=0||!Number.isFinite(plan.feedKM))
+      throw Error('Önce besleme reçetesini doğrulayın.');
+    const {feedKg,feedKM,powder,powderMoisture,feedStrength,powderStrength}=measured||{};
+    if(!(Number.isFinite(feedKg)&&feedKg>0&&feedKg<=50000&&Number.isFinite(feedKM)&&feedKM>0&&feedKM<=100))
+      throw Error('Tartılan yaş besleme ve ölçülen kuru madde yüzdesi gerekli.');
+    if(!(Number.isFinite(powder)&&powder>=0))throw Error('Toplanan toz kütlesini girin.');
+    if(powder!==0&&!Number.isFinite(powderMoisture))throw Error('Toplanan tozun ölçülen nemi eksik.');
+    if(powder===0&&(powderMoisture!=null||powderStrength!=null))throw Error('Toz toplanmadıysa toz nemi ve renk ölçümünü boş bırakın.');
+    if(powder>0&&(feedStrength!=null||powderStrength!=null)&&
+      !(Number.isFinite(feedStrength)&&feedStrength>0&&Number.isFinite(powderStrength)&&powderStrength>=0))
+      throw Error('Renk hesabı için aynı yöntemle ölçülen iki renk gücünü de girin.');
+    const dry=feedKg*(feedKM/100);
+    const t=trial({water:feedKg-dry,dry,moisture:plan.moisture,powder,powderMoisture,feedStrength,powderStrength});
+    // No target is inferred from experimental inputs. Only the measured outputs are used.
+    const {dryRecovery,colourRecovery,retained,recoveredDry,uncollectedDry}=t.result;
+    const warnings=t.warnings;
+    return {feedKg,feedKM,dry,powder,powderMoisture:powderMoisture??null,
+      massDelta:feedKg-plan.batch,solidsDelta:feedKM-plan.feedKM,
+      recoveredDry:powder===0?0:recoveredDry,uncollectedDry:powder===0?dry:uncollectedDry,
+      dryRecovery:powder===0?0:dryRecovery,colourRecovery:powder===0&&feedStrength>0?0:colourRecovery,
+      retained,warnings};
+  }
+  const api={observeSpray,composition,feedBalance,trial,lines,allocations,compareTrials,conditionKeys};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemDrying=api;
 })(globalThis);
