@@ -90,11 +90,27 @@ require('../expert').mount(app,{
     await click('Yerel fikirleri incele');await click('Pilot 1 taslağını aç');
    }
    const trial=out.locator('[data-trial]').first();await trial.locator('summary').first().click();
+   const picker=trial.locator('.rdTrialPicker');
+   if(!live){
+    await picker.locator('summary').click();await fits();
+    assert.ok(plans[0].includes('teknik rolün ilk bulgusu'));
+    await picker.getByLabel('Öneriyi incele').selectOption({label:'Kalite kontrol · Koordinatör'});
+    await click('Deney planına aktar',picker);
+    assert.match(await trial.getByLabel('Deney planı',{exact:true}).inputValue(),/^Kalite kontrol · Koordinatör/);
+    assert.equal(await picker.locator('div strong').first().evaluate(n=>getComputedStyle(n).color),'rgb(18, 84, 79)');
+    if(width===390&&process.env.CHEMLAB_REVIEW_GUIDE==='1')await picker.screenshot({path:'../../outputs/review-v165.png'});
+   }
    const target=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.brief.known);
    assert.deepEqual([target.ph,target.temp,target.seconds,target.batchKg],[3.4,85,30,250]);
    await trial.getByLabel('Deney özelliği').selectOption('ph');
    for(const [label,value] of Object.entries({'Yöntem kodu':'P-01','Deney numunesi':'NUM-01','Deneyi yapan':'QC','Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,4','Belirsizlik ±':'0,2'})){
     await trial.getByLabel(label,{exact:true}).fill(value);
+   }
+   if(!live){
+    await picker.getByLabel('Öneriyi incele').selectOption({index:0});
+    await click('Deney planına aktar',picker);
+    await picker.getByText(/Açık ölçüm alanları korunuyor/).waitFor();
+    assert.match(await trial.getByLabel('Deney planı',{exact:true}).inputValue(),/^Kalite kontrol · Koordinatör/);
    }
    await click('Aralıkları karşılaştır',trial);
    await trial.getByText(/Sınırla örtüşüyor/).waitFor();
@@ -107,6 +123,16 @@ require('../expert').mount(app,{
    if(!live)assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.report.formulations.length),1);
    assert.equal(result.kg,250);assert.equal(result.state,'inside');assert.equal(result.mode,live?'local':'idea');
    await p.reload();await p.locator('#expertProjectOut').getByText(/Deney sonucu ve performans · 1/).first().waitFor();
+   if(!live){
+    assert.match(result.test,/^Kalite kontrol · Koordinatör/);
+    const saved=out.locator('[data-trial]').first();
+    await saved.locator('summary').first().click();
+    const reopened=saved.locator('.rdTrialPicker');
+    await reopened.locator('summary').click();
+    await reopened.getByLabel('Öneriyi incele').selectOption({label:'Kalite kontrol · Koordinatör · 1 kayıt'});
+    assert.match(await reopened.innerText(),/NUM-01/);await fits();
+    await saved.locator('summary').first().click();
+   }
    if(!live&&width===1440){
     const review=out.locator('[data-trial]').first();await review.locator('summary').first().click();
     await review.getByLabel('Deney özelliği').selectOption('ph');
@@ -124,7 +150,8 @@ require('../expert').mount(app,{
     assert.equal(calls,k+4);assert.equal(await out.locator('[data-trial]').count(),0);
     if(process.env.CHEMLAB_GUIDE==='1')await out.locator('.rdDecision').first().screenshot({path:'../../outputs/conflict-390.png'});
     conflict=false;
-    await p.locator('#rdEditRequest').click();
+    // A held report leaves the editor open to correct the request.
+    await p.locator('#rdComposer').waitFor({state:'visible'});
     await click('Fikir geliştir');await brief.fill(question);
     missing=true;const prior=calls;
     await click('OpenAI ile fikir geliştir');

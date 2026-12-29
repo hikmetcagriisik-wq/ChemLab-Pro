@@ -80,7 +80,10 @@ function compare(rows,known){
     state='hold';
     decision.holds.push({roles,reason:step.reason,next:step.trial});
    }
-   if(!decision.tests.some(x=>fold(x.text)===fold(step.trial)))decision.tests.push({text:step.trial,roles});
+   // Keep punctuation in experiment parameters (e.g. 1,5 and 15).
+   const same=decision.tests.find(x=>x.text===step.trial);
+   if(same)same.roles=[...new Set([...same.roles,...roles])];
+   else decision.tests.push({text:step.trial,roles});
   });
   records.push({...target,audit,reply,state});
  }

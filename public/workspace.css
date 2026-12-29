@@ -841,6 +841,13 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 }
 @media print{.batchReview{display:none!important}}
 
+.rdTrialPicker {padding:12px;border:1px solid #a7cdc6;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.rdTrialPicker > div {margin-block:12px;padding:12px;border-inline-start:3px solid #489d99}
+body.rd-modern.rd-light .rdHome .rdTrialPicker > div > strong {display:block;color:#12544f!important;line-height:1.45}
+.rdTrialPicker .rdTrialSource {font-weight:650}
+.rdTrialPicker > div p {margin:.45rem 0;line-height:1.45}
+.rdTrialPicker button {width:100%;min-height:44px}
+.rdTrialPicker [role=status]:empty {display:none}
 .rdPeer {overflow-wrap:anywhere;min-width:0}
 .rdPeer > details {border-inline-start:3px solid #489d99;padding-inline-start:12px}
 .rdPeer > details strong {display:block;margin-block-start:12px}

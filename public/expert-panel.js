@@ -327,6 +327,7 @@
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
    plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
    plan.peerReview?'İki teknik çalışma → ayrı denetim → koordinatör yanıtı. Aynı model, dört panel.':'',
+   plan.peerTargets?plan.peerTargets+' teknik rolün ilk bulgusu iki kez incelenir. Kapsam genişledikçe token tüketimi artabilir.':'',
    body.parallelPanels?'Tasarım ve proses istekleri aynı anda başlar. Biri durursa diğeri de ücretlendirilmiş olabilir. Bağımsız denetçi iki yanıtı bekler.':'',
    plan.web?'OpenAI web araştırması dahil.':'',
    'Araştırmada genel teknik kavramlar kullanılır. Modele teknik kontroller, açık kaynak özetleri ve gerekirse aday taslaklar iletilir. Özel arşiv satırları ve tesis kayıtları aktarılmaz.',

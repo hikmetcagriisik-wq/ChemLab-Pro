@@ -288,7 +288,41 @@
  }
  const createReference=typeof module==='object'?require('./lot-reference'):root.LotReference;
  const reference=createReference({need,text,stamp,exact,seriesKey,measure});
- const api={reference,register,mergeForecasts,compareForecasts,observed,measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
+ // Pair each proposed check with its source. Only an exact project, version,
+ // process, scale and attributed plan match can show a linked observation.
+ function reviewTrials(panel,context,rows=[]){
+  const c=panel?.decision,p=c?.peer;
+  if(panel?.assessment?.state!=='test'||c?.state!=='test'||p?.version!==1||p.scope!=='technical'||
+   p.incomplete!==false||!Array.isArray(p.records)||!p.records.length||p.records.length!==p.paired||
+   p.requested!==p.paired||p.requested!==panel.requested-2||panel.completed!==panel.requested||
+   !Array.isArray(panel.reviews)||!Array.isArray(rows)||!Array.isArray(c.tests)||
+   !text(context?.project,120)||!text(context.revision,120)||!['idea','ai'].includes(context.mode))return [];
+  const mapped=new Map(),roles=new Set();
+  for(const r of p.records){
+   const owner=panel.reviews.find(x=>x.role===r?.role);
+   if(!owner||owner.status!=='completed'||!text(owner.label,100)||r.state!=='test'||
+    roles.has(r.role)||r.finding!==owner.findings?.[0]||!text(r.finding,900))return [];
+   roles.add(r.role);
+   for(const [side,label] of [['audit','Denetçi'],['reply','Koordinatör']]){
+    const check=r[side];
+    if(check?.state!=='test'||check.role!==r.role||!text(check.reason,300)||!text(check.trial,300)||
+     !c.tests.some(x=>x.text===check.trial))return [];
+    const old=mapped.get(check.trial);
+    const source={role:owner.label,by:label,reason:check.reason,finding:r.finding};
+    if(old)old.sources.push(source);
+    else mapped.set(check.trial,{test:owner.label+' · '+label+' · '+check.trial,trial:check.trial,sources:[source],samples:[]});
+   }
+  }
+  const byTest=new Map([...mapped.values()].map(x=>[x.test,x]));
+  for(const x of rows){
+   const item=byTest.get(x.test);
+   if(!item||x.scope!==context.scope||x.kg!==context.kg||x.mode!==context.mode||
+    x.project!==context.project||x.revision!==context.revision||x.candidate!==context.candidate)continue;
+   validate(x);item.samples.push(x);
+  }
+  return [...mapped.values()];
+ }
+ const api={reviewTrials,reference,register,mergeForecasts,compareForecasts,observed,measure,merge,stats,origin,identity,match,history,hold,cases,mergeDecisions,records,performance};
  if(typeof module==='object'&&module.exports){module.exports=api;return}
  const add=(p,tag,s,c)=>{const n=document.createElement(tag);if(c)n.className=c;if(s!=null)n.textContent=s;p.append(n);return n};
  const details=(p,s)=>{const el=add(p,'details',null,'expertMore');add(el,'summary',s);return el};
@@ -307,9 +341,13 @@
   }
   if(c.peer?.version===1){
    const list=c.peer.records;
-   const box=details(section,'Karşı inceleme · '+c.peer.paired+'/'+list.length+' eşleşme');
+   const box=details(section,'Karşı inceleme · '+c.peer.paired+'/'+(c.peer.requested??list.length)+' eşleşme');
    box.classList.add('rdPeer');
    add(box,'p','İki teknik grubun öncelikli bulguları aynı modelin ayrı denetim ve koordinasyon çağrılarında incelendi. Eşleşme sayısı bilimsel doğruluk ölçmez.');
+   if(c.peer.scope==='technical'){
+    add(box,'p','Her seçili teknik rolün ilk bulgusu için iki yanıt aranır.');
+    if(c.peer.missing?.length)add(box,'p','İlk bulgusu eksik · '+names(c.peer.missing),'rdHold');
+   }else add(box,'p','Önceki sürümde yalnız öncelikli roller karşılaştırıldı.');
    for(const item of list){
     const cell=details(box,names([item.role])+' · '+({hold:'Duruş',review:'Açık kontrol',test:'Deney önerisi'})[item.state]);
     add(cell,'strong','İlk bulgu');
@@ -647,6 +685,62 @@
   makeButton(box,'Kayıtları yenile',render);
   return box;
  }
+ function trialPicker(article,panel,context,test,guard){
+  const options=reviewTrials(panel,context);
+  if(!options.length)return;
+  const box=details(article,'Uzmanların deney önerileri');
+  box.classList.add('rdTrialPicker');
+  test.parentElement.before(box);
+  const note=add(box,'p','Seçtiğiniz deney plana eklenir. Yöntemi, kabul sınırlarını ve ölçümü siz girin.');
+  const select=field(box,'Öneriyi incele',40,'select');
+  const body=add(box,'div'),status=add(box,'p');status.setAttribute('role','status');
+  const choose=makeButton(box,'Deney planına aktar',()=>{
+   const selected=options.find(x=>x.test===select.value);
+   if(!selected||!guard()||!article.isConnected){status.textContent='Çalışma değişti. Pilotu yeniden açın.';return}
+   if(test.value!==selected.test&&[...article.querySelectorAll('input')].some(n=>n.value.trim())){
+    status.textContent='Açık ölçüm alanları korunuyor. Önce girdiğiniz verileri kaydedin veya temizleyin.';return;
+   }
+   if(![...test.options].some(o=>o.value===selected.test))test.add(new Option(selected.test,selected.test));
+   test.value=selected.test;test.dispatchEvent(new Event('input',{bubbles:true}));test.dispatchEvent(new Event('change'));
+   status.textContent='Deney seçildi. Ölçüm kaydedilmedi.';syncChoice();test.focus();
+  });
+  const syncChoice=()=>{
+   const chosen=select.value===test.value;
+   choose.textContent=chosen?'Planda seçili':'Deney planına aktar';
+   choose.disabled=chosen||!select.value;
+  };
+  test.addEventListener('change',syncChoice);
+  function paint(list){
+   body.replaceChildren();status.textContent='';
+   const item=list.find(x=>x.test===select.value);
+   syncChoice();
+   if(!item)return;
+   add(body,'strong',item.trial);
+   for(const s of item.sources){
+    add(body,'p',s.role+' · '+s.by,'rdTrialSource');
+    add(body,'p',s.finding);add(body,'p',s.reason);
+   }
+   add(body,'p',item.samples.length?'Bu sürümdeki ölçümler · '+item.samples.length:'Bu sürümde bu öneriyle eşleşen ölçüm yok.');
+   for(const x of item.samples.slice(0,5))add(body,'p',[x.sample,x.lot||'Lot belirtilmedi',x.method,metrics[x.metric][0],fmt(x.value)+(x.uncertainty==null?'':' ± '+fmt(x.uncertainty))+' '+x.unit,states[x.state]].join(' · '));
+   if(item.samples.length>5)add(body,'p','Diğer kayıtlar ölçüm geçmişinde.');
+  }
+  watch(box,()=>{
+   const selected=select.value;select.replaceChildren();
+   try{
+    const list=reviewTrials(panel,context,currentBook().rows);
+    const n=list.filter(x=>x.samples.length).length;
+    box.querySelector('summary').textContent='Uzmanların deney önerileri · '+n+'/'+list.length+' ölçümle eşleşti';
+    for(const item of list){
+     const first=item.sources[0];
+     select.add(new Option(first.role+' · '+first.by+(item.samples.length?' · '+item.samples.length+' kayıt':''),item.test));
+    }
+    if(list.some(x=>x.test===selected))select.value=selected;
+    select.onchange=()=>paint(list);paint(list);
+   }catch{
+    paint([]);note.textContent='Deney defteri okunamadı. Yedeğinizi kontrol edin.';
+   }
+  });
+ }
  function entry(p,d,f,guard){
   const h=history(d,f),mode=origin(d,f),kg=kgFor(d);
   const article=details(p,'Deney sonucu ve performans · '+h.rows.length);
@@ -691,12 +785,13 @@
    makeButton(article,'Ölçümleri yenile',refresh);
    add(article,'p',[modes[mode],fmt(kg)+' kg','Yalnız ölçülen özelliğin belirttiğiniz aralıkla karşılaştırmasıdır. Model doğruluğu veya ürün uygunluk kararı vermez.'].join(' · '));
    const control=(p,label,tag='input')=>add(add(p,'label',label),tag);
-   const test=control(article,'Deney planı','select');
+   const test=control(article,'Deney planı','select');test.setAttribute('aria-label','Deney planı');
    const tests=[mode==='idea'?d.ideaLink.trial:null,...(d.evidence?.specialists?.decision?.tests||[]).map(x=>x.text),
     ...(f.quality||[]).map(x=>typeof x==='string'?x:[x.test,x.method,x.target].filter(Boolean).join(' · '))];
    for(const t of new Set(tests.filter(s=>text(s,720))))test.add(new Option(t,t));
    if(!test.options.length)test.add(new Option('Referansla kontrollü karşılaştırma','Referansla kontrollü karşılaştırma'));
    const description=add(article,'p',test.value);test.onchange=()=>description.textContent=test.value;
+   trialPicker(article,d.evidence?.specialists,context,test,guard);
    const grid=add(article,'div',null,'plantRow'),metric=control(grid,'Deney özelliği','select');
    metric.setAttribute('aria-label','Deney özelliği');
    for(const [k,[name,unit]] of Object.entries(metrics))metric.add(new Option(name+' · '+unit,k));
