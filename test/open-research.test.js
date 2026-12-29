@@ -35,6 +35,11 @@ test('all four public providers join evidence; stronger paper preserves old id a
  };
  const e={literatureFound:1,sources:[{id:'L1',type:'literature',url:'https://doi.org/10.1234/TEST',title:'Caramel colour study',liveStatus:'retrieved',excerpt:'Summary'}]};
  await collectOpenResearch(b,e,{fetchImpl});assert.equal(e.sources.filter(x=>/10.1234\/test/i.test(x.url)).length,1);assert.equal(e.sources[0].id,'L1');assert.equal(e.sources[0].liveStatus,'fetched');assert.match(e.sources[0].excerpt,/120 °C/);
+ assert.ok(e.sources[0].passages>0);
+ const digest=require('../public/expert-panel').buildResearchDigest({evidence:e});
+ assert.deepEqual(digest.methods.map(s=>s.id),['L1']);
+ const trace=require('../public/claim-trace');
+ assert.ok(trace.resolve('L1:1',['L1'],trace.index(e.sources),1000));
  assert.ok(e.sources.some(x=>x.provider==='PubChem'&&x.excerpt.includes('342.3')));assert.ok(e.sources.some(x=>x.provider==='DOAJ'));assert.ok(e.sources.some(x=>x.provider==='Crossref'&&x.liveStatus==='link_only'));
  assert.equal(e.openResearch.filter(x=>x.state==='retrieved').length,5);
  const urls=seen.join(' ');assert.ok(!urls.includes('PRIVATE')&&!urls.includes('secret')&&!urls.includes('487.1'));

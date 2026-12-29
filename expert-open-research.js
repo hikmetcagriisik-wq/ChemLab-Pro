@@ -149,7 +149,7 @@ async function collectOpenResearch(brief,evidence,{fetchImpl=fetch,signal}={}){
  for(const r of available){
   let upgraded=0,added=0;
   for(const row of r.rows||[]){
-   const {pmcid,oa,passages,...s}=row,k=key(s.url),old=lookup.get(k);
+   const {pmcid,oa,...s}=row,k=key(s.url),old=lookup.get(k);
    if(old){if(old.citationStatus!=='excluded'&&rank(s)>rank(old)){Object.assign(old,s,{id:old.id});upgraded++;}continue;}
    let id;do{id='O'+(++index)}while(sources.some(x=>x.id===id));
    const newRow={id,...s};sources.push(newRow);lookup.set(k,newRow);added++;if(s.type==='literature')evidence.literatureFound=(evidence.literatureFound||0)+1;
