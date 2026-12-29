@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v164 · Kişisel uzman oturumu
+
+[Windows kurulumu](docs/windows-v164.md) · [Kullanım](docs/studyo-v164.md) · [Geri dönüş](docs/release.md)
+
+Windows paketinde çevrimdışı **Baslat.cmd**, kişisel kullanım izni için **desktop/ChatGPT.cmd** ve ayrıca bütçesi onaylanmış API için **desktop/OpenAI.cmd** bulunur. Kişisel başlatıcı yalnız bu bilgisayarda, ayrı bir profilde çalışır. Resmî giriş, ayrı plan izni, erişilebilir model ve çağrı sınırı gerekir. Fazladan kredi tüketimi kapalı olduğunu doğrulayamıyorsanız çevrimdışı çalışın. Paylaşılan site kişisel planı kullanmaz.
+
 ## ChemLab Pro v163 · Stok, cihaz ve maliyet
 
 [Kılavuz](docs/studyo-v163.md) · [Windows](docs/windows-v163.md) · [Geri dönüş](docs/release.md)

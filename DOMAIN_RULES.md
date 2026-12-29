@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Kişisel plan ve uzman kararı
+
+Panel sayısı bilimsel kanıt sayısını göstermez. Aynı yetkili modeli kullanan roller ölçüm, üretim izni veya bağımsız yayın kaynağı sağlayamaz. Kişisel plan kotası hesap sahibine aittir. Cihazdaki çağrı sınırı maliyet veya kalan kredi taahhüdü vermez. Paylaşılan hizmet kişisel plan belirteci alamaz.
+
 ## Pilotlar arası ticari senaryo
 
 Pilotlar ayrı senaryolardır. Stoktan düşüm veya ortak üretim planı yapılmaz. Aynı ad ve formda satırlar pilot içinde toplanır. Özelliği farklı lotlar birleştirilmemeli. Bilinmeyen form, eksik stok veya doğrulanamayan ölçüde toplu stok sınırı gösterilmez. Yalnızca giriş aşaması karşılaştırılır. Ekstraksiyon veya kurutmada çıkışın girişe eşit olduğu varsayılmaz.

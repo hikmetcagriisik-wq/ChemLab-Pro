@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v164
+
+- node --test test/plan-expert.test.js ile Windows formu, yerel giriş dönüşü, hesap, kapsam, katalog, tamamlanmamış yanıt, sınır ve iptal kontrol edilir.
+- scripts/browser-windows-api.cjs 320, 390 ve 1440 pikselde ayrı ayrı çalıştırılır. CHEMLAB_TEST_PERSONAL=1 kişisel oturumu, değişken kaldırıldığında API oturumunu sınar. Sağlayıcı test çiftleriyle fikirden 250 kg pilota, üretim incelemesine ve duruşa geçilir.
+- Kullanıcının kredi ayarı, gerçek giriş, erişilebilir modeller ve sağlayıcıdan tamamlanmış cevap ayrı kabul konularıdır. Bu kontroller ücretsiz hak kanıtı oluşturmaz.
+
 ## Stüdyo v163
 
 - node --test test/feasibility.test.js ile aynı malzemenin tekrarı, ticari form ayrımı, eksik fiyat, stok açığı, eşit kısıtlar, şarj kapasitesi, mevzuat duruşu, eksik çıktı ve geri dönüş hesaplarını sınayın.

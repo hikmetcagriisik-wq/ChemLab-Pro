@@ -1,5 +1,11 @@
 # Kaynak dizini
 
+## v164 kişisel plan
+
+- [Resmî başlangıç](https://developers.openai.com/siwc/quickstart) ve [yerel uygulama örneği](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) kişisel kullanımın sınırları için incelendi.
+- [Kimlik ve izin](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) ile [katalog ve akış](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) ayrı denetlenir. Yetkili model kataloğu ve tamamlanmış Responses yanıtı beklenir.
+- [Kullanım koşulları](https://openai.com/policies/sign-in-with-chatgpt-terms/) kullanıcı hesabına veya bu kurulumun uygunluğuna ilişkin teyit sağlamaz.
+
 ## v151 sağlayıcı erişimi
 
 - [OpenAI hata kodları](https://developers.openai.com/api/docs/guides/error-codes) API anahtarının aylık sınırını, proje ve kuruluş sınırlarını, bakiye tükenmesini ve istek hızını ayrı sınıflandırıyor. Hesaba özel kalan kredi bu belgeden çıkarılamaz.

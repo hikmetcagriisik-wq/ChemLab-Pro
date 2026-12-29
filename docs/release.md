@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v164
+
+[Windows](windows-v164.md) · [Kılavuz](studyo-v164.md)
+
+Önbellek chemlab-pro-shell-v164. Windows paketine desktop bağımlılıkları dahil edilir. Derleme öncesi kök ve desktop dizinlerinde npm ci --ignore-scripts çalıştırın. Paket dışında kullanıcı verisi, kurulum kimliği ve oturum bilgisi tutulur. Kişisel hesap gerektiren başlatıcı Render üzerinde çalıştırılmaz.
+
+Geri dönüşten önce her profilden şifreli yedek alın. Kişisel bağlantıyı kesin ve başlatıcıyı kapatın. Önceki doğrulanmış paketi ayrı klasörden açın. Geri yüklemeyi boş profilde sınayın. Plan profili eski sürüme otomatik taşınmaz. Paylaşılan sunucunun yapılandırması ve veritabanı için göç gerekmez.
+
 ## Stüdyo v163
 
 [Windows](windows-v163.md) · [Kılavuz](studyo-v163.md)

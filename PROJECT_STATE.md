@@ -1,3 +1,9 @@
+# Stüdyo v164 · Windows kişisel oturumu
+
+[İnceleme](docs/v164-baslangic.md) · [Kılavuz](docs/studyo-v164.md) · [Windows](docs/windows-v164.md)
+
+Dört uzman paneli aynı anonim teknik özet üzerinden kişisel planda çalışabilir. Seçilen modelin erişimi görev sırasında yeniden denetlenir. Oturum anahtarları işlem belleğinde kalır. Plan ile API birbirine geçiş yapmaz. Testte sağlayıcı ve kimlik yanıtları simüle edildi. Gerçek kullanıcı izni, hesap kotası, kredi ayarı ve canlı model yanıtı açık kalır.
+
 # Stüdyo v163 · Yerel fizibilite
 
 [İnceleme](docs/v163-baslangic.md) · [Kılavuz](docs/studyo-v163.md) · [Windows](docs/windows-v163.md)
