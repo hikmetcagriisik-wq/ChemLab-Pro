@@ -37,7 +37,9 @@ function inspectOpenAI(){
    ready:getProviderStatus().openai,pausedUntil:access.state().checkAfter});
 }
 const {policy,createBudget}=require('./provider-budget');
-const budget=createBudget();
+// The local plan shares the request policy only. The API key transport stays disabled.
+const budget=process.env.CHEMLAB_WINDOWS_PLAN==='true'&&process.env.CHEMLAB_WINDOWS_API==='true'
+ ?createBudget(Date.now,{...process.env,CHEMLAB_OPENAI_ENABLED:'true'}):createBudget();
 function admit(names,res,reserve=false){
   if(process.env.CHEMLAB_MULTI_INSTANCE==='true'){
     res.status(409).json({error:'Kalıcı ortak kota sayacı yapılandırılmadı.'});return false;
@@ -466,7 +468,7 @@ function getProviderStatus() {
   return {
     gemini: Boolean(key('GEMINI_API_KEY'))&&policy('gemini').ready&&
       (process.env.CHEMLAB_GEMINI_KEY_HINT===undefined||catalogState==='verified'&&matchesProject(key('GEMINI_API_KEY'),process.env.CHEMLAB_GEMINI_KEY_HINT)),
-    openai: policy('openai').ready && Boolean(normalizeProviderApiKey(openAIKey())),
+    openai: app.locals.windowsApi?.personal?app.locals.windowsApi.active():policy('openai').ready && Boolean(normalizeProviderApiKey(openAIKey())),
   };
 }
 
@@ -499,7 +501,7 @@ app.get('/api/health', (req, res) => {
     quota:{scope:'process',remaining:null,paused:Object.keys(providers).filter(stopped)},
     defaultStrategy: ALLOWED_AI_STRATEGIES.has(String(process.env.AI_STRATEGY || 'gemini').toLowerCase()) ? String(process.env.AI_STRATEGY || 'gemini').toLowerCase() : 'gemini',
     availableProviders: Object.keys(providers).filter(key => providers[key]),
-    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai?policy('openai').maxOutput:null},
+    outputLimits: {gemini:providers.gemini?policy('gemini').maxOutput:null,openai:providers.openai&&!app.locals.windowsApi?.personal?policy('openai').maxOutput:null},
     officialRegulatorySources: REGULATORY_REFERENCE_PACK.length,
     officialSourceCache: { cached: regulatorySourceCache.expiresAt > Date.now(), lastCheckedAt: regulatorySourceCache.rawSources[0]?.checkedAt || null },
     timestamp: new Date().toISOString()
@@ -730,6 +732,13 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
     },
 
   };
+  const personal=app.locals.windowsApi;
+  if(personal?.personal){
+    if(provider!=='openai'||!draft||probe||webResearch||recovery)throw Error('Kişisel oturum yalnız uzman incelemesine açık.');
+    const result=await personal.invoke(systemPrompt,userPrompt,signal,()=>aiUsageTracker.recordRequest('openai'));
+    aiUsageTracker.recordUsage('openai',{inputTokens:result.usage.input,outputTokens:result.usage.output});
+    return result;
+  }
   if(provider==='openai'&&process.env.CHEMLAB_OPENAI_ENABLED!=='true')throw Error('OpenAI çağrısı sunucuda kapalı.');
   const config = configurations[provider];
   if (!config) throw new Error('Desteklenmeyen AI sağlayıcısı; Gemini veya OpenAI kullanılabilir.');

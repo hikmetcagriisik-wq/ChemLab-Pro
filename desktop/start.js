@@ -9,7 +9,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   process.env.NODE_ENV='production';
   if(session){
     if(offline||require.cache[require.resolve('../server')])throw Error('Use an isolated Windows session');
-    require('./api-session').configure(home,session.view().model);
+    require('./api-session').configure(home,session.view().model,session.personal===true);
   }else if(offline){
     Object.assign(process.env,require('./settings').config({}),{
       OPENAI_API_KEY:'',OPENAI_MODEL:'',CHEMLAB_GEMINI_ENABLED:'false',AI_STRATEGY:'openai'
@@ -35,6 +35,9 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
       if(!req.headers.cookie?.split('; ').includes('cl='+secret)||!session.allow(req))return end(403);
       if(req.method!=='GET'&&(req.headers.origin!==origin||
          req.method==='POST'&&req.headers['content-type']?.split(';')[0].trim()!=='application/json'))return end(403);
+      if(session.personal&&req.url==='/api/plan/disconnect'){
+        try{await session.disconnect();return end(204)}catch{return end(502)}
+      }
       req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
       return app(req,res);
     }

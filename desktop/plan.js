@@ -1,11 +1,13 @@
 'use strict';
 const crypto=require('node:crypto');
-const {createRemoteJWKSet,jwtVerify}=require('jose');
+let keys;
 const issuer='https://auth.openai.com',resource='https://api.openai.com/v1';
-const keys=createRemoteJWKSet(new URL(issuer+'/.well-known/jwks.json'));
+
 const random=()=>crypto.randomBytes(32).toString('base64url');
 const scopes='openid profile email offline_access resource.invoke chatgpt.tokens.use.direct';
 async function verify(token,id,nonce){
+  const {createRemoteJWKSet,jwtVerify}=await import('jose');
+  keys??=createRemoteJWKSet(new URL(issuer+'/.well-known/jwks.json'));
   const {payload:p}=await jwtVerify(token,keys,{issuer,audience:id,algorithms:['RS256'],requiredClaims:['exp','iat','sub']});
   if(nonce&&p.nonce!==nonce)throw Error('nonce');
   return p.sub;
@@ -22,9 +24,18 @@ async function stream(response){
       const raw=line.slice(5).trim();if(raw==='[DONE]')continue;
       const e=JSON.parse(raw);
       if(done||['error','response.failed','response.incomplete','response.refusal.delta'].includes(e.type))throw Error('stream');
-      if(e.type==='response.output_text.delta')answer+=e.delta;
+      if(e.type==='response.output_text.delta'){
+        if(typeof e.delta!=='string')throw Error('stream');
+        answer+=e.delta;
+      }
       if(e.type==='response.completed'){
         if(e.response?.status!=='completed')throw Error('incomplete');
+        if(e.response.output!=null){
+          const parts=e.response.output.flatMap(item=>item.type==='message'?item.content:[]);
+          if(parts.some(p=>p.type==='refusal'))throw Error('refusal');
+          const text=parts.filter(p=>p.type==='output_text').map(p=>p.text).join('');
+          if(text!==answer)throw Error('stream');
+        }
         done=true;usage=e.response.usage;
       }
     }
@@ -50,7 +61,7 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
     return ['resource.invoke','chatgpt.tokens.use.direct'].every(k=>String(data.scope||'').split(' ').includes(k));
   }
   function credentials(data){
-    if(!data.access_token||!(Number(data.expires_in)>0))throw Error('token');
+    if(typeof data.access_token!=='string'||!data.access_token||!Number.isFinite(Number(data.expires_in))||!(Number(data.expires_in)>0))throw Error('token');
     return {access:data.access_token,refresh:data.refresh_token,until:clock()+Number(data.expires_in)*1000};
   }
   async function access(){
@@ -74,11 +85,18 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
     const s=await access(),r=await call(resource+'/models',{headers:{Authorization:'Bearer '+s.access}});
     const data=await r.json();
     if(s!==session)throw Error('session');
-    s.names={};s.models=data.models.filter(m=>m.visibility==='list'&&/^[\w.:-]{1,100}$/.test(m.slug)).map(m=>{s.names[m.slug]=String(m.display_name||m.slug).slice(0,120);return m.slug});
+    s.models=[];s.names=Object.create(null);
+    if(!Array.isArray(data.models))throw Error('catalog');
+    for(const m of data.models){
+      if(m?.visibility!=='list'||typeof m.slug!=='string'||!/^[a-z0-9][\w.:-]{0,99}$/i.test(m.slug)||/sk-/i.test(m.slug)||Object.hasOwn(s.names,m.slug))continue;
+      s.names[m.slug]=String(m.display_name||m.slug).replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120);
+      s.models.push(m.slug);
+    }
     return s.models;
   }
   return {
     info:()=>({enabled,signed:!!session,granted:!!session?.granted,models:session?.models||[],names:session?.names||{},epoch}),
+    end:reset,
     async validate(model){return (await models()).includes(model)},
     start(){
       if(!enabled)throw Error('disabled');
@@ -105,14 +123,17 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
     },
     async disconnect(){
       const s=session;reset();registered=null;saveRegistration(null);
-      if(!s?.refresh)return;
+      if(!s)return;
+      if(!s.refresh)throw Error('revoke');
       const meta=await (await call(issuer+'/.well-known/openid-configuration')).json();
       if(!meta.revocation_endpoint||new URL(meta.revocation_endpoint).origin!==issuer)throw Error('revoke');
       await call(meta.revocation_endpoint,{method:'POST',body:new URLSearchParams({client_id:s.id,token:s.refresh,token_type_hint:'refresh_token'})});
     },
-    async review(input,model,signal,validatedEpoch){
+    async review(input,model,signal,validatedEpoch,beforeSend){
       const s=await access();
       if(validatedEpoch!==epoch||!s.models?.includes(model)||s!==session)throw Error('model');
+      signal?.throwIfAborted();
+      beforeSend?.();
       const r=await call(resource+'/responses',{method:'POST',signal,headers:{Authorization:'Bearer '+s.access,'Content-Type':'application/json'},
         body:JSON.stringify({model,input,store:false,stream:true})});
       const result=await stream(r);
