@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v159 · Bağlantı kesilince
+
+[Kullanım](docs/studyo-v159.md) · [Windows](docs/windows-v159.md) · [Geri dönüş](docs/release.md)
+
+Sayfayı aynı oturumda yenileyin. **Bu cihazdaki ara sonuçları aç** ile kaydedilebilen uzman notlarını arayın. **Yarım kalan raporu getir** sunucudaki durumunu sorgular. Yeni ücretli işlem için ayrıca onay gerekir. Teknik duruşu yetkili kişi incelemelidir.
+
 ## ChemLab Pro v158 · Kaynak inceleme
 
 [Kullanım](docs/studyo-v158.md) · [Windows kurulumu](docs/windows-v158.md) · [Sürüm ve geri dönüş](docs/release.md)

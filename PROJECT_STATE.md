@@ -1,3 +1,9 @@
+# Stüdyo v159 · Kesinti sonrası uzman notları
+
+[Başlangıç](docs/v159-baslangic.md) · [Kılavuz](docs/studyo-v159.md) · [Windows](docs/windows-v159.md)
+
+Kullanılabilir bir ara kayıt varsa bağlantı, kota veya sağlayıcı yetki hatasından sonra aynı oturumda kaynak, deney ve sınırlama incelenebilir. Teknik duruş işaretli notlar yerel pilota taşınmaz. Windows oturumunda kalan çağrı sayısı devam öncesinde yeniden kontrol edilir. Gerçek harcama yetkisi açık.
+
 # Stüdyo v158 · Bulgu ve kaynak metni
 
 [Başlangıç](docs/v158-baslangic.md) · [Kılavuz](docs/studyo-v158.md) · [Windows](docs/windows-v158.md)

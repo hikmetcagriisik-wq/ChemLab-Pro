@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v159
+
+- test/windows-continuation.test.js üç ek çağrıya yetecek ve yetmeyecek oturumları, yeni harcama öncesi sunucu reddini ve iptali kapsar.
+- test/recovery-trace.test.js metin ve kaynak bütünlüğü, hassas bağlantı reddi, kaynak sınırı ve duruşu kontrol eder.
+- scripts/browser-retained.cjs 320 pikselde iletişim kesintisi, 390 pikselde harcama engeli ve 1440 pikselde sağlayıcı yetki reddi ile teknik duruşu sınar. Uç noktalar yerel, dış yanıtlar sentetiktir. Arama, eksik token sayaçları, yenileme, kaynak, çevrimdışı geçiş ve asıl istek sayısı kontrol edilir.
+- scripts/browser-recovery.cjs aynı şifreli kaydın eski bir kopyasının güncel sürümü değiştiremediğini ve silemediğini de denetler.
+
 ## Stüdyo v158
 
 - test/claim-trace.test.js aynı kimlikli kayıtları, çekilen atfı, bağlantı ve özet ayrımını, bağlam sınırını, değişmiş metni, farklı kaynağı ve güvenlik duruşunu sınar.

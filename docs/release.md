@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v159
+
+[Windows](windows-v159.md) · [Kılavuz](studyo-v159.md)
+
+Önbellek chemlab-pro-shell-v159. Yeni ortam değişkeni, hizmet veya veri geçişi yok. v1 ara kaydında ilk bulguya ait sınırlama, teknik duruş ve seçilen kaynağın denetlenmiş metni isteğe bağlıdır. Eski ara kayıtlarda bu alanlar bulunmayabilir.
+
+Yerel sunucuda yalnız sentetik veriyle node scripts/browser-retained.cjs, node scripts/browser-recovery.cjs ve node scripts/browser-continuity.cjs çalıştırın. İlk program geçici operatör profillerinde Windows oturum tavanını ve sahte sağlayıcı yanıtlarını sınar. Kullanıcı konsolu veya gerçek API anahtarı gerekmez.
+
+Geri dönüşten önce görevleri bitirin veya iptal edin. Proje, arşiv ve tesis yedeklerini ayrı alın. Windows konsolunu kapatın ve önceki klasörden çalıştırın. Render için c220ba10db7c72cab8e2aca9e89101e4759c722b sürümüne dönün. Sürüm değişiminde eski devam biletleri kullanılamayabilir. Güncel sayfayı açıp erişimi, kayıtları ve önbelleği doğrulayın. Eski sürüm ara notlardaki yeni duruş işaretini yorumlamaz. Duruşu incelemeden eski kaydı pilota aktarmayın.
+
 ## Stüdyo v158
 
 [Windows](windows-v158.md) · [Kılavuz](studyo-v158.md)
