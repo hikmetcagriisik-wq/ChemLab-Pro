@@ -841,6 +841,20 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 }
 @media print{.batchReview{display:none!important}}
 
+.rdSpray {overflow-wrap:anywhere;min-width:0}
+.rdSpray > div {padding:10px 0}
+.rdSpray .rdCalcGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr));gap:12px}
+.rdSpray label {display:grid;gap:6px;min-width:0}
+.rdSpray input {width:100%;min-height:44px;min-width:0;padding:8px;box-sizing:border-box;font-size:16px}
+.rdSprayStats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:6px}
+.rdSprayStats div {padding:10px;border:1px solid #7eaaa5;border-radius:10px}
+.rdSprayStats small,.rdSprayStats b {display:block;line-height:1.5}
+.rdSprayResult {border-inline-start:3px solid #389083;padding:8px 12px;margin-top:12px}
+.rdSprayResult p {margin:4px 0}
+.rdSpray button {min-height:44px;margin:3px}
+body.rd-modern.rd-light .rdHome .rdSpray h4,
+body.rd-modern.rd-light .rdHome .rdSprayStats :is(small,b) {color:#12544f!important}
+body.rd-modern.rd-light .rdHome .rdSpray input {background:#f5f8fa!important;border:1px solid #b6cdd7!important;color:#17344a!important;border-radius:8px}
 .rdTrialPicker {padding:12px;border:1px solid #a7cdc6;border-radius:14px;min-width:0;overflow-wrap:anywhere}
 .rdTrialPicker > div {margin-block:12px;padding:12px;border-inline-start:3px solid #489d99}
 body.rd-modern.rd-light .rdHome .rdTrialPicker > div > strong {display:block;color:#12544f!important;line-height:1.45}
