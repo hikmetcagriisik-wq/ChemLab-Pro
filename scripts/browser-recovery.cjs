@@ -58,6 +58,16 @@ async function main(){
    assert.equal(await other.evaluate(async()=>!!(await window.StudioJobs.restore())),false);
    assert.equal(await other.locator('#expertRecovery').count(),0);
    await other.evaluate(async()=>{await window.StudioJobs.save({id:'c'.repeat(32),started:Date.now()},window.StudioJobs.token())});
+   const race=await other.evaluate(async()=>{
+    const old=await StudioJobs.restore(),current=await StudioJobs.restore();
+    const result={stage:'Güncel',checkpoint:{sources:[],reviews:[],ideas:[]}};
+    const saved=await StudioJobs.capture(current,StudioJobs.token(),result);
+    const stale=await StudioJobs.capture(old,StudioJobs.token(),{...result,stage:'Eski'});
+    StudioJobs.forget(old);
+    const restored=await StudioJobs.restore();
+    return [saved,stale,restored.snapshot.stage,StudioJobs.owns(old,StudioJobs.token()),StudioJobs.owns(current,StudioJobs.token())];
+   });
+   assert.deepEqual(race,[true,false,'Güncel',false,true]);
    await other.close();
    const p=await open();await p.locator('#expertRecovery').waitFor();
    if(width===390){

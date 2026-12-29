@@ -15,7 +15,7 @@ async function synthetic(root,limit=24){
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
  const session=require(path.join(root,'desktop/api-session')).create({model,limit,key,consent:'OPENAI API'});
  const calls=[],issues=[];
- let denied=0,interruptAt=0;
+ let denied=0,interruptAt=0,denyAt=0,hold=false;
  global.fetch=async(url,o)=>{
   if(url==='https://api.openai.com/v1/models/'+model)return Response.json({id:model,object:'model'});
   if(url!=='https://api.openai.com/v1/responses'){issues.push('unexpected endpoint');throw Error('outbound blocked')}
@@ -25,16 +25,16 @@ async function synthetic(root,limit=24){
   const q=JSON.parse(body.input[1].content[0].text);
   calls.push(q.roles?.[0].role||'synthesis');
   if(calls.length===interruptAt)throw new TypeError('synthetic interruption');
-  if(denied)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
+  if(denied&&calls.length>=denyAt)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
   const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
   const data=q.requiredCount?{title:'Sentetik deneme',sourceNotes:[{id:'L1',note:'Ölçüm tekrarı',passage:'L1:1'}],formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
-   q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:'test'}))}:
+   q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
    {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
   return Response.json({model,status:'completed',usage:{input_tokens:21,output_tokens:5},
    output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
  };
- require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'SYN',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi.',url:'https://example.org/s'}]});
+ require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'Sentetik renk çalışması',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi.',url:'https://example.org/s'}]});
  require(path.join(root,'expert-connectors')).collectConnectors=async()=>{};
  const srv=require(path.join(root,'desktop/start')).launch({session,home,open:false});
  const [link]=await once(srv,'ready');
@@ -49,6 +49,6 @@ async function synthetic(root,limit=24){
   }
   fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
  };
- return {origin,link,request:original,check,calls,interrupt:n=>{interruptAt=n},deny:n=>{denied=n},stop};
+ return {origin,link,request:original,check,calls,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
 }
 module.exports=synthetic;

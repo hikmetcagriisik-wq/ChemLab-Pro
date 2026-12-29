@@ -88,7 +88,8 @@
  function drawDigest(parent,d,options={}){
   if(d.recovered)collapse(parent,'Kesinti öncesi notlar · yerel pilot',box=>{
    box.append(make('p',d.recovered.stage+' · '+d.recovered.count+' kaynak kaydı. Model raporu tamamlanmadı. Taslak yerel motorla oluşturuldu.'));
-   for(const x of d.recovered.reviews||[])box.append(make('p',[x.label,x.finding,x.trial].filter(Boolean).join(' · ')));
+   if(window.StudioJobs?.reviewNotes)window.StudioJobs.reviewNotes(box,d.recovered);
+   else for(const x of d.recovered.reviews||[])box.append(make('p',[x.label,x.finding,x.trial].filter(Boolean).join(' · ')));
    for(const title of d.recovered.ideas||[])box.append(make('p','İncelenmemiş aday · '+title));
   });
   const ref=d.proposedSource;
@@ -1105,7 +1106,7 @@
   el('expertResume')?.remove();el('expertRecovery')?.remove();await watchReport(job,body,true);
  }
  function pendingReport(){
-  if(liveTicket&&liveTicket.owner===window.StudioJobs?.token()&&window.StudioJobs.valid(liveTicket.job))return liveTicket.job;
+  if(liveTicket&&window.StudioJobs?.owns(liveTicket.job,liveTicket.owner))return liveTicket.job;
  }
  function showIdea(out,d,job){
   const panel=make('section',null,'expertStage');
@@ -1162,21 +1163,24 @@
  }
  function recoveryOptions(out,job,owner,live=false){
   const tools=window.StudioJobs;
-  const same=()=>tools?.token()===owner&&tools.valid(job)&&job.version===studioVersion();
+  const same=()=>tools?.token()===owner&&tools.valid(job)&&job.version===studioVersion()&&(!live||tools.owns(job,owner));
   if(!same()||!job.intent)return;
   const epoch=requestEpoch;
   const detach=()=>{liveTicket=null;tools.forget(job);el('expertResume')?.remove();el('expertRecovery')?.remove()};
   tools.summary(out,job);
-  out.append(button('Ara notlarla yerel pilota geç',()=>{
+  const stopped=job.snapshot?.checkpoint?.reviews?.some(row=>row.stop);
+  if(!stopped)out.append(button('Ara notlarla yerel pilota geç',()=>{
    if(busy||!same()||requestEpoch!==epoch){out.textContent='Talep, proje veya oturum değişti. Ara sonuç uygulanmadı.';return}
-   if(!confirm('Bu cihazda yerel bir taslak açılsın mı? Takip bileti kaldırılır. Bu işlem sunucuda başlamış bir çağrıyı iptal etmez.'))return;
+   if(!confirm('Bu cihazda ara notları içeren bir pilot açılsın mı? Yerel taslak ve notlar tarayıcıda şifresiz saklanabilir. Takip bileti kaldırılır. Bu işlem sunucuda başlamış bir çağrıyı iptal etmez.'))return;
+   if(!same()||requestEpoch!==epoch){out.textContent='Ara kayıt değişti. Güncel kaydı açın.';return}
    const i=job.intent,d=ChemRD.localReport(i);
    d.brief.known={...i.requested};
    const work=job.snapshot?.checkpoint;
    const prior=work?.sources||[];
    const urls=new Set(d.evidence.sources.map(s=>s.url));
    d.evidence.sources.push(...prior.filter(s=>!urls.has(s.url)));
-   d.recovered={stage:job.snapshot.stage,count:prior.length,reviews:work?.reviews||[],ideas:work?.ideas||[]};
+   d.recovered={stage:job.snapshot?.stage||'Başlangıç',count:prior.length,reviews:work?.reviews||[],ideas:work?.ideas||[],
+    sources:prior.filter(s=>work?.reviews?.some(r=>r.trace?.id===s.id))};
    if(job.projectId)d.projectId=job.projectId;
    detach();showReport(d,d.report.formulations.length?1:0);
   }));
@@ -1200,7 +1204,7 @@
   if(ticket)note.textContent='Onayınızla eksik aşama kontrol ediliyor. Önceki yanıtlar korunuyor.';
   const epoch=tools?requestEpoch:0;
   const stale=()=>tools&&(tools.token()!==token||epoch!==requestEpoch||(job.version?studioVersion()!==job.version:(restore()?.data?.revisionId||null)!==(job.base||null)));
-  let recover=true,failures=0,activity,continuation;
+  let recover=true,failures=0,activity,continuation,retained=false;
   const deadline=Math.min(job.started+(job.consult?2100000:3000000),Date.now()+2150000);
   try{
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
@@ -1235,7 +1239,9 @@
     }
     if(!response.ok||!d.ok){
      if([409,502,504].includes(response.status)&&d.continuation)continuation=d.continuation;
-     recover=!!continuation||!!(ticket&&post&&[401,409,503].includes(response.status))||
+     // Provider refusals can leave useful, already paid-for notes but never authorize replay.
+     retained=saved&&tools.canRetain(d);
+     recover=retained||!!continuation||!!(ticket&&post&&[401,409,503].includes(response.status))||
       !post&&([401,404].includes(response.status)||d.code==='interrupted'||(response.status===503&&!d.code));
      if(response.status===429)window.ChemLabAIPaused=true;
      if(response.status===429&&d.retryAt) d.error+=' Tekrar kontrol zamanı '+new Date(d.retryAt).toLocaleTimeString('tr-TR')+'.';
@@ -1272,7 +1278,7 @@
     out.textContent='Oturum, talep veya proje değişti. Eski sonuç uygulanmadı.';
     return;
    }
-   if(job.previous&&!continuation){
+   if(job.previous&&!continuation&&!retained){
     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
     if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
    }
@@ -1282,6 +1288,7 @@
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
    if([429,502].includes(e.status))out.append(button('Bağlantıyı incele',openAccess));
+   if(retained&&!continuation)out.append(make('p','Ara sonuçlar bu cihazda şifreli tutuluyor. Yeni model isteği gönderilmez. Notları inceleyin veya takibi bırakın.','rdSignal'));
    if(continuation&&tools&&job.intent){
     const initial=JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
     const valid=()=>!busy&&!stale()&&job.version===studioVersion()&&initial===JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
@@ -1290,7 +1297,7 @@
     });
    }
    if(!job.snapshot?.activity||!job.intent)tools?.activity(out,activity);
-   if(recover&&Date.now()-job.started<3000000){
+   if(recover&&(!retained||continuation)&&Date.now()-job.started<3000000){
     out.append(make('p','Durum sorgusu yeni model çağrısı yapmaz. Sunucuda takip süresi üretim için 50, danışma için 35 dakikadır.'),
      button('Aynı raporu kontrol et',()=>{if(!stale())watchReport(job,body);else out.textContent='Oturum veya proje değişti.'}));
    }
@@ -1558,7 +1565,7 @@
     panel.append(make('summary','Bu cihazdaki ara sonuçları aç'));
     panel.ontoggle=()=>{
      if(!panel.open)return;
-     if(owner!==window.StudioJobs?.token()){panel.remove();return}
+     if(!window.StudioJobs?.owns(pending,owner)){panel.remove();return}
      if(!panel.querySelector('section'))recoveryOptions(panel,pending,owner,true);
     };
     homeOut.before(panel);

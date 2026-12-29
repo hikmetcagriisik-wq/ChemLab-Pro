@@ -1,6 +1,7 @@
 'use strict';
 // One writable single-instance directory. No credentials, original request, model prompt or API headers in records.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const Trace=require('./public/claim-trace');
 const sizeLimit=2*1024*1024;
 const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
 const sha=value=>crypto.createHash('sha256').update(value).digest();
@@ -73,19 +74,32 @@ function createJournal(directory,now=Date.now){
 const clean=(s,n=180)=>typeof s==='string'?s.replace(/\s+/g,' ').trim().slice(0,n):'';
 function checkpoint(evidence={},candidates=[]){
  const sources=[];
- for(const s of evidence.sources||[]){
-  if(s.citationStatus==='excluded'||!['retrieved','fetched'].includes(s.liveStatus)||!s.excerpt||!/^https:\/\/[^\s]{1,1300}$/i.test(s.url))continue;
+ const completed=(evidence.specialists?.reviews||[]).filter(x=>x.status==='completed').slice(0,32);
+ const linked=new Set(completed.map(x=>x.trace?.id).filter(Boolean));
+ // Prioritise usable references in a bounded recovery snapshot. Reject duplicate IDs
+ // before filtering, so a second record cannot take the place of an excluded one.
+ const eligible=[...Trace.index(evidence.sources).values()].sort((a,b)=>Number(linked.has(b.id))-Number(linked.has(a.id)));
+ for(const s of eligible){
+  if(!/^https:\/\/[^\s]{1,1300}$/i.test(s.url))continue;
   try{
    const u=new URL(s.url);
    if(u.username||u.password||u.search||u.hash)continue;
-   sources.push({id:clean(s.id,50),type:clean(s.type,48),title:clean(s.title,280),url:u.href,year:Number.isInteger(s.year)?s.year:null,
-    liveStatus:s.liveStatus,excerpt:clean(s.excerpt,440)});
+   sources.push({id:s.id,type:clean(s.type,48),title:clean(s.title,280),url:u.href,year:Number.isInteger(s.year)?s.year:null,
+    liveStatus:s.liveStatus,excerpt:linked.has(s.id)?s.excerpt.trim().slice(0,1000):clean(s.excerpt,440),
+    ...(s.liveStatus==='fetched'&&Number.isSafeInteger(s.passages)&&s.passages>0?{passages:s.passages}:{})});
    if(sources.length===20)break;
   }catch{}
  }
- const reviews=(evidence.specialists?.reviews||[]).filter(x=>x.status==='completed').slice(0,32).map(x=>({
-  label:clean(x.label,90),finding:clean(x.findings?.[0],280),trial:clean(x.tests?.[0],280)
- }));
+ const reviews=completed.map(x=>{
+  const row={label:clean(x.label,90),finding:clean(x.findings?.[0],280),trial:clean(x.tests?.[0],280),
+   limitation:clean(x.limitations,240),stop:x.disposition==='hold'||x.unresolvedStop===true||x.peer?.stop===true};
+  // Reconstruct from the allowlisted public record, never copy a model-supplied object.
+  const match=Trace.lookup(x.trace,x.sourceIds,sources,1000);
+  if(match&&Trace.lookup(x.trace,x.sourceIds,evidence.sources,1000)){
+   row.trace={id:match.source.id,key:match.key,text:match.text,url:match.source.url};
+  }
+  return row;
+ });
  // Before review show the line of investigation only. No amounts, operating parameters or approved formulas.
  const ideas=candidates.filter(x=>x?.balanced&&x.complete).slice(0,5).map(x=>clean(x.title)).filter(Boolean);
  return {v:1,sources,reviews,ideas};

@@ -59,6 +59,11 @@
   if(payload.length>230000)throw Error('size');
   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(v.slot,item)},v.key,payload);
   if(v.secret!==token())throw Error('session');
+  // A different tab may have consumed or replaced the slot during encryption.
+  if(seq>0){
+   const latest=envelope(localStorage.getItem(v.slot));
+   if(latest?.mark!==mark||latest.seq!==seq-1)throw Error('stale');
+  }
   item.iv=pack(iv);item.data=pack(new Uint8Array(encrypted));
   localStorage.setItem(v.slot,JSON.stringify(item));
   handles.set(job,{slot:v.slot,mark,seq});
@@ -110,16 +115,19 @@
   if(!valid(job)||token()!==secret)return false;
   const h=handles.get(job);
   if(!h)return false;
-  const snapshot={stage:result.stage||job.snapshot?.stage||'Başlangıç',activity:result.activity||job.snapshot?.activity,
+  const snapshot={stage:result.stage||result.activity?.stages?.at(-1)?.name||job.snapshot?.stage||'Başlangıç',activity:result.activity||job.snapshot?.activity,
+   ...(canRetain(result)?{reason:result.code}:{}),
    checkpoint:result.checkpoint||job.snapshot?.checkpoint,storage:result.storage||'memory'};
-  if(JSON.stringify(snapshot)===JSON.stringify(job.snapshot))return true;
+  if(JSON.stringify(snapshot)===JSON.stringify(job.snapshot))return owns(job,secret);
   try{return await lock(async()=>{
    const v=await vault(secret);
    if(h.slot!==v.slot)return false;
    const entry=envelope(localStorage.getItem(h.slot));
    if(!entry||entry.mark!==h.mark||entry.seq!==h.seq)return false;
+   const next={...job,snapshot};
+   await write(next,v,h.mark,h.seq+1);
    job.snapshot=snapshot;
-   await write(job,v,h.mark,h.seq+1);
+   handles.set(job,handles.get(next));
    return true;
   })}catch{return false}
  }
@@ -127,25 +135,91 @@
   const h=handles.get(job);
   if(!h)return;
   try{
-   if(envelope(localStorage.getItem(h.slot))?.mark===h.mark)localStorage.removeItem(h.slot);
+   const entry=envelope(localStorage.getItem(h.slot));
+   if(entry?.mark===h.mark&&entry.seq===h.seq)localStorage.removeItem(h.slot);
    handles.delete(job);
   }catch{}
+ }
+ const interruptions={
+  credit:'OpenAI harcama sınırı veya bakiye kontrolü gerekiyor.',
+  rate:'OpenAI istek hızını sınırladı.',
+  http_429:'Sağlayıcı kotası doğrulanamadı.',
+  http_401:'Sağlayıcı anahtarı kabul etmedi.',
+  http_403:'Sağlayıcı bu model için izin vermedi.',
+  http_404:'Seçili model bulunamadı.',
+  interrupted:'Sunucudaki çalışma kesildi.',
+  connection:'Bağlantı kesildi.',
+  timeout:'Yanıt süresi doldu.',
+  http_503:'Sağlayıcı geçici olarak kullanılamıyor.'
+ };
+ function canRetain(result){
+  const work=result?.checkpoint;
+  return result?.ok===false&&Object.hasOwn(interruptions,result.code)&&
+   [work?.sources,work?.reviews,work?.ideas].some(list=>Array.isArray(list)&&list.length>0);
+ }
+ function reviewNotes(box,work){
+  const rows=work?.reviews||[];
+  if(!rows.length)return;
+  const stop=rows.some(x=>x.stop);
+  if(stop){
+   const warning=document.createElement('p');warning.className='rdHold';
+   warning.textContent='Teknik duruş var. Ara notlar yerel pilota aktarılamaz. İlk olarak işaretli bulguyu inceleyin.';
+   box.append(warning);
+  }
+  const details=document.createElement('details');details.className='claimReport rdResumeReviews';
+  const summary=document.createElement('summary');
+  summary.textContent='Korunan uzman notları · '+rows.length;
+  details.append(summary);box.append(details);
+  const cards=[];
+  if(rows.length>3){
+   const filter=document.createElement('input'),count=document.createElement('small');
+   filter.type='search';filter.autocomplete='off';filter.maxLength=90;
+   filter.placeholder='Uzman veya bulgu ara';filter.setAttribute('aria-label',filter.placeholder);
+   count.setAttribute('role','status');details.append(filter,count);
+   const fold=value=>value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ı','i');
+   filter.oninput=()=>{
+    const terms=fold(filter.value).trim().split(/\s+/);
+    let matches=0,kept=0;
+    for(const {item,hold} of cards){
+     const body=fold(item.textContent),hit=terms.every(t=>body.includes(t));
+     item.hidden=!hit&&!hold;
+     if(hit)matches++;
+     else if(hold)kept++;
+    }
+    count.textContent=terms[0]?matches+' eşleşme'+(kept?' · '+kept+' duruş görünür tutuldu':''):'';
+   };
+  }
+  for(const row of [...rows].sort((a,b)=>Number(!!b.stop)-Number(!!a.stop))){
+   const item=document.createElement('article');item.className='digestRow';
+   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;item.append(el)};
+   add('strong',(row.stop?'Duruş · ':'')+row.label);
+   add('p',row.finding);
+   if(row.trace)window.ClaimTrace?.render(item,row.trace,[row.trace.id],work.sources,1000);
+   if(row.trial)add('p','Deney · '+row.trial);
+   if(row.limitation)add('p','Sınır · '+row.limitation);
+   cards.push({item,hold:row.stop===true});
+   details.append(item);
+  }
  }
  function summary(node,job){
   const s=job?.snapshot;if(!s)return;
   const box=document.createElement('section');box.className='expertStage rdAdvice';
   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
   add('h3','Son korunan aşama');
+  if(Object.hasOwn(interruptions,s.reason))add('strong',interruptions[s.reason]);
   add('p',s.stage+' · '+new Date(job.started).toLocaleString('tr-TR'));
-  add('p','Ara notlar doğrulanmış reçete veya laboratuvar ölçümü değildir. Bekleyen çağrının sonucu ve ücreti bilinmiyor.');
+  add('p','Ara notlar doğrulanmış reçete veya laboratuvar ölçümü değildir. '+(s.reason?'Tamamlanan adımlar korunur. Çağrı ücreti bilinmiyor.':'Bekleyen çağrının sonucu ve ücreti bilinmiyor.'));
   const work=s.checkpoint;
   if(work){
+   reviewNotes(box,work);
+   const holder=document.createElement('details');holder.className='claimReport';
+   const label=document.createElement('summary');label.textContent='Kaynak kayıtları · '+(work.sources?.length||0);
+   holder.append(label);if(work.sources?.length)box.append(holder);
    for(const item of work.sources||[]){
     if(!/^https:\/\//i.test(item.url))continue;
-    const a=add('a',item.title||'Kaynak');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
-    add('p',item.excerpt);
+    const a=document.createElement('a');a.textContent=item.title||'Kaynak';holder.append(a);a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
+    const text=document.createElement('p');text.textContent=item.excerpt;holder.append(text);
    }
-   for(const x of work.reviews||[])add('p',[x.label,x.finding,x.trial].filter(Boolean).join(' · '));
    for(const title of work.ideas||[])add('p','Denetimi tamamlanmamış aday · '+title);
   }
   activity(box,s.activity);node.append(box);
@@ -174,7 +248,12 @@
   if(!calls.length)return;
   const details=document.createElement('details');details.className='expertMore';
   const label=document.createElement('summary');
-  const sum=k=>calls.every(x=>Number.isSafeInteger(x[k]))?calls.reduce((a,x)=>a+x[k],0).toLocaleString('tr-TR'):'eksik';
+  const sum=k=>{
+   const known=calls.map(x=>x[k]).filter(n=>Number.isSafeInteger(n)&&n>=0);
+   const total=known.reduce((a,b)=>a+b,0);
+   if(!known.length||!Number.isSafeInteger(total))return 'bilinmiyor';
+   return total.toLocaleString('tr-TR')+(known.length===calls.length?'':' ('+known.length+'/'+calls.length+' çağrı)');
+  };
   label.textContent='OpenAI · '+calls.length+' çağrı · Girdi '+sum('input')+' / çıktı '+sum('output')+' token';
   details.append(label);panelState(details,calls);
   for(const row of calls){
@@ -281,5 +360,5 @@
   };
   node.append(cancel);
  }
- window.StudioJobs={attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
+ window.StudioJobs={owns,canRetain,reviewNotes,attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
 })();

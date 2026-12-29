@@ -644,6 +644,11 @@ body.rd-modern .rdHome [data-pilot-sheet] .plantRow :is(input,select):focus{outl
 .claimReport,.claimPassage{min-width:0;margin:10px 0;padding:10px 12px;border-radius:10px;background:#1283750d;border:1px solid #14877955;overflow-wrap:anywhere}
 .claimReport>summary,.claimPassage>summary{cursor:pointer;padding:4px 0;font-size:13px;font-weight:700;line-height:1.5}
 .claimReport>summary:focus-visible,.claimPassage>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.rdResumeReviews input[type=search]{display:block;width:100%;min-width:0;box-sizing:border-box;margin:8px 0;padding:9px 11px;font:inherit;font-size:16px;border:1px solid #168b8266;border-radius:8px;background:transparent;color:inherit}
+.rdResumeReviews article{border-top:1px solid #168b8240;padding:10px 0;overflow-wrap:anywhere}
+.rdResumeReviews article[hidden]{display:none!important}
+.rdResumeReviews article>p{margin:5px 0}
+.rdResumeReviews small{display:block;margin-bottom:5px}
 .claimPassage blockquote{margin:10px 0;padding:6px 10px;border-left:3px solid #148779;font-size:14px;line-height:1.55}
 .claimPassage :is(a,p){font-size:12px;line-height:1.5}
 .claimPassage a{text-decoration:underline}
