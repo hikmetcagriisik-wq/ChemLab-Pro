@@ -1699,12 +1699,17 @@ async function run() {
       const keys=await caches.keys();
       return (await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat().sort();
     });
-    assert.deepEqual(cached,["/","/adviser.js","/archive-health.js","/archive-local.js","/archive-roles.js","/archive-vault.js","/archive-workbook.js","/assay.js","/batch-cost.js","/batch-panel.js","/batch-review.js","/brief.js","/claim-trace.js","/colour-advisor.js","/company-panel.js","/deliberation-panel.js","/draft.js","/drying.js","/engineering.js","/expert-panel.js","/extraction-balance.js","/factory-lab.js","/food-lab.js","/formulation.js","/icon.svg","/lot-reference.js","/manifest.webmanifest","/market-review.js","/offers.js","/pilot-lab.js","/pilot-review.js","/pilot.js","/plant-profile.js","/process-curve.js","/production.js","/project-panel.js","/project-sync.js","/projects.js","/provider-gate.js","/qc-dose.js","/radar.js","/rd-engine.js","/research-desk.js","/response-study.js","/role-profile.js","/studio-jobs.js","/study-panel.js","/workspace.css","/workspace.js"]);
+    assert.deepEqual(cached,["/","/adviser.js","/archive-health.js","/archive-local.js","/archive-roles.js","/archive-vault.js","/archive-workbook.js","/assay.js","/batch-cost.js","/batch-panel.js","/batch-review.js","/brief.js","/claim-trace.js","/colour-advisor.js","/company-panel.js","/deliberation-panel.js","/draft.js","/drying.js","/engineering.js","/expert-panel.js","/extraction-balance.js","/factory-lab.js","/feasibility.js","/food-lab.js","/formulation.js","/icon.svg","/lot-reference.js","/manifest.webmanifest","/market-review.js","/offers.js","/pilot-lab.js","/pilot-review.js","/pilot.js","/plant-profile.js","/process-curve.js","/production.js","/project-panel.js","/project-sync.js","/projects.js","/provider-gate.js","/qc-dose.js","/radar.js","/rd-engine.js","/research-desk.js","/response-study.js","/role-profile.js","/studio-jobs.js","/study-panel.js","/workspace.css","/workspace.js"]);
     await pwa.setOffline(true);
     await page.reload({timeout:6000});
     await page.waitForFunction(()=>typeof window.ProcessCurve?.analyze==='function'&&typeof window.BatchReview?.plan==='function'&&typeof window.BatchPanel?.mount==='function');
     assert.equal(await page.evaluate(()=>typeof ChemAssay.plan),'function');
     assert.equal(await page.evaluate(()=>typeof ChemArchiveLocal.parse),'function');
+    await page.waitForFunction(()=>typeof window.ChemFeasibility?.compare==='function');
+    assert.equal(await page.evaluate(()=>{
+      const f={balanced:true,complete:true,title:'Sentetik',rows:[{name:'Su',form:'su',pct:100}]};
+      return ChemFeasibility.compare([f],{kg:10,inputs:[{price:2,stock:8}],scenarios:[{}],market:'TR',category:'unknown'})[0].purchase;
+    }),4);
     await page.locator('#wbFiles').setInputFiles({name:'offline.xlsx',mimeType:'application/octet-stream',buffer:require('./browser-folder.cjs').example()});
     await page.waitForFunction(()=>!document.getElementById('wbApply').hidden);
     assert.equal(await page.locator('#wbApply').textContent(),'2 tabloyu bellekte aç');
