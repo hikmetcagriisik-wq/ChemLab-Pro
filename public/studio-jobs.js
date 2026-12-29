@@ -155,9 +155,49 @@
  function canRetain(result){
   const work=result?.checkpoint;
   return result?.ok===false&&Object.hasOwn(interruptions,result.code)&&
-   [work?.sources,work?.reviews,work?.ideas].some(list=>Array.isArray(list)&&list.length>0);
+   (blocked(work)||[work?.sources,work?.reviews,work?.ideas].some(list=>Array.isArray(list)&&list.length>0));
+ }
+ function blocked(work){
+  const a=work?.assessment;
+  return !!(work?.reviews?.some(r=>r.stop)||a&&(a.v!==1||!['partial','test'].includes(a.state)||a.stopped>0||a.roles?.some(r=>r.state==='hold')));
+ }
+ function reviewStatus(box,a){
+  if(a?.v!==1||!Array.isArray(a.roles))return;
+  const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n};
+  const panel=el('section',null,'rdRoleStatus');
+  panel.dataset.state=a.state;
+  const title={partial:'İnceleme yarım kaldı',test:'Deney önerileri hazır',review:'Kontrol gerekiyor',hold:'Teknik duruş'};
+  panel.append(el('strong',title[a.state]||'İnceleme durumu'));
+  const counts=el('div',null,'rdRoleCounts');
+  for(const [value,label] of [[a.received+'/'+a.requested,'Rol yanıtı'],[a.review+a.missing,'Açık kontrol'],[a.pending,'Bekleyen'],[a.stopped,'Duruş']]){
+   const item=el('div');item.append(el('b',String(value)),el('span',label));counts.append(item);
+  }
+  panel.append(counts);
+  const notes={partial:'Bu sayılar son korunan aşamaya aittir. Bekleyen rollerin sonucu bilinmiyor.',
+   hold:'Duruş çözülmeden pilot aktarımı yapılamaz.',review:'Açık kontrolü ve istenen deneyi inceleyin. Pilot aktarımı kapalı.',
+   test:'Rol yanıtları model görüşüdür. Fiziksel deney ve yetkili inceleme gerekir.'};
+  panel.append(el('p',notes[a.state]));
+  for(const conflict of a.conflicts||[]){
+   panel.append(el('p',conflict.label+' · '+(conflict.kind==='outside'?'Hedef sınır dışında.':'Ortak aralık yok.')+' '+conflict.roles.join(', ')+'. Sınırları ortalamayın.','rdRoleConflict'));
+  }
+  const all=el('details');all.append(el('summary','Panel ve rol dökümü'));
+  const status={hold:'Duruş',missing:'Yanıt eksik',review:'İncelenecek',pending:'Bekliyor',test:'Deney önerisi'};
+  for(const [i,title] of ['Tasarım','Proses','Bağımsız denetim','Koordinasyon','Diğer'].entries()){
+   const rows=a.roles.filter(r=>r.panel===(i===4?-1:i));
+   if(!rows.length)continue;
+   all.append(el('h4',title+' · '+rows.filter(r=>r.received).length+'/'+rows.length));
+   for(const row of rows){
+    const line=el('div',null,'rdRoleRow');
+    line.append(el('span',row.label),el('b',status[row.state]));
+    line.dataset.state=row.state;
+    all.append(line);
+   }
+  }
+  all.append(el('p','Bir panelde birden fazla rol çalışabilir. Rol sayısı, API çağrısı ve bilimsel doğruluk farklı göstergelerdir.'));
+  panel.append(all);box.append(panel);
  }
  function reviewNotes(box,work){
+  reviewStatus(box,work?.assessment);
   const rows=work?.reviews||[];
   if(!rows.length)return;
   const stop=rows.some(x=>x.stop);
@@ -360,5 +400,5 @@
   };
   node.append(cancel);
  }
- window.StudioJobs={owns,canRetain,reviewNotes,attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
+ window.StudioJobs={owns,blocked,reviewStatus,canRetain,reviewNotes,attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
 })();

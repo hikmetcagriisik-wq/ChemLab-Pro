@@ -9,7 +9,7 @@ function candidate(name,extras={}){
  quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
 }
 
-async function synthetic(root,limit=24){
+async function synthetic(root,limit=24,adjustReviews=()=>{}){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'chem-api-check-'));
  const original=global.fetch;
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
@@ -31,6 +31,7 @@ async function synthetic(root,limit=24){
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
    q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
    {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
+  if(q.roles)adjustReviews(data.reviews);
   return Response.json({model,status:'completed',usage:{input_tokens:21,output_tokens:5},
    output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
  };

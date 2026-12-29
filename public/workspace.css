@@ -912,3 +912,14 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
 .rdTargetStrip span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;padding:7px 10px;background:var(--rd-soft);color:var(--rd-muted);border:1px solid var(--rd-line);border-radius:8px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #rdTargetStrip span strong{color:var(--rd-ink)}
 .rdTargetStrip .rdTargetWarning{grid-column:1/-1;margin:0;background:#fff3db;color:#713809;border-left:3px solid #cc7819;padding:9px 12px;border-radius:4px}
+
+.rdRoleStatus{padding:14px;margin:12px 0;background:var(--rd-soft);border:1px solid var(--rd-line);border-radius:14px;overflow-wrap:anywhere;min-width:0}
+.rdRoleStatus[data-state=hold]{border-left:4px solid #ce641c}
+.rdRoleStatus[data-state=review]{border-left:4px solid #b38615}
+.rdRoleStatus .rdRoleCounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:7px;margin-top:10px}
+.rdRoleCounts>div{display:grid;gap:2px;padding:8px;border-radius:9px;background:var(--rd-card);color:var(--rd-muted);font-size:12px}
+.rdRoleCounts b{font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
+.rdRoleStatus .rdRoleRow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;padding:7px 0;font-size:13px;border-bottom:1px solid var(--rd-line)}
+.rdRoleStatus .rdRoleConflict,.rdRoleStatus .rdRoleRow[data-state=hold]{background:#fff1df;color:#713809;padding:9px;border-radius:8px}
+.rdRoleStatus summary{cursor:pointer;font-weight:650;padding:8px 0}
+#rdComposer .rdRoleStatus strong,.rdRoleStatus .rdRoleCounts b,.rdRoleStatus strong,.rdRoleStatus h4{color:var(--rd-ink)}

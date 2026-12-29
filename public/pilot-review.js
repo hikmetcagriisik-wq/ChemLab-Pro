@@ -295,6 +295,7 @@
  function board(p,e){
   const panel=e?.specialists,c=panel?.decision;
   if(c?.version!==1)return;
+  root.StudioJobs?.reviewStatus?.(p,panel.assessment);
   const names=roles=>roles.map(x=>panel.reviews.find(r=>r.role===x)?.label||x).join(' · ');
   const title=({test:'Doğrulama deneyleri',review:'Teknik inceleme gerekli',hold:'Teknik duruş'})[c.state];
   const section=details(p,title+' · '+panel.completed+'/'+panel.requested+' uzman sonucu');

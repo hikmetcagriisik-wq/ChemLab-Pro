@@ -172,9 +172,10 @@
  }
  const trialHold=(d,f,kg)=>window.PilotReview?.hold?.(d,f,kg)??'Deney denetimi yüklenemedi. Çalışmayı yeniden açın.';
  const avoid=(d,f)=>!!trialHold(d,f)||!!window.PilotLab?.historyFor?.(d,f)?.failed;
- const needsReview=d=>!!d.evidence?.specialists?.decision?.peer&&d.evidence.specialists.decision.state!=='test';
+ const needsReview=d=>!!ChemRD.reviewBarrier(d);
  const autoCandidate=d=>needsReview(d)?null:ChemRD.autoDraft(d,f=>!avoid(d,f));
  function applyRecipe(d,index,batch){
+   if(needsReview(d))throw Error(ChemRD.reviewBarrier(d));
    const f=d.report.formulations[index];if(!f?.balanced||d.audit?.verdict==='reject'||d.factory&&f.factoryReview?.verdict!=='pilot'||!Number.isFinite(batch)||batch<=0||batch>50000)throw Error('Dengeli, reddedilmemiş pilot ve geçerli kg miktarı gerekli.');
    const hold=trialHold(d,f,batch);if(hold)throw Error(hold);
    const copy=savePilot(d,index,batch);if(!copy)throw Error('Pilot bu cihazda kaydedilemedi.');
@@ -474,9 +475,10 @@
     });teach.append(cell);tbody.append(teach);
    }
    const foot=make('tfoot'),total=make('tr'),sum=make('td',f.balanced?'100':'—'),weightTotal=make('td');total.append(make('th','TOPLAM'),sum,weightTotal);foot.append(total);table.append(tbody,foot);
-   const update=()=>{const n=Number(scale.value),ok=f.balanced&&n>0&&n<=50000;weights.forEach((g,i)=>g.textContent=ok?fmt(n*f.rows[i].pct/100):'—');weightTotal.textContent=ok?fmt(n):'—';};scale.addEventListener('input',update);update();
+   const update=()=>{const n=Number(scale.value),ok=!needsReview(d)&&f.balanced&&n>0&&n<=50000;weights.forEach((g,i)=>g.textContent=ok?fmt(n*f.rows[i].pct/100):'—');weightTotal.textContent=ok?fmt(n):'—';};scale.addEventListener('input',update);update();
    const wrap=make('div',null,'table-wrap');wrap.append(table);card.append(wrap);if(entry)snapshot(card,entry);
-   if(!f.column)window.PilotLab?.mount(card,d,f,scale,entry);else pair(card,'Kolon hesabı','Proses ekranında stok, çözücü miktarı, debi ve geri kazanımı karşılaştırın.');
+   if(needsReview(d)){scale.disabled=true;pair(card,'İnceleme',ChemRD.reviewBarrier(d));}
+   else if(!f.column)window.PilotLab?.mount(card,d,f,scale,entry);else pair(card,'Kolon hesabı','Proses ekranında stok, çözücü miktarı, debi ve geri kazanımı karşılaştırın.');
    const legal=ChemRD.marketReview(f,d.market||'TR',d.marketCategory||ChemRD.marketCategory(d.brief.intent));if(legal.status==='blocked')card.append(make('p','Pazar/kategori ön taraması: DURDUR. Yalnız araştırma taslağı; mevzuat aşamasında hükmü incele.','rdMarket blocked'));else card.append(make('p','Mevzuat: '+legal.market+' · '+(legal.status==='conditional'?'Koşullu':'Doğrulama gerekli')+'; ayrı aşamada kategori ve kaynak kontrolü.','muted'));
    if(f.balanced)card.append(make('p','%100 kütle dengesi · 100 kg referans; hazırlık kaybı veya ekstraksiyon çıkışı değildir.','muted'));else card.append(make('p','Kütle dengesi geçersiz; aktarılamaz.','callout callout-warn'));
    if(!f.complete)card.append(make('p','Bazı öğretici/proses/QC alanları eksik; üretim taslağı tamamlanmadan gerçek üretimde kullanmayın.','callout callout-warn'));
@@ -613,7 +615,7 @@
      if(f.feedOnly)card.append(make('p','100 kg besleme; nihai ürün reçetesi değil, reaktan dozları doğrulanmadı.','callout callout-warn'));
      if(!entry.selectable)card.append(make('p','Yalnız inceleme · seçilemez.','callout callout-warn'));
      if(f.complete===false&&!f.feedOnly)card.append(make('p','Eksik pilot; üretim onayı yok.','callout callout-warn'));
-     if(!valid)card.append(make('p','Kütle dengesi geçersiz; tartıma uygun değil.','callout callout-warn'));
+     if(!f.balanced||sum===null||Math.abs(sum-100)>1e-4)card.append(make('p','Kütle dengesi geçersiz; tartıma uygun değil.','callout callout-warn'));
      const table=make('table',null,'expertTable'),thead=make('thead'),header=make('tr');
      for(const label of ['Hammadde','Oran (%)','Miktar (kg)'])header.append(make('th',label));
      thead.append(header);table.append(thead);
@@ -657,6 +659,7 @@
   const panel=make('div',null,'expertWizard');container.append(panel);let candidatePreview=recipeIndex(d)??ChemRD.rankedOptions(d)[0]?.index;let current=Math.max(0,Math.min(stepsList.length-1,initial));if((current===2||current===3)&&recipeIndex(d)===null)current=1;
   const isMain=container.id==='expertProjectOut';let recipeOnly=true;
   const select=(index,batch)=>{
+   if(needsReview(d)||!ChemRD.rankedOptions(d).some(x=>x.index===index&&x.selectable))return;
    d.autoDraft=false;d.selectedRecipe=index;d.brief.basisKg=batch;d.brief.basisSource='pilot-selected';latest=d;persist(d,2);fillExtraction(d);
    if(!savePilot(d,index,batch))panel.prepend(make('p','Pilot bu cihazda kaydedilemedi; oturum içinde devam edin.','callout callout-warn'));
    if(container.closest('.expertStrip')){document.querySelector('[data-tab="dashboard"]')?.click();render(el('expertProjectOut'),d,'all',2);distribute(d);el('expertProjectOut').scrollIntoView({block:'start',behavior:'smooth'});return;}
@@ -851,7 +854,7 @@
    }else if(current===4)drawApplication(page,d);
    else if(current===5)drawMarket(page,d,f);
    else{
-     drawDigest(page,d,{formulation:f});drawEvidence(page,d);collapse(page,'Excel / CSV reçete arşivi',x=>archivePanel(x,d));if(r.alternatives?.length){group(page,'Alternatif teknoloji ve inovasyon');items(page,r.alternatives,x=>[x.title,x.why,x.tradeoff].filter(Boolean).join(' · '));}if(d.audit){group(page,d.audit.provider==='openai'?'OpenAI teknik denetimi':'Gemini teknik denetimi',d.audit.summary);items(page,d.audit.findings,x=>[x.issue,x.action].filter(Boolean).join(' → '));}
+     drawDigest(page,d,{formulation:f});drawEvidence(page,d);collapse(page,'Excel / CSV reçete arşivi',x=>archivePanel(x,d));if(r.alternatives?.length){group(page,'Alternatif teknoloji ve inovasyon');items(page,r.alternatives,x=>[x.title,x.why,x.tradeoff].filter(Boolean).join(' · '));}if(d.audit){group(page,d.audit.provider==='openai'?'OpenAI teknik denetimi':d.audit.provider==='local'?'Yerel teknik denetim':'Gemini teknik denetimi',d.audit.summary);items(page,d.audit.findings,x=>[x.issue,x.action].filter(Boolean).join(' → '));}
      const follow=make('textarea');follow.rows=2;follow.placeholder='Örn. Bu pigment yerine ne kullanabilirim?';const out=make('div');
      page.append(follow,button('Danışmana sor',()=>{if(!follow.value.trim())return;start('dashboard',{question:follow.value,followUp:true,priorTerms:d.brief.terms,priorIntent:d.brief.intent,projectId:d.projectId,known:d.brief.known,manufacturingTarget:d.brief.manufacturingTarget,scope:d.brief.extraction?'extraction':'project'},out)}),out);
      page.append(button('Seçili pilotu kaydet',()=>{if(f)savePilot(d,recipeIndex(d),d.brief.basisKg)}));
@@ -1179,9 +1182,9 @@
   const epoch=requestEpoch;
   const detach=()=>{liveTicket=null;tools.forget(job);el('expertResume')?.remove();el('expertRecovery')?.remove()};
   tools.summary(out,job);
-  const stopped=job.snapshot?.checkpoint?.reviews?.some(row=>row.stop);
+  const stopped=tools.blocked(job.snapshot?.checkpoint);
   if(!stopped)out.append(button('Ara notlarla yerel pilota geç',()=>{
-   if(busy||!same()||requestEpoch!==epoch){out.textContent='Talep, proje veya oturum değişti. Ara sonuç uygulanmadı.';return}
+   if(busy||!same()||requestEpoch!==epoch||tools.blocked(job.snapshot?.checkpoint)){out.textContent='Talep, inceleme veya oturum değişti. Ara sonuç uygulanmadı.';return}
    if(!confirm('Bu cihazda ara notları içeren bir pilot açılsın mı? Yerel taslak ve notlar tarayıcıda şifresiz saklanabilir. Takip bileti kaldırılır. Bu işlem sunucuda başlamış bir çağrıyı iptal etmez.'))return;
    if(!same()||requestEpoch!==epoch){out.textContent='Ara kayıt değişti. Güncel kaydı açın.';return}
    const i=job.intent,d=ChemRD.localReport(i);
@@ -1190,7 +1193,7 @@
    const prior=work?.sources||[];
    const urls=new Set(d.evidence.sources.map(s=>s.url));
    d.evidence.sources.push(...prior.filter(s=>!urls.has(s.url)));
-   d.recovered={stage:job.snapshot?.stage||'Başlangıç',count:prior.length,reviews:work?.reviews||[],ideas:work?.ideas||[],
+   d.recovered={stage:job.snapshot?.stage||'Başlangıç',count:prior.length,assessment:work?.assessment,reviews:work?.reviews||[],ideas:work?.ideas||[],
     sources:prior.filter(s=>work?.reviews?.some(r=>r.trace?.id===s.id))};
    if(job.projectId)d.projectId=job.projectId;
    detach();showReport(d,d.report.formulations.length?1:0);
@@ -1267,6 +1270,20 @@
     }
     if(tools&&tools.token()!==token)throw Error('Oturum değişti. Yanıt alınmadı.');
     if(tools&&(restore()?.data?.revisionId||null)!==(job.base||null)){recover=false;throw Error('Başka bir çalışma açıldı. Eski sonuç uygulanmadı.')}
+    if(!job.consult&&d.report&&d.evidence?.specialists&&needsReview(d)){
+     // A stopped design is evidence about an attempted task, never a new active pilot.
+     const blocked=make('section',null,'expertStage rdBlockedReview');
+     group(blocked,d.report.title,d.report.summary);
+     blocked.append(make('p','Yeni pilot kaydedilmedi. Mevcut çalışma korunuyor.','rdSignal'));
+     tools?.activity(blocked,d.activity);
+     if(restore()?.data)blocked.append(button('Önceki çalışmaya dön',()=>{
+      if(busy||stale()){blocked.textContent='Talep, çalışma veya oturum değişti.';return}
+      const prior=restore();if(!prior?.data)return;
+      latest=prior.data;compose(false);goMain(prior.stage||0);
+     }));
+     drawEvidence(blocked,d);
+     out.replaceChildren(blocked);compose(true);recover=false;return;
+    }
     if(job.consult&&d.answer){showIdea(out,d,job);recover=false;return;}
     if(!d.report)throw Error('Rapor yanıtı eksik.');
     if(el('clai3-box'))el('clai3-box').hidden=true;
