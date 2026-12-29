@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v161
+
+- test/specialist-assessment.test.js dört panel, aynı anda çalışan ilk iki panel, rol sayımı, ayrık sınırlar, aralık dışı hedef, mükerrer duruş, geçersiz atıf, anonim kayıt ve iki seçim yolunu sınar.
+- node scripts/browser-assessment.cjs gerçek Windows döngü adresiyle üç farklı yalıtılmış oturumda sentetik model kullanır. 320 pikselde eksik rol ve güvenlik duruşu, 390 pikselde hedefle çelişen pH sınırı ve her ikisinde 429 ardından yenileme. 1440 pikselde açık teknik karar üretim çağrılarını durdurmalı ve önceki pilot korunmalıdır.
+- scripts/browser-retained.cjs açık duruşu olmayan yarım kayıtta yerel dönüşü de kapsar. scripts/browser-parallel.cjs geçerli uzman yanıtlarıyla fikirden pilota aktarımı korur.
+
 ## Stüdyo v160
 
 - test/process-targets.test.js işaret, ondalık, süre, birim, açık aralık, birden çok koşul, bozuk sayı, anonim teknik bağlam, proje geçmişi, revizyon ve hem önizlemede hem doğrudan başlatmada ücret öncesi reddi sınar.

@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v161
+
+[Windows](windows-v161.md) · [Kılavuz](studyo-v161.md)
+
+Önbellek chemlab-pro-shell-v161. Yeni hizmet, ortam değişkeni veya veritabanı geçişi yok. Ara kayıt v1 içinde isteğe bağlı assessment alanı bulunur. Eski kayıtlardaki eksik duruş bilgileri geriye dönük çıkarılamaz. Geçişten önce açık uzman işlerini bitirin ve proje, tesis defteri, arşiv yedeklerini ayrı alın. Boş profilde geri yüklemeyi sınayın.
+
+node --test test/specialist-assessment.test.js ile yerel kararları, node scripts/browser-assessment.cjs ile kesinti ve teknik incelemeyi doğrulayın. Eski sekmeleri kapatın. Yalnız mevcut Render hizmetinde yayın kimliğini ve kimliksiz erişim reddini kontrol edin.
+
+Geri dönüş gerekirse mevcut serviste v160 dağıtımı 25f5339 seçilebilir. Windows için ayrı bir klasörde v160 paketini kullanın. Önceki sürüm karşılaştırma duruşunu ara kayıttan okuyamaz. O sürümde yarım kalmış notları pilota aktarmayın. Yedekler ve açık inceleme notları korunmalıdır.
+
 ## Stüdyo v160
 
 [Windows](windows-v160.md) · [Kılavuz](studyo-v160.md)

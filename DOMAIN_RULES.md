@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Uzman kararı ve kesinti
+
+Rol yanıtı sayısı, bulgu, deney ve sınırlama alanları işlenebilen rol sayısıdır. Bir yanıt aynı zamanda açık kontrol veya duruş taşıyabilir. Rol yanıtı ile duruş sayıları toplanmaz. İlk iki panel teknik gruplardır. Son iki panel denetim ve koordinasyondur. Tümü aynı sağlayıcıda çalışabilir.
+
+Aynı ölçüt ve aşamadaki teknik sınırların ortak bölgesi yoksa veya açık hedef ortak bölgenin dışındaysa aktarımı durdurun. Ayrı deney önerilerini sınır saymayın. Duruş, tamamlanmış rol bulunmayan bir ara kayıtta da geçerli olabilir. Karşı inceleme, yerel sayısal denetim ve fiziksel doğrulama birbirini tamamlar. Açık bir kontrolü onay olarak yorumlamayın.
+
 ## Proses hedefleri
 
 Stüdyo bir talepte her büyüklük için tek hedef taşır. pH 0–14, sıcaklık −50 ile 250 °C, süre 0,001–864000 saniye ve giriş partisi 0,001–50000 kg yazılımın kabul aralıklarıdır. Bir ürünün güvenli işlem sınırlarını göstermezler. Ölçüm, raf ömrü veya güvenlik kararı üretmezler.

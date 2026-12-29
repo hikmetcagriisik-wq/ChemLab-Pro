@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v161 · Uzman incelemesi
+
+[Kullanım](docs/studyo-v161.md) · [Windows](docs/windows-v161.md) · [Geri dönüş](docs/release.md)
+
+**Panel ve rol dökümü** tasarım, proses, denetim ve koordinasyon aşamalarını ayrı gösterir. Duruş veya sonuçlanmamış teknik karar varsa yeni pilot oluşturulmaz. Kayıtlı pilotu incelemek için **Önceki çalışmaya dön** seçeneğini kullanın. Kesilmiş çalışma notları için aynı oturumda **Bu cihazdaki ara sonuçları aç** seçeneğini kullanın.
+
 ## ChemLab Pro v160 · Proses hedefleri
 
 [Kullanım](docs/studyo-v160.md) · [Windows](docs/windows-v160.md) · [Geri dönüş](docs/release.md)

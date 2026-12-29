@@ -1,3 +1,9 @@
+# Stüdyo v161 · Karar ve rol dökümü
+
+[Başlangıç](docs/v161-baslangic.md) · [Kılavuz](docs/studyo-v161.md) · [Windows](docs/windows-v161.md)
+
+Yarım kalmış incelemede teknik duruş, aralık çatışması ve görev dağılımı saklanıyor. Eksik incelemeyle üretim tasarımı ya da fikir sentezi çağrılmıyor. Kullanıcı açık kontrolün kaynağını inceleyip mevcut pilotuna dönebilir. Tek modeldeki rol yanıtları ayrı bilimsel kanıt sayılmaz. Gerçek hesap yanıtı, üretim izni ve saha doğrulaması açık.
+
 # Stüdyo v160 · Proses hedefleri
 
 [Başlangıç](docs/v160-baslangic.md) · [Kılavuz](docs/studyo-v160.md) · [Windows](docs/windows-v160.md)
