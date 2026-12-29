@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v166 · Kurutma dengesi
+
+[Kılavuz](docs/studyo-v166.md) · [Windows](docs/windows-v166.md) · [Geri dönüş](docs/release.md)
+
+**Spirulina sprey kurutma 250 kg** yazıp **Çevrimdışı pilot oluştur** seçin. Reçete kartındaki **Kurutma dengesi** bölümünde teorik tozu ve tartım satırlarını inceleyin. Gerçek bir pilotu karşılaştırmak için besleme kütlesi, kuru maddesi, toplanan toz ve son nemi girin. **Plan ve ölçümleri indir** ile yerel karşılaştırmayı saklayın. Ölçümler geçicidir.
+
 ## ChemLab Pro v165 · Uzman önerisinden ölçüme
 
 [Kılavuz](docs/studyo-v165.md) · [Windows](docs/windows-v165.md) · [Geri dönüş](docs/release.md)

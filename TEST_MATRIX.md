@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v166
+
+- test/spray-recipe.test.js farklı ölçekler, çelişen bileşenler, taşıyıcı kimliği, giriş kuru maddesi, hedef nem, bilinmeyen verim ve ölçülen renk sonuçlarını sınar.
+- scripts/browser-spray.cjs yerel sunucuda 320, 390 ve 1440 pikselde çalışır. Çevrimdışı kurutma, ayrı öneriler, miktar değişikliği, proses, metin dosyası, temizleme ve geçersizleşen sürümü sınar. WebKit için CHEMLAB_TEST_WEBKIT=1 ve kurulu test tarayıcısı gerekir.
+
 ## Stüdyo v165
 
 - test/specialist-scope.test.js altı ürün, tam rol kapsamı, eksik karşılık, teknik duruş, şema ve yeniden başlatmayı sınar. test/expert-peer.test.js ve test/expert-journal.test.js sabit altı yerine göreve atanan rol sayısını bekler.

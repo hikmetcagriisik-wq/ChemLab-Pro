@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v166
+
+[Windows](windows-v166.md) · [Kılavuz](studyo-v166.md)
+
+Önbellek chemlab-pro-shell-v166. Yenilemeden önce geçici ölçümleri indirin, açık işleri bitirin ve şifreli yedekleri kontrol edin. Uygulama, hizmet çalışanı ve sunucuyu birlikte güncelleyin. Veritabanı dönüşümü yoktur.
+
+Geri dönüş için ayrı klasördeki v165 paketini açın. Eski sürüm kütle uyuşmazlıklarını yakalamaz. Kurutma çıktısını yeniden kontrol etmeden kullanmayın. Paylaşılan ortamda gerekirse önceki onaylı dağıtıma dönün.
+
 ## Stüdyo v165
 
 [Windows](windows-v165.md) · [Kılavuz](studyo-v165.md)

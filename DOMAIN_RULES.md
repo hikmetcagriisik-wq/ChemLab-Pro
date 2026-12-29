@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Doğrudan sprey kurutma
+
+Parti kütlesi yaş beslemedir. Her girdinin kütlesi ile kuru madde kesrinin çarpımları toplanır. Kayıpsız teorik toz bu toplamın hedef toz kuru madde kesrine bölümüdür. Çelişen taşıyıcı, su ve konsantre satırları normalize edilmez.
+
+Ölçülen kuru madde geri kazanımı toplanan kuru maddenin giren kuru maddeye oranıdır. Karşılaştırılabilir E1% sonuçlarını her numunenin kendi kuru madde kesrine bölerek renk retansiyonunu bulun. Toplam renk geri kazanımı ise her numunenin kendi kütlesiyle ağırlıklandırılan renk değerlerinin oranıdır. Farklı yöntem veya bazlardaki sonuçları karşılaştırmayın. Uçucu kaybı ve proses davranışı için ayrıca pilot ve yöntem doğrulaması gerekir.
+
 ## Uzman önerisinin ölçümle bağlantısı
 
 Aynı modelin denetçi ve koordinatör olarak iki kez yanıt vermesi bağımsız deney kanıtı sağlamaz. Kayıt sayısı yalnız bağlantıyı gösterir. Ölçümün kabul aralığı, birimi, belirsizliği, yöntemi ve numunesi kendi kaydında değerlendirilir. Bir sürümün veya pilot kütlesinin ölçümü başka bir öneriyi doğrulamaz. Ölçümü olmayan fikirler otomatik olarak başarısız sayılmaz.

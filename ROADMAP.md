@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v166 · Kurutma karşılaştırması
+
+Tartım ve kurutma tek parti üzerinden karşılaştırılır. Kurutucuya özgü kayıpların lot ve cihaz bazında doğrulanması, ölçümlerin imzalı kalite kayıtlarıyla ilişkilendirilmesi ve yetkili kabul süreci açık.
+
 ## v165 · Uzman deneyi
 
 Her teknik rolün ilk bulgusuna iki yanıt aranır ve deney plana aktarılabilir. Fiziksel laboratuvarda farklı yöntem, lot ve üretim ölçeklerinde bağımsız doğrulama açık. Ölçüme bağlı öneri sayısından model başarısı çıkarılmamalı.

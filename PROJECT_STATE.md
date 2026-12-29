@@ -1,3 +1,9 @@
+# Stüdyo v166 · Besleme ve toz
+
+[Başlangıç raporu](docs/v166-baslangic.md) · [Kılavuz](docs/studyo-v166.md) · [Windows](docs/windows-v166.md)
+
+Doğrudan kurutma pilotlarında model, yerel tasarım, proses ve rapor aynı tartım satırlarını kullanır. Taşıyıcı, konsantre veya su miktarı reçeteyle uyuşmuyorsa pilot açılamaz. Eksik geri kazanım değerinde yalnız teori hesaplanır. Ekstraksiyondan sonraki kurutmanın besleme temeli ayrıdır. Yeni gözlemler tarayıcı belleğinde tutulur. OpenAI bağlantısı için ek istek, yeni yetki veya otomatik satın alma eklenmedi.
+
 # Stüdyo v165 · Karşı inceleme ve ölçüm
 
 [Başlangıç raporu](docs/v165-baslangic.md) · [Kılavuz](docs/studyo-v165.md) · [Windows](docs/windows-v165.md)
