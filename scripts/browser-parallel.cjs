@@ -73,7 +73,31 @@ require('../expert').mount(app,{
    await p.goto(base);await p.locator('#rdComposer').waitFor();
    const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut'),option=p.locator('#rdParallelPanels');
    const before=calls,startQueries=queries;
-   await click('Fikir geliştir');await brief.fill('PRIVATE berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
+   const strip=p.locator('#rdTargetStrip');
+   await brief.fill('Dondurma −18 °C, 2 dk 30 sn, parti 0,25 ton');
+   for(const expected of ['-18 °C','150 sn','250 kg'])assert.ok((await strip.innerText()).includes(expected));
+   await fits();
+   await brief.fill('Berrak mor içecek pH 3,4–4,2, 80–85 °C, parti 0 kg');
+   await click('AI ile 100 kg reçete oluştur');
+   await out.getByRole('alert').waitFor();
+   await click('Çevrimdışı pilot oluştur');
+   assert.match(await strip.innerText(),/tek bir sayısal hedef/);
+   assert.equal(await brief.getAttribute('aria-invalid'),'true');
+   assert.equal(await p.evaluate(()=>localStorage.getItem('chemlab_active_rd_v2')),null);
+   await fits();
+   await click('Fikir geliştir');
+   await brief.fill('Berrak mor içecek pH 3,4, 85 °C, 2 dk 30 sn, parti 0,25 ton');
+   assert.equal(await brief.getAttribute('aria-invalid'),'false');
+   assert.equal(await strip.locator('strong').first().evaluate(n=>getComputedStyle(n).color==='rgb(25, 46, 55)'),true);
+   if(!live&&width===390&&process.env.CHEMLAB_TARGET_GUIDE==='1'){
+    const rect=await strip.evaluate(n=>{
+     const a=document.querySelector('#rdComposer').getBoundingClientRect(),b=document.querySelector('.rdActions').getBoundingClientRect();
+     return {x:a.x,y:a.y+scrollY,width:a.width,height:b.bottom-a.y};
+    });
+    await p.screenshot({path:'../../outputs/targets-v160.png',clip:rect,fullPage:true});
+   }
+   await brief.fill('PRIVATE berrak mor içecek pH 3,4, 85 °C, 2 dk 30 sn, parti 0,25 ton');
+   assert.deepEqual(posts,[]);
    await p.evaluate(()=>{
     const d=ChemRD.localReport(ChemRD.intent(document.getElementById('universalBrief').value)),f=d.report.formulations[0];
     const trials=[1,2].map(n=>({v:1,id:'SYN-OLD'+n,at:new Date(2024,0,n).toISOString(),scope:PilotReview.identity(d,f),
@@ -138,7 +162,7 @@ require('../expert').mount(app,{
    await carried.locator('summary').click();
    assert.equal(await carried.locator('blockquote').innerText(),'İkinci pilotta renk farkı ölçüldü.');
    await fits();
-   assert.equal(data.brief.known.batchKg,250);assert.equal(data.activity.calls.length,total);
+   assert.deepEqual(data.brief.known,{ph:3.4,temp:85,seconds:150,batchKg:250});assert.equal(data.activity.calls.length,total);
    if(width!==320)assert.equal(data.evidence.specialists.parallel,true);
    else assert.equal(data.activity.calls[0].status,'http_503');
    const trial=out.locator('[data-trial]').first();

@@ -205,6 +205,14 @@
   if(val('rdLine')==='bed'&&i.pigment==='anthocyanin')return q+' · kolon tipi ekstraksiyon etil alkol sitrik asit';
   return q;
  }
+ function invalidTargets(question,out){
+  const {errors}=ChemBrief.targets(question);
+  if(!errors.length&&question.length<=4000)return false;
+  const note=make('p',question.length>4000?'Talebi 4000 karaktere kısaltın.':errors.slice(0,3).join(' '),'rdHold');
+  note.setAttribute('role','alert');
+  out.replaceChildren(note);
+  return true;
+ }
  function project(){
   return {question:profileQuestion(val('universalBrief'),val('expertTarget')||undefined),manufacturingTarget:val('expertTarget')||undefined,scope:'project',known:{}};
  }
@@ -336,6 +344,7 @@
    const ask=button(getPending()?'Yarım kalan danışmanlığı getir':'Uzmanlara sor · API araştırması',async()=>{
     const token=window.StudioJobs?.token()||sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
     if(!token||(!q.value.trim()&&!getPending())){msg.textContent=token?'Sorunu yaz.':'AI ayarlarında erişim anahtarını gir.';return}
+    if(!getPending()&&invalidTargets(q.value,msg))return;
     ask.disabled=true;msg.textContent='Yanıt bekleniyor…';
     try{
      const b=d.brief;
@@ -393,13 +402,13 @@
     const kg=Number(scale?.value??d.brief.basisKg);
     if(!q.value.trim()||!(kg>0&&kg<=50000)){msg.textContent='Değişikliği ve geçerli parti miktarını gir.';return}
     if(!window.StudioJobs?.token()&&!sessionStorage.getItem('chemlab_access_token')&&!val('apiAccessToken')){msg.textContent='AI ayarlarından uygulama erişim anahtarını gir. Reçeten korunuyor.';return}
+    if(invalidTargets(q.value,msg))return;
     const copy={...d,autoDraft:false,revisionId:crypto.randomUUID()};delete copy.previous;
     if(!savePilot(copy,index,kg)){msg.textContent='Eski sürüm kaydedilemedi. Cihaz alanını kontrol et.';return}
     const known={...d.brief.known,batchKg:kg};
-    if(/ph\s*[:=]?\s*\d/i.test(q.value))delete known.ph;
-    if(/°\s*c/i.test(q.value))delete known.temp;
-    if(/\d+\s*(dk|dakika)/i.test(q.value))delete known.minutes;
-    if(/\d+\s*(sn|saniye)/i.test(q.value))delete known.seconds;
+    const update=ChemBrief.targets(q.value).known;
+    if(update.seconds!=null)delete known.minutes;
+    Object.assign(known,update);
     start('dashboard',{returnStage:stage===2?2:1,question:q.value,keep:d.brief.revision?.goals,revise:f.rows.map(r=>r.name),previous:copy.revisionId,followUp:true,known,priorTerms:d.brief.terms,priorIntent:d.brief.intent,manufacturingTarget:d.brief.manufacturingTarget,projectId:d.projectId,scope:d.brief.extraction?'extraction':'project'});
    }),msg)
   });
@@ -1000,6 +1009,7 @@
   legacy=false;document.body.classList.remove('rd-legacy');if(el('rdLegacyTools'))el('rdLegacyTools').textContent='Laboratuvar araçları';d.projectId=d.projectId||Date.now().toString(36).slice(-6).toUpperCase();latest=d;persist(d,stage);distribute(d);compose(false);goMain(stage);}
  function runLocal(body=project()){
   if(busy)return;if(!body.question?.trim()){el('expertProjectOut').textContent='Yapmak istediğin ürünü veya hedef rengi yaz.';return;}
+  if(invalidTargets(body.question,el('expertProjectOut')))return;
   const i=ChemRD.intent(body.question,body.manufacturingTarget);
   const d=ChemRD.localReport(i);d.brief.known={...i.requested};
   const adviser=window.ChemAdviser;
@@ -1047,6 +1057,7 @@
   }
   if(!internalNav){internalNav=true;try{document.querySelector('[data-tab="dashboard"]')?.click()}finally{internalNav=false}}
   if(!body.question?.trim()){out.textContent='Yalnız ne yapmak istediğinizi yazın. Örnek: Black carrot antosiyanin ekstraksiyonu veya mor içecek.';return;}
+  if(invalidTargets(body.question,out))return;
   const screening=window.ChemAdviser?.diagnose(body.question);
   if(screening?.hold||screening?.batch){runLocal({...body,aim:'problem'});return}
   const token=window.StudioJobs?.token()||sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
@@ -1343,7 +1354,25 @@
   try{if(localStorage.getItem('rdLine')==='catalog')line.value='catalog'}catch{}
   const lineLabel=make('label','Ekstraksiyon tercihi · bu cihaz');lineLabel.append(line);entry.append(lineLabel);
   line.onchange=()=>{try{localStorage.setItem('rdLine',line.value)}catch{}detected()};
-  const detected=()=>{const i=ChemRD.intent(profileQuestion(brief.value,target.value||undefined),target.value||undefined);
+  const strip=make('section',null,'rdTargetStrip');strip.id='rdTargetStrip';
+  strip.setAttribute('aria-label','Talep hedefleri');
+  brief.setAttribute('aria-describedby',strip.id);
+  const detected=()=>{
+  const question=profileQuestion(brief.value,target.value||undefined);
+  const i=ChemRD.intent(question,target.value||undefined);
+  const {known,errors}=ChemBrief.targets(question);
+  if(question.length>4000)errors.unshift('Talebi 4000 karaktere kısaltın.');
+  strip.replaceChildren();strip.hidden=!errors.length&&!Object.keys(known).length;
+  brief.setAttribute('aria-invalid',String(!!errors.length));
+  if(!strip.hidden){
+   const label={ph:'pH',temp:'Sıcaklık',seconds:'Süre',batchKg:'Parti'},unit={ph:'',temp:' °C',seconds:' sn',batchKg:' kg'};
+   strip.append(make('small','Talepteki hedefler · ölçüm yapılmadı'));
+   for(const [k,v] of Object.entries(known)){
+    const item=make('span',label[k]+' ');
+    item.append(make('strong',v.toLocaleString('tr-TR',{maximumSignificantDigits:15})+unit[k]));strip.append(item);
+   }
+   if(errors.length)strip.append(make('p',errors.slice(0,3).join(' '),'rdTargetWarning'));
+  }
   lineLabel.hidden=i.target!=='extraction';
   if(i.column){intentLine.textContent=(ChemRD.catalogue.find(x=>x.id===i.raw)?.pigment||'Ekstraksiyon')+' · '+ChemRD.columnNote(i);return;}const phase={oil_solution:'Gerçek yağ çözeltisi',oil_continuous:'Yağ sürekli faz',water_solution:'Gerçek su çözeltisi',water_continuous:'Sulu faz',auto:'Otomatik faz'};const matrix={fat_filling:'Yağlı waffle/dolgu',beverage:'İçecek',dairy:'Sütlü ürün',mayonnaise:'Mayonez',tomato_sauce:'Domates sos',bakery:'Fırıncılık',confectionery:'Şekerleme',snack:'Atıştırmalık',unknown:'Uygulama belirsiz'};intentLine.textContent=brief.value.trim()?targetNames[i.target]+' · '+matrix[i.app]+' · '+phase[i.phase]+(i.shade?' · '+i.shade:'')+(ChemRD.autoPigment(i)?' · Pigment otomatik seçilecek':'')+(ChemRD.catalogue.find(c=>c.id===i.raw)?' · '+ChemRD.catalogue.find(c=>c.id===i.raw).pigment:'')+(i.conflict?' · Faz şartları çelişiyor':''):'Talep yazınca matris ve faz tespit edilir.'};
   const catalog=make('select');catalog.id='rdPigmentCatalog';catalog.add(new Option('Hammadde / pigment seç',''));for(const c of ChemRD.catalogue)catalog.add(new Option(c.name+' · '+c.pigment,c.id));for(const c of ChemRD.caramelClasses)catalog.add(new Option(c.name,c.id));const catalogLabel=make('label','Pigment ve hammadde kataloğu');catalogLabel.append(catalog);
@@ -1351,7 +1380,7 @@
   const pick=()=>{const c=ChemRD.catalogue.find(x=>x.id===catalog.value),car=ChemRD.caramelClasses.find(x=>x.id===catalog.value);if(car){brief.value=car.name+(catalogRoute.value==='spray'||catalogRoute.value==='extract_powder'?' sprey kurutma toz renklendirici':' renklendirici');target.value='colorant'}else if(c){brief.value=c.name+({extract:' ekstraksiyonu',extract_powder:' ekstraksiyonu ve ekstrakt tozu',spray:' sprey kurutma toz renklendirici',liquid:' sıvı renklendirici'}[catalogRoute.value]);target.value=catalogRoute.value.startsWith('extract')?'extraction':'colorant'}detected();};catalog.addEventListener('change',pick);catalogRoute.addEventListener('change',pick);
   const quick=make('div',null,'rdQuickCatalog');quick.append(catalogLabel,routeLabel);collapse(entry,'Katalogdan seç veya üretim hedefini değiştir',body=>body.append(quick,targetLabel));
   const syncCatalog=()=>{const i=ChemRD.intent(brief.value,target.value||undefined);if(i.raw!=='unspecified'&&ChemRD.catalogue.some(c=>c.id===i.raw))catalog.value=i.raw;else if(/150[abcd]/i.test(brief.value))catalog.value=i.caramel;else catalog.value='';detected();};
-  brief.addEventListener('input',syncCatalog);target.addEventListener('change',detected);entry.append(intentLine);
+  brief.addEventListener('input',syncCatalog);target.addEventListener('change',detected);entry.append(intentLine,strip);
   const action=make('div',null,'rdActions');const localBtn=button('Çevrimdışı pilot oluştur',()=>runLocal({...project(),aim}));localBtn.className='btn rdLocal';const aiBtn=button('AI ile 100 kg reçete oluştur',()=>{
    const b=project();
    if(aim!=='product'&&b.question.trim()){
