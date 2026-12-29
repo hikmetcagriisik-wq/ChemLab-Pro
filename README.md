@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v162 · Arşiv karşılaştırması
+
+[Kılavuz](docs/studyo-v162.md) · [Windows](docs/windows-v162.md) · [Geri dönüş](docs/release.md)
+
+**Laboratuvar, teknik hafıza ve diğer araçlar → Arşivi denetle** ekranında yerel tarama ile karşılaştırma özetlerini birlikte açabilirsiniz. Sayfa farklarını ve inceleme sırasını kontrol edin. Windows aracında özel envanter yalnız yerel işlem için kullanılır. Tarayıcıya sadece sayım özetini verin.
+
 ## ChemLab Pro v161 · Uzman incelemesi
 
 [Kullanım](docs/studyo-v161.md) · [Windows](docs/windows-v161.md) · [Geri dönüş](docs/release.md)

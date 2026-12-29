@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v162
+
+[Windows](windows-v162.md) · [Kılavuz](studyo-v162.md)
+
+Önbellek chemlab-pro-shell-v162. Şema geçişi, yeni servis veya ücretli ayar yok. Windows paketine archive-inventory.sql ve archive-reconcile.ps1 dahildir. Özel envanter, doğrulama dosyası ve özel sayım sonuçları dağıtıma eklenmez. Açık taslakları ve denetimleri kapatmadan önce proje, tesis ve arşiv yedeklerini ayrı alın. Boş profilde geri yüklemeyi sınayın.
+
+TEST_MATRIX.md içindeki v162 denetimlerini çalıştırın. Canlı dağıtım yetkisiyle yalnız mevcut hizmette sürüm ve erişim kontrolü yapın. Geri dönüş için ef336b7 sürümünü ve farklı klasörde v161 Windows paketini kullanın. Önceki ekran yalnız tarama özetini açar. Kayıtları silmeyin.
+
 ## Stüdyo v161
 
 [Windows](windows-v161.md) · [Kılavuz](studyo-v161.md)

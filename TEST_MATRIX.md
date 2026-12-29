@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v162
+
+- node --test test/archive-comparison.test.js test/archive-health.test.js ile eksik alan, çelişkili toplam, gizli sayfa, beklenmeyen kimlik ve boş içe aktarmayı denetleyin.
+- node scripts/check-archive-inventory.cjs için ayrı bir test ortamında @electric-sql/pglite ve PowerShell 7 kullanın. Sentetik Excel verisi ve yerel SQL ile taşınma, görünürlük, kapsam, farklı hücre ve üzerine yazma denetlenir.
+- node scripts/browser-archive-comparison.cjs ve node scripts/browser-vault.cjs için playwright-core ve BROWSER_PATH gerekir. İlkinde 320, 390, 1440 pikselde çevrimdışı çift dosya, farklı kapsam, yanlış envanter, kapanış ve kalıcılık kontrolü yapılır. İkincisi eski özet ve şifreli kasayı sınar.
+
 ## Stüdyo v161
 
 - test/specialist-assessment.test.js dört panel, aynı anda çalışan ilk iki panel, rol sayımı, ayrık sınırlar, aralık dışı hedef, mükerrer duruş, geçersiz atıf, anonim kayıt ve iki seçim yolunu sınar.

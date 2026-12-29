@@ -1,3 +1,9 @@
+# Stüdyo v162 · Arşiv karşılaştırması
+
+[Başlangıç](docs/v162-baslangic.md) · [Kılavuz](docs/studyo-v162.md) · [Windows](docs/windows-v162.md)
+
+Salt okunur karşılaştırma dosya, sayfa ve tam kapsam sayılarını ayırıyor. İki yerel rapor aynı ekranda açılabilir. Özetin doğrulanması, onu üreten envanterin yetkisini veya güncelliğini kanıtlamaz. Kaynak ve reçete kimlikleri ayrıca incelenmeli. Kimlik, model bütçesi, arşiv filtresi ve üretim verisi değişmedi.
+
 # Stüdyo v161 · Karar ve rol dökümü
 
 [Başlangıç](docs/v161-baslangic.md) · [Kılavuz](docs/studyo-v161.md) · [Windows](docs/windows-v161.md)

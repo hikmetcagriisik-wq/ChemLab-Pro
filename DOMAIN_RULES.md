@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Arşiv karşılaştırması
+
+Bir kitabın tam kapsamlı eşleşmesi için son klasör ve dosya adı çifti tekil olmalı, sayfa adları aynı kümeyi oluşturmalı, tüm sayfalardaki karşılaştırılabilir değerler eşleşmeli ve her sayfa görünür ve arama kapsamı içinde olmalıdır. Satır aralarındaki boşluk, özgün formül, biçim ve hesap güncelliği bu karşılaştırmadan çıkarılamaz.
+
+Taşınma adayları ve çok anlamlı kayıtlar eşleşmeye eklenmez. İçe aktarma sorunları uzak kayıt toplamına dahildir. Yapı taraması tekrarları ayırır. İki raporun toplamları aynı olsa bile kaynak kimliklerinin veya aday reçetelerin bire bir eşleştiği varsayılmaz.
+
 ## Uzman kararı ve kesinti
 
 Rol yanıtı sayısı, bulgu, deney ve sınırlama alanları işlenebilen rol sayısıdır. Bir yanıt aynı zamanda açık kontrol veya duruş taşıyabilir. Rol yanıtı ile duruş sayıları toplanmaz. İlk iki panel teknik gruplardır. Son iki panel denetim ve koordinasyondur. Tümü aynı sağlayıcıda çalışabilir.
