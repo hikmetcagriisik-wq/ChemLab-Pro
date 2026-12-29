@@ -1,5 +1,12 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v158 · Kaynak inceleme
+
+[Kullanım](docs/studyo-v158.md) · [Windows kurulumu](docs/windows-v158.md) · [Sürüm ve geri dönüş](docs/release.md)
+
+Fikir kartındaki kaynak satırını açın. Uzman bulgusu ve üretim notu için gösterilen metni, yöntem ve deney koşullarını ayrı inceleyin. Bir metnin seçilmesi teknik onay sağlamaz. Ücretli API kurulumu isteğe bağlıdır.
+
+
 **Stüdyo v157** · [Windows paketi](docs/windows-v157.md) · [Kullanım kılavuzu](docs/studyo-v157.md) · [Uzman panelleri](docs/specialist-agents.md) · [Kurulum ve yayın kontrolü](docs/release.md) · [Önceki kabul kaydı](docs/v156-kabul.md)
 
 Windows için **Baslat.cmd** çevrimdışı açılır. İsteğe bağlı **desktop/OpenAI.cmd** mevcut ücretli API erişimi ve açık onay gerektirir. Windows penceresinde model, çağrı sınırı ve maskelenen geçici anahtar girilir. Model çağrıları ayrıca önizlenir. ChatGPT aboneliği bağlanmaz. Anahtarınızı tarayıcıya, sohbete, projeye veya yapılandırma dosyasına yazmayın.

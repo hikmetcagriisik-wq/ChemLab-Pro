@@ -7,17 +7,17 @@
  const uniqueText=values=>[...new Set(values.map(cleanText).filter(Boolean))];
  function buildResearchDigest(d={}, {formulation=null,stage='recipe'}={}){
   const e=d.evidence||{}, r=d.report||{};
-  const eligible=array(e.sources).filter(s=>s&&s.citationStatus!=='excluded'&&typeof s.url==='string'&&/^https:\/\//i.test(s.url));
+  const eligible=array(e.sources).filter(s=>s&&array(e.sources).filter(x=>x?.id===s.id).length===1&&s.citationStatus!=='excluded'&&typeof s.url==='string'&&/^https:\/\//i.test(s.url));
   const sources=[...new Map(eligible.map(s=>[s.url,s])).values()];
   const read=sources.filter(s=>['retrieved','fetched'].includes(s.liveStatus)&&cleanText(s.excerpt));
   const methods=read.filter(s=>s.liveStatus==='fetched'&&Number(s.passages)>0);
   const notes=array(r.sourceNotes).flatMap(n=>{
    const source=sources.find(s=>s.id===n?.id);
-   return source&&read.includes(source)&&cleanText(n.note)?[{source,text:cleanText(n.note)}]:[];
+   return source&&read.includes(source)&&cleanText(n.note)?[{source,text:cleanText(n.note),trace:n.trace}]:[];
   });
   const reviews=array(e.specialists?.reviews).filter(x=>x?.status==='completed');
   const ordered=[...reviews].sort((a,b)=>Number(b.role==='coordinator')-Number(a.role==='coordinator'));
-  const findings=ordered.flatMap(x=>array(x.findings).slice(0,1).map(text=>({text:cleanText(text),label:x.label,sourceIds:array(x.sourceIds).filter(id=>read.some(v=>v.id===id))}))).filter(x=>x.text);
+  const findings=ordered.flatMap(x=>array(x.findings).slice(0,1).map(text=>({text:cleanText(text),label:x.label,trace:x.trace,sourceIds:array(x.sourceIds).filter(id=>read.some(v=>v.id===id))}))).filter(x=>x.text);
   const validations=uniqueText([...(formulation?array(formulation.quality).map(x=>[x.test,x.target].filter(Boolean).join(' · ')):[]),...ordered.flatMap(x=>array(x.tests).slice(0,1)),...array(r.verification),...array(r.questions)]);
   const steps=array(formulation?.manufacturingSteps);
   const processSteps=steps.filter(x=>!/^Üretim öncesi reçete|^Parti kapanışı/i.test(x.step||''));
@@ -65,6 +65,26 @@
   }catch{return null;}
  }
  function sourceLink(source){const a=make('a',source.id+' · '+source.title);if(/^https:\/\//.test(source.url)){a.href=source.url;a.target='_blank';a.rel='noopener noreferrer'}return a}
+ function panelTrace(parent,d){
+  const reviews=array(d.evidence?.specialists?.reviews).filter(r=>r?.status==='completed');
+  const records=d.ideaLink?d.ideaSources:d.evidence?.sources;
+  const trace=window.ClaimTrace;
+  if(!trace||!reviews.length)return;
+  const linked=reviews.filter(r=>trace.lookup(r.trace,r.sourceIds,records,1000));
+  const box=make('details',null,'claimReport');
+  box.append(make('summary','Uzman bulguları · '+linked.length+' / '+reviews.length+' metin bağlantısı'));
+  box.append(make('p','Her uzmanın ilk bulgusu gösterilir. Bağlantı sayısı doğruluk puanı vermez. Sayısal öneriler laboratuvar ölçümü gerektirir.'));
+  for(const r of [...linked,...reviews.filter(r=>!linked.includes(r))]){
+   const row=make('article',null,'digestRow');
+   row.append(make('h4',r.label),make('p',r.findings?.[0]));
+   if(linked.includes(r))trace.render(row,r.trace,r.sourceIds,records,1000);
+   else row.append(make('p',r.passageRejected||r.trace?'Metin eşleşmedi. İnceleme gerekli.':'Kaynak cümlesi belirtilmedi.','digestMeta'));
+   if(r.tests?.[0])row.append(make('p','Deney · '+r.tests[0]));
+   if(r.limitations)row.append(make('p','Sınır · '+r.limitations,'digestMeta'));
+   box.append(row);
+  }
+  parent.append(box);
+ }
  function drawDigest(parent,d,options={}){
   if(d.recovered)collapse(parent,'Kesinti öncesi notlar · yerel pilot',box=>{
    box.append(make('p',d.recovered.stage+' · '+d.recovered.count+' kaynak kaydı. Model raporu tamamlanmadı. Taslak yerel motorla oluşturuldu.'));
@@ -88,12 +108,13 @@
   if(x.providers.length)box.append(make('p',x.providers.join(' · '),'digestMeta'));
   if(!x.query&&!x.providers.length)box.append(make('p','Arama konusu veya sağlayıcı kaydı bulunmuyor.'));
   box=row('Ne buldu?');
-  if(x.notes.length){for(const n of x.notes.slice(0,3)){const p=make('p',short(n.text));p.append(make('span',' · AI kaynak yorumu · '),sourceLink(n.source));box.append(p)}}
+  if(x.notes.length){for(const n of x.notes.slice(0,3)){const p=make('p',short(n.text));p.append(make('span',' · AI kaynak yorumu · '),sourceLink(n.source));box.append(p);window.ClaimTrace?.render(box,n.trace,[n.source.id],d.evidence?.sources,1200)}}
   else if(x.read.length){for(const src of [...x.methods,...x.read.filter(s=>!x.methods.includes(s))].slice(0,2)){const p=make('p');p.append(sourceLink(src),make('span',' · '+short(src.excerpt)));box.append(p)}}
   else box.append(make('p','Doğrudan kaynak bulgusu yok. Referans veya bağlantı, okunmuş deney verisi değildir.'));
   box=row('Nasıl yorumladı?');
-  if(x.findings.length)for(const f of x.findings.slice(0,2)){const p=make('p',short(f.text));p.append(make('small',' · '+f.label+' (AI uzman görüşü)'));for(const id of f.sourceIds.slice(0,2)){const source=x.read.find(s=>s.id===id);if(source){p.append(make('span',' · '),sourceLink(source))}}box.append(p)}
+  if(x.findings.length)for(const f of x.findings.slice(0,2)){const p=make('p',short(f.text));p.append(make('small',' · '+f.label+' (AI uzman görüşü)'));box.append(p)}
   else box.append(make('p','Ayrı uzman bulgusu kaydedilmedi.'));
+  panelTrace(section,d);
   if(x.decisions.length){const title=x.local||x.offline?'Yerel pilot önerisi':x.stage==='process'?'Prosese yansıyan taslak karar':'Reçeteye yansıyan taslak karar';box.append(make('strong',title));items(box,x.decisions.slice(0,2),v=>short(v));box.append(make('p','Öneri gerekçesi; doğrudan kaynak–oran eşlemesi veya tesis onayı değildir.','digestMeta'))}
   box=row('Ne doğrulanmalı?');
   if(x.validations.length)items(box,x.validations.slice(0,2),v=>short(v));
@@ -102,7 +123,7 @@
   box.append(make('p','Pilot taslağı; üretim veya mevzuat onayı değildir.','digestMeta'));
   if(x.sources.length||x.findings.length||x.validations.length)collapse(section,'Kaynaklar ve ayrıntılı bulgular',body=>{
    for(const src of x.sources){const p=make('p');p.append(sourceLink(src),make('span',' · '+({fetched:'metin alındı',retrieved:'kayıt/özet',reference:'yerel referans',link_only:'yalnız bağlantı',search_summary:'arama özeti'}[src.liveStatus]||'kaynak')));body.append(p);if(x.read.includes(src))body.append(make('p',src.excerpt,'digestMeta'));if(src.scope)body.append(make('p',src.scope,'digestMeta'));}
-   for(const n of x.notes){const p=make('p',n.text+' · AI kaynak yorumu · ');p.append(sourceLink(n.source));body.append(p);}
+   for(const n of x.notes){const p=make('p',n.text+' · AI kaynak yorumu · ');p.append(sourceLink(n.source));body.append(p);window.ClaimTrace?.render(body,n.trace,[n.source.id],d.evidence?.sources,1200);}
    for(const f of x.findings)body.append(make('p',f.label+' · '+f.text));
    if(x.validations.length){group(body,'Doğrulama planı');items(body,x.validations);}
   });
@@ -143,7 +164,7 @@
   for(const source of e.sources||[]){const p=make('p');p.append(sourceLink(source),make('span',' · '+({retrieved:'kayıt/özet',fetched:'metin alındı',link_only:'yalnız bağlantı',reference:'yerel referans'}[source.liveStatus]||'kaynak')+(source.provider?' · '+source.provider:'')+(source.citationStatus==='excluded'?' · ATIF ELENDİ':source.citationStatus==='identity_matched'?' · Atıf kimliği eşleşti':'')));container.append(p);}
   if(e.webFound)container.append(make('p','OpenAI web araştırması · '+e.webFound+' atıf. Arama özeti kaynak tam metni veya fabrika validasyonu değildir.','muted'));
   if(e.webWarning)container.append(make('p',e.webWarning,'callout callout-warn'));
-  for(const x of d.report.sourceNotes||[]){const source=(e.sources||[]).find(s=>s.id===x.id),line=make('p');if(source)line.append(sourceLink(source),make('span',' · '+x.note));else line.textContent=x.id+' · '+x.note;container.append(line);}
+  for(const {source,text,trace} of buildResearchDigest(d).notes){const line=make('p','AI kaynak yorumu · ');line.append(sourceLink(source),make('span',' · '+text));container.append(line);window.ClaimTrace?.render(container,trace,[source.id],e.sources,1200);}
   const shelf=researchShelf();if(shelf.length)collapse(container,'Cihazdaki araştırma arşivi ('+shelf.length+')',body=>{body.append(make('p','Önceki çevrimiçi oturumlarda alınan açık kaynak kayıtları. Tarihsel bilgi; yeniden güncellik ve kategori kontrolü gerekir.','muted'));for(const x of shelf){const p=make('p');p.append(sourceLink({...x,id:x.type==='regulatory'?'Mevzuat':x.type==='industry'?'Sektör':'Makale'}),make('span',' · '+x.date.slice(0,10)));if(x.excerpt)p.append(make('span',' — '+x.excerpt));body.append(p)}});
   if(!e.literatureFound)container.append(make('p','İlgili makale kaydı otomatik alınamadı; öneri kaynakla doğrulanmış sayılmaz.','callout callout-warn'));
   items(container,d.report.regulatory,x=>[x.market,x.issue,x.sourceId].filter(Boolean).join(' · '));
@@ -1103,7 +1124,9 @@
    for(const idea of d.ideas){
     const box=make('article',null,'rdIdeaItem');
     box.append(make('small',idea.decision==='test'?'ÖNERİ · PİLOT DENEYİ':'İNCELEMEDE ELENDİ'),make('h4',idea.title),make('p',idea.why),make('p','Risk · '+idea.risk),make('p','Deney · '+idea.trial));
+    window.ClaimTrace?.render(box,idea.trace,idea.sourceIds,d.evidence?.sources,800);
     for(const id of idea.sourceIds||[]){
+     if(id===idea.trace?.id&&window.ClaimTrace?.lookup(idea.trace,idea.sourceIds,d.evidence?.sources,800))continue;
      const s=d.evidence?.sources?.find(x=>x.id===id&&x.citationStatus!=='excluded');if(s)box.append(sourceLink(s));
     }
     if(idea.decision==='test'){
@@ -1118,8 +1141,10 @@
        try{
         const pilot=check(idea);
         pilot.revisionId=crypto.randomUUID();
-        pilot.ideaSources=(d.evidence?.sources||[]).filter(s=>idea.sourceIds.includes(s.id)&&s.citationStatus!=='excluded')
-         .map(({id,title,url,year})=>({id,title,url,year}));
+        // Keep idea references apart from the local recipe catalogue, which can reuse identifiers.
+        const ids=new Set([...idea.sourceIds,...array(d.evidence?.specialists?.reviews).map(r=>r.trace?.id).filter(Boolean)]);
+        pilot.ideaSources=(d.evidence?.sources||[]).filter(s=>ids.has(s.id)&&s.citationStatus!=='excluded')
+         .map(({id,title,url,year,type,liveStatus,excerpt,scope,passages})=>({id,title,url,year,type,liveStatus,excerpt,scope,passages}));
         pilot.activity=d.activity;
         if(d.evidence?.specialists)pilot.evidence.specialists=d.evidence.specialists;
         fillExtraction(pilot);showReport(pilot,1);
@@ -1559,7 +1584,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/adviser.js','/radar.js'];
+  const files=['/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

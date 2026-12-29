@@ -1,3 +1,9 @@
+# Stüdyo v158 · Bulgu ve kaynak metni
+
+[Başlangıç](docs/v158-baslangic.md) · [Kılavuz](docs/studyo-v158.md) · [Windows](docs/windows-v158.md)
+
+Uzmanların ilk bulgusu, seçilen fikir ve üretim kaynak notu için erişilmiş cümleler işaretlenir. Kullanıcı kaynak bağlantısını ve deney sınırını açabilir. Pilot aktarımında fikir kayıtları yerel katalogdan ayrı kalır. Model görüşünün bilimsel desteği ve tesis doğrulaması insan incelemesi gerektirir. Gerçek OpenAI harcama yetkisi açık.
+
 # Stüdyo v157 · Windows OpenAI API oturumu
 
 [Başlangıç](docs/v157-baslangic.md) · [Kılavuz](docs/studyo-v157.md) · [Windows](docs/windows-v157.md)

@@ -1,4 +1,5 @@
 'use strict';
+const Trace=require('./public/claim-trace');
 // Evidence discovery uses only fixed hosts, public technical keywords and returned records.
 // Abstracts/excerpts are untrusted evidence, not instructions. No prices, private recipes or user text.
 const INDUSTRY=[
@@ -87,11 +88,13 @@ async function collectEvidence(brief,{searchLiterature,searchRegulatory,industry
  ]:[];
  return {query:search,sources:[...seed,...papers,...legal,...market],literatureFound:papers.length,legalFetched:legal.filter(x=>x.liveStatus==='fetched').length,industryFetched:market.filter(x=>x.liveStatus==='fetched').length};
 }
-function validateReferences(report,evidence){
- const records=new Map((evidence?.sources||[]).map(s=>[s.id,s]));
+function validateReferences(report,evidence,passageLimit=1200){
+ const records=Trace.index(evidence?.sources);
  const claims=(Array.isArray(report?.sourceNotes)?report.sourceNotes:[]).slice(0,12).flatMap(x=>{
-  const s=records.get(x?.id);if(!s||s.liveStatus==='link_only'||!s.excerpt)return [];
-  const note=clean(x.note,500);return note?[{id:s.id,note}]:[];
+  const s=records.get(x?.id);if(!s)return [];
+  const trace=Trace.resolve(x.passage,[s.id],records,passageLimit);
+  if(x.passage!=null&&!trace)return [];
+  const note=clean(x.note,500);return note?[{id:s.id,note,...(trace?{trace}:{})}]:[];
  });
  return claims;
 }

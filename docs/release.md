@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v158
+
+[Windows](windows-v158.md) · [Kılavuz](studyo-v158.md)
+
+Önbellek chemlab-pro-shell-v158. Yeni claim-trace.js sunucuda ve tarayıcıda aynı metin seçim kurallarını çalıştırır. Veritabanı geçişi, yeni anahtar veya ek model çağrısı gerekmez. Eski kayıtlar cümle bağlantısı olmadan açılır. İstem uzunluğu ve token kullanımı değişebilir.
+
+Kök ve masaüstü bağımlılıklarını ayrı kurun. npm test, npm run check:release, node scripts/browser-parallel.cjs ve node scripts/browser-windows-api.cjs ile bağlantıları sentetik verilerde sınayın. Tarayıcı programları için ayrı test dizininde playwright-core ve BROWSER_PATH gerekir.
+
+Geri dönüş öncesi işleri bitirin, projeleri, şifreli tesis defterini ve arşiv kasasını ayrı yedekleyin. Windows konsolunu kapatın. Paylaşılan uygulama için 223f4cde26e00d3b1eb8f9e8e9cf21aa2fde63d2 sürümünü kullanın. Windows'ta önceki paketi ayrı klasöründen başlatın. Eski sekmeleri kapatın ve sürüm, önbellek, erişim ve ölçümleri doğrulayın. Eski sürüm bağlantı ayrıntılarını göstermeyebilir.
+
 ## Stüdyo v157
 
 [Windows](windows-v157.md) · [Kılavuz](studyo-v157.md)

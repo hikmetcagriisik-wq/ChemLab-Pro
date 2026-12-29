@@ -26,14 +26,14 @@ async function synthetic(root,limit=24){
   calls.push(q.roles?.[0].role||'synthesis');
   if(denied)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
   const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
-  const data=q.requiredCount?{title:'Sentetik deneme',formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
+  const data=q.requiredCount?{title:'Sentetik deneme',sourceNotes:[{id:'L1',note:'Ölçüm tekrarı',passage:'L1:1'}],formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
-   q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],disposition:'test'}))}:
-   {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1']}]};
+   q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),tests:['Deney'],limitations:'Kontrol et',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':null,disposition:'test'}))}:
+   {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
   return Response.json({model,status:'completed',usage:{input_tokens:21,output_tokens:5},
    output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
  };
- require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'SYN',liveStatus:'retrieved',excerpt:'SYN',url:'https://example.org/s'}]});
+ require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'SYN',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi.',url:'https://example.org/s'}]});
  require(path.join(root,'expert-connectors')).collectConnectors=async()=>{};
  const srv=require(path.join(root,'desktop/start')).launch({session,home,open:false});
  const [link]=await once(srv,'ready');

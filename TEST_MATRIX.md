@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v158
+
+- test/claim-trace.test.js aynı kimlikli kayıtları, çekilen atfı, bağlantı ve özet ayrımını, bağlam sınırını, değişmiş metni, farklı kaynağı ve güvenlik duruşunu sınar.
+- scripts/browser-parallel.cjs birinci uzman bulgusu ve fikir gerekçesi için iki ayrı metin, yerel pilotta kaynak devamlılığı ve çağrı sayısını 320, 390 ve 1440 pikselde denetler.
+- scripts/browser-windows-api.cjs üretim notu ve koordinatörün seçtiği farklı metinleri sentetik sağlayıcıyla sınar. Erişim ve maliyet doğrulaması ayrıdır.
+
+
 ## Stüdyo v151
 
 - Temiz kurulum 687 test. Son koşulda 700/700 Node testi. 13 yeni test, sunucu erişim ve harcama engelleri, bekleme başlıkları, kopya istek, model değişimi, süre, bozuk duruş kaydı, sabit hesap ve yeniden başlatmayı kapsar. npm run check:release 45 dosyayı ve erişim ayarını doğruladı.

@@ -641,6 +641,12 @@ body.rd-modern .rdHome [data-pilot-sheet] .plantRow :is(input,select):focus{outl
 .rdDecision,.rdDecisionMetric,.rdIdeaLink,[data-trial]{overflow-wrap:anywhere;min-width:0}
 .rdIdeaLink,.rdDecisionMetric{padding:12px 16px;background:#14988110;border-left:4px solid #13937f;border-radius:8px;margin:10px 0}
 .rdIdeaLink>*{display:block;margin:5px 0}
+.claimReport,.claimPassage{min-width:0;margin:10px 0;padding:10px 12px;border-radius:10px;background:#1283750d;border:1px solid #14877955;overflow-wrap:anywhere}
+.claimReport>summary,.claimPassage>summary{cursor:pointer;padding:4px 0;font-size:13px;font-weight:700;line-height:1.5}
+.claimReport>summary:focus-visible,.claimPassage>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.claimPassage blockquote{margin:10px 0;padding:6px 10px;border-left:3px solid #148779;font-size:14px;line-height:1.55}
+.claimPassage :is(a,p){font-size:12px;line-height:1.5}
+.claimPassage a{text-decoration:underline}
 .rdIdeaLink small{font-size:12px;letter-spacing:.04em;font-weight:bold}
 [data-trial] .plantRow{grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr))}
 [data-trial] label{max-width:100%;display:grid;gap:6px}

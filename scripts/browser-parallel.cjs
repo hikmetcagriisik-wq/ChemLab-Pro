@@ -13,7 +13,7 @@ require('../expert-connectors').collectConnectors=async()=>{};
 require('../expert').mount(app,{
  status:()=>({openai:true}),admit:()=>true,reserveProvider:()=>billed++,panelBudget:(count,reserve)=>{if(blocked)return {code:429};if(reserve)billed+=count;return null},
  auth:(q,r,next)=>q.get('Authorization')==='Bearer synthetic-session'?next():r.sendStatus(401),limit:(_q,_r,n)=>n(),
- research:async()=>{queries++;return {sources:[{id:'L1',liveStatus:'retrieved',title:'Sentetik dayanak',excerpt:'Sentetik veri',url:'https://example.org/study'}]}},
+ research:async()=>{queries++;return {sources:[{id:'L1',liveStatus:'retrieved',title:'Sentetik dayanak',excerpt:'Sentetik numune A ile karşılaştırıldı. İkinci pilotta renk farkı ölçüldü.',type:'literature',year:2025,url:'https://example.org/study'}]}},
  openai:async(_,json)=>{
   calls++;
 
@@ -21,11 +21,13 @@ require('../expert').mount(app,{
   if(input.roles?.[0].role==='science'&&gate){waiting=true;await gate;waiting=false;
    if(failOnce){failOnce=false;throw Object.assign(Error('synthetic'),{status:503})}
   }
+  const evidence=input.sources||input.evidence?.sources;
+  assert.match(evidence[0].excerpt,/\[L1:2\] İkinci pilotta/);
   const result=input.roles?{reviews:input.roles.map(({role})=>({
-   role,disposition:'test',...require('./peer-fixture.cjs')(input,role),tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],
+   role,disposition:'test',...require('./peer-fixture.cjs')(input,role),tests:['Referansla kıyasla'],limitations:'Doğrulama gerekli.',sourceIds:['L1'],passage:role==='science'?'L1:1':null,
    ranges:role==='process'||role==='quality'?[{metric:'ph',stage:'application',unit:'pH',kind:'boundary',low:role==='process'&&conflict?5:3,high:role==='process'&&conflict?6:4}]:[]
   }))}:{answer:'Sentetik değerlendirme',ideas:[
-   {id:'P1',decision:'test',why:'Suda dağılımı kıyasla.',risk:'Ton değişimi',trial:'Isıl işlemden önce ve sonra ölç.',sourceIds:['L1']},
+   {id:'P1',decision:'test',why:'Suda dağılımı kıyasla.',risk:'Ton değişimi',trial:'Isıl işlemden önce ve sonra ölç.',sourceIds:['L1'],passage:'L1:2'},
    {id:'P2',decision:'exclude',why:'Ek kanıt gerekli.',risk:'Bulanıklık',trial:'Berraklığı kaydet.',sourceIds:[]}
   ]};
   return {answer:JSON.stringify(result),model:'synthetic-only',usage:{input:11,output:4}};
@@ -108,6 +110,20 @@ require('../expert').mount(app,{
    await out.locator('.rdProposalCards').waitFor();
    await out.locator('.rdProposalCards .lotHint:visible').first().waitFor();
    assert.doesNotMatch(await out.locator('.rdProposalCards').innerText(),/SYN-REF|SYN-OLD/);
+   const trace=out.locator('.rdProposalCards .claimPassage');
+   await trace.locator('summary').click();
+   assert.equal(await trace.locator('blockquote').innerText(),'İkinci pilotta renk farkı ölçüldü.');
+   assert.equal(await trace.locator('a').getAttribute('href'),'https://example.org/study');
+   await fits();
+   if(!live&&width===390&&process.env.CHEMLAB_CLAIM_GUIDE==='1'){
+    const card=out.locator('.rdProposalCards .rdIdeaItem').first();
+    await card.scrollIntoViewIfNeeded();await p.waitForTimeout(400);await card.screenshot({path:'../../outputs/claim-v158.png'});
+   }
+   const ledger=out.locator('.claimReport').first();
+   await ledger.locator('summary').first().click();
+   await ledger.locator('.claimPassage summary').first().click();
+   assert.equal(await ledger.locator('blockquote').innerText(),'Sentetik numune A ile karşılaştırıldı.');
+   await fits();
    const total=width===320?6:5;
    assert.equal(calls,before+total);assert.equal(queries,startQueries+1);
    assert.equal(calls,billed);
@@ -117,6 +133,11 @@ require('../expert').mount(app,{
    assert.ok(posts.every(x=>x[1]===true));
    await click('Fikri yerel pilota aktar');await out.locator('.rdIdeaLink').first().waitFor();
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data);
+   assert.equal(data.ideaLink.trace.key,'L1:2');
+   const carried=out.locator('.rdIdeaLink .claimPassage').first();
+   await carried.locator('summary').click();
+   assert.equal(await carried.locator('blockquote').innerText(),'İkinci pilotta renk farkı ölçüldü.');
+   await fits();
    assert.equal(data.brief.known.batchKg,250);assert.equal(data.activity.calls.length,total);
    if(width!==320)assert.equal(data.evidence.specialists.parallel,true);
    else assert.equal(data.activity.calls[0].status,'http_503');

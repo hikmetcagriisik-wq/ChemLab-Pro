@@ -348,7 +348,9 @@
   add(box,'p',item.why);
   add(box,'p','Risk · '+item.risk);
   add(box,'p','İlk deney · '+item.trial);
+  root.ClaimTrace?.render(box,item.trace,item.sourceIds,d.ideaSources,800);
   for(const s of d.ideaSources||[]){
+   if(s.id===item.trace?.id&&root.ClaimTrace?.lookup(item.trace,item.sourceIds,d.ideaSources,800))continue;
    if(!item.sourceIds?.includes(s.id)||!/^https:\/\//.test(s.url))continue;
    const a=add(box,'a','Fikir kaynağı · '+s.id+' · '+s.title);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
   }

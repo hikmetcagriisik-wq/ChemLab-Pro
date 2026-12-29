@@ -50,6 +50,11 @@ async function run(width){
   await click('AI ile 100 kg reçete oluştur');
   await used(12);
   assert.equal(await page.evaluate(()=>ChemExpert.latest()?.factory?.reviewed),5);
+  const trace=await page.evaluate(()=>{
+   const d=ChemExpert.latest();
+   return [d.report.sourceNotes[0]?.trace?.text,d.evidence.specialists.reviews.find(x=>x.role==='coordinator')?.trace?.text];
+  });
+  assert.deepEqual(trace,['Sentetik renk ölçümü iki kez yapıldı.','Görsel değerlendirme ayrıca kaydedildi.']);
   assert.equal(a.calls.length,12);await fits();
   if(!await brief.isVisible())await page.locator('#rdEditRequest').click();
   await click('Ürün tasarla');await brief.fill('Berrak mor içecek pH 3,4');
