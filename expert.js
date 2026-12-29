@@ -520,10 +520,12 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
      evidence=await researchFor({research,openai,reserveProvider,progress,saveWork,signal:consultSignal,specialists:true,onError:()=>{}});
      task.check();consultSignal.throwIfAborted();
      evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,consult:true,reservePair,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),call:async(system,prompt,opts,paired)=>{consultSignal.throwIfAborted();if(!paired)reserveProvider(name);return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(100000)])});}});
-     saveWork(evidence);
+     // Preserve the last received panel on interruption. A skipped coordinator
+     // has not rendered a final decision and must not replace that snapshot.
      task.check();consultSignal.throwIfAborted();
+     saveWork(evidence);
      context.comparison=evidence.specialists.decision;
-     if(context.comparison.state==='hold'||context.comparison.peer?.incomplete){
+     if(evidence.specialists.assessment.state!=='test'){
       return finishConsult(200,{ok:true,answer:Decisions.stopMessage(context.comparison),provider:name,topic:context.topic.join(', '),evidence,ideas:[]});
      }
      context.evidence={sources:Trace.annotate(evidence.sources,800).map(({id,title,url,liveStatus,excerpt})=>({id,title,url,liveStatus,excerpt})),specialists:evidence.specialists.reviews.filter(x=>x.status==='completed')};
@@ -573,7 +575,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
     if(specialists){evidence.specialists=await require('./expert-specialists').runSpecialists({brief:b,evidence,progress,reservePair,panels:work?.panels,checkpoint:s=>saveWork({...evidence,specialists:s}),onError:e=>diagnose(e,'openai'),call:async(system,prompt,opts,paired)=>{signal.throwIfAborted();if(!paired)reserveProvider('openai');return openai(system,prompt,{draft:true,...opts,signal:AbortSignal.any([signal,AbortSignal.timeout(100000)])});}});context.comparison=evidence.specialists.decision;context.specialistFindings=evidence.specialists.reviews.filter(x=>x.status==='completed');}
     task.check();signal.throwIfAborted();
     saveWork(evidence);
-    if(context.comparison?.state==='hold'||context.comparison?.peer?.incomplete){
+    if(specialists&&evidence.specialists.assessment.state!=='test'){
      progress('Teknik inceleme · eksik veya çelişkili bulgular');
      finish(200,Decisions.heldReport(b,evidence));return;
     }
@@ -582,12 +584,6 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
       return openai(system,prompt,{draft:true,compact:false,signal:AbortSignal.any([signal,AbortSignal.timeout(260000)])});
     }});
     task.check();signal.throwIfAborted();
-    if(context.comparison?.state==='review'){
-     factory.reviewed=false;
-     if(factory.audit.verdict==='approve')factory.audit.verdict='revise';
-     factory.audit.summary+=' Uzman kapsamı eksik. Karar için teknik inceleme gerekli.';
-     factory.report.formulationNote=factory.audit.summary;
-    }
     const formulations=factory.report.formulations;
     finish(200,{ok:true,brief:b,evidence,...factory,providers:['openai'],balanced:formulations.length>0&&formulations.every(f=>f.balanced),complete:formulations.length>0&&formulations.every(f=>f.complete),status:'pilot-taslak'});
     return;

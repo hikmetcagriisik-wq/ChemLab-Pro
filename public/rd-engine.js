@@ -835,6 +835,15 @@ function codeSummary(f){
  }
  return codes.size?'E kodlu aday · '+[...codes].join(', '):f.foodCandidate?'E kodsuz aday · bileşim belgesi gerekli':'E durumu belirsiz · ticari bileşimi doğrula';
 }
+// Use the same decision in the compact and detailed views, including older saved reports.
+function reviewBarrier(d){
+ const panel=d?.evidence?.specialists,decision=panel?.decision,assessment=panel?.assessment;
+ if(decision?.state==='hold'||decision?.holds?.length||assessment?.state==='hold'||d?.status==='hold')
+  return 'Teknik duruş var. Duruş gerekçesini ve doğrulama deneyini inceleyin.';
+ if(assessment&&assessment.state!=='test'||decision&&(decision.state!=='test'||decision.peer?.incomplete||decision.gaps?.length))
+  return 'Uzman incelemesi açık. Pilot seçmeden önce eksik kontrolleri tamamlayın.';
+ return '';
+}
 function rankedOptions(d){
  const i=d.brief.intent||{}, market=d.market||'TR', category=d.marketCategory||marketCategory(i);
  const options=(d.report.formulations||[]).map((f,index)=>({f,index}));
@@ -862,6 +871,8 @@ function rankedOptions(d){
   const issues=[...(f.phaseCheck?.issues||[])];
   if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
+  const barrier=reviewBarrier(d);
+  if(barrier)issues.push(barrier);
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
   if(d.factory&&f.factoryReview?.verdict!=='pilot')issues.push('OpenAI teknik denetimi tamamlanmadı; yalnız inceleme.');
   if(legal.status==='blocked')issues.push('Pazar veya kategori kısıtı.');
@@ -907,5 +918,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);

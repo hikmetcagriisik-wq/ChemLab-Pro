@@ -74,6 +74,7 @@ function createJournal(directory,now=Date.now){
 const clean=(s,n=180)=>typeof s==='string'?s.replace(/\s+/g,' ').trim().slice(0,n):'';
 function checkpoint(evidence={},candidates=[]){
  const sources=[];
+ const assessment=evidence.specialists?require('./expert-decisions').assessment(evidence.specialists,require('./expert-specialists').ROLES):null;
  const completed=(evidence.specialists?.reviews||[]).filter(x=>x.status==='completed').slice(0,32);
  const linked=new Set(completed.map(x=>x.trace?.id).filter(Boolean));
  // Prioritise usable references in a bounded recovery snapshot. Reject duplicate IDs
@@ -90,9 +91,10 @@ function checkpoint(evidence={},candidates=[]){
    if(sources.length===20)break;
   }catch{}
  }
+ const blocked=new Set((evidence.specialists?.decision?.holds||[]).flatMap(x=>x.roles||[]));
  const reviews=completed.map(x=>{
   const row={label:clean(x.label,90),finding:clean(x.findings?.[0],280),trial:clean(x.tests?.[0],280),
-   limitation:clean(x.limitations,240),stop:x.disposition==='hold'||x.unresolvedStop===true||x.peer?.stop===true};
+   limitation:clean(x.limitations,240),stop:blocked.has(x.role)||x.disposition==='hold'||x.unresolvedStop===true||x.peer?.stop===true};
   // Reconstruct from the allowlisted public record, never copy a model-supplied object.
   const match=Trace.lookup(x.trace,x.sourceIds,sources,1000);
   if(match&&Trace.lookup(x.trace,x.sourceIds,evidence.sources,1000)){
@@ -102,6 +104,6 @@ function checkpoint(evidence={},candidates=[]){
  });
  // Before review show the line of investigation only. No amounts, operating parameters or approved formulas.
  const ideas=candidates.filter(x=>x?.balanced&&x.complete).slice(0,5).map(x=>clean(x.title)).filter(Boolean);
- return {v:1,sources,reviews,ideas};
+ return {v:1,sources,reviews,ideas,...(assessment?{assessment}:{})};
 }
 module.exports={createJournal,identity,checkpoint};

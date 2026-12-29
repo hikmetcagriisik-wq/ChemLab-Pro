@@ -100,8 +100,41 @@ function routes(raw,options,evidence){
  }
  return result;
 }
+// Build recovery and display information only from the selected roles and validated
+// decisions. A returned answer isn't necessarily a usable technical judgement.
+function assessment({reviews=[],decision={},plan=[]}={},ROLES){
+ const selected=new Set(plan.flat().filter(id=>Object.hasOwn(ROLES,id)));
+ const known=id=>typeof id==='string'&&Object.hasOwn(ROLES,id);
+ const byId=new Map(reviews.filter(r=>known(r.role)).map(r=>[r.role,r]));
+ const stopped=new Set((decision.holds||[]).flatMap(h=>h.roles||[]));
+ const open=new Set((decision.gaps||[]).map(g=>g.role));
+ for(const row of reviews)if(row.unresolvedStop||row.disposition==='hold'||row.peer?.stop)stopped.add(row.role);
+ const stop=stopped.size>0||decision.state==='hold'||!!decision.holds?.length;
+ const final=decision.peer?.version===1;
+ const rows=[];
+ for(const id of new Set([...selected,...byId.keys()])){
+  const row=byId.get(id),received=row?.status==='completed';
+  const state=stopped.has(id)?'hold':!row?'pending':!received?'missing':
+   open.has(id)||row.disposition!=='test'||row.peer?.invalid?'review':'test';
+  rows.push({label:ROLES[id][0],panel:plan.findIndex(ids=>ids.includes(id)),received,state});
+ }
+ const count=state=>rows.filter(x=>x.state===state).length;
+ const missing=count('missing'),pending=count('pending'),review=count('review');
+ const state=stop?'hold':!final?'partial':decision.state!=='test'||decision.peer.incomplete||
+  review+missing+pending>0||!rows.length?'review':'test';
+ // Keep numeric conflicts intelligible without copying prompts, raw model text,
+ // original constraints, quantities or process settings into the journal.
+ const conflicts=[];
+ for(const x of decision.comparisons||[]){
+  if(!['conflict','outside'].includes(x.state)||!Object.hasOwn(fields,x.metric)||!Object.hasOwn(stages,x.stage))continue;
+  conflicts.push({label:stages[x.stage]+' · '+fields[x.metric][0],kind:x.state,
+   roles:(x.roles||[]).filter(known).map(id=>ROLES[id][0])});
+ }
+ return {v:1,state,roles:rows,conflicts,requested:rows.length,received:rows.filter(x=>x.received).length,
+  pending,missing,review,stopped:count('hold'),test:count('test')};
+}
 function stopMessage(review){
- if(review.state!=='hold')return 'Karşı inceleme eksik. Geçerli yanıtlar korundu. Ek tasarım veya sentez çağrısı yapılmadı. Açık kontrolleri inceleyin.';
+ if(review.state!=='hold')return (review.peer?.incomplete?'Karşı inceleme eksik.':'Uzman incelemesinde açık kontrol var.')+' Geçerli yanıtlar korundu. Ek tasarım veya sentez çağrısı yapılmadı. Açık kontrolleri inceleyin.';
  return 'Uzman karşılaştırması tamamlandı. Çelişki veya durdurma gerekçesi nedeniyle pilot oluşturulmadı. '+review.holds[0].reason+' '+review.holds[0].next;
 }
 function heldReport(brief,evidence){
@@ -113,4 +146,4 @@ function heldReport(brief,evidence){
   factory:{requested:brief.revision?1:5,eligible:0,reviewed:0,providerCalls:0,validation:missing?'incomplete':'held'},
   audit:{provider:'local',verdict:missing?'revise':'reject',summary,findings:missing?decision.gaps.map(x=>({issue:x.reason,action:'Eksik incelemeyi tamamlayın.'})):decision.holds.map(x=>({issue:x.reason,action:x.next}))}};
 }
-module.exports={readDecision,compare,instruction,menu,ideaPrompt,routes,stopMessage,heldReport};
+module.exports={readDecision,compare,assessment,instruction,menu,ideaPrompt,routes,stopMessage,heldReport};
