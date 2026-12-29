@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v163 · Stok, cihaz ve maliyet
+
+[Kılavuz](docs/studyo-v163.md) · [Windows](docs/windows-v163.md) · [Geri dönüş](docs/release.md)
+
+**Fikir geliştir** veya **Ürün tasarla** ekranında seçilebilir pilotlar için **Stok, cihaz ve maliyeti karşılaştır** bölümünü açın. Ortak girdilere stok ve fiyatı bir kez yazın. Her aday için farklı satılabilir çıkış, talep, gider ve yatırım senaryolarını inceleyin. Bilgiler yalnız açık görünümde tutulur.
+
 ## ChemLab Pro v162 · Arşiv karşılaştırması
 
 [Kılavuz](docs/studyo-v162.md) · [Windows](docs/windows-v162.md) · [Geri dönüş](docs/release.md)

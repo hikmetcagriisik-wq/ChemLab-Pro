@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v163
+
+- node --test test/feasibility.test.js ile aynı malzemenin tekrarı, ticari form ayrımı, eksik fiyat, stok açığı, eşit kısıtlar, şarj kapasitesi, mevzuat duruşu, eksik çıktı ve geri dönüş hesaplarını sınayın.
+- node scripts/browser-feasibility.cjs üç genişlikte yerel fikir, şarj sayısı, maliyet, stok açığı, hatalı girişte sonuç temizliği, üretime geçiş, kalıcılık ve diğer sekmenin defter değişimini denetler.
+- node scripts/browser-parallel.cjs yalnız sentetik yanıt kullanır. Uzmanlar çalıştıktan sonra fiyat girişi ve hesaplamanın yeni çağrı oluşturmaması, özel fiyatın pilota geçmemesi ve kaynakların korunması beklenir.
+
 ## Stüdyo v162
 
 - node --test test/archive-comparison.test.js test/archive-health.test.js ile eksik alan, çelişkili toplam, gizli sayfa, beklenmeyen kimlik ve boş içe aktarmayı denetleyin.

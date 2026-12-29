@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v163
+
+[Windows](windows-v163.md) · [Kılavuz](studyo-v163.md)
+
+Önbellek chemlab-pro-shell-v163. Yeni public/feasibility.js çevrimdışı pakete eklenir. Sunucu ayarı, hizmet, API izni ve veritabanı geçişi gerekmez. Açık işlerin bitmesini bekleyin. Proje, tesis defteri ve arşivi ayrı yedekleyin, boş profilde geri yüklemeyi kontrol edin. Stok karşılaştırması geçicidir ve yedeklere dahil değildir.
+
+Yayın yetkisi varsa yalnız mevcut hizmeti kullanın. Önbellek sürümünü, 51 dosyayı ve erişim kapısını denetleyin. Geri dönüş için 9ea26f9 sürümünü veya ayrı dizinde v162 Windows paketini seçin. Açık sayfaları yenileyin ve kayıtları silmeyin.
+
 ## Stüdyo v162
 
 [Windows](windows-v162.md) · [Kılavuz](studyo-v162.md)

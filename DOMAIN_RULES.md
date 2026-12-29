@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Pilotlar arası ticari senaryo
+
+Pilotlar ayrı senaryolardır. Stoktan düşüm veya ortak üretim planı yapılmaz. Aynı ad ve formda satırlar pilot içinde toplanır. Özelliği farklı lotlar birleştirilmemeli. Bilinmeyen form, eksik stok veya doğrulanamayan ölçüde toplu stok sınırı gösterilmez. Yalnızca giriş aşaması karşılaştırılır. Ekstraksiyon veya kurutmada çıkışın girişe eşit olduğu varsayılmaz.
+
+Stok açığı için alım bedeli, malzeme maliyetinin içindeki bir kalemdir. Yeniden eklenmez. Ticari sonuçlar için ayrı satılabilir net kütle ve gider varsayımları gerekir. Aylık katkı, varsayılan birim katkı ile talep çarpımıdır. Basit geri dönüşte finansman maliyeti, vergi ve iskonto yoktur. Kısıt veya fiziksel engel varsa katkı ve geri dönüş çıkarılmaz. Sonuçlar resmî uygunluk, yatırım veya üretim izni sağlamaz.
+
 ## Arşiv karşılaştırması
 
 Bir kitabın tam kapsamlı eşleşmesi için son klasör ve dosya adı çifti tekil olmalı, sayfa adları aynı kümeyi oluşturmalı, tüm sayfalardaki karşılaştırılabilir değerler eşleşmeli ve her sayfa görünür ve arama kapsamı içinde olmalıdır. Satır aralarındaki boşluk, özgün formül, biçim ve hesap güncelliği bu karşılaştırmadan çıkarılamaz.

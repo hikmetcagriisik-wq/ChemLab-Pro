@@ -1,3 +1,9 @@
+# Stüdyo v163 · Yerel fizibilite
+
+[İnceleme](docs/v163-baslangic.md) · [Kılavuz](docs/studyo-v163.md) · [Windows](docs/windows-v163.md)
+
+Yerel fikir, denetimden geçen OpenAI fikir kartı ve ana reçete listesi aynı karşılaştırmayı kullanır. Mevcut kütle, tesis, deney geçmişi ve mevzuat ön kontrolüne bağlanır. Ek model isteği veya kalıcı satış kaydı oluşturmaz. Deney sapması ve teknik duruş kuralları geçerlidir. Harici envanter veya canlı satış entegrasyonu yoktur.
+
 # Stüdyo v162 · Arşiv karşılaştırması
 
 [Başlangıç](docs/v162-baslangic.md) · [Kılavuz](docs/studyo-v162.md) · [Windows](docs/windows-v162.md)
