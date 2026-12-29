@@ -6,7 +6,8 @@ const synthetic=require('./windows-api-fixture.cjs');
 async function run(width){
  const root=path.resolve(process.argv[3]||'.');
  const guide=process.env.CHEMLAB_WINDOWS_GUIDE==='1';
- const a=await synthetic(root,18);
+ const personal=process.env.CHEMLAB_TEST_PERSONAL==='1',planGuide=process.env.CHEMLAB_REVIEW_GUIDE==='1';
+ const a=await synthetic(root,18,undefined,personal);
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH});
@@ -21,7 +22,7 @@ async function run(width){
    return route.continue();
   });
   page.on('pageerror',()=>errors.push('page'));
-  page.on('dialog',d=>{dialogs.push(d.message().includes('Windows · gpt-test-local'));return accept?d.accept():d.dismiss()});
+  page.on('dialog',d=>{dialogs.push(d.message().includes('Windows · gpt-test-local')&&(!personal||d.message().includes('Kişisel ChatGPT planı')));return accept?d.accept():d.dismiss()});
   await page.goto(a.link);
   const service=page.locator('#studioService'),out=page.locator('#expertProjectOut'),brief=page.locator('#universalBrief');
   const click=name=>page.getByRole('button',{name,exact:true}).first().click();
@@ -31,7 +32,15 @@ async function run(width){
   assert.equal(await page.locator('#apiAccessToken').inputValue(),'');
   await click('Fikir geliştir');
   await brief.fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
-  if(width===390&&guide){
+  if(personal){
+   assert.match(await service.innerText(),/Kişisel ChatGPT planı/);
+   assert.equal(await page.locator('#studioAccess').isVisible(),false);
+   if(width===390&&planGuide){
+    await service.evaluate(n=>n.scrollIntoView({block:'center'}));await page.waitForTimeout(300);
+    await page.screenshot({path:'../../outputs/plan-v164.png'});
+   }
+  }
+  if(width===390&&guide&&!personal){
    await service.evaluate(n=>n.scrollIntoView({block:'center'}));await page.waitForTimeout(350);
    await page.screenshot({path:'../../outputs/windows-api-390.png'});
   }
@@ -65,6 +74,18 @@ async function run(width){
   await click('Çevrimdışı pilotu aç');
   await out.locator('[data-trial]').first().waitFor();
   assert.equal(a.calls.length,12);assert.deepEqual(errors,[]);await fits();
+  if(personal){
+   if(!await brief.isVisible())await page.locator('#rdEditRequest').click();
+   const other=await ctx.newPage();await other.goto(a.origin);
+   await other.getByText(/Windows · Kişisel ChatGPT planı/).waitFor({state:'attached'});
+   await click('Plan bağlantısını kes');
+   await other.getByText(/bağlantısı başka sekmede kapatıldı/).waitFor({state:'attached'});
+   await other.close();
+   await page.getByText(/Kişisel oturum kapandı/).waitFor();
+   assert.equal(a.revoked(),1);assert.equal(a.calls.length,12);
+   await page.reload();await page.getByText(/Kişisel erişim durdu/).waitFor({state:'attached'});
+   console.log(width,'px · plan permission, stream and revocation OK');
+  }
   console.log(width,'px · Windows approval, local idea transfer, production review, limit and fallback OK');
  }finally{await browser?.close();await a.stop()}
 }

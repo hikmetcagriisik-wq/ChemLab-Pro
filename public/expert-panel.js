@@ -286,7 +286,7 @@
  }
  let specialistPlan=false,desktopApi=null,desktopOffline=false;
  function applyDesktop(info){
-  if(!info||!window.StudioJobs?.attachDesktop?.(info.id))return;
+  if(!info||!window.StudioJobs?.attachDesktop?.(info.id,info.personal))return;
   desktopApi=info;
   window.dispatchEvent(new Event('chemlab-provider-ready'));
  }
@@ -296,9 +296,12 @@
    const r=await fetch('/api/health',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
    if(!r.ok)return;
    const h=await r.json();
-   if(h.windowsApi?.id===desktopApi.id){
+   if(h.windowsApi?.id===desktopApi.id&&!desktopApi.ended){
     window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
     applyDesktop(h.windowsApi);
+    if(h.windowsApi.personal&&!h.windowsApi.connected){
+     requestEpoch++;liveTicket=null;
+    }
    }
   }catch{}
  }
@@ -315,11 +318,11 @@
    if(available&&!desktopApi.fits)throw Error('Bu inceleme en fazla '+plan.maxCalls+' çağrı gerektiriyor. Windows oturumunda '+desktopApi.remaining+' çağrı kaldı. Model çağrılmadı.');
   }
   if(body.parallelPanels&&plan.parallelPanels!==true)throw Error('İki panel için aynı anda yer ayrılamıyor. Kota ve sunucu koşullarını inceleyin. Model çağrılmadı.');
-  if(!available)throw Error('OpenAI anahtarı veya kota kullanılamıyor. Yerel pilot açık.');
+  if(!available)throw Error(desktopApi?.personal?'Kişisel plan izni, model veya kota kullanılamıyor. Yerel pilot açık.':'OpenAI anahtarı veya kota kullanılamıyor. Yerel pilot açık.');
   if(epoch!==requestEpoch||studioVersion()!==version||window.StudioJobs?.token()!==token)throw Error('Talep, proje veya oturum değişti. Model çağrılmadı.');
   const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',ratio:'oran',cycles:'çevrim',minutes:'dk',dosePct:'% doz',recoveryPct:'% geri kazanım',targetE1:'E1'};
   const values=Object.entries(plan.targets).map(([k,v])=>fmt(v)+' '+(unit[k]||k));
-  const lines=['OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
+  const lines=[desktopApi?.personal?'Kişisel ChatGPT planı · En fazla '+plan.maxCalls+' model çağrısı. Plan kotası kullanılır. Kredi ayarlarınızı kontrol edin. API anahtarına geçilmez.':'OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
    desktopApi?'Windows · '+desktopApi.model+' · Oturumda '+desktopApi.remaining+' çağrı kaldı. Çağrı adedi TL sınırı sağlamaz.':'',
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
    plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
@@ -1054,6 +1057,9 @@
   showReport(d,d.report.formulations.length?1:0);
  }
  function openAccess(){
+  if(desktopApi?.personal){
+   compose(true);el('studioService')?.scrollIntoView({block:'center'});return;
+  }
   const box=el('studioAccess');if(!box)return;
   compose(true);box.open=true;box.scrollIntoView({block:'center'});box.querySelector('button')?.focus();
  }
@@ -1071,6 +1077,7 @@
   const screening=window.ChemAdviser?.diagnose(body.question);
   if(screening?.hold||screening?.batch){runLocal({...body,aim:'problem'});return}
   const token=window.StudioJobs?.token()||sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
+  if(desktopApi?.personal&&!desktopApi.connected){out.replaceChildren(make('p','Kişisel bağlantı kapandı. Yeniden bağlanmak için Windows başlatıcısını açın.'),button('Yerel çalış',()=>runLocal(body)));return}
   if(desktopOffline){out.replaceChildren(make('p','Çevrimdışı paket model isteği göndermez. Yetkili API için desktop/OpenAI.cmd kullanın.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return}
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
@@ -1505,7 +1512,16 @@
   });
   statusPanel.classList.add('rdConnection');statusPanel.id='studioAccess';
   const serviceState=()=>{
-   if(desktopOffline){service.textContent='Windows · Çevrimdışı çalışma. Yetkili API seçeneği için konsolu kapatıp desktop/OpenAI.cmd dosyasını açın.';return}
+   if(desktopApi?.personal){
+    statusPanel.hidden=true;unlink.hidden=!!desktopApi.ended;
+    service.textContent=desktopApi.connected?'Windows · Kişisel ChatGPT planı · '+desktopApi.model+' · '+desktopApi.used+' / '+desktopApi.limit+
+     ' çağrı kullanıldı. '+(desktopApi.remaining?'Görevi önizleyip onaylayın. ':'Çağrı sınırına ulaşıldı. ')+
+     'Kalan plan kotası ve kredi tüketimi bilinmiyor. Ücretli API yolu kapalı.':
+     desktopApi.message||(desktopApi.reason===429?'Kişisel erişim durdu. Plan sınırını kontrol edin. Otomatik tekrar veya API geçişi yapılmadı.':
+      'Kişisel erişim durdu. Model, izin veya kotayı kontrol edin. Yerel pilot kullanılabilir.');
+    return;
+   }
+   if(desktopOffline){service.textContent='Windows · Çevrimdışı çalışma. Uygun kişisel plan için desktop/ChatGPT.cmd, ayrı yetkili API için desktop/OpenAI.cmd kullanın.';return}
    if(desktopApi){
     service.textContent='Windows · OpenAI API · '+desktopApi.model+' · '+desktopApi.used+' / '+desktopApi.limit+' çağrı kullanıldı. '+
      (window.ChemLabAIPaused?'Erişim beklemede. ':desktopApi.remaining?'Her görev onay gerektirir. ':'Oturum sınırı doldu. ')+
@@ -1518,18 +1534,46 @@
     'OpenAI API · '+(access?'Erişim anahtarı girildi':'AI ayarlarından erişim anahtarını girin')+' · Çağrılar kredi kullanır.':
     'AI için sunucu erişimi gerekir. Yerel pilot çevrimdışı çalışır.';
   };
+  const planEvents=location.hostname==='127.0.0.1'&&typeof BroadcastChannel==='function'?new BroadcastChannel('chemlab-plan-logout'):null;
+  function detachPlan(){
+   requestEpoch++;liveTicket=null;desktopApi.connected=false;desktopApi.ended=true;
+   window.StudioJobs.endDesktop();serviceState();
+  }
+  if(planEvents)planEvents.onmessage=event=>{
+   if(desktopApi?.personal&&event.data===desktopApi.id){
+    desktopApi.message='Plan bağlantısı başka sekmede kapatıldı. Yerel araçlar açık.';
+    detachPlan();
+   }
+  };
+  const unlink=button('Plan bağlantısını kes',async()=>{
+   if(!desktopApi?.personal||unlink.disabled||!confirm('Kişisel izin iptal edilsin mi? Başlamış çağrılar kotanıza yansıyabilir. Önce yerel projenizin yedeğini alın.'))return;
+   unlink.disabled=true;
+   const owner=window.StudioJobs.token();
+   desktopApi.message='Kişisel oturum kapatılıyor…';
+   detachPlan();planEvents?.postMessage(desktopApi.id);
+   let ok=false;
+   try{
+    const r=await fetch('/api/plan/disconnect',{method:'POST',headers:{Authorization:'Bearer '+owner,'Content-Type':'application/json'},body:'{}',
+     cache:'no-store',redirect:'error',signal:AbortSignal.timeout(45000)});
+    ok=r.status===204;
+   }catch{}
+   desktopApi.message=ok?'Kişisel oturum kapandı. Yerel pilot kullanılabilir.':'İzin iptali doğrulanamadı. Konsolu kapatın ve ChatGPT ayarlarında uygulama erişimini kontrol edin.';
+   serviceState();
+  });
+  unlink.hidden=true;entry.append(unlink);
   serviceState();el('apiAccessToken')?.addEventListener('change',serviceState);window.addEventListener('chemlab-provider-ready',serviceState);
   setTimeout(serviceState,2000);
   fetch('/api/health',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(h=>{
    if(!h?.openaiOnly)return;
    specialistPlan=h.specialistPlan===true;
    if(h.deviceSession&&location.hostname==='127.0.0.1'){
-    if(h.windowsApi&&h.providers?.openai){applyDesktop(h.windowsApi);void offerResume()}
+    if(h.windowsApi&&(h.providers?.openai||h.windowsApi.personal)){applyDesktop(h.windowsApi);if(h.providers?.openai)void offerResume()}
     else if(!h.providers?.openai){desktopOffline=true;serviceState();return}
    }
    pairBox.hidden=!(specialistPlan&&h.parallelPanels===true&&h.providers?.openai);
    el('apiAccessToken')?.addEventListener('input',()=>{pairInput.checked=false;pairInput.onchange()});
    window.ChemLabAIPaused=h.quota?.paused?.includes('openai')===true;
+   if(desktopApi?.personal){serviceState();return}
    if(!h.providers?.openai){service.textContent='OpenAI yapılandırması eksik. Yerel pilot çalışır.';return}
    serviceState();
   }).catch(()=>{});

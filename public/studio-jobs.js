@@ -3,10 +3,10 @@
  const ttl=50*60*1000,legacy='chemlab.work.v1',prefix='chemlab.work.v2.',saltKey='chemlab.work.salt';
  // Local operator authentication stays in the HttpOnly cookie. The public
  // generation marker rejects stale tabs. It never authorizes a request alone.
- let desktop='';
- function attachDesktop(id){
+ let desktop='',personal=false;
+ function attachDesktop(id,plan=false){
   if(location.hostname!=='127.0.0.1'||location.protocol!=='http:'||!/^[0-9a-f-]{36}$/.test(id))return false;
-  desktop='desktop-'+id;
+  desktop='desktop-'+id;personal=plan===true;
   return true;
  }
  const token=()=>desktop||sessionStorage.getItem('chemlab_access_token')||document.getElementById('apiAccessToken')?.value?.trim();
@@ -335,7 +335,7 @@
   const box=document.createElement('section');box.className='rdContinue';parent.append(box);
   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el};
   const scope=title+' · '+plan.panels+'/4 panel yanıtı korundu';
-  const cost='OpenAI API · En fazla '+plan.maxCalls+' ek çağrı. Ücret bilinmiyor.';
+  const cost=personal?'Kişisel ChatGPT planı · En fazla '+plan.maxCalls+' ek çağrı. Plan kotası ve kredi tüketimi bilinmiyor.':'OpenAI API · En fazla '+plan.maxCalls+' ek çağrı. Ücret bilinmiyor.';
   const remaining=plan.windowsRemaining;
   const bounded=remaining!==undefined;
   const fits=!bounded||Number.isSafeInteger(remaining)&&remaining>=plan.maxCalls;
@@ -400,5 +400,5 @@
   };
   node.append(cancel);
  }
- window.StudioJobs={owns,blocked,reviewStatus,canRetain,reviewNotes,attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
+ window.StudioJobs={endDesktop(){desktop='';personal=false},owns,blocked,reviewStatus,canRetain,reviewNotes,attachDesktop,save,restore,forget,capture,summary,activity,cancellation,progress,continueCard,valid,token};
 })();

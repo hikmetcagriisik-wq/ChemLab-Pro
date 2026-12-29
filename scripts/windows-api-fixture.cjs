@@ -9,19 +9,32 @@ function candidate(name,extras={}){
  quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
 }
 
-async function synthetic(root,limit=24,adjustReviews=()=>{}){
+async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'chem-api-check-'));
  const original=global.fetch;
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
- const session=require(path.join(root,'desktop/api-session')).create({model,limit,key,consent:'OPENAI API'});
+ let session,revoked=0;
  const calls=[],issues=[];
  let denied=0,interruptAt=0,denyAt=0,hold=false;
  global.fetch=async(url,o)=>{
+  if(personal){
+   if(url==='https://auth.openai.com/api/accounts/oauth/token')return Response.json({access_token:key,refresh_token:'REFRESH_TEST_ONLY',id_token:'TEST_ONLY',expires_in:3600,scope:'resource.invoke chatgpt.tokens.use.direct'});
+   if(url==='https://auth.openai.com/.well-known/openid-configuration')return Response.json({revocation_endpoint:'https://auth.openai.com/fixture/revoke'});
+   if(url==='https://auth.openai.com/fixture/revoke'){revoked++;return Response.json({})}
+   if(url==='https://api.openai.com/v1/models'){
+    assert.equal(o.headers.Authorization==='Bearer '+key,true);
+    return Response.json({models:[{slug:model,display_name:'Sentetik plan',visibility:'list'}]});
+   }
+  }
   if(url==='https://api.openai.com/v1/models/'+model)return Response.json({id:model,object:'model'});
   if(url!=='https://api.openai.com/v1/responses'){issues.push('unexpected endpoint');throw Error('outbound blocked')}
   if(o.headers.Authorization!=='Bearer '+key||o.redirect!=='error')issues.push('auth');
   const body=JSON.parse(o.body);
   if(body.store!==false||body.model!==model||o.body.includes(key)||/PRIVATE|synthetic-session|SYN-SECRET/.test(o.body))issues.push('payload');
+  if(personal){
+   assert.deepEqual(Object.keys(body).sort(),['input','model','store','stream']);assert.equal(body.stream,true);
+   assert.deepEqual(body.input.map(x=>x.role),['developer','user']);
+  }
   const q=JSON.parse(body.input[1].content[0].text);
   calls.push(q.roles?.[0].role||'synthesis');
   if(calls.length===interruptAt)throw new TypeError('synthetic interruption');
@@ -32,15 +45,28 @@ async function synthetic(root,limit=24,adjustReviews=()=>{}){
    q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
    {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
   if(q.roles)adjustReviews(data.reviews);
+  if(personal){
+   const text=JSON.stringify(data);
+   const events=[{type:'response.output_text.delta',delta:text},
+    {type:'response.completed',response:{model,status:'completed',usage:{input_tokens:21,output_tokens:5},output:[{type:'message',content:[{type:'output_text',text}]}]}}];
+   return new Response(events.map(x=>'data: '+JSON.stringify(x)+'\n\n').join(''),{headers:{'Content-Type':'text/event-stream'}});
+  }
   return Response.json({model,status:'completed',usage:{input_tokens:21,output_tokens:5},
    output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(data)}]}]});
  };
+ if(personal){
+  const plan=require(path.join(root,'desktop/plan')).createPlan({enabled:true,request:global.fetch,verifyToken:async()=>'synthetic-user',
+   redirect:'http://127.0.0.1:8888/auth/callback',hostId:'urn:uuid:'+crypto.randomUUID()});
+  const state=new URL(plan.start()).searchParams.get('state');
+  await plan.callback({client_id:'oaiapp_fixture',code:'fake',state});
+  session=require(path.join(root,'desktop/plan-session')).connect({plan,limit,model,personalUse:true,creditsOff:true});
+ }else session=require(path.join(root,'desktop/api-session')).create({model,limit,key,consent:'OPENAI API'});
  require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'Sentetik renk çalışması',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi.',url:'https://example.org/s'}]});
  require(path.join(root,'expert-connectors')).collectConnectors=async()=>{};
  const srv=require(path.join(root,'desktop/start')).launch({session,home,open:false});
  const [link]=await once(srv,'ready');
  const origin=new URL(link).origin;
- const check=s=>{if(s.includes(key)||s.includes(process.env.CHEMLAB_ACCESS_TOKEN))throw Error('credential disclosure')};
+ const check=s=>{if(s.includes(key)||s.includes('REFRESH_TEST_ONLY')||s.includes(process.env.CHEMLAB_ACCESS_TOKEN))throw Error('credential disclosure')};
  const stop=async()=>{
   srv.closeAllConnections();await new Promise(resolve=>srv.close(resolve));global.fetch=original;
   assert.ok(!session.key());assert.deepEqual(issues,[]);
@@ -48,8 +74,8 @@ async function synthetic(root,limit=24,adjustReviews=()=>{}){
    const file=path.join(home,name);if(!fs.statSync(file).isFile())continue;
    check(fs.readFileSync(file,'utf8'));fs.unlinkSync(file);
   }
-  fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
+  if(!personal)fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
  };
- return {origin,link,request:original,check,calls,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
+ return {origin,link,request:original,check,calls,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
 }
 module.exports=synthetic;
