@@ -1,3 +1,9 @@
+# Stüdyo v160 · Proses hedefleri
+
+[Başlangıç](docs/v160-baslangic.md) · [Kılavuz](docs/studyo-v160.md) · [Windows](docs/windows-v160.md)
+
+Proje, stüdyo, yerel pilot ve uzman işi aynı talep okuma işlevini kullanıyor. Negatif sıcaklık, birleşik süre, belirgin parti miktarı ve yeni süreyle revizyon kapsandı. Hatalı talep yeni uzman çalışması başlatmıyor. Güncelleme öncesi oluşturulan taslakları, ölçümleri ve açık işleri geriye dönük değiştirmedik. Eski hedefleri tekrar kontrol edin. Hesap harcama izni ve fiziksel süreç doğrulaması açık.
+
 # Stüdyo v159 · Kesinti sonrası uzman notları
 
 [Başlangıç](docs/v159-baslangic.md) · [Kılavuz](docs/studyo-v159.md) · [Windows](docs/windows-v159.md)

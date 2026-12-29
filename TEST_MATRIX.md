@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v160
+
+- test/process-targets.test.js işaret, ondalık, süre, birim, açık aralık, birden çok koşul, bozuk sayı, anonim teknik bağlam, proje geçmişi, revizyon ve hem önizlemede hem doğrudan başlatmada ücret öncesi reddi sınar.
+- scripts/browser-parallel.cjs 320, 390 ve 1440 pikselde −18 °C, 150 sn ve 250 kg gösterimini, hatalı talepte istek ve aktif pilot oluşmadığını ve düzeltilmiş hedeflerin sentetik uzmanlardan yerel pilota aktarımını sınar. --live seçeneğinde web dosyaları Render üzerinden yüklenir ve API istekleri yerel test sunucusuna gider.
+
 ## Stüdyo v159
 
 - test/windows-continuation.test.js üç ek çağrıya yetecek ve yetmeyecek oturumları, yeni harcama öncesi sunucu reddini ve iptali kapsar.

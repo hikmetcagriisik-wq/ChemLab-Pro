@@ -1,6 +1,16 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v160
+
+[Windows](windows-v160.md) · [Kılavuz](studyo-v160.md)
+
+Önbellek chemlab-pro-shell-v160. Ek bağımlılık, yeni anahtar veya üretim verisi geçişi yok. brief.js ve rd-engine.js birlikte güncellenir. Tarayıcıda açık işleri bitirdikten sonra sekmeleri kapatıp yeniden açın. Eski kayıtların hedefleri otomatik düzeltilmez. Özellikle soğuk işlem ve süreyi kontrol edin.
+
+Kurulum öncesi proje, tesis ve arşiv yedeklerini ayrı alıp boş profilde sınayın. node --test test/process-targets.test.js ve node scripts/browser-parallel.cjs ile yerel denetim yapın. Önizleme ve doğrudan uzman isteğinde geçersiz hedef HTTP 422 döndürmelidir.
+
+Geri dönüşte yetkili operatör mevcut serviste önceki 6073c27 dağıtımını seçebilir. Etkin altyapıyı çoğaltmayın. Windows için ayrı klasörde v159 paketini açın. Önceki sürüm negatif sıcaklığı ve bileşik süreyi doğru okuyamayabilir. v160 ile kaydedilmiş negatif sıcaklıklı projeleri eski okuyucuda içe aktarmayın. Yedekleri koruyun ve uyumlu sürümde sınayın.
+
 ## Stüdyo v159
 
 [Windows](windows-v159.md) · [Kılavuz](studyo-v159.md)

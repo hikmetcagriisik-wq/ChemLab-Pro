@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v160 · Proses hedefleri
+
+[Kullanım](docs/studyo-v160.md) · [Windows](docs/windows-v160.md) · [Geri dönüş](docs/release.md)
+
+Ana ekranda talebin altındaki hedefleri kontrol edin. Örneğin “Dondurma −18 °C, 2 dk 30 sn, parti 0,25 ton” için −18 °C, 150 sn ve 250 kg görünür. Aralık veya birbiriyle çelişen hedef varsa her aşamayı ayrı inceleyin. Yazarken model çağrılmaz.
+
 ## ChemLab Pro v159 · Bağlantı kesilince
 
 [Kullanım](docs/studyo-v159.md) · [Windows](docs/windows-v159.md) · [Geri dönüş](docs/release.md)

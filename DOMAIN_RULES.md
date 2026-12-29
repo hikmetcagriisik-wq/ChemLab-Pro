@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Proses hedefleri
+
+Stüdyo bir talepte her büyüklük için tek hedef taşır. pH 0–14, sıcaklık −50 ile 250 °C, süre 0,001–864000 saniye ve giriş partisi 0,001–50000 kg yazılımın kabul aralıklarıdır. Bir ürünün güvenli işlem sınırlarını göstermezler. Ölçüm, raf ömrü veya güvenlik kararı üretmezler.
+
+Dakika ve saniye gibi bitişik, azalan süre bileşenleri saniyeye çevrilir. Açık parti etiketinde gram, kilogram ve ton kütle birimidir. Hacimden kütle türetilmez. Farklı aşamalar, sınırlar ve toleranslar için tek değer seçilmez. Serbest metin ayrıştırması sınırlıdır. Son sayının malzeme tartımı olduğu durumlarda parti etiketini ayrıca belirtin. Ana talepte yapılandırılmış alan önceliklidir. Bir takip talebinde yeni açık sayısal hedef ilgili eski hedefin yerine geçer. Yalnız yeni taslak değişir.
+
 ## Model erişiminin doğrulanması
 
 Katalogda listelenme, tamamlanmış hesap, teknik tasarım ve laboratuvar doğrulaması ayrıdır. Tek yanıt kontrolü yalnız 10 kg kuru madde ve %5 hedef nem için kayıpsız kuramsal kütleyi 0,001 kg'dan küçük farkla sınar. Gözlenen verim veya reçete oluşturmaz. Yanıtta başka alanlar bulunursa, süre dolarsa veya sunucuda eşzamanlı yeni bir duruş oluşursa eski erişim izniyle iş başlatılmaz.
