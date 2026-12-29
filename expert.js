@@ -88,6 +88,7 @@ function revision(body,q){
  if(cut)goals.push('Tasarruf hedefi %'+Number(cut[1])+' fiyat olmadan doğrulama yapma');
  return {ingredients:techTerms(names.join(' ')),goals:[...new Set(goals)],request:techTerms(q)};
 }
+const {targets}=require('./public/brief');
 function prepare(body){
  const question=typeof body?.question==='string'?body.question.slice(0,4000):'';
  const k=body?.known&&typeof body.known==='object'?body.known:{};
@@ -99,15 +100,16 @@ function prepare(body){
  }
  const known={};
  for(const [n,[lo,hi]] of Object.entries(numeric)){const v=safeNumber(k[n],lo,hi);if(v!==null)known[n]=v;}
- // Only explicit numeric values from the request; never infer measured values.
- for(const [name,re,scale] of [['ph',/\bpH\s*[:=]?\s*(\d{1,2}(?:[.,]\d+)?)/i,1],['temp',/(\d{1,3}(?:[.,]\d+)?)\s*°\s*C/i,1],['seconds',/(\d+(?:[.,]\d+)?)\s*(?:sn|saniye|sec)\b/i,1],['minutes',/(\d+(?:[.,]\d+)?)\s*(?:dk|dakika|min)\b/i,1],['batchKg',/(?:parti|batch)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*kg/i,1]]){
-  const m=question.match(re);if(known[name]==null&&m){const v=safeNumber(Number(m[1].replace(',','.'))*scale,...numeric[name]);if(v!==null)known[name]=v;}
+ // Fresh requests prefer explicit form fields. A follow-up may change an old
+ // target, including a duration entered in another unit, without changing the saved pilot.
+ const parsed=targets(question);
+ if(body?.question?.length>4000)parsed.errors.push('Talebi 4000 karaktere kısaltın.');
+ for(const key of ['ph','temp','seconds','batchKg']){
+  if(k[key]!=null&&k[key]!==''&&known[key]==null)parsed.errors.push('Proje hedefi geçersiz. Sayı, birim ve aralığı kontrol edin.');
  }
- // A bare production target must not be inferred from an ingredient dose or mixed units.
- const masses=[...question.matchAll(/(?:^|[,;·]\s*|\s)(\d+(?:[.,]\d+)?)\s*kg\b/gi)];
- if(known.batchKg==null&&masses.length===1&&/(?:^|[,;·]\s*|\s)(?:\d+(?:[.,]\d+)?)\s*kg\s*(?:[.!]|parti|üretim)?\s*$/i.test(question)&&!/\b(?:doz|dose|hammadde|solvent)\b/i.test(question)){
-  const kg=safeNumber(Number(masses[0][1].replace(',','.')),...numeric.batchKg);
-  if(kg!==null)known.batchKg=kg;
+ if(body?.followUp===true&&parsed.known.seconds!=null)delete known.minutes;
+ for(const [key,value] of Object.entries(parsed.known)){
+  if(known[key]==null||body?.followUp===true)known[key]=value;
  }
  const hints={};
  const design=changes(question);if(design.length)hints.design=design;
@@ -134,7 +136,7 @@ function prepare(body){
   if(intent.emulsion&&intent.form==='anhydrous'&&!intent.conflict)intent.form='auto';
   if(!intent.emulsion&&['o_w','w_o'].includes(prior.emulsion)&&intent.phase===(prior.emulsion==='o_w'?'water_continuous':'oil_continuous'))intent.emulsion=prior.emulsion;
  }
- for(const key of ['ph','temp','seconds'])if(known[key]!=null)intent.requested[key]=known[key];
+ for(const key of ['ph','temp','seconds','batchKg'])if(known[key]!=null)intent.requested[key]=known[key];
  const source=RD.catalogue.find(c=>c.id===intent.raw);if(source&&!terms.includes(source.name))terms.push(source.name);if(source&&!terms.includes(source.pigment))terms.push(source.pigment);if(/150\s*[abcd]/i.test(question)||body?.followUp===true&&RD.caramelClasses.some(c=>c.id===body.priorIntent?.caramel)){if(!/150\s*[abcd]/i.test(question))intent.caramel=body.priorIntent.caramel;terms.push('E'+intent.caramel);}const extraction=manufacturingTarget==='extraction';
  // All recommendations share a 100 kg recipe basis. User batch is a scaling target, not the basis.
  const colorSelection=RD.autoPigment(intent)?{mode:'automatic',target:intent.shade||intent.color,candidates:RD.colorCandidates(intent),guidance:RD.colorGuidance(intent)}:null;
@@ -142,7 +144,7 @@ function prepare(body){
  const basisKg=100;
  let archiveChecks=[];try{archiveChecks=checkTexts(body?.archiveChecks??[])}catch{}
  const charge=extraction&&known.rawKg!=null&&known.ratio!=null?{perCycleKg:Number((known.rawKg*known.ratio).toFixed(6)),totalKg:known.cycles!=null?Number((known.rawKg*known.ratio*known.cycles).toFixed(6)):null}:null;
- return {revision:revision(body,question),terms,known,hints,intent,...(colorSelection?{colorSelection}:{}),manufacturingTarget,allowedRecipeKinds:Product.allowedKinds(manufacturingTarget),extraction,followUp:body?.followUp===true,basisKg,basisSource:'reference',charge,archiveChecks,stockReference:RD.inventory.map(({pattern,...x})=>x),auxiliaryPreferences:RD.auxiliaries};
+ return {...(parsed.errors.length?{targetErrors:parsed.errors}:{}),revision:revision(body,question),terms,known,hints,intent,...(colorSelection?{colorSelection}:{}),manufacturingTarget,allowedRecipeKinds:Product.allowedKinds(manufacturingTarget),extraction,followUp:body?.followUp===true,basisKg,basisSource:'reference',charge,archiveChecks,stockReference:RD.inventory.map(({pattern,...x})=>x),auxiliaryPreferences:RD.auxiliaries};
 }
 const Coverage=require('./expert-coverage');
 const SCHEMA={application:{name:'algılanan aplikasyon',matrix:'matris ve faz',targetColor:'hedef renk',ph:'tipik pH / varsayım',thermal:'tipik proses ve ürün iç sıcaklığı; gerekirse ısı yok',form:'uygun ticari form ve gerekçe',constraints:'renk değişimi, optik/duyusal risk'},dosages:[{material:'ticari preparat',application:'nihai gıda / deneme matrisi',lowPct:0.01,startPct:0.02,highPct:0.04,reason:'aralık neden ve TDS/renk gücü bağımlılığı',method:'deneme ve doz ayarı'}],regulatory:[{market:'Türkiye / AB',issue:'kategori, kimlik, limit, etiket, solvent ve saflık kontrolü',sourceId:'R1 veya boş'}],sourceNotes:[{id:'L1 / R1 / M1',note:'doğrudan ilgili kaynaktan çıkarım; sınırları'}],title:'...',summary:'Kısa ve doğrudan yapılacak iş',recommendation:'Önerilen yol ve neden',parameters:[{name:'pH / sıcaklık / süre / faz / doz / solvent / oran / ekipman',value:'önerilen başlangıç veya aralık, birim',reason:'neden',verify:'nasıl doğrulanır'}],formulations:[{title:'pilot seçenek',colorStrategy:'hedef ton için tek veya çok pigment yaklaşımı, oranların nedeni',targetForm:'liquid_ws | liquid_os | powder_sd | dry_blend | oil_emulsion | oil_from_water | water_dispersible | anhydrous',targetPhase:'water | oil | o_w | w_o | powder | dry_blend',kind:'colorant_preparation | finished_food | extraction_charge | dry_seasoning | sauce | glaze | spray_feed',basis:'girdi kütle esası, ekstraksiyonda toplam şarj',reason:'neden tercih edilir',rows:[{name:'genel hammadde',role:'işlev',why:'neden bu madde ve oran',effect:'preparatta ve müşteri uygulamasında ne yapar',substitutes:[{name:'alternatif hammadde',condition:'hangi koşulda, ne değişir, gerekirse oran yeniden hesaplanır'}],form:'ticari form / aktif değil',phase:'faz',pct:100}],manufacturingSteps:[{step:'yalnız bu reçetenin üretim adımı',equipment:'ekipman',settings:'sıra, tartım, ürün sıcaklığı, süre, ekipman koşulu',reason:'neden',check:'ölçüm ve durdurma kriteri',execution:'uygulama adımı ve ekleme sırası',correction:'sapma durumunda düzeltme',record:'kaydedilecek gerçek ölçüm'}],quality:[{test:'test',method:'yöntem',target:'pilot kriter'}],advantages:['performans / üretim / maliyet avantajı'],disadvantages:['dezavantaj ve sınır'],useConditions:['kullanım/ekleme sırası, sıcaklık, doz, pazar'],critical:['kritik koşul ve düzeltici faaliyet'],extractionPlan:{rawBasis:'girdi yaş/kuru miktarı',solvent:'kg ve tür; hazırlama',ratio:'kg/kg ve baz',pH:'pilot hedef ve titrasyon',temperature:'ürün sıcaklığı',time:'süre',separation:'filtrasyon ve posa',evaporation:'vakum, ürün sıcaklığı, görünür Brix hedefi ve ölçüm, gerekmezse neden',massBalance:'ölçüm planı ve koşullu teorik hesap'},extractionNumbers:{filtrateKg:60,startKM:8,targetKM:35,initialBrix:8,targetBrix:40,assumptions:'yalnız örnek senaryo; Brix uygulanmıyorsa iki Brix alanı null'},powderNumbers:{extractKg:30,extractKM:35,carrierKg:15,carrierKM:95,addedWater:55,carrier:'taşıyıcı ismi',moisture:4,recovery:80,inlet:'pilot hava sıcaklığı aralığı',outlet:'pilot hava sıcaklığı aralığı',note:'varsayım ve sınırlar'},applicationDose:{material:'bu preparat',application:'müşteri ürünü',lowPct:0.01,startPct:0.02,highPct:0.04,reason:'pilot gerekçe',method:'uygulama'},risks:['..']}],process:[{step:'işlem',equipment:'ekipman',settings:'pilot aralık ve koşul',reason:'neden',check:'kontrol / durdurma kriteri'}],quality:[{test:'ölçüm',method:'nasıl ölçülür',target:'pilot hedef veya ölçümle belirlenecek'}],alternatives:[{title:'ikinci yaklaşım',why:'fark',tradeoff:'risk / sınırlama'}],verification:['pilot ve ölçüm planı'],questions:['yalnız kritik karar öncesi ölçüm ve neden']};
@@ -386,6 +388,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   res.set?.('Cache-Control','private, no-store');
   if(process.env.CHEMLAB_FACTORY_RD!=='true'||req.body?.mode!=='openai')return res.status(409).json({ok:false,error:'OpenAI tesis incelemesi kullanılamıyor.'});
   const b=prepare(req.body);
+  if(b.targetErrors)return res.status(422).json({ok:false,error:b.targetErrors.join(' '),code:'invalid_targets'});
   if(!b.terms.length&&!Object.keys(b.hints).length&&!Object.keys(b.known).length)return res.status(422).json({ok:false,error:'Ürün, matris veya teknik hedef belirtin.'});
   const plan=require('./expert-specialists').preview(b,req.body.consult===true);
   if(req.body.parallelPanels===true)plan.parallelPanels=!pairCheck();
@@ -432,6 +435,8 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
    if(existing)return read(res,existing);
    if(jobs.size>=64)return res.status(503).json({ok:false,error:'Rapor kapasitesi dolu. Birkaç dakika sonra tekrar deneyin.'});
   }
+  const b=resumed?.brief||prepare(req.body);
+  if(b.targetErrors)return res.status(422).json({ok:false,error:b.targetErrors.join(' '),code:'invalid_targets'});
   if(app.locals?.windowsApi&&!attempt&&(!id||!app.locals.windowsApi.confirm(req.body)))
    return res.status(409).json({ok:false,error:'Windows önizlemesi geçersiz veya kalan oturum sınırı yetersiz. Yeniden inceleyin.'});
   const saveWork=(evidence,candidates)=>{
@@ -447,7 +452,6 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   const mode=attempt?'openai':req.body?.mode,providers=mode==='ensemble'?['openai','gemini']:['openai','gemini'].includes(mode)?[mode]:[];
   if(!providers.length)return res.status(400).json({ok:false,error:'Önce bir API çalışma modu seçin.'});
   if(process.env.AI_STRATEGY==='openai'&&process.env.CHEMLAB_GEMINI_ENABLED==='false'&&mode!=='openai')return res.status(409).json({ok:false,error:'Bu kurulumda yalnız OpenAI etkin.'});
-  const b=resumed?.brief||prepare(req.body);
   const factoryMode=mode==='openai'&&process.env.CHEMLAB_FACTORY_RD==='true';
   if(factoryMode)b.factoryResearch=true;
   const parallel=!attempt&&req.body?.parallelPanels===true;

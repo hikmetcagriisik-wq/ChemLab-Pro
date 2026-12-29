@@ -66,7 +66,7 @@
       }
       if(item.version!=null&&(!Number.isSafeInteger(item.version)||item.version<1))reject();
       for(const [key,values] of Object.entries(allowed))if(!values.includes(d[key]))reject();
-      for(const [key,min,max] of [['batchKg',0.001,50000],['targetPh',0,14],['processTemp',0,250],['holdSeconds',0.001,864000],
+      for(const [key,min,max] of [['batchKg',0.001,50000],['targetPh',0,14],['processTemp',-50,250],['holdSeconds',0.001,864000],
         ['targetE1',0,Number.MAX_VALUE],...['activePct','emulsifierPct','preservativePct','bufferPct','blendPct'].map(k=>[k,0,100])]){
         if(typeof d[key]==='string'&&/^\d+(?:\.\d+)?$/.test(d[key]))d[key]=Number(d[key]);
         if(d[key]!=null&&(!Number.isFinite(d[key])||d[key]<min||d[key]>max))reject();

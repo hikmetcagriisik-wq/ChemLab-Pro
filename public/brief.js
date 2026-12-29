@@ -1,37 +1,75 @@
 'use strict';
 
 (function(root){
+  // Shared by the workstation, the local pilot and the server. Only return fixed
+  // labels and numbers. Never forward a matched text fragment or an identifier.
+  const limits={ph:['pH',0,14],temp:['Sıcaklık (°C)',-50,250],
+    seconds:['Süre (sn)',0.001,864000],batchKg:['Parti (kg)',0.001,50000]};
+  function targets(text,fields={}){
+    const src=String(text??'').toLowerCase().replace(/\u0307/g,'').replace(/[−﹣－]/g,'-').replace(/℃/g,'°c')
+      .replace(/(\d)\s*-\s*(?=\d)/g,'$1–')
+      .replace(/([\p{L}]),(?=[+\-\d])/gu,'$1, ');
+    const readings={ph:[],temp:[],seconds:[],batchKg:[]},errors=[],warnings=[],known={};
+    const numeric=s=>Number(s.replace(/\s/g,'').replace(',','.'));
+    const scaled=(value,factor)=>Number((value*factor).toPrecision(15));
+    // A range, tolerance or limit is never a single setpoint. Match the entire
+    // number so that the suffix of 1234 °C cannot be interpreted as 234 °C.
+    const before=/(?:\d\s*(?:[-–—…]|\.{2,}|±|ile|to|veya|ya da)|[<>≤≥±]|en az|en çok|en fazla)\s*$/u;
+    const after=/^\s*(?:[-–—…±]|\.\.|\/|ile\b|to\b|veya\b|ya da\b|ve\b)\s*[+\-]?\s*\d/u;
+    for(const m of src.matchAll(/\bp\s*h\s*[:=]?\s*([<>≤≥]?\s*[+-]?\s*\d+(?:[.,]\d+)*)/g)){
+      const end=m.index+m[0].length,tail=src.slice(end);
+      readings.ph.push((after.test(tail)&&!/^\s*(?:ve|\/|ile)\s*[+-]?\d+(?:[.,]\d+)?\s*(?:°|kg|sn|dk|saniye|dakika|saat)/.test(tail))||before.test(src.slice(0,m.index))||/^[a-z]/.test(tail)?NaN:numeric(m[1]));
+    }
+    const times=[],weights=[];
+    for(const m of src.matchAll(/(?<![\p{L}\d.,+\-])((?:[+-]\s*)?\d+(?:[.,]\d+)*)\s*(°\s*c|derece|c|sn|saniye|dk|dakika|min|saat|seconds?|sec|s|kg|kilogram|g|gram|ton)\b(?!\s*\/\s*[\p{L}])/gu)){
+      const left=src.slice(0,m.index).trimEnd(),end=m.index+m[0].length;
+      const unit=m[2],v=before.test(left)||(/\d$/u.test(left)&&!/(?:p\s*h\s*[:=]?\s*\d+(?:[.,]\d+)?)$/u.test(left))?NaN:numeric(m[1]);
+      if(/^(?:°|derece|c)/.test(unit))readings.temp.push(v);
+      else if(/^(?:kg|kilogram|g|gram|ton)$/.test(unit)){
+        const labelled=/(?:^|[^\p{L}])(?:parti|batch|toplam|üretim)\s*[:=]?$/u.test(left.replace(/\d+(?:[.,]\d+)?\s*[–—…±]$/u,'').trimEnd())||
+          /^\s*(?:parti|üretim)\b/.test(src.slice(end));
+        weights.push({labelled,end,unit,kg:scaled(v,unit==='ton'?1000:unit.startsWith('g')?0.001:1)});
+      }else{
+        const factor=unit==='saat'?3600:['dk','dakika','min'].includes(unit)?60:1;
+        const prev=times.at(-1);
+        // Only an adjacent descending sequence is a single duration.
+        if(prev&&prev.last>factor&&/^\s*$/.test(src.slice(prev.end,m.index))){
+          prev.seconds=v>=0&&v<60&&Number.isInteger(prev.seconds/prev.last)
+            ?Number((prev.seconds+scaled(v,factor)).toPrecision(15)):NaN;
+          prev.end=end;prev.last=factor;
+        }else times.push({seconds:v<0?NaN:scaled(v,factor),end,last:factor});
+      }
+    }
+    readings.seconds=times.map(t=>t.seconds);
+    for(const w of weights){
+      const standalone=['kg','kilogram'].includes(w.unit)&&weights.length===1&&/^\s*[.!]?\s*(?:·.*)?$/.test(src.slice(w.end))&&
+        !/(?:doz|dose|girdi|hammadde|solvent|tartım|ekle|stok|numune|çözücü|ingredient|şeker|şurup|tuz|pigment dozu|\/\s*kg\b)/.test(src);
+      if(w.labelled||standalone)readings.batchKg.push(w.kg);
+    }
+    for(const [key,[label,min,max]] of Object.entries(limits)){
+      const values=[...new Set(readings[key])];
+      const supplied=fields[key]!=null&&fields[key]!=='';
+      if(!supplied&&!values.length)continue;
+      const n=supplied?Number(fields[key]):values[0];
+      if(!supplied&&(values.length>1||!Number.isFinite(n))){
+        errors.push(label+' için tek bir sayısal hedef yazın. Farklı aşamaları ayrı inceleyin.');
+      }else if(!Number.isFinite(n)||n<min||n>max){
+        errors.push(label+' izin verilen aralığın dışında ('+min+'–'+max+').');
+      }else{
+        known[key]=n;
+        if(supplied&&values.some(v=>v!==n))warnings.push(label+' için form değeri kullanıldı. Metindeki farkı doğrulayın.');
+      }
+    }
+    return {known,errors,warnings};
+  }
   // Rule-based triage. It never returns a production formula, dose or release decision.
   function analyse(input={}) {
     const source=[input.brief,input.product,input.matrix,input.color,input.baseNotes,input.solubilityNotes]
       .filter(Boolean).join(' ').toLowerCase().replace(/\u0307/g,'');
-    const warnings=[],checks=[],missing=[],errors=[];
+    const {known,errors,warnings}=targets(source,input);
+    const {ph=null,temp=null,batchKg=null,seconds=null}=known;
+    const checks=[],missing=[];
     const has=re=>re.test(source);
-    function read(key,label,pattern,min,max,factor=()=>1) {
-      const matches=Array.from(source.matchAll(pattern),m=>Number(m[1].replace(',','.'))*factor(m[2]));
-      const unique=[...new Set(matches)];
-      const explicit=input[key]!=null&&input[key]!=='';
-      if(unique.length>1&&!explicit)errors.push(label+' için birden çok değer var. Proje alanında tek bir hedef belirtin.');
-      const n=explicit?Number(input[key]):unique.length===1?unique[0]:null;
-      if(explicit&&unique.some(v=>v!==n))warnings.push(label+' için form değeri kullanıldı. Metindeki farkı doğrulayın.');
-      if(n!==null&&(!Number.isFinite(n)||n<min||n>max)){
-        errors.push(label+' izin verilen aralığın dışında ('+min+'–'+max+').');return null;
-      }
-      return n;
-    }
-    const ph=read('ph','pH',/\bp\s*h\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)(?![\d.,]*\d)/g,0,14);
-    const temp=read('temp','Sıcaklık',/(-?\d+(?:[.,]\d+)?)\s*(?:°\s*c|derece|c\b)/g,0,250);
-    let batchKg=read('batchKg','Parti (kg)',/(?:parti|batch|toplam|üretim)\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)\s*(kg|kilogram|g|gram|ton)\b(?!\s*\/)/g,
-      0.001,50000,u=>u==='ton'?1000:/^g/.test(u)?0.001:1);
-    if(batchKg===null&&!input.batchKg&&!errors.length){
-      const weights=[...source.matchAll(/(?:^|[,;·]\s*)(\d+(?:[.,]\d+)?)\s*kg\s*[.!]?$/g)];
-      if(weights.length===1&&!/(doz|girdi|hammadde|kg.*kg|tartım|ekle|stok|numune)/.test(source)){
-        const n=Number(weights[0][1].replace(',','.'));
-        if(n>=0.001&&n<=50000)batchKg=n;
-      }
-    }
-    const seconds=read('seconds','Süre',/(-?\d+(?:[.,]\d+)?)\s*(sn|saniye|dk|dakika|saat|seconds?|sec|s)\b/g,
-      0.001,864000,u=>u==='saat'?3600:u.startsWith('d')?60:1);
     const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
     const dryOil=input.form==='anhydrous'||has(/susuz yağ|anhydrous/);
     const dairy=input.base==='dairy'||has(/süt|dairy|milk|yoğurt/);
@@ -122,6 +160,6 @@
     return {matrix,family,uhtMilk,pistachioGreen,yellow,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
       route:safety?'qc':extract?'extract':spray?'prod':['sauce','seasoning','beverage_powder'].includes(family)?'food':'design'};
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={analyse};
-  else root.ChemBrief={analyse};
+  if(typeof module!=='undefined'&&module.exports)module.exports={analyse,targets};
+  else root.ChemBrief={analyse,targets};
 })(globalThis);

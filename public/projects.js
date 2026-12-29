@@ -154,7 +154,7 @@
       out[k]=text(data[k],k,k==='brief'?4000:300,false);
     }
     if(!(out.product||out.matrix||out.brief))throw Error('Proje masasında bir talep, ürün veya matris girin.');
-    for(const [k,min,max] of [['ph',0,14],['temp',0,250],['batchKg',0.001,50000],['dosePct',0,100],['seconds',0.001,864000]]){
+    for(const [k,min,max] of [['ph',0,14],['temp',-50,250],['batchKg',0.001,50000],['dosePct',0,100],['seconds',0.001,864000]]){
       const n=data[k];
       if(n!=null&&(!Number.isFinite(n)||n<min||n>max))throw Error('Teknik koşul aralık dışında.');
       out[k]=n??null;

@@ -47,7 +47,7 @@ function publicBrief(question, context) {
     const out={};
     for(const key of ['ph','targetPh','phMin','phMax','temp','processTemp','batchKg','targetTemp','targetBatchKg']) {
       const n=data[key];
-      if(typeof n==='number' && Number.isFinite(n) && n>=0 && n<=(/ph/i.test(key)?14:/temp/i.test(key)?250:50000)
+      if(typeof n==='number' && Number.isFinite(n) && n>=(/temp/i.test(key)?-50:0) && n<=(/ph/i.test(key)?14:/temp/i.test(key)?250:50000)
         && !(section==='sales' && data[key+'Known']===false)) out[key]=n;
     }
     const terms=topics(['product','form','matrix','base','family','solubility','color','equipment','market','primaryKey','secondaryKey','app','brief','targetForm','targetColor'].map(k=>typeof data[k]==='string'?data[k]:'').join(' '));
