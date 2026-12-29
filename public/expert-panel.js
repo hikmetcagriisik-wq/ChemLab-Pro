@@ -602,6 +602,13 @@
    window.StudioJobs?.activity(parent,d.activity);
    window.PilotReview?.link(parent,d);
    window.PilotReview?.board(parent,d.evidence);
+   if(showStation&&!needsReview(d)&&d.audit?.verdict!=='reject'){
+    const usable=ranked.filter(e=>e.selectable&&e.f.complete&&e.f.balanced&&!e.f.feedOnly&&
+     (!d.factory||e.f.factoryReview?.verdict==='pilot')&&!avoid(d,e.f)).map(({f})=>({d,f}));
+    window.ChemFeasibility?.mount(parent,usable,guardBatch(),{
+     kg:d.brief.known?.batchKg??d.brief.intent?.requested?.batchKg,market:d.market,category:d.marketCategory
+    });
+   }
    for(const [n,entry] of ranked.entries()){
      const f=entry.f,rows=Array.isArray(f.rows)?f.rows:[];
      const numeric=rows.length>0&&rows.every(row=>Number.isFinite(row.pct)&&row.pct>=0);
@@ -1034,7 +1041,7 @@
      if(link)link.click();else out.prepend(make('p','Kaynak reçete kullanılamıyor. Kayıtlı çalışmayı kontrol edin.'));
     }
    })):[];
-   adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,batchChoices,onSelect:(index,trial)=>{
+   adviser.screen({out,body:{...body,aim},engine:ChemRD,report:d,make,button,collapse,failed,batchChoices,current:()=>!busy&&signature()===before,onSelect:(index,trial)=>{
     if(busy||signature()!==before||!adviser.ideas(ChemRD,d,failed).options.some(o=>o.index===index)){
      out.textContent='Talep, proje veya deneme geçmişi değişti. Fikirleri yeniden inceleyin.';return;
     }
@@ -1135,7 +1142,7 @@
    const signature=()=>JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id,studioVersion()]);
    const before=signature();
    const check=idea=>window.PilotReview.match(ChemRD,job.intent,idea,d.targets,avoid);
-   const cards=make('div',null,'rdProposalCards');
+   const cards=make('div',null,'rdProposalCards'),commercial=[];
    for(const idea of d.ideas){
     const box=make('article',null,'rdIdeaItem');
     box.append(make('small',idea.decision==='test'?'ÖNERİ · PİLOT DENEYİ':'İNCELEMEDE ELENDİ'),make('h4',idea.title),make('p',idea.why),make('p','Risk · '+idea.risk),make('p','Deney · '+idea.trial));
@@ -1148,6 +1155,7 @@
      const why=make('p');
      try{
       const proposed=check(idea);
+      commercial.push({d:proposed,f:proposed.report.formulations[0]});
       window.PilotReview.lotHint?.(box,proposed,proposed.report.formulations[0]);
       box.append(button('Fikri yerel pilota aktar',()=>{
        if(busy||requestEpoch!==epoch||before!==signature()||!owner||owner!==window.StudioJobs?.token()){
@@ -1170,6 +1178,8 @@
     }
     cards.append(box);
    }
+   window.ChemFeasibility?.mount(panel,commercial,()=>!busy&&requestEpoch===epoch&&before===signature()&&!!owner&&owner===window.StudioJobs?.token(),
+    {kg:job.intent.requested?.batchKg});
    panel.append(cards,make('p',d.ideas.length?'Aktarım ek model çağrısı yapmaz. Tartımlar yerel motordan gelir.':'Doğrulanmış fikir kartı alınamadı. Yerel inceleme kullanılabilir.'));
   }
   panel.append(button('Ürün tasarımına geç',()=>{el('rdAim-product').click();el('universalBrief').focus()}));
@@ -1637,7 +1647,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/adviser.js','/radar.js'];
+  const files=['/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

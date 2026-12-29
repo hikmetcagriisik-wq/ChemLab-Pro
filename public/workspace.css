@@ -617,6 +617,25 @@ body.rd-modern .rdRadar small{color:#34566a;font-weight:600}
 .archiveHealthGrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding-block:12px;border-block:1px solid #407473}
 .archiveHealthGrid dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .archiveHealth p{font-size:14px;line-height:1.5}
+.rdFeasibility{--edge:#45687b;min-width:0;max-width:100%;border:1px solid var(--edge);border-radius:14px;padding:12px 14px;margin:14px 0;overflow-wrap:anywhere;background:rgba(52,151,140,.06)}
+@media print{.rdFeasibility{display:none!important}}
+.rdFeasibility summary{cursor:pointer;font-weight:650;line-height:1.5;padding:7px 0}
+.rdFeasibility>summary{display:list-item}
+.rdFeasibility :is(p,label,dl){font-size:14px;line-height:1.5}
+.rdFeasibility label{display:grid;min-width:0;gap:4px}
+.rdFeasibility :is(input,select){width:100%;min-width:0;min-height:42px;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--edge);box-sizing:border-box}
+.rdFeasibility details{padding:8px 0;border-top:1px solid var(--edge)}
+.rdFeasibility h4{font-size:16px;margin:14px 0 6px}
+.rdFeasibility .btn{min-height:44px;margin:8px 0}
+.feasibilityFields,.feasibilityCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px;align-items:end}
+.feasibilityCards{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin:12px 0}
+.feasibilityCard{border:1px solid var(--edge);border-radius:12px;padding:14px;min-width:0}
+.feasibilityCard dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:6px 10px}
+.feasibilityCard dd{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;margin:0}
+.feasibilityLine{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center;margin:10px 0}
+.feasibilityLine strong{font-size:14px}
+.feasibilityStop{font-weight:700;border-left:3px solid #e18c49;padding-left:8px;display:block}
+@media(max-width:620px){.feasibilityLine{grid-template-columns:repeat(2,minmax(0,1fr))}.feasibilityLine strong{grid-column:1/-1}.rdFeasibility .btn{width:100%}}
 .archiveReviewCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:12px;align-items:start}
 .archiveReviewCard{min-width:0;padding:clamp(10px,2vw,20px);border-radius:12px;background:rgba(72,163,152,.07);border:1px solid #407473}
 .archiveReviewCard h3{font-size:1rem;margin:4px 0}

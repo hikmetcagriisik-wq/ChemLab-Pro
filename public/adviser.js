@@ -69,7 +69,7 @@
   }
   return {options:options.slice(0,4),excluded,trial:plan(i)};
  }
- function screen({out,body,engine,report,make,button,collapse,onSelect,failed,batchChoices=[]}){
+ function screen({out,body,engine,report,make,button,collapse,onSelect,failed,current,batchChoices=[]}){
   const panel=make('section',null,'expertStage rdAdvice'),check=diagnose(body.question);
   panel.setAttribute('aria-label','Yerel teknik inceleme');
   const head=body.aim==='problem'||check.hold?'Sorun incelemesi':'Ürün fikirleri';
@@ -103,6 +103,8 @@
    if(known.length)panel.append(make('strong',known.join(' · ')));
    panel.append(make('p',trial));
    if(!options.length)panel.append(make('p','Seçilebilir bir pilot bulunamadı. Matris, ticari form ve fazı netleştirin. Kesin reçete oluşturulmadı.'));
+   root.ChemFeasibility?.mount(panel,options.map(o=>({d:report,f:report.report.formulations[o.index]})),current,
+    {kg:targets.batchKg,market:report.market,category:report.marketCategory});
    for(const [index,o] of options.entries()){
     const item=make('article',null,'rdIdeaItem');
     item.append(make('small',o.status),make('h4',o.title),make('p',o.reason));
