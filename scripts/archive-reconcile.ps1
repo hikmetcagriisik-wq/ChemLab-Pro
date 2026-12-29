@@ -1,7 +1,10 @@
 
 # PowerShell 7+. Compare local workbook values to a private read-only SQL manifest. Never print identifiers, paths or hashes.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string[]]$Folders,[Parameter(Mandatory)][string]$Manifest,[string]$VerifiedOutput)
+param([Parameter(Mandatory)][string[]]$Folders,[Parameter(Mandatory)][string]$Manifest,[string]$VerifiedOutput,[string]$SummaryOutput)
+if($PSBoundParameters.ContainsKey('VerifiedOutput') -and $PSBoundParameters.ContainsKey('SummaryOutput')){
+  throw 'Choose a private verification file or a count summary, never both.'
+}
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'archive-reader.ps1')
 function Get-InventoryKey([string]$Kind,[string]$Value){
@@ -146,6 +149,7 @@ try{
   if(!$local.Count){throw 'empty'}
 }catch{throw 'No accessible local inventory.'}
 $stats=[ordered]@{local=$local.Count;remote=$remote.Count;imported=0;issues=0;matchedBooks=0;matchedIssues=0
+  remoteTabs=0;unreadableTabs=0;ambiguousTabs=0;contentEqualBooks=0;fullyMatchedBooks=0
   sameTabList=0;differentTabList=0;unreadableIndex=0;sharedTabs=0;localExtraTabs=0;remoteExtraTabs=0
   localUnmatched=0;remoteUnmatched=0;ambiguousLocal=0;ambiguousRemote=0;possibleMoved=0
   valuesNumericOnly=0;candidateNumericOnly=0;invalidResults=0;outsideBounds=0;unreadableParts=0;ambiguousNameCandidates=0
@@ -163,23 +167,30 @@ foreach($row in $local){
 }
 $remoteMissing=@{}
 foreach($row in $remote){
+  $stats.remoteTabs+=$row.tabs.Count
   if($row.rejected){$stats.issues++}else{$stats.imported++}
   $k=$row.location
   if(!$localByPath.ContainsKey($k)){$stats.remoteUnmatched++;$stats.remoteUnmatchedTabs+=$row.tabs.Count;$remoteMissing[$row.filename]++;continue}
-  if($localByPath[$k].Count -ne 1 -or $remoteByPath[$k].Count -ne 1){$stats.ambiguousRemote++;continue}
+  if($localByPath[$k].Count -ne 1 -or $remoteByPath[$k].Count -ne 1){$stats.ambiguousRemote++;$stats.ambiguousTabs+=$row.tabs.Count;continue}
   $item=$localByPath[$k][0]
   if($item.filename -cne $row.filename){throw 'Inconsistent inventory keys.'}
   if($row.rejected){$stats.matchedIssues++;continue}
   $stats.matchedBooks++
   $tabs=Read-TabList $item.file
-  if(!$tabs){$stats.unreadableIndex++;continue}
+  if(!$tabs){$stats.unreadableIndex++;$stats.unreadableTabs+=$row.tabs.Count;continue}
+  $beforeEqual=$stats.valuesEqual
+  $beforeFull=$stats.fullVisible
   Compare-TabValues $tabs $row 'values'
   $shared=0
   foreach($key in $row.tabs){if($tabs.ContainsKey($key)){$shared++}}
   $stats.sharedTabs+=$shared
   $stats.localExtraTabs+=($tabs.Count-$shared)
   $stats.remoteExtraTabs+=($row.tabs.Count-$shared)
-  if($shared -eq $tabs.Count -and $shared -eq $row.tabs.Count){$stats.sameTabList++}
+  if($shared -eq $tabs.Count -and $shared -eq $row.tabs.Count){
+    $stats.sameTabList++
+    if($stats.valuesEqual-$beforeEqual -eq $shared){$stats.contentEqualBooks++}
+    if($stats.fullVisible-$beforeFull -eq $shared){$stats.fullyMatchedBooks++}
+  }
   else{$stats.differentTabList++}
 }
 # Never promote a moved-file candidate to an exact match, even if all the sheet names agree.
@@ -202,8 +213,10 @@ foreach($key in $localMissing.Keys){
     $stats.candidateSharedTabs+=$tabs.Count
   }else{$stats.candidateDifferentTabs++}
 }
-if($PSBoundParameters.ContainsKey('VerifiedOutput')){
+if($PSBoundParameters.ContainsKey('VerifiedOutput') -or $PSBoundParameters.ContainsKey('SummaryOutput')){
   try{
+    $summary=$PSBoundParameters.ContainsKey('SummaryOutput')
+    if($summary){$VerifiedOutput=$SummaryOutput}
     if(![IO.Path]::IsPathFullyQualified($VerifiedOutput) -or
         [IO.Path]::GetExtension($VerifiedOutput) -ne '.json'){throw 'path'}
     $parent=Get-Item -LiteralPath (Split-Path -Parent $VerifiedOutput)
@@ -212,9 +225,14 @@ if($PSBoundParameters.ContainsKey('VerifiedOutput')){
       if($parent.FullName -eq $root -or $parent.LinkType){throw 'location'}
       $parent=$parent.Parent
     }
-    $doc=@{version=2;salt=$salt;matches=@($verified)}|ConvertTo-Json -Compress
+    if($summary){
+      $doc=[ordered]@{format='chemlab.archive-comparison.1';checkedAt=[DateTime]::UtcNow.ToString('o');counts=$stats}|ConvertTo-Json -Compress
+      $validator=Join-Path $PSScriptRoot '../public/archive-health.js'
+      $doc | & node -e 'try{require(process.argv[1]).audit(JSON.parse(require("fs").readFileSync(0,"utf8").replace(/^\uFEFF/,"")))}catch{process.exitCode=1}' $validator
+      if($LASTEXITCODE -ne 0){throw 'counts'}
+    }else{$doc=@{version=2;salt=$salt;matches=@($verified)}|ConvertTo-Json -Compress}
     $stream=[IO.File]::Open($VerifiedOutput,'CreateNew','Write','None')
     try{$stream.Write([Text.Encoding]::UTF8.GetBytes($doc))}finally{$stream.Dispose()}
-  }catch{throw 'Cannot create verification file. Use a new absolute JSON path in a private directory outside the repository.'}
+  }catch{throw 'Cannot create archive report. Use a new absolute JSON path in a private directory outside the repository.'}
 }
 $stats|ConvertTo-Json -Compress

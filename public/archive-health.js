@@ -24,7 +24,72 @@
  };
  const fields='files uniqueWorkbooks sheets eligible eligibleWithPackaging eligibleWithRoundedTotal patterns parseErrors skippedWorkbooks hiddenSheets unresolvedSheets rejectedSheets badFormulaOrCell outsideLimits eligibleUsingCachedValues patternsWithoutFormulas formulaInputs formulaTotalOnly directCells patternsWithDirectInputs'.split(' ');
  const reasons=Object.keys(actions).slice(Object.keys(actions).indexOf('shape'),-1);
+ const comparisonFields=[
+  'local','remote','imported','issues','matchedBooks','matchedIssues',
+  'remoteTabs','unreadableTabs','ambiguousTabs','contentEqualBooks','fullyMatchedBooks','sameTabList',
+  'differentTabList','unreadableIndex','sharedTabs','localExtraTabs','remoteExtraTabs','localUnmatched',
+  'remoteUnmatched','ambiguousLocal','ambiguousRemote','possibleMoved','valuesNumericOnly','candidateNumericOnly',
+  'invalidResults','outsideBounds','unreadableParts','ambiguousNameCandidates','fullVisible','hiddenMatched',
+  'outsideSearch','unknownExtent','valuesUnclassified','valuesStructure','valuesTextAndNumber','valuesWhitespaceOnly',
+  'valuesTextOnly','valuesEqual','valuesDifferent','valuesUnavailable','candidateEqual','candidateDifferent',
+  'candidateUnavailable','candidateSameTabs','candidateSharedTabs','candidateDifferentTabs','candidateUnreadable','remoteUnmatchedTabs'
+ ];
+ function comparison(raw){
+  const need=value=>{if(!value)throw Error('Karşılaştırma sayımları doğrulanamadı.')};
+  const c=raw.counts;
+  need(Object.keys(raw).length===3&&typeof raw.checkedAt==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3,7}Z$/.test(raw.checkedAt));
+  need(Number.isFinite(Date.parse(raw.checkedAt))&&c&&typeof c==='object'&&!Array.isArray(c));
+  need(Object.keys(c).length===comparisonFields.length&&comparisonFields.every(k=>Object.hasOwn(c,k)&&Number.isSafeInteger(c[k])&&c[k]>=0&&c[k]<=1e7));
+  const sum=(total,...terms)=>need(c[total]===terms.reduce((n,k)=>n+c[k],0));
+  need(c.local>0&&c.remote>0&&c.matchedBooks<=c.imported&&c.matchedIssues<=c.issues&&c.imported<=c.remoteTabs);
+  sum('remote','imported','issues');
+  sum('local','matchedBooks','matchedIssues','localUnmatched','ambiguousLocal');
+  sum('remote','matchedBooks','matchedIssues','remoteUnmatched','ambiguousRemote');
+  sum('matchedBooks','sameTabList','differentTabList','unreadableIndex');
+  sum('remoteTabs','sharedTabs','remoteExtraTabs','remoteUnmatchedTabs','unreadableTabs','ambiguousTabs');
+  sum('sharedTabs','valuesEqual','valuesDifferent','valuesUnavailable');
+  sum('valuesEqual','fullVisible','hiddenMatched','outsideSearch','unknownExtent');
+  sum('valuesDifferent','valuesNumericOnly','valuesStructure','valuesTextAndNumber','valuesWhitespaceOnly','valuesTextOnly','valuesUnclassified');
+  sum('possibleMoved','candidateSameTabs','candidateDifferentTabs','candidateUnreadable');
+  sum('candidateSharedTabs','candidateEqual','candidateDifferent','candidateUnavailable');
+  need(c.possibleMoved+c.ambiguousNameCandidates<=c.localUnmatched&&c.possibleMoved<=c.remoteUnmatched);
+  need(c.candidateSameTabs<=c.candidateSharedTabs&&c.candidateSharedTabs<=c.remoteUnmatchedTabs&&c.candidateNumericOnly<=c.candidateDifferent);
+  need(c.fullyMatchedBooks<=c.contentEqualBooks&&c.contentEqualBooks<=c.sameTabList&&c.sameTabList<=c.sharedTabs);
+  need(c.contentEqualBooks<=c.valuesEqual&&c.fullyMatchedBooks<=c.fullVisible&&c.unreadableIndex<=c.unreadableTabs);
+  need(c.sameTabList-c.contentEqualBooks<=c.valuesDifferent+c.valuesUnavailable);
+  need(c.contentEqualBooks-c.fullyMatchedBooks<=c.valuesEqual-c.fullVisible);
+  need(c.differentTabList<=c.localExtraTabs+c.remoteExtraTabs);
+  need(c.differentTabList||(!c.localExtraTabs&&!c.remoteExtraTabs&&Boolean(c.sharedTabs)===Boolean(c.sameTabList)));
+  for(const [books,tabs] of [['unreadableIndex','unreadableTabs'],['ambiguousRemote','ambiguousTabs'],['remoteUnmatched','remoteUnmatchedTabs'],['candidateSameTabs','candidateSharedTabs']]){
+   need(c[books]||!c[tabs]);
+  }
+  const issues=[];
+  const add=(count,topic,action)=>{if(count)issues.push({topic,action,count})};
+  add(c.issues,'İçe aktarma sorunu','Yerelde aynı konumda bulunan kayıt sayısı '+c.matchedIssues+'. Önce özgün dosyanın güvenilir bir kopyasını denetleyin.');
+  add(c.ambiguousLocal,'Birden çok olası eşleşme','Aynı klasör ve dosya adına sahip kayıtları kaynağından ayırın. Uzak taraftaki belirsiz kayıt sayısı '+c.ambiguousRemote+'.');
+  add(c.localUnmatched,'Eşleşmeyen yerel dosya','Klasör adını ve sürümü kontrol edin. Taşınmış olabilecek dosya sayısı '+c.possibleMoved+'. Ad benzerliğiyle kayıt birleştirilmez.');
+  add(c.remoteUnmatched,'Eşleşmeyen uzak kayıt','Seçilen klasörlerin kapsamını doğrulayın. Bu kayıtlardaki sayfa sayısı '+c.remoteUnmatchedTabs+'.');
+  add(c.unreadableIndex,'Sayfa listesi okunamadı','Dosya biçimini ve erişimi kontrol edin.');
+  add(c.differentTabList,'Sayfa listesi farklı','Yalnız yerelde '+c.localExtraTabs+', yalnız uzakta '+c.remoteExtraTabs+' sayfa var. Sayfa adlarını karşılaştırın.');
+  add(c.valuesUnavailable,'Karşılaştırılamayan ortak sayfa','Hücre hatası ve formül önbelleğini kontrol edin. Kaynakta eksik değeri sıfıra çevirmeyin.');
+  add(c.valuesNumericOnly,'Yalnız sayılar farklı','Tartımları, ondalık ayraçları, birimleri ve formül sonuçlarını karşılaştırın.');
+  add(c.valuesStructure,'Hücre düzeni veya türü farklı','Satırları, boş sütunları ve metin biçimindeki sayıları kontrol edin.');
+  add(c.valuesTextAndNumber,'Metin ve sayı farklı','Bileşen, birim ve miktarları yetkili kopyayla karşılaştırın.');
+  add(c.valuesTextOnly,'Metin farklı','Adları, birimleri ve açıklamaları kontrol edin.');
+  add(c.valuesWhitespaceOnly,'Kenar boşlukları farklı','Başta ve sonda boşluk olabilir. Kaynaklar otomatik değiştirilmedi.');
+  add(c.valuesUnclassified,'Fark nedeni belirsiz','Güncel sorguyla yeni bir envanter alın.');
+  add(c.hiddenMatched,'Gizli sayfa','Görünür sayımına katılmadı. Yetkili kaynağı kontrol edin.');
+  add(c.outsideSearch,'Arama kapsamı dışında','Yalnız tamamı okunabilen sayfalar tam eşleşmeye katılır.');
+  add(c.unknownExtent,'Kapsam belirsiz','Güncel sorguyla yeniden karşılaştırın.');
+  return {localFiles:c.local,title:'Arşiv karşılaştırması',date:new Date(raw.checkedAt).toLocaleString('tr-TR'),
+   summary:c.imported+' içe aktarılmış kitabın '+c.fullyMatchedBooks+' tanesinde tüm sayfalar görünür, kapsam içinde ve değerleri aynı.',
+   stats:[['Yerel dosya',c.local],['Uzak kayıt',c.remote],['Konumu eşleşen kitap',c.matchedBooks],['Sayfaları ve değerleri aynı kitap',c.contentEqualBooks],
+    ['Uzak sayfa',c.remoteTabs],['Ortak sayfa',c.sharedTabs],['Değerleri aynı sayfa',c.valuesEqual],['Tam kapsamlı görünür eşleşme',c.fullVisible],
+    ['Değerleri farklı sayfa',c.valuesDifferent],['Karşılaştırılamayan ortak sayfa',c.valuesUnavailable]],
+   issues,warning:'Bu özet kayıt değiştirmez. Sayfa sayısından reçete sayısı çıkarılamaz. Formülün kendisi ve güncelliği ayrıca kontrol edilmeli. İnceleme başlıkları örtüşebilir.'};
+ }
  function audit(raw){
+  if(raw?.format==='chemlab.archive-comparison.1')return comparison(raw);
   const need=x=>{if(!x)throw Error('Rapor biçimi veya sayımlar doğrulanamadı. Yerel taramayı yenileyin.')};
   const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e7;
   const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -43,7 +108,7 @@
   const issues=Object.entries(actions).filter(([k])=>counts[k]>0).map(([k,[topic,action]])=>({topic,action,count:counts[k]}));
   const summary=c.eligible===target?'Aday sayısı hedefle aynı. Reçete kimlikleri ayrıca karşılaştırılmalı.':
    'Aday sayısı hedefin '+Math.abs(c.eligible-target)+' '+(c.eligible<target?'altında.':'üzerinde.');
-  return {summary,date:new Date(raw.checkedAt).toLocaleDateString('tr-TR'),issues,stats:[
+  return {localFiles:s.files,summary,date:new Date(raw.checkedAt).toLocaleDateString('tr-TR'),issues,stats:[
    ['Hedef kayıt',target],['Dosya',s.files],['Aynı içerikli kopya',s.copies],['İncelenen tablo',c.sheets],
    ['Biçim kontrolünü geçen aday',c.eligible],['Farklı teknik örüntü',c.patterns],
    ['Miktarları formüle bağlı olmayan örüntü',c.patternsWithDirectInputs],['Dışlanan tablo',excluded]
@@ -59,22 +124,37 @@
  document.getElementById('archiveHealthClear').onclick=clear;
  document.getElementById('privateClose')?.addEventListener('click',clear);
  root.addEventListener('pagehide',clear);
- file.onchange=async()=>{
-  const data=file.files[0];clear();const current=epoch;
-  if(!data)return;
-  try{
-   if(data.size>32768)throw Error();
-   const result=audit(JSON.parse((await data.text()).replace(/^\uFEFF/,'')));
-   if(current!==epoch)return;
-   area.append(create('h3','Yapısal ön inceleme · '+result.date),create('p',result.summary));
+ function render(result){
+   const card=create('section','');card.className='archiveReviewCard';
+   card.append(create('h3',result.title||'Yapısal ön inceleme'),create('small',result.date),create('p',result.summary));
    const list=create('dl','');list.className='archiveHealthGrid';
    for(const [label,value] of result.stats)list.append(create('dt',label),create('dd',String(value)));
-   area.append(list,create('p',result.warning));
-   if(result.issues.length)area.append(create('h3','İnceleme sırası'));
+   card.append(list,create('p',result.warning));
+   if(result.issues.length)card.append(create('h3','İnceleme sırası'));
    for(const {topic,action,count} of result.issues){
     const item=create('details','');
-    item.append(create('summary',topic+' · '+count),create('p',action));area.append(item);
+    item.append(create('summary',topic+' · '+count),create('p',action));card.append(item);
    }
-  }catch{if(current===epoch)area.textContent='Bu dosya geçerli bir tarama özeti değil. Reçete dosyası için arşiv seçicisini kullanın.'}
+   return card;
+ }
+ document.getElementById('archiveHealth')?.addEventListener('toggle',event=>{if(!event.target.open)clear()});
+ file.onchange=async()=>{
+  const files=Array.from(file.files);clear();const current=epoch;
+  if(!files.length)return;
+  try{
+   if(files.length>2||files.some(data=>data.size>32768))throw Error();
+   const results=await Promise.all(files.map(async data=>audit(JSON.parse((await data.text()).replace(/^\uFEFF/,'')))));
+   if(current!==epoch)return;
+   if(results.length===2){
+    if(Boolean(results[0].title)===Boolean(results[1].title))throw Error();
+    const review=results.find(x=>!x.title),comparison=results.find(x=>x.title);
+    const note=create('p',review.localFiles===comparison.localFiles?
+     'Dosya sayıları aynı. Tarihleri ve kaynak klasörleri ayrıca doğrulayın. Adaylar ile eşleşmeler ayrı sayılır.':
+     'Yerel dosya sayıları farklı. Aynı klasörleri seçip iki denetimi yenileyin.');
+    note.className='archiveReviewNote';area.append(note);
+   }
+   const cards=create('div','');cards.className='archiveReviewCards';
+   cards.append(...results.map(render));area.append(cards);
+  }catch{if(current===epoch)area.textContent='Seçim geçerli bir tarama veya karşılaştırma özeti içermiyor. Her türden en fazla bir özet seçin. Özel envanteri açmayın.'}
  };
 })(globalThis);

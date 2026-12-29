@@ -69,6 +69,16 @@ New-TestSheet a '~$temp.xlsx' Test 0.1
     assert.equal(out.valuesStructure,1);
     assert.equal(out.fullVisible,1);
     assert.equal(out.valuesUnclassified,0);
+    assert.deepEqual([out.remoteTabs,out.unreadableTabs,out.fullyMatchedBooks,out.contentEqualBooks],[6,0,1,1]);
+    const createSummary=()=>run(temp,"& $env:INVENTORY_TEST -Folders @('a','b') -Manifest local.json -SummaryOutput (Join-Path $PWD 'summary.json')");
+    const summary=createSummary();
+    assert.equal(summary.status,0,summary.stderr);
+    const raw=await fs.readFile(path.join(temp,'summary.json'),'utf8');
+    assert.doesNotMatch(raw,/salt|matches|location|alpha|Güneş|xlsx|[a-f0-9]{64}/);
+    assert.deepEqual(JSON.parse(raw).counts,out);
+    assert.equal(require('../public/archive-health').audit(JSON.parse(raw)).title,'Arşiv karşılaştırması');
+    assert.notEqual(createSummary().status,0);
+    assert.equal(await fs.readFile(path.join(temp,'summary.json'),'utf8'),raw);
     const file=path.join(temp,'verified.json');
     const doc=await fs.readFile(file,'utf8');
     assert.doesNotMatch(doc,/alpha|xlsx|Güneş|Test/);
