@@ -23,8 +23,10 @@ test('individual audit finishes before coordination, with the same focus and bot
  assert.deepEqual(calls[2].roles.map(r=>r.role),['independent']);
  assert.deepEqual(calls[3].roles.map(r=>r.role),['coordinator']);
  assert.deepEqual(calls[2].focus,calls[3].focus);
- assert.equal(calls[3].previous.at(-1).peer.checks.length,6);
- assert.equal(decision.state,'test');assert.equal(decision.peer.paired,6);
+ const requested=calls[0].roles.concat(calls[1].roles).map(x=>x.role).sort();
+ assert.ok(requested.length>6);
+ assert.deepEqual(calls[3].previous.at(-1).peer.checks.map(x=>x.role).sort(),requested);
+ assert.equal(decision.state,'test');assert.equal(decision.peer.paired,requested.length);
  assert.ok(decision.tests.some(t=>t.roles.includes('independent')));
  const resumed=await exercise(undefined,panels.slice(0,3));
  assert.deepEqual(resumed.calls,calls.slice(3));assert.deepEqual(resumed.decision,decision);

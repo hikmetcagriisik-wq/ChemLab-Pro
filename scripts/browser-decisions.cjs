@@ -69,7 +69,9 @@ require('../expert').mount(app,{
     await cards.waitFor();await fits();assert.equal(calls,n+5);
     const peer=out.locator('.rdPeer').first();
     await peer.evaluate(n=>{for(let t=n;t;t=t.parentElement)if(t.tagName==='DETAILS')t.open=true});
-    assert.match(await peer.innerText(),/6\/6 eşleşme/);
+    const assigned=require('../expert-specialists').selectRoles(require('../expert').prepare({question,consult:true,aim:'idea'})).length-2;
+    assert.ok(assigned>6);assert.ok((await peer.innerText()).includes(assigned+'/'+assigned+' eşleşme'));
+    assert.equal(await peer.locator('details').count(),assigned);
     await peer.locator('details summary').first().click();await fits();
     assert.match(await peer.innerText(),/Denetçi[\s\S]+Koordinatör/);
     if(process.env.CHEMLAB_PEER_GUIDE==='1')await peer.screenshot({path:'../../outputs/peer-'+width+'.png'});

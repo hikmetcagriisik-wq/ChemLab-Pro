@@ -38,6 +38,7 @@ function compare(reviews,known={}){
   if(r.status!=='completed'){gaps.push({role:r.role,reason:'Uzman değerlendirmesi eksik.'});continue}
   if(r.disposition==='hold')holds.push({roles:[r.role],reason:r.findings[0],next:r.tests[0]});
   if(!r.disposition||r.disposition==='unknown'||r.disposition==='review')gaps.push({role:r.role,reason:'Teknik karar açık.'});
+  if(r.malformed)gaps.push({role:r.role,reason:'Yanıt şemasında beklenmeyen alan, rol veya metin boyutu var.'});
   if(r.invalid){
    dropped+=r.invalid;
    gaps.push({role:r.role,reason:'Geçersiz aralık veya birim çıkarıldı.'});

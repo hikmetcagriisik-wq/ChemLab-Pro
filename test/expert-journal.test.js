@@ -124,7 +124,7 @@ test('killed worker after two panels requires fresh consent and runs only missin
   assert.equal((await second.resume(d.continuation.ticket)).status,202);
   const r=await (await second.run()).json();
   assert.equal(r.ok,true);assert.equal(r.answer,'Synthetic private result');
-  assert.equal(r.evidence.specialists.decision.peer.paired,6);
+  assert.equal(r.evidence.specialists.decision.peer.paired,r.evidence.specialists.requested-2);
   assert.equal(r.activity.calls[2].status,'interrupted');
   assert.equal(r.activity.calls.length,6);assert.equal(await second.count(),3);
   assert.equal((await second.resume(d.continuation.ticket)).status,409);
