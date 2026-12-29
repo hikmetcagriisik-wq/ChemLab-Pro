@@ -1,3 +1,9 @@
+# Stüdyo v165 · Karşı inceleme ve ölçüm
+
+[Başlangıç raporu](docs/v165-baslangic.md) · [Kılavuz](docs/studyo-v165.md) · [Windows](docs/windows-v165.md)
+
+Matris, aşama ve ısı hedefleri uzman seçimine eklendi. İki teknik paneldeki her rolün ilk bulgusu ayrı denetim ve koordinasyon çağrılarında incelenir. Eksik bulgu eşleşme paydasında kalır. Kişisel ve API yolları aynı denetimi kullanır. Model çağrısı sayısı değişmedi. Daha kapsamlı çıktı token tüketimini artırabilir. Etkin modelin yanıt sınırında eksik inceleme kalırsa pilot açılmaz.
+
 # Stüdyo v164 · Windows kişisel oturumu
 
 [İnceleme](docs/v164-baslangic.md) · [Kılavuz](docs/studyo-v164.md) · [Windows](docs/windows-v164.md)

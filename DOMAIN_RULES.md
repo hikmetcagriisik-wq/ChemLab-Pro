@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Uzman önerisinin ölçümle bağlantısı
+
+Aynı modelin denetçi ve koordinatör olarak iki kez yanıt vermesi bağımsız deney kanıtı sağlamaz. Kayıt sayısı yalnız bağlantıyı gösterir. Ölçümün kabul aralığı, birimi, belirsizliği, yöntemi ve numunesi kendi kaydında değerlendirilir. Bir sürümün veya pilot kütlesinin ölçümü başka bir öneriyi doğrulamaz. Ölçümü olmayan fikirler otomatik olarak başarısız sayılmaz.
+
 ## Kişisel plan ve uzman kararı
 
 Panel sayısı bilimsel kanıt sayısını göstermez. Aynı yetkili modeli kullanan roller ölçüm, üretim izni veya bağımsız yayın kaynağı sağlayamaz. Kişisel plan kotası hesap sahibine aittir. Cihazdaki çağrı sınırı maliyet veya kalan kredi taahhüdü vermez. Paylaşılan hizmet kişisel plan belirteci alamaz.

@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v165 · Uzman önerisinden ölçüme
+
+[Kılavuz](docs/studyo-v165.md) · [Windows](docs/windows-v165.md) · [Geri dönüş](docs/release.md)
+
+Her seçili teknik rolün ilk bulgusu denetçi ve koordinatörün önüne gelir. Uzman kontrolü tamamlanan bir pilotta **Deney sonucu ve performans → Uzmanların deney önerileri** yolunu açın. Gerekçeyi okuyun, deneyi plana aktarın ve kendi ölçümünüzü girin. Aynı proje sürümüne ve pilot koşullarına bağlı ölçümler ilgili öneride görünür. Kaynaklar ve model görüşleri laboratuvar onayı sağlamaz.
+
 ## ChemLab Pro v164 · Kişisel uzman oturumu
 
 [Windows kurulumu](docs/windows-v164.md) · [Kullanım](docs/studyo-v164.md) · [Geri dönüş](docs/release.md)

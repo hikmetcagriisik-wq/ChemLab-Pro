@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v165
+
+- test/specialist-scope.test.js altı ürün, tam rol kapsamı, eksik karşılık, teknik duruş, şema ve yeniden başlatmayı sınar. test/expert-peer.test.js ve test/expert-journal.test.js sabit altı yerine göreve atanan rol sayısını bekler.
+- test/peer-trials.test.js önceden kaydedilmiş ölçümün kaynağı, sürümü, kütlesi, pilotu ve önerisi değiştiğinde ayrılmasını sınar. Özdeş öneriler tek satırda görünür. Virgüllü ve tam sayılı deneyler ayrı kalır.
+- scripts/browser-decisions.cjs ile 320, 390 ve 1440 pikselde sentetik uzman işinden kalite deneyine, kayda ve yeniden açmaya gidilir. Açık ölçüm varsa deney seçimi değiştirilmez. Açık temada deney metni okunur olmalıdır.
+
 ## Stüdyo v164
 
 - node --test test/plan-expert.test.js ile Windows formu, yerel giriş dönüşü, hesap, kapsam, katalog, tamamlanmamış yanıt, sınır ve iptal kontrol edilir.

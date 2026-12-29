@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v165
+
+[Windows](windows-v165.md) · [Kılavuz](studyo-v165.md)
+
+Önbellek chemlab-pro-shell-v165. Uygulama, hizmet çalışanı ve sunucu aynı sürümde olmalı. Yeni işlerde beklenen denetim kapsamı değişti. Eski sürümde yarım kalan paneller otomatik devam etmez. Eski kayıtlar özgün kapsamıyla okunur. Dağıtımdan önce devam eden işleri tamamlayın ve her profilin şifreli yedeğini bağımsız doğrulayın.
+
+Geri dönüş için v164 paketini ayrı klasörden başlatın. Yeni kayıtlardaki deney planı normal metin olarak kalır. Sürüm eşleştirme görünümü v165 gerektirir. Kullanıcı verisi dönüştürülmez. Paylaşılan sunucuda kişisel plan açılmaz.
+
 ## Stüdyo v164
 
 [Windows](windows-v164.md) · [Kılavuz](studyo-v164.md)

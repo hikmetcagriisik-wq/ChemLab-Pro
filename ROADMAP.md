@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v165 · Uzman deneyi
+
+Her teknik rolün ilk bulgusuna iki yanıt aranır ve deney plana aktarılabilir. Fiziksel laboratuvarda farklı yöntem, lot ve üretim ölçeklerinde bağımsız doğrulama açık. Ölçüme bağlı öneri sayısından model başarısı çıkarılmamalı.
+
 ## v152 · Deney tasarımı
 
 v152 ile iki bağımsız karıştırma değişkeni ve iki yanıt için reçete serisi eklendi. Ayrı cihazlarda süreç karşılaştırması, çoklu lot doğrulaması ve maliyetle birlikte optimizasyon henüz bu serinin kapsamında yok.
