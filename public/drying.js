@@ -293,6 +293,86 @@
       dryRecovery:powder===0?0:dryRecovery,colourRecovery:powder===0&&feedStrength>0?0:colourRecovery,
       retained,warnings};
   }
-  const api={observeSpray,composition,feedBalance,trial,lines,allocations,compareTrials,conditionKeys};
+  // Persist only a reproducible recipe snapshot and the operator's raw readings.
+  // Calculated values are never imported as experimental evidence.
+  const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
+  const exact=(obj,keys)=>ensure(obj&&typeof obj==='object'&&!Array.isArray(obj)&&
+    Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k)),'Kurutma kayıt alanları geçersiz.');
+  const label=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[\u0000-\u001f]/.test(s);
+  const rd=()=>typeof module!=='undefined'&&module.exports?require('./rd-engine'):root.ChemRD;
+  function spraySource(d,f,batch){
+    const p=rd().sprayRecipe(f,batch);
+    ensure(p.ok,p.reason);
+    const source={v:1,project:d.projectId,revision:d.revisionId||'local',
+      position:d.report.formulations.indexOf(f)+1,title:f.title,batch,moisture:p.moisture,
+      rows:p.parts.map((r,i)=>[r.name,f.rows[i].form||'',f.rows[i].pct,r.group,r.km])};
+    sprayPlan(source);
+    return source;
+  }
+  function sprayPlan(source){
+    exact(source,['v','project','revision','position','title','batch','moisture','rows']);
+    const {v,project,revision,position,title,batch,moisture,rows}=source;
+    ensure(v===1&&label(project,128)&&label(revision,128)&&label(title,320)&&Number.isInteger(position)&&
+      position>0&&position<=60&&Array.isArray(rows)&&rows.length>0&&rows.length<=60,'Stüdyo kimliği veya sürümü eksik.');
+    const p={extractKg:0,carrierKg:0,addedWater:0,moisture,components:[]};
+    const names=[];
+    let main=0,carrier=0;
+    const recipe=rows.map(row=>{
+      ensure(Array.isArray(row)&&row.length===5,'Tartım satırı eksik.');
+      const [name,form,pct,group,km]=row;
+      ensure(label(name,300)&&(form===''||label(form,300))&&Number.isFinite(pct)&&pct>0&&pct<=100&&
+        ['extract','carrier','water'].includes(group)&&Number.isFinite(km)&&km>=0&&km<=100,'Tartım satırı geçersiz.');
+      if(group==='water')p.addedWater+=pct;
+      if(group==='extract'){p.extractKg+=pct;main+=pct*km}
+      if(group==='carrier'){names.push(name.trim());p.carrierKg+=pct;carrier+=pct*km}
+      p.components.push([group,km]);
+      return {name,form,pct};
+    });
+    p.extractKM=Math.min(100,main/p.extractKg);
+    p.carrierKM=p.carrierKg?Math.min(100,carrier/p.carrierKg):null;
+    p.carrier=names.length?names.join(' + '):'yok';
+    const plan=rd().sprayRecipe({kind:'spray_feed',targetPhase:'powder',targetForm:'powder_sd',rows:recipe,powderPlan:p},batch);
+    ensure(plan.ok,plan.reason);
+    return plan;
+  }
+  function sprayRecord(record){
+    exact(record,['source','measured','process']);
+    const {source,measured,process}=record,plan=sprayPlan(source);
+    exact(measured,['feedKg','feedKM','powder','powderMoisture','feedStrength','powderStrength']);
+    ensure(Object.values(measured).every(x=>x===null||Number.isFinite(x))&&
+      (measured.feedStrength==null||measured.feedStrength>0),'Ölçüm alanı sayı olmalı.');
+    const result=observeSpray(plan,measured);
+    exact(process,['machine','atomizer','inlet','outlet','rate','minutes','aw','awTemp']);
+    const {machine,atomizer,inlet,outlet,rate,minutes,aw,awTemp}=process;
+    ensure(label(machine,64)&&label(atomizer,90),'Kurutucu kodu ve atomizasyon yöntemini girin.');
+    const finite=Number.isFinite,temp=x=>finite(x)&&x> -273.15;
+    ensure((inlet===null&&outlet===null)||(temp(inlet)&&temp(outlet)),'Giriş ve çıkış hava sıcaklıklarını birlikte girin.');
+    ensure((rate===null&&minutes===null)||(finite(rate)&&rate>0&&finite(minutes)&&minutes>0&&finite(rate*minutes)),
+      'Ortalama besleme hızını (kg/sa) ve etkin besleme süresini (dk) birlikte girin.');
+    ensure((aw===null&&awTemp===null)||(measured.powder>0&&finite(aw)&&aw>=0&&aw<=1&&temp(awTemp)),
+      'Toz için su aktivitesi 0–1 arasında olmalı ve ölçüm sıcaklığıyla birlikte girilmeli.');
+    const {feedKg,feedKM,powder,powderMoisture,feedStrength,powderStrength}=measured;
+    const dry=feedKg*(feedKM/100);
+    const {reading}=trial({water:feedKg-dry,dry,moisture:plan.moisture,powder,powderMoisture,feedStrength,powderStrength});
+    const delivered=rate===null?null:rate*minutes/60;
+    if(delivered!==null&&Math.abs(delivered-feedKg)>1e-8*Math.max(delivered,feedKg))
+      result.warnings.push('Debi ve süreden hesaplanan miktar tartımla farklı. Ölçüm belirsizliği ve etkin süreyi kontrol edin.');
+    return {plan,reading,result,delivered};
+  }
+  function sprayReport(record){
+    const {source:s,process:c,measured:m}=record;
+    const {plan:p,delivered,result:r}=sprayRecord(record);
+    const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:8});
+    return ['Stüdyo '+s.project+' · Sürüm '+s.revision+' · Pilot '+s.position+' · '+s.title,
+      'Plan '+fmt(s.batch)+' kg yaş besleme · Hedef nem %'+fmt(s.moisture)+' · Teorik toz '+fmt(p.theoreticalPowder)+' kg',
+      ...s.rows.map(([name,form,pct,group,km])=>[name,form,'%'+fmt(pct),'KM %'+fmt(km)].filter(Boolean).join(' · ')),
+      'Tartım '+fmt(m.feedKg)+' kg · Ölçülen besleme KM %'+fmt(m.feedKM)+' · Toplanan toz '+fmt(m.powder)+' kg',
+      'Kurutucu '+c.machine+' · '+c.atomizer,
+      ...(c.inlet===null?[]:['Hava giriş / çıkış '+fmt(c.inlet)+' / '+fmt(c.outlet)+' °C']),
+      ...(delivered===null?[]:['Besleme '+fmt(c.rate)+' kg/sa × '+fmt(c.minutes)+' dk ÷ 60 = '+fmt(delivered)+' kg · Tartımdan fark '+fmt(delivered-m.feedKg)+' kg']),
+      ...(c.aw===null?[]:['Ölçülen su aktivitesi '+fmt(c.aw)+' · '+fmt(c.awTemp)+' °C']),
+      ...r.warnings,'Operatör ölçümü · Üretim veya kalite kabulü verilmedi.'];
+  }
+  const api={observeSpray,spraySource,sprayPlan,sprayRecord,sprayReport,composition,feedBalance,trial,lines,allocations,compareTrials,conditionKeys};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemDrying=api;
 })(globalThis);

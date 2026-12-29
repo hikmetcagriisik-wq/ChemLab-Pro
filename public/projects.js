@@ -353,6 +353,18 @@
         throw Error('Bu numunede kurutma deneme kodu zaten kullanıldı.');
       const engine=typeof module!=='undefined'&&module.exports?require('./drying'):root.ChemDrying;
       const {reading}=engine.trial(action.reading);
+      if(action.studio!==undefined){
+        const {reading:expected}=engine.sprayRecord(action.studio);
+        if(JSON.stringify(expected)!==JSON.stringify(reading))throw Error('Pilot ölçümleri ve kurutma kaydı uyuşmuyor.');
+        const source=action.studio.source,sample=find('sample',action.sampleId);
+        const origin=find('brief',sample.briefId);
+        if(sample.test!=='pilot'||origin?.data.batchKg!==source.batch||
+           origin.data.brief!=='Sprey kurutma · '+source.project+' · '+source.revision||
+           origin.data.product!==source.title.slice(0,300)||
+           events.some(e=>e.studio&&JSON.stringify(e.studio.source)!==JSON.stringify(source)))
+          throw Error('Stüdyo kaynağı veya pilot sürümü değişti.');
+        event.studio=structuredClone(action.studio);
+      }
       if(action.confirmed!==true)throw Error('Numune ve ölçüm esaslarını doğrulayın.');
       Object.assign(event,{sampleId:action.sampleId,runCode,reading,confirmed:true,
         method:text(action.method,'Kurutma ve analiz koşulları'),owner:text(action.owner,'Sorumlu',80),date:date(action.date)});
@@ -1038,6 +1050,35 @@
   function saved(){
     if(typeof window!=='undefined')window.dispatchEvent(new Event('chemlab-quality-update'));
   }
+  function linkedSprays(project,source){
+    const key=JSON.stringify(source);
+    return (project?.events||[]).filter(e=>e.type==='drying'&&e.studio&&JSON.stringify(e.studio.source)===key);
+  }
+  function appendSpray(previous,action){
+    const {studio,runCode,date:day,owner,method,confirmed}=action;
+    const engine=typeof module!=='undefined'?require('./drying'):root.ChemDrying;
+    const {reading}=engine.sprayRecord(studio);
+    const {source}=studio;
+    const matches=linkedSprays(previous,source);
+    if(previous&&!matches.length)throw Error('Kayıt aynı stüdyo sürümüne ve tartım planına bağlı olmalı.');
+    if(!confirmed)throw Error('Numuneyi ve ölçüm esaslarını doğrulayın.');
+    const id=()=>root.crypto.randomUUID();
+    const at=new Date().toISOString();
+    let project=previous;
+    if(!project)project=append(null,{type:'brief',title:('Kurutma · '+source.project+' · '+source.title).slice(0,90),
+      data:{brief:'Sprey kurutma · '+source.project+' · '+source.revision,product:source.title.slice(0,300),batchKg:source.batch}},id(),at);
+    let sampleId=action.sampleId;
+    if(sampleId){
+      if(!matches.some(e=>e.sampleId===sampleId))throw Error('Numune bu pilotla eşleşmiyor.');
+    }else{
+      sampleId=id();
+      const briefId=previous?previous.events.find(e=>e.id===matches[0].sampleId)?.briefId:project.id;
+      project=append(project,{type:'sample',briefId,test:'pilot',code:action.code,lot:action.lot,
+        due:day,acceptance:action.acceptance,owner},sampleId,at);
+    }
+    if(project.events.length>=5000)throw Error('Proje kayıt sınırına ulaştı. Yeni proje gerekli.');
+    return append(project,{type:'drying',sampleId,runCode,reading,confirmed,owner,method,date:day,studio},id(),at);
+  }
   function repository(indexedDB){
     let connection;
     function open(){
@@ -1078,6 +1119,29 @@
         tx.onabort=()=>reject(failure||Error('Depolama başarısız. Önceki sürüm korundu.'));
       });
     }
+    // A single transaction binds the first sample, brief and reading. Check again
+    // after obtaining the write lock, including tabs racing to create the project.
+    async function saveSpray(previous,action,current){
+      const input=structuredClone(action),base=previous&&structuredClone(previous);
+      const db=await open();
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects');
+        const req=base?store.get(base.id):store.getAll();
+        let next,failure;
+        req.onsuccess=()=>{
+          try{
+            if(!current())throw Error('Oturum, ölçüm veya stüdyo sürümü değişti.');
+            if(base?JSON.stringify(req.result)!==JSON.stringify(base):req.result.some(p=>linkedSprays(p,input.studio.source).length))
+              throw Error('Proje başka sekmede değişti. Numuneleri yeniden yükleyin.');
+            next=appendSpray(base?req.result:null,input);
+            const put=base?store.put(next):store.add(next);
+            put.onsuccess=()=>{if(!current()){failure=Error('Kayıt sırasında çalışma değişti.');tx.abort()}};
+          }catch(e){failure=e;tx.abort()}
+        };
+        tx.oncomplete=()=>{resolve(next);saved()};
+        tx.onabort=()=>reject(failure||Error('Deneme kaydedilemedi. Önceki kayıtlar korundu.'));
+      });
+    }
     async function restore(candidate){
       const next=replay(candidate);
       const db=await open();
@@ -1094,9 +1158,9 @@
         tx.onabort=()=>reject(Error(conflict?'Aynı, eski veya çakışan sürüm. Mevcut proje korundu.':'Yedek kaydedilemedi.'));
       });
     }
-    return {all,save,restore};
+    return {all,save,restore,saveSpray};
   }
-  const api={guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt,encryptBook,decryptBook};
+  const api={appendSpray,linkedSprays,guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt,encryptBook,decryptBook};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);
