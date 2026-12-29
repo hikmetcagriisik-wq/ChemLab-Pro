@@ -617,6 +617,13 @@ body.rd-modern .rdRadar small{color:#34566a;font-weight:600}
 .archiveHealthGrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding-block:12px;border-block:1px solid #407473}
 .archiveHealthGrid dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .archiveHealth p{font-size:14px;line-height:1.5}
+.archiveReviewCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:12px;align-items:start}
+.archiveReviewCard{min-width:0;padding:clamp(10px,2vw,20px);border-radius:12px;background:rgba(72,163,152,.07);border:1px solid #407473}
+.archiveReviewCard h3{font-size:1rem;margin:4px 0}
+.archiveReviewCard small{font-variant-numeric:tabular-nums}
+.archiveReviewCard details{border-top:1px solid rgba(72,163,152,.3);padding-top:8px}
+.archiveReviewNote{border-inline-start:3px solid #42988f;padding:8px 12px}
+.archiveReviewCard dt,.archiveReviewCard dd{line-height:1.45;font-size:14px}
 
 body:has(#tab-archive:not(.hidden) #archiveHealth[open]) #clai3-open{display:none!important}
 
