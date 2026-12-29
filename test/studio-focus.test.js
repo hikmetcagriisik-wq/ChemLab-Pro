@@ -95,7 +95,27 @@ test('studio focus, batch handoff, review progress and mobile layout',{skip:!exi
  const server=app.listen(0,'127.0.0.1');
  await new Promise(resolve=>server.once('listening',resolve));
  t.after(()=>server.close());
+ // Some Windows Edge builds exit successfully without emitting --dump-dom.
+ // Use the same fixture and assertions in an isolated context when Playwright is installed.
+ let automation;
+ if(process.platform==='win32'){
+  try{automation=require('playwright-core')}catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error}
+ }
+ const browser=automation&&await automation.chromium.launch({executablePath:chrome});
+ if(browser)t.after(()=>browser.close());
  for(const w of [390,320,1440]){
+  if(browser){
+   const page=await browser.newPage({serviceWorkers:'block',viewport:{width:w,height:900}});
+   try{
+    const root='http://127.0.0.1:'+server.address().port;
+    await page.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort());
+    await page.goto(root+'/?w='+w);
+    const status=await page.locator('#focus-result').textContent({timeout:10000});
+    assert.equal(status,'pass '+w);
+    t.diagnostic(status);
+   }finally{await page.close()}
+   continue;
+  }
   const profile=mkdtempSync(join(tmpdir(),'studio-'));
   try{
    const args=['--headless','--disable-gpu','--disable-background-networking','--disable-dev-shm-usage','--no-first-run','--user-data-dir='+profile,'--window-size='+w+',900','--dump-dom','http://127.0.0.1:'+server.address().port+'/?w='+w];
