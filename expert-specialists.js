@@ -69,6 +69,7 @@ function selectRoles(b,{consult=false}={}){
  if(/patent|new product development/.test(t))roles.push('innovation');
  if(i.app&&i.app!=='unknown'||/technical sales/.test(t))roles.push('sales');
  if(roles.includes('transfer')||/sustainability/.test(t))roles.push('sustainability');
+ if(b.stageReview&&!roles.includes(b.stageReview.role)&&Object.hasOwn(ROLES,b.stageReview.role))roles.push(b.stageReview.role);
  return roles;
 }
 const short=(s,n=900)=>typeof s==='string'?s.trim().slice(0,n):'';
@@ -103,7 +104,7 @@ async function runSpecialists({brief,evidence,call,progress=()=>{},onError=()=>{
  const groups=[roles.filter(r=>design.includes(r)),roles.filter(r=>![...design,'independent','coordinator'].includes(r)),['independent'],['coordinator']];
  const sources=Trace.annotate(evidence.sources||[],1000).map(({id,title,type,url,excerpt,liveStatus,citationStatus,provider,scope})=>({id,title,type,url,excerpt,liveStatus,citationStatus,provider,scope:short(scope,350)}));
  // Separate calls for specialist panels, each role produces its own structured result. Coordinator receives prior findings.
- const briefSafe={...(brief.measurementReview?{measurementReview:brief.measurementReview}:{}),terms:brief.terms,intent:brief.intent,known:brief.known,manufacturingTarget:brief.manufacturingTarget,archiveChecks:brief.archiveChecks,revision:brief.revision};
+ const briefSafe={...(brief.stageReview?{stageReview:brief.stageReview}:{}),...(brief.measurementReview?{measurementReview:brief.measurementReview}:{}),terms:brief.terms,intent:brief.intent,known:brief.known,manufacturingTarget:brief.manufacturingTarget,archiveChecks:brief.archiveChecks,revision:brief.revision};
  const results=[];let blocked=false,index=0;
  const parallel=typeof reservePair==='function'&&!panels.some(Boolean);
  const names=['Tasarım','Proses'];

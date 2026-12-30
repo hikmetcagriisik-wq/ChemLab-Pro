@@ -36,6 +36,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
    assert.deepEqual(body.input.map(x=>x.role),['developer','user']);
   }
   const q=JSON.parse(body.input[1].content[0].text);
+  if(q.brief?.stageReview||q.stageReview)reviews.push(q.brief?.stageReview||q.stageReview);
   const review=q.brief?.measurementReview||q.measurementReview;
   if(review){
    assert.deepEqual(q.brief?.known||q.known,{});
@@ -49,6 +50,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   const data=q.requiredCount?{title:'Sentetik deneme',sourceNotes:[{id:'L1',note:'Ölçüm tekrarı',passage:'L1:1'}],formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
    q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
+   q.stageReview?{answer:'Kontrol numunesini aynı koşullarda izleyin.',stage:q.stageReview.stage,reason:'Sıcaklık değişimi rengi etkileyebilir.',risk:'Karşılaştırma yanıltıcı olabilir.',experiment:'İşlem öncesi ve sonrası iki örnek ayırın.',method:'Aynı cihaz ve metotla renk farkını karşılaştırın.',criterion:'Önceden onaylanmış sınırlar yoksa denemeyi tekrarlayın.',sourceIds:['L1'],passage:'L1:1'}:
    q.measurementReview?{answer:'Sentetik değerlendirme. Bağımsız tekrar gerekli.',investigations:q.measurementReview.topics.map(({id})=>({
     id,hypothesis:'Numune homojen olmayabilir.',alternative:'Ölçüm yöntemi farklı olabilir.',
     experiment:'İkinci numuneyi aynı yöntemle ölçün.',stop:'Yöntem doğrulanmadıysa karşılaştırmayın.',sourceIds:['L1']

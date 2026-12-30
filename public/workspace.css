@@ -1004,3 +1004,15 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
 .rdRoleStatus .rdRoleConflict,.rdRoleStatus .rdRoleRow[data-state=hold]{background:#fff1df;color:#713809;padding:9px;border-radius:8px}
 .rdRoleStatus summary{cursor:pointer;font-weight:650;padding:8px 0}
 #rdComposer .rdRoleStatus strong,.rdRoleStatus .rdRoleCounts b,.rdRoleStatus strong,.rdRoleStatus h4{color:var(--rd-ink)}
+
+/* Studio guidance shares the pilot's theme and remains usable on narrow phones. */
+.rdCoach,.rdCoachAnswer{border:1px solid #3b948979;border-inline-start:4px solid #32ab98;border-radius:12px;background:#4096810c;padding:14px;margin-block:14px;overflow-wrap:anywhere;min-width:0;line-height:1.5}
+.rdCoach>div:first-child{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:center}
+.rdCoach>div:first-child small{background:#399b8922;padding:2px 10px;border-radius:20px}
+.rdCoach>p,.rdCoachAnswer p{margin:.5rem 0}
+.rdCoach summary{cursor:pointer;padding-block:10px;font-weight:650}
+.rdCoach small{display:block;line-height:1.5}
+.rdCoach .btn{margin-top:.65rem;max-width:100%;white-space:normal;min-height:42px}
+.rdCoach .rdCoachWarn{border-inline-start:3px solid #da9634;padding-inline-start:10px}
+.rdStageResult:not(:empty){margin-block-start:1rem}
+@media(max-width:480px){.rdCoach,.rdCoachAnswer,.rdCoach .expertStage{padding:9px}.rdCoach .btn{width:100%}}
