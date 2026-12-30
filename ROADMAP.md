@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v170 · İki geçmişi birlikte koruma
+
+Bağlı deneyler için yerel karşılaştırma ve tek dosyadan geri yükleme eklendi. İlgisiz kalite projeleri ayrı yedeklenir. Eski kayıtların asıl ölçümü, gerçek operatör kimliği ve tesis uygunluğu otomatik doğrulanamaz.
+
 ## v169 · Karşı deneylerin sonuçları
 
 Önerilerden yapılan deneyler ve operatör değerlendirmeleri ayrı izleniyor. Fabrika doğrulaması, gerçek model yetkisi, kurutma kayıtlarıyla iki yedek arasında otomatik uzlaşma ve karşılaştırılabilir bağımsız deneyler üzerinden performans değerlendirmesi açık.

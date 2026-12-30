@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Kurutma ölçümü ile karşı deney arasındaki bağ
+
+Yeni karşı deney kaydında proje, deneme ve numune kimliği ile numune ve ölçüm olaylarının içerik özeti bulunur. Aynı reçete satırları, stüdyo projesi, aday ve sürüm aranır. Ölçüm yeniden hesaplanır ve incelenen uyarının gerçekten ortaya çıktığı kontrol edilir. Sonradan eklenen olaylar geçmişi geçersiz kılmaz. Kütle farklıysa ölçek farkı gösterilir. Kurutma denemesi karşı deneyde doğrudan sayısal referans olarak kullanılamaz.
+
+Eski kayıtta içerik özeti bulunmadığı için ilk verinin değişmediği ileri sürülemez. Eşleşmenin dayanağı yerel kayıtların tutarlılığıdır. Elektronik imza, operatör kimliği veya fiziksel numune doğrulaması sağlamaz.
+
 ## Karşı deneyde gözlem ile yorumun ayrılması
 
 Aynı reçete ve ölçekte farklı numuneler gerekir. Sayısal fark için özellik, birim, yöntem, sınırlar ve boş olmayan lot aynı olmalıdır. İki belirsizlik de girilmiş olmalıdır. Fark ikinci ölçümden ilk ölçüm çıkarılarak bulunur. Merkez farkının mutlak değeri belirsizlikler toplamını aşmıyorsa aralıklar örtüşür veya temas eder. Bu bir güven düzeyi veya anlamlılık testi değildir. Kurutma bulgusu ayrı bir kayıt türüdür ve tek başına karşılaştırma bazı sağlamaz.

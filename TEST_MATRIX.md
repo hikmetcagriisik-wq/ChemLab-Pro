@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v170
+
+- test/experiment-backup.test.js kapsam, iki deney üzerinden ilk kayda ulaşma, parolanın yanlış olması, dosya değişikliği, eski kayıtlar, çakışmalar, numune ve yöntem değişiklikleri ile yeni sürümün korunmasını doğrular.
+- scripts/browser-linked-backup.cjs şifreli dosyayı bir profilde indirir ve ikinci profilde çevrimdışı geri yükler. Yanlış parola, iptal, önizleme sonrasında değişen defter ve aynı dosyanın yeniden açılmasını sınar. 390 pikselde bir yazım için kota hatası üretir ve kalan işin tamamlandığını kontrol eder.
+- scripts/browser-measurements.cjs bir kurutma uyarısından başlayan iki sentetik model incelemesini gerçek masaüstü uygulamasında kaydeder. 320 ve 390 pikselde son deneyden ilk kurutma olayına geçişi, 1440 pikselde eski kayıt reddini sınar. Kurutma bağlantısı paylaşılmadan kontrol başlıkları karşılaştırılır.
+- CHEMLAB_TEST_WEBKIT=1 ile aynı senaryolar mobil WebKit üzerinde çalıştırılır. Windows paketinin klasörü browser-linked-backup.cjs için ilk argüman, browser-measurements.cjs için genişlikten sonraki argümandır.
+
 ## Stüdyo v169
 
 - test/investigation.test.js ilk ölçümü, kayıt sırasını, yorumun zorunlu alanlarını, kopuk bağlantıları, yanlış ölçüm koşullarını, sınır temasını, arşiv birleştirmeyi ve sonraki model isteğinde yorum gizliliğini denetler.

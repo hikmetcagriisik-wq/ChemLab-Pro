@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v170 · Deneyleri projeleriyle taşıma
+
+[Kılavuz](docs/studyo-v170.md) · [Windows](docs/windows-v170.md) · [Yayın ve geri dönüş](docs/release.md)
+
+**Deney hafızası → Deneyleri projeleriyle yedekle** ile tüm tesis defterini ve karşı deneylere dayanak olan kurutma projelerini tek şifreli .clpb dosyasına alın. Yeni tarayıcıda aynı bölümden dosyayı inceleyip onaylayın. **Karşı deney sonuçları → Kurutma kaydını aç** seçili ölçüme gider. Bu işlem yalnız cihazınızda yapılır. Dosya fiyatlar ve lotlar içerebilir. İlgisiz projeler ve özel reçete arşivi bu dosyaya dahil değildir.
+
 ## ChemLab Pro v169 · Karşı deney sonuçları
 
 [Kılavuz](docs/studyo-v169.md) · [Windows](docs/windows-v169.md) · [Yayın ve geri dönüş](docs/release.md)

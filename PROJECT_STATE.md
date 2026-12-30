@@ -1,3 +1,11 @@
+# Stüdyo v170 · Bağlı deney yedeği
+
+[Başlangıç](docs/v170-baslangic.md) · [Kılavuz](docs/studyo-v170.md) · [Windows](docs/windows-v170.md)
+
+Kurutma bulgusu ile başlayan karşı deneylerde numune ve ölçümün içerik özeti artık tesis kaydına bağlanıyor. Bağlantı, sonraki bir karşı deneyden de izlenebiliyor. Kimlik ve içerik eşleşince operatör proje geçmişindeki ilgili olayı açabiliyor. Başlangıç içeriği saklanmayan eski kayıtlar ayrı etiketleniyor. Deney defterindeki gerçek veriler model isteğinin parçası değil.
+
+Yeni .clpb akışı mevcut CLP ve CLPF dosyalarını korur. Proje geçmişleri IndexedDB içinde birlikte kaydedilir. Tesis defteri tarayıcı yerel deposunda kalır. İki depo tek işlem desteklemediğinden, ikinci yazım başarısızsa ilk adım korunur ve aynı dosyayla eksikler tamamlanabilir. Bu, sunucuyla otomatik eşitleme sağlamaz.
+
 # Stüdyo v169 · Karşı deney kaydı
 
 [Başlangıç](docs/v169-baslangic.md) · [Kılavuz](docs/studyo-v169.md) · [Windows](docs/windows-v169.md)

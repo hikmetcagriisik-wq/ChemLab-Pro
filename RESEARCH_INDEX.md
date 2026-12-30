@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v170 kayıt izlenebilirliği
+
+Yerel verinin karşılaştırılması ve yedeklerden yeniden oynatılması yazılım denetimidir. Fiziksel deneme, dış model değerlendirmesi veya yeni bir bilimsel yayın kanıtı oluşturmaz. Sentetik doğrulama koşulları TEST_MATRIX.md içinde listelenir.
+
 ## v169 karşı deneyleri
 
 İki ölçümün aralık karşılaştırması yerel aritmetik kuralıdır. Deney yorumu operatör beyanı olarak tutulur. Karar sınırları hakkında aşağıdaki MET-168-01 kaydı geçerlidir. Yeni bir yayın, model doğruluğu veya gıda mevzuatı doğrulaması iddia edilmiyor.

@@ -1,6 +1,18 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v170
+
+[Windows](windows-v170.md) · [Kılavuz](studyo-v170.md)
+
+Önbellek chemlab-pro-shell-v170. experiment-backup.js ile stüdyo, ölçüm, proje ve tesis betiklerini birlikte güncelleyin. Kaynak kurulumunda docs/studyo-v170.md, Windows dağıtımında Kilavuz.pdf gerekir.
+
+**Yedek kapsamı** Tesis defterinin tamamı ve dayanak kurutma projelerinin tam geçmişi .clpb içindedir. Diğer projeler için ayrı .clp dosyaları alın. Kurutmaya bağlı karşı deney yoksa tesis için .clpf kullanın. 8 MiB sınırını aşan verilerde mevcut ayrı yedekleri kullanın. Dosyayı farklı bir profilde sınayın ve parolayı ayrı saklayın.
+
+**Geri yükleme** Dosyayı inceleyip proje sayısını kontrol edin. Mevcut tesis verisi değişecekse önce şifreli .clpf koruma indirmesi başlatılır. Daha yeni uyumlu proje geri alınmaz. Ayrılan geçmişler birleştirilmez. Projeler eklenip tesis defteri yazılamazsa yer açın, aynı dosyayı yeniden açıp kalan veriyi onaylayın. İşlem sürerken başka sekmede kayıt değiştirmeyin.
+
+**Geri dönüş** Geçiş öncesi v169 yedeklerini ayrı bir profilde koruyun. v170 ile oluşturulan yeni içerik bağlantıları eski uygulamada okunamayabilir. v169 çalıştırmak için temiz bir profil ve geçiş öncesi yedek kullanın. v170 defterini silmeyin. Eski sürümde yeni kayıt türünü geri yüklemeyin. Üretim veritabanı dönüşümü yoktur.
+
 ## Stüdyo v169
 
 [Windows kurulumu](windows-v169.md) · [Kılavuz](studyo-v169.md)
