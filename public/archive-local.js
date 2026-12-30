@@ -117,6 +117,10 @@
   }
   return matches.sort((x,y)=>Number(y.full)-Number(x.full)||y.anchors-x.anchors||y.roles-x.roles||y.overlap-x.overlap||y.common-x.common).slice(0,4);
  }
- const api={norm,terms,parse,inspect,rank,signals,checkTexts,comparePages};
+ function checkIds(texts){
+  if(!Array.isArray(texts))throw Error('archive checks');
+  return Object.keys(rules).filter(id=>texts.includes(rules[id][2]));
+ }
+ const api={norm,terms,parse,inspect,rank,signals,checkTexts,checkIds,comparePages};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChemArchiveLocal=api;
 })(globalThis);

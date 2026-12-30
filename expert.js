@@ -6,7 +6,8 @@ const {validateReferences}=require('./expert-evidence');
 const Product=require('./expert-product');
 const RD=require('./public/rd-engine');
 const Decisions=require('./expert-decisions');
-const {checkTexts}=require('./public/archive-local');
+const {checkTexts,checkIds}=require('./public/archive-local');
+const Measurements=require('./public/measurement-review');
 // Fixed public vocabulary. No original question, customer identifiers, prices or private recipe rows reach providers.
 const EXTRA=[
  ['new product development',/yeni ürün|inovasyon|ürün fik|yeni fikir|portföy/],['patent',/patent/],
@@ -90,6 +91,11 @@ function revision(body,q){
 }
 const {targets}=require('./public/brief');
 function prepare(body){
+ let measurementReview;
+ if(body&&Object.hasOwn(body,'measurementReview')){
+  try{measurementReview=Measurements.validate(body)}
+  catch{return {targetErrors:['Ölçüm incelemesinde yalnız izinli teknik konu kodları kullanılabilir.']}}
+ }
  const question=typeof body?.question==='string'?body.question.slice(0,4000):'';
  const k=body?.known&&typeof body.known==='object'?body.known:{};
  const previous=body?.followUp===true&&Array.isArray(body?.priorTerms)?body.priorTerms.slice(0,30).filter(t=>typeof t==='string'&&techTerms(t).includes(t)):[];
@@ -144,7 +150,7 @@ function prepare(body){
  const basisKg=100;
  let archiveChecks=[];try{archiveChecks=checkTexts(body?.archiveChecks??[])}catch{}
  const charge=extraction&&known.rawKg!=null&&known.ratio!=null?{perCycleKg:Number((known.rawKg*known.ratio).toFixed(6)),totalKg:known.cycles!=null?Number((known.rawKg*known.ratio*known.cycles).toFixed(6)):null}:null;
- return {...(parsed.errors.length?{targetErrors:parsed.errors}:{}),revision:revision(body,question),terms,known,hints,intent,...(colorSelection?{colorSelection}:{}),manufacturingTarget,allowedRecipeKinds:Product.allowedKinds(manufacturingTarget),extraction,followUp:body?.followUp===true,basisKg,basisSource:'reference',charge,archiveChecks,stockReference:RD.inventory.map(({pattern,...x})=>x),auxiliaryPreferences:RD.auxiliaries};
+ return {...(parsed.errors.length?{targetErrors:parsed.errors}:{}),...(measurementReview?{measurementReview}:{}),revision:revision(body,question),terms,known,hints,intent,...(colorSelection?{colorSelection}:{}),manufacturingTarget,allowedRecipeKinds:Product.allowedKinds(manufacturingTarget),extraction,followUp:body?.followUp===true,basisKg,basisSource:'reference',charge,archiveChecks,stockReference:RD.inventory.map(({pattern,...x})=>x),auxiliaryPreferences:RD.auxiliaries};
 }
 const Coverage=require('./expert-coverage');
 const SCHEMA={application:{name:'algılanan aplikasyon',matrix:'matris ve faz',targetColor:'hedef renk',ph:'tipik pH / varsayım',thermal:'tipik proses ve ürün iç sıcaklığı; gerekirse ısı yok',form:'uygun ticari form ve gerekçe',constraints:'renk değişimi, optik/duyusal risk'},dosages:[{material:'ticari preparat',application:'nihai gıda / deneme matrisi',lowPct:0.01,startPct:0.02,highPct:0.04,reason:'aralık neden ve TDS/renk gücü bağımlılığı',method:'deneme ve doz ayarı'}],regulatory:[{market:'Türkiye / AB',issue:'kategori, kimlik, limit, etiket, solvent ve saflık kontrolü',sourceId:'R1 veya boş'}],sourceNotes:[{id:'L1 / R1 / M1',note:'doğrudan ilgili kaynaktan çıkarım; sınırları'}],title:'...',summary:'Kısa ve doğrudan yapılacak iş',recommendation:'Önerilen yol ve neden',parameters:[{name:'pH / sıcaklık / süre / faz / doz / solvent / oran / ekipman',value:'önerilen başlangıç veya aralık, birim',reason:'neden',verify:'nasıl doğrulanır'}],formulations:[{title:'pilot seçenek',colorStrategy:'hedef ton için tek veya çok pigment yaklaşımı, oranların nedeni',targetForm:'liquid_ws | liquid_os | powder_sd | dry_blend | oil_emulsion | oil_from_water | water_dispersible | anhydrous',targetPhase:'water | oil | o_w | w_o | powder | dry_blend',kind:'colorant_preparation | finished_food | extraction_charge | dry_seasoning | sauce | glaze | spray_feed',basis:'girdi kütle esası, ekstraksiyonda toplam şarj',reason:'neden tercih edilir',rows:[{name:'genel hammadde',role:'işlev',why:'neden bu madde ve oran',effect:'preparatta ve müşteri uygulamasında ne yapar',substitutes:[{name:'alternatif hammadde',condition:'hangi koşulda, ne değişir, gerekirse oran yeniden hesaplanır'}],form:'ticari form / aktif değil',phase:'faz',pct:100}],manufacturingSteps:[{step:'yalnız bu reçetenin üretim adımı',equipment:'ekipman',settings:'sıra, tartım, ürün sıcaklığı, süre, ekipman koşulu',reason:'neden',check:'ölçüm ve durdurma kriteri',execution:'uygulama adımı ve ekleme sırası',correction:'sapma durumunda düzeltme',record:'kaydedilecek gerçek ölçüm'}],quality:[{test:'test',method:'yöntem',target:'pilot kriter'}],advantages:['performans / üretim / maliyet avantajı'],disadvantages:['dezavantaj ve sınır'],useConditions:['kullanım/ekleme sırası, sıcaklık, doz, pazar'],critical:['kritik koşul ve düzeltici faaliyet'],extractionPlan:{rawBasis:'girdi yaş/kuru miktarı',solvent:'kg ve tür; hazırlama',ratio:'kg/kg ve baz',pH:'pilot hedef ve titrasyon',temperature:'ürün sıcaklığı',time:'süre',separation:'filtrasyon ve posa',evaporation:'vakum, ürün sıcaklığı, görünür Brix hedefi ve ölçüm, gerekmezse neden',massBalance:'ölçüm planı ve koşullu teorik hesap'},extractionNumbers:{filtrateKg:60,startKM:8,targetKM:35,initialBrix:8,targetBrix:40,assumptions:'yalnız örnek senaryo; Brix uygulanmıyorsa iki Brix alanı null'},powderNumbers:{extractKg:30,extractKM:35,carrierKg:15,carrierKM:95,addedWater:55,carrier:'taşıyıcı ismi',components:[['extract',35],['carrier',95],['water',0]],moisture:4,recovery:null,inlet:'pilot hava sıcaklığı aralığı',outlet:'pilot hava sıcaklığı aralığı',note:'varsayım ve sınırlar'},applicationDose:{material:'bu preparat',application:'müşteri ürünü',lowPct:0.01,startPct:0.02,highPct:0.04,reason:'pilot gerekçe',method:'uygulama'},risks:['..']}],process:[{step:'işlem',equipment:'ekipman',settings:'pilot aralık ve koşul',reason:'neden',check:'kontrol / durdurma kriteri'}],quality:[{test:'ölçüm',method:'nasıl ölçülür',target:'pilot hedef veya ölçümle belirlenecek'}],alternatives:[{title:'ikinci yaklaşım',why:'fark',tradeoff:'risk / sınırlama'}],verification:['pilot ve ölçüm planı'],questions:['yalnız kritik karar öncesi ölçüm ve neden']};
@@ -398,18 +404,28 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
  // Actual reservation is atomic and occurs after research, immediately before dispatch.
  const pairCheck=()=>!panelBudget||!continuity.enabled()?{code:409}:
    panelBudget(process.env.CHEMLAB_OPENAI_WEB_RESEARCH==='true'?3:2,false);
- // No company lookup, external search, job creation or provider reservation during preview.
+ // Only an explicit archive selection permits a local lookup. No provider calls in preview.
  app.post('/api/expert/preview',auth,limit,(req,res)=>{
   res.set?.('Cache-Control','private, no-store');
   if(process.env.CHEMLAB_FACTORY_RD!=='true'||req.body?.mode!=='openai')return res.status(409).json({ok:false,error:'OpenAI tesis incelemesi kullanılamıyor.'});
   const b=prepare(req.body);
   if(b.targetErrors)return res.status(422).json({ok:false,error:b.targetErrors.join(' '),code:'invalid_targets'});
   if(!b.terms.length&&!Object.keys(b.hints).length&&!Object.keys(b.known).length)return res.status(422).json({ok:false,error:'Ürün, matris veya teknik hedef belirtin.'});
+  let approved=req.body;
+  if(req.body.useCompanyChecks===true&&!b.measurementReview){
+   let archiveChecks;
+   try{archiveChecks=checkIds([...b.archiveChecks,...companyChecks(b.intent)])}
+   catch{return res.status(503).json({ok:false,error:'Arşiv kontrolü hazırlanamadı.'})}
+   b.archiveChecks=checkTexts(archiveChecks);
+   approved={...req.body,archiveChecks};
+  }
   const plan=require('./expert-specialists').preview(b,req.body.consult===true);
+  if(req.body.useCompanyChecks===true)plan.archiveChecks=approved.archiveChecks;
+  if(b.measurementReview)plan.measurementReview=b.measurementReview;
   if(req.body.parallelPanels===true)plan.parallelPanels=!pairCheck();
   const desktop=app.locals?.windowsApi;
   const available=!!status().openai&&!paused('openai');
-  if(desktop)plan.windowsApi={...desktop.view(),fits:desktop.preview(req.body,available?plan.maxCalls:0)};
+  if(desktop)plan.windowsApi={...desktop.view(),fits:desktop.preview(approved,available?plan.maxCalls:0)};
   return res.json({ok:true,plan,available});
  });
  app.post('/api/expert/continue',auth,limit,async(req,res)=>{
@@ -481,8 +497,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
    if(denied)throw Object.assign(Error('panel budget'),{status:denied.code});
    if(work)work.parallel=true;
   }:undefined;
-  // Private matching contributes fixed public checklist sentences only, not raw source records.
-  if(!attempt)try{b.archiveChecks=[...new Set([...b.archiveChecks,...companyChecks(b.intent)])];}catch{}
+  // The approved public IDs travel with the request. Never enrich them after consent.
   if(!consult&&!b.terms.length&&!Object.keys(b.hints).length)return res.status(422).json({ok:false,error:'Bir genel hammadde, ürün/matris veya işlem adı yazın (örn. glikoz, siyah havuç ekstraksiyonu, mor içecek).'});
   const researchFor=async options=>{
    if(resumed)return resumed.evidence;
@@ -519,6 +534,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
    if(ideation)context.optionMenu=Decisions.menu(b);
    if(b.terms.includes('new product development'))context.assignment='Sunulan teknik girdilerle yeni ürün fikirlerini karşılaştır. Ayrı matris, yatırım gereksinimi, maliyet belirsizliği, pazar riski ve ilk doğrulama deneyi belirt. Stok varsayma.';
    if(b.terms.includes('troubleshooting'))context.assignment='Olası kök nedenleri kanıtlarına göre sırala. Her hipotez için ayırt edici ölçüm, güvenli düzeltme ve önleme planı ver. Partiyi serbest bırakma.';
+   if(b.measurementReview)context.measurementReview=b.measurementReview;
    if(!attempt&&!admit([name],res,false))return;
    busy=true;
    const deep=name==='openai'&&factoryMode&&process.env.CHEMLAB_SPECIALIST_AGENTS==='true';
@@ -547,8 +563,14 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
     }
     progress('Teknik danışmanlık · bulguların birleştirilmesi');
     reserveProvider(name);
-    const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında Türkçe yanıt ver. Uzman bulguları veya kaynaklar verilmişse ayrıntılı gerekçeli cevap ver; kaynak ID ile ilişkilendir, alıntı uydurma, çelişkileri ve pilot varsayımlarını belirt. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme. comparison içindeki aralıklar yalnız teknik öneridir. Eksik incelemeyi tamamlanmış sayma.'+(ideation?Decisions.ideaPrompt:''),JSON.stringify(context),{draft:true,compact:true,outputLimit:deep?3000:800,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(deep?100000:45000)])});
+    const result=await (name==='openai'?openai:gemini)('Türkçe gıda Ar-Ge danışmanısın. JSON {"answer":"..."} yaz. Son teknik konuya ürün ve önceki konular bağlamında Türkçe yanıt ver. Uzman bulguları veya kaynaklar verilmişse ayrıntılı gerekçeli cevap ver; kaynak ID ile ilişkilendir, alıntı uydurma, çelişkileri ve pilot varsayımlarını belirt. Öneri, gerekçe, bir doğrulama deneyi. Tartımlar gizli. Kesin doz, mevzuat veya üretim onayı uydurma. Reçeteyi değiştirdiğini söyleme. comparison içindeki aralıklar yalnız teknik öneridir. Eksik incelemeyi tamamlanmış sayma.'+(ideation?Decisions.ideaPrompt:'')+(b.measurementReview?Measurements.instruction:''),JSON.stringify(context),{draft:true,compact:true,outputLimit:b.measurementReview?3000:deep?3000:800,signal:AbortSignal.any([consultSignal,AbortSignal.timeout(deep?100000:45000)])});
     const raw=JSON.parse(result.answer),answer=raw.answer;
+    if(b.measurementReview){
+     try{
+      const investigations=Measurements.checkAnswers(raw,b.measurementReview,context.evidence?.sources);
+      return finishConsult(200,{ok:true,answer,investigations,provider:name,topic:context.topic.join(', '),...(evidence?{evidence}:{})});
+     }catch{return finishConsult(502,{ok:false,code:'invalid_investigation',error:'Ölçüm incelemesinde eksik başlık, geçersiz kaynak veya hatalı yanıt. Kayıtlar korunuyor.'})}
+    }
     const ideas=ideation?(context.comparison?.peer&&context.comparison.state!=='test'?[]:Decisions.routes(raw.ideas,context.optionMenu,evidence)):null;
     if(typeof answer!=='string'||!answer.trim())throw Error();
     return finishConsult(200,{ok:true,...(ideation?{ideas,targets:b.known}:{}),answer:answer.slice(0,deep?12000:2000),provider:name,topic:context.topic.join(', ')||'pH / °C',...(evidence?{evidence}: {})});
