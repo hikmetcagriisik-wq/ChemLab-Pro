@@ -1,3 +1,11 @@
+# Stüdyo v172 · Kaynaklı deney hafızası
+
+[Başlangıç](docs/v172-baslangic.md) · [Kılavuz](docs/studyo-v172.md) · [Windows](docs/windows-v172.md)
+
+Yeni aşama deneyleri ön tahmin veya doğrudan ölçümle kayıt altına alınabiliyor. Öneri, gerekçe, risk, yöntem, önerilen ölçüt ve okunan kaynak bölümü yerel defterde ölçümle ilişkilendiriliyor. Kaynak kopyası ve eski sonuçlar yeni model isteğine eklenmiyor. Uygun geçmiş planı aynı pilotta tekrar seçmek model çağrısı yapmıyor.
+
+Aynı projede aday, aşama, kütle, reçete veya proses değiştiğinde farklı kayıtlar birbirine karışmıyor. Yeniden yüklemede Windows oturumu alınmadan eski kartların düzenleme yetkisi oluşturulmuyor. Talep ekranı parti kütlesi açıkça ayırt edilemediğinde uyarıyor. Eski düz metin önerilerden kaynak veya gerçek ölçüm türetilmiyor.
+
 # Stüdyo v171 · Aşama danışmanı
 
 [Başlangıç](docs/v171-baslangic.md) · [Kılavuz](docs/studyo-v171.md) · [Windows](docs/windows-v171.md)

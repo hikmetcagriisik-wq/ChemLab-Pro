@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Aşama önerisinin ölçümle ilişkisi
+
+Sayısal deney, önerinin belirttiği özelliğe ait olmalıdır. Belirlenemeyen özellik ve mevzuat değerlendirmesi doğrudan ölçüm planına aktarılmaz. Sayısal hedef, ölçüm, yöntem kodu ve belirsizlik operatör tarafından girilir. Yöntem kodu, önerilen yöntemin laboratuvarda uygulandığını ispatlamaz.
+
+İlk ölçümün durumu mevcut aralık motorundan gelir. Tekrarın sonucu ilk sapmayı silmez. Kaynak, öneri, aday ve ölçüm eşleşmesi yerel kayıt tutarlılığıdır. Modelin doğruluğu, mevzuat uygunluğu veya üretim izni anlamına gelmez. Kayıt elle değiştirilirse tutarsız alanlar reddedilir. Bu mekanizma elektronik imza veya değişmez bir kayıt sistemi sağlamaz.
+
 ## Aşamadan deneye
 
 Teknik hedeflerin yalnız pH, sıcaklık ve süre alanları izinli aralıklarda paylaşılabilir. Aşama, ürün sınıfı, faz, form, uygulama, renk, emülsiyon ve aroma kodları sınırlı sözlüklerden gelir. Aday konumu ve yerel çalışmanın içerik özeti model kapsamına girmez.

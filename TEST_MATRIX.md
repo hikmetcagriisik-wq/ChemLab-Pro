@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v172
+
+- test/stage-memory.test.js ve test/stage-coach.test.js kaynak ve öneri bağlantılarını, teknik alanları, ölçüm türünü, tekrarların sayımını, ön tahminleri ve bozuk yedek reddini sınar.
+- scripts/browser-stage-coach.cjs gerçek yerel sunucu ve sentetik OpenAI yanıtı ile çalışır. 320 pikselde tahmini sabitleyip aralık dışı ilk ölçümü kaydeder. 390 pikselde doğrudan ölçüm, şifreli yedek, yenileme, çevrimdışı tekrar, sınırla örtüşme ve eski pilot reddi sınanır. 1440 pikselde inceleme sırasında değiştirilen reçete yanıtı durdurur.
+- Aynı betik WebKit ve Windows kişisel plan/API simülasyonlarında çalıştırılabilir. Önceki v171 senaryolarındaki çağrı tavanı korunur.
+
 ## Stüdyo v171
 
 - test/stage-coach.test.js yedi aşamada uzman seçimini, dört ürün bağlamını, mor içeceğin sayısal hedeflerini, alan izinlerini ve metin bağlantılarını sınar.

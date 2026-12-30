@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v172
+
+[Windows](windows-v172.md) · [Kılavuz](studyo-v172.md)
+
+Önbellek chemlab-pro-shell-v172. Yeni stage-memory.js ve stage-coach.js betikleriyle pilot-review.js, expert-panel.js, tema ve servis çalışanını birlikte güncelleyin. Yeni aşama önerisi için metric alanı gereklidir. Önceki sürümün bekleyen görevlerini güncellemeden önce tamamlayın. Yenilenmiş ekran otomatik model tekrarı yapmaz.
+
+**Yedek ve geri dönüş** v171 profili ve paketini koruyun. Deney planı ve kaynak verisi yeni ölçüm ve tahminlerin stagePlan alanında .clpf veya bağlı proje varsa .clpb içinde taşınır. Yedeği ayrı profilde deneyin. Eski uygulama yeni tahminleri okuyamayabilir. Geri dönerken v171 için geçiş öncesi yedeği ayrı profilde kullanın. v172 ile girilen kayıtları ayrıca saklayın. Üretim veritabanı dönüşümü gerekmez.
+
 ## Stüdyo v171
 
 [Windows](windows-v171.md) · [Kılavuz](studyo-v171.md)

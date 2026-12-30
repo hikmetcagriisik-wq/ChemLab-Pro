@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v172 kaynakların deney geçmişinde korunması
+
+Modelin verdiği kimlikler yalnız alınan metinlerle eşleştirilir. Yöntem ve risk ile birlikte seçilen metin bölümünün yerel kopyası, başlık, HTTPS bağlantısı, varsa yıl ve erişim türü saklanır. Tam metin araştırması varsayılmaz. Yedek açarken kaynak bölümü tekrar hesaplanır. Bağlantının güncelliği ve teknik uygulanabilirliği ayrıca incelenmelidir. Sentetik kaynaklar bilimsel kanıt değildir.
+
 ## v171 aşama incelemesi
 
 Önerideki kaynak kimliği ve bölüm numarası yalnız alınmış, hariç tutulmamış, tekil ve metni mevcut kayıtlarda aranır. Bağlantı ve alıntı yerel kayıttan gösterilir. Kaynak bulunmazsa öneri hipotez olarak kalır. Sentetik test yayınları bilimsel dayanak olarak kullanılmaz.

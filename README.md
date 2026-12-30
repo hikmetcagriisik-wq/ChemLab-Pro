@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v172 · Uzman önerilerinin sonuçları
+
+[Kılavuz](docs/studyo-v172.md) · [Windows](docs/windows-v172.md) · [Yayın ve geri dönüş](docs/release.md)
+
+**Deney hafızası → Uzman önerilerinin sonuçları** bölümünde numuneyi arayın. Hangi önerinin denendiğini, kaynak metnini, ölçümü, sınırları ve varsa tekrarları birlikte inceleyin. Aynı pilotun deney kartında **Aynı planla yeni numune** önceki planı çevrimdışı seçer. Her yeni ölçümü ayrı girin. Açık sapma varsa önce sapma incelemesini tamamlayın.
+
 ## ChemLab Pro v171 · Aşama danışmanı
 
 [Kılavuz](docs/studyo-v171.md) · [Windows](docs/windows-v171.md) · [Yayın ve geri dönüş](docs/release.md)
