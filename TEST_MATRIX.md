@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v169
+
+- test/investigation.test.js ilk ölçümü, kayıt sırasını, yorumun zorunlu alanlarını, kopuk bağlantıları, yanlış ölçüm koşullarını, sınır temasını, arşiv birleştirmeyi ve sonraki model isteğinde yorum gizliliğini denetler.
+- scripts/browser-measurements.cjs kurutma denemesi, pilot ölçümü ve yeni numune arasındaki bağlantıyı 320 ve 390 pikselde sınar. İlk sapmada sıralama değişse de seçilen pilot korunur. Çevrimdışı inceleme, yorum değiştiğinde karşılaştırmanın iptali, iki tema, şifreli CLPF dönüşü ve geçmiş kontrol edilir. 1440 pikselde değişmiş kayıtla eski yanıtın kullanılması engellenir.
+- desktop/check-portable.cjs kılavuzun yetkisiz ve farklı kökenli isteklere kapalı olduğunu, yetkili yanıttaki baytların doğru belgeyle eşleştiğini sınar.
+
 ## Stüdyo v168
 
 - test/measurement-review.test.js belirsizlik, yön, eksik ölçüm, kurutma, genel ürün terimleri, izinsiz veri, arşiv tercihi ve yanıt doğrulamasını sınar.

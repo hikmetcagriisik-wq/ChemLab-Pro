@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v169 · Karşı deneylerin sonuçları
+
+Önerilerden yapılan deneyler ve operatör değerlendirmeleri ayrı izleniyor. Fabrika doğrulaması, gerçek model yetkisi, kurutma kayıtlarıyla iki yedek arasında otomatik uzlaşma ve karşılaştırılabilir bağımsız deneyler üzerinden performans değerlendirmesi açık.
+
 ## v168 · Açık ölçümden deney planına
 
 Kurutma ve pilot denemelerinde yerel değerlendirme ve yetkili OpenAI incelemesi birbirine bağlandı. Model hipotezlerinin laboratuvarda doğrulanması, gerçek yetki ve tesis koşullarına bağlı sonuçlarının izlenmesi açık.

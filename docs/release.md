@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v169
+
+[Windows kurulumu](windows-v169.md) · [Kılavuz](studyo-v169.md)
+
+Sunucu ve web dosyalarını birlikte dağıtın. Hizmet çalışanı chemlab-pro-shell-v169 kullanır. Masaüstünde Kilavuz.pdf veya docs/studyo-v169.md bulunmalıdır. Windows yerel bağlantısı yalnız oturum içinde GET /kilavuz adresidir. Şirket dosyasına erişim vermez.
+
+Geri dönüş öncesi devam eden incelemeleri bitirin ve CLPF tesis yedeğini, CLP proje yedeğini ayrı kaydedip doğrulayın. Kurutma denemeleri proje yedeğindedir. Karşı deney ölçümü ve yorum tesis yedeğindedir. Referans verilen kurutma numarasını iki kayıt arasında elle doğrulayın. v168 paketini yeni klasörde başlatın. v168 bu yorumları yorumlayamadığı için v169 yedeğini koruyun ve eski sürümde yeni yorumlu kayıtları değiştirmeyin. Üretim veritabanı dönüşümü gerekmez.
+
 ## Stüdyo v168
 
 [Windows](windows-v168.md) · [Kılavuz](studyo-v168.md)

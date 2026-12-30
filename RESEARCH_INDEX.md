@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v169 karşı deneyleri
+
+İki ölçümün aralık karşılaştırması yerel aritmetik kuralıdır. Deney yorumu operatör beyanı olarak tutulur. Karar sınırları hakkında aşağıdaki MET-168-01 kaydı geçerlidir. Yeni bir yayın, model doğruluğu veya gıda mevzuatı doğrulaması iddia edilmiyor.
+
 ## v168 ölçüm kararları
 
 **MET-168-01** · [JCGM 106, The role of measurement uncertainty in conformity assessment](https://www.bipm.org/documents/20126/2071204/JCGM_106_2012_E.pdf#page=28) · 2012 · BIPM, tam metinden bölüm 8.1.1–8.1.2.

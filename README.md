@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v169 · Karşı deney sonuçları
+
+[Kılavuz](docs/studyo-v169.md) · [Windows](docs/windows-v169.md) · [Yayın ve geri dönüş](docs/release.md)
+
+Yeni bir karşı deney için **Deney sonucu ve performans** bölümündeki açık ölçümden ilerleyin. OpenAI incelemesini seçip öneriyi pilot planına aktardıktan sonra yeni numuneyi ve deney yorumunu girin. Önce aralıkları karşılaştırın. Kaydettiğiniz deney **Deney hafızası** içinde iki hipotez ve kendi yorumunuzla birlikte görünür. Sonuçları tekrar okumak için bağlantı gerekmez.
+
 ## ChemLab Pro v168 · Ölçümden karşı deneye
 
 [Kılavuz](docs/studyo-v168.md) · [Windows](docs/windows-v168.md) · [Geri dönüş](docs/release.md)

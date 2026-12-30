@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Karşı deneyde gözlem ile yorumun ayrılması
+
+Aynı reçete ve ölçekte farklı numuneler gerekir. Sayısal fark için özellik, birim, yöntem, sınırlar ve boş olmayan lot aynı olmalıdır. İki belirsizlik de girilmiş olmalıdır. Fark ikinci ölçümden ilk ölçüm çıkarılarak bulunur. Merkez farkının mutlak değeri belirsizlikler toplamını aşmıyorsa aralıklar örtüşür veya temas eder. Bu bir güven düzeyi veya anlamlılık testi değildir. Kurutma bulgusu ayrı bir kayıt türüdür ve tek başına karşılaştırma bazı sağlamaz.
+
+Operatörün yorumunu model doğruluğuyla veya hipotezin doğrulandığıyla eşitleme. Ayrı denemeler aynı başlangıç ölçümünü kullanabilir. Yorum sayıları bağımsız örneklem sayısı değildir. Yeni deney eski sapmaya ait zorunlu incelemenin yerini tutmaz.
+
 ## Ölçüm incelemesi ve karşı deney
 
 Bir ölçümün belirsizlik aralığı sınıra temas ederse, aralık bütünüyle hedef içinde olmadığı sürece sonuç sınırla örtüşür. Belirsizlik verilmediyse değerlendirme açık kalır. Bu geometrik karşılaştırma bir kabul olasılığı veya resmî karar kuralı sağlamaz. Yöntem sınırı için [JCGM 106 kaydına](RESEARCH_INDEX.md) bakın.

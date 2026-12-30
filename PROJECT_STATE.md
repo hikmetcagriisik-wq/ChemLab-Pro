@@ -1,3 +1,11 @@
+# Stüdyo v169 · Karşı deney kaydı
+
+[Başlangıç](docs/v169-baslangic.md) · [Kılavuz](docs/studyo-v169.md) · [Windows](docs/windows-v169.md)
+
+Deney planına aktarılan öneri, ölçüm kaydedilene kadar geçicidir. Kaydedildikten sonra ilk kayıt kimliği, iki hipotez, deney, durdurma koşulu ve operatör gözlemi aynı ölçümle birlikte tesis defterinde tutulur. Bu işlem yeni bir model isteği doğurmaz. Kayıtlar Deney hafızası ve ilgili pilotta görülebilir. Yeni veri, modeli eğitmez. Önceki önerilerin fiziksel sonuçlarını incelemeye yarar.
+
+Windows başlatıcısı kılavuzu aynı kökende ve oturum denetiminden sonra sunar. Kaynak kurulumunda Markdown içeriği düz metin, taşınabilir pakette görselli PDF açılır. Ortak sunucunun bağlantısı v169 kılavuzuna gider.
+
 # Stüdyo v168 · Anonim uzman incelemesi
 
 [Başlangıç](docs/v168-baslangic.md) · [Kılavuz](docs/studyo-v168.md) · [Windows](docs/windows-v168.md)
