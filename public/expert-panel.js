@@ -1022,13 +1022,17 @@
    x.inputMode='decimal';x.maxLength=19;x.autocomplete='off';x.setAttribute('aria-label',title);
    x.value=values[key]??'';input[key]=x;label.append(x);grid.append(label);
   }
-  function calculate(){
+  function measure(){
    const raw={};
    for(const [key,title] of fields){
     const s=input[key].value.trim();
     if(s&&!/^\d+(?:[,.]\d+)?$/.test(s))throw Error(title+' alanında birimsiz sayı girin.');
     raw[key]=s?Number(s.replace(',','.')):null;
    }
+   return raw;
+  }
+  function calculate(){
+   const raw=measure();
    if(Object.values(raw).every(x=>x==null))return null;
    const r=ChemDrying.observeSpray(plan,raw);
    return ['KM geri kazanımı · '+sprayFmt(r.dryRecovery),
@@ -1059,10 +1063,15 @@
   const reset=button('Ölçümleri temizle',()=>{
    if(!guard()||!confirm('Bu kurutma denemesindeki geçici ölçümler temizlensin mi?'))return;
    for(const [k,x] of Object.entries(input)){x.value='';delete values[k]}
-   sprayDrafts.delete(f);refresh();
+   sprayDrafts.delete(f);grid.dispatchEvent(new Event('input'));refresh();
   });
   reset.className='btn';
-  body.append(make('p','Girdiler bu çalışma içinde geçicidir. Yenilemeden veya ölçeği değiştirmeden önce indirin.','muted'),download,reset);
+  body.append(make('p','Kaydetmediğiniz girişler geçicidir. Ölçümleri saklamak için numune seçin veya raporu indirin.','muted'),download,reset);
+  window.SprayHistory?.mount(body,{d,f,batch,guard,measure,grid,openProject:(id,active)=>{
+   if(!active())return;
+   toolJump('projects','projectPassword');
+   window.dispatchEvent(new CustomEvent('chemlab-show-spray',{detail:{id,active}}));
+  }});
   grid.addEventListener('input',()=>{
    if(guard()){
     for(const [k,x] of Object.entries(input))values[k]=x.value;
@@ -1817,7 +1826,7 @@
  }
  window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
+  const files=['/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

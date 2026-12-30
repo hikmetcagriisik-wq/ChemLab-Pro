@@ -363,10 +363,15 @@
     const {source:s,process:c,measured:m}=record;
     const {plan:p,delivered,result:r}=sprayRecord(record);
     const fmt=n=>n.toLocaleString('tr-TR',{maximumSignificantDigits:8});
-    return ['Stüdyo '+s.project+' · Sürüm '+s.revision+' · Pilot '+s.position+' · '+s.title,
+    return ['Stüdyo '+s.project+' · '+(s.revision==='local'?'Yerel sürüm':'Sürüm '+s.revision)+' · Pilot '+s.position+' · '+s.title,
       'Plan '+fmt(s.batch)+' kg yaş besleme · Hedef nem %'+fmt(s.moisture)+' · Teorik toz '+fmt(p.theoreticalPowder)+' kg',
       ...s.rows.map(([name,form,pct,group,km])=>[name,form,'%'+fmt(pct),'KM %'+fmt(km)].filter(Boolean).join(' · ')),
       'Tartım '+fmt(m.feedKg)+' kg · Ölçülen besleme KM %'+fmt(m.feedKM)+' · Toplanan toz '+fmt(m.powder)+' kg',
+      ...(m.powderMoisture==null?[]:['Ölçülen toz nemi %'+fmt(m.powderMoisture)]),
+      'KM geri kazanımı %'+fmt(r.dryRecovery)+' · Toplanan '+fmt(r.recoveredDry)+' kg · Toplanmayan '+fmt(r.uncollectedDry)+' kg',
+      ...(m.feedStrength==null?[]:['Besleme '+fmt(m.feedStrength)+' E1%'+(m.powderStrength==null?'':' · Toz '+fmt(m.powderStrength)+' E1%')]),
+      r.retained==null?'Kuru bazda renk retansiyonu bilinmiyor.':'Kuru bazda renk retansiyonu %'+fmt(r.retained),
+      r.colourRecovery==null?'Toplam renk geri kazanımı bilinmiyor.':'Toplam renk geri kazanımı %'+fmt(r.colourRecovery),
       'Kurutucu '+c.machine+' · '+c.atomizer,
       ...(c.inlet===null?[]:['Hava giriş / çıkış '+fmt(c.inlet)+' / '+fmt(c.outlet)+' °C']),
       ...(delivered===null?[]:['Besleme '+fmt(c.rate)+' kg/sa × '+fmt(c.minutes)+' dk ÷ 60 = '+fmt(delivered)+' kg · Tartımdan fark '+fmt(delivered-m.feedKg)+' kg']),

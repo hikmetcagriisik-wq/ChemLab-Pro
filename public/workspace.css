@@ -852,6 +852,13 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 .rdSprayResult {border-inline-start:3px solid #389083;padding:8px 12px;margin-top:12px}
 .rdSprayResult p {margin:4px 0}
 .rdSpray button {min-height:44px;margin:3px}
+.rdSprayHistory select {display:block;min-width:0;width:100%;min-height:44px;max-width:100%;font:inherit}
+.rdSprayHistory .rdCalcGrid {margin-bottom:14px}
+.rdSprayHistory .rdSprayAck {display:flex;align-items:center;gap:12px;cursor:pointer}
+.rdSprayHistory .rdSprayAck input[type="checkbox"] {min-height:21px;min-width:21px;width:21px;height:21px;accent-color:#087962}
+.rdSprayHistory [role=status]:not(:empty) {padding:10px;border-left:3px solid #389083;line-height:1.5}
+.rdSprayHistory .rdSavedRun {font-variant-numeric:tabular-nums}
+body.rd-modern.rd-light .rdHome .rdSprayHistory select {background:#f5f8fa!important;color:#17344a!important;border:1px solid #b6cdd7;border-radius:8px}
 body.rd-modern.rd-light .rdHome .rdSpray h4,
 body.rd-modern.rd-light .rdHome .rdSprayStats :is(small,b) {color:#12544f!important}
 body.rd-modern.rd-light .rdHome .rdSpray input {background:#f5f8fa!important;border:1px solid #b6cdd7!important;color:#17344a!important;border-radius:8px}

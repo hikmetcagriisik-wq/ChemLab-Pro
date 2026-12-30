@@ -68,3 +68,24 @@ test('all local recipes have a reproducible scale without requiring observed col
  assert.equal(D.sprayRecord(a.studio).result.retained,null);
  assert.equal(P.appendSpray(null,a).version,3);
 });
+test('two profiles merge independent readings by ID but refuse conflicting runs and altered evidence',()=>{
+ const sync=require('../public/project-sync'),a=example(),base=P.appendSpray(null,a);
+ const sampleId=base.events[1].id;
+ const extra=(runCode,powder)=>{
+  const action=example();action.studio.measured.powder=powder;
+  return P.appendSpray(base,{...action,runCode,sampleId});
+ };
+ const left=extra('P2',29),right=extra('P3',31);
+ const {pull,push}=sync.reconcile(left,right);
+ for(const result of [pull,push]){
+  assert.equal(result.version,5);
+  assert.deepEqual(result.events.slice(2).map(e=>e.reading.powder).sort(),[29,30,31]);
+  assert.deepEqual(P.replay(result),result);
+ }
+ assert.equal(sync.reconcile(pull,push).added,0);
+ assert.throws(()=>sync.reconcile(left,extra('p2',31)),/kullanıldı/);
+ const altered=structuredClone(left);
+ altered.events.at(-1).studio.process.rate=110;
+ assert.throws(()=>sync.reconcile(left,altered),/farklı içerik/);
+ assert.match(D.sprayReport(altered.events.at(-1).studio).join(' '),/Tartımdan fark -30 kg/);
+});

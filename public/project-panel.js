@@ -103,7 +103,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     if(event.test)lines.push(tests[event.test]);
     if(targets(event))lines.push(targets(event));
     if(event.recipe)lines.push('Reçete v'+event.recipe.version+' · '+event.recipe.mode+' · '+event.recipe.id);
-    if(event.type==='drying')lines.push('Kurutma denemesi '+event.runCode,...dryingDetails(event.reading));
+    if(event.type==='drying')lines.push('Kurutma denemesi '+event.runCode,...(event.studio?ChemDrying.sprayReport(event.studio):dryingDetails(event.reading)));
     if(event.type==='phase'){
       const data=ChemProjects.phaseResult(event.reading);
       lines.push(ChemProjects.phaseBands[event.band],data.method,data.result);
@@ -1398,7 +1398,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
           const sample=samples.find(s=>s.id===e.sampleId);
           return ['Sprey kurutma #'+e.seq+' · '+e.runCode+' · '+sample.code+' / '+sample.lot+
             ' · Talep #'+current.events.find(b=>b.id===sample.briefId).seq+' · '+e.date+' · '+e.owner,
-            e.method,...dryingDetails(e.reading)];
+            e.method,...(e.studio?ChemDrying.sprayReport(e.studio):dryingDetails(e.reading))];
         }),
         ...stabilityLines,
         ...current.events.filter(e=>e.type==='verify'&&current.events.some(i=>i.id===e.issueId&&i.criterion==='separation'))
@@ -1559,6 +1559,17 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
     }catch(e){status.textContent=e.message}
     finally{submit.disabled=false}
   };
+  window.addEventListener('chemlab-show-spray',async({detail})=>{
+    try{
+      if(!detail?.id||!detail.active())return;
+      if(current&&operation.value!=='brief'&&!confirm('Açık formdan çıkıp kurutma projesini açmak istiyor musunuz?'))return;
+      const items=await db.all(),selected=items.find(p=>p.id===detail.id);
+      if(!detail.active()||!selected?.events.some(x=>x.type==='drying'&&x.studio))return;
+      list=items;current=selected;operation.value='brief';render();
+      status.textContent='Kurutma projesi açıldı. Şifreli geçmişi indirmek için bir yedek parolası girin.';
+      el('projectPassword').focus();
+    }catch(e){status.textContent=e.message}
+  });
   el('refreshProjects').onclick=()=>load(current?.id).catch(e=>status.textContent=e.message);
   const backupStatus=el('projectBackupStatus');
   const password=el('projectPassword');
