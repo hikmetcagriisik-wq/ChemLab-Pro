@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v168 · Açık ölçümden deney planına
+
+Kurutma ve pilot denemelerinde yerel değerlendirme ve yetkili OpenAI incelemesi birbirine bağlandı. Model hipotezlerinin laboratuvarda doğrulanması, gerçek yetki ve tesis koşullarına bağlı sonuçlarının izlenmesi açık.
+
 ## v167 · Numune geçmişi
 
 Kurutma pilotu proje raporuna ve şifreli yedeğe bağlandı. Proses girdileri operatör tarafından girilir. Kalibrasyonu doğrulanmış cihaz bağlantısı, rol bazlı imza ve tesis ölçeğinde performans doğrulaması açık.

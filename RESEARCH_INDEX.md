@@ -1,5 +1,11 @@
 # Kaynak dizini
 
+## v168 ölçüm kararları
+
+**MET-168-01** · [JCGM 106, The role of measurement uncertainty in conformity assessment](https://www.bipm.org/documents/20126/2071204/JCGM_106_2012_E.pdf#page=28) · 2012 · BIPM, tam metinden bölüm 8.1.1–8.1.2.
+
+Yöntem, tolerans ve kabul aralıkları ile belirsizliğin karar kuralındaki rolünü açıklıyor. Genel metroloji rehberidir. Gıda matrisi, pH veya sıcaklık deneyi içerdiği varsayılmamalı. ChemLab’ın ölçüm karşılaştırmasından tek başına resmî uygunluk çıkarılamayacağını destekler. Uygulamanın belirli bir yöntemi veya cihazı doğruladığı anlamına gelmez.
+
 ## v164 kişisel plan
 
 - [Resmî başlangıç](https://developers.openai.com/siwc/quickstart) ve [yerel uygulama örneği](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) kişisel kullanımın sınırları için incelendi.

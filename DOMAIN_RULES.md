@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Ölçüm incelemesi ve karşı deney
+
+Bir ölçümün belirsizlik aralığı sınıra temas ederse, aralık bütünüyle hedef içinde olmadığı sürece sonuç sınırla örtüşür. Belirsizlik verilmediyse değerlendirme açık kalır. Bu geometrik karşılaştırma bir kabul olasılığı veya resmî karar kuralı sağlamaz. Yöntem sınırı için [JCGM 106 kaydına](RESEARCH_INDEX.md) bakın.
+
+Kurutma uyarısı hedef nemle karşılaştırmayı, eksik kayıtları veya ölçüm bazını incelemeye açar. Eksik ölçüm başarısız ürün anlamına gelmez. Model yanıtında bu verilerin gerçek değerleri bulunmaz. Olası nedenler deney gerektirir. Deney listesine aktarılan öneri yeni ölçüm oluşturmaz ve önceki sapmayı kapatmaz.
+
 ## Kurutma numunelerinin izlenmesi
 
 Ölçüm öncesinde seçilmiş reçete ile gerçek tartım ayrı tutulur. Deneme kodu aynı numunede tekrar kullanılamaz. Lot değiştiğinde yeni numune açın. Şifreli yedek aktarımında kuru madde ve renk hesabı ölçümlerden yeniden üretilir. Eski kayıttan doğrulanmış kabul kararı türetilmez.

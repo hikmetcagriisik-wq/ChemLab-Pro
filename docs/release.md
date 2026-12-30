@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v168
+
+[Windows](windows-v168.md) · [Kılavuz](studyo-v168.md)
+
+Önbellek chemlab-pro-shell-v168. Sunucu, uygulama, hizmet çalışanı ve measurement-review.js birlikte güncellenmeli. Önizleme özeti eşleşmiyorsa inceleme açılmaz. Yeni model çağrısı otomatik başlatılmaz. Görev sürerken diğer kayıtlarda değişiklik yapılması eski incelemeyi geçersiz kılabilir.
+
+Geri dönüşte açık uzman işlerini önce kapatın. CLP ve CLPF yedeklerini ayrı doğrulayın. v167 paketini başka klasörde açın. Denemeler aynı kayıt biçimindedir. Önceki sürüm yeni incelemeyi tanımaz ve arşivden genel kontrol cümlelerini otomatik ekleyebilir. Gerekirse çevrimdışı başlatıcıyla çalışın. Veritabanı dönüşümü yoktur.
+
 ## Stüdyo v167
 
 [Windows](windows-v167.md) · [Kılavuz](studyo-v167.md)

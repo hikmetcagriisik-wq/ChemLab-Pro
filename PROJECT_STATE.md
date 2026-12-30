@@ -1,3 +1,11 @@
+# Stüdyo v168 · Anonim uzman incelemesi
+
+[Başlangıç](docs/v168-baslangic.md) · [Kılavuz](docs/studyo-v168.md) · [Windows](docs/windows-v168.md)
+
+Stüdyo, tesis denemelerinin belirsizlik durumunu ve kayıtlı kurutma bulgularını yerel olarak inceler. Kullanıcı isterse OpenAI incelemesini sınırlı teknik terimlerle başlatır. Sayısal ölçümler, notlar, reçete satırları, lot ve proje kimlikleri yeni inceleme isteğine eklenmez. Ölçüm defteri veya seçilen pilot değişirse eski sonuç engellenir. Yeni deney önerisi yalnız ilgili reçetenin formuna ve kullanıcı seçimiyle taşınır.
+
+Şirket kontrol listesi sunucuda otomatik eklenmez. Taslak önizlemesinde arşiv seçildiyse yerel ve sunucu eşleşmelerinin yalnız izinli kontrol cümleleri gösterilir. Ölçüm incelemesinde arşiv seçimi kullanılmaz.
+
 # Stüdyo v167 · Kurutma numunesi ve tekrar
 
 [Başlangıç raporu](docs/v167-baslangic.md) · [Kılavuz](docs/studyo-v167.md) · [Windows](docs/windows-v167.md)

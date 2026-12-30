@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v168
+
+- test/measurement-review.test.js belirsizlik, yön, eksik ölçüm, kurutma, genel ürün terimleri, izinsiz veri, arşiv tercihi ve yanıt doğrulamasını sınar.
+- scripts/browser-measurements.cjs ile 320, 390 ve 1440 pikselde Windows sunucusu ve sentetik sağlayıcı çalışır. Çevrimdışı kontrol, onay iptali, pH ve kurutma, pilot planı, boş ölçüm, kaynak bağlantısı, istek kapsamı ve değişen kayıt sınanır. CHEMLAB_TEST_WEBKIT=1 kişisel oturumu mobil WebKit ile sınar. CHEMLAB_TEST_PERSONAL=1 kişisel yolu Edge üzerinde çalıştırır. Test sağlayıcısı gerçek hesaba erişmez.
+- scripts/browser-check.cjs çevrimdışı listede measurement-review.js dosyasını bekler. scripts/browser-spray-history.cjs kaydedilmiş denemeyi açarken alt kontrollerden bağımsız olarak ana başlığı seçer.
+
 ## Stüdyo v167
 
 - test/spray-history.test.js aynı numunede tekrar, yeni lot, kaynağı değişmiş deneme, hatalı ölçüm, boş renk verisi, şifreli CLP ve eski kayıtlarla uyumu sınar.

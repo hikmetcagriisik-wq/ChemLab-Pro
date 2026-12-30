@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v168 · Ölçümden karşı deneye
+
+[Kılavuz](docs/studyo-v168.md) · [Windows](docs/windows-v168.md) · [Geri dönüş](docs/release.md)
+
+**Deney sonucu ve performans** bölümünde bu sürüme ait açık ölçümü veya **Kurutma dengesi** bölümünde kaydedilmiş denemeyi açın. Yerel kontrolü okuyun. İsterseniz yalnız sabit teknik başlıklarla OpenAI incelemesini önizleyin. **Deneyi pilot planına aktar** öneriyi doğru reçetenin deney listesine ekler. Sonuç ve kabul sınırı kullanıcıya aittir.
+
 ## ChemLab Pro v167 · Kurutma numuneleri
 
 [Kılavuz](docs/studyo-v167.md) · [Windows](docs/windows-v167.md) · [Geri dönüş](docs/release.md)
