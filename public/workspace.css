@@ -1016,3 +1016,9 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
 .rdCoach .rdCoachWarn{border-inline-start:3px solid #da9634;padding-inline-start:10px}
 .rdStageResult:not(:empty){margin-block-start:1rem}
 @media(max-width:480px){.rdCoach,.rdCoachAnswer,.rdCoach .expertStage{padding:9px}.rdCoach .btn{width:100%}}
+.stageHistory,.stageEvidence{border:1px solid #43978973;border-radius:12px;padding:.6rem .8rem;margin-block:12px;min-width:0;overflow-wrap:anywhere}
+.stageHistory>summary,.stageEvidence>summary,.stageReading>summary{cursor:pointer;font-weight:650;padding-block:8px}
+.stageHistory select,.stageHistory input{max-width:100%;width:100%;min-height:42px;margin-block:4px}
+.stageReading{border-top:1px solid #43978973;margin-block:10px;line-height:1.45}
+.stageHistory p,.stageEvidence p{margin:.5rem 0}
+.stageHistory a,.stageEvidence a{display:block;overflow-wrap:anywhere}

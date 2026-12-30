@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const need=(v,m)=>{if(!v)throw Error(m)};
+ const stageMemory=()=>typeof module==='object'?require('./stage-memory'):root.StageMemory;
  const fmt=n=>Number.isFinite(n)?n.toLocaleString('tr-TR',{maximumSignificantDigits:7}):'bilinmiyor';
  const text=(s,n)=>typeof s==='string'&&s.trim().length&&s.length<=n&&!/[\u0000-\u001f]/.test(s);
  const modes={local:'Yerel tasarım',idea:'OpenAI fikri ve yerel reçete',ai:'OpenAI reçetesi',other:'Diğer tasarım'};
@@ -46,6 +47,7 @@
    new Date(x.at).toISOString()===x.at&&text(x.scope,60000)&&text(x.project,120)&&text(x.revision,120)&&
    typeof x.mode==='string'&&Object.hasOwn(modes,x.mode)&&text(x.method,100)&&text(x.sample,60)&&text(x.owner,48)&&
    text(x.test,720)&&Number.isFinite(x.kg)&&x.kg>0&&x.kg<=50000,'Deney kimliği, pilot kütlesi, yöntem, numune ve sorumlu rumuzu gerekli.');
+  if(x.stagePlan!==undefined)stageMemory().validate(x);
   need(x.state===measure(x),'Deney sonucu ölçüm aralığıyla uyuşmuyor.');
   return x;
  }
@@ -80,6 +82,7 @@
    if(x.candidate!==undefined)need(text(x.candidate,360),'Deney adayı geçersiz.');
    if(x.lot!==undefined)need(text(x.lot,60),'Lot rumuzu geçersiz.');
   }
+  if(rows.some(x=>x.stagePlan!==undefined))stageMemory().consistency(rows);
   // A trial can carry an operator interpretation of a specific experiment.
   // Old books have no such entries. A detached interpretation invalidates the whole import.
   if(rows.some(x=>x.investigation!==undefined)){
@@ -217,11 +220,11 @@
  }
  // A prediction is committed separately before its first measurement. It can
  // never be inferred from target limits or an existing observation on import.
- const seriesKey=x=>JSON.stringify([x.scope,x.kg,x.mode,x.project,x.revision,x.candidate,x.lot,x.metric,x.unit,x.method,x.test,x.low,x.high]);
+ const seriesKey=x=>JSON.stringify([x.scope,x.kg,x.mode,x.project,x.revision,x.candidate,x.lot,x.metric,x.unit,x.method,x.test,x.low,x.high,x.stagePlan?.id]);
  const specimen=x=>JSON.stringify([x.scope,x.kg,x.sample.trim().normalize().toLocaleUpperCase('tr-TR'),x.metric]);
  const forecastFields=['v','id','at','scope','project','revision','mode','kg','candidate','method','sample','lot','owner','test','metric','unit','low','high','expected','tolerance','reference'];
  function prediction(x){
-  need(exact(x,forecastFields)&&text(x.candidate,360)&&text(x.lot,60)&&stamp(x.at)&&Date.parse(x.at)<=Date.now(),
+  need(exact(x,x?.stagePlan===undefined?forecastFields:[...forecastFields,'stagePlan'])&&text(x.candidate,360)&&text(x.lot,60)&&stamp(x.at)&&Date.parse(x.at)<=Date.now(),
    'Tahmin için aday, lot ve geçerli kayıt zamanı gerekli.');
   const probe={...x,value:x.expected,uncertainty:x.tolerance};
   need(x.tolerance!==null,'Tahmin için pozitif hata payı belirtin.');
@@ -257,9 +260,10 @@
    const x=samples.get(specimen(y));
    if(y.forecastId===undefined&&(!x||y.at>x.at&&x.method.trim().normalize().toLocaleUpperCase('tr-TR')!==y.method.trim().normalize().toLocaleUpperCase('tr-TR')))continue;
    need(x&&x.id===y.forecastId&&!y.retest&&!seen.has(x.id)&&x.at<y.at&&Date.parse(y.at)<=Date.now()&&
-    x.sample===y.sample&&seriesKey(x)===seriesKey(y),'Tahmin ile deney uyuşmuyor. Bekleyen tahmin üzerinden ölçümü girin.');
+    x.sample===y.sample&&seriesKey(x)===seriesKey(y)&&JSON.stringify(x.stagePlan)===JSON.stringify(y.stagePlan),'Tahmin ile deney uyuşmuyor. Bekleyen tahmin üzerinden ölçümü girin.');
    seen.add(x.id);
   }
+  if([...map.values()].some(x=>x.stagePlan!==undefined))stageMemory().consistency([...rows,...map.values()]);
   return [...map.values()].sort((a,b)=>b.at.localeCompare(a.at));
  }
  function observed(x,{value,uncertainty,owner,id,at}){
@@ -645,6 +649,7 @@
     add(header,'p','Bu tarayıcıdaki tüm projeler. Kayıtlar özelliğe ve yönteme göre değerlendirilir. Toplamlar ürün veya model başarı oranı vermez.');
     const reopen=()=>{render();const el=header.querySelector('.forecastLog');if(el)el.open=true};
     forecastLog(header,guard,reopen);
+    root.StageMemory?.history(header,rows,issues);
     experimentHistory(header,rows,null,guard);
     lotBook(header,null,guard,render);
     const summary=details(header,'Tasarım kaynağına göre ölçümler');
@@ -853,6 +858,18 @@
   more.click();
   root.ExperimentBackup?.inspect(box,rows,guard);
  }
+ function stageAt(host,d,f,position,stage){
+  if(!root.StageMemory)return;
+  const context={scope:identity(d,f),mode:origin(d,f),kg:kgFor(d),project:d.projectId,revision:d.revisionId||'local',candidate:f.title,position};
+  const panel=add(host,'div');
+  watch(panel,()=>{
+   panel.replaceChildren();
+   try{
+    const {rows,issues}=currentBook();
+    root.StageMemory.history(panel,rows,issues,context,stage);
+   }catch{add(panel,'p','Geçmiş ölçümler okunamadı. Tesis yedeğini kontrol edin.')}
+  });
+ }
  function entry(p,d,f,guard){
   const h=history(d,f),mode=origin(d,f),kg=kgFor(d);
   const article=details(p,'Deney sonucu ve performans · '+h.rows.length);
@@ -866,12 +883,23 @@
   article.addEventListener('toggle',()=>{
    if(drawn||!article.open)return;drawn=true;
    const context={scope:identity(d,f),mode,kg,project:d.projectId,revision:d.revisionId||'local',candidate:f.title};
+   const position=Number(article.dataset.pilotPosition);
+   const signature=x=>JSON.stringify([x?.projectId,x?.revisionId,x?.brief,x?.report?.formulations?.[position]]);
+   const before=signature(d);
+   const currentPilot=()=>before===signature(JSON.parse(localStorage.getItem('chemlab_active_rd_v2')||'null')?.data);
    const log=add(article,'div');
    function refresh(){
     const summary=history(d,f);
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
+    const atDisplay=localStorage.getItem(storage);
+    const reuse=summary.failed?null:plan=>{
+     need(guard()&&article.isConnected&&atDisplay===localStorage.getItem(storage)&&currentPilot(),
+      'Pilot veya kayıt değişti. Güncel deneyi açın.');
+     root.StageMemory.repeat(test,plan);
+    };
+    root.StageMemory?.history(log,summary.rows,summary.issues,{...context,position:Number(article.dataset.pilotPosition)},null,reuse);
     experimentHistory(log,summary.rows,context,guard);
     root.MeasurementReview?.trials(log,d,f,summary,guard);
     lotBook(log,context,guard,refresh);
@@ -905,6 +933,7 @@
     ...(f.quality||[]).map(x=>typeof x==='string'?x:[x.test,x.method,x.target].filter(Boolean).join(' · '))];
    for(const t of new Set(tests.filter(s=>text(s,720))))test.add(new Option(t,t));
    if(!test.options.length)test.add(new Option('Referansla kontrollü karşılaştırma','Referansla kontrollü karşılaştırma'));
+   root.StageMemory?.form(test,{...context,position:Number(article.dataset.pilotPosition)});
    const description=add(article,'p',test.value);test.onchange=()=>description.textContent=test.value;
    trialPicker(article,d.evidence?.specialists,context,test,guard);
    const grid=add(article,'div',null,'plantRow'),metric=control(grid,'Deney özelliği','select');
@@ -917,6 +946,11 @@
    const low=input('Deney alt sınırı'),high=input('Deney üst sınırı'),value=input('Ölçülen sonuç'),u=input('Belirsizlik ±');
    for(const n of [low,high,value,u])n.inputMode='decimal';
    metric.onchange=()=>{for(const n of [low,high,value,u])n.value=''};
+   test.addEventListener('change',()=>{
+    const plan=root.StageMemory?.choice(test);
+    if(!plan)return;
+    if(![low,high,value,u].some(n=>n.value))metric.value=plan.advice.metric;
+   });
    const readNum=decimal;
    add(article,'p','Aynı birimde sonuç ve belgeli ± belirsizlik girin. Bilinmiyorsa boş bırakın. Numune ve kullanıcı için rumuz kullanın. Kayıtlar bu profilde ve tesis yedeğinde saklanır.');
    const forecast=details(article,'Ölçüm öncesi tahmin');
@@ -954,6 +988,10 @@
     const x={v:1,scope:identity(d,f),mode,kg,project:d.projectId,revision:d.revisionId||'local',
      test:test.value,metric:metric.value,unit:metrics[metric.value]?.[1],method:method.value.trim(),sample:sample.value.trim(),owner:owner.value.trim(),
      low:readNum(low),high:readNum(high)};
+    const plan=root.StageMemory?.choice(test);
+    if(plan){
+     need(currentPilot(),'Pilot içerikleri değişti. Güncel adayı açın.');
+     need(plan.advice.metric===x.metric,'Deney özelliği öneriyle eşleşmiyor. Uygun planı seçin.');x.stagePlan=plan}
     if(text(f.title,360))x.candidate=f.title;
     if(lot.value.trim())x.lot=lot.value.trim();
     return x;
@@ -987,11 +1025,12 @@
      data.trials=merge(data.trials,[{...x,at:new Date().toISOString(),id:crypto.randomUUID()}]);
      records(data);localStorage.setItem(storage,JSON.stringify(data));
      experiment.finish();clear();refresh();notify();sample.value=value.value=u.value=lot.value='';
+     if(x.stagePlan){const box=log.querySelector('.stageHistory');if(box)box.open=true;}
      if(x.investigation){const box=log.querySelector('.investigationLog');if(box)box.open=true;}
      status.textContent='Deney sonucu bu cihazda kaydedildi. Üretim ve resmî kalite kayıtları değişmedi.';
     }catch(e){status.textContent=e.message}
    };
   });
  }
- root.PilotReview={...api,attach,entry,link,board,memory,flag,lotHint};
+ root.PilotReview={...api,stageAt,attach,entry,link,board,memory,flag,lotHint};
 })(globalThis);

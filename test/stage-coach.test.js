@@ -32,11 +32,11 @@ test('Aşama isteği ek alanları, dozları, serbest metni ve geçersiz türleri
 });
 test('Kaynak sadece alınmış ve eşleşen metinden açılabilir',()=>{
  const answer={answer:'Öneri',reason:'Neden',risk:'Risk',method:'Yöntem',experiment:'Deney',criterion:'Sınır',
-  stage:'process',sourceIds:['L1'],passage:'L1:1'};
+  stage:'process',metric:'ph',sourceIds:['L1'],passage:'L1:1'};
  const source={id:'L1',excerpt:'Sentetik metin olarak verilen deney koşulları.',url:'https://example.org',liveStatus:'retrieved'};
  assert.equal(coach.check(answer,review,[source]).text,source.excerpt);
  assert.equal(coach.check({...answer,sourceIds:[],passage:null},review,[]),null);
- for(const changes of [{passage:'L1:3'},{sourceIds:['L2']},{stage:'law'},{reason:''},{method:'https://example.org'},
+ for(const changes of [{metric:'invalid'},{passage:'L1:3'},{sourceIds:['L2']},{stage:'law'},{reason:''},{method:'https://example.org'},
   {answer:'x'.repeat(421)},{experiment:'doi:10.1111/test'},{action:'save'}])
   assert.throws(()=>coach.check({...answer,...changes},review,[source]));
  for(const sources of [[],[source,source],[{...source,liveStatus:'failed'}],[{...source,citationStatus:'excluded'}]])

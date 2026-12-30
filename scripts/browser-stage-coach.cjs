@@ -13,7 +13,7 @@ async function run(width){
   const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',isMobile:mobile,hasTouch:mobile});
   const p=await c.newPage(),errors=[],bodies=[],dialogs=[];
   let allow=false,invalidate=false;
-  p.setDefaultTimeout(20000);
+  p.setDefaultTimeout(30000);
   await c.route('**/*',async r=>{
    const q=r.request(),url=new URL(q.url());
    if(url.origin!==app.origin)return r.abort();
@@ -41,6 +41,9 @@ async function run(width){
   assert.equal(manual[0],200);assert.ok(manual[2]>4000);
   assert.match(manual[1],process.argv[3]?/application\/pdf/:/text\/plain/);
   await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg PRIVATE');
+  await p.locator('#rdTargetStrip').getByText(/Parti kütlesi belirsiz/).waitFor();
+  await p.locator('#universalBrief').fill('Spirulina sprey kurutma parti 250 kg PRIVATE');
+  await p.locator('#rdTargetStrip').getByText('250 kg',{exact:true}).waitFor();
   await click(p,'Çevrimdışı pilot oluştur');
   const out=p.locator('#expertProjectOut'),box=out.locator('.rdCoach').first();
   await click(out,'Teknik ayrıntılar');
@@ -48,13 +51,14 @@ async function run(width){
    await click(out,name);assert.match(await box.innerText(),new RegExp(review.tasks[id].label));await fit();
   }
   await box.locator(':scope > details > summary').click();
-  if(!mobile&&width===390&&guide)await box.screenshot({path:'../../outputs/coach-v171.png'});
+
   const launch=()=>click(box,'Uzman kapsamını önizle');
   await c.setOffline(true);await launch();await box.getByText(/Çevrimdışı çalışma/).waitFor();
   assert.equal(bodies.length,0);await c.setOffline(false);
   await p.locator('#privateChecks').evaluate(n=>n.checked=true);
   const original=await p.evaluate(()=>localStorage.getItem('chemlab_active_rd_v2'));
   const active=JSON.parse(original).data,position=active.selectedRecipe;
+  assert.equal(active.brief.known.batchKg,250);
   const req=review.request(review.profile(active,2));
   await launch();await box.getByText(/İnceleme iptal edildi/).waitFor();
   assert.equal(app.calls.length,0);assert.deepEqual(bodies,[req]);
@@ -74,12 +78,89 @@ async function run(width){
    await click(answer,'Deney planına al');
    const trial=out.locator('[data-trial][open]').first();
    await trial.waitFor();assert.equal(await trial.getAttribute('data-pilot-position'),String(position));
-   assert.match(await trial.getByLabel('Deney planı',{exact:true}).inputValue(),/OpenAI önerisi.*L1:1/);
+   assert.match(await trial.getByLabel('Deney planı',{exact:true}).inputValue(),/OpenAI önerisi.*L1:3/);
    assert.equal(await trial.getByLabel('Ölçülen sonuç',{exact:true}).inputValue(),'');
    assert.equal(await trial.getByLabel('Deney alt sınırı',{exact:true}).inputValue(),'');
+   const why=trial.locator('.stageEvidence');await why.locator('summary').first().click();
+   assert.match(await why.innerText(),/Sıcaklık değişimi/);
+   const fill=async(scope,pairs)=>{for(const [n,v] of Object.entries(pairs))await scope.getByLabel(n,{exact:true}).fill(v)};
+   assert.equal(await trial.getByLabel('Deney özelliği').inputValue(),'ph');
+   await fill(trial,{'Yöntem kodu':'SYN-M','Deney numunesi':'DEMO-01','Deneyi yapan':'LAB','Lot rumuzu (isteğe bağlı)':'L01',
+    'Deney alt sınırı':'3,3','Deney üst sınırı':'3,5'});
+   await c.setOffline(true);
+   if(width===320){
+    await trial.getByText('Ölçüm öncesi tahmin',{exact:true}).click();
+    await fill(trial,{'Beklediğiniz değer':'3,4','Tahmin hata payı ±':'0,1'});
+    await click(trial,'Tahmini sabitle');
+    const view=trial.locator('.forecastLog');
+    await view.getByText('Bekleyen tahmine ölçüm gir',{exact:true}).click();
+    await fill(view,{'İlk ölçüm (pH)':'3,8','Ölçüm belirsizliği ±':'0,05','Ölçen kişi rumuzu':'LAB'});
+    await click(view,'İlk ölçümü kaydet');
+   }else{
+    await fill(trial,{'Ölçülen sonuç':'3,4','Belirsizlik ±':'0,05'});
+    await click(trial,'Aralıkları karşılaştır');await click(trial,'Deney sonucunu kaydet');
+   }
+   await trial.locator('.stageHistory').waitFor();
+   assert.ok(await p.evaluate(async forecast=>{
+    const data=JSON.parse(localStorage.getItem('chemlab.factory.v1')),pw='synthetic-demo-only';
+    const b=await ChemProjects.encryptBook(data,pw),x=await ChemProjects.decryptBook(b,pw);
+    const book=PilotReview.records(x),row=book.rows[0];
+    if(!row.stagePlan||row.stagePlan.review.stage!=='process'||row.stagePlan.passage.key!=='L1:3'||row.kg!==250||
+      (forecast&&row.stagePlan.id!==book.forecasts[0].stagePlan.id)||new TextDecoder().decode(b).includes('DEMO-01'))return false;
+    row.stagePlan.passage.text='edited';
+    try{PilotReview.records(x);return false}catch{return true}
+   },width===320));
+   await c.setOffline(false);await p.reload();
+   const memory=p.locator('#trialMemory');
+   await memory.waitFor({state:'attached'});
+   if(!await memory.evaluate(n=>n.open))await memory.locator('summary').first().click();
+   await c.setOffline(true);
+   const history=memory.locator('.stageHistory');
+   await history.locator('summary').first().click();
+   const search=history.getByRole('searchbox');
+   await search.fill('no-match');assert.equal(await history.locator('.stageReading').count(),0);
+   await search.fill('DEMO');await history.locator('.stageReading > summary').click();
+   await history.locator('.claimPassage > summary').click();
+   assert.equal(await history.locator('a').first().getAttribute('href'),'https://example.org/s');
+   assert.match(await history.innerText(),width===320?/Açık sapma/:/İçinde/);await fit();
+   if(!mobile&&width===390&&guide)await history.screenshot({path:'../../outputs/stage-v172.png'});
+   if(width===390){
+    const again=out.locator('[data-trial][data-pilot-position="'+position+'"]').first();
+    await again.locator('summary').first().click();
+    const local=again.locator('.stageHistory');
+    await local.locator('summary').first().click();
+    await local.locator('.stageReading > summary').click();
+    await click(local,'Aynı planla yeni numune');
+    assert.equal(await again.getByLabel('Deney özelliği').inputValue(),'ph');
+    assert.equal(await again.getByLabel('Ölçülen sonuç',{exact:true}).inputValue(),'');
+    assert.equal(await again.getByLabel('Deney alt sınırı',{exact:true}).inputValue(),'');
+    await fill(again,{'Yöntem kodu':'SYN-M','Deney numunesi':'DEMO-02','Deneyi yapan':'LAB','Lot rumuzu (isteğe bağlı)':'L01',
+     'Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,5','Belirsizlik ±':'0,05'});
+    await click(again,'Aralıkları karşılaştır');await click(again,'Deney sonucunu kaydet');
+    await local.getByText(/2 ilk ölçüm/).waitFor();
+    assert.match(await local.innerText(),/Sınırda 1/);
+    const key='chemlab_active_rd_v2';
+    const change=await p.evaluate(k=>{
+     const raw=localStorage.getItem(k),data=JSON.parse(raw);
+     data.data.report.formulations[data.data.selectedRecipe].rows[0].pct+=1;
+     localStorage.setItem(k,JSON.stringify(data));return raw;
+    },key);
+    await fill(again,{'Deney numunesi':'DEMO-03','Ölçülen sonuç':'3,3'});
+    await click(again,'Aralıkları karşılaştır');
+    await again.getByText(/Pilot içerikleri değişti/).waitFor();
+    assert.ok(await again.getByRole('button',{name:'Deney sonucunu kaydet'}).isDisabled());
+    await p.evaluate(([k,v])=>localStorage.setItem(k,v),[key,change]);
+   }
+   await click(out,'Teknik ayrıntılar');await click(out,'3. Proses');
+   if(width===320){
+    const selected=await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_active_rd_v2')).data.selectedRecipe);
+    assert.notEqual(selected,position);assert.equal(await box.locator('.stageHistory').count(),0);
+   }else await box.locator('.stageHistory').waitFor();
+   await click(out,'4. Kontrol');assert.equal(await box.locator('.stageHistory').count(),0);
+   assert.equal(app.calls.length,5);assert.equal(bodies.length,3);
   }
   assert.deepEqual(errors,[]);await fit();
-  console.log(width+' px · '+(personal?'personal':'api')+' · seven stages, offline, scope, privacy, '+app.calls.length+' simulated calls, '+(invalidate?'stale refusal':'transfer'));
+  console.log(width+' px · '+(personal?'personal':'api')+' · seven stages, offline, scope, privacy, '+app.calls.length+' simulated calls, '+(invalidate?'stale refusal':'transfer, saved evidence, forecast or direct result, CLPF and offline recall'));
  }finally{await browser?.close();await app.stop()}
 }
 if(process.argv[2])run(Number(process.argv[2])).catch(e=>{console.error(e.name,e.stack?.split('\n').filter(s=>s.includes('browser-stage-coach.cjs')).join(' '));process.exitCode=1});

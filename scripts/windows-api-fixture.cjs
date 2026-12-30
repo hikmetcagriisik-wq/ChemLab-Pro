@@ -50,7 +50,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   const data=q.requiredCount?{title:'Sentetik deneme',sourceNotes:[{id:'L1',note:'Ölçüm tekrarı',passage:'L1:1'}],formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
    q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
-   q.stageReview?{answer:'Kontrol numunesini aynı koşullarda izleyin.',stage:q.stageReview.stage,reason:'Sıcaklık değişimi rengi etkileyebilir.',risk:'Karşılaştırma yanıltıcı olabilir.',experiment:'İşlem öncesi ve sonrası iki örnek ayırın.',method:'Aynı cihaz ve metotla renk farkını karşılaştırın.',criterion:'Önceden onaylanmış sınırlar yoksa denemeyi tekrarlayın.',sourceIds:['L1'],passage:'L1:1'}:
+   q.stageReview?{answer:'Kontrol numunesini aynı koşullarda izleyin.',stage:q.stageReview.stage,metric:'ph',reason:'Sıcaklık değişimi pH ölçümünü etkileyebilir.',risk:'Karşılaştırma yanıltıcı olabilir.',experiment:'İşlem öncesi ve sonrası iki örnek ayırın.',method:'Aynı sıcaklıkta kalibre edilmiş pH metreyle ölçün.',criterion:'Önceden onaylanmış sınırlar yoksa denemeyi tekrarlayın.',sourceIds:['L1'],passage:'L1:3'}:
    q.measurementReview?{answer:'Sentetik değerlendirme. Bağımsız tekrar gerekli.',investigations:q.measurementReview.topics.map(({id})=>({
     id,hypothesis:'Numune homojen olmayabilir.',alternative:'Ölçüm yöntemi farklı olabilir.',
     experiment:'İkinci numuneyi aynı yöntemle ölçün.',stop:'Yöntem doğrulanmadıysa karşılaştırmayın.',sourceIds:['L1']
@@ -73,7 +73,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   await plan.callback({client_id:'oaiapp_fixture',code:'fake',state});
   session=require(path.join(root,'desktop/plan-session')).connect({plan,limit,model,personalUse:true,creditsOff:true});
  }else session=require(path.join(root,'desktop/api-session')).create({model,limit,key,consent:'OPENAI API'});
- require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'Sentetik renk çalışması',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi.',url:'https://example.org/s'}]});
+ require(path.join(root,'expert-evidence')).collectEvidence=async()=>({sources:[{id:'L1',title:'Sentetik ölçüm çalışması',liveStatus:'retrieved',excerpt:'Sentetik renk ölçümü iki kez yapıldı. Görsel değerlendirme ayrıca kaydedildi. Numunede pH ölçümü aynı sıcaklıkta tekrarlandı.',url:'https://example.org/s'}]});
  require(path.join(root,'expert-connectors')).collectConnectors=async()=>{};
  const srv=require(path.join(root,'desktop/start')).launch({session,home,open:false});
  const [link]=await once(srv,'ready');

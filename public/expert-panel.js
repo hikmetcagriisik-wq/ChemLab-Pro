@@ -1341,6 +1341,8 @@
     const active=restore()?.data,f=active?.report?.formulations?.[link.position];
     if(link.kind==='stage'&&el('expertProjectOut').querySelector('[data-stage-edit]'))throw Error('Açık alanlarda değişiklik var. Önce çalışmanızı kaydedin.');
     if(!f?.complete||f.feedOnly||needsReview(active)||description.length>720)throw Error('Bu adayın deney planı aktarıma açık değil.');
+    if(link.kind==='stage'&&(!window.StageMemory||!f.balanced||active.audit?.verdict==='reject'||
+     !ChemRD.rankedOptions(active).some(x=>x.index===link.position&&x.selectable)))throw Error('Uygun bir pilot ve kaynak incelemesi gereklidir.');
     latest=active;compose(false);goMain(1);
     const card=Array.from(el('expertProjectOut').querySelectorAll('[data-trial]')).find(n=>Number(n.dataset.pilotPosition)===link.position);
     if(!card){out.prepend(make('p','Ölçüm kartı bulunamadı. Deney kaydedilmedi.'));return}
@@ -1348,8 +1350,8 @@
      const select=card.querySelector('[aria-label="Deney planı"]');
      if(!card.isConnected||!card.open||!select||owner!==window.StudioJobs.token()||epoch!==requestEpoch)return;
      if(link.kind==='stage'){
-      select.add(new Option(description,description,false,true));
-      select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));
+      try{window.StageMemory.capture(select,link,d)}
+      catch{card.prepend(make('p','Önerinin kaynak ve aday bağı kurulamadı. Deney planı değiştirilmedi.','rdHold'));return}
      }else window.PilotReview.attach(select,description,link,row);
      select.focus();select.scrollIntoView({block:'center'});
     },{once:true});
@@ -1594,8 +1596,17 @@
    setBusy(false);controls.forEach(x=>x.button.disabled=false);
   }
  }
- function install(){
+ async function install(){
   const brief=el('universalBrief');if(!brief||el('expertProjectOut'))return;
+  // A restored form must bind to the actual desktop session before it creates save guards.
+  const onDevice=location.hostname==='127.0.0.1';
+  const health=fetch('/api/health',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(onDevice?4000:15000)})
+   .then(r=>r.ok?r.json():null).catch(()=>null);
+  if(onDevice&&restore()){
+   const h=await health;
+   if(h?.openaiOnly&&h.deviceSession&&h.windowsApi&&(h.providers?.openai||h.windowsApi.personal))
+    window.StudioJobs?.attachDesktop?.(h.windowsApi.id,h.windowsApi.personal);
+  }
   document.body.dataset.section=document.body.dataset.section||document.querySelector('.nav-tab.active')?.dataset.tab||'dashboard';
   document.body.classList.add('rd-modern');
   brief.placeholder='Örn. İçecek için koyu mor / Waffle kreması için fıstık yeşili / Barbekü çeşnisi';
@@ -1636,7 +1647,8 @@
   const i=ChemRD.intent(question,target.value||undefined);
   const {known,errors}=ChemBrief.targets(question);
   if(question.length>4000)errors.unshift('Talebi 4000 karaktere kısaltın.');
-  strip.replaceChildren();strip.hidden=!errors.length&&!Object.keys(known).length;
+  const ambiguous=known.batchKg==null&&/\d\s*(kg|kilogram|g|gram|ton)\b/i.test(question);
+  strip.replaceChildren();strip.hidden=!ambiguous&&!errors.length&&!Object.keys(known).length;
   brief.setAttribute('aria-invalid',String(!!errors.length));
   if(!strip.hidden){
    const label={ph:'pH',temp:'Sıcaklık',seconds:'Süre',batchKg:'Parti'},unit={ph:'',temp:' °C',seconds:' sn',batchKg:' kg'};
@@ -1645,6 +1657,7 @@
     const item=make('span',label[k]+' ');
     item.append(make('strong',v.toLocaleString('tr-TR',{maximumSignificantDigits:15})+unit[k]));strip.append(item);
    }
+   if(ambiguous&&!errors.length)strip.append(make('p','Parti kütlesi belirsiz. Hedefi “parti 250 kg” biçiminde yazın. Reçetedeki 100 kg yalnız referanstır.','rdTargetWarning'));
    if(errors.length)strip.append(make('p',errors.slice(0,3).join(' '),'rdTargetWarning'));
   }
   lineLabel.hidden=i.target!=='extraction';
@@ -1803,7 +1816,7 @@
   unlink.hidden=true;entry.append(unlink);
   serviceState();el('apiAccessToken')?.addEventListener('change',serviceState);window.addEventListener('chemlab-provider-ready',serviceState);
   setTimeout(serviceState,2000);
-  fetch('/api/health',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(h=>{
+  health.then(h=>{
    if(!h?.openaiOnly)return;
    specialistPlan=h.specialistPlan===true;
    if(h.deviceSession&&location.hostname==='127.0.0.1'){
@@ -1933,7 +1946,7 @@
  }
  window.ChemExpert={start,gather,render,reviewMeasurement,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
+  const files=['/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/stage-memory.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

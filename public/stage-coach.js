@@ -39,9 +39,10 @@
   need(exact(body,request(r)));
   return {...r,...tasks.find(x=>x.id===r.stage)};
  }
- const instruction=' stageReview görevine odaklan. Yalnız şu JSON alanlarını döndür: answer (Türkçe, en çok 420 karakter), stage (stageReview.stage kodu), reason, risk, experiment, method, criterion (her biri dolu, en çok 200 karakter), sourceIds (en çok 3 geçerli kaynak ID), passage (verilen metindeki [ID:sıra] kodu, köşeli parantezsiz). Kanıt yoksa sourceIds boş liste ve passage null. Hedefler ölçüm değildir. Deney ve durdurma koşulu öner. Reçete, kesin doz ve üretim onayı verme.';
+ const metrics={ph:'pH',delta:'Renk farkı',temp:'Ürün sıcaklığı',seconds:'İşlem süresi',viscosity:'Viskozite',haze:'Bulanıklık',active:'Aktif madde',moisture:'Nem',solids:'Kuru madde',water:'Su aktivitesi',yield:'Kütle verimi',retention:'Renk retansiyonu',other:'Diğer inceleme'};
+ const instruction=' stageReview görevine odaklan. Yalnız şu JSON alanlarını döndür: answer (Türkçe, en çok 420 karakter), stage (stageReview.stage kodu), metric (deney ve yönteme uygun tek kod '+Object.entries(metrics).map(([k,v])=>k+' = '+v).join(', ')+'), reason, risk, experiment, method, criterion (her biri dolu, en çok 200 karakter), sourceIds (en çok 3 geçerli kaynak ID), passage (verilen metindeki [ID:sıra] kodu, köşeli parantezsiz). Kanıt yoksa sourceIds boş liste ve passage null. Hedefler ölçüm değildir. Deney ve durdurma koşulu öner. Reçete, kesin doz ve üretim onayı verme.';
  function check(a,r,sources){
-  need(a&&exact(Object.keys(a).sort(),['answer','criterion','experiment','method','passage','reason','risk','sourceIds','stage'])&&a.stage===r.stage);
+  need(a&&exact(Object.keys(a).sort(),['answer','criterion','experiment','method','metric','passage','reason','risk','sourceIds','stage'])&&a.stage===r.stage&&typeof a.metric==='string'&&Object.hasOwn(metrics,a.metric));
   for(const k of ['answer','reason','risk','experiment','method','criterion'])
    need(typeof a[k]==='string'&&a[k].trim()&&a[k].length<=(k==='answer'?420:200)&&!/(?:https?:|www\.|doi\s*:|10\.\d{4,9}\/|[\u0000-\u0008])/i.test(a[k]));
   const ids=a.sourceIds,index=Trace().index(sources);
@@ -88,6 +89,7 @@
   const flags=note(d,f,stage);
   if(flags)add(section,'p',flags,'rdCoachWarn');
   add(section,'p',t.task);
+  if(f)root.PilotReview?.stageAt?.(section,d,f,position,t.id);
   const box=add(section,'details');
   add(box,'summary','Sonraki adım ve OpenAI incelemesi');
   add(box,'p',t.next);
@@ -116,16 +118,18 @@
   }
   if(passage)Trace().render(box,passage,a.sourceIds,d.evidence.sources,800);
   else add(box,'p','Kaynak doğrulanmadı. Deney hipotezi olarak inceleyin.');
+  add(box,'p','Deney özelliği · '+metrics[a.metric]);
+  if(a.metric==='other'){add(box,'p','Bu inceleme için sayısal yöntem tanımlanmadı. Otomatik aktarım kapalı.');return}
   if(!transfer||link.position<0||!passage||link.review.stage==='law')return;
   const b=add(box,'button','Deney planına al','btn'),msg=add(box,'p');
   msg.setAttribute('role','status');
   b.onclick=async()=>{
    b.disabled=true;
-   try{await transfer(['OpenAI önerisi',a.experiment,a.method,a.criterion,passage.key].join(' · '))}
+   try{await transfer(root.StageMemory.describe(a))}
    catch(e){msg.textContent=e.message}
    finally{b.disabled=false}
   };
  }
- const api={tasks,request,profile,validate,check,note,instruction,current,mount,render};
+ const api={tasks,metrics,request,profile,validate,check,note,instruction,current,mount,render};
  if(typeof module==='object')module.exports=api;else root.StageCoach=api;
 })(globalThis);
