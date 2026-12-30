@@ -17,7 +17,7 @@ function controls({model,limit,active,personal=false}){
  };
  const view=()=>({id,model,limit,used,remaining:limit-used,...personal?{personal:true,connected:active()}:{} });
  const allow=(req)=>{
-  if(req.method==='GET'&&['/api/health','/api/ai/usage'].includes(req.url))return true;
+  if(req.method==='GET'&&['/api/health','/api/ai/usage','/kilavuz'].includes(req.url))return true;
   if(req.method==='GET'&&(req.url==='/'||/^\/[a-z0-9_-]+\.(?:js|css|svg|png|webmanifest|html)(?:\?[^#]*)?$/i.test(req.url)))return true;
   if(req.headers.authorization!=='Bearer desktop-'+id)return false;
   if(personal){

@@ -841,6 +841,13 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 }
 @media print{.batchReview{display:none!important}}
 
+.experimentPlan[hidden],.forecastForm[hidden]{display:none!important}
+body.rd-modern .rdHome .investigationLog strong{display:block;margin:8px 0;color:var(--rd-ink)!important;line-height:1.5}
+body.rd-modern.rd-light .rdHome .investigationLog strong{color:#13554e!important}
+.investigationLog{overflow-wrap:anywhere;min-width:0}
+.investigationLog .expertMore{border-inline-start:3px solid var(--rd-key);padding-left:12px}
+.investigationLog p{margin:.55em 0}
+.experimentPlan textarea{box-sizing:border-box;display:block;min-height:80px;width:100%;max-width:100%}
 .rdMeasureDesk {min-width:0;overflow-wrap:anywhere;background:var(--rd-soft);padding:14px;border-radius:12px;margin:12px 0}
 .rdMeasureDesk select {max-width:100%;display:block;margin:8px 0;min-height:44px}
 .rdMeasurement {min-width:0;overflow-wrap:anywhere;padding:10px;margin:8px 0}

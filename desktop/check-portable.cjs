@@ -22,6 +22,14 @@ async function main(){
   assert.equal((await fetch(link,{redirect:'manual'})).status,403);
   assert.equal((await fetch(origin)).status,403);
   assert.equal((await fetch(origin,{headers})).status,200);
+  const book=origin+'/kilavuz';
+  assert.equal((await fetch(book)).status,403);
+  assert.equal((await fetch(book,{headers:{...headers,origin:'https://example.org'}})).status,403);
+  const help=await fetch(book,{headers});
+  assert.equal(help.status,200);
+  const pdf=fs.existsSync(path.join(__dirname,'../Kilavuz.pdf'));
+  assert.equal(help.headers.get('content-type'),pdf?'application/pdf':'text/plain; charset=utf-8');
+  assert.ok(Buffer.from(await help.arrayBuffer()).equals(fs.readFileSync(path.join(__dirname,pdf?'../Kilavuz.pdf':'../docs/studyo-v169.md'))));
   assert.equal((await fetch(origin,{headers:{...headers,origin:'https://example.org'}})).status,403);
   await new Promise((resolve,reject)=>http.get(origin,{headers:{...headers,host:'example.org'}},res=>{
    res.resume();res.statusCode===403?resolve():reject(Error('host'));

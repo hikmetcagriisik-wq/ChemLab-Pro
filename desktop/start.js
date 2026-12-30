@@ -21,6 +21,16 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   if(session)app.locals.windowsApi=session;
   const ticket=crypto.randomUUID(),secret=crypto.randomUUID();
   let origin,plan,used=false;
+  function guide(res){
+    const pdf=path.join(__dirname,'../Kilavuz.pdf');
+    const portable=fs.existsSync(pdf);
+    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v169.md');
+    res.setHeader('Content-Type',portable?'application/pdf':'text/plain; charset=utf-8');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const stream=fs.createReadStream(file);
+    stream.on('error',()=>{if(!res.headersSent)res.writeHead(404);res.end()});
+    stream.pipe(res);
+  }
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('Cache-Control','no-store');
@@ -38,6 +48,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
       if(session.personal&&req.url==='/api/plan/disconnect'){
         try{await session.disconnect();return end(204)}catch{return end(502)}
       }
+      if(req.method==='GET'&&req.url==='/kilavuz')return guide(res);
       req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
       return app(req,res);
     }
@@ -57,6 +68,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
     if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/gemini/catalog','/api/ai','/api/draft','/api/research','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
     if(!req.headers.cookie?.split('; ').includes('cl='+secret)||
        req.method!=='GET'&&(req.headers.origin!==origin||!req.headers['content-type']?.startsWith(sync?'application/octet-stream':'application/json')))return end(403);
+    if(req.method==='GET'&&req.url==='/kilavuz')return guide(res);
     if(!sync)req.headers.authorization='Bearer '+process.env.CHEMLAB_ACCESS_TOKEN;
     if(req.url==='/api/personal/check'&&req.method==='POST'){
       try{

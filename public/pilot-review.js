@@ -642,6 +642,7 @@
     add(header,'p','Bu tarayıcıdaki tüm projeler. Kayıtlar özelliğe ve yönteme göre değerlendirilir. Toplamlar ürün veya model başarı oranı vermez.');
     const reopen=()=>{render();const el=header.querySelector('.forecastLog');if(el)el.open=true};
     forecastLog(header,guard,reopen);
+    experimentHistory(header,rows);
     lotBook(header,null,guard,render);
     const summary=details(header,'Tasarım kaynağına göre ölçümler');
     for(const [mode,title] of Object.entries(modes)){
@@ -747,6 +748,105 @@
    }
   });
  }
+ const plans=new WeakMap();
+ function attach(select,description,link,row){
+  const plan=root.MeasurementReview.proposal(link,row);
+  const choice=new Option(description,description);
+  plans.set(choice,{plan,raw:localStorage.getItem(storage)});
+  select.add(choice);choice.selected=true;
+  select.dispatchEvent(new Event('input',{bubbles:true}));
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ const linked=select=>plans.get(select.selectedOptions[0]);
+ const pairText=item=>{
+  const status={spray:'Başlangıç bir kurutma bulgusu. Sayısal fark hesaplanmadı.',
+   unknown:'Belirsizlik eksik. Aralıklar karşılaştırılmadı.',overlap:'Ölçüm aralıkları örtüşüyor veya temas ediyor.',
+   higher:'Yeni ölçüm aralığı daha yüksek.',lower:'Yeni ölçüm aralığı daha düşük.'};
+  if(item.status==='different'){
+   const labels={metric:'özellik',method:'yöntem',unit:'birim',lot:'lot',low:'alt sınır',high:'üst sınır'};
+   return 'Karşılaştırılamadı. Farklı veya eksik alanlar · '+item.mismatch.map(k=>labels[k]).join(', ');
+  }
+  return status[item.status]+(item.delta===undefined?'':' Fark (yeni − ilk) '+fmt(item.delta)+' '+item.row.unit+'.');
+ };
+ function hypotheses(p,plan){
+  add(p,'p','İlk hipotez · '+plan.hypothesis);
+  add(p,'p','Karşı hipotez · '+plan.alternative);
+  add(p,'p','Durdurma koşulu · '+plan.stop);
+ }
+ function experimentForm(article,test,forecast){
+  const box=add(article,'div',null,'rdMeasureDesk experimentPlan');
+  forecast.before(box);box.hidden=true;
+  const info=add(box,'div');
+  const verdict=field(box,'Deneyin yorumu',0,'select');
+  verdict.add(new Option('Yorum seçin',''));
+  for(const [key,label] of Object.entries(root.MeasurementReview?.verdicts||{}))verdict.add(new Option(label,key));
+  const reason=field(box,'Gözlem ve gerekçe',400);
+  const note=add(box,'p');
+  test.addEventListener('change',()=>{
+   const choice=linked(test);
+   box.hidden=!choice;forecast.hidden=!!choice;
+   info.replaceChildren();reason.value=verdict.value=note.textContent='';
+   if(!choice)return;
+   const {plan}=choice;
+   add(info,'strong','Karşı deney · OpenAI önerisi');
+   hypotheses(info,plan);
+   const prior=plan.kind==='trial'?currentBook().rows.find(x=>x.id===plan.source):null;
+   if(prior)add(info,'p','Başlangıç · '+[prior.sample,prior.method,prior.lot||'Lot eksik',reading(prior),'Hedef '+fmt(prior.low)+'–'+fmt(prior.high)].join(' · '));
+   add(info,'p','Yeni numuneyi ve kendi yorumunuzu girin. Hedefe girmek bir hipotezi kanıtlamaz. Deney kaydı önceki sapmayı kapatmaz.');
+  });
+  article.addEventListener('input',()=>note.textContent='');
+  return {
+   trace(){
+    const choice=linked(test);if(!choice)return {};
+    need(choice.raw===localStorage.getItem(storage),'Deney defteri değişti. İncelemeyi güncel kayıtla tekrarlayın.');
+    need(verdict.value&&reason.value.trim(),'Deneyin yorumunu seçin ve gözleminizi yazın.');
+    return {investigation:{...choice.plan,verdict:verdict.value,reason:reason.value.trim().replace(/\s+/g,' ')}};
+   },
+   preview(x){
+    if(!x.investigation)return;
+    const rows=currentBook().rows;
+    const draft={...x,id:crypto.randomUUID(),at:new Date().toISOString()};
+    merge(rows,[draft]);
+    note.textContent=pairText(root.MeasurementReview.compare(draft,new Map(rows.map(r=>[r.id,r]))));
+   },
+   finish(){
+    if(!linked(test))return;
+    test.selectedOptions[0].remove();test.selectedIndex=0;test.dispatchEvent(new Event('change'));
+   }
+  };
+ }
+ function experimentHistory(parent,rows,context){
+  const review=root.MeasurementReview;
+  if(!review||!rows.some(x=>x.investigation))return;
+  const items=review.outcomes(rows).filter(({row:x})=>!context||
+   ['scope','kg','project','revision','mode','candidate'].every(k=>context[k]===x[k]));
+  if(!items.length)return;
+  const box=details(parent,'Karşı deney sonuçları · '+items.length);
+  box.classList.add('investigationLog');
+  const counts=Object.entries(review.verdicts).map(([k,title])=>[title,items.filter(x=>x.row.investigation.verdict===k).length]);
+  add(box,'strong','Operatör yorumları');
+  add(box,'p',counts.filter(([,n])=>n).map(([title,n])=>title+' '+n).join(' · '));
+  add(box,'p','Aynı başlangıçtan birden fazla deney gelebilir. Sonuçlar model doğruluğu, neden kanıtı veya ürün kabulü göstermez.');
+  const list=add(box,'div');let n=0;
+  const more=makeButton(box,'10 deney daha',()=>{
+   for(const item of items.slice(n,n+10)){
+    const {row,prior}=item,plan=row.investigation;
+    const card=details(list,row.sample+' · '+review.verdicts[plan.verdict]);
+    card.open=n===0&&list.children.length===1;
+    add(card,'strong',[row.candidate||row.project,row.revision,fmt(row.kg)+' kg'].join(' · '));
+    add(card,'p',row.test);
+    hypotheses(card,plan);
+    if(prior)add(card,'p','Başlangıç · '+[prior.sample,prior.method,prior.lot||'Lot eksik',reading(prior)].join(' · '));
+    else add(card,'p','Kurutma kaydı · '+plan.source+' · Proje geçmişinden doğrulayın.');
+    add(card,'p','Yeni numune · '+[row.sample,row.method,row.lot||'Lot eksik',reading(row),states[row.state]].join(' · '));
+    add(card,'strong',pairText(item));
+    add(card,'p','Operatör · '+row.owner+' · '+new Date(row.at).toLocaleDateString('tr-TR'));
+    add(card,'p',plan.reason);
+   }
+   n+=10;more.hidden=n>=items.length;
+  });
+  more.click();
+ }
  function entry(p,d,f,guard){
   const h=history(d,f),mode=origin(d,f),kg=kgFor(d);
   const article=details(p,'Deney sonucu ve performans · '+h.rows.length);
@@ -766,6 +866,7 @@
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
+    experimentHistory(log,summary.rows,context);
     root.MeasurementReview?.trials(log,d,f,summary,guard);
     lotBook(log,context,guard,refresh);
     forecastLog(log,guard,refresh,context);
@@ -814,6 +915,7 @@
    add(article,'p','Aynı birimde sonuç ve belgeli ± belirsizlik girin. Bilinmiyorsa boş bırakın. Numune ve kullanıcı için rumuz kullanın. Kayıtlar bu profilde ve tesis yedeğinde saklanır.');
    const forecast=details(article,'Ölçüm öncesi tahmin');
    forecast.classList.add('forecastForm');
+   const experiment=experimentForm(article,test,forecast);
    add(forecast,'p','Önce yukarıda deneyi, yöntemi, lotu, numuneyi, rumuzunuzu ve hedef sınırlarını belirtin. Ölçümü boş bırakın. Tahmin sabitlenir ve sonradan değiştirilemez.');
    const estimate=field(forecast,'Beklediğiniz değer'),margin=field(forecast,'Tahmin hata payı ±');
    estimate.inputMode=margin.inputMode='decimal';
@@ -822,6 +924,7 @@
    makeButton(forecast,'Tahmini sabitle',()=>{
     try{
      need(guard()&&p.isConnected,'Çalışma değişti. Pilotu yeniden açın.');
+     need(!linked(test),'Karşı deneyi ölçüm alanından kaydedin.');
      need(!value.value.trim()&&!u.value.trim(),'Ölçüm girildikten sonra tahmin kaydedilmez.');
      const raw=localStorage.getItem(storage),data=read(),book=records(data);
      const x=register(book.rows,{...conditions(),at:new Date().toISOString(),id:crypto.randomUUID(),
@@ -850,7 +953,7 @@
     return x;
    };
    const snapshot=()=>{
-    const x={...conditions(),value:readNum(value),uncertainty:readNum(u)};
+    const x={...conditions(),...experiment.trace(),value:readNum(value),uncertainty:readNum(u)};
     x.state=measure(x);return x;
    };
    const clear=()=>{save.disabled=true;checked='';status.textContent=''};
@@ -858,7 +961,7 @@
    preview.onclick=()=>{
     clear();
     try{
-     const x=snapshot();validate({...x,at:new Date().toISOString(),id:'preview'});
+     const x=snapshot();validate({...x,at:new Date().toISOString(),id:'preview'});experiment.preview(x);
      status.textContent=states[x.state]+(x.uncertainty===null?' · Değerlendirme açık.':' · Ölçüm aralığı '+fmt(x.value-x.uncertainty)+'–'+fmt(x.value+x.uncertainty)+' '+x.unit);
      checked=JSON.stringify(x);save.disabled=false;
     }catch(e){status.textContent=e.message}
@@ -870,11 +973,12 @@
      const data=read();need(data.version===1&&Array.isArray(data.records),'Tesis defteri doğrulanamadı.');
      data.trials=merge(data.trials,[{...x,at:new Date().toISOString(),id:crypto.randomUUID()}]);
      records(data);localStorage.setItem(storage,JSON.stringify(data));
-     clear();refresh();notify();sample.value=value.value=u.value=lot.value='';
+     experiment.finish();clear();refresh();notify();sample.value=value.value=u.value=lot.value='';
+     if(x.investigation){const box=log.querySelector('.investigationLog');if(box)box.open=true;}
      status.textContent='Deney sonucu bu cihazda kaydedildi. Üretim ve resmî kalite kayıtları değişmedi.';
     }catch(e){status.textContent=e.message}
    };
   });
  }
- root.PilotReview={...api,entry,link,board,memory,flag,lotHint};
+ root.PilotReview={...api,attach,entry,link,board,memory,flag,lotHint};
 })(globalThis);

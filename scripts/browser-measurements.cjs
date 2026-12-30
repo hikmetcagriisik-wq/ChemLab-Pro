@@ -34,6 +34,12 @@ async function run(width){
   const click=(scope,name)=>scope.getByRole('button',{name,exact:true}).first().click();
   await p.goto(app.link);
   await p.waitForFunction(()=>document.querySelector('#studioService')?.innerText.includes('0 / 18'));
+  assert.equal(await p.locator('.rdGuide').first().getAttribute('href'),'/kilavuz');
+  const manual=await p.evaluate(async()=>{
+   const r=await fetch('/kilavuz');return [r.status,r.headers.get('content-type'),(await r.arrayBuffer()).byteLength];
+  });
+  assert.equal(manual[0],200);assert.ok(manual[2]>4000);
+  assert.match(manual[1],process.argv[3]?/application\/pdf/:/text\/plain/);
   await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg');
   await click(p,'Çevrimdışı pilot oluştur');
   const out=p.locator('#expertProjectOut'),box=out.locator('.rdSpray').first();
@@ -71,16 +77,19 @@ async function run(width){
   for(const x of app.reviews)assert.deepEqual(x,review.validate(req));
   assert.deepEqual(bodies,[req,req,req]);await fit();
   assert.equal(await p.evaluate(()=>localStorage.getItem('chemlab_active_rd_v2')),original);
-  if(width===390&&!mobile&&guide)await panel.screenshot({path:'../../outputs/measure-v168.png'});
+  assert.equal(await panel.locator('details.rdMeasurement').first().isVisible(),true);
   await click(panel,'Deneyi pilot planına aktar');
-  const trial=out.locator('[data-trial]').first();
-  await p.waitForFunction(()=>document.querySelector('#expertProjectOut [data-trial] [aria-label="Deney planı"]')?.value.startsWith('OpenAI önerisi'));
+  const position=await out.locator('[data-trial][open]').first().getAttribute('data-pilot-position');
+  const trial=out.locator('[data-trial][data-pilot-position="'+position+'"]').first();
+  await trial.locator('.experimentPlan').waitFor();
   assert.match(await trial.getByLabel('Deney planı',{exact:true}).inputValue(),/İkinci numuneyi/);
   assert.equal(await trial.getByLabel('Ölçülen sonuç',{exact:true}).inputValue(),'');
   assert.equal(await trial.getByLabel('Deney alt sınırı',{exact:true}).inputValue(),'');
   assert.equal(app.calls.length,5);
   await trial.getByLabel('Deney özelliği').selectOption('ph');
-  for(const [label,v] of Object.entries({'Yöntem kodu':'PRIVATE-Y','Deney numunesi':'PRIVATE-P','Deneyi yapan':'PRIVATE-Q',
+  await trial.getByLabel('Deneyin yorumu').selectOption('undecided');
+  await trial.getByLabel('Gözlem ve gerekçe').fill('PRIVATE-TEST');
+  for(const [label,v] of Object.entries({'Yöntem kodu':'TEST-PH','Deney numunesi':'DEMO-1','Deneyi yapan':'Test','Lot rumuzu (isteğe bağlı)':'L-01',
    'Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,8','Belirsizlik ±':'0,05'}))
     await trial.getByLabel(label,{exact:true}).fill(v);
   await click(trial,'Aralıkları karşılaştır');await click(trial,'Deney sonucunu kaydet');
@@ -92,8 +101,52 @@ async function run(width){
   assert.equal(app.calls.length,10);assert.equal(bodies.length,5);
   assert.deepEqual(bodies.at(-1),review.request({v:1,family:'spray',codes:['ph_high']}));
   assert.equal(await out.locator('.rdMeasureDesk').count(),invalidate?0:1);
+  if(!invalidate){
+   await click(out.locator('.rdMeasureDesk').first(),'Deneyi pilot planına aktar');
+   const form=trial.locator('.experimentPlan');
+   await form.getByText(/Başlangıç · DEMO-1/).waitFor();
+   assert.equal(await trial.getByLabel('Ölçülen sonuç',{exact:true}).inputValue(),'');
+   await c.setOffline(true);
+   await trial.getByLabel('Deney özelliği').selectOption('ph');
+   for(const [label,v] of Object.entries({'Yöntem kodu':'TEST-PH','Deney numunesi':'DEMO-2','Deneyi yapan':'Test',
+    'Lot rumuzu (isteğe bağlı)':'L-01','Deney alt sınırı':'3,3','Deney üst sınırı':'3,5','Ölçülen sonuç':'3,4','Belirsizlik ±':'0,05'}))
+    await trial.getByLabel(label,{exact:true}).fill(v);
+   await click(trial,'Aralıkları karşılaştır');
+   const save=trial.getByRole('button',{name:'Deney sonucunu kaydet',exact:true});
+   assert.ok(await save.isDisabled());
+   await form.getByLabel('Deneyin yorumu').selectOption('undecided');
+   await form.getByLabel('Gözlem ve gerekçe').fill('Tek numune iki olasılığı ayırmaya yetmiyor.');
+   await click(trial,'Aralıkları karşılaştır');
+   await form.getByText(/daha düşük/).waitFor();
+   await form.getByLabel('Gözlem ve gerekçe').fill('Tek numuneyle iki olasılık ayırt edilemedi.');
+   assert.ok(await save.isDisabled());
+   await click(trial,'Aralıkları karşılaştır');await save.click();
+   const log=trial.locator('.investigationLog');await log.getByText(/daha düşük/).waitFor();
+   assert.match(await log.innerText(),/DEMO-1[\s\S]*DEMO-2[\s\S]*− ilk\) -0,4 pH/);
+   await fit();
+   const ink=()=>log.locator('strong').last().evaluate(n=>getComputedStyle(n).color);
+   assert.equal(await ink(),'rgb(19, 85, 78)');
+   if(guide&&!mobile&&width===390)await log.screenshot({path:'../../outputs/outcome-v169.png'});
+   await p.locator('#rdTheme').evaluate(n=>n.click());await fit();
+   assert.equal(await ink(),'rgb(237, 244, 249)');
+   if(guide&&!mobile&&width===390)await log.screenshot({path:'../../outputs/outcome-dark-v169.png'});
+   await p.locator('#rdTheme').evaluate(n=>n.click());
+   assert.ok(await p.evaluate(async()=>{
+    const data=JSON.parse(localStorage.getItem('chemlab.factory.v1')),pw='only-a-synthetic-pass';
+    const b=await ChemProjects.encryptBook(data,pw),x=await ChemProjects.decryptBook(b,pw);
+    const {rows,issues}=PilotReview.records(x),items=MeasurementReview.outcomes(rows);
+    return items.length===2&&items[0].prior.id===items[1].row.id&&items[1].status==='spray'&&
+     items[0].row.investigation.verdict==='undecided'&&issues.length===1&&issues[0].stage==='open'&&
+     !new TextDecoder().decode(b).includes('DEMO-2');
+   }));
+   const memory=p.locator('#trialMemory');
+   if(!await memory.evaluate(n=>n.open))await memory.locator('summary').first().click();
+   await memory.locator('.investigationLog > summary').first().click();
+   await memory.getByText(/Tek numuneyle iki olasılık/).first().waitFor();
+   assert.equal(app.calls.length,10);assert.equal(bodies.length,5);
+  }
   assert.deepEqual(errors,[]);await fit();
-  console.log(width+' px · '+(personal?'personal':'api')+' · offline, consent, spray and pH, 2 × 5 simulated calls, no private data'+(invalidate?', stale refusal':''));
+  console.log(width+' px · '+(personal?'personal':'api')+' · offline, consent, spray and pH, 2 × 5 simulated calls, no private data'+(invalidate?', stale refusal':', linked trial, offline memory and CLPF'));
  }finally{await browser?.close();await app.stop()}
 }
 if(process.argv[2])run(Number(process.argv[2])).catch(e=>{console.error(e.name,e.stack?.split('\n').filter(s=>s.includes('browser-measurements.cjs')).join(' '));process.exitCode=1});

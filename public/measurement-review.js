@@ -158,7 +158,10 @@
  async function current(link){
   try{
    if(await pilotStamp(link.position)!==link.pilot)return false;
-   if(link.kind==='trial')return link.digest===await digest(localStorage.getItem(factoryKey));
+   if(link.kind==='trial'){
+    const raw=localStorage.getItem(factoryKey);
+    return !!link.id&&JSON.parse(raw)?.trials?.some(x=>x.id===link.id)&&link.digest===await digest(raw)&&raw===localStorage.getItem(factoryKey);
+   }
    if(link.kind!=='spray')return false;
    projects??=root.ChemProjects.repository(indexedDB);
    const project=(await projects.all()).find(x=>x.id===link.project);
