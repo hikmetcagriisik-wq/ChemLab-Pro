@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Aşamadan deneye
+
+Teknik hedeflerin yalnız pH, sıcaklık ve süre alanları izinli aralıklarda paylaşılabilir. Aşama, ürün sınıfı, faz, form, uygulama, renk, emülsiyon ve aroma kodları sınırlı sözlüklerden gelir. Aday konumu ve yerel çalışmanın içerik özeti model kapsamına girmez.
+
+Deney aktarımı için aynı aşama ve pilot sürümü, uygun aday, tamamlanan uzman değerlendirmesi ve alınan bir metin bölümü gerekir. Kaynak eşleşmesi bilginin doğruluğunu kanıtlamaz. Mevzuat ekranından öneri aktarılmaz. Kullanıcı sonucu ve kabul sınırlarını yetkili yöntemle ayrıca belirler.
+
 ## Kurutma ölçümü ile karşı deney arasındaki bağ
 
 Yeni karşı deney kaydında proje, deneme ve numune kimliği ile numune ve ölçüm olaylarının içerik özeti bulunur. Aynı reçete satırları, stüdyo projesi, aday ve sürüm aranır. Ölçüm yeniden hesaplanır ve incelenen uyarının gerçekten ortaya çıktığı kontrol edilir. Sonradan eklenen olaylar geçmişi geçersiz kılmaz. Kütle farklıysa ölçek farkı gösterilir. Kurutma denemesi karşı deneyde doğrudan sayısal referans olarak kullanılamaz.

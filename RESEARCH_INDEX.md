@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v171 aşama incelemesi
+
+Önerideki kaynak kimliği ve bölüm numarası yalnız alınmış, hariç tutulmamış, tekil ve metni mevcut kayıtlarda aranır. Bağlantı ve alıntı yerel kayıttan gösterilir. Kaynak bulunmazsa öneri hipotez olarak kalır. Sentetik test yayınları bilimsel dayanak olarak kullanılmaz.
+
 ## v170 kayıt izlenebilirliği
 
 Yerel verinin karşılaştırılması ve yedeklerden yeniden oynatılması yazılım denetimidir. Fiziksel deneme, dış model değerlendirmesi veya yeni bir bilimsel yayın kanıtı oluşturmaz. Sentetik doğrulama koşulları TEST_MATRIX.md içinde listelenir.

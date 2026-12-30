@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v171 · Aşama danışmanı
+
+Fikirden üretime yerel kontrol ve kaynaklı öneri aktarımı eklendi. Gerçek plan erişimi, tesis denemesi, belge onayı ve üretim doğrulaması ayrıca izlenecek.
+
 ## v170 · İki geçmişi birlikte koruma
 
 Bağlı deneyler için yerel karşılaştırma ve tek dosyadan geri yükleme eklendi. İlgisiz kalite projeleri ayrı yedeklenir. Eski kayıtların asıl ölçümü, gerçek operatör kimliği ve tesis uygunluğu otomatik doğrulanamaz.

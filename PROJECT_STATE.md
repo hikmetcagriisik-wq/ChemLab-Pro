@@ -1,3 +1,11 @@
+# Stüdyo v171 · Aşama danışmanı
+
+[Başlangıç](docs/v171-baslangic.md) · [Kılavuz](docs/studyo-v171.md) · [Windows](docs/windows-v171.md)
+
+Aşama danışmanı stüdyoda yerel kontrol ve deney önerisini hazırlar. Onaylanan incelemede tasarım, proses, bağımsız denetim ve koordinasyon panelleri aynı model üzerinden çalışır. Son çağrı deney planını birleştirir. Web araştırması açıksa en fazla bir ek istek olabilir. Tek bir modelin farklı görevleri birbirini doğrulayan bağımsız bilimsel kanıt sayılmaz.
+
+İş sürerken dönen öneri yalnız aynı yerel pilot bağlamında kullanılabilir. Hedefler ölçüm değildir. Reçete içeriği paylaşılmadığından modelin adaylar arasındaki gizli bileşim farklarını değerlendirdiği varsayılamaz. Aktarım kullanıcı seçimidir. Öneri yalnız deney planı alanını hazırlar.
+
 # Stüdyo v170 · Bağlı deney yedeği
 
 [Başlangıç](docs/v170-baslangic.md) · [Kılavuz](docs/studyo-v170.md) · [Windows](docs/windows-v170.md)

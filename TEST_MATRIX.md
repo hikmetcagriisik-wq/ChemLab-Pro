@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v171
+
+- test/stage-coach.test.js yedi aşamada uzman seçimini, dört ürün bağlamını, mor içeceğin sayısal hedeflerini, alan izinlerini ve metin bağlantılarını sınar.
+- node scripts/browser-stage-coach.cjs yerel sunucuda sentetik OpenAI ile yedi aşamayı dolaşır. Çevrimdışı çalışma, onay iptali, panel kapsamı, gizlilik, kaynak ve deney aktarımı denetlenir. 1440 pikselde yanıt beklenirken yerel reçete değiştirilir.
+- CHEMLAB_TEST_WEBKIT=1 mobil WebKit, CHEMLAB_TEST_PERSONAL=1 kişisel plan simülasyonu seçer. Paket testi için betiğe genişlik ve açılmış paket dizinini verin.
+
 ## Stüdyo v170
 
 - test/experiment-backup.test.js kapsam, iki deney üzerinden ilk kayda ulaşma, parolanın yanlış olması, dosya değişikliği, eski kayıtlar, çakışmalar, numune ve yöntem değişiklikleri ile yeni sürümün korunmasını doğrular.

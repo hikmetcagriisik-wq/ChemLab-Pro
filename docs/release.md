@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v171
+
+[Windows](windows-v171.md) · [Kılavuz](studyo-v171.md)
+
+Önbellek chemlab-pro-shell-v171. Sunucu, expert-specialists.js, public/stage-coach.js, stüdyo paneli, tema ve servis çalışanı birlikte güncellenmelidir. Yerel kontrol için anahtar gerekmez. Uzman incelemesi mevcut CHEMLAB_FACTORY_RD ve CHEMLAB_SPECIALIST_AGENTS etkin olduğunda kullanılabilir. Bu yapılandırma hesap yetkisi sağlamaz.
+
+**Geri dönüş** Etkin işleri tamamlayın veya iptal edin. Proje, tesis ve arşiv yedeklerini ayrı saklayın. Önceki Windows paketini ayrı dizinde açın veya v170 kaynaklarını temiz bir profilde çalıştırın. İşlem geçmişini koruyun. Üretim veritabanı değişikliği yoktur. Yerel kayıtlar adres ve tarayıcı profiline bağlıdır. Geri yükleme için v170 bölümündeki adımları izleyin.
+
 ## Stüdyo v170
 
 [Windows](windows-v170.md) · [Kılavuz](studyo-v170.md)

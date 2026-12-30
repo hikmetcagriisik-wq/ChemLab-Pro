@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v171 · Aşama danışmanı
+
+[Kılavuz](docs/studyo-v171.md) · [Windows](docs/windows-v171.md) · [Yayın ve geri dönüş](docs/release.md)
+
+Pilotun teknik ayrıntılarında **Sonraki adım ve OpenAI incelemesi** bölümünü açın. Yedi aşamanın yerel kontrolleri bağlantısız çalışır. **Uzman kapsamını önizle** ile paylaşılacak teknik hedefleri ve model çağrısı üst sınırını inceleyin. Bu yol kişisel ChatGPT veya ayrıca yetkilendirilmiş API oturumu gerektirir. Kaynak bölümünü kontrol ettikten sonra **Deney planına al** öneriyi incelenen adaya taşır. Mevcut ölçümler değiştirilmez.
+
 ## ChemLab Pro v170 · Deneyleri projeleriyle taşıma
 
 [Kılavuz](docs/studyo-v170.md) · [Windows](docs/windows-v170.md) · [Yayın ve geri dönüş](docs/release.md)
