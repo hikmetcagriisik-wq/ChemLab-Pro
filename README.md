@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v167 · Kurutma numuneleri
+
+[Kılavuz](docs/studyo-v167.md) · [Windows](docs/windows-v167.md) · [Geri dönüş](docs/release.md)
+
+**Kurutma dengesi → Numuneye kaydet ve geçmişi aç** bölümünden deneme kodunu, numune ve yöntem bilgilerini girin. İlk ölçümde takip projesi otomatik açılır. Sonraki denemeleri aynı numuneye veya yeni bir lota bağlayabilirsiniz. Kayıt onay ister. Şifreli CLP yedeğinde operatör ölçümleri ve tartım satırları bulunur.
+
 ## ChemLab Pro v166 · Kurutma dengesi
 
 [Kılavuz](docs/studyo-v166.md) · [Windows](docs/windows-v166.md) · [Geri dönüş](docs/release.md)

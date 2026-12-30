@@ -1,5 +1,11 @@
 # Mühendislik sınırları
 
+## Kurutma numunelerinin izlenmesi
+
+Ölçüm öncesinde seçilmiş reçete ile gerçek tartım ayrı tutulur. Deneme kodu aynı numunede tekrar kullanılamaz. Lot değiştiğinde yeni numune açın. Şifreli yedek aktarımında kuru madde ve renk hesabı ölçümlerden yeniden üretilir. Eski kayıttan doğrulanmış kabul kararı türetilmez.
+
+Debi, etkin besleme süresindeki ortalama kg/sa değeridir. Debi × dakika / 60 ile bulunan kütle operatör tartımıyla karşılaştırılır. Aradaki fark bir cihaz arızasının veya proses kaybının kanıtı sayılmaz. Sıcaklık çiftleri, atomizasyon yöntemi ve su aktivitesi operatör beyanıdır. Su aktivitesini ölçtüğünüz sıcaklıkla kaydedin.
+
 ## Doğrudan sprey kurutma
 
 Parti kütlesi yaş beslemedir. Her girdinin kütlesi ile kuru madde kesrinin çarpımları toplanır. Kayıpsız teorik toz bu toplamın hedef toz kuru madde kesrine bölümüdür. Çelişen taşıyıcı, su ve konsantre satırları normalize edilmez.

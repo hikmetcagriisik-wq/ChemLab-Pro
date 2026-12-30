@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v167
+
+[Windows](windows-v167.md) · [Kılavuz](studyo-v167.md)
+
+Önbellek chemlab-pro-shell-v167. Uygulama, sunucu ve hizmet çalışanı birlikte güncellenmeli. Veri tabanı şeması değişmez. Mevcut tarayıcıdaki proje geçmişi ilgili profili kullananlara açıktır. Yeni CLP yedekleri kurutma reçetesinin tartım bilgilerini içerir. Tesis CLPF ve proje CLP yedeklerini ayrı koruyun. Hassas veriler için ayrı cihaz profili kullanın.
+
+Geri dönüşten önce her projenin şifreli yedeğini alın ve ayrı profilde v167 ile okuyabildiğinizi doğrulayın. Önceki v166 paketini ayrı klasörde başlatın. Eski istemciler yeni kurutma kaynağını ve ek çalışma koşullarını korumayabilir. Yeni dosyayı eski sürümde geri yükleyip tekrar kaydetmeyin. Gerekirse önceki dağıtıma dönün ve yeni kayıtlar için v167 dosyalarını saklayın.
+
 ## Stüdyo v166
 
 [Windows](windows-v166.md) · [Kılavuz](studyo-v166.md)

@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v167
+
+- test/spray-history.test.js aynı numunede tekrar, yeni lot, kaynağı değişmiş deneme, hatalı ölçüm, boş renk verisi, şifreli CLP ve eski kayıtlarla uyumu sınar.
+- scripts/browser-spray-history.cjs ile 320, 390 ve 1440 pikselde çevrimdışı kayıt, yinelenen kod, yenileme ve proje geçmişi sınanır. İkinci profilde geri yükleme ile iki sekmede sürüm çakışması ayrıdır. Windows yerel sunucusuna oturumu olmayan ikinci profil bağlanmaz.
+- scripts/browser-check.cjs içinde yeni kurutma geçmişi dosyası çevrimdışı önbellekte beklenir.
+
 ## Stüdyo v166
 
 - test/spray-recipe.test.js farklı ölçekler, çelişen bileşenler, taşıyıcı kimliği, giriş kuru maddesi, hedef nem, bilinmeyen verim ve ölçülen renk sonuçlarını sınar.

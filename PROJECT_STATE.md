@@ -1,3 +1,9 @@
+# Stüdyo v167 · Kurutma numunesi ve tekrar
+
+[Başlangıç raporu](docs/v167-baslangic.md) · [Kılavuz](docs/studyo-v167.md) · [Windows](docs/windows-v167.md)
+
+Stüdyo ve Projeler aynı drying olayını kullanır. İlk kayıtta talep, numune ve deneme aynı IndexedDB işlemiyle oluşur. Proje seçimi ve okuma aynı stüdyo projesi, sürüm, aday, parti kütlesi ve bileşenler üzerinden yapılır. Deneme kodu numune içinde tekildir. Ölçüm geçmişi açıldığında güncel değerlerin üzerine yazılmaz. Şifreli proje yedeği, rapor ve geri okuma da stüdyo kaynağını kullanır. Kayıt, OpenAI çağrısı başlatmaz.
+
 # Stüdyo v166 · Besleme ve toz
 
 [Başlangıç raporu](docs/v166-baslangic.md) · [Kılavuz](docs/studyo-v166.md) · [Windows](docs/windows-v166.md)
