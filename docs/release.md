@@ -1,6 +1,10 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v173
+
+[Kurulum ve kaldırma](windows-v173.md) · [Kılavuz](studyo-v173.md). Yeni anahtar, veri göçü veya ücretli hizmet gerekmez. Kabuk önbelleği v173. Yerel geri dönüşte önce kayıt ve arşiv yedeklerini doğrulayın. Uygulamayı kapatıp eski klasörü koruyarak v172 paketini ayrı konumdan başlatın. Farklı kökendeki tarayıcı verileri otomatik taşınmaz. Sunucu yayını için ayrıca onay gerekir. Gerekirse Render'da son doğrulanmış dağıtımı geri yükleyin ve sürüm, oturum ve çevrimdışı araçları tekrar kontrol edin.
+
 ## Stüdyo v172
 
 [Windows](windows-v172.md) · [Kılavuz](studyo-v172.md)

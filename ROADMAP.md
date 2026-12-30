@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v173 · Görev bütçesini izleme
+
+Üç çalışma ortamının durumu, görev çağrı tavanı, katalog ve token özetleri eklendi. Gerçek kişisel oturum, kredi ayarı ve yetkili API yanıtı doğrulama bekliyor. Çok sunuculu kullanım ortak atomik sayaç olmadan kapalı tutulur.
+
 ## v172 · Deney sonuçlarını inceleme
 
 Yeni aşama önerileri deney hafızasında kaynak ve ölçümlere bağlandı. Gerçek saha sonuçları ve kullanıcı yöntemlerinin eşdeğerliği, yalnız yazılım denemeleriyle doğrulanamaz. Sahada gözlenen oranları model doğruluğu olarak sunmayın.

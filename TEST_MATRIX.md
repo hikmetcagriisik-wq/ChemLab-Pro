@@ -1,5 +1,9 @@
 # Kabul matrisi
 
+## Stüdyo v173
+
+`node --test test/plan-expert.test.js test/openai-work.test.js` ile katalog, kimlik, eksik sayaç, eşzamanlı kontrol, geri çekilen erişim ve kota. `node scripts/browser-work.cjs` ile Windows API, `CHEMLAB_TEST_PERSONAL=1` ile Windows planı, `CHEMLAB_TEST_WEBKIT=1` ile mobil WebKit. `node scripts/browser-access.cjs` ile paylaşılan sunucuda duruş ve geri dönüş. 320, 390 ve 1440 piksel. Yalnız sentetik oturumlar. Modeli tekrar listelemek yanıt, sayaç artışı veya ücretli işlem oluşturmamalı.
+
 ## Stüdyo v172
 
 - test/stage-memory.test.js ve test/stage-coach.test.js kaynak ve öneri bağlantılarını, teknik alanları, ölçüm türünü, tekrarların sayımını, ön tahminleri ve bozuk yedek reddini sınar.

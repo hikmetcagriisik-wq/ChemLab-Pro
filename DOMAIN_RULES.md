@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Model erişimi ve teknik değerlendirme
+
+Katalogdaki model, tamamlanan yanıt, kaydedilmiş ölçüm ve mühendislik onayı ayrı tutulur. Çağrı sayısı, token toplamı, harcama ve kalan kredi birbirine çevrilmez. Bilinmeyen sayı sıfır sayılamaz. Katalog işlemi yalnız geçerli kişisel Windows oturumundan çalışır. Görev her seferinde kendi erişimini doğrular.
+
 ## Aşama önerisinin ölçümle ilişkisi
 
 Sayısal deney, önerinin belirttiği özelliğe ait olmalıdır. Belirlenemeyen özellik ve mevzuat değerlendirmesi doğrudan ölçüm planına aktarılmaz. Sayısal hedef, ölçüm, yöntem kodu ve belirsizlik operatör tarafından girilir. Yöntem kodu, önerilen yöntemin laboratuvarda uygulandığını ispatlamaz.

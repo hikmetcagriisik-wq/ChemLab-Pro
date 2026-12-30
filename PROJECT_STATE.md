@@ -1,3 +1,7 @@
+# Stüdyo v173 · OpenAI kullanım denetimi
+
+Kişisel plan, Windows API ve sunucu API oturumları ayrı gösterilir. Katalog, yanıt ve tüketim ayrı kayıtlardır. Kalan Windows oturum hakkı ve görevlerin azami çağrıları karşılaştırılır. Sunucu sayıları süreç kapsamındadır. Bağlantı, ücret, kalan plan kredisi veya üretim uygunluğu çıkarımı yapılmaz. Canlı sürüm ve bu dal ayrı doğrulanmalıdır.
+
 # Stüdyo v172 · Kaynaklı deney hafızası
 
 [Başlangıç](docs/v172-baslangic.md) · [Kılavuz](docs/studyo-v172.md) · [Windows](docs/windows-v172.md)

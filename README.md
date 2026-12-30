@@ -1,5 +1,9 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v173 · Görevden önce OpenAI kullanımını inceleyin
+
+Stüdyodaki **OpenAI · Görev ve kullanım** paneli fikir ve proses incelemesi, ürün tasarımı ve revizyonun çağrı tavanını gösterir. Paneli açınca yalnız uygulamanın kendi sayacı okunur. Windows kişisel planında **Plan modelini doğrula** seçeneği model kataloğunu kontrol eder. Erişim ve ücretli işlem onayı ayrıdır. [Kullanım](docs/studyo-v173.md) · [Windows kurulumu](docs/windows-v173.md) · [Başlangıç](docs/v173-baslangic.md)
+
 ## ChemLab Pro v172 · Uzman önerilerinin sonuçları
 
 [Kılavuz](docs/studyo-v172.md) · [Windows](docs/windows-v172.md) · [Yayın ve geri dönüş](docs/release.md)

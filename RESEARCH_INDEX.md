@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v173 · Kişisel oturum
+
+[Resmî başlangıç](https://developers.openai.com/siwc/quickstart) ve [model kataloğu ve çıkarım](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) referansları. Modelin listede görünmesi hesap bakiyesini, belirli bir isteğin başarısını veya teknik iddiayı doğrulamaz. Erişim ve ek kredi ayarlarının doğrulaması kullanıcı hesabında yapılır.
+
 ## v172 kaynakların deney geçmişinde korunması
 
 Modelin verdiği kimlikler yalnız alınan metinlerle eşleştirilir. Yöntem ve risk ile birlikte seçilen metin bölümünün yerel kopyası, başlık, HTTPS bağlantısı, varsa yıl ve erişim türü saklanır. Tam metin araştırması varsayılmaz. Yedek açarken kaynak bölümü tekrar hesaplanır. Bağlantının güncelliği ve teknik uygulanabilirliği ayrıca incelenmelidir. Sentetik kaynaklar bilimsel kanıt değildir.
