@@ -80,6 +80,12 @@
    if(x.candidate!==undefined)need(text(x.candidate,360),'Deney adayı geçersiz.');
    if(x.lot!==undefined)need(text(x.lot,60),'Lot rumuzu geçersiz.');
   }
+  // A trial can carry an operator interpretation of a specific experiment.
+  // Old books have no such entries. A detached interpretation invalidates the whole import.
+  if(rows.some(x=>x.investigation!==undefined)){
+   const review=typeof module==='object'?require('./measurement-review'):root.MeasurementReview;
+   review.outcomes(rows);
+  }
   for(const d of decisions){
    need(exact(d,['v','id','at','trialId','action','owner','reason'])&&d.v===1&&text(d.id,64)&&!ids.has(d.id)&&stamp(d.at)&&
     text(d.trialId,64)&&['review','reopen'].includes(d.action)&&text(d.owner,48)&&text(d.reason,400),'İnceleme kaydı geçersiz.');

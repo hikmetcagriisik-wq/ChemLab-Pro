@@ -100,7 +100,49 @@
    return x;
   });
  }
- const api={summary,request,validate,forSpray,forTrial,instruction,checkAnswers};
+ const verdicts={undecided:'Ayırt edilemedi',first:'İlk hipotezi destekliyor',second:'Karşı hipotezi destekliyor',neither:'İkisini de desteklemiyor'};
+ const clean=s=>s.replace(/\s+/g,' ').trim();
+ const describe=(code,experiment)=>'OpenAI önerisi · '+topics[code][0]+' · '+clean(experiment);
+ function proposal(link,row){
+  const {id,hypothesis,alternative,experiment,stop}=row;
+  need(link.review.codes.includes(id));
+  return {v:1,kind:link.kind,source:link.id,family:link.review.family,code:id,
+   hypothesis:clean(hypothesis),alternative:clean(alternative),experiment:clean(experiment),stop:clean(stop)};
+ }
+ // Only compare intervals between matched samples. No inference of causality or statistical significance.
+ function compare(row,index){
+  const trace=row.investigation;
+  const valid=(s,n)=>typeof s==='string'&&s.length>0&&s.length<=n&&s===clean(s)&&!/[\u0000-\u001f]/.test(s);
+  keys(trace,['v','kind','source','family','code','hypothesis','alternative','experiment','stop','verdict','reason']);
+  const {v,kind,source,family,code,hypothesis,alternative,experiment,stop,verdict,reason}=trace;
+  summary({v,family,codes:[code]});
+  need(valid(source,64)&&source!==row.id&&['trial','spray'].includes(kind)&&
+   [hypothesis,alternative,experiment,stop].every(x=>valid(x,600))&&hypothesis.toLocaleLowerCase('tr')!==alternative.toLocaleLowerCase('tr')&&
+   typeof verdict==='string'&&Object.hasOwn(verdicts,verdict)&&valid(reason,400)&&row.test===describe(code,experiment)&&
+   row.retest===undefined&&row.forecastId===undefined&&row.referenceId===undefined);
+  if(kind==='spray'){
+   need(family==='spray'&&Object.hasOwn(spray,code));
+   return {row,status:'spray'};
+  }
+  const prior=index.get(source);
+  need(prior&&prior.at<row.at&&prior.state!=='inside'&&
+   ['project','revision','mode','scope','kg','candidate'].every(k=>prior[k]===row[k])&&
+   prior.sample.trim().normalize().toLocaleUpperCase('tr')!==row.sample.trim().normalize().toLocaleUpperCase('tr'));
+  const direction=prior.state==='outside'?(prior.value<prior.low?'low':'high'):prior.state;
+  need(code===prior.metric+'_'+direction);
+  const mismatch=['metric','unit','method','low','high','lot'].filter(k=>prior[k]!==row[k]);
+  if(!row.lot&&!mismatch.includes('lot'))mismatch.push('lot');
+  if(mismatch.length)return {row,prior,status:'different',mismatch};
+  if(prior.uncertainty===null||row.uncertainty===null)return {row,prior,status:'unknown'};
+  const delta=row.value-prior.value;
+  const tolerance=8*Number.EPSILON*Math.max(1,Math.abs(prior.value),Math.abs(row.value));
+  return {row,prior,delta,status:Math.abs(delta)<=prior.uncertainty+row.uncertainty+tolerance?'overlap':delta>0?'higher':'lower'};
+ }
+ function outcomes(rows){
+  const index=new Map(rows.map(x=>[x.id,x]));
+  return rows.filter(x=>x.investigation!==undefined).map(x=>compare(x,index));
+ }
+ const api={proposal,compare,outcomes,verdicts,summary,request,validate,forSpray,forTrial,instruction,checkAnswers};
  const factoryKey='chemlab.factory.v1';
  let projects;
  async function digest(raw){
@@ -174,7 +216,7 @@
    const row=rows.find(x=>x.id===menu.value);out.replaceChildren();
    if(row)card(out,forTrial(d,f,row),'Nedeni ve sonraki deneyi incele',
     ()=>guard()&&localStorage.getItem(factoryKey)===raw&&menu.value===row.id,
-    async()=>({kind:'trial',position:d.report.formulations.indexOf(f),digest:await digest(raw)}));
+    async()=>({kind:'trial',id:row.id,position:d.report.formulations.indexOf(f),digest:await digest(raw)}));
   };
   menu.onchange();
  }
@@ -215,7 +257,7 @@
     b.onclick=async()=>{
      if(b.disabled)return;
      b.disabled=true;
-     try{await transfer('OpenAI önerisi · '+data.topics[i].observation+' · '+row.experiment.replace(/\s+/g,' '))}
+     try{await transfer(describe(row.id,row.experiment),row)}
      catch(e){msg.textContent=e.message}
      finally{b.disabled=false}
     };
