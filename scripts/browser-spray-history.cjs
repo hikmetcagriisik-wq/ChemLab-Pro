@@ -52,7 +52,7 @@ const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
    await history.getByText(/Deneme kaydedildi · D1/).waitFor();
    assert.deepEqual(await records(),[3]);await fits();
    const entry=history.locator('.rdSavedRun').first();
-   await entry.locator('summary').click();
+   await entry.locator(':scope > summary').click();
    assert.match(await entry.innerText(),/SYN-N1[\s\S]+76 %[\s\S]+250 kg[\s\S]+0,42/);
    if(width===390&&!mobile&&process.env.CHEMLAB_HISTORY_GUIDE==='1')await entry.screenshot({path:'../../outputs/history-v167.png'});
    await field('Deneme kodu').fill('d1');await save();await history.getByText(/zaten kullanıldı/).waitFor();

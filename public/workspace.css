@@ -841,6 +841,13 @@ body.rd-modern .rdHome .batchReview button:is(.batchPrimary,[aria-pressed=true])
 }
 @media print{.batchReview{display:none!important}}
 
+.rdMeasureDesk {min-width:0;overflow-wrap:anywhere;background:var(--rd-soft);padding:14px;border-radius:12px;margin:12px 0}
+.rdMeasureDesk select {max-width:100%;display:block;margin:8px 0;min-height:44px}
+.rdMeasurement {min-width:0;overflow-wrap:anywhere;padding:10px;margin:8px 0}
+.rdMeasurement summary {cursor:pointer}
+.rdMeasurement button {min-height:44px;white-space:normal}
+.rdCheckLine {border-inline-start:3px solid #389083;padding:8px 12px;margin:10px 0}
+body.rd-modern.rd-light .rdHome :is(.rdMeasureDesk,.rdMeasurement) :is(b,strong,small) {color:#13554e!important}
 .rdSpray {overflow-wrap:anywhere;min-width:0}
 .rdSpray > div {padding:10px 0}
 .rdSpray .rdCalcGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr));gap:12px}

@@ -107,6 +107,7 @@
      const row=el(history,'details',null,'expertMore rdSavedRun');
      el(row,'summary',e.runCode+' · '+s.code+' / '+s.lot+' · KM '+fmt(result.dryRecovery));
      el(row,'p',e.date+' · '+e.owner+' · '+e.method+' · '+s.acceptance);
+     root.MeasurementReview?.saved(row,project,e,active);
      for(const line of ChemDrying.sprayReport(e.studio))el(row,'p',line);
     }
     if(project)button(history,'Projede aç ve yedekle',()=>{if(active())openProject(project.id,active)});

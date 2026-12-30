@@ -316,6 +316,13 @@
   if(!r.ok)throw Error(r.status===401?'ChemLab oturumu doğrulanamadı.':r.status===422?'Teknik hedefi ve matrisi belirtin.':'İş kapsamı alınamadı. Model çağrılmadı.');
   const {ok,plan,available}=await r.json();
   if(!ok||plan?.version!==1||!Number.isSafeInteger(plan.maxCalls)||!Array.isArray(plan.roles))throw Error('İş kapsamı doğrulanamadı. Model çağrılmadı.');
+  if(body.measurementReview&&JSON.stringify(plan.measurementReview)!==JSON.stringify(MeasurementReview.validate(body)))
+   throw Error('Ölçüm kapsamı değişti. Model çağrılmadı.');
+  if(body.useCompanyChecks){
+   if(!Array.isArray(plan.archiveChecks)||!el('privateChecks')?.checked)throw Error('Arşiv izni veya kapsamı değişti.');
+   window.ChemArchiveLocal.checkTexts(plan.archiveChecks);
+   body.archiveChecks=plan.archiveChecks;
+  }
   if(desktopApi){
    if(plan.windowsApi?.id!==desktopApi.id)throw Error('Windows oturumu değişti. Uygulamayı yeniden açın.');
    applyDesktop(plan.windowsApi);
@@ -328,6 +335,9 @@
   const values=Object.entries(plan.targets).map(([k,v])=>fmt(v)+' '+(unit[k]||k));
   const lines=[desktopApi?.personal?'Kişisel ChatGPT planı · En fazla '+plan.maxCalls+' model çağrısı. Plan kotası kullanılır. Kredi ayarlarınızı kontrol edin. API anahtarına geçilmez.':'OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
    desktopApi?'Windows · '+desktopApi.model+' · Oturumda '+desktopApi.remaining+' çağrı kaldı. Çağrı adedi TL sınırı sağlamaz.':'',
+   ...(body.useCompanyChecks?['Onayınıza sunulan arşiv kontrolleri',...window.ChemArchiveLocal.checkTexts(body.archiveChecks),
+    ...(body.archiveChecks.length?[]:['Eşleşen kontrol yok.'])]:[]),
+   ...(body.measurementReview?[plan.measurementReview.family,...plan.measurementReview.topics.map(x=>x.observation+' · '+x.check)]:[]),
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
    plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
    plan.peerReview?'İki teknik çalışma → ayrı denetim → koordinatör yanıtı. Aynı model, dört panel.':'',
@@ -1215,7 +1225,10 @@
   if(desktopApi?.personal&&!desktopApi.connected){out.replaceChildren(make('p','Kişisel bağlantı kapandı. Yeniden bağlanmak için Windows başlatıcısını açın.'),button('Yerel çalış',()=>runLocal(body)));return}
   if(desktopOffline){out.replaceChildren(make('p','Çevrimdışı paket model isteği göndermez. Yetkili API için desktop/OpenAI.cmd kullanın.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return}
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
-  if(el('privateChecks')?.checked)try{body.archiveChecks=window.localPilotChecks?.(body.question)||[]}catch{}
+  if(!body.measurementReview&&el('privateChecks')?.checked){
+   body.archiveChecks=window.localPilotChecks?.(body.question)||[];
+   if(mode==='openai'&&specialistPlan)body.useCompanyChecks=true;
+  }
   body.mode=mode;
   if(mode==='openai'&&window.ChemLabAIPaused){
    const initial=requestEpoch;
@@ -1268,6 +1281,39 @@
   liveTicket={job,owner:token};
   el('expertResume')?.remove();el('expertRecovery')?.remove();await watchReport(job,body,true);
  }
+ async function reviewMeasurement(link,guard){
+  const tools=window.StudioJobs,token=tools?.token(),epoch=requestEpoch,version=studioVersion();
+  if(busy)return 'Mevcut çalışmanın tamamlanmasını bekleyin.';
+  if(desktopOffline||!navigator.onLine)return 'Çevrimdışı çalışma. Yerel kontroller açık. OpenAI isteği gönderilmedi.';
+  if(!token||desktopApi?.personal&&!desktopApi.connected)return 'Yetkili OpenAI oturumu gerekli. AI ayarlarını veya kişisel başlatıcıyı kontrol edin.';
+  if(!specialistPlan||strategy()!=='openai')return 'OpenAI uzman önizlemesi bu oturumda açık değil. Yerel kontrolleri kullanın.';
+  if(window.ChemLabAIPaused)return 'OpenAI beklemede. Otomatik tekrar yapılmadı.';
+  const body=MeasurementReview.request(link.review);
+  const same=()=>epoch===requestEpoch&&version===studioVersion()&&tools.token()===token;
+  const job={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),
+   consult:true,base:restore()?.data?.revisionId||null,version,started:Date.now(),measurement:link,returnStage:mainStage,
+   snapshot:{stage:'Ölçüm incelemesi hazırlanıyor',storage:'memory'}};
+  const changed='Çalışma, ölçüm veya oturum değişti. Model çağrılmadı.';
+  if(!guard())return changed;
+  setBusy(true);
+  try{
+   if(pendingReport()||await tools.restore())return 'Bitmemiş bir çalışma var. Önce mevcut işin durumunu kontrol edin.';
+   if(!same()||!await MeasurementReview.current(link)||!same())return changed;
+   if(!await approvePlan(body,token))return 'İnceleme iptal edildi. Model çağrılmadı.';
+   if(!same()||!await MeasurementReview.current(link)||!same())return changed;
+   await tools.save(job,token);
+  }finally{setBusy(false)}
+  if(!same()||!guard()||busy){tools.forget(job);return changed}
+  liveTicket={job,owner:token};
+  await watchReport(job,body,true);
+ }
+ function returnToPilot(parent,job){
+  parent.append(button('Ölçümün kayıtlı olduğu pilota dön',()=>{
+   if(busy||job.version!==studioVersion()){parent.append(make('p','Etkin proje değişti. Güncel kaydı yeniden açın.'));return}
+   const saved=restore();if(!saved)return;
+   latest=saved.data;compose(false);goMain(job.returnStage??saved.stage??1);
+  }));
+ }
  function pendingReport(){
   if(liveTicket&&window.StudioJobs?.owns(liveTicket.job,liveTicket.owner))return liveTicket.job;
  }
@@ -1275,6 +1321,28 @@
   const panel=make('section',null,'expertStage');
   group(panel,'Teknik danışman · OpenAI',d.topic);
   panel.append(make('p',d.answer,'rdIdeaAnswer'));
+  if(job.measurement){
+   const link=job.measurement,owner=window.StudioJobs.token(),epoch=requestEpoch;
+   const canTransfer=()=>!busy&&panel.isConnected&&epoch===requestEpoch&&job.version===studioVersion()&&owner===window.StudioJobs.token();
+   const transfer=async description=>{
+    if(!canTransfer()||!await MeasurementReview.current(link)||!canTransfer())throw Error('Ölçüm, proje veya oturum değişti. Güncel kaydı açın.');
+    const active=restore()?.data,f=active?.report?.formulations?.[link.position];
+    if(!f?.complete||f.feedOnly||needsReview(active)||description.length>720)throw Error('Bu adayın deney planı aktarıma açık değil.');
+    latest=active;compose(false);goMain(1);
+    const card=Array.from(out.querySelectorAll('[data-trial]')).find(n=>Number(n.dataset.pilotPosition)===link.position);
+    if(!card){out.prepend(make('p','Ölçüm kartı bulunamadı. Deney kaydedilmedi.'));return}
+    card.addEventListener('toggle',()=>{
+     const select=card.querySelector('[aria-label="Deney planı"]');
+     if(!card.isConnected||!card.open||!select||owner!==window.StudioJobs.token()||epoch!==requestEpoch)return;
+     select.add(new Option(description,description));select.value=description;
+     select.dispatchEvent(new Event('change',{bubbles:true}));
+     select.focus();select.scrollIntoView({block:'center'});
+    },{once:true});
+    card.open=true;
+   };
+   if(d.investigations)MeasurementReview.render(panel,link.review,d,needsReview(d)?null:transfer);
+   returnToPilot(panel,job);
+  }
   window.StudioJobs?.activity(panel,d.activity);
   drawDigest(panel,{evidence:d.evidence||{},report:{},brief:{terms:[]}},{stage:'consult'});
   if(d.evidence)drawEvidence(panel,{evidence:d.evidence,report:{},brief:{terms:[]}});
@@ -1324,7 +1392,7 @@
     {kg:job.intent.requested?.batchKg});
    panel.append(cards,make('p',d.ideas.length?'Aktarım ek model çağrısı yapmaz. Tartımlar yerel motordan gelir.':'Doğrulanmış fikir kartı alınamadı. Yerel inceleme kullanılabilir.'));
   }
-  panel.append(button('Ürün tasarımına geç',()=>{el('rdAim-product').click();el('universalBrief').focus()}));
+  if(!job.measurement)panel.append(button('Ürün tasarımına geç',()=>{el('rdAim-product').click();el('universalBrief').focus()}));
   out.replaceChildren(panel);compose(true);
  }
  function recoveryOptions(out,job,owner,live=false){
@@ -1373,6 +1441,9 @@
   let recover=true,failures=0,activity,continuation,retained=false;
   const deadline=Math.min(job.started+(job.consult?2100000:3000000),Date.now()+2150000);
   try{
+   if(job.measurement&&(stale()||!await MeasurementReview.current(job.measurement)||stale())){
+    recover=false;throw Error('Ölçüm kaydı değişti. İnceleme kapatıldı.');
+   }
    if(!token)throw Error('AI ayarlarında erişim anahtarını girip raporu tekrar kontrol et.');
    while(Date.now()<deadline){
     // Never replay a billable request, even when its acknowledgement was lost.
@@ -1422,6 +1493,13 @@
     }
     if(tools&&tools.token()!==token)throw Error('Oturum değişti. Yanıt alınmadı.');
     if(tools&&(restore()?.data?.revisionId||null)!==(job.base||null)){recover=false;throw Error('Başka bir çalışma açıldı. Eski sonuç uygulanmadı.')}
+    if(job.measurement){
+     recover=false;
+     if(!await MeasurementReview.current(job.measurement)||stale())throw Error('Ölçüm değişti. Eski değerlendirme gösterilmedi.');
+     if(d.provider!=='openai'||!d.answer||!d.investigations&&d.evidence?.specialists?.assessment?.state!=='hold'&&
+       d.evidence?.specialists?.assessment?.state!=='review')throw Error('Ölçüm incelemesi veya uzman duruşu doğrulanamadı.');
+     showIdea(out,d,job);return;
+    }
     if(!job.consult&&d.report&&d.evidence?.specialists&&needsReview(d)){
      // A stopped design is evidence about an attempted task, never a new active pilot.
      const blocked=make('section',null,'expertStage rdBlockedReview');
@@ -1462,14 +1540,14 @@
     const old=stored().find(x=>x.data.revisionId===job.previous)?.data;
     if(old){showReport(old,1);out.prepend(make('p','Revizyon alınamadı. Önceki sürüm açık. '+e.message,'callout callout-warn'));return}
    }
-   if(!job.intent&&!window.ChemLabFactoryRD&&!recover&&body?.question&&[429,502,504].includes(e.status)){
+   if(!job.measurement&&!job.intent&&!window.ChemLabFactoryRD&&!recover&&body?.question&&[429,502,504].includes(e.status)){
     const local=ChemRD.localReport(ChemRD.intent(body.question,body.manufacturingTarget));
     local.brief.known={...local.brief.intent.requested};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
    if([429,502].includes(e.status))out.append(button('Bağlantıyı incele',openAccess));
    if(retained&&!continuation)out.append(make('p','Ara sonuçlar bu cihazda şifreli tutuluyor. Yeni model isteği gönderilmez. Notları inceleyin veya takibi bırakın.','rdSignal'));
-   if(continuation&&tools&&job.intent){
+   if(continuation&&tools&&(job.intent||job.measurement)){
     const initial=JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
     const valid=()=>!busy&&!stale()&&job.version===studioVersion()&&initial===JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
     tools.continueCard?.(out,job,token,continuation,valid,next=>{
@@ -1481,7 +1559,14 @@
     out.append(make('p','Durum sorgusu yeni model çağrısı yapmaz. Sunucuda takip süresi üretim için 50, danışma için 35 dakikadır.'),
      button('Aynı raporu kontrol et',()=>{if(!stale())watchReport(job,body);else out.textContent='Oturum veya proje değişti.'}));
    }
-   if(tools&&job.intent&&![401,403,410].includes(e.status))recoveryOptions(out,job,token,recover);
+   if(job.measurement){
+    if(retained||continuation){
+     tools.summary(out,job);
+     out.append(button('İnceleme takibini bırak',()=>{if(!busy&&!stale()){tools.forget(job);liveTicket=null;out.replaceChildren();returnToPilot(out,job)}}));
+    }
+    returnToPilot(out,job);
+   }
+   else if(tools&&job.intent&&![401,403,410].includes(e.status))recoveryOptions(out,job,token,recover);
    else if(!job.intent)out.append(button('Çevrimdışı taslağı aç',()=>runLocal(body||project())));
   }finally{
    if(tools)void syncDesktop();
@@ -1824,9 +1909,9 @@
   detected();const saved=restore();if(saved){latest=saved.data;render(homeOut,latest,'all',saved.stage||0);distribute(latest);compose(false)}else compose(true);
   labMode();
  }
- window.ChemExpert={start,gather,render,openTool:toolJump,latest:()=>latest};
+ window.ChemExpert={start,gather,render,reviewMeasurement,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
+  const files=['/measurement-review.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

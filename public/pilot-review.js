@@ -745,6 +745,7 @@
   const h=history(d,f),mode=origin(d,f),kg=kgFor(d);
   const article=details(p,'Deney sonucu ve performans · '+h.rows.length);
   article.dataset.trial='1';
+  article.dataset.pilotPosition=String(d.report?.formulations?.indexOf(f)??-1);
   watch(article,()=>{
    const a=history(d,f);
    article.querySelector('summary').textContent='Deney sonucu ve performans · '+a.rows.length+(a.failed?' · '+a.failed+' açık sapma':'');
@@ -759,6 +760,7 @@
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
+    root.MeasurementReview?.trials(log,d,f,summary,guard);
     lotBook(log,context,guard,refresh);
     forecastLog(log,guard,refresh,context);
     const forecastView=log.querySelector('.forecastLog');if(forecastView)forecastView.open=true;

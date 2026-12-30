@@ -102,15 +102,24 @@
  }
  const api={summary,request,validate,forSpray,forTrial,instruction,checkAnswers};
  const factoryKey='chemlab.factory.v1';
+ let projects;
  async function digest(raw){
   return Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),
    n=>n.toString(16).padStart(2,'0')).join('');
  }
+ async function pilotStamp(position){
+  const d=JSON.parse(localStorage.getItem('chemlab_active_rd_v2')||'null')?.data;
+  const f=d?.report?.formulations?.[position];
+  need(f&&Number.isSafeInteger(position)&&position>=0);
+  return digest(JSON.stringify([d.projectId,d.revisionId,d.brief,f]));
+ }
  async function current(link){
   try{
+   if(await pilotStamp(link.position)!==link.pilot)return false;
    if(link.kind==='trial')return link.digest===await digest(localStorage.getItem(factoryKey));
    if(link.kind!=='spray')return false;
-   const project=(await root.ChemProjects.repository(indexedDB).all()).find(x=>x.id===link.project);
+   projects??=root.ChemProjects.repository(indexedDB);
+   const project=(await projects.all()).find(x=>x.id===link.project);
    if(project?.version!==link.version)return false;
    const run=root.ChemProjects.replay(project).events.find(e=>e.id===link.id);
    return !!run?.studio&&JSON.stringify(forSpray(run.studio))===JSON.stringify(link.review);
@@ -137,6 +146,7 @@
    msg.textContent='Kayıt ve oturum kontrol ediliyor…';
    try{
     const pointer={...await link(),review};
+    pointer.pilot=await pilotStamp(pointer.position);
     const valid=()=>guard()&&start.isConnected;
     if(!valid()||!await current(pointer)||!valid())throw Error('Kayıt değişti. Güncel ölçümleri yeniden açın.');
     msg.textContent=await root.ChemExpert.reviewMeasurement(pointer,valid)||'';
@@ -164,7 +174,7 @@
    const row=rows.find(x=>x.id===menu.value);out.replaceChildren();
    if(row)card(out,forTrial(d,f,row),'Nedeni ve sonraki deneyi incele',
     ()=>guard()&&localStorage.getItem(factoryKey)===raw&&menu.value===row.id,
-    async()=>({kind:'trial',digest:await digest(raw)}));
+    async()=>({kind:'trial',position:d.report.formulations.indexOf(f),digest:await digest(raw)}));
   };
   menu.onchange();
  }
@@ -172,10 +182,10 @@
  function saved(parent,project,e,guard){
   const review=forSpray(e.studio);
   if(review)card(parent,review,'Kurutma bulgularını incele',guard,()=>({
-   kind:'spray',project:project.id,version:project.version,id:e.id
+   kind:'spray',position:e.studio.source.position-1,project:project.id,version:project.version,id:e.id
   }));
  }
- function render(parent,review,d){
+ function render(parent,review,d,transfer){
   const data=summary(review);
   const section=add(parent,'div','','rdMeasureDesk');
   add(section,'strong',data.family+' · Model hipotezleri');
@@ -188,7 +198,28 @@
    for(const [key,title] of Object.entries({hypothesis:'Olası neden',alternative:'Karşı hipotez',experiment:'Ayırt edici deney',stop:'Durdurma koşulu'})){
     add(box,'b',title);add(box,'p',row[key]);
    }
-   add(box,'small',row.sourceIds.length?'İncelenecek kaynaklar · '+row.sourceIds.join(', '):'Kaynak gösterilmedi. Deneyle doğrulanmalı.');
+   if(!row.sourceIds.length)add(box,'small','Kaynak gösterilmedi. Deneyle doğrulanmalı.');
+   for(const id of row.sourceIds){
+    const source=d.evidence.sources.find(s=>s.id===id);
+    const refs=add(box,'details','','expertMore');
+    add(refs,'summary','Kaynağı incele · '+id);
+    add(refs,'p',source.excerpt.slice(0,800));
+    if(/^https:\/\//.test(source.url)){
+     const a=add(refs,'a',source.title||id);a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';
+    }
+    add(refs,'small','Kaynak metninin bu hipotezi destekleyip desteklemediğini doğrulayın.');
+   }
+   if(transfer){
+    const b=add(box,'button','Deneyi pilot planına aktar','btn');b.type='button';
+    const msg=add(box,'p');msg.setAttribute('role','status');
+    b.onclick=async()=>{
+     if(b.disabled)return;
+     b.disabled=true;
+     try{await transfer('OpenAI önerisi · '+data.topics[i].observation+' · '+row.experiment.replace(/\s+/g,' '))}
+     catch(e){msg.textContent=e.message}
+     finally{b.disabled=false}
+    };
+   }
   });
  }
  Object.assign(api,{current,trials,saved,render});

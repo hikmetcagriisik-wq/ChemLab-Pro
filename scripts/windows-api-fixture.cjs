@@ -14,7 +14,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
  const original=global.fetch;
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
  let session,revoked=0;
- const calls=[],issues=[];
+ const calls=[],issues=[],reviews=[];
  let denied=0,interruptAt=0,denyAt=0,hold=false;
  global.fetch=async(url,o)=>{
   if(personal){
@@ -36,6 +36,12 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
    assert.deepEqual(body.input.map(x=>x.role),['developer','user']);
   }
   const q=JSON.parse(body.input[1].content[0].text);
+  const review=q.brief?.measurementReview||q.measurementReview;
+  if(review){
+   assert.deepEqual(q.brief?.known||q.known,{});
+   assert.deepEqual(q.brief?.archiveChecks||q.checks,[]);
+   reviews.push(review);
+  }
   calls.push(q.roles?.[0].role||'synthesis');
   if(calls.length===interruptAt)throw new TypeError('synthetic interruption');
   if(denied&&calls.length>=denyAt)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
@@ -43,6 +49,10 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   const data=q.requiredCount?{title:'Sentetik deneme',sourceNotes:[{id:'L1',note:'Ölçüm tekrarı',passage:'L1:1'}],formulations:batch.slice(q.existing.length,q.existing.length+q.requiredCount).map(x=>candidate(x))}:
    q.candidates?{reviews:q.candidates.map(x=>({id:x.id,verdict:'pilot',score:85,issue:'pilot denemesi',action:'ölçüm'}))}:
    q.roles?{reviews:q.roles.map(x=>({role:x.role,...require('./peer-fixture.cjs')(q,x.role),...(x.role==='science'?{findings:['İkinci ölçümü aynı koşullarda karşılaştırın.']}:{}),tests:['Referans örneğini tekrar ölçün.'],limitations:'Tesis koşulları doğrulanmadı.',sourceIds:['L1'],passage:x.role==='coordinator'?'L1:2':x.role==='science'?'L1:1':null,disposition:hold&&x.role==='safety'?'hold':'test'}))}:
+   q.measurementReview?{answer:'Sentetik değerlendirme. Bağımsız tekrar gerekli.',investigations:q.measurementReview.topics.map(({id})=>({
+    id,hypothesis:'Numune homojen olmayabilir.',alternative:'Ölçüm yöntemi farklı olabilir.',
+    experiment:'İkinci numuneyi aynı yöntemle ölçün.',stop:'Yöntem doğrulanmadıysa karşılaştırmayın.',sourceIds:['L1']
+   }))}:
    {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
   if(q.roles)adjustReviews(data.reviews);
   if(personal){
@@ -76,6 +86,6 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   }
   if(!personal)fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
  };
- return {origin,link,request:original,check,calls,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
+ return {origin,link,request:original,check,calls,reviews,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
 }
 module.exports=synthetic;
