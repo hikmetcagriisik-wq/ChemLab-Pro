@@ -4,7 +4,6 @@ const assert=require('node:assert/strict'),path=require('node:path'),{chromium,w
 const synthetic=require('./windows-api-fixture.cjs'),review=require('../public/measurement-review');
 const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
 async function run(width){
- const guide=process.env.CHEMLAB_MEASUREMENT_GUIDE==='1';
  const personal=mobile||process.env.CHEMLAB_TEST_PERSONAL==='1';
  const app=await synthetic(path.resolve(process.argv[3]||'.'),18,undefined,personal);
  let browser;
@@ -126,10 +125,15 @@ async function run(width){
    await fit();
    const ink=()=>log.locator('strong').last().evaluate(n=>getComputedStyle(n).color);
    assert.equal(await ink(),'rgb(19, 85, 78)');
-   if(guide&&!mobile&&width===390)await log.screenshot({path:'../../outputs/outcome-v169.png'});
+   await log.locator('.sprayOrigin').first().getByText('Numune ve kurutma kaydı eşleşti.').waitFor();
+   assert.ok(await p.evaluate(async()=>{
+    const b=JSON.parse(localStorage.getItem('chemlab.factory.v1'));
+    const x=await ExperimentBackup.pack(b,await ChemProjects.repository(indexedDB).all());
+    return x.projects.length===1&&x.book.trials[1].investigation.pin.sample===x.projects[0].events[1].id;
+   }));
    await p.locator('#rdTheme').evaluate(n=>n.click());await fit();
    assert.equal(await ink(),'rgb(237, 244, 249)');
-   if(guide&&!mobile&&width===390)await log.screenshot({path:'../../outputs/outcome-dark-v169.png'});
+   await fit();
    await p.locator('#rdTheme').evaluate(n=>n.click());
    assert.ok(await p.evaluate(async()=>{
     const data=JSON.parse(localStorage.getItem('chemlab.factory.v1')),pw='only-a-synthetic-pass';
@@ -143,6 +147,9 @@ async function run(width){
    if(!await memory.evaluate(n=>n.open))await memory.locator('summary').first().click();
    await memory.locator('.investigationLog > summary').first().click();
    await memory.getByText(/Tek numuneyle iki olasılık/).first().waitFor();
+   await click(memory.locator('.investigationLog'),'Kurutma kaydını aç');
+   await p.locator('#projectHistory .linkedRun').waitFor();
+   assert.equal(await p.locator('#projectHistory .linkedRun').count(),1);
    assert.equal(app.calls.length,10);assert.equal(bodies.length,5);
   }
   assert.deepEqual(errors,[]);await fit();

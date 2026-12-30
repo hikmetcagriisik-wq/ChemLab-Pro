@@ -1291,6 +1291,7 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       }
       for(const event of current.events.slice().reverse()){
         const entry=node('div',null,'kpi-box');
+        if(event.studio)entry.dataset.sprayRun=event.id;
         entry.dataset.entry=event.id;
         entry.append(node('div',eventText(event,current)));
         if(event.type==='assay')entry.append(assayCost(event));
@@ -1565,7 +1566,18 @@ function initProjectPanel({capture,captureSpectro,captureClarity,capturePhase,ca
       if(current&&operation.value!=='brief'&&!confirm('Açık formdan çıkıp kurutma projesini açmak istiyor musunuz?'))return;
       const items=await db.all(),selected=items.find(p=>p.id===detail.id);
       if(!detail.active()||!selected?.events.some(x=>x.type==='drying'&&x.studio))return;
+      if(detail.run&&!selected.events.some(e=>e.id===detail.run.id&&JSON.stringify(e)===JSON.stringify(detail.run))){
+        status.textContent='Kurutma kaydı değişti. Deney hafızasını yenileyin.';return;
+      }
       list=items;current=selected;operation.value='brief';render();
+      if(detail.run){
+        const entry=[...el('projectHistory').querySelectorAll('[data-spray-run]')].find(e=>e.dataset.sprayRun===detail.run.id);
+        if(entry){
+          for(let p=entry.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+          entry.tabIndex=-1;entry.classList.add('linkedRun');entry.focus();entry.scrollIntoView({block:'center'});
+          status.textContent='Deneyin bağlı olduğu kurutma kaydı açıldı.';return;
+        }
+      }
       status.textContent='Kurutma projesi açıldı. Şifreli geçmişi indirmek için bir yedek parolası girin.';
       el('projectPassword').focus();
     }catch(e){status.textContent=e.message}

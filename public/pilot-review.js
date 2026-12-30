@@ -632,6 +632,9 @@
   const more=makeButton(box,'10 kayıt daha',()=>{count+=10;render()});
   const info=add(box,'p');info.setAttribute('role','status');
   const refresh=()=>{render();info.textContent='Deney defteri güncellendi. Eski ölçümler korundu.'};
+  root.ExperimentBackup?.mount(box,guard,refresh);
+  const linkedPanel=box.querySelector('.linkedBackup');
+  if(linkedPanel)header.before(linkedPanel);
   function render(){
    list.replaceChildren();header.replaceChildren();more.hidden=true;
    if(!box.open)return;
@@ -642,7 +645,7 @@
     add(header,'p','Bu tarayıcıdaki tüm projeler. Kayıtlar özelliğe ve yönteme göre değerlendirilir. Toplamlar ürün veya model başarı oranı vermez.');
     const reopen=()=>{render();const el=header.querySelector('.forecastLog');if(el)el.open=true};
     forecastLog(header,guard,reopen);
-    experimentHistory(header,rows);
+    experimentHistory(header,rows,null,guard);
     lotBook(header,null,guard,render);
     const summary=details(header,'Tasarım kaynağına göre ölçümler');
     for(const [mode,title] of Object.entries(modes)){
@@ -752,7 +755,7 @@
  function attach(select,description,link,row){
   const plan=root.MeasurementReview.proposal(link,row);
   const choice=new Option(description,description);
-  plans.set(choice,{plan,raw:localStorage.getItem(storage)});
+  plans.set(choice,{link,plan,raw:localStorage.getItem(storage)});
   select.add(choice);choice.selected=true;
   select.dispatchEvent(new Event('input',{bubbles:true}));
   select.dispatchEvent(new Event('change',{bubbles:true}));
@@ -815,7 +818,7 @@
    }
   };
  }
- function experimentHistory(parent,rows,context){
+ function experimentHistory(parent,rows,context,guard){
   const review=root.MeasurementReview;
   if(!review||!rows.some(x=>x.investigation))return;
   const items=review.outcomes(rows).filter(({row:x})=>!context||
@@ -837,7 +840,8 @@
     add(card,'p',row.test);
     hypotheses(card,plan);
     if(prior)add(card,'p','Başlangıç · '+[prior.sample,prior.method,prior.lot||'Lot eksik',reading(prior)].join(' · '));
-    else add(card,'p','Kurutma kaydı · '+plan.source+' · Proje geçmişinden doğrulayın.');
+    const marker=add(card,'div',null,'sprayOrigin');
+    marker.dataset.trace=row.id;
     add(card,'p','Yeni numune · '+[row.sample,row.method,row.lot||'Lot eksik',reading(row),states[row.state]].join(' · '));
     add(card,'strong',pairText(item));
     add(card,'p','Operatör · '+row.owner+' · '+new Date(row.at).toLocaleDateString('tr-TR'));
@@ -845,7 +849,9 @@
    }
    n+=10;more.hidden=n>=items.length;
   });
+  more.dataset.nextTrials='1';
   more.click();
+  root.ExperimentBackup?.inspect(box,rows,guard);
  }
  function entry(p,d,f,guard){
   const h=history(d,f),mode=origin(d,f),kg=kgFor(d);
@@ -866,7 +872,7 @@
     article.querySelector('summary').textContent='Deney sonucu ve performans · '+summary.rows.length+(summary.failed?' · '+summary.failed+' açık sapma':'');
     log.replaceChildren();
     if(summary.unavailable){add(log,'p','Deney geçmişi okunamadı. Önce tesis yedeğini kontrol edin.');return}
-    experimentHistory(log,summary.rows,context);
+    experimentHistory(log,summary.rows,context,guard);
     root.MeasurementReview?.trials(log,d,f,summary,guard);
     lotBook(log,context,guard,refresh);
     forecastLog(log,guard,refresh,context);
@@ -966,9 +972,16 @@
      checked=JSON.stringify(x);save.disabled=false;
     }catch(e){status.textContent=e.message}
    };
-   save.onclick=()=>{
+   save.onclick=async()=>{
     try{
+     if(save.disabled)return;
      need(guard()&&p.isConnected,'Çalışma değişti. Kaydetmeden önce pilotu yeniden açın.');
+     const chosen=linked(test);
+     if(chosen){
+      save.disabled=true;
+      need(await root.MeasurementReview.current(chosen.link)&&chosen===linked(test)&&guard()&&p.isConnected,
+       'Proje, deneme veya oturum değişti. Güncel ölçümü yeniden açın.');
+     }
      const x=snapshot();need(checked===JSON.stringify(x),'Alanlar değişti. Önce karşılaştırın.');
      const data=read();need(data.version===1&&Array.isArray(data.records),'Tesis defteri doğrulanamadı.');
      data.trials=merge(data.trials,[{...x,at:new Date().toISOString(),id:crypto.randomUUID()}]);
