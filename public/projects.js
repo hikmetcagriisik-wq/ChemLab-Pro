@@ -1009,6 +1009,9 @@
       {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   }
   const factoryHeader=new TextEncoder().encode('CLP-FACTORY-1');
+  const linkedHeader=new TextEncoder().encode('CLP-LINKED-1');
+  async function encryptLinked(value,password){return seal(value,password,linkedHeader)}
+  async function decryptLinked(bytes,password){return unseal(bytes,password,linkedHeader)}
   async function seal(value,password,header){
     const bytes=new TextEncoder().encode(JSON.stringify(value));
     if(bytes.length>8388608)throw Error('Yedek sınırı 8 MiB.');
@@ -1158,9 +1161,31 @@
         tx.onabort=()=>reject(Error(conflict?'Aynı, eski veya çakışan sürüm. Mevcut proje korundu.':'Yedek kaydedilemedi.'));
       });
     }
-    return {all,save,restore,saveSpray};
+    // The complete group of projects is appended in one transaction. The factory
+    // ledger is committed separately only once the project transaction succeeds.
+    async function restoreLinked(changes,guard){
+      const pending=changes.map(x=>({before:x.before&&replay(x.before),after:replay(x.after)}));
+      if(!pending.length)return;
+      const db=await open();
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects');
+        let error;
+        const fail=()=>{error=Error('Kayıt veya oturum değişti. Dosyayı yeniden kontrol edin.');tx.abort()};
+        for(const {before,after} of pending){
+          const read=store.get(after.id);
+          read.onsuccess=()=>{
+            if(!guard()||JSON.stringify(read.result||null)!==JSON.stringify(before||null)||!canExtend(read.result,after))return fail();
+            const put=store.put(after);
+            put.onsuccess=()=>{if(!guard())fail()};
+          };
+        }
+        tx.oncomplete=()=>{resolve();saved()};
+        tx.onabort=()=>reject(error||Error('Bağlı projeler kaydedilemedi. Önceki sürümler korundu.'));
+      });
+    }
+    return {all,save,restore,saveSpray,restoreLinked};
   }
-  const api={appendSpray,linkedSprays,guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt,encryptBook,decryptBook};
+  const api={encryptLinked,decryptLinked,appendSpray,linkedSprays,guidance,tests,specLabels,technicalSheet,marketLinks,phaseBands,phaseResult,phaseContext,phaseFollowUps,spectrum,measuredSpectrum,checkMeasuredPair,offerMeasurement,offerTrial,trialColour,offerRecord,trialLinks,followUpTrials,opticalKey,compareStorage,compareTargets,evidenceSnapshot,evidenceLines,lotGraph,inspectCertificate,append,summarize,stability,repository,replay,canExtend,encrypt,decrypt,encryptBook,decryptBook};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.ChemProjects=api;
 })(globalThis);

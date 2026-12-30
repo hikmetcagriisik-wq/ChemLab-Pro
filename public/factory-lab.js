@@ -315,5 +315,5 @@
    });
   },{once:false});
  }
- root.FactoryLab={mount,massPlan};
+ root.FactoryLab={mount,massPlan,mergeBackup};
 })(typeof window==='object'?window:globalThis);

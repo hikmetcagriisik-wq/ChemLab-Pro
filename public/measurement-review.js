@@ -106,16 +106,23 @@
  function proposal(link,row){
   const {id,hypothesis,alternative,experiment,stop}=row;
   need(link.review.codes.includes(id));
-  return {v:1,kind:link.kind,source:link.id,family:link.review.family,code:id,
+  const pin=link.kind==='spray'&&link.pin;
+  return {v:pin?2:1,...(pin?{pin:{...pin}}:{}),kind:link.kind,source:link.id,family:link.review.family,code:id,
    hypothesis:clean(hypothesis),alternative:clean(alternative),experiment:clean(experiment),stop:clean(stop)};
  }
  // Only compare intervals between matched samples. No inference of causality or statistical significance.
  function compare(row,index){
   const trace=row.investigation;
   const valid=(s,n)=>typeof s==='string'&&s.length>0&&s.length<=n&&s===clean(s)&&!/[\u0000-\u001f]/.test(s);
-  keys(trace,['v','kind','source','family','code','hypothesis','alternative','experiment','stop','verdict','reason']);
+  keys(trace,['v',...(trace?.v===2?['pin']:[]),'kind','source','family','code','hypothesis','alternative','experiment','stop','verdict','reason']);
   const {v,kind,source,family,code,hypothesis,alternative,experiment,stop,verdict,reason}=trace;
-  summary({v,family,codes:[code]});
+  if(v===2){
+   const pin=trace.pin;
+   keys(pin,['project','sample','hash']);
+   need(kind==='spray'&&[pin.project,pin.sample].every(s=>typeof s==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(s))&&
+    typeof pin.hash==='string'&&/^[a-f0-9]{64}$/.test(pin.hash));
+  }else need(v===1);
+  summary({v:1,family,codes:[code]});
   need(valid(source,64)&&source!==row.id&&['trial','spray'].includes(kind)&&
    [hypothesis,alternative,experiment,stop].every(x=>valid(x,600))&&hypothesis.toLocaleLowerCase('tr')!==alternative.toLocaleLowerCase('tr')&&
    typeof verdict==='string'&&Object.hasOwn(verdicts,verdict)&&valid(reason,400)&&row.test===describe(code,experiment)&&
@@ -149,6 +156,12 @@
   return Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),
    n=>n.toString(16).padStart(2,'0')).join('');
  }
+ async function sourcePin(project,event){
+  const sample=project.events.find(x=>x.type==='sample'&&x.id===event.sampleId);
+  need(sample&&event.type==='drying'&&event.studio);
+  // Pin the immutable observation and sample. Later entries can extend the same project.
+  return {project:project.id,sample:sample.id,hash:await digest(JSON.stringify([project.id,sample,event]))};
+ }
  async function pilotStamp(position){
   const d=JSON.parse(localStorage.getItem('chemlab_active_rd_v2')||'null')?.data;
   const f=d?.report?.formulations?.[position];
@@ -166,8 +179,11 @@
    projects??=root.ChemProjects.repository(indexedDB);
    const project=(await projects.all()).find(x=>x.id===link.project);
    if(project?.version!==link.version)return false;
-   const run=root.ChemProjects.replay(project).events.find(e=>e.id===link.id);
-   return !!run?.studio&&JSON.stringify(forSpray(run.studio))===JSON.stringify(link.review);
+   const current=root.ChemProjects.replay(project),run=current.events.find(e=>e.id===link.id);
+   if(!run?.studio||!link.pin||JSON.stringify(await sourcePin(current,run))!==JSON.stringify(link.pin))return false;
+   const data=JSON.parse(localStorage.getItem('chemlab_active_rd_v2')||'null')?.data;
+   const source=root.ChemDrying.spraySource(data,data.report.formulations[link.position],run.studio.source.batch);
+   return JSON.stringify(source)===JSON.stringify(run.studio.source)&&JSON.stringify(forSpray(run.studio))===JSON.stringify(link.review);
   }catch{return false}
  }
  function add(p,type,value,cls){
@@ -226,7 +242,8 @@
  const summaryLabel=review=>summary(review).topics[0].observation;
  function saved(parent,project,e,guard){
   const review=forSpray(e.studio);
-  if(review)card(parent,review,'Kurutma bulgularını incele',guard,()=>({
+  if(review)card(parent,review,'Kurutma bulgularını incele',guard,async()=>({
+   pin:await sourcePin(project,e),
    kind:'spray',position:e.studio.source.position-1,project:project.id,version:project.version,id:e.id
   }));
  }
@@ -267,7 +284,7 @@
    }
   });
  }
- Object.assign(api,{current,trials,saved,render});
+ Object.assign(api,{sourcePin,current,trials,saved,render});
 
  if(typeof module==='object'&&module.exports)module.exports=api;else root.MeasurementReview=api;
 })(globalThis);
