@@ -73,7 +73,10 @@ test('async provider failures remain available after disconnect',async()=>{
 });
 test('lost acknowledgement and a failed status check only retry GET',async()=>{
  const source=require('node:fs').readFileSync(require.resolve('../public/expert-panel.js'),'utf8');
- const code=source.slice(source.indexOf(' async function watchReport('),source.indexOf(' function install()'));
+ const start=source.indexOf(' async function watchReport(');
+ const end=source.search(/^\s*(?:async\s+)?function install\(\)/m);
+ assert.ok(start>=0&&end>start,'Cannot isolate the report watcher');
+ const code=source.slice(start,end);
  const methods=[];let reportShown=false;
  const node={append(){},replaceChildren(){},scrollIntoView(){}};
  const watch=require('node:vm').runInNewContext(code+';watchReport',{
