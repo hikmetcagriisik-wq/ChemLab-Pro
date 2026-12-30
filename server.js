@@ -570,12 +570,45 @@ app.post('/api/openai/check-response',requireAiAccessToken,aiRateLimit,async(req
   return res.json({ok:true,result,model:process.env.OPENAI_MODEL,access:access.state(),cost:null});
 });
 
+// This action exists only behind the Windows loopback session and accepts no
+// model, text or credentials from the browser. Never use API credentials here.
+app.post('/api/plan/catalog',requireAiAccessToken,aiRateLimit,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const session=app.locals.windowsApi;
+  if(!app.locals.deviceSession||!session?.personal||!session.active())return res.sendStatus(403);
+  if(!req.is('application/json')||!req.body||Array.isArray(req.body)||Object.keys(req.body).length)return res.sendStatus(400);
+  const catalog=await session.inspect();
+  if(session!==app.locals.windowsApi||session.view().ended)return res.sendStatus(409);
+  return res.json({ok:true,catalog,windowsApi:session.view()});
+});
+
+function studioUsage(){
+  const session=app.locals.windowsApi;
+  const configured=getProviderStatus().openai;
+  const personal=session?.personal===true;
+  const {catalog,last}=openaiStatus.snapshot();
+  const factory=process.env.CHEMLAB_FACTORY_RD==='true';
+  const preview=require('./expert-specialists').preview;
+  const plans=factory?[['consult',true,false],['product',false,false],['revision',false,true]].map(([kind,consult,revision])=>{
+    const {maxCalls,panels,web}=preview({revision},consult);
+    return {kind,maxCalls,panels,web};
+  }):[];
+  const model=personal?session.view().model:process.env.OPENAI_MODEL;
+  const show=configured&&typeof model==='string'&&/^[a-z0-9][a-z0-9_.:-]{0,127}$/i.test(model)&&
+    !/sk-/i.test(model)&&model!==openAIKey()&&model!==process.env.CHEMLAB_ACCESS_TOKEN;
+  const seen=personal?session.catalog():catalog?.model===model?catalog:null;
+  return {version:1,channel:personal?'plan':session?'desktop-api':'server-api',model:show?model:null,
+    configured,multi:process.env.CHEMLAB_MULTI_INSTANCE==='true',factory,plans,
+    session:session?session.view():null,
+    catalog:seen?{state:seen.state,at:seen.at,code:seen.code||null}:null,
+    last:last?{state:last.state,at:last.at,code:last.code||null}:null};
+}
 app.get('/api/ai/usage', requireAiAccessToken, (req, res) => {
   const limits=Object.fromEntries(Object.keys(getProviderStatus()).map(name=>[name,{
     ...budget.status(name),pausedUntil:name==='openai'?access.state().retryAt:quotaUntil.get(name)>Date.now()?quotaUntil.get(name):null,
     ...(name==='openai'?{access:access.state()}:{})
   }]));
-  res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits});
+  res.set('Cache-Control','no-store').json({ok:true,...aiUsageTracker.snapshot(),limits,work:studioUsage()});
 });
 
 app.post('/api/archive', requireAiAccessToken, archiveRateLimit, async (req, res) => {
@@ -735,9 +768,18 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   const personal=app.locals.windowsApi;
   if(personal?.personal){
     if(provider!=='openai'||!draft||probe||webResearch||recovery)throw Error('Kişisel oturum yalnız uzman incelemesine açık.');
-    const result=await personal.invoke(systemPrompt,userPrompt,signal,()=>aiUsageTracker.recordRequest('openai'));
-    aiUsageTracker.recordUsage('openai',{inputTokens:result.usage.input,outputTokens:result.usage.output});
-    return result;
+    let sent=false;
+    try{
+      const result=await personal.invoke(systemPrompt,userPrompt,signal,()=>{
+        sent=true;aiUsageTracker.recordRequest('openai');
+      });
+      aiUsageTracker.recordUsage('openai',{inputTokens:result.usage.input,outputTokens:result.usage.output});
+      openaiStatus.record('completed',200);
+      return result;
+    }catch(e){
+      if(sent)openaiStatus.record('interrupted',e.status||null,signal?.aborted?'cancelled':statusTools.reason(e.status));
+      throw e;
+    }
   }
   if(provider==='openai'&&process.env.CHEMLAB_OPENAI_ENABLED!=='true')throw Error('OpenAI çağrısı sunucuda kapalı.');
   const config = configurations[provider];

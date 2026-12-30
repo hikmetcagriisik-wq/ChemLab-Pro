@@ -8,6 +8,7 @@ function connect({plan,model,limit,personalUse,creditsOff}){
  need(personalUse===true&&creditsOff===true&&Number.isSafeInteger(limit)&&limit>=1&&limit<=10000);
  need(account.enabled&&account.signed&&account.granted&&validPlanModel(model)&&account.models.includes(model));
  let stopped=false,revoking,checking,reason;
+ let catalog={state:'visible',at:Date.now()};
  const controller=new AbortController();
  const active=()=>{
   const x=plan.info();
@@ -22,6 +23,27 @@ function connect({plan,model,limit,personalUse,creditsOff}){
   return revoking;
  };
  const fail=status=>Object.assign(Error('Kişisel plan yanıtı doğrulanamadı.'),{status});
+ // A manual listing and concurrent panel starts may share a listing already
+ // in flight. A previous success is never authorization for a new response.
+ async function inspect(){
+  if(!active())return {state:'closed',at:Date.now()};
+  if(!checking)checking=(async()=>{
+   try{
+    const visible=await plan.validate(model);
+    if(stopped)return {state:'closed',at:Date.now()};
+    if(!visible||!active()){
+     stop(403);
+     return catalog={state:visible?'closed':'removed',at:Date.now()};
+    }
+    return catalog={state:'visible',at:Date.now()};
+   }catch(e){
+    const code=[401,403,404,429].includes(e?.status)?e.status:!active()?403:502;
+    if(code!==502)stop(code);
+    return catalog={state:code===429?'limited':code===502?'unreachable':code===404?'removed':'denied',at:Date.now(),http:code};
+   }
+  })().finally(()=>{checking=null});
+  return checking;
+ }
  async function invoke(system,prompt,signal,onSend){
   if(!active())throw fail(403);
   const combined=AbortSignal.any([controller.signal,AbortSignal.timeout(260000),...signal?[signal]:[]]);
@@ -29,8 +51,8 @@ function connect({plan,model,limit,personalUse,creditsOff}){
   try{
    // Concurrent panels can share an in-flight catalogue check. Never share
    // model responses or keep a stale catalogue after a permission change.
-   checking??=plan.validate(model).finally(()=>{checking=null});
-   if(!await checking||!active())throw fail(403);
+   const current=await inspect();
+   if(current.state!=='visible'||!active())throw fail(current.http||403);
    combined.throwIfAborted();
    need(typeof system==='string'&&system.trim()&&typeof prompt==='string'&&prompt.trim());
    const input=[{role:'developer',content:[{type:'input_text',text:system}]},
@@ -51,6 +73,6 @@ function connect({plan,model,limit,personalUse,creditsOff}){
    throw fail(502);
   }
  }
- return {...gates,view:()=>({...gates.view(),reason,ended:!!revoking}),personal:true,active,invoke,disconnect,key:()=>'',close(){stop();plan.end()}};
+ return {...gates,inspect,catalog:()=>({...catalog}),view:()=>({...gates.view(),reason,ended:!!revoking}),personal:true,active,invoke,disconnect,key:()=>'',close(){stop();plan.end()}};
 }
 module.exports={connect};

@@ -22,7 +22,11 @@ function harness(){
    }
    return Response.json({scope:state.rights,id_token:'id-test',access_token:'synthetic-secret',refresh_token:'synthetic-refresh',expires_in:60});
   }
-  if(url.endsWith('/models'))return Response.json({models:[{slug:model,visibility:state.visible?'list':'hidden'},{slug:'other',visibility:'hidden'}]});
+  if(url.endsWith('/models')){
+   state.lookups=(state.lookups||0)+1;
+   if(state.catalogError)return new Response('',{status:state.catalogError});
+   return Response.json({models:[{slug:model,visibility:state.visible?'list':'hidden'},{slug:'other',visibility:'hidden'}]});
+  }
   if(url.endsWith('/responses')){
    state.posts++;
    assert.ok(o.headers.Authorization==='Bearer synthetic-secret');
@@ -136,6 +140,28 @@ test('tampered or partial streaming output cannot reach a panel',async()=>{
   delta+'data: {"type":"response.completed","response":{"status":"completed"}}\n'+delta,
   'data: {"type":"response.output_text.delta","delta":123}\n']){
    await assert.rejects(stream(new Response(body)));
+ }
+});
+test('catalogue actions cannot spend budget or carry stale permission into an expert task',async()=>{
+ const h=harness(),s=await h.session(),start=h.lookups;
+ const listed=await Promise.all([s.inspect(),s.inspect()]);
+ assert.deepEqual(listed.map(x=>x.state),['visible','visible']);
+ assert.equal(h.lookups,start+1);assert.equal(s.view().used,0);
+ h.visible=false;await assert.rejects(s.invoke('x','y',null,()=>{}));
+ assert.equal(h.lookups,start+2);assert.equal(s.catalog().state,'removed');
+ assert.equal(s.active(),false);assert.equal(h.posts,0);
+ assert.equal((await s.inspect()).state,'closed');assert.equal(h.lookups,start+2);
+});
+test('manual catalogue failures distinguish a temporary outage from terminal limits',async()=>{
+ for(const status of [401,403,404,429,503]){
+  const h=harness(),s=await h.session(),start=h.lookups;h.catalogError=status;
+  assert.equal((await s.inspect()).state,({401:'denied',403:'denied',404:'removed',429:'limited',503:'unreachable'})[status]);
+  assert.equal(s.active(),status===503);assert.equal(h.lookups,start+1);
+  assert.equal(s.view().used,0);assert.equal(h.posts,0);
+  if(status===503){h.catalogError=0;assert.equal((await s.inspect()).state,'visible')}
+  if([401,403].includes(status))await assert.rejects(s.disconnect(),/revoke/);
+  else await s.disconnect();
+  assert.equal((await s.inspect()).state,'closed');
  }
 });
 test('Windows plan dialogs require explicit eligibility, credit check and concrete model and limit',{skip:process.platform!=='win32'},()=>{

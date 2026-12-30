@@ -23,6 +23,7 @@ function controls({model,limit,active,personal=false}){
   if(personal){
    if(req.method==='POST'&&req.url==='/api/plan/disconnect')return true;
    if(!active()||req.url.startsWith('/api/openai/'))return false;
+   if(req.method==='POST'&&req.url==='/api/plan/catalog')return true;
   }
   if(req.method==='POST')return ['/api/expert/preview','/api/expert','/api/expert/continue','/api/openai/status','/api/openai/check-response'].includes(req.url);
   return (req.method==='GET'&&req.url==='/api/expert/status')||(req.method==='DELETE'&&req.url==='/api/expert');

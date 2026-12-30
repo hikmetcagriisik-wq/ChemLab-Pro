@@ -14,6 +14,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
  const original=global.fetch;
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
  let session,revoked=0;
+ const catalog={requests:0,status:200,visible:true};
  const calls=[],issues=[],reviews=[];
  let denied=0,interruptAt=0,denyAt=0,hold=false;
  global.fetch=async(url,o)=>{
@@ -23,7 +24,9 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
    if(url==='https://auth.openai.com/fixture/revoke'){revoked++;return Response.json({})}
    if(url==='https://api.openai.com/v1/models'){
     assert.equal(o.headers.Authorization==='Bearer '+key,true);
-    return Response.json({models:[{slug:model,display_name:'Sentetik plan',visibility:'list'}]});
+    catalog.requests++;
+    if(catalog.status!==200)return new Response('',{status:catalog.status});
+    return Response.json({models:[{slug:model,display_name:'Sentetik plan',visibility:catalog.visible?'list':'hidden'}]});
    }
   }
   if(url==='https://api.openai.com/v1/models/'+model)return Response.json({id:model,object:'model'});
@@ -88,6 +91,6 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   }
   if(!personal)fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
  };
- return {origin,link,request:original,check,calls,reviews,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
+ return {origin,link,catalog,request:original,check,calls,reviews,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
 }
 module.exports=synthetic;

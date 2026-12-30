@@ -288,13 +288,14 @@
    });
    refresh();next.disabled=read.size===nodes.length;
  }
- let specialistPlan=false,desktopApi=null,desktopOffline=false;
+ let openWork, specialistPlan=false,desktopApi=null,desktopOffline=false;
  function applyDesktop(info){
   if(!info||!window.StudioJobs?.attachDesktop?.(info.id,info.personal))return;
   desktopApi=info;
   window.dispatchEvent(new Event('chemlab-provider-ready'));
  }
  async function syncDesktop(){
+  window.dispatchEvent(new Event('chemlab-work-changed'));
   if(!desktopApi)return;
   try{
    const r=await fetch('/api/health',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
@@ -376,6 +377,7 @@
      const headers={Authorization:'Bearer '+token,'X-Expert-Job':job.id};
      const payload={consult:true,mode:strategy(),question:q.value,followUp:true,priorIntent:b.intent,priorTerms:b.terms,known:b.known,manufacturingTarget:b.manufacturingTarget,revise:f?.rows?.map(r=>r.name)||[],history:(d.dialog||[]).filter(h=>h.index===index).map(h=>h.topic).slice(-4)};
      const version=studioVersion(),query=q.value;
+     if(!prev&&!specialistPlan&&payload.mode==='openai')throw Error('Uzman görev kapsamı doğrulanamadı. İstek gönderilmedi.');
      if(!prev&&specialistPlan&&payload.mode==='openai'){
       msg.textContent='Uzmanlıklar ve çağrı kapsamı belirleniyor…';
       if(!await approvePlan(payload,token)){msg.textContent='İnceleme başlatılmadı.';return}
@@ -1268,7 +1270,8 @@
    try{
     if(!await approvePlan(body,token))return;
    }catch(e){
-    out.replaceChildren(make('p',e.name==='TimeoutError'?'Önizleme zaman aşımı. Model çağrılmadı.':e.message),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;
+    out.replaceChildren(make('p',e.name==='TimeoutError'?'Önizleme zaman aşımı. Model çağrılmadı.':e.message),button('Çevrimdışı pilotu aç',()=>runLocal(body)));
+    if(openWork)out.append(button('Görev sınırlarını gör',openWork));return;
    }finally{setBusy(false)}
   }else if(!confirm((mode==='ensemble'?'OpenAI + Gemini API (en fazla üç çağrı: OpenAI bir kez, Gemini denetimi yalnız 503 ve bütçe uygunsa bir kez daha denenir; OpenAI ayrı ücretli, kaynak taraması dahil. OpenAI yanıt veremezse Gemini raporu tek başına hazırlar.)':mode==='openai'&&window.ChemLabFactoryRD?(body.consult?'OpenAI teknik danışma (araştırma ve uzman görüşleri, API kredisi kullanılır)':'OpenAI Ar-Ge (araştırma, uzmanlar, en fazla 5 pilot ve denetim, API kredisi kullanılır)'):mode+' API')+' ile uzman pilot raporu hazırlansın mı? Eksik değerler öneri olarak işaretlenecek; yalnız tanınan genel teknik terimler ve sayısal hedefler gönderilir.'))return;
   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -1745,6 +1748,7 @@
       cache:'no-store',redirect:'error',body:'{}',signal:AbortSignal.timeout(17000)});
      if(!response.ok){status.textContent=response.status===401?'ChemLab oturumu reddedildi. Erişim anahtarını kontrol edin.':'Sunucu model erişimini kontrol edemedi.';return}
      const {catalog:c,last,challenge,access:state,windowsApi}=await response.json();
+     window.dispatchEvent(new Event('chemlab-work-changed'));
      if(desktopApi&&windowsApi?.id===desktopApi.id)applyDesktop(windowsApi);
      if(access!==window.StudioJobs.token()){status.textContent='Oturum değişti.';return}
      present(state);
@@ -1790,7 +1794,7 @@
   const planEvents=location.hostname==='127.0.0.1'&&typeof BroadcastChannel==='function'?new BroadcastChannel('chemlab-plan-logout'):null;
   function detachPlan(){
    requestEpoch++;liveTicket=null;desktopApi.connected=false;desktopApi.ended=true;
-   window.StudioJobs.endDesktop();serviceState();
+   window.StudioJobs.endDesktop();serviceState();window.dispatchEvent(new Event('chemlab-work-changed'));
   }
   if(planEvents)planEvents.onmessage=event=>{
    if(desktopApi?.personal&&event.data===desktopApi.id){
@@ -1885,7 +1889,8 @@
   // Preserve legacy DOM and events. Move existing content behind one explicit disclosure.
   const oldChildren=[...top.children].filter(n=>n!==title);
   for(const n of oldChildren)advanced.append(n);
-  top.append(home,advanced); 
+  top.append(home,advanced);
+  openWork=window.OpenAIWork?.mount(home,{getDevice:()=>desktopApi,isOffline:()=>desktopOffline,isBusy:()=>busy,apply:applyDesktop,settings:openAccess});
   // Remove redundant legacy field labels and keep the shared textarea visible.
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
@@ -1946,7 +1951,7 @@
  }
  window.ChemExpert={start,gather,render,reviewMeasurement,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/stage-memory.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
+  const files=['/openai-work.js','/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/stage-memory.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

@@ -1022,3 +1022,24 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
 .stageReading{border-top:1px solid #43978973;margin-block:10px;line-height:1.45}
 .stageHistory p,.stageEvidence p{margin:.5rem 0}
 .stageHistory a,.stageEvidence a{display:block;overflow-wrap:anywhere}
+.rdHome .rdWorkAccess{background:var(--rd-card);color:var(--rd-ink);border:1px solid var(--rd-line);border-radius:14px;padding:0 16px;margin:12px 0;min-width:0;overflow-wrap:anywhere;scroll-margin-top:76px}
+.rdWorkAccess summary{cursor:pointer;font-weight:650;color:var(--rd-key);padding:13px 0}
+.rdWorkAccess p,.rdWorkAccess small{display:block;color:var(--rd-muted);line-height:1.45;margin:6px 0;font-size:13px}
+.rdWorkAccess .workHeading,.workActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.rdHome .rdWorkAccess .workHeading strong{color:var(--rd-ink)}
+.rdWorkAccess .workHeading span,.rdWorkAccess .workEvidence{color:var(--rd-key);font-weight:600}
+.rdWorkAccess .workStop,.workTasks :is([data-capacity=short],[data-capacity=warn],[data-capacity=blocked]) small{color:var(--rd-ink);border-inline-start:3px solid #dc9324;padding-left:7px;font-weight:600}
+.workTasks,.workNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.workTasks>div,.workNumbers>div{padding:12px;background:var(--rd-soft);border-radius:10px;display:grid;align-content:start;gap:5px;font-size:14px}
+.workTasks span,.workNumbers strong{font-variant-numeric:tabular-nums;color:var(--rd-key)}
+.workNumbers small{margin:0}
+.workActions{justify-content:start;padding-bottom:14px}
+.rdWorkAccess .workActions [hidden]{display:none!important}
+@media(max-width:760px){
+ .workTasks{grid-template-columns:1fr}
+ .workTasks>div{gap:2px;padding:9px}
+ .workTasks small{margin:2px 0}
+ .workNumbers>div{padding:7px}
+ .workNumbers small{font-size:12px}
+ .workActions .btn{flex:1 1 180px;min-height:42px;white-space:normal}
+}
