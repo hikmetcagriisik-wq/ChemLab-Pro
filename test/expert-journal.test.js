@@ -39,10 +39,13 @@ async function launch(dir,wait=false,panels=''){
   env:{...process.env,CHEMLAB_MULTI_INSTANCE:'false',CHEMLAB_FACTORY_RD:factory,CHEMLAB_SPECIALIST_AGENTS:factory,CHEMLAB_OPENAI_WEB_RESEARCH:'false',AI_STRATEGY:'openai'}});
  const [port]=await once(child,'message');
  const url='http://127.0.0.1:'+port;
+ // These tests deliberately kill listeners. Do not reuse a socket across the
+ // restart or retry a failed POST, even if the OS reassigns the same port.
+ const request=(route,init={})=>fetch(url+route,{...init,headers:{...init.headers,Connection:'close'}});
  return {stop:async()=>{if(child.exitCode!==null||child.signalCode)return;const done=once(child,'exit');child.kill();await done},
-  resume:ticket=>fetch(url+'/api/expert/continue',{method:'POST',headers:{Authorization:'Bearer one','X-Expert-Job':id,'Content-Type':'application/json'},body:JSON.stringify({ticket})}),
-  count:()=>fetch(url+'/count').then(r=>r.json()),
-  run:(method='GET',token='one',key=id)=>fetch(url+'/api/expert'+(method==='GET'?'/status':''),{
+  resume:ticket=>request('/api/expert/continue',{method:'POST',headers:{Authorization:'Bearer one','X-Expert-Job':id,'Content-Type':'application/json'},body:JSON.stringify({ticket})}),
+  count:()=>request('/count').then(r=>r.json()),
+  run:(method='GET',token='one',key=id)=>request('/api/expert'+(method==='GET'?'/status':''),{
    method,headers:{Authorization:'Bearer '+token,'X-Expert-Job':key,'Content-Type':'application/json'},
    body:method==='POST'?JSON.stringify({question:'PRIVATE Siyah havuç pH 3,4',mode:'openai',consult:!wait}):undefined
   })};
