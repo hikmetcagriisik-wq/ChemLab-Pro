@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v174 · Reçete sayımından incelemeye geçiş
+
+Sayfa, bileşim, işlev profili ve teknik ön eleme farklarını görme, oran karşılaştırması ve işlevi eksik maddeye geçiş hazır. Yetkili kimlik ve sürüm listesiyle kayıt bazlı mutabakat açık. Otomatik birleştirme yok.
+
 ## v173 · Görev bütçesini izleme
 
 Üç çalışma ortamının durumu, görev çağrı tavanı, katalog ve token özetleri eklendi. Gerçek kişisel oturum, kredi ayarı ve yetkili API yanıtı doğrulama bekliyor. Çok sunuculu kullanım ortak atomik sayaç olmadan kapalı tutulur.

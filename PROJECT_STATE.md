@@ -1,3 +1,7 @@
+# Stüdyo v174 · Özel arşiv sayımı
+
+İşlev profili, kütle dengesi ve aynı ad/yüzde bileşimi ayrı hesaplanır. Excel açılışında ve şifreli kasada sayım yereldir. Ayrıntılı listeler oturum kapanınca temizlenir. Arşiv önerilerinde tekrarlı eklemeler, doğrulanmamış formül girdileri ve birden fazla olası tablo elenir. Teknik ön eleme bu tabloları ayrı bir amaçla sayabilir. Hedef sayının kimlik bazında doğrulaması için yetkili kayıt listesi gerekir.
+
 # Stüdyo v173 · OpenAI kullanım denetimi
 
 Kişisel plan, Windows API ve sunucu API oturumları ayrı gösterilir. Katalog, yanıt ve tüketim ayrı kayıtlardır. Kalan Windows oturum hakkı ve görevlerin azami çağrıları karşılaştırılır. Sunucu sayıları süreç kapsamındadır. Bağlantı, ücret, kalan plan kredisi veya üretim uygunluğu çıkarımı yapılmaz. Canlı sürüm ve bu dal ayrı doğrulanmalıdır.

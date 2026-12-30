@@ -1,5 +1,9 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v174 · Reçete sayımı
+
+Stüdyo → Laboratuvar, teknik hafıza ve diğer araçlar → Reçete sayımı. Dosyaları seçin veya şifreli kasayı açın. Aynı ad ve yüzde bileşimlerini, satır sırasını ve oran farklarını yerel olarak inceleyin. Kaynak dosyalar değişmez. [Kılavuz](docs/studyo-v174.md) · [Kurulum](docs/windows-v174.md) · [Teknik inceleme](docs/v174-baslangic.md)
+
 ## ChemLab Pro v173 · Görevden önce OpenAI kullanımını inceleyin
 
 Stüdyodaki **OpenAI · Görev ve kullanım** paneli fikir ve proses incelemesi, ürün tasarımı ve revizyonun çağrı tavanını gösterir. Paneli açınca yalnız uygulamanın kendi sayacı okunur. Windows kişisel planında **Plan modelini doğrula** seçeneği model kataloğunu kontrol eder. Erişim ve ücretli işlem onayı ayrıdır. [Kullanım](docs/studyo-v173.md) · [Windows kurulumu](docs/windows-v173.md) · [Başlangıç](docs/v173-baslangic.md)

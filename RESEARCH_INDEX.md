@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v174 · Özel kaynak sınırı
+
+Yerel dosyaların sayımları yalnız kapsam incelemesine yarar. Dosya ve sayfa adları, tartımlar, bileşim grupları ve belge kodları harici arama ya da model girdisi olamaz. Aynı isim ve oranların eşleşmesi kaynak bağımsızlığı veya teknik geçerlilik kanıtı değildir.
+
 ## v173 · Kişisel oturum
 
 [Resmî başlangıç](https://developers.openai.com/siwc/quickstart) ve [model kataloğu ve çıkarım](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) referansları. Modelin listede görünmesi hesap bakiyesini, belirli bir isteğin başarısını veya teknik iddiayı doğrulamaz. Erişim ve ek kredi ayarlarının doğrulaması kullanıcı hesabında yapılır.

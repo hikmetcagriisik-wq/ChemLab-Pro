@@ -1,6 +1,10 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v174
+
+[Windows](windows-v174.md) · [Kılavuz](studyo-v174.md). Anahtar, ücretli hizmet veya veritabanı değişikliği gerekmez. Arşiv özetinde isteğe bağlı sayısal inventory alanı var. Eski özetler desteklenir. Tarama doğrulaması için `node scripts/check-inventory.cjs`, tarayıcı kontrolü için `node scripts/browser-inventory.cjs` çalıştırın. Kabuğun önbellek adı v174. Geri dönüşte kaydedilmemiş işlev kararlarını önce şifreli kasaya kaydedip yedeği doğrulayın. Önceki paketi ayrı klasörde açın. Şifreli aktarımı ve asıl kaynakları koruyun. Yayın için ayrıca onay gerekir.
+
 ## Stüdyo v173
 
 [Kurulum ve kaldırma](windows-v173.md) · [Kılavuz](studyo-v173.md). Yeni anahtar, veri göçü veya ücretli hizmet gerekmez. Kabuk önbelleği v173. Yerel geri dönüşte önce kayıt ve arşiv yedeklerini doğrulayın. Uygulamayı kapatıp eski klasörü koruyarak v172 paketini ayrı konumdan başlatın. Farklı kökendeki tarayıcı verileri otomatik taşınmaz. Sunucu yayını için ayrıca onay gerekir. Gerekirse Render'da son doğrulanmış dağıtımı geri yükleyin ve sürüm, oturum ve çevrimdışı araçları tekrar kontrol edin.

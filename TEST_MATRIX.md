@@ -1,5 +1,9 @@
 # Kabul matrisi
 
+## Stüdyo v174 · Cihazdaki bileşimler
+
+`node --test test/archive-inventory.test.js` ile oran sırası, farklı ticari formlar, bölünmüş girdiler, formül bağımlılığı ve bozuk özet denetlenir. `node scripts/check-inventory.cjs` sentetik XLSX ve PowerShell 7 ile dosya bütünlüğünü ve anonim çıktıyı kontrol eder. `node scripts/browser-inventory.cjs` cihazda grupları, satır odağını, işlev kararını ve temizliği üç genişlikte denetler. Mobil WebKit için `CHEMLAB_TEST_WEBKIT=1`. Test verisi yalnız sentetiktir.
+
 ## Stüdyo v173.1 · Okunabilirlik
 
 Yayın sonrasında açık temada işlem sırası ve seçili reçete başlığı 1,03 kontrast oranıyla görüntülendi. `node scripts/browser-readability.cjs` ile yerel, `--live` ile dağıtılmış sürümde anonim durum panelini ve iki temadaki üç metnin kontrastını 320, 390 ve 1440 pikselde kontrol edin. Mobil WebKit için `CHEMLAB_TEST_WEBKIT=1` kullanın. Kayıt veya model çağrısı gerekmez.
