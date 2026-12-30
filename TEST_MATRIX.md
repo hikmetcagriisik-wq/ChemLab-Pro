@@ -1,5 +1,9 @@
 # Kabul matrisi
 
+## Stüdyo v173.1 · Okunabilirlik
+
+Yayın sonrasında açık temada işlem sırası ve seçili reçete başlığı 1,03 kontrast oranıyla görüntülendi. `node scripts/browser-readability.cjs` ile yerel, `--live` ile dağıtılmış sürümde anonim durum panelini ve iki temadaki üç metnin kontrastını 320, 390 ve 1440 pikselde kontrol edin. Mobil WebKit için `CHEMLAB_TEST_WEBKIT=1` kullanın. Kayıt veya model çağrısı gerekmez.
+
 ## Stüdyo v173
 
 `node --test test/plan-expert.test.js test/openai-work.test.js` ile katalog, kimlik, eksik sayaç, eşzamanlı kontrol, geri çekilen erişim ve kota. `node scripts/browser-work.cjs` ile Windows API, `CHEMLAB_TEST_PERSONAL=1` ile Windows planı, `CHEMLAB_TEST_WEBKIT=1` ile mobil WebKit. `node scripts/browser-access.cjs` ile paylaşılan sunucuda duruş ve geri dönüş. 320, 390 ve 1440 piksel. Yalnız sentetik oturumlar. Modeli tekrar listelemek yanıt, sayaç artışı veya ücretli işlem oluşturmamalı.
