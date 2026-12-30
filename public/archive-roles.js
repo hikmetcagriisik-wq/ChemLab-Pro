@@ -98,7 +98,96 @@
  }
  const name=r=>r?.role?options[r.role]:'Atanmamış';
  const status=s=>'%'+fmt(s.known)+' tanınan pay · '+s.count+' işlev · '+(s.bins?'profil var':'profil eksik');
+ // Page indices and names stay in this open archive only. No import, merge or
+ // recipe update can be performed from the comparison.
+ function mountInventory(host,pages,state,review){
+  host.replaceChildren();host.hidden=!pages.length;
+  if(!pages.length){host.open=false;return}
+  const {counts:c,same,variants,unclassified,repeated,excluded}=root.ChemArchiveLocal.inventory(pages);
+  add(host,'summary','Reçete sayımı · '+c.balanced+' dengeli tablo · '+c.compositions+' farklı bileşim');
+  const line=add(host,'div',null,'inventoryStats');
+  for(const [n,title] of [[c.checked,'Açık sayfa'],[c.excluded,'Sayım dışı'],[c.repeated,'Aynı ad birden çok satırda'],
+   [c.compositions,'Farklı ad ve oran'],[c.duplicatePages,'Aynı bileşimde ek sayfa'],[c.variantGroups,'Oranları farklı grup']]){
+   const cell=add(line,'div');add(cell,'strong',n);add(cell,'span',title);
+  }
+  add(host,'p','Yalnız açık sayfalar sayılır. Adlar ve pozitif yüzdeler yuvarlanmadan karşılaştırılır. Aynı adın birden çok satırda geçtiği tablolar ayrı tutulur. Reçete kimliği, proses ve ticari form ayrıca doğrulanmalı. Kayıtlar birleştirilmez.');
+  const missing=unclassified.filter(i=>!state.sheets.get(i)?.current.bins);
+  const choices=[
+   ['same','Aynı bileşim',same.map(g=>g.indices)],
+   ['versions','Aynı adlar, farklı oranlar',variants],
+   ['roles','İşlev profili eksik',missing.map(i=>[i])],
+   ['repeated','Tekrarlı satır',repeated.map(i=>[i])],
+   ['invalid','Sayım dışı',excluded.map(i=>[i])]
+  ];
+  const filter=add(add(host,'label','İnceleme türü'),'select',null,'input');
+  for(const [key,title,groups] of choices){
+   const option=add(filter,'option',title+' · '+groups.length);option.value=key;option.disabled=!groups.length;
+  }
+  const area=add(host,'div');
+  const pageTitle=i=>'#'+(i+1)+' · '+pages[i].title;
+  const raw=i=>root.ChemArchiveLocal.parse(pages[i].rows,pages[i].truncated||pages[i].unverifiedCache);
+  const pct=n=>String(n).replace('.',',');
+  function render(offset=0){
+   area.replaceChildren();
+   const selected=choices.find(([key])=>key===filter.value);
+   if(!selected)return;
+   const [key,,groups]=selected;
+   for(const [index,indices] of groups.slice(offset,offset+12).entries()){
+    const i=indices[0],entry=add(area,'details');
+    add(entry,'summary',(indices.length>1?indices.length+' sayfa · ':'')+pageTitle(i));
+    entry.ontoggle=()=>{
+     if(!entry.open||entry.childElementCount>1||!host.contains(entry))return;
+     const rows=raw(i);
+     if(!rows){
+      add(entry,'p',pages[i].truncated?'Kaynak kesilmiş.':pages[i].unverifiedCache?'Formül sonucu doğrulanmadı.':'Tek ve dengeli yüzde tablosu doğrulanamadı.');
+      return;
+     }
+     if(key==='same')add(entry,'p',same[offset+index].differentOrder?'Satır sıraları farklı. Üretim sırasını kaynaktan doğrulayın.':'Adlar, yüzdeler ve satır sırası aynı. Proses eşitliği doğrulanmadı.');
+     if(key==='versions')add(entry,'p','Her bileşimden ilk sayfa gösterilir. Oran farkları yüzde puandır.');
+     if(key==='repeated')add(entry,'p','Kademeli ekleme olabilir. Tekrarlı satırlar birleştirilmedi.');
+     const picker=indices.length>1?add(add(entry,'label','Karşılaştırılacak sayfa'),'select',null,'input'):null;
+     if(picker)for(const j of indices.slice(1))add(picker,'option',pageTitle(j)).value=String(j);
+     const pane=add(entry,'div');
+     function paint(){
+      pane.replaceChildren();
+      const j=picker?Number(picker.value):null;
+      const other=picker?new Map(raw(j).map((r,k)=>[r.name,{...r,k}])):null;
+      if(picker)add(pane,'p',pageTitle(j));
+      const list=add(pane,'ul');
+      rows.forEach(({name,pct:n},k)=>{
+       const peer=other?.get(name);
+       let text=name+' · %'+pct(n);
+       if(peer){
+        text+=' → %'+pct(peer.pct);
+        const diff=peer.pct-n;
+        if(diff)text+=' · '+(diff>0?'+':'')+pct(Number(diff.toPrecision(8)))+' puan';
+        if(peer.k!==k)text+=' · Satır '+(k+1)+' → '+(peer.k+1);
+       }
+       add(list,'li',text);
+      });
+     }
+     if(picker)picker.onchange=paint;
+     paint();
+     if(key==='roles'){
+      const unresolved=state.sheets.get(i)?.rows.filter(r=>!r.inferred&&!r.choice)||[];
+      if(!unresolved.length)add(entry,'p','Tek işlev veya tekrarlı ad nedeniyle profil oluşmadı. Kaynağı kontrol edin.');
+      for(const r of unresolved)button(entry,r.name+' işlevini incele',()=>{
+       if(!host.contains(entry))return;
+       review.open=true;review.focusSource?.(r.id);
+       review.scrollIntoView({block:'start'});
+      });
+     }
+    };
+   }
+   if(offset>0)button(area,'Önceki gruplar',()=>render(offset-12));
+   if(groups.length>offset+12)button(area,'Sonraki gruplar',()=>render(offset+12));
+  }
+  if(!choices.some(x=>x[2].length)){filter.parentNode.hidden=true;add(area,'p','Bu sayfalarda inceleme grubu yok.');return}
+  filter.value=choices.find(x=>x[2].length)[0];filter.onchange=()=>render();render();
+ }
+ root.ChemArchiveRoles.mountInventory=mountInventory;
  function mount(host,pages,state,log,save,dirty){
+  delete host.focusSource;
   host.replaceChildren();host.hidden=!pages.length;
   if(!pages.length)return;
   add(host,'summary','Hammadde işlevlerini incele · '+(state.occurrences-state.assigned)+' açık satır');
@@ -181,6 +270,16 @@
     }catch(e){result.textContent=e.message}
    }
   }
+  host.focusSource=id=>{
+   const row=state.byId.get(id),group=state.groups.find(g=>g.name===row?.name);
+   if(!group)return;
+   search.value=group.name;filter();picker.value=String(state.groups.indexOf(group));
+   const index=group.rows.indexOf(row);
+   paint(Math.floor(index/50)*50);
+   const check=editor.querySelectorAll('input[type=checkbox]')[index%50];
+   check?.closest('label')?.classList.add('inventoryFocus');
+   check?.focus({preventScroll:true});
+  };
   picker.onchange=()=>paint(0);search.oninput=filter;filter();
  }
  root.ChemArchiveRoles.mount=mount;

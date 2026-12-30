@@ -76,7 +76,7 @@ if(require.main===module)(async()=>{
     assert.equal(await el('wbReview').textContent(),'');
    }
    await el('wbFiles').setInputFiles([sample,sample,bad]);await el('wbApply').waitFor();
-   assert.deepEqual(await el('wbReview').locator('dd').allTextContents(),['3','1 / 1','8','2','2','2']);
+   assert.deepEqual(await el('wbReview').locator('dd').allTextContents(),['3','1 / 1','8','2','2','2','2','0','0']);
    assert.match(await el('wbReview').textContent(),/Formüllü girdi/);
    assert.equal(await el('privateCount').innerText(),'');await fits();
    if(!live&&process.env.CHEMLAB_GUIDE==='1')await el('privateExcel').screenshot({path:'../../outputs/folder-'+width+'.png'});

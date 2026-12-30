@@ -1882,6 +1882,16 @@
   studioRoute('Analiz değerlendir',()=>toolJump('qc'));
   el('wbReturn')?.addEventListener('click',()=>{if(legacy)el('rdLegacyTools').click();el('universalBrief')?.scrollIntoView({block:'center'})});
   studioRoute('Excel arşivi aç',()=>{toolJump('archive','privateExcel');el('wbChooseFiles')?.focus({preventScroll:true})});
+  studioRoute('Reçete sayımı',()=>{
+   const view=el('archiveInventory');
+   if(view&&!view.hidden){
+    toolJump('archive','archiveInventory');view.querySelector('summary')?.focus({preventScroll:true});
+   }else{
+    toolJump('archive','privateExcel');
+    if(!el('wbStatus').textContent)el('wbStatus').textContent='Sayım için Excel seçin veya aşağıdaki şifreli arşivi açın.';
+    el('wbChooseFiles')?.focus({preventScroll:true});
+   }
+  });
   studioRoute('Arşivi denetle',()=>{toolJump('archive','archiveHealth');el('archiveHealthInput')?.focus({preventScroll:true})});
   studioRoute('Teknik hafıza',()=>{if(latest){goMain(0);const panel=homeOut.querySelector('[data-memory]');if(panel){panel.open=true;panel.scrollIntoView({block:'center'})}}else{intentLine.textContent='Ürünü tarif edip bir pilot aç. Teknik hafıza, çalışmayla eşleşen kayıtları getirecek.';brief.focus()}});
   const quickActions=collapse(composer,'Laboratuvar, teknik hafıza ve diğer araçlar',body=>body.append(actions));quickActions.classList.add('rdSecondaryActions');

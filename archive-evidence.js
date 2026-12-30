@@ -1,6 +1,6 @@
 'use strict';
 const {createHmac,randomBytes}=require('node:crypto');
-const {commercialForm,parseSheet}=require('./archive-profile');
+const {commercialForm,evidenceSheet}=require('./archive-profile');
 const {topics,gradeTerms}=require('./technical-context');
 
 // Only this public, static checklist can enter a provider prompt. An archive match
@@ -41,7 +41,7 @@ function matching(query,results,form=requestedForm(query)){
   if(!wanted.length||form==='ambiguous')return [];
   const found=[];
   for(const item of results){
-    const parsed=parseSheet(item);
+    const parsed=evidenceSheet(item);
     if(!parsed||!wanted.every(t=>parsed.ingredients.includes(t)))continue;
     if(code&&(!parsed.grades.some(g=>g.terms.includes(code))||
       parsed.ingredients.some(t=>isClass(t)&&t!==code)))continue;

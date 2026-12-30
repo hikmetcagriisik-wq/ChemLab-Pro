@@ -3,6 +3,7 @@
 const {createHash}=require('node:crypto');
 const roles=require('./public/role-profile');
 const {topics}=require('./technical-context');
+const local=require('./public/archive-local');
 
 function numeric(cell){
   if(typeof cell==='number')return Number.isFinite(cell)?cell:NaN;
@@ -117,6 +118,15 @@ function inspectSheet(item,mark){
 function parseSheet(item){
   return inspectSheet(item,()=>{});
 }
+function evidenceSheet(item){
+  const section=parseSheet(item);
+  // Diagnostics can count provisional matches. Never promote them to evidence
+  // if cached inputs, repeated additions or a second percentage table remain.
+  if(!section||section.cacheDependency==='inputs'||item.unverified_cache||item.unverifiedCache||
+    (item.cachedFormula&&!item.formulaCells?.length))return null;
+  const parsed=local.inspect(item.rows.map(r=>Array.isArray(r)?r:r.row));
+  return parsed.profile&&local.distinctInputs(parsed.values)?section:null;
+}
 // A single fixed category, never content, for the local coverage audit.
 function auditSheet(item){
   let stage=0;
@@ -128,7 +138,7 @@ function compareProfiles(target,results){
   if(!roles.valid(target))return null;
   const distinct=new Map();
   for(const item of results){
-    const parsed=parseSheet(item);
+    const parsed=evidenceSheet(item);
     if(parsed)distinct.set(parsed.key,parsed.bins);
   }
   let functions=0,proportions=0;
@@ -144,4 +154,4 @@ function compareProfiles(target,results){
   if(functions>=3)return 'functions';
   return 'inconclusive';
 }
-module.exports={commercialForm,parseSheet,compareProfiles,auditSheet};
+module.exports={commercialForm,parseSheet,evidenceSheet,compareProfiles,auditSheet};

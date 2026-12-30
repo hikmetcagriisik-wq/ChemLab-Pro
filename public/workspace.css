@@ -1045,3 +1045,12 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
 }
 /* Inherit the active studio theme instead of the legacy dark heading colour. */
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.rdFocusLine,.rdReadBar,.expertSelected)>strong{color:inherit}
+#archiveInventory{overflow-wrap:anywhere;min-width:0}
+#archiveInventory .inventoryStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px;margin:12px 0}
+#archiveInventory .inventoryStats div{padding:10px;border:1px solid #729eb777;border-radius:10px;display:grid;align-content:start;gap:5px}
+#archiveInventory .inventoryStats strong{font-size:1.35rem}
+#archiveInventory label,#archiveInventory select{display:block;width:100%;min-width:0;max-width:100%;margin:8px 0}
+#archiveInventory .btn{max-width:100%;min-height:42px;white-space:normal;overflow-wrap:anywhere}
+#archiveInventory details{padding:8px 0;border-top:1px solid #729eb777}
+#archiveInventory li{padding-block:5px}
+#archiveRoleReview .inventoryFocus{outline:2px solid #92ecda;outline-offset:-3px}

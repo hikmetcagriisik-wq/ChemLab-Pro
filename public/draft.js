@@ -319,7 +319,10 @@ box.open=true;
   for(const [title,n] of [['Excel dosyası',s.files],['Tekrar / açılamayan',s.duplicates+' / '+s.unreadable],['Sayfa kaydı',s.examined],['Dengeli tablo',s.tables],['İşlev profili çıkarılan',s.profiles],['Formüllü toplam',s.cached]]){
    numbers.append(dom('dt',title),dom('dd',n));
   }
-  review.append(numbers,dom('p','İşlev profili için en az iki işlev ve kütlenin %80’inin tanınması gerekir. Kaynak güncelliği, benzersiz reçete sayısı ve üretim onayı doğrulanmadı.'));
+  const {counts}=ChemArchiveLocal.inventory(s.workbooks.flatMap(b=>b.sheets));
+  numbers.append(dom('dt','Farklı ad ve oran bileşimi'),dom('dd',counts.compositions),
+   dom('dt','Aynı bileşimde ek sayfa'),dom('dd',counts.duplicatePages),dom('dt','Tekrarlı satır içeren tablo'),dom('dd',counts.repeated));
+  review.append(numbers,dom('p','Bellekte açınca Reçete sayımı bölümünden eşleşmeleri inceleyebilirsiniz.'),dom('p','İşlev profili için en az iki işlev ve kütlenin %80’inin tanınması gerekir. Kaynak güncelliği, benzersiz reçete sayısı ve üretim onayı doğrulanmadı.'));
   pageList('Açılabilecek tablolar',s.workbooks.flatMap(b=>b.sheets.map(t=>b.source+' · '+t.name+(t.cachedTotal?' · toplam ayrıca hesaplandı':''))));
   if(s.issues.length){
    const reasons=dom('details');reasons.append(dom('summary','Ayırma nedenleri'));
@@ -358,7 +361,8 @@ box.open=true;
  let snapshot,state,log=[],dirty=false;
  function drawRoles(){
   const original=state;
-  if(!original){host.replaceChildren();host.hidden=true;host.open=false;return}
+  roles.mountInventory(el('archiveInventory'),pages,state,host);
+  if(!original){delete host.focusSource;host.replaceChildren();host.hidden=true;host.open=false;return}
   roles.mount(host,pages,state,log,(changes,next)=>{
    if(busy||original!==state||!sourceText)throw Error('Arşiv değişti veya işlem sürüyor. Yeniden açın.');
    const text=JSON.stringify({...JSON.parse(sourceText),roleLog:changes});

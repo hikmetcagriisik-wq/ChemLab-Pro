@@ -18,7 +18,7 @@
  const terms=value=>[...new Set(norm(value).split(/[^a-z0-9]+/).filter(t=>t.length>=3&&!['icin','bir','parti','olan','renk','hedef','kg','yuzde'].includes(t)))].slice(0,24);
  const num=v=>typeof v==='number'&&Number.isFinite(v)?v:/^\d+(?:[.,]\d+)?(?:e[+-]?\d{1,3})?$/i.test(String(v??'').trim())?Number(String(v).replace(',','.')):NaN;
  const total=v=>/^(toplam|total)(\s|:|$)/.test(norm(v));
- const head=v=>norm(v).length<=32&&norm(v).includes('%')&&!/[\d]|price|cost|fiyat|maliyet|kdv|loss|kayip|purity|saflik|nem|moisture|kuru|dry|brix|ash|kul|active|aktif/.test(norm(v));
+ const head=v=>norm(v).length<=32&&norm(v).includes('%')&&!/[\d]|price|cost|fiyat|maliyet|kdv|vat|loss|kayip|purity|saflik|nem|moisture|kuru|dry|brix|ash|kul|active|aktif/.test(norm(v));
  function inspect(rows,truncated=false,computed=new Set()){
   if(truncated||!Array.isArray(rows)||rows.length>120||rows.some(r=>!Array.isArray(r)||r.length>128))return {reason:'size'};
   let headers=[],result=null,reason='header';
@@ -62,6 +62,9 @@
   if(!wanted.length)return [];
   return pages.map(p=>({p,n:wanted.filter(t=>p.text.includes(t)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
  }
+ function distinctInputs(rows){
+  return Array.isArray(rows)&&rows.length>0&&new Set(rows.map(r=>identity(r.name))).size===rows.length;
+ }
  function signals(pages,query){
   const wanted=terms(query);
   if(!wanted.length)return [];
@@ -69,7 +72,7 @@
   for(const {p,n} of rank(pages,query).slice(0,50)){
    if(n<Math.min(wanted.length,2)||p.unverifiedCache)continue;
    const rows=parse(p.rows,p.truncated),bins=rows&&Roles.profile(rows);
-   if(!bins)continue;
+   if(!bins||!distinctInputs(rows))continue;
    const key=JSON.stringify(rows.map(r=>[Roles.role(r.name),r.pct.toFixed(4)]).sort());
    profiles.set(key,bins);
   }
@@ -121,6 +124,48 @@
   if(!Array.isArray(texts))throw Error('archive checks');
   return Object.keys(rules).filter(id=>texts.includes(rules[id][2]));
  }
- const api={norm,terms,parse,inspect,rank,signals,checkTexts,checkIds,comparePages};
+ // Groups are private to the current view. Never persist their keys, merge
+ // sheets or use these counts to assert a recipe identity or process order.
+ function createInventory(){
+  const sets=new Map(),names=new Map(),unclassified=[],repeated=[],excluded=[];
+  let checked=0,balanced=0,profiles=0;
+  function add(page,computed=new Set()){
+   const index=checked++;
+   const result=inspect(page?.rows,page?.truncated||page?.unverifiedCache,computed);
+   if(!result.values){excluded.push(index);return result.reason}
+   const rows=result.values;
+   balanced++;
+   if(result.profile)profiles++;else unclassified.push(index);
+   // Repeated inputs may describe separate process additions. Preserve them.
+   if(new Set(rows.map(r=>r.name)).size!==rows.length){repeated.push(index);return result.profile?'profile':'missing'}
+   const ordered=rows.map(r=>[r.name,r.pct]);
+   const sorted=ordered.slice().sort(([a],[b])=>a<b?-1:a>b?1:0);
+   const key=JSON.stringify(sorted),label=JSON.stringify(sorted.map(r=>r[0]));
+   if(!sets.has(key)){
+    if(!names.has(label))names.set(label,[]);
+    const group={pages:[],orders:new Set()};
+    sets.set(key,group);names.get(label).push(group);
+   }
+   const group=sets.get(key);
+   group.pages.push(index);group.orders.add(JSON.stringify(ordered));
+   return result.profile?'profile':'missing';
+  }
+  function result(){
+   const same=[],variants=[];
+   for(const g of sets.values())if(g.pages.length>1)same.push({indices:g.pages.slice(),differentOrder:g.orders.size>1});
+   for(const groups of names.values())if(groups.length>1)variants.push(groups.map(g=>g.pages[0]));
+   const counts={checked,balanced,profiles,unclassified:unclassified.length,repeated:repeated.length,
+    excluded:excluded.length,compositions:sets.size,duplicatePages:balanced-repeated.length-sets.size,
+    duplicateGroups:same.length,reorderedGroups:same.filter(g=>g.differentOrder).length,variantGroups:variants.length};
+   return {counts,same,variants,unclassified:unclassified.slice(),repeated:repeated.slice(),excluded:excluded.slice()};
+  }
+  return {add,result};
+ }
+ function inventory(pages){
+  const counter=createInventory();
+  for(const page of pages)counter.add(page);
+  return counter.result();
+ }
+ const api={norm,terms,parse,inspect,inventory,createInventory,distinctInputs,rank,signals,checkTexts,checkIds,comparePages};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.ChemArchiveLocal=api;
 })(globalThis);

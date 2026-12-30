@@ -4,7 +4,7 @@
   locked:['Excel kilidi','Açık dosyaları kapatın. Geçici kilit dosyalarını içe aktarmayın.'],
   invalid:['Okunamayan çalışma kitabı','Özgün dosyayı koruyun. Güvenilir bir kopyada dosya biçimi ve erişimi denetleyin. XML veya ZIP yapısı hatalı olabilir.'],
   skippedWorkbooks:['Kapsam taraması dışında kalan kitap','Çalışma sayfası bağlantılarını kontrol edin. Yapısal taramayla çakışabileceği için hata sayılarını toplamayın.'],
-  hiddenSheets:['Gizli sayfa','Yetkili kişiden görünür bir reçete kopyası isteyin. Gizli içerikler taranmadı.'],
+  hiddenSheets:['Gizli sayfa, satır veya sütun','Yetkili kişiden görünür bir reçete kopyası isteyin. Gizli içerikler taranmadı.'],
   unresolvedSheets:['Sayfa bağlantısı çözülemedi','Kitaptaki iç bağlantıları doğrulayın. Dış dosyalara bağlantı açılmaz.'],
   badFormulaOrCell:['Hücre hatası veya eksik formül sonucu','Kaynak sahibi güvenilir bir kopyada formül sonuçlarını kontrol etmeli. Hatalı hücreyi sıfır kabul etmeyin.'],
   outsideLimits:['Boyut sınırı','Her reçeteyi ayrı bir tabloda en çok 120 dolu satır ve 128 sütunla hazırlayın.'],
@@ -104,13 +104,32 @@
   let excluded=0;
   for(const [k,n] of Object.entries(c.excluded)){need(reasons.includes(k)&&count(n));excluded+=n}
   need(c.eligible+excluded===c.sheets);
+  const extra=[];
+  if(Object.hasOwn(c,'inventory')){
+   const v=c.inventory;
+   const keys='checked balanced profiles unclassified repeated excluded compositions duplicatePages duplicateGroups reorderedGroups variantGroups onlyTechnical onlyLocal ambiguous formula'.split(' ');
+   need(object(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k)&&count(v[k])));
+   need(v.checked===c.sheets&&v.balanced+v.excluded===v.checked&&v.profiles+v.unclassified===v.balanced);
+   need(v.compositions+v.duplicatePages+v.repeated===v.balanced&&v.duplicateGroups<=v.duplicatePages&&
+     Boolean(v.duplicatePages)===Boolean(v.duplicateGroups)&&v.duplicateGroups<=v.compositions&&
+     v.reorderedGroups<=v.duplicateGroups&&2*v.variantGroups<=v.compositions);
+   need(v.onlyTechnical<=c.eligible&&v.onlyLocal<=v.profiles&&c.eligible-v.onlyTechnical===v.profiles-v.onlyLocal&&
+    v.ambiguous+v.formula<=v.onlyTechnical&&c.eligible+v.onlyLocal<=v.checked);
+   extra.push(['Dengeli yüzde tablosu',v.balanced],['Yerel otomatik işlev profili',v.profiles],['Otomatik işlev profili eksik',v.unclassified],
+    ['Aynı hammaddenin tekrarlı satırları olan tablo',v.repeated],['Farklı ad ve oran bileşimi',v.compositions],
+    ['Aynı bileşimde ek sayfa',v.duplicatePages],['Sırası farklı eşleşme grubu',v.reorderedGroups],
+    ['Aynı adlar, farklı oranlar · grup',v.variantGroups],['Yalnız yerel profil',v.onlyLocal],['Yalnız teknik ön eleme',v.onlyTechnical],
+    ['Bunlardan çoklu tablo / formül girdisi',v.ambiguous+' / '+v.formula]);
+  }
   const counts={...c,...c.excluded,invalid:s.invalid,locked:s.locked,otherRejected:c.rejectedSheets-c.badFormulaOrCell-c.outsideLimits};
   const issues=Object.entries(actions).filter(([k])=>counts[k]>0).map(([k,[topic,action]])=>({topic,action,count:counts[k]}));
-  const summary=c.eligible===target?'Aday sayısı hedefle aynı. Reçete kimlikleri ayrıca karşılaştırılmalı.':
+  const summary=extra.length?
+   'Hedef '+target+' kayıt. Dengeli tablolar ve işlev profilleri ayrı sayıldı. Doğrulanmış kayıt kimlikleri olmadan eksik reçete sayısı bilinmiyor.':
+   c.eligible===target?'Aday sayısı hedefle aynı. Reçete kimlikleri ayrıca karşılaştırılmalı.':
    'Aday sayısı hedefin '+Math.abs(c.eligible-target)+' '+(c.eligible<target?'altında.':'üzerinde.');
   return {localFiles:s.files,summary,date:new Date(raw.checkedAt).toLocaleDateString('tr-TR'),issues,stats:[
    ['Hedef kayıt',target],['Dosya',s.files],['Aynı içerikli kopya',s.copies],['İncelenen tablo',c.sheets],
-   ['Biçim kontrolünü geçen aday',c.eligible],['Farklı teknik örüntü',c.patterns],
+   ...extra,['Teknik ön elemeden geçen aday',c.eligible],['Farklı teknik örüntü',c.patterns],
    ['Miktarları formüle bağlı olmayan örüntü',c.patternsWithDirectInputs],['Dışlanan tablo',excluded]
   ],warning:'Bir kitap birden fazla sayfa içerebilir. Teknik örüntü sayısı benzersiz reçete sayısını kanıtlamaz. Kimlik ve içerik eşleştirmesi, formül doğrulaması ve yetkili inceleme gerekir.'};
  }

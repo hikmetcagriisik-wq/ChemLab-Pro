@@ -21,12 +21,31 @@ function Convert-Worksheet($entry,$strings,[switch]$Typed){
   $result=[Collections.Generic.List[object]]::new()
   $hasFormula=$false
   $formulaCells=[Collections.Generic.List[object]]::new()
+  if(!$Typed){
+    if($xml.DocumentElement.LocalName -ne 'worksheet' -or $xml.GetElementsByTagName('sheetData').Count -ne 1){throw 'Invalid sheet'}
+    foreach($col in $xml.GetElementsByTagName('col')){if($col.hidden -in 'true','1'){throw 'Hidden data'}}
+  }
+  $previous=0
   foreach($row in $xml.GetElementsByTagName('row')){
+    if(!$Typed){
+      if($row.r -notmatch '^[1-9][0-9]*$' -or [int]$row.r -le $previous -or [int]$row.r -gt 1048576){throw 'Invalid row'}
+      $previous=[int]$row.r
+      $column=0
+    }
     $values=[object[]]::new($maxColumns)
     $last=0
     foreach($c in $row.GetElementsByTagName('c')){
+      if(!$Typed){
+        if($c.r -notmatch '^([A-Z]{1,3})([1-9][0-9]*)$' -or [int]$Matches[2] -ne $previous){throw 'Invalid reference'}
+        $next=0
+        foreach($ch in $Matches[1].ToCharArray()){$next=$next*26+[int]$ch-64}
+        if($next -le $column -or $c.GetElementsByTagName('v').Count -gt 1 -or $c.GetElementsByTagName('f').Count -gt 1){throw 'Invalid cell'}
+        $column=$next
+        if($row.hidden -in 'true','1' -and ($c.is -or $c.GetElementsByTagName('v').Count -or $c.GetElementsByTagName('f').Count)){throw 'Hidden data'}
+      }
       if($c.GetElementsByTagName('f').Count){
         $hasFormula=$true
+        if(!$Typed -and $c.GetElementsByTagName('f')[0].GetAttribute('t') -in 'array','dataTable'){throw 'Unsupported formula'}
         if(!$c.GetElementsByTagName('v').Count -or [string]::IsNullOrWhiteSpace([string]$c.v)){throw 'Uncached formula'}
       }
       if($c.t -eq 'e'){throw 'Cell error'}
@@ -41,6 +60,9 @@ function Convert-Worksheet($entry,$strings,[switch]$Typed){
         $v=$strings[[int]$v].InnerText
       }elseif($c.t -eq 'inlineStr'){$v=$c.is.InnerText}
       if($c.GetElementsByTagName('f').Count){$formulaCells.Add(@($result.Count,($num-1)))}
+      if(!$Typed -and $null -ne $values[$num-1]){throw 'Duplicate cell'}
+      if(!$Typed -and $c.t -in 'b','d'){$v='[tip]'}
+      if(!$Typed -and $c.t -and $c.t -notin 'n','str','s','inlineStr','b','d'){throw 'Unsupported cell type'}
       if($Typed){
         if($v -eq ''){continue}
         if($c.t -in 's','inlineStr','str'){

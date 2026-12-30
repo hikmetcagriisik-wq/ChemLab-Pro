@@ -26,6 +26,8 @@ $psi.StandardInputEncoding=[Text.UTF8Encoding]::new($false)
 $psi.ArgumentList.Add('-e')
 $psi.ArgumentList.Add(@'
 const {auditSheet}=require('../archive-profile');
+const counter=require('../public/archive-local').createInventory();
+const comparison={onlyTechnical:0,onlyLocal:0,ambiguous:0,formula:0};
 const excluded={};
 const keys=new Set();
 let checked=0,accepted=0,failed=0,cached=0,withPackaging=0,withRoundedTotal=0;
@@ -36,6 +38,12 @@ input.on('line',line=>{
   try{
     const item=JSON.parse(line);
     const {result,reason}=auditSheet(item);
+    const formulas=new Set(item.formulaCells.map(([r,c])=>r+':'+c));
+    const category=counter.add(item,formulas);
+    if(result&&category!=='profile'){
+      comparison.onlyTechnical++;
+      if(['ambiguous','formula'].includes(category))comparison[category]++;
+    }else if(!result&&category==='profile')comparison.onlyLocal++;
     if(reason)excluded[reason]=(excluded[reason]||0)+1;
     checked++;
     if(result){
@@ -48,7 +56,7 @@ input.on('line',line=>{
     }
   }catch{failed++}
 });
-input.on('close',()=>console.log(JSON.stringify({checked,accepted,withPackaging,withRoundedTotal,excluded,distinct:keys.size,failed,cached,plainDistinct:plainKeys.size,direct:direct.size,dependencies})));
+input.on('close',()=>console.log(JSON.stringify({checked,accepted,withPackaging,withRoundedTotal,excluded,distinct:keys.size,failed,cached,plainDistinct:plainKeys.size,direct:direct.size,dependencies,inventory:{...counter.result().counts,...comparison}})));
 '@)
 $p=[Diagnostics.Process]::Start($psi)
 try{
@@ -81,6 +89,7 @@ try{
           $data=Convert-Worksheet $zip.GetEntry($targets[$rid]) $strings
           $line=ConvertTo-Json -InputObject $data -Depth 5 -Compress -WarningAction Stop
         }catch{
+          if($_.Exception.Message -eq 'Hidden data'){$hidden++;continue}
           $rejectedSheets++
           if($_.Exception.Message -in 'Uncached formula','Cell error'){$uncached++}
           elseif($_.Exception.Message -in 'Long sheet','Unsupported column'){$unsupported++}
@@ -97,5 +106,5 @@ try{
   $excludedCount=0
   foreach($field in $counts.excluded.PSObject.Properties){$excludedCount+=[int]$field.Value}
   if(($excludedCount+$counts.accepted) -ne $counts.checked){throw 'Audit count mismatch'}
-  [ordered]@{files=$files.Count;uniqueWorkbooks=$seen.Count;excluded=$counts.excluded;sheets=[int]$counts.checked;eligible=[int]$counts.accepted;eligibleWithPackaging=[int]$counts.withPackaging;eligibleWithRoundedTotal=[int]$counts.withRoundedTotal;patterns=[int]$counts.distinct;parseErrors=[int]$counts.failed;skippedWorkbooks=$skipped;hiddenSheets=$hidden;unresolvedSheets=$unavailable;rejectedSheets=$rejectedSheets;badFormulaOrCell=$uncached;outsideLimits=$unsupported;eligibleUsingCachedValues=[int]$counts.cached;patternsWithoutFormulas=[int]$counts.plainDistinct;formulaInputs=[int]$counts.dependencies.inputs;formulaTotalOnly=[int]$counts.dependencies.total;directCells=[int]$counts.dependencies.none;patternsWithDirectInputs=[int]$counts.direct}|ConvertTo-Json -Compress
+  [ordered]@{files=$files.Count;uniqueWorkbooks=$seen.Count;excluded=$counts.excluded;sheets=[int]$counts.checked;eligible=[int]$counts.accepted;eligibleWithPackaging=[int]$counts.withPackaging;eligibleWithRoundedTotal=[int]$counts.withRoundedTotal;patterns=[int]$counts.distinct;parseErrors=[int]$counts.failed;skippedWorkbooks=$skipped;hiddenSheets=$hidden;unresolvedSheets=$unavailable;rejectedSheets=$rejectedSheets;badFormulaOrCell=$uncached;outsideLimits=$unsupported;eligibleUsingCachedValues=[int]$counts.cached;patternsWithoutFormulas=[int]$counts.plainDistinct;formulaInputs=[int]$counts.dependencies.inputs;formulaTotalOnly=[int]$counts.dependencies.total;directCells=[int]$counts.dependencies.none;patternsWithDirectInputs=[int]$counts.direct;inventory=$counts.inventory}|ConvertTo-Json -Depth 4 -Compress
 }finally{$p.StandardInput.Dispose();$p.Dispose()}
