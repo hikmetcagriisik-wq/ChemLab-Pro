@@ -4,12 +4,12 @@
   // Shared by the workstation, the local pilot and the server. Only return fixed
   // labels and numbers. Never forward a matched text fragment or an identifier.
   const limits={ph:['pH',0,14],temp:['Sıcaklık (°C)',-50,250],
-    seconds:['Süre (sn)',0.001,864000],batchKg:['Parti (kg)',0.001,50000]};
+    seconds:['Süre (sn)',0.001,864000],batchKg:['Parti (kg)',0.001,50000],dosePct:['Uygulama dozu (% k/k)',0,100]};
   function targets(text,fields={}){
     const src=String(text??'').toLowerCase().replace(/\u0307/g,'').replace(/[−﹣－]/g,'-').replace(/℃/g,'°c')
       .replace(/(\d)\s*-\s*(?=\d)/g,'$1–')
       .replace(/([\p{L}]),(?=[+\-\d])/gu,'$1, ');
-    const readings={ph:[],temp:[],seconds:[],batchKg:[]},errors=[],warnings=[],known={};
+    const readings={ph:[],temp:[],seconds:[],batchKg:[],dosePct:[]},errors=[],warnings=[],known={};
     const numeric=s=>Number(s.replace(/\s/g,'').replace(',','.'));
     const scaled=(value,factor)=>Number((value*factor).toPrecision(15));
     // A range, tolerance or limit is never a single setpoint. Match the entire
@@ -19,6 +19,23 @@
     for(const m of src.matchAll(/\bp\s*h\s*[:=]?\s*([<>≤≥]?\s*[+-]?\s*\d+(?:[.,]\d+)*)/g)){
       const end=m.index+m[0].length,tail=src.slice(end);
       readings.ph.push((after.test(tail)&&!/^\s*(?:ve|\/|ile)\s*[+-]?\d+(?:[.,]\d+)?\s*(?:°|kg|sn|dk|saniye|dakika|saat)/.test(tail))||before.test(src.slice(0,m.index))||/^[a-z]/.test(tail)?NaN:numeric(m[1]));
+    }
+    // Only explicitly labelled final-food mass ratios are targets. A recipe
+    // percentage, a liquid volume, ppm or an isolated number has no known basis.
+    for(const m of src.matchAll(/(?:^|[^\p{L}\d])(?:uygulama dozu|son ürün dozu|application dose|final dose)\s*[:=]?\s*(?=[%+\-<>=≤≥±\d])/gu)){
+      const tail=src.slice(m.index+m[0].length);
+      const point=/^(%)?\s*([+-]?\s*\d+(?:[.,]\d+)?)\s*(%?\s*(?:k\s*\/\s*k|w\s*\/\s*w)|mg\s*\/\s*kg|g\s*\/\s*kg)(?![\p{L}\d/])/u.exec(tail);
+      if(!point||before.test(src.slice(0,m.index+1))||before.test(src.slice(0,m.index))||after.test(tail.slice(point[0].length))||
+         /^\s*(?:[±–—]|[-/]\s*%|\.\.|(?:ile|veya|to|or)\s*%)/.test(tail.slice(point[0].length))){
+        errors.push('Uygulama dozu için tek değer ve açık kütle birimi yazın (mg/kg, g/kg veya % k/k).');continue;
+      }
+      const unit=point[3].replace(/\s/g,'');
+      const percent=unit.endsWith('/k')||unit.endsWith('/w');
+      if(Number(!!point[1])+Number(unit.startsWith('%'))!==Number(percent)){
+        errors.push('Uygulama dozu için yüzde ve birim aynı baza ait olmalı.');continue;
+      }
+      const v=numeric(point[2]);
+      readings.dosePct.push(percent?v:scaled(v,unit==='mg/kg' ? 0.0001 : 0.1));
     }
     const times=[],weights=[];
     for(const m of src.matchAll(/(?<![\p{L}\d.,+\-])((?:[+-]\s*)?\d+(?:[.,]\d+)*)\s*(°\s*c|derece|c|sn|saniye|dk|dakika|min|saat|seconds?|sec|s|kg|kilogram|g|gram|ton)\b(?!\s*\/\s*[\p{L}])/gu)){
@@ -67,7 +84,7 @@
     const source=[input.brief,input.product,input.matrix,input.color,input.baseNotes,input.solubilityNotes]
       .filter(Boolean).join(' ').toLowerCase().replace(/\u0307/g,'');
     const {known,errors,warnings}=targets(source,input);
-    const {ph=null,temp=null,batchKg=null,seconds=null}=known;
+    const {ph=null,temp=null,batchKg=null,seconds=null,dosePct=null}=known;
     const checks=[],missing=[];
     const has=re=>re.test(source);
     const clear=input.solubility==='clear_solution'||has(/berrak|clear beverage/);
@@ -157,7 +174,7 @@
     if(!checks.length)checks.push('Hedef özellikleri ve kabul toleransını belirleyin. Kontrol numunesiyle pilot karşılaştırma planlayın.');
     const pilotMode=errors.length?null:dryOil?'anhydrous':ow?'oil_emulsion':wo?'oil_from_water':
       clear&&!oil&&!emulsion?'liquid':null;
-    return {matrix,family,uhtMilk,pistachioGreen,yellow,ph,temp,batchKg,seconds,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
+    return {matrix,family,uhtMilk,pistachioGreen,yellow,ph,temp,batchKg,seconds,dosePct,checks,warnings,missing,errors,pilotMode,clearSolution:clear&&pilotMode==='liquid',
       route:safety?'qc':extract?'extract':spray?'prod':['sauce','seasoning','beverage_powder'].includes(family)?'food':'design'};
   }
   if(typeof module!=='undefined'&&module.exports)module.exports={analyse,targets};

@@ -228,7 +228,7 @@
   return {question:scope==='extract'?profileQuestion(question,'extraction'):question,scope:scope==='extract'?'extraction':'project',known:{},manufacturingTarget:scope==='extract'?'extraction':scope==='food'?(ChemRD.intent(question).target!=='colorant'?ChemRD.intent(question).target:val('foodProductFamily')==='sauce'?'sauce':val('foodProductFamily')==='beverage_powder'?'beverage_powder':'seasoning'):undefined};
  }
 
- const names={ph:'pH',temp:'Sıcaklık (°C)',seconds:'Süre (sn)',batchKg:'Parti (kg)',rawKg:'Kuru hammadde (kg)',ratio:'Solvent/kuru hammadde (kg/kg)',cycles:'Çevrim',minutes:'Süre (dk)',recoveryPct:'Geri kazanım hedefi (%)',dosePct:'Doz (%)',targetE1:'Hedef E1% 1cm'};
+ const names={ph:'pH',temp:'Sıcaklık (°C)',seconds:'Süre (sn)',batchKg:'Parti (kg)',rawKg:'Kuru hammadde (kg)',ratio:'Solvent/kuru hammadde (kg/kg)',cycles:'Çevrim',minutes:'Süre (dk)',recoveryPct:'Geri kazanım hedefi (%)',dosePct:'Son ürün dozu (% k/k)',targetE1:'Hedef E1% 1cm'};
  const stepsList=[['Ürün önerisi','Hedef ve seçenekler'],['Formülasyon','100 kg reçeteler'],['Üretim prosesi','Seçilen reçetenin prosesi'],['Kalite kontrol','Ölçüm ve deneme'],['Uygulama','Doz ve koşullar'],['Mevzuat','Ülke ve kategori'],['Araştırma','Kaynaklar ve inovasyon']];
  const recipeIndex=d=>Number.isInteger(d.selectedRecipe)&&d.report.formulations[d.selectedRecipe]?d.selectedRecipe:null;
  const view=(parent,title)=>{const n=make('div',null,'expertStage');group(n,title);parent.append(n);return n};
@@ -338,8 +338,8 @@
   if(body.parallelPanels&&plan.parallelPanels!==true)throw Error('İki panel için aynı anda yer ayrılamıyor. Kota ve sunucu koşullarını inceleyin. Model çağrılmadı.');
   if(!available)throw Error(desktopApi?.personal?'Kişisel plan izni, model veya kota kullanılamıyor. Yerel pilot açık.':'OpenAI anahtarı veya kota kullanılamıyor. Yerel pilot açık.');
   if(epoch!==requestEpoch||studioVersion()!==version||window.StudioJobs?.token()!==token)throw Error('Talep, proje veya oturum değişti. Model çağrılmadı.');
-  const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',ratio:'oran',cycles:'çevrim',minutes:'dk',dosePct:'% doz',recoveryPct:'% geri kazanım',targetE1:'E1'};
-  const values=Object.entries(plan.targets).map(([k,v])=>fmt(v)+' '+(unit[k]||k));
+  const unit={ph:'pH',temp:'°C',seconds:'sn',batchKg:'kg parti',rawKg:'kg girdi',ratio:'oran',cycles:'çevrim',minutes:'dk',dosePct:'% k/k son ürün dozu',recoveryPct:'% geri kazanım',targetE1:'E1'};
+  const values=Object.entries(plan.targets).map(([k,v])=>(k==='dosePct'?v.toLocaleString('tr-TR',{maximumSignificantDigits:15}):fmt(v))+' '+(unit[k]||k));
   const lines=[desktopApi?.personal?'Kişisel ChatGPT planı · En fazla '+plan.maxCalls+' model çağrısı. Plan kotası kullanılır. Kredi ayarlarınızı kontrol edin. API anahtarına geçilmez.':'OpenAI API · En fazla '+plan.maxCalls+' model çağrısı. Gerçek kullanım yanıta bağlıdır. Ücret bilinmiyor. ChatGPT planından ayrıdır.',
    desktopApi?'Windows · '+desktopApi.model+' · Oturumda '+desktopApi.remaining+' çağrı kaldı. Çağrı adedi TL sınırı sağlamaz.':'',
    ...(body.useCompanyChecks?['Onayınıza sunulan arşiv kontrolleri',...window.ChemArchiveLocal.checkTexts(body.archiveChecks),
@@ -475,6 +475,7 @@
   const t=entry.trial,x=entry.f.applicationDose;
   if(!t)return;
   parent.append(make('p',t.focus,'rdSignal'));
+  if(entry.doseCheck?.target!=null)pair(parent,'İstenen son ürün dozu',String(entry.doseCheck.target).replace('.',',')+' % k/k · Seri hedefi kapsıyor. Hedefte ölçüm gerekli.');
   if(entry.doseCheck?.state==='inside')pair(parent,'Uzman doz aralığı',entry.doseCheck.range+' · Üç deney noktası aralıkta. Ölçüm ve mevzuat kontrolü gerekli.');
   if(x&&entry.tier!==4&&[x.lowPct,x.startPct,x.highPct].every(Number.isFinite))pair(parent,'Pilot · 1 kg son ürüne',[x.lowPct,x.startPct,x.highPct].map(v=>fmt(v*10)).join(' / ')+' g preparat');
   fold(parent,'Kritik işlem ve ilk ölçüm',body=>{pair(body,'İşlem',t.process);pair(body,'Kontrol',t.check)});
@@ -563,7 +564,7 @@
    }parent.append(grid);
    group(parent,'Nihai gıdaya renklendirici dozajı','Başlangıç denemesi; ticari preparat bazında, aktif pigment veya yasal limit değildir.');
    const selected=recipeIndex(d),f=selected!==null?r.formulations[selected]:null;
-   const check=ChemRD.doseAudit(f,d.evidence?.specialists?.decision);
+   const check=ChemRD.doseAudit(f,d.evidence?.specialists?.decision,d.brief?.known?.dosePct??d.brief?.intent?.requested?.dosePct);
    if(f&&check?.state==='blocked')parent.append(make('p',check.reason,'rdHold'));
    else if(f?.applicationDose)drawDose(parent,f.applicationDose);else if(f)parent.append(make('p','Seçili reçete için bağlı dozaj yok; aşağıdaki genel aday dozlarını eşdeğer kabul etmeyin.','muted'));
    collapse(parent,'Tüm alternatiflerin uygulama dozları',body=>{
@@ -1691,7 +1692,7 @@
   strip.replaceChildren();strip.hidden=!ambiguous&&!errors.length&&!Object.keys(known).length&&!i.exclude?.length;
   brief.setAttribute('aria-invalid',String(!!errors.length));
   if(!strip.hidden){
-   const label={ph:'pH',temp:'Sıcaklık',seconds:'Süre',batchKg:'Parti'},unit={ph:'',temp:' °C',seconds:' sn',batchKg:' kg'};
+   const label={ph:'pH',temp:'Sıcaklık',seconds:'Süre',batchKg:'Parti',dosePct:'Uygulama dozu'},unit={ph:'',temp:' °C',seconds:' sn',batchKg:' kg',dosePct:' % k/k'};
    if(i.exclude?.length)strip.append(make('p','Hariç tutulanlar · '+ChemRD.excludedLabels(i).join(', '),'rdExclusions'));
    if(Object.keys(known).length)strip.append(make('small','Talepteki hedefler · ölçüm yapılmadı'));
    for(const [k,v] of Object.entries(known)){

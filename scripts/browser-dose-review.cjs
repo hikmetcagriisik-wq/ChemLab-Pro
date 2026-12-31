@@ -13,6 +13,7 @@ async function run(width){
  };
  const adjustOutput=(data,q)=>{
   if(data.ideas&&q.optionMenu){
+   assert.equal(q.known.dosePct,.05);
    assert.ok(!q.optionMenu.some(o=>o.id==='P1'));
    data.ideas.push({...data.ideas[0],id:q.optionMenu[0].id});
   }
@@ -40,7 +41,11 @@ async function run(width){
   const used=async n=>p.waitForFunction(n=>document.querySelector('#studioService')?.innerText.includes(n+' / 17'),n);
   await used(0);
   await click('Fikir geliştir');
-  await brief.fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg PRIVATE');
+  await brief.fill('Berrak mor içecek uygulama dozu 0,5 ml/kg');
+  await p.locator('#rdTargetStrip .rdTargetWarning').waitFor();
+  await click('OpenAI ile fikir geliştir');assert.equal(app.calls.length,0);
+  await brief.fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, parti 250 kg, uygulama dozu 800 mg/kg PRIVATE');
+  assert.match(await p.locator('#rdTargetStrip').innerText(),/0,08 % k\/k/);
   await click('OpenAI ile fikir geliştir');
   const notice=out.locator('.rdDoseReview');
   await notice.waitFor();await used(4);
@@ -52,7 +57,7 @@ async function run(width){
   if(guide&&width===390)await notice.screenshot({path:'../../outputs/dose-v178.png'});
   if(!await brief.isVisible())await p.locator('#rdEditRequest').click();
   await click('Fikir geliştir');
-  await brief.fill('Yağ bazlı fıstık yeşili PRIVATE');
+  await brief.fill('Yağ bazlı fıstık yeşili, uygulama dozu 0,5 g/kg PRIVATE');
   await click('OpenAI ile fikir geliştir');
   await out.locator('.rdProposalCards button').first().waitFor();
   await used(9);

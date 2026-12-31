@@ -992,7 +992,19 @@ function reviewBarrier(d){
 }
 // Compare final food, mass/mass only. A trial point is never a boundary.
 // No inference from the weighing table, a batch mass or an ingredient percentage.
-function doseAudit(f,decision){
+function doseAudit(f,decision,target){
+ const panel=panelDose(f,decision);
+ if(panel?.state==='blocked'||target==null)return panel;
+ const dose=f?.applicationDose;
+ const points=[dose?.lowPct,dose?.startPct,dose?.highPct];
+ if(!Number.isFinite(target)||target<0||target>100||
+    !points.every(n=>Number.isFinite(n)&&n>0&&n<=100)||points[0]>points[1]||points[1]>points[2])
+  return {state:'blocked',reason:'Son ürün doz hedefiyle karşılaştırılabilir bir seri gerekli. Preparat ve doz bazını kontrol edin.'};
+ if(target<points[0]||target>points[2])
+  return {state:'blocked',reason:'Hedef doz '+String(target).replace('.',',')+' % k/k adayın deneme aralığı dışında. Seri değiştirilmedi. Yeni bir deney tasarlayın.'};
+ return {...panel,state:panel?'inside':'target',target};
+}
+function panelDose(f,decision){
  const stop=reason=>({state:'blocked',reason});
  const bad=()=>stop('Son ürün doz sınırı doğrulanamadı. Aşamayı ve % k/k birimini inceleyin.');
  if(!decision||decision.comparisons==null)return null;
@@ -1057,7 +1069,7 @@ function rankedOptions(d){
   }
   if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
-  const doseCheck=doseAudit(f,d.evidence?.specialists?.decision);
+  const doseCheck=doseAudit(f,d.evidence?.specialists?.decision,d.brief?.known?.dosePct??i.requested?.dosePct);
   if(doseCheck?.state==='blocked')issues.push(doseCheck.reason);
   const barrier=reviewBarrier(d);
   if(barrier)issues.push(barrier);

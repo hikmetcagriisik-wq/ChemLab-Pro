@@ -13,7 +13,7 @@ const text=v=>typeof v==='string'&&v.trim().length>1;
 const fields=(row,keys)=>keys.every(k=>text(row?.[k]));
 function candidateIssues(f,b,decision){
  const issues=[],rows=f.rows||[],i=b.intent||{};
- const check=doseAudit(f,decision);
+ const check=doseAudit(f,decision,b.known?.dosePct);
  if(check?.state==='blocked')issues.push(check.reason);
  if(!f.title||!b.allowedRecipeKinds?.includes(f.kind))issues.push('Üretim kapsamı veya reçete adı eksik.');
  if(!f.balanced||!rows.length||rows.some(r=>!Number.isFinite(r.pct)||r.pct<=0)||Math.abs(rows.reduce((s,r)=>s+r.pct,0)-100)>1e-6)issues.push('100 kg kütle dengesi hatalı.');

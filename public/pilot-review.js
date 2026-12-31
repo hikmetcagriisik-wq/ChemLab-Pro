@@ -183,7 +183,7 @@
   need(intent&&idea?.decision==='test'&&/^P[1-9]\d?$/.test(idea.id),'İncelenebilir bir fikir seçin.');
   const d=rd.localReport(intent),index=Number(idea.id.slice(1))-1;
   d.brief.known={...intent.requested};
-  for(const k of ['batchKg','ph','temp','seconds']){
+  for(const k of ['batchKg','ph','temp','seconds','dosePct']){
    need((known?.[k]??null)===(intent.requested?.[k]??null),'Model hedefi ile talep değişti. Yeni bir değerlendirme yapın.');
   }
   if(specialists)d.evidence.specialists=specialists;

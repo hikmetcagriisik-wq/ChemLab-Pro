@@ -118,9 +118,11 @@ function prepare(body){
  // target, including a duration entered in another unit, without changing the saved pilot.
  const parsed=targets(input);
  if(body?.question?.length>4000)parsed.errors.push('Talebi 4000 karaktere kısaltın.');
- for(const key of ['ph','temp','seconds','batchKg']){
+ for(const key of ['ph','temp','seconds','batchKg','dosePct']){
   if(k[key]!=null&&k[key]!==''&&known[key]==null)parsed.errors.push('Proje hedefi geçersiz. Sayı, birim ve aralığı kontrol edin.');
  }
+ if(body?.followUp!==true&&known.dosePct!=null&&parsed.known.dosePct!=null&&known.dosePct!==parsed.known.dosePct)
+  parsed.errors.push('Formdaki uygulama dozu ile yazılı hedef farklı. Önce tek bir hedef belirleyin.');
  if(body?.followUp===true&&parsed.known.seconds!=null)delete known.minutes;
  for(const [key,value] of Object.entries(parsed.known)){
   if(known[key]==null||body?.followUp===true)known[key]=value;
@@ -174,7 +176,7 @@ function prepare(body){
    revised.request=techTerms(question);
   }
  }
- for(const key of ['ph','temp','seconds','batchKg'])if(known[key]!=null)intent.requested[key]=known[key];
+ for(const key of ['ph','temp','seconds','batchKg','dosePct'])if(known[key]!=null)intent.requested[key]=known[key];
  const source=RD.catalogue.find(c=>c.id===intent.raw);if(source&&!terms.includes(source.name))terms.push(source.name);if(source&&!terms.includes(source.pigment))terms.push(source.pigment);if(/150\s*[abcd]/i.test(question)||body?.followUp===true&&RD.caramelClasses.some(c=>c.id===body.priorIntent?.caramel)){if(!/150\s*[abcd]/i.test(question))intent.caramel=body.priorIntent.caramel;terms.push('E'+intent.caramel);}const extraction=manufacturingTarget==='extraction';
  // All recommendations share a 100 kg recipe basis. User batch is a scaling target, not the basis.
  const colorSelection=RD.autoPigment(intent)?{mode:'automatic',target:intent.shade||intent.color,candidates:RD.colorCandidates(intent),guidance:RD.colorGuidance(intent)}:null;

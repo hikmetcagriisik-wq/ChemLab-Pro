@@ -83,9 +83,13 @@ const instruction='Her rolde disposition alanı test (yalnız deney önerisi), r
 function screenMenu(brief,decision){
  const r=RD.localReport(brief.intent);
  const options=[],excluded=[];
- for(const {index,f,selectable} of RD.rankedOptions(r)){
-  if(!selectable||index<0||!f.balanced||!f.complete||f.feedOnly)continue;
-  const id='P'+(index+1),check=RD.doseAudit(f,decision);
+ for(const {index,f,selectable,doseCheck} of RD.rankedOptions(r)){
+  if(index<0||!f.balanced||!f.complete||f.feedOnly)continue;
+  if(!selectable){
+   if(doseCheck?.state==='blocked')excluded.push({id:'P'+(index+1),title:f.title,reason:doseCheck.reason});
+   continue;
+  }
+  const id='P'+(index+1),check=RD.doseAudit(f,decision,brief.known?.dosePct);
   if(check?.state==='blocked')excluded.push({id,title:f.title,reason:check.reason});
   else if(options.length<4)options.push({id,title:f.title,kind:f.kind,phase:f.targetPhase});
  }
