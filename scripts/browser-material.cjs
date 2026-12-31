@@ -120,7 +120,6 @@ async function run(width){
     assert.match(text,/Ticari girdi · Siyah havuç · Sıvı konsantre/);assert.match(text,/Hedef ürün · Sıvı/);
    }
   }
-  if(process.env.CHEMLAB_SHOTS)await p.screenshot({path:path.join(process.env.CHEMLAB_SHOTS,'material-'+width+'.png')});
   // A project saved before the separation opens without an invented form.
   await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));for(const n of ['inputForm','outputLiquid','otherInputs'])delete s.data.brief.intent[n];
    s.stage=1;localStorage.setItem(k,JSON.stringify(s));window.ChemExpert.render(document.getElementById('expertProjectOut'),s.data,'all',1)},key);

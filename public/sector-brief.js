@@ -5,17 +5,17 @@
  // Constants only. These phrases are everything that a topic scan sends out.
  const topics=[
   {id:'colour',label:'Renklendirici ve boyayan gıda',news:'("natural food color" OR "natural food colour" OR "food coloring" OR "gıda renklendirici")',fda:'reason_for_recall:(color OR dye OR "yellow 5" OR "red 40")',register:'"color additive"',
-   words:/colou?r|dye|pigment|e1\d\d|anthocyan|caroten|curcum|spirulina|titanium/,idea:'Berrak içecek için doğal renklendirici alternatifleri'},
+   words:/colou?r|\bdyes?\b|pigment|\be1\d\d|anthocyan|caroten|curcum|spirulina|titanium/,idea:'Berrak içecek için doğal renklendirici alternatifleri'},
   {id:'spice',label:'Baharat ve çeşni',news:'("spice blend" OR "seasoning blend" OR "spices market" OR "baharat ihracat")',fda:'product_description:(spice OR seasoning OR paprika OR turmeric OR cinnamon)',register:'spices lead',
-   words:/spice|season|paprika|turmeric|curcum|pepper|cinnamon|herb|lead|salmonella|aflatoxin/,idea:'Kuru Cajun çeşnisi'},
+   words:/spice|season|paprika|turmeric|curcum|peppercorn|black pepper|chilli|cinnamon|\bherbs?\b|oregano|cumin|aflatoxin/,idea:'Kuru Cajun çeşnisi'},
   {id:'sauce',label:'Sos ve emülsiyon',news:'("sauce manufacturer" OR "mayonnaise" OR "ketchup" OR "food emulsifier")',fda:'product_description:(sauce OR mayonnaise OR ketchup OR dressing)',register:'"food additive" emulsifier',
-   words:/sauce|mayonn|ketchup|dressing|emuls|mustard|dip/,idea:'Mayonez tipi sos'},
+   words:/\bsauces?\b|mayonn|ketchup|dressing|emuls|mustard|\bdips?\b/,idea:'Mayonez tipi sos'},
   {id:'drink',label:'İçecek ve içecek tozu',news:'("beverage launch" OR "functional beverage" OR "powdered drink" OR "içecek yatırım")',fda:'product_description:(beverage OR drink OR juice OR powder)',register:'beverage "color additive"',
-   words:/beverage|drink|juice|soda|powder|water/,idea:'Berrak mor içecek için antosiyanin'},
+   words:/beverage|\bdrinks?\b|juice|\bsoda\b|smoothie|cordial/,idea:'Berrak mor içecek için antosiyanin'},
   {id:'label',label:'Alerjen, etiket ve kontaminant',news:'("undeclared allergen" OR "food fraud" OR "food adulteration" OR "gıda taklit tağşiş")',fda:'reason_for_recall:(undeclared OR allergen OR lead OR salmonella)',register:'food labeling allergen',
-   words:/allerg|undeclared|label|contamin|lead|metal|salmonella|listeria|residue|fraud|adulter/,idea:'E kodsuz sarı renklendirici'},
+   words:/allerg|undeclared|\blabel|contamin|\blead\b|metal|salmonella|listeria|residue|fraud|adulter/,idea:'E kodsuz sarı renklendirici'},
   {id:'supply',label:'Hammadde, fiyat ve tedarik',news:'("ingredient prices" OR "food ingredients acquisition" OR "crop shortage" OR "spray drying plant" OR "gıda hammadde fiyat")',fda:'product_description:(extract OR concentrate OR ingredient)',register:'"food ingredient" import',
-   words:/price|supply|harvest|crop|import|tariff|shortage|extract|concentrate/,idea:'Siyah havuç ve kırmızı lahana ile renklendirici alternatifleri'}
+   words:/\bprices?\b|supply|harvest|\bcrops?\b|\bimports?\b|tariff|shortage|\bextracts?\b|concentrate/,idea:'Siyah havuç ve kırmızı lahana ile renklendirici alternatifleri'}
  ];
  const kinds={
   safety:['Gıda güvenliği','Aynı hammadde, lot veya tehlike sizde var mı? Giriş kontrol planını ve son analiz tarihini karşılaştırın.'],
@@ -115,7 +115,8 @@
     for(const c of read().companies){
      const li=make('li',c+' ');
      const x=button('Kaldır',()=>{write(d=>{d.companies=d.companies.filter(y=>y!==c)});drawFirms()});x.className='btn';x.setAttribute('aria-label',c+' takibini kaldır');
-     li.append(x);list.append(li);
+     const news=make('a','Haberlerde ara ↗');news.href='https://news.google.com/search?hl=tr&gl=TR&ceid=TR:tr&q='+encodeURIComponent('"'+c+'"');news.target='_blank';news.rel='noopener noreferrer';news.setAttribute('aria-label',c+' haberlerini Google Haberler’de aç');
+     li.append(news,document.createTextNode(' '),x);list.append(li);
     }
     if(!list.childElementCount)list.append(make('li','Henüz firma eklenmedi.'));
    };
@@ -124,7 +125,7 @@
     if(!c){state.textContent='3 ile 60 karakter arasında düz bir firma adı yazın.';return}
     if(d.companies.some(x=>fold(x)===fold(c))){state.textContent='Bu firma zaten listede.';return}
     if(d.companies.length>=6){state.textContent='En fazla altı firma izlenir. Önce birini kaldırın.';return}
-    if(!confirm('“'+c+'” adı her taramada GDELT açık haber dizinine gönderilecek. Yalnız kamuya açık rakip veya üretici adı ekleyin. Müşteri, tedarikçi ya da proje adı eklemeyin. Onaylıyor musunuz?'))return;
+    if(!confirm('“'+c+'” adı her taramada GDELT açık haber dizinine ve openFDA geri çağırma kayıtlarına gönderilecek. Yalnız kamuya açık rakip veya üretici adı ekleyin. Müşteri, tedarikçi ya da proje adı eklemeyin. Onaylıyor musunuz?'))return;
     try{write(x=>{x.companies=[...x.companies,c]});name.value='';drawFirms();state.textContent=c+' takibe alındı. Sonraki taramada aranır.'}catch{state.textContent='Firma kaydedilemedi. Cihaz alanını kontrol edin.'}
    });addFirm.className='btn';
    firms.append(make('strong','Rakip takibi'),field,addFirm,list);
@@ -147,8 +148,8 @@
     if(!b.top.length)box.append(make('p','Bu alanda öne çıkan kayıt bulunmadı. Aşağıdaki kaynak durumunu kontrol edin.'));
     const rest=(entry.rows||[]).map(clean).filter(Boolean).filter(x=>!b.top.some(y=>y.url===x.url));
     if(rest.length)collapse(box,'Diğer kayıtlar · '+rest.length,p=>rest.slice(0,60).forEach(x=>item(p,{...x,kind:kindOf(x)})));
-    collapse(box,'Kaynak durumu',p=>{for(const s of Array.isArray(entry.sources)?entry.sources.slice(0,8):[])p.append(make('p',String(s.label)+' · '+(states[s.state]||'bilinmiyor')+' · '+Number(s.records||0)+' kayıt'));
-     p.append(make('p','Türkiye ve AB için ayrıca açın. Bu sayfalar otomatik okunmaz.'));
+    collapse(box,'Kaynak durumu',p=>{for(const s of Array.isArray(entry.sources)?entry.sources.slice(0,8):[])p.append(make('p',String(s.label)+' · '+(states[s.state]||'bilinmiyor')+' · '+Number(s.records||0)+' konu kaydı'));
+     p.append(make('p','Sıfır kayıt, kaynağın okunduğunu fakat bu konuda yeni bir kayıt bulunmadığını gösterir.'),make('p','Türkiye ve AB için ayrıca açın. Bu sayfalar otomatik okunmaz.'));
      for(const [t,u] of [['Tarım ve Orman Bakanlığı · Gıda','https://www.tarimorman.gov.tr/Konular/Gida-Ve-Yem-Hizmetleri'],['RASFF bildirimleri','https://webgate.ec.europa.eu/rasff-window/screen/search'],['EUR-Lex 1333/2008','https://eur-lex.europa.eu/eli/reg/2008/1333/oj/eng']]){const l=make('a',t+' ↗');l.href=u;l.target='_blank';l.rel='noopener noreferrer';const q=make('p');q.append(l);p.append(q)}});
     const bar=make('div',null,'rdToolLinks');
     const idea=button('Bu alandan ürün fikri geliştir',()=>{
@@ -180,7 +181,7 @@
      draw();state.textContent=open===d.sources.length?'Bülten hazır. Model çağrısı yapılmadı.':'Bülten kısmi. '+(d.sources.length-open)+' kaynak okunamadı.';
     };
     try{if(navigator.locks)await navigator.locks.request('chemlab-sector',{signal:task.signal},run);else await run()}
-    catch(e){if(active===task)state.textContent=({401:'ChemLab erişimi reddedildi.',422:'Konu veya firma adı reddedildi.',429:'Arama kotası doldu.',503:'Hiçbir kaynak okunamadı.'})[e.status]||'Tarama tamamlanamadı.';state.textContent+=' Önceki bülten korundu. Otomatik tekrar yapılmadı.'}
+    catch(e){if(active===task)state.textContent=({401:'ChemLab erişimi reddedildi.',403:'Bu oturumda dış kaynak taraması kapalı.',422:'Konu veya firma adı reddedildi.',429:'Arama kotası doldu.',503:'Hiçbir kaynak okunamadı.'})[e.status]||'Tarama tamamlanamadı.';state.textContent+=' Önceki bülten korundu. Otomatik tekrar yapılmadı.'}
     finally{clearTimeout(timer);if(active===task)active=null;scanBtn.disabled=select.disabled=false}
    }
    const scanBtn=button('Bugünün bültenini hazırla',()=>scan(false));

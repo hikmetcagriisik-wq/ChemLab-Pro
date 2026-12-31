@@ -35,9 +35,10 @@ async function run(width){
   await box.getByText('Rakip ve firma listesi').click();
   const name=box.getByLabel('İzlenecek firma');
   await name.fill('a" OR "b');await click('Takibe ekle');await box.getByText(/düz bir firma adı/).waitFor();assert.equal(dialogs.length,0);
-  accept=false;await name.fill('Örnek Renk Sanayi');await click('Takibe ekle');assert.match(dialogs[0],/GDELT/);
+  accept=false;await name.fill('Örnek Renk Sanayi');await click('Takibe ekle');assert.match(dialogs[0],/GDELT.*openFDA/);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
-  accept=true;await click('Takibe ekle');await box.getByText(/takibe alındı/).waitFor();assert.equal(bodies.length,0);
+  accept=true;await click('Takibe ekle');await box.getByText(/takibe alındı/).waitFor();
+  assert.match(await box.locator('.sectorFirms li a').getAttribute('href'),/^https:\/\/news\.google\.com\/search\?.*%22%C3%96rnek%20Renk%20Sanayi%22$/);assert.equal(bodies.length,0);
   await p.locator('#universalBrief').fill('PRIVATE gizli reçete ve müşteri');
   answer=()=>({ok:true,topic:'colour',at:Date.now(),sources:[{label:'openFDA',state:'ok',records:1},{label:'EFSA',state:'unavailable',records:0}],
    rows:[row('fda','Synthetic sauce recall',{level:'1',note:'Undeclared dye'}),row('news','Örnek Renk opens new plant',{company:true}),row('news','<img src=x onerror=alert(1)> study on pigment stability'),{source:'news',title:'bad',url:'javascript:alert(1)',date:today}]});

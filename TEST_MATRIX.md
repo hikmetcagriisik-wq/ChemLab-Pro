@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v179 · Girdi formu ve sektör bülteni
+
+- node --test test/material-form.test.js test/material-binding.test.js test/pilot-review.test.js ile rol ayrımı, eksik ve çelişkili form, yanlış model satırı, eski revizyon, stok eşleşmesi ve ölçüm serisi sınanır.
+- node scripts/browser-material.cjs ile 320, 390 ve 1440 pikselde yan yana görünüm, tartım, bozulmuş önizleme, iptal, eski yanıt, yedi aşama, indirme, eski kayıt ve bağlantısız profil denetlenir.
+- node --test test/sector-watch.test.js ve node scripts/browser-sector.cjs ile sabit sorgular, firma onayı, arama operatörü reddi, kota, bozuk yanıt, kısmi kaynak, günlük tekrar ve çevrimdışı okuma sınanır. Yanıtlar sentetiktir.
+- node scripts/browser-stage-coach.cjs ve browser-readability.cjs, sıvı pigment pilotunun otomatik seçildiğini de doğrular.
+
 ## Stüdyo v178 · Uygulama sınırları
 
 - node --test test/application-boundary.test.js test/decision-review.test.js test/factory-rd.test.js

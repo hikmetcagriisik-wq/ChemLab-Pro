@@ -1,16 +1,16 @@
 'use strict';
 /* Anahtarsız resmî ve açık haber kaynaklarını sabit konularla tarar.
    Model çağrısı yapmaz. Kullanıcı talebi, reçete, müşteri veya proje bilgisi almaz.
-   İzlenen firma adı yalnız kullanıcının ayrı onayıyla, tek haber kataloğunda aranır. */
+   İzlenen firma adı yalnız kullanıcının ayrı onayıyla, haber dizininde ve openFDA'da aranır. */
 const {topics,company}=require('./public/sector-brief');
 const HOSTS=Object.freeze({
  fda:'https://api.fda.gov/food/enforcement.json',
  fsa:'https://data.food.gov.uk/food-alerts/id',
  register:'https://www.federalregister.gov/api/v1/documents.json',
- efsa:'https://www.efsa.europa.eu/en/press/rss',
+ efsa:'https://www.efsa.europa.eu/en/all/rss',
  news:'https://api.gdeltproject.org/api/v2/doc/doc'
 });
-const labels={fda:'openFDA · geri çağırma',fsa:'FSA · gıda uyarısı',register:'Federal Register · mevzuat',efsa:'EFSA · haber',news:'GDELT · haber dizini'};
+const labels={fda:'openFDA · geri çağırma',fsa:'FSA · gıda uyarısı',register:'Federal Register · mevzuat',efsa:'EFSA · yayın ve haber',news:'GDELT · haber dizini'};
 const day=86400000,limitBytes=2000000;
 const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
 const text=(v,n)=>typeof v!=='string'?'':v.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,5});/gi,(m,e)=>{
@@ -61,6 +61,8 @@ function urls(topic,now){
  for(const [k,v] of [['per_page','10'],['order','newest'],['conditions[term]',topic.register],['conditions[agencies][]','food-and-drug-administration'],['conditions[publication_date][gte]',stamp(now-365*day)]])reg.searchParams.append(k,v);
  return {fda:fda.href,fsa:fsa.href,register:reg.href,efsa:HOSTS.efsa,news:newsUrl(topic.news,30)};
 }
+// Official recalls of the watched companies. This keeps working when the news index refuses a shared address.
+const firmUrl=(names,now)=>HOSTS.fda+'?search='+encodeURIComponent('recalling_firm:('+names.map(x=>'"'+x+'"').join(' OR ')+') AND report_date:['+stamp(now-730*day).replace(/-/g,'')+' TO '+stamp(now).replace(/-/g,'')+']').replace(/%20/g,'+')+'&sort=report_date:desc&limit=12';
 function newsUrl(query,days){
  const u=new URL(HOSTS.news);
  for(const [k,v] of [['query',query+' (sourcelang:english OR sourcelang:turkish)'],['mode','artlist'],['format','json'],['maxrecords','40'],['sort','datedesc'],['timespan',days+'d']])u.searchParams.set(k,v);
@@ -113,11 +115,11 @@ function create({fetchImpl=fetch,clock=Date.now,wait=ms=>new Promise(r=>setTimeo
   if(names.length)jobs.push((async()=>{
    const r=await one('news',newsUrl(names.length>1?'('+names.map(x=>'"'+x+'"').join(' OR ')+')':'"'+names[0]+'"',30),topic,signal);
    return ['company','GDELT · izlenen firmalar',r];
-  })());
+  })(),(async()=>['company','openFDA · izlenen firmalar',await one('fda',firmUrl(names,clock()),topic,signal)])());
   const parts=await Promise.all(jobs),seen=new Set(),rows=[];
   for(const [scope,,r] of parts)for(const x of r.rows){
-   if(seen.has(x.url))continue;
-   seen.add(x.url);rows.push(scope==='company'?{...x,company:true}:x);
+   if(seen.has(x.url)){if(scope==='company')rows.find(y=>y.url===x.url).company=true;continue}
+   seen.add(x.url);rows.push(scope==='company'?{...x,company:true}:{...x});
   }
   return {topic:id,at:clock(),sources:parts.map(([source,label,r])=>({source,label,state:r.state,at:r.at,records:r.rows.length})),
    rows:rows.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,80)};

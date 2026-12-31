@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v179
+
+[Windows kurulumu ve kaldırma](windows-v179.md) · [Kullanım kılavuzu](studyo-v179.md) · [Kabul kaydı](v179-kabul.md)
+
+İstemci ve sunucuyu birlikte güncelleyin. Önbellek chemlab-pro-shell-v179. Yeni dosyalar material-form.js, material-panel.js, sector-brief.js ve sunucuda sector-watch.js. Yeni ortam değişkeni, anahtar veya veri göçü yok. Sunucunun api.fda.gov, data.food.gov.uk, www.federalregister.gov, www.efsa.europa.eu ve api.gdeltproject.org adreslerine çıkışı gerekir. Erişim yoksa bülten kısmi görünür, diğer işlevler etkilenmez.
+
+Geri dönüş için önce şifreli yedek alın, ardından v178 olan b5029b2 kaydını aynı hizmete dağıtın. Eski sürüm yeni alanları okumaz ve girdi formu denetimi yapmaz. Sunucu sürümünü değiştirmek için yayın onayı gerekir.
+
 ## Stüdyo v178
 
 [Windows kurulumu ve kaldırma](windows-v178.md) · [Kullanım kılavuzu](studyo-v178.md)

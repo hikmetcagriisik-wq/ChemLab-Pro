@@ -28,16 +28,16 @@ function setup(over={}){
 const signal=()=>AbortSignal.timeout(5000);
 test('a scan sends only fixed constants and approved names, once per source',async()=>{
  const {watch,calls,waits}=setup(),r=await watch.collect({topic:'colour',companies:['Örnek Renk A.Ş','Acme-Colours & Co']},signal());
- assert.equal(calls.length,6);assert.deepEqual(waits,[6000]);
- assert.deepEqual(r.sources.map(s=>[s.source,s.state]),[['fda','ok'],['fsa','ok'],['register','ok'],['efsa','ok'],['news','ok'],['company','ok']]);
+ assert.equal(calls.length,7);assert.deepEqual(waits,[6000]);
+ assert.deepEqual(r.sources.map(s=>[s.source,s.state]),[['fda','ok'],['fsa','ok'],['register','ok'],['efsa','ok'],['news','ok'],['company','ok'],['company','ok']]);
  assert.equal(new Set(calls.map(u=>new URL(u).origin)).size,5);
  const named=calls.filter(u=>decodeURIComponent(u).includes('Acme'));
- assert.equal(named.length,1);assert.equal(sourceOf(named[0]),'news');
+ assert.deepEqual(named.map(sourceOf).sort(),['fda','news']);
  assert.ok(r.rows.every(x=>x.url.startsWith('https://')));
  assert.ok(!r.rows.some(x=>/toy|bad/.test(x.title)));assert.equal(r.rows.find(x=>x.source==='fda').level,'1');
  assert.equal(r.rows.find(x=>x.source==='efsa').title,'Food colour opinion & data');
  await watch.collect({topic:'colour',companies:['Örnek Renk A.Ş','Acme-Colours & Co']},signal());
- assert.equal(calls.length,6,'short cache');
+ assert.equal(calls.length,7,'short cache');
 });
 test('free text, operators and extra fields never become a query',async()=>{
  const {watch,calls}=setup();
@@ -53,9 +53,10 @@ test('free text, operators and extra fields never become a query',async()=>{
 test('one failed or malformed source stays visible and is not retried',async()=>{
  const {watch,calls}=setup({fda:500,efsa:'<html>login</html>',news:429,register:Error('network')});
  const r=await watch.collect({topic:'colour',companies:['Acme Renk']},signal());
- assert.deepEqual(Object.fromEntries(r.sources.map(s=>[s.source,s.state])),{fda:'unavailable',fsa:'ok',register:'unavailable',efsa:'unavailable',news:'quota',company:'quota'});
+ assert.deepEqual(Object.fromEntries(r.sources.map(s=>[s.source,s.state])),{fda:'unavailable',fsa:'ok',register:'unavailable',efsa:'unavailable',news:'quota',company:'unavailable'});
+ assert.equal(r.sources.find(s=>/GDELT · izlenen/.test(s.label)).state,'quota');
  assert.equal(calls.filter(u=>sourceOf(u)==='news').length,1,'a quota answer pauses the index');
- assert.equal(calls.length,5);assert.equal(r.rows.length,1);
+ assert.equal(calls.length,6);assert.equal(r.rows.length,1);
  assert.equal((await setup({fda:404}).watch.collect({topic:'spice'},signal())).sources[0].state,'ok');
  const big=setup({fsa:'"'+'x'.repeat(2000100)+'"'});
  assert.equal((await big.watch.collect({topic:'colour'},signal())).sources[1].state,'unavailable');

@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v179 · Girdi ve ürün formu
+
+Hammadde kaynağı, ticari girdi formu ve hedef ürün formu üç ayrı bilgidir. Sebze tozu, ekstrakt tozu, sıvı ekstrakt, konsantre ve oleoresin birbirinin yerine aynı oranla kullanılamaz. Form değişince güç, kuru madde, lot, çözünürlük ve proses koşulu yeniden kontrol edilir. Kütle hesabı yoğunluk olmadan hacme çevrilmez. Stokta sıvı ekstrakt ve sıvı konsantre aynı fiziksel sınıfta aday olabilir, gücü yine lot belgesiyle doğrulanır.
+
 ## Son ürün dozu
 
 Yalnız açıkça etiketlenmiş uygulama veya son ürün dozunu kütle bazında karşılaştır. Yüzde k/k hesabı için mg/kg değerini 10.000’e, g/kg değerini 10’a böl. Hacim, ppm, aralık ve farklı hedefleri tek bir sayıya dönüştürme. Üç deney noktası ortak uzman aralığına sığmalı ve seri hedefi kapsamalı. Sınırlara uydurmak için değerleri kırpma. Deney önerilerini ortak sınır olarak kullanma. Son ürün dozu ve ölçülen aktif pigment ayrı niceliklerdir.

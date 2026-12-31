@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v179 · Ticari girdi, hedef ürün ve sektör bülteni
+
+[Stüdyo](docs/studyo-v179.md) · [Windows](docs/windows-v179.md) · [Kabul kaydı](docs/v179-kabul.md)
+
+“Siyah havuç ekstrakt tozu ile sıvı renklendirici üret” yazın. Tartılan hammadde ve istenen ürün ayrı gösterilir. Belirsiz veya çelişkili form model çağrısından önce durur. **Sektör nöbeti** açık geri çağırma, uyarı, mevzuat ve haber kayıtlarından günlük bülten hazırlar ve model çağrısı yapmaz.
+
 ## ChemLab Pro v178 · Son üründe doz denetimi
 
 [Stüdyo](docs/studyo-v178.md) · [Windows](docs/windows-v178.md) · [Başlangıç bulgusu](docs/v178-baslangic.md)

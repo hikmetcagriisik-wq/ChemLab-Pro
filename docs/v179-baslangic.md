@@ -9,3 +9,7 @@ PR 176 birleşmiş. Revamp dd7fec0, canlı ve ana dal b5029b2 (v178), geliştirm
 ## Kabul
 
 Kaynağı ve ticari formu sabit değerlerle ayır. Kuru karışım, sıvı ürün ve kurutma hedefini koru. Kullanıcıya model öncesinde ayrımı göster. Belirsiz, çelişkili veya uygunsuz biçimi sessizce değiştirme. Aynı kimliği uzman, aktarım, revizyon ve üretim denetiminde koru. Teknik dayanak yokken stok gücünden kesin doz çıkarma. Yeni sağlayıcı veya model çağrısı ekleme.
+
+## Sonuç
+
+Bu başlangıç bulgusu giderildi. Ayrıntılar [kabul kaydında](v179-kabul.md).

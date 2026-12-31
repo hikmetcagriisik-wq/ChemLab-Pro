@@ -1110,7 +1110,7 @@ body.rd-modern:not(.rd-legacy) :is(.sectorBrief,.sectorFirms) :is(h3,strong,li,p
 .sectorItem{border-top:1px solid var(--rd-line);padding:10px 0;min-width:0}
 .sectorItem p{margin:4px 0;font-size:14px}
 .sectorItem small{color:var(--rd-muted);font-size:12px}
-.sectorItem a,.sectorBrief details a{color:var(--rd-key);display:inline-block;padding-block:4px}
+.sectorItem a,.sectorBrief details a,.sectorFirms li a{color:var(--rd-key);display:inline-block;padding-block:4px}
 .sectorItem[data-kind=safety]{border-inline-start:3px solid #ce641c;padding-inline-start:10px}
 .sectorItem[data-kind=law]{border-inline-start:3px solid #b38615;padding-inline-start:10px}
 .rdSector .btn{min-height:44px;white-space:normal;max-width:100%}
