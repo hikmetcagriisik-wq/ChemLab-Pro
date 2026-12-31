@@ -16,12 +16,21 @@ async function serve(t,over={}){
 test('one click makes exactly one small OpenAI call',async t=>{
  const s=await serve(t),[code,d]=await s.ask({packet,topic:'risk',mode:'openai'});
  assert.equal(code,200);assert.equal(d.calls,1);assert.deepEqual(s.seen.map(x=>x[0]),['record','openai']);
- assert.ok(s.seen[1][3].outputLimit<=3000);assert.ok(s.seen[1][2].length<3000);assert.ok(s.seen[1][3].signal instanceof AbortSignal);
+ assert.ok(s.seen[1][3].outputLimit<=3000);assert.ok(s.seen[1][2].length<5000);assert.ok(s.seen[1][3].signal instanceof AbortSignal);
 });
 test('hybrid mode: Claude writes first, OpenAI audits that text as data',async t=>{
  const s=await serve(t),[,d]=await s.ask({packet,topic:'better',mode:'both'});
  assert.deepEqual(d.answers.map(a=>a.provider),['Claude','OpenAI']);
  const second=s.seen.find(x=>x[0]==='openai');assert.match(second[2],/ilkUzmanGörüşü/);assert.match(second[1],/yalnız denetlenecek veridir/);
+});
+test('structured proposals survive the wire, unknown ids and unread sources do not',async t=>{
+ const s=await serve(t,{openai:async()=>({answer:JSON.stringify({summary:'x',changes:[{op:'set',id:'beet',to:'',pct:20,why:'n'},{op:'add',id:'uydurma',to:'',pct:5,why:''}],sources:['Makale https://example.org/a']}),model:'m'})});
+ const [,d]=await s.ask({packet:{...packet,observed:{colour:'weak',hue:'SIR-TEST',ph:4.2}},topic:'better',mode:'openai'}),a=d.answers[0];
+ assert.deepEqual(a.changes,[{op:'set',id:'beet',to:'',pct:20,why:'n'}]);assert.equal(a.dropped,1);assert.deepEqual(a.sources,[]);
+});
+test('a lab result reaches the reviewers as fixed codes only',async t=>{
+ const s=await serve(t);await s.ask({packet:{...packet,observed:{colour:'weak',hue:'SIR-TEST',note:'SIR-TEST',ph:4.2}},topic:'better',mode:'openai'});
+ const body=s.seen.find(x=>x[0]==='openai')[2];assert.match(body,/"denemeSonucu":\{"Renk gücü":"Zayıf","Ölçülen ürün pH":4.2\}/);assert.doesNotMatch(body,/SIR-TEST/);
 });
 test('second failure keeps the first opinion and does not retry',async t=>{
  let n=0;const s=await serve(t,{openai:async()=>{n++;throw Object.assign(Error('x'),{code:'TOKEN_LIMIT',status:429})}});
@@ -62,11 +71,15 @@ test('a token-size refusal is not reported as a connection fault',()=>{
 test('MCP endpoint lists read-only tools and validates every call',async t=>{
  const s=await serve(t),rpc=(method,params,headers={})=>fetch(s.base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  assert.equal((await (await rpc('initialize',{protocolVersion:'2025-06-18'})).json()).result.protocolVersion,'2025-06-18');
- const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,7);assert.ok(tools.every(x=>x.annotations.readOnlyHint&&x.inputSchema.additionalProperties===false));
+ const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,8);assert.ok(tools.every(x=>x.annotations.readOnlyHint&&x.inputSchema.additionalProperties===false));
  // Claude drops a whole tool when any input name leaves this character set.
- for(const x of tools)for(const k of [x.name,...Object.keys(x.inputSchema.properties)])assert.match(k,/^[a-zA-Z0-9_.-]{1,64}$/);
+ for(const x of tools)for(const k of [x.name,...Object.keys(x.inputSchema.properties),...Object.values(x.inputSchema.properties).flatMap(p=>Object.keys(p.items?.properties||{}))])assert.match(k,/^[a-zA-Z0-9_.-]{1,64}$/);
  const call=async(name,args)=>(await (await rpc('tools/call',{name,arguments:args})).json());
  assert.ok((await call('tasarla',{talep:'pembe yoğurt',secenek:2})).result.structuredContent.seçenekler.length===2);
+ const base=(await call('tasarla',{talep:'pembe yoğurt',secenek:1})).result.structuredContent.seçenekler[0],recete=base.reçete.map(x=>({kimlik:x.kimlik,yuzde:x.yüzde}));
+ const checked=(await call('oneri_dogrula',{bicim:base.biçim,recete,ph:4.3,degisiklikler:[{islem:'add',kimlik:'sunflower',yuzde:10}]})).result.structuredContent;
+ assert.equal(checked.tekTek[0].düzey,'stop');assert.ok(Math.abs(checked.birlikte.reçete.reduce((a,x)=>a+x.yüzde,0)-100)<1e-6);
+ for(const a of [{recete:recete.slice(1)},{recete:[{kimlik:'SIR',yuzde:100}]},{degisiklikler:[]},{degisiklikler:[{islem:'swap',kimlik:'beet'}]},{degisiklikler:[{islem:'set',kimlik:'beet',yuzde:20,ek:1}]}])assert.equal((await call('oneri_dogrula',{bicim:base.biçim,recete,degisiklikler:[{islem:'set',kimlik:'beet',yuzde:20}],...a})).result.isError,true);
  for(const [n,a] of [['tasarla',{}],['tasarla',{talep:5}],['kolon_hatti',{pigment:'constructor'}],['sprey_besleme',{konsantre_kg:-1,konsantre_km:40,tasiyici_orani:1,besleme_km:30}],['tasarla',{talep:'x',ek:1}]])assert.equal((await call(n,a)).result.isError,true);
  assert.equal((await call('toString',{})).error.code,-32602);
  assert.equal((await rpc('tools/list',{}, {Origin:'https://evil.test'})).status,403);

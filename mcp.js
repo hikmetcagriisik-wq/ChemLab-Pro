@@ -1,12 +1,13 @@
 'use strict';
 // Read-only MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call,
 // no stored input, no private archive. Lets Claude and ChatGPT apps use the engine as a connector.
-const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor');
+const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid');
 const VERSIONS=['2025-11-25','2025-06-18','2025-03-26'];
 const NOTE='Genel başlangıç taslağıdır. Laboratuvar denemesi, lot analizi ve resmî mevzuat kontrolü gerekir.';
 const str=(description,extra={})=>({type:'string',description,maxLength:4000,...extra}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
-const strip=r=>({ad:r.title,uyum:r.fit,artılar:r.good,uyarılar:r.bad,reçete:r.rows.map(x=>({madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
+const arr=(description,properties,required,minItems,maxItems)=>({type:'array',description,minItems,maxItems,items:obj(properties,required)});
+const strip=r=>({ad:r.title,uyum:r.fit,artılar:r.good,uyarılar:r.bad,biçim:r.kind,reçete:r.rows.map(x=>({kimlik:x.id,madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
 const TOOLS={
  tasarla:{title:'Ürün tasarla',description:'Tek cümleden renklendirici, çeşni, parlatıcı veya ekstraksiyon için tam deneme reçeteleri, adımlar, riskler ve uzman denetimi üretir. Şirket adı veya gizli reçete göndermeyin.',
   schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),secenek:num('Kaç seçenek dönsün (1-5)',1,5)},['talep']),
@@ -23,6 +24,18 @@ const TOOLS={
  recete_denetle:{title:'Reçete denetle',description:'Her satırı “madde miktar” olan reçeteyi kural tabanlı denetler. Gizli reçeteyi göndermeyin, uygulamanın cihaz içi denetimini kullanın.',
   schema:obj({recete:str('Satır satır madde ve miktar'),ph:num('Ürün pH',1,13),sicaklik:num('En yüksek °C',0,250),kuru:{type:'boolean'},vegan:{type:'boolean'}},['recete']),
   run:a=>{const r=M.checkRecipe(a.recete,{kind:a.kuru?'dry':'',ph:a.ph??null,temp:a.sicaklik??null,vegan:a.vegan===true});return {satırlar:r.rows,okunamayan:r.errors.length,sonuç:r.level,bulgular:r.findings,not:NOTE}}},
+ oneri_dogrula:{title:'Öneriyi doğrula',description:'Bir reçete için önerilen değişiklikleri tek tek dener: toplamı 100’e dengeler, çözünürlük, pH, emülsiyon, koruyucu ve doz kurallarını denetler. Kimlikleri tasarla veya hammadde_ara verir. Reçete önermeden önce kullanın. Gizli reçete göndermeyin.',
+  schema:obj({bicim:{type:'string',enum:['water','wo','oil','ow','solubil','dry','spray','glaze-oil','glaze-water','glaze-emulsion','glaze-alcohol'],description:'tasarla sonucundaki biçim'},recete:arr('Mevcut reçete, toplam 100',{kimlik:str('Madde kimliği'),yuzde:num('Yüzde k/k',0,100)},['kimlik','yuzde'],1,40),
+   degisiklikler:arr('Denenecek değişiklikler',{islem:{type:'string',enum:H.OPS,description:'set: oranı değiştir, add: ekle, remove: çıkar, swap: yerine koy'},kimlik:str('Değişecek madde'),yerine:str('swap için yeni madde kimliği'),yuzde:num('Son yüzde',0,100)},['islem','kimlik'],1,5),
+   ph:num('Ürün pH',1,13),sicaklik:num('En yüksek °C',0,250),vegan:{type:'boolean'},helal:{type:'boolean'}},['bicim','recete','degisiklikler']),
+  run:a=>{
+   const rows=a.recete.map(x=>{const m=C.get(x.kimlik);if(!m)throw Error('Bilinmeyen madde kimliği: '+x.kimlik.slice(0,40));return {id:m.id,name:H.named(m.id),pct:x.yuzde,kg:x.yuzde/100,role:m.role,group:m.group}});
+   if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Aynı madde iki kez yazılmış.');
+   if(Math.abs(rows.reduce((s,r)=>s+r.pct,0)-100)>.05)throw Error('Reçete toplamı 100 olmalı.');
+   const family=rows.some(r=>r.group==='colour')?'colour':a.bicim.startsWith('glaze')?'glaze':'seasoning',route={kind:a.bicim,rows},brief={family,ph:a.ph??null,temp:a.sicaklik??null,vegan:a.vegan===true,halal:a.helal===true};
+   const c=H.changes(a.degisiklikler.map(x=>({op:x.islem,id:x.kimlik,to:x.yerine,pct:x.yuzde??0})));if(c.dropped)throw Error('Bir değişiklik geçersiz. Kimlik, yerine ve yüzde alanlarını denetleyin.');
+   const one=H.verify(route,brief,[{provider:'öneri',changes:c.list}]),all=H.compose(route,brief,c.list);
+   return {tekTek:one.map(x=>({değişiklik:x.label,düzey:x.level,notlar:x.notes.map(n=>n.text)})),birlikte:{düzey:all.level,hatalar:all.errors,notlar:all.notes.map(n=>n.text),reçete:all.rows.map(r=>({kimlik:r.id,madde:r.name,yüzde:r.pct}))},not:'stop düzeyindeki öneriyi kullanmayın. ok, bilinen bir kural ihlali bulunmadı demektir, doğruluk kanıtı değildir. '+NOTE}}},
  search:{title:'Bilgi ara',description:'Katalog ve kolon rehberinde arar. Sonuç kimliğini fetch ile açın.',schema:obj({query:str('Arama')},['query']),
   run:(a,base)=>({results:[...C.search(a.query,{limit:15}).map(x=>({id:'madde:'+x.id,title:x.name,url:base+'/kilavuz'})),...Object.entries(L.PIGMENTS).filter(([,p])=>C.fold(p.name+' '+p.raw).includes(C.fold(a.query))).map(([id,p])=>({id:'kolon:'+id,title:p.name+' · kolon hattı',url:base+'/kilavuz'}))]})},
  fetch:{title:'Kaydı aç',description:'search sonucundaki kaydın tam metnini verir.',schema:obj({id:str('Kayıt kimliği')},['id']),
@@ -36,6 +49,11 @@ function valid(schema,args){
  for(const k of schema.required)if(args[k]===undefined)return k+' gerekli.';
  for(const [k,v] of Object.entries(args)){
   const p=Object.hasOwn(schema.properties,k)?schema.properties[k]:null;if(!p)return 'Bilinmeyen alan: '+k.slice(0,40);
+  if(p.type==='array'){
+   if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems)return k+' geçersiz.';
+   for(const x of v){const bad=valid(p.items,x);if(bad)return k+': '+bad}
+   continue;
+  }
   if(typeof v!==p.type||p.type==='number'&&!(Number.isFinite(v)&&v>=p.minimum&&v<=p.maximum)||p.enum&&!p.enum.includes(v)||p.maxLength&&v.length>p.maxLength)return k+' geçersiz.';
  }
  return null;

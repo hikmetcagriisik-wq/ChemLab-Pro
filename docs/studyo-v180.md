@@ -17,9 +17,20 @@ Ekstraksiyon sekmesi kuru hammadde ister. Taze üründe danışman kuru maddeye 
 
 **Ekstraksiyon** altında bitkiyi seçin. Çözücü, kolon hacmi ve ölçüsü, reçine, uçacak sıvı, konsantre ve sprey besleme çözeltisi hesaplanır. **Kendi ölçümlerimle hesapla** bölümüne pigment, kuru madde ve kazanım ölçümlerinizi girin. Hekzan, etil asetat ve alkollü adımlar lisanslı, patlamaya karşı korumalı tesis ister. Evde veya normal atölyede denemeyin.
 
-### Yapay zekâya sorma
+### Ortak uzman masası
 
-**Yapay zekâ uzmanına sor** bölümünde konu seçin. **Gönderilecek özeti gör** ile giden bilgiyi inceleyin. Bir düğme bir çağrıdır, ikili mod iki çağrıdır. Anahtar yoksa **Soruyu kopyala** ile kendi Claude veya ChatGPT uygulamanızda sorun. **Claude ve ChatGPT uygulamasına bağla** bölümü MCP adresini ve adımları verir.
+Bir tasarımda **Ortak uzman masası · Claude + ChatGPT** bölümünü açın. API anahtarı olmadan:
+
+1. **Claude sorusunu kopyala**, Claude’da yapıştırın, yanıtın tamamını ilk kutuya koyun.
+2. **ChatGPT sorusunu kopyala**, ChatGPT’de yapıştırın, yanıtı ikinci kutuya koyun. Bu soru Claude’un görüşünü de içerir.
+3. **Yanıtları doğrula** düğmesine basın. **DUR** yazan öneri seçilemez.
+4. **Seçilenlerle yeni reçete oluştur** ile yeni sürümü açın. İlk reçete seçenekler arasında kalır.
+
+İki API de bağlıysa **Claude + ChatGPT · 2 çağrı** aynı işi tek düğmeyle yapar ve ücretlidir. **Kanıt düzeyi** kutusu sıradaki adımı söyler. Uzman kaynak bildirdiyse bağlantıyı açıp okuyun.
+
+### Tek uzmana sorma
+
+Aynı bölümde konu seçin. **Gönderilecek özeti gör** ile giden bilgiyi inceleyin. Bir düğme bir çağrıdır, ikili mod iki çağrıdır. Anahtar yoksa **Soruyu kopyala** ile kendi Claude veya ChatGPT uygulamanızda sorun. **Claude ve ChatGPT uygulamasına bağla** bölümü MCP adresini ve adımları verir.
 
 ### Üretim ve deneme araçları
 

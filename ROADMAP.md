@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v181 · Ortak uzman masası
+
+Sonraki adımlar: gerçek Claude ve ChatGPT yanıtlarıyla öneri kabul oranını ölçme, laboratuvarda doğrulanan ortak sürümleri ilk reçeteyle karşılaştırma, ekstraksiyon hattı için de sayısal öneri dili tanımlama.
+
 ## v180 · Danışman
 
 Sonraki adımlar: gerçek laboratuvar sonuçlarıyla başlangıç oranlarını düzeltme, katalogdaki izin durumlarını kategori ve doz bazında resmî metinle eşleme, derin raporun çağrı sayısını azaltma, Claude ve ChatGPT hesaplarında MCP bağlayıcısının kullanıcı tarafından denenmesi. Deneme günlüğündeki gerçek ölçümler birikince muadil ve sonraki adım kurallarının bu sonuçlarla karşılaştırılması.

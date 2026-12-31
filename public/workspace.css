@@ -1185,3 +1185,16 @@ body.mentorPrinting .mentorSheet{display:block!important;color:#000;background:#
 .mentorSheet .mentorTable{overflow:visible;border:1px solid #777;border-radius:0}.mentorSheet table{width:100%;border-collapse:collapse;color:#000}
 .mentorSheet :is(th,td){border:1px solid #777!important;padding:6px;text-align:left;background:#fff!important;color:#000!important;min-width:44px}.mentorSheet li,.mentorSheet tr{break-inside:avoid}}
 @media print{.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(4){width:15%}.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(5){width:19%}.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(6){width:6%}.mentorSheet h2+.mentorTable th:nth-child(2){width:22%}}
+.mentorFlow{list-style:none;padding:0!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px!important}
+.mentorFlow li{background:var(--rd-soft);border:1px solid var(--rd-line);border-radius:10px;padding:10px 12px;font-size:13px;display:grid;gap:3px;align-content:start}
+.mentorFlow strong{font-size:14px}.mentorFlow span{color:var(--rd-muted)}
+.mentorBridge section{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--rd-line);padding-top:11px}
+.mentorAnswer .mentorProposals{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.mentorAnswer .mentorProposals section{background:var(--rd-card);border:1px solid var(--rd-line);border-radius:11px;padding:10px 13px;gap:4px;font-size:14px}
+.mentorProposals section>div{display:flex;justify-content:space-between;gap:9px;align-items:center}.mentorProposals .mentorCheck{min-width:0;padding-right:0}
+.mentorProposals small{color:var(--rd-muted)}
+.mentorProof{display:grid;gap:6px;border:1px solid var(--rd-line);border-radius:12px;padding:11px 14px;font-size:14px}
+.mentorProof ol{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--rd-muted)}.mentorProof li.done{color:var(--rd-key);font-weight:650}
+.mentorChips[hidden]{display:none}
+.mentorTable tbody tr:hover,.mentorTable tbody tr:hover td{background:var(--rd-soft)!important;color:var(--rd-ink)!important}
+.mentorTable th.num{text-align:right}.mentor :is(.mentorFlow,.mentorProof) li{margin:0}

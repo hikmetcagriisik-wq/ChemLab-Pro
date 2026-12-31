@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v181 · Ortak uzman masası
+
+- node --test test/hybrid.test.js ile anlaşma, zararlı öneri, birlikte uygulama, denge, bozuk yanıt, kaynak bağlantısı, veri sınırı ve kanıt düzeyi sınanır.
+- node --test test/mentor-api.test.js ile önerilerin sunucudan geçişi, deneme kodları ve MCP oneri_dogrula girdileri sınanır.
+- node scripts/browser-mentor.cjs ile iki yanıtın yapıştırılması, durdurulan öneri, yeni sürüm ve fareyle gelinen satırın okunabilirliği üç genişlikte sınanır. Model yanıtları sentetiktir.
+
 ## Stüdyo v180 · Danışman
 
 - node --test test/mentor.test.js ile katalog bütünlüğü, %100 denge, kolon kütle dengesi, vegan seçim, asitli mor uyarısı, kristal pigment ve anonim paket sınanır.

@@ -1,3 +1,7 @@
+# Stüdyo v181 · Ortak uzman masası
+
+Claude ve ChatGPT önerileri ortak biçimde okunuyor, hesap motorunda deneniyor ve kullanıcı onayıyla yeni reçete sürümü oluyor. Anahtarsız kopyala ve yapıştır yolu, kanıt düzeyi ve MCP oneri_dogrula aracı eklendi. Son doğrulama [kabul kaydında](docs/v181-kabul.md). Önceki canlı sürüm dd8ba1a.
+
 # Stüdyo v180 · Danışman
 
 Yerel danışman eksik bilgiyi açık varsayımlarla tamamlıyor, reçete ve kolon hattı tasarlıyor, sekmeleri dolduruyor. Token sınırı artık bağlantı hatası sayılmıyor. Claude incelemesi anahtar ve açma ayarı ister, varsayılan kapalı. MCP uç noktası salt okunur. İkinci güncelleme muadil, maliyet, üretim föyü ve deneme günlüğünü ekledi. Son doğrulama [kabul kaydında](docs/v180-kabul.md). Önceki canlı sürüm v179 (1203769).

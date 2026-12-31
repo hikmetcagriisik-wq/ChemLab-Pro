@@ -70,7 +70,7 @@ test('recipe checker finds planted errors and never repairs them silently',()=>{
 });
 test('the model packet has identifiers and numbers only',()=>{
  const secret='GİZLİMÜŞTERİ-7 için mor renklendirici',d=M.design(secret),p=M.packet(d);
- assert.doesNotMatch(JSON.stringify(p)+M.question(d),/GİZLİ|MÜŞTERİ|7 için/i);
+ assert.doesNotMatch(JSON.stringify(p)+require('../public/hybrid').relay('claude',p),/GİZLİ|MÜŞTERİ|7 için/i);
  assert.ok(p.rows.every(([id,v])=>C.get(id)&&typeof v==='number'));
 });
 test('names map to the right material and ambiguous names stay unknown',()=>{
