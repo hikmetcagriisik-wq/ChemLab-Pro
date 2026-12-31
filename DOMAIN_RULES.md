@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Aşama incelemesinde teknik kapsam
+
+Ürün hedefi ile ticari hammadde formu farklıdır. Açık berraklık talebi ile suda çözünürlüğü ayır. Karamel sınıfı yazılmamışsa varsayılan sınıfı kullanıcı hedefi diye aktarma. Kolon tipi dışında kolon ölçüsü, oran veya tesis parametresi paylaşma. Ölçümü öneriyle doldurma. Tanımsız alanları reddet.
+
 ## Reçete sayımı ve oran farkları
 
 Açık tabloda yalnız pozitif girdi adları ve yüzde değerleri karşılaştırılır. İçerik gruplaması çeviri, büyük/küçük harf dönüşümü, yuvarlama veya toplama yapmaz. Adın başındaki ve sonundaki boşluklar mevcut okuyucuda temizlenir. Birden çok satırda aynı adı içeren tablolar bileşim sayımı dışında kalır. İşlem sırası, ticari form, yöntem ve iş emri farklı olabilir. Aynı içerik aynı reçete kimliği anlamına gelmez. İki tablodaki oran farkları yüzde puan olarak gösterilir.

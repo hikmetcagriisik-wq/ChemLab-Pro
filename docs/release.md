@@ -1,6 +1,12 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v175
+
+v175, v174 ve v173.1 geliştirmelerini içerir. Yeni anahtar, veri göçü veya ek model çağrısı gerektirmez. Kurulum için [Windows belgesine](windows-v175.md) bakın. v1 incelemeleri okunabilir. v2 incelemeleri için istemci ve sunucuyu birlikte güncelleyin.
+
+Geri dönüşten önce deneyleri ve projeleri şifreli olarak yedekleyin. Windows paketini kapatıp önceki sürümü kendi klasöründen açın. Eski istemcide yeni kayıtları düzenlemeyin. Sunucuda yalnız onaylı dağıtıma geri dönün. Uygulama sekmelerini yeniden açın ve sağlık yanıtını kontrol edin. Kullanıcı depolarını silmeyin.
+
 ## Stüdyo v174
 
 [Windows](windows-v174.md) · [Kılavuz](studyo-v174.md). Anahtar, ücretli hizmet veya veritabanı değişikliği gerekmez. Arşiv özetinde isteğe bağlı sayısal inventory alanı var. Eski özetler desteklenir. Tarama doğrulaması için `node scripts/check-inventory.cjs`, tarayıcı kontrolü için `node scripts/browser-inventory.cjs` çalıştırın. Kabuğun önbellek adı v174. Geri dönüşte kaydedilmemiş işlev kararlarını önce şifreli kasaya kaydedip yedeği doğrulayın. Önceki paketi ayrı klasörde açın. Şifreli aktarımı ve asıl kaynakları koruyun. Yayın için ayrıca onay gerekir.

@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v175 · Araştırma konularının kaynağı
+
+Ürün kataloğundaki genel teknik adlar, pigment ailesi, işlem türü ve belirtilen hedefler araştırmanın konusunu sınırlar. Konu eşleşmesi yayın, doğrulanmış yöntem veya ticari ürün belgesi sayılmaz. Deney önerisine dayanak olan pasajın yerel kimliği ve alıntısı ayrıca kontrol edilir.
+
 ## v174 · Özel kaynak sınırı
 
 Yerel dosyaların sayımları yalnız kapsam incelemesine yarar. Dosya ve sayfa adları, tartımlar, bileşim grupları ve belge kodları harici arama ya da model girdisi olamaz. Aynı isim ve oranların eşleşmesi kaynak bağımsızlığı veya teknik geçerlilik kanıtı değildir.

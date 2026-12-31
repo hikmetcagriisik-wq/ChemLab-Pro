@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v175 · Uzman incelemesi
+
+[Stüdyo](docs/studyo-v175.md) · [Windows](docs/windows-v175.md) · [Sürüm ve geri dönüş](docs/release.md)
+
+Pilotun teknik ayrıntılarından **Öneri** veya **Proses** bölümüne girin. **Sonraki adım ve OpenAI incelemesi** içinde teknik kapsamı okuyun. İlk görünüm yereldir. Önizleme ile görev sayısını ve terimleri kontrol edin. Model için ayrı onay gerekir. Özel formülleri, ölçümleri ve parti büyüklüğünü bu inceleme paylaşmaz.
+
 ## ChemLab Pro v174 · Reçete sayımı
 
 Stüdyo → Laboratuvar, teknik hafıza ve diğer araçlar → Reçete sayımı. Dosyaları seçin veya şifreli kasayı açın. Aynı ad ve yüzde bileşimlerini, satır sırasını ve oran farklarını yerel olarak inceleyin. Kaynak dosyalar değişmez. [Kılavuz](docs/studyo-v174.md) · [Kurulum](docs/windows-v174.md) · [Teknik inceleme](docs/v174-baslangic.md)

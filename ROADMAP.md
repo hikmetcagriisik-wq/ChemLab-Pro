@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v175 · Ürün konusuna göre uzman incelemesi
+
+Yerel özet ve uzmanların ortak teknik bağlamı uygulandı. Gerçek hesapla doğrulanmış erişim ve pilot deneylerle desteklenen sonuçlar ayrı kabul adımlarıdır.
+
 ## v174 · Reçete sayımından incelemeye geçiş
 
 Sayfa, bileşim, işlev profili ve teknik ön eleme farklarını görme, oran karşılaştırması ve işlevi eksik maddeye geçiş hazır. Yetkili kimlik ve sürüm listesiyle kayıt bazlı mutabakat açık. Otomatik birleştirme yok.

@@ -1,3 +1,7 @@
+# Stüdyo v175 · Uzmanlara iletilen proje bilgileri
+
+Yedi aşamada aynı kontrollü hedefler kullanılıyor. Formül ve ekipman kayıtları okunmadan ürün konusu, pigment ailesi ve belirtilen kısıtlar ayrıştırılıyor. Eski teknik inceleme ve deney kayıtları korunuyor. Ortam değişkenleri, erişim ve bütçe değişmedi. Ana dalın ve canlı hizmetin son doğrulanan sürümü v173.
+
 # Stüdyo v174 · Özel arşiv sayımı
 
 İşlev profili, kütle dengesi ve aynı ad/yüzde bileşimi ayrı hesaplanır. Excel açılışında ve şifreli kasada sayım yereldir. Ayrıntılı listeler oturum kapanınca temizlenir. Arşiv önerilerinde tekrarlı eklemeler, doğrulanmamış formül girdileri ve birden fazla olası tablo elenir. Teknik ön eleme bu tabloları ayrı bir amaçla sayabilir. Hedef sayının kimlik bazında doğrulaması için yetkili kayıt listesi gerekir.

@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v175 · Aşama bilgileri
+
+- node --test test/stage-coach.test.js ile eski kayıt, hatalı sürüm, ek alan, pigment uyuşmazlığı, açık berraklık ve ticari form ayrımı kontrol edilir.
+- node scripts/browser-stage-coach.cjs ile üç ekran boyunda özet, gönderilen konu, iptal, çevrimdışı pilot, değişen reçete, deney aktarımı ve simüle edilmiş beş yanıt kontrol edilir.
+- CHEMLAB_TEST_PERSONAL=1 ile yalnız testte kişisel oturum yolu seçilir. Gerçek kimlik ve faturalama bu testlerin dışındadır.
+
 ## Stüdyo v174 · Cihazdaki bileşimler
 
 `node --test test/archive-inventory.test.js` ile oran sırası, farklı ticari formlar, bölünmüş girdiler, formül bağımlılığı ve bozuk özet denetlenir. `node scripts/check-inventory.cjs` sentetik XLSX ve PowerShell 7 ile dosya bütünlüğünü ve anonim çıktıyı kontrol eder. `node scripts/browser-inventory.cjs` cihazda grupları, satır odağını, işlev kararını ve temizliği üç genişlikte denetler. Mobil WebKit için `CHEMLAB_TEST_WEBKIT=1`. Test verisi yalnız sentetiktir.
