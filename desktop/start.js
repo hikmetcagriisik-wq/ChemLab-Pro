@@ -24,7 +24,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   function guide(res){
     const pdf=path.join(__dirname,'../Kilavuz.pdf');
     const portable=fs.existsSync(pdf);
-    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v178.md');
+    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v179.md');
     res.setHeader('Content-Type',portable?'application/pdf':'text/plain; charset=utf-8');
     res.setHeader('X-Content-Type-Options','nosniff');
     const stream=fs.createReadStream(file);
@@ -65,7 +65,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
     }
     if(req.method==='GET'&&req.url==='/auth/complete')return end(200,'ChemLab Pro - uygulamaya donun.');
     const sync=req.url.startsWith('/api/project-sync/');
-    if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/gemini/catalog','/api/ai','/api/draft','/api/research','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
+    if(!['GET','POST'].includes(req.method)||req.method==='POST'&&!sync&&!['/api/gemini/catalog','/api/ai','/api/draft','/api/research','/api/sector','/api/archive','/api/personal/login','/api/personal/logout','/api/personal/check'].includes(req.url))return end(405);
     if(!req.headers.cookie?.split('; ').includes('cl='+secret)||
        req.method!=='GET'&&(req.headers.origin!==origin||!req.headers['content-type']?.startsWith(sync?'application/octet-stream':'application/json')))return end(403);
     if(req.method==='GET'&&req.url==='/kilavuz')return guide(res);

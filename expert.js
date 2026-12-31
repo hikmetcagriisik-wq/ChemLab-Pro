@@ -128,6 +128,14 @@ function prepare(body){
   if(known[key]==null||body?.followUp===true)known[key]=value;
  }
  const hints={};
+ let materialChoice=null;
+ if(body&&Object.hasOwn(body,'material')){
+  const m=body.material;
+  if(!m||typeof m!=='object'||Array.isArray(m)||!Object.keys(m).length||Object.entries(m).some(([key,value])=>
+   !(key==='input'&&typeof value==='string'&&Object.hasOwn(RD.materialNames,value)||key==='output'&&['liquid','dry_blend','powder_sd'].includes(value))))
+   parsed.errors.push('Ticari girdi veya hedef ürün seçimi geçersiz.');
+  else materialChoice=m;
+ }
  const design=changes(question);if(design.length)hints.design=design;
  if(Pilot.valid({targetForm:k.targetForm||'auto',matrix:k.matrix||'Diğer',phase:k.phase||'',family:k.family||'other',color:k.color||''})){
   for(const n of ['targetForm','matrix','phase','family','color'])if(k[n]&&!['auto','Diğer','other'].includes(k[n]))hints[n]=k[n];
@@ -137,14 +145,18 @@ function prepare(body){
  if(['liquid','powder','standardized','coloring_food','ingredient'].includes(k.productForm))hints.extractionFormSelection=k.productForm;
  const manufacturingTarget=Product.targetFor(body,question);
  const inferred=RD.intent(question);
- const intent=inferred.sourceCode&&manufacturingTarget==='extraction'?inferred:RD.intent(question,manufacturingTarget);
+ let intent=inferred.sourceCode&&manufacturingTarget==='extraction'?inferred:RD.intent(question,manufacturingTarget);
  if(stageReview){
   Object.assign(intent,stageReview.matrix,stageReview.topics);
   if(intent.caramelCode){intent.caramel=intent.caramelCode;intent.explicitCaramel=true}
  }
  if(intent.sourceCode)terms.push(intent.sourceCode);
  if(intent.makeCaramel)terms.push('caramel manufacture');
- if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['cajun','aioli','ranch','tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k]))intent[k]=body.priorIntent[k];}
+ if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['cajun','aioli','ranch','tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k])&&!(k==='form'&&intent.outputLiquid)&&!(k==='raw'&&[...exclude,...(intent.exclude||[])].includes(body.priorIntent[k])))intent[k]=body.priorIntent[k];
+  // The commercial form follows its source. A changed source drops the old form.
+  intent=RD.inheritMaterial(intent,body.priorIntent);
+ }
+ intent=RD.applyMaterial(intent,materialChoice);
  if(body?.followUp===true&&body.priorIntent){
   const prior=body.priorIntent;
   if(prior.makeCaramel===true&&manufacturingTarget==='colorant'&&RD.caramelTask(question)!=='preparation'){
@@ -163,7 +175,7 @@ function prepare(body){
  if(excluded.length){
   intent.exclude=excluded;
   if(excluded.includes(intent.raw)||excluded.includes(intent.pigment)){
-   intent.raw='unspecified';intent.pigment='unknown';
+   intent.raw='unspecified';intent.pigment='unknown';delete intent.inputForm;
   }
   if(excluded.includes('spray')&&intent.form==='powder_sd')intent.form='auto';
   if(excluded.includes(intent.emulsion)){
@@ -175,6 +187,17 @@ function prepare(body){
    revised.goals=[...new Set([...goals,...revised.goals.filter(x=>x.endsWith(' kullanma'))])];
    revised.request=techTerms(question);
   }
+ }
+ // Legacy project form values are hints. They may never contradict the validated input.
+ const legacyForm={Ekstrakt:['extract','extract_powder','liquid_extract'],Toz:['powder','extract_powder'],'Sıvı konsantre':['liquid_concentrate','concentrate'],Oleoresin:['oleoresin']}[hints.commercialForm];
+ const boundForm=RD.requestedInputs(intent)[0]?.form;
+ if(legacyForm&&boundForm&&!legacyForm.includes(boundForm)){
+  delete hints.commercialForm;
+  if(body?.followUp!==true)parsed.errors.push('Proje formundaki ticari form ile yazılı girdi farklı. Birini düzeltin.');
+ }
+ if(!stageReview&&!measurementReview){
+  const dialogue=body?.consult===true&&body.aim!=='idea';
+  parsed.errors.push(...RD.materialStops(intent,dialogue?'dialogue':'design'));
  }
  for(const key of ['ph','temp','seconds','batchKg','dosePct'])if(known[key]!=null)intent.requested[key]=known[key];
  const source=RD.catalogue.find(c=>c.id===intent.raw);if(source&&!terms.includes(source.name))terms.push(source.name);if(source&&!terms.includes(source.pigment))terms.push(source.pigment);if(/150\s*[abcd]/i.test(question)||body?.followUp===true&&RD.caramelClasses.some(c=>c.id===body.priorIntent?.caramel)){if(!/150\s*[abcd]/i.test(question))intent.caramel=body.priorIntent.caramel;terms.push('E'+intent.caramel);}const extraction=manufacturingTarget==='extraction';
@@ -460,6 +483,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   const plan=require('./expert-specialists').preview(b,req.body.consult===true);
   if(req.body.useCompanyChecks===true)plan.archiveChecks=approved.archiveChecks;
   if(b.intent.exclude)plan.exclude=b.intent.exclude;
+  const material=RD.materialContext(b.intent);if(material)plan.material=material;
   if(b.stageReview)plan.stageReview=b.stageReview;
   if(b.measurementReview)plan.measurementReview=b.measurementReview;
   if(req.body.parallelPanels===true)plan.parallelPanels=!pairCheck();
@@ -569,6 +593,7 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
    }
    const {app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio}=b.intent;
    context.design={caramel:b.intent.explicitCaramel?b.intent.caramel:undefined,makeCaramel:b.intent.makeCaramel,app,phase,color,form,emulsion,noCode,column,flavor,raw,pigment,pistachio};
+   const material=RD.materialContext(b.intent);if(material)context.material=material;
    if(resumed){context.topic=resumed.topic.topic;context.previous=resumed.topic.previous}
    if(!attempt&&!context.topic.length&&!b.terms.length&&!/pH|°C/i.test(req.body.question))return res.status(422).json({ok:false,error:'Konuyu tanıyamadım. Örneğin “Neden bu emülgatör?” veya “Çökelme nasıl önlenir?” yaz.'});
    if(!context.topic.length)context.topic=b.terms.slice(0,8);

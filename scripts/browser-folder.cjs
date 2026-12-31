@@ -68,7 +68,9 @@ if(require.main===module)(async()=>{
     const contents=['sample.xlsx','~$sample.xlsx','unrelated.txt'];
     try{
      for(const name of contents)fs.writeFileSync(path.join(directory,name),sample.buffer);
-     await el('wbFolder').setInputFiles(directory);await el('wbApply').waitFor();
+     // Current Chrome suppresses the directory chooser in windows narrower than 400 px.
+     await p.setViewportSize({width:412,height:900});
+     await el('wbFolder').setInputFiles(directory);await el('wbApply').waitFor();await p.setViewportSize({width,height:900});await fits();
      assert.equal(await el('wbReview').locator('dd').first().textContent(),'1');await el('wbCancel').click();
     }finally{for(const name of contents)fs.unlinkSync(path.join(directory,name));fs.rmdirSync(directory)}
     await el('wbFiles').setInputFiles(Array.from({length:150},()=>sample));await el('wbCancel').click();

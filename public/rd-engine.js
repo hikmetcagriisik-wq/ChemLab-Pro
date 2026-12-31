@@ -2,7 +2,10 @@
 /* Shared deterministic pilot rules (browser and server). All numeric templates are
    experimental engineering starting points, never validated commercial recipes. */
 (function(root){
-const lower=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\u0307/g,'');
+// "Kara havuç" and the ASCII spelling name the same botanical source.
+const lower=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/\u0307/g,'')
+ .replace(/(?<!\p{L})(siyah|mor|kara)(\s+)havu[cç]/gu,(_,word,gap)=>(word==='kara'?'siyah':word)+gap+'havuç');
+const Material=typeof module!=='undefined'&&module.exports?require('./material-form'):root.MaterialForm;
 // Only fixed, public color descriptors leave the device; fruit/food names in a
 // shade are not a request for that botanical raw material.
 function targetTone(q){
@@ -122,12 +125,156 @@ function restrict(f,i){
  }))};
 }
 function exclusionPrompt(i){
- const labels=excludedLabels(i);
- return labels.length?' Kullanıcı bunları hariç tutuyor: '+labels.join(', ')+'. Örnekler ve stoklar bu kısıtı değiştirmez. Reçete, ikame ve proses önerilerinde kullanma. Uygun yol yoksa duruş ve gerekçe bildir. Etiket uygunluğu varsayma. ':'';
+ const labels=excludedLabels(i),material=materialContext(i);
+ const binding=material?' Ticari hammadde '+material.name+' · '+material.label+'. Ürün hedefi · '+material.target+'. '+(material.others||[]).map(x=>'Birlikte istenen girdi '+x.name+' · '+x.label+'. ').join('')+'Hammadde ve ticari formu aynı satırda açıkça belirt. Diğer formların renk gücünü, kuru maddesini veya dozunu eşitleme. ':'';
+ return binding+(labels.length?' Kullanıcı bunları hariç tutuyor: '+labels.join(', ')+'. Örnekler ve stoklar bu kısıtı değiştirmez. Reçete, ikame ve proses önerilerinde kullanma. Uygun yol yoksa duruş ve gerekçe bildir. Etiket uygunluğu varsayma. ':'');
+}
+// Keep commercial identity separate from the customer's desired preparation.
+const materialNames=Material.names;
+const targetForms={liquid:'Sıvı',dry_blend:'Kuru karışım',powder_sd:'Sprey kurutulmuş toz',anhydrous:'Susuz'};
+const sourceOf=id=>catalogue.find(c=>c.id===id);
+// Every material that must be matched in a recipe. Codes only, never the user's words.
+function requestedInputs(i){
+ const extra=Array.isArray(i?.otherInputs)?i.otherInputs.slice(0,4):[];
+ return [{raw:i?.raw,form:i?.inputForm},...extra].filter((x,n,all)=>x&&sourceOf(x.raw)&&Material.has(x.form)&&all.findIndex(y=>y?.raw===x.raw)===n);
+}
+function targetOf(i){
+ return i?.form==='powder_sd'?'powder_sd':i?.form==='dry_blend'?'dry_blend':i?.outputLiquid?'liquid':i?.form==='anhydrous'?'anhydrous':'';
+}
+function materialContext(i){
+ const [main,...others]=requestedInputs(i);
+ if(!main)return null;
+ const form=targetOf(i);
+ return {raw:main.raw,name:sourceOf(main.raw).name,inputForm:main.form,label:materialNames[main.form],target:targetForms[form]||'Belirtilmedi',targetForm:form,
+  ...(others.length?{others:others.map(x=>({raw:x.raw,name:sourceOf(x.raw).name,inputForm:x.form,label:materialNames[x.form]}))}:{})};
+}
+// Readable pair for every screen and report. Missing sides stay visibly missing.
+function materialLabels(i){
+ const list=requestedInputs(i),source=sourceOf(i?.raw);
+ return {input:list.length?list.map(x=>sourceOf(x.raw).name+' · '+materialNames[x.form]).join(' + '):source?source.name+' · form belirtilmedi':'Belirtilmedi',
+  target:targetForms[targetOf(i)]||'Belirtilmedi',known:list.length>0||!!targetOf(i)};
+}
+function materialErrors(i){
+ const errors=[],list=requestedInputs(i);
+ if(i?.formConflict==='input')errors.push('Yazılı ticari form ile seçilen ticari girdi farklı. Birini düzeltin.');
+ if(i?.formConflict==='output')errors.push('Yazılı ürün formu ile seçilen hedef ürün farklı. Birini düzeltin.');
+ if(i?.inputUnclear)errors.push(i.inputChoices?.length?'Tek bir ticari girdi formu seçin · '+i.inputChoices.filter(Material.has).map(x=>materialNames[x]).join(' / ')+'.':
+  'Bir pigment kaynağı ve tek bir ticari girdi formu belirtin.');
+ if(i?.outputLiquid&&['dry_blend','powder_sd'].includes(i.form))errors.push('Hedef ürün formunu netleştirin. Sıvı ve toz birlikte seçilemez.');
+ if(i?.form==='dry_blend'&&list.some(x=>Material.liquids.includes(x.form)))
+  errors.push('Sıvı girdiden doğrudan kuru karışım önerilemez. Kurutma yöntemini ve kuru maddeyi doğrulayın veya toz girdi seçin.');
+ return errors;
+}
+// At most three concrete questions. An option carries a code the form can submit.
+function materialQuestions(i){
+ const out=[],list=requestedInputs(i),option=(field,id,label)=>({field,id,label:label||materialNames[id]||targetForms[id]});
+ if(i?.target!=='colorant')return out;
+ if(i.inputUnclear){
+  if(i.inputChoices?.length)out.push({id:'form',blocking:true,text:'Hangi ticari girdi kullanılacak?',options:i.inputChoices.filter(Material.has).map(x=>option('input',x))});
+  else out.push({id:'source',blocking:true,text:'Pigment kaynağı nedir? Kaynağı ve ticari formu yan yana yazın. Örneğin siyah havuç ekstrakt tozu.',options:[]});
+ }
+ const open=list.find(x=>Material.vague.includes(x.form));
+ if(open)out.push({id:'state',blocking:true,text:sourceOf(open.raw).name+(open.form==='extract'?' ekstraktı':' konsantresi')+' sıvı mı, toz mu? Etiket veya analiz belgesine bakın.',
+  options:open.raw===i.raw?(open.form==='extract'?['liquid_extract','extract_powder']:['liquid_concentrate','powder']).map(x=>option('input',x)):[]});
+ if(i.form==='dry_blend'&&list.some(x=>Material.liquids.includes(x.form)))out.push({id:'drying',blocking:true,text:'Sıvı girdi nasıl toza dönüşecek?',options:[option('output','powder_sd','Sprey kurutma')]});
+ if((list.length||i.inputUnclear)&&!targetOf(i))out.push({id:'target',blocking:false,text:'Hedef ürün sıvı mı, toz mu olacak?',options:['liquid','dry_blend','powder_sd'].map(x=>option('output',x))});
+ if(list.length&&!open&&!i.inputUnclear){
+  out.push({id:'strength',blocking:false,text:'Lotun kuru maddesi ve renk gücü nedir? Yöntemi ve birimi analiz belgesinden yazın.',options:[]});
+  if(i.app==='unknown')out.push({id:'matrix',blocking:false,text:'Hangi gıdada kullanılacak? pH, ısı ve süreyi ekleyin.',options:[]});
+ }
+ return out.slice(0,3);
+}
+// A next step without an invented dose. Used when no template matches the commercial form.
+function materialPlan(i){
+ const list=requestedInputs(i);
+ if(!list.length)return null;
+ const target=targetOf(i),wet=list.some(x=>Material.liquids.includes(x.form)),dry=list.some(x=>Material.solids.includes(x.form));
+ const oil=/^oil/.test(i.phase)||list.some(x=>x.form==='oleoresin');
+ const plan=target==='powder_sd'?['Besleme kuru maddesini gravimetrik ölçün. Taşıyıcısız kontrol ile tek taşıyıcılı beslemeyi eş kuru maddede kurutun.','Tozda nem, su aktivitesi ve kuru bazda renk gücünü beslemeyle karşılaştırın.','Duvarda yapışma, erime veya renk kaybı görülürse durun.']:
+  target==='dry_blend'?['Aynı lottan küçük bir ön karışım ve taşıyıcısız kontrol hazırlayın.','Üç noktadan alınan numunelerde renk gücü, nem ve elek dağılımını karşılaştırın.','Topaklanma veya numuneler arasında ton farkı varsa ölçek büyütmeyin.']:
+  oil?['Aynı girdiyi iki farklı yağ taşıyıcıda, ısıtmayı kademeli artırarak karşılaştırın.','Berraklığı, 24 saat sonra tortuyu ve soğukta kristallenmeyi kaydedin.','Çözünmeyen kalıntı veya koku değişimi görülürse durun.']:
+  dry?['Aynı lottan artan derişimde küçük bir çözünme serisi ve pigmentsiz kontrol hazırlayın. Tozu suya karıştırarak ekleyin.','Çözünme süresi, pH, tortu, bulanıklık ve absorbansı hemen ve 24 saat sonra ölçün.','Topaklanma, tortu veya ton kayması görülen derişimi elemeden ölçek büyütmeyin.']:
+  ['Konsantreyi hedef matriste artan derişimde seyreltip pigmentsiz kontrolle karşılaştırın.','pH, kuru madde, bulanıklık ve absorbansı ısıl işlemden önce ve sonra ölçün.','Çökelme veya ton kayması görülürse durun.'];
+ return {experiment:plan[0],measure:plan[1],stop:plan[2],
+  note:(wet&&dry?'Sıvı ve toz girdilerin':'Farklı ticari formların')+' renk gücü ve kuru maddesi eşit değildir. Form değişince güç, kuru madde, lot, çözünürlük ve uygulama koşulunu yeniden doğrulayın.'};
+}
+const rowMaterial=row=>Material.rowForm(lower(row?.name),lower(row?.form));
+function inputIssues(f,i){
+ const issues=materialErrors(i);
+ if(i?.outputLiquid&&(f.kind==='spray_feed'||[f.targetPhase,f.targetForm].some(v=>['dry_blend','powder','powder_sd'].includes(v))))issues.push('Sıvı ürün hedefi için toz aday kullanılamaz.');
+ for(const {raw,form} of requestedInputs(i)){
+  const source=sourceOf(raw),rows=(f.rows||[]).filter(r=>source.pattern.test(lower(r.name)));
+  if(!rows.length)issues.push('Aday '+source.name+' içermiyor. İstenen girdi · '+materialNames[form]+'.');
+  else if(rows.some(r=>rowMaterial(r)!==form))issues.push(source.name+' için istenen ticari form doğrulanamadı. Beklenen girdi · '+materialNames[form]+'.');
+ }
+ const source=sourceOf(i?.raw),refusedForms=Array.isArray(i?.refusedForms)?i.refusedForms:[];
+ if(source&&refusedForms.length&&(f.rows||[]).some(r=>source.pattern.test(lower(r.name))&&refusedForms.includes(rowMaterial(r))))
+  issues.push(source.name+' için hariç tutulan ticari form kullanılmış.');
+ return issues;
+}
+// The same stop rule runs in the browser and on the server, before any model call.
+// A dialogue about an existing pilot stops only on a direct contradiction.
+function materialStops(i,purpose='design'){
+ if(purpose!=='design')return i?.formConflict?materialErrors({formConflict:i.formConflict}):[];
+ const errors=materialErrors(i),covered=errors.length>0;
+ return [...errors,...(covered?[]:materialQuestions(i).filter(x=>x.blocking).map(x=>x.text))];
+}
+const inputForms=Object.keys(materialNames),outputForms=['liquid','dry_blend','powder_sd'];
+// Explicit form controls. They may complete or narrow the text, never silently override it.
+function applyMaterial(i,choice){
+ if(!choice||i.target!=='colorant')return i;
+ const next={...i},{input,output}=choice;
+ if(inputForms.includes(input)){
+  const allowed=!i.inputForm&&!i.inputUnclear||i.inputForm===input||i.inputChoices?.includes(input)||i.inputPending===input||
+   Material.narrower[i.inputForm]?.includes(input)||i.inputForm==='concentrate'&&input==='powder';
+  if(!allowed||i.refusedForms?.includes(input))next.formConflict='input';
+  else if(sourceOf(i.raw)){next.inputForm=input;delete next.inputUnclear;delete next.inputChoices;delete next.inputPending}
+  else next.inputUnclear=true;
+ }
+ if(outputForms.includes(output)){
+  const now=targetOf(i);
+  if(output==='liquid'){if(['dry_blend','powder_sd'].includes(now))next.formConflict='output';else next.outputLiquid=true}
+  else if(i.outputLiquid||now==='anhydrous'||now==='powder_sd'&&output==='dry_blend')next.formConflict='output';
+  else next.form=output;
+ }
+ return next;
+}
+// A revision keeps the commercial form only while it still names the same source.
+function inheritMaterial(i,prior){
+ if(!prior||i.target!=='colorant')return i;
+ const next={...i},same=sourceOf(i.raw)&&prior.raw===i.raw;
+ if(same&&i.inputPending&&i.inputUnclear){next.inputForm=i.inputPending;delete next.inputPending;delete next.inputUnclear}
+ else if(same&&!i.inputForm&&!i.inputUnclear&&Material.has(prior.inputForm)&&!i.refusedForms?.includes(prior.inputForm)){
+  next.inputForm=prior.inputForm;
+  const others=requestedInputs({otherInputs:prior.otherInputs}).filter(x=>x.raw!==i.raw);
+  if(!i.otherInputs&&others.length)next.otherInputs=others;
+ }
+ if(same&&!i.refusedForms&&!next.inputForm&&Array.isArray(prior.refusedForms)){
+  const kept=prior.refusedForms.filter(Material.has);if(kept.length)next.refusedForms=kept;
+ }
+ if(i.outputLiquid!==true&&prior.outputLiquid===true&&['auto','anhydrous'].includes(i.form))next.outputLiquid=true;
+ return next;
+}
+// Client-side copy of what the server must confirm before any model call.
+function previewMaterial(body){
+ let i=intent(body?.question,body?.manufacturingTarget),prior=body?.followUp===true?body.priorIntent:null;
+ if(prior&&typeof prior==='object'&&i.target==='colorant'){
+  if(i.raw==='unspecified'&&sourceOf(prior.raw)&&!i.exclude?.includes(prior.raw))i={...i,raw:prior.raw};
+  if(i.form==='auto'&&!i.outputLiquid&&['powder_sd','dry_blend','anhydrous'].includes(prior.form))i={...i,form:prior.form};
+  i=inheritMaterial(i,prior);
+  if(excludeCodes(prior.exclude).includes(i.raw)){i={...i,raw:'unspecified'};delete i.inputForm}
+ }
+ return applyMaterial(i,body?.material);
+}
+function pilotMass(massG,sharePct){
+ if(!Number.isFinite(massG)||massG<=0||!Number.isFinite(sharePct)||sharePct<=0||sharePct>=100)return null;
+ const inputG=massG*(sharePct/100),balanceG=massG-inputG;
+ return inputG>0&&balanceG>0?{inputG,balanceG}:null;
 }
 function intent(q,explicit){
- const {positive,exclude}=requirements(q),i=positiveIntent(positive,explicit);
- return exclude.length?{...i,exclude}:i;
+ const {positive,exclude}=requirements(q),{replaced=[],...i}=positiveIntent(positive,explicit);
+ const all=excludeCodes([...exclude,...replaced]);
+ return all.length?{...i,exclude:all}:i;
 }
 function positiveIntent(q,explicit){
  const code=lower(q).match(/\be[ -]*(163|162|100|160c|160d|161b)\b/);
@@ -156,11 +303,15 @@ function positiveIntent(q,explicit){
  const color=tone.color;
  const oldRaw=has(/black carrot|siyah havuç|mor havuç/)?'black_carrot':has(/kirmizi lahana|red cabbage/)?'red_cabbage':has(/pancar|beet/)?'beet':has(/spirulina|fikosiyan|phycocyan/)?'spirulina':'unspecified';
  const oldPigment=has(/black carrot|siyah havuç|mor havuç|antosiyan|anthocyan/)?'anthocyanin':has(/pancar|beet|betanin/)?'beet':has(/spirulina|fikosiyan|phycocyan/)?'spirulina':has(/klorofil|chlorophyll/)?'chlorophyll':has(/paprika|oleoresin/)?'paprika':has(/kurkumin|curcumin|zerdeçal/)?'curcumin':has(/karoten|carotene/)?'carotene':has(/aspir|safflower/)?'safflower':'unknown';
- const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(c.id==='tomato'&&app==='tomato_sauce'&&color!=='unknown'&&!has(/likopen|lycopene|domates ekstrakt|tomato extract/))));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
+ const parsed=target==='colorant'?Material.read(t,catalogue):null,named=parsed?.sourceText??t;
+ const matched=catalogue.find(c=>c.pattern.test(named)&&(target==='extraction'||!(c.id==='tomato'&&app==='tomato_sauce'&&color!=='unknown'&&!has(/likopen|lycopene|domates ekstrakt|tomato extract/))));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=target==='seasoning'&&has(/cajun|kajun/)?'cajun':target==='sauce'&&has(/ranch|aioli/)?(has(/ranch/)?'ranch':'aioli'):has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
- const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
+ const fields=parsed?Material.resolve(parsed,raw,catalogue):{};
+ if(parsed?.liquid)fields.outputLiquid=true;
+ if(parsed?.replaced.length)fields.replaced=parsed.replaced;
+ const outputText=parsed?parsed.output:t.split(/girdi\s*:/)[0];const form=/sprey|spray[ -]dr|püskürtmeli kurut/.test(outputText)?'powder_sd':(parsed?parsed.powder:/toz|powder/.test(outputText))?'dry_blend':pureOil?'anhydrous':'auto';
  const makeCaramel=target==='colorant'&&/150\s*[abcd]\b/.test(t)&&caramelTask(t)==='manufacture';
- return {makeCaramel,...(clearBev&&!/bulanık|bulanik|cloudy|berrak (?:değil|olmasın|olmasin)|not clear/.test(t)?{clearBeverage:true}:{}),...(/(?:e\s*)?150\s*[abcd]\b/i.test(t)?{caramelCode:caramel}:{}),...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
+ return {...fields,makeCaramel,...(clearBev&&!/bulanık|bulanik|cloudy|berrak (?:değil|olmasın|olmasin)|not clear/.test(t)?{clearBeverage:true}:{}),...(/(?:e\s*)?150\s*[abcd]\b/i.test(t)?{caramelCode:caramel}:{}),...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
 function rowPhase(name,form,phase){
@@ -175,7 +326,7 @@ function rowPhase(name,form,phase){
  if(/\bwater\b|sulu|su faz/.test(p))return 'water';if(/\boil\b|yağ faz/.test(p))return 'oil';return 'unknown';
 }
 function phaseAudit(f,i){
- const issues=violations(f,i),warnings=[],rows=f.rows||[],rp=rows.map(r=>rowPhase(r.name,r.form,r.phase)),phase=f.targetPhase||'';
+ const issues=[...violations(f,i),...inputIssues(f,i)],warnings=[],rows=f.rows||[],rp=rows.map(r=>rowPhase(r.name,r.form,r.phase)),phase=f.targetPhase||'';
  const hasWater=rp.includes('water'),hasOil=rp.includes('oil'),wo=phase==='w_o'||f.targetForm==='oil_from_water',ow=phase==='o_w'||f.targetForm==='oil_emulsion';
  const waterPigment=rows.some((r,n)=>rp[n]==='water'&&/pigment|renk|color|colour/.test(lower(r.role+' '+r.name)));
  const pgpr=rows.some(r=>/pgpr|poligliserol polirisinoleat|polyglycerol polyricinoleate/.test(lower(r.name)));
@@ -370,7 +521,7 @@ function aqueous(i){
  if(purpleDrink(i)&&['unspecified','black_carrot','beet','spirulina','red_cabbage'].includes(i.raw))return violetTrials(i);
  if(i.color==='green'||i.pigment==='chlorophyll')return aqueousGreen(i);
  if(i.app==='beverage'&&(i.color==='blue'||i.pigment==='spirulina'))return [];
- const source=catFor(i);const pigment=source?.id==='spirulina'?'Spirulina fikosiyanin sıvı ekstraktı':source?.id==='safflower'?'Aspir sarısı suda çözünen ticari toz (120 veya 100 CU ayrı deneme)':source?.id==='red_radish'?'Kırmızı turp antosiyanin ekstrakt tozu':source&&source.route!=='oil'?source.name+' '+source.pigment+' suda çözünen ticari konsantresi':(i.pigment==='beet'||i.color==='pink')?'Pancar kırmızısı sıvı konsantresi':i.color==='blue'||i.pigment==='spirulina'?'Spirulina fikosiyanin suda çözünen preparat':i.color==='yellow'||i.pigment==='safflower'?'Aspir sarısı suda çözünen ticari toz':i.color==='brown'?caramelFor(i).name+' ticari sulu konsantresi':'Siyah havuç antosiyanin sıvı konsantresi';
+ const source=catFor(i);const pigment=source?.id==='spirulina'?'Spirulina fikosiyanin sıvı ekstraktı':source?.id==='safflower'?'Aspir sarısı suda çözünen ticari toz (120 veya 100 CU ayrı deneme)':source?.id==='red_radish'?'Kırmızı turp antosiyanin ekstrakt tozu':source&&source.route!=='oil'?source.name+' '+source.pigment+' suda çözünen ticari sıvı konsantresi':(i.pigment==='beet'||i.color==='pink')?'Pancar kırmızısı sıvı konsantresi':i.color==='blue'||i.pigment==='spirulina'?'Spirulina fikosiyanin suda çözünen preparat':i.color==='yellow'||i.pigment==='safflower'?'Aspir sarısı suda çözünen ticari toz':i.color==='brown'?caramelFor(i).name+' ticari sulu konsantresi':'Siyah havuç antosiyanin sıvı konsantresi';
  if(source?.route==='oil'||i.color==='green'||i.color==='orange'||i.pigment==='chlorophyll'||i.pigment==='carotene'||i.pigment==='curcumin'||i.pigment==='paprika'||(i.color==='unknown'&&i.pigment==='unknown'))return [];
  const pick=p=>R(pigment,p,'Renk pigmenti','Belirtilen pigment ailesinin ticari suda çözünen formu','Renk gücü, pH ve ısıya bağlı','Aynı pigmentin farklı tedarikçi formu','TDS ve renk gücü ile yeniden dozla','water-soluble','water');
  const out=[recipe({title:'Sulu taşıyıcılı preparat · '+pigment,kind:'colorant_preparation',targetPhase:'water',targetForm:'liquid_ws',colorStrategy:'Tek pigment ilk renk standardı.',reason:'Doğrudan sulu matriste tarama.',rows:[pick(20),water(80)],manufacturingSteps:waterSteps,quality:waterQC,applicationDose:dose('Sulu renk preparatı','Sulu matriks',0.03,0.1,0.2,'Pilot doz, gerçek güç ile yeniden hesaplanır.'),advantages:['Basit sulu sistem'],disadvantages:['Buzdolabı/koruma ve pH hassasiyeti; su eklenmesi mikrobiyoloji riski'],useConditions:['pH, berraklık ve ısıl stabilite deneyi'],critical:['Raf ömrü validasyonu; asit titrasyonu']}),
@@ -505,7 +656,7 @@ function spray(i){
 }
 function dryColor(i){
  const source=catFor(i);if(source?.route==='oil'){return [20,35,50].map(p=>recipe({title:source.pigment+' · '+p+'% belgeli ticari toz',kind:'colorant_preparation',targetPhase:'dry_blend',targetForm:'dry_blend',reason:'Önceden kapsüllenmiş ticari tozla kuru karışım; ham oleoresin değil.',colorStrategy:source.pigment,rows:[R(source.pigment+' belgeli kapsüllenmiş ticari toz',p,'Renk pigmenti','Önceden kurutulmuş ve uygun dispersiyon formu; '+p+'% pilot.','Renk ve doz; gerçek güç CoA ile.','Aynı pigmentin belgeli kapsüllenmiş tozu','TDS, kuru madde, yağ/su dispersiyonu, renk gücü ve kategori uygunsa.','kuru toz','solid'),R('Maltodekstrin DE 10–20',100-p,'Taşıyıcı','Mikro dağılım ve hacim.','Akış, renk gücünün seyrelmesi.','Gıda sınıfı dekstroz','Partikül boyutu, nem, tat ve gücü yeniden ölç.','kuru toz','solid')],manufacturingSteps:drySteps,quality:[...dryQC,Q('Dispersiyon ve renk','Gerçek matris ve spektrofotometre','Kapsül formu ve güç doğrula')],advantages:['Kuru doz kolaylığı'],disadvantages:['Yağda gerçek çözünürlük veya suda berraklık garanti değil'],useConditions:['TDS, izinli kategori ve gerçek dispersiyon testi']}));}const base=aqueous(i);if(!base.length)return [];
- const pigment=i.color==='brown'?caramelFor(i).name+' belgeli ticari kuru toz preparatı':base[0].rows[0].name.replace(/sıvı konsantresi|suda çözünen ticari konsantresi/,'toz ekstraktı').replace(/suda çözünen preparat/,'suda çözünen toz preparat');
+ const pigment=i.color==='brown'?caramelFor(i).name+' belgeli ticari kuru toz preparatı':base[0].rows[0].name.replace(/(?:suda çözünen ticari )?sıvı konsantresi/,'toz ekstraktı').replace(/suda çözünen preparat/,'suda çözünen toz preparat');
  return [20,50].map((pct,j)=>recipe({title:'Kuru renk karışımı · '+pigment+' · '+(j?'yüksek güç':'düşük güç'),kind:'colorant_preparation',targetPhase:'dry_blend',targetForm:'dry_blend',reason:'Ticari toz pigmentle kuru karışım; spray dryer üretimi değil.',colorStrategy:'İki farklı güç; pigment aktif oranı CoA ile ölçülür.',rows:[R(pigment,pct,'Toz pigment','Belgeli kuru ticari form','Sulu veya kuru matriste renk','Aynı pigmentin farklı toz gücü','TDS çözünürlük, nem, güç ve doz','kuru toz','dry_blend'),R('Maltodekstrin DE 10–20',100-pct,'Kuru taşıyıcı','Kuru mikro dağılım ve hacim','Akış ve dozlama; pigment gücünü seyreltir','Gıda sınıfı dekstroz','Tat, tane boyu ve renk gücü değişir','kuru toz','dry_blend')],manufacturingSteps:drySteps,quality:[...dryQC,Q('Renk gücü ve rehidrasyon','UV-Vis, L*a*b*, gerçek matriste çözünürlük','Tortu ve güç karşılaştır')],applicationDose:dose('Toz renk preparatı','Müşteri matrisi',0.02,0.08,0.2,'Ticari toz gücü ve gerçek matris doğrulanır.'),advantages:['Kuru dozlama ve farklı güç seçenekleri'],disadvantages:['Toz segregasyonu, renk gücü seyrelmesi'],useConditions:['Kuru pigment TDS; müşteride çözünme ve dağılım'],critical:['Sıvı ekstrakt doğrudan kuru mikserde kullanılamaz.']}));
 }
 function localIdentity(name){
@@ -540,6 +691,17 @@ function automaticTrials(i,recipes){
   if(out.length>=4)break;
  }
  return out.length>=2||!recipes.length?out:recipes;
+}
+// Templates that would have been offered without the commercial-form condition.
+// They are listed only as eliminated names with a reason, never with quantities.
+function materialExcluded(i){
+ if(i.target!=='colorant'||i.makeCaramel||i.inputUnclear||!requestedInputs(i).length&&!i.outputLiquid)return [];
+ const {inputForm,otherInputs,outputLiquid,refusedForms,...open}=i,out=[];
+ for(const f of localReport(open).report.formulations){
+  const issues=inputIssues(f,i);
+  if(issues.length&&!out.some(x=>x.title===f.title))out.push({title:f.title,reason:issues.join(' ')});
+ }
+ return out.slice(0,4);
 }
 function localReport(i){
  let recipes=i.conflict||i.noCode&&i.target==='colorant'?[]:greenDesign(i)&&i.phase!=='water_solution'?
@@ -591,6 +753,16 @@ function localReport(i){
  if(i.exclude?.length){
   const note='Hariç tutulanlar · '+excludedLabels(i).join(', ')+'. ';
   report.summary=note+(recipes.length?'Ticari bileşimi ve taşıyıcıları ayrıca doğrulayın. '+report.summary:'Kısıtlara uyan doğrulanabilir yerel taslak bulunamadı. Alternatif bileşen, form ve işlevi belirtin.');
+ }
+ if(materialContext(i)||materialErrors(i).length){
+  report.materialExcluded=materialExcluded(i);
+  report.materialPlan=materialPlan(i);
+  if(!recipes.length&&!i.exclude?.length&&!i.conflict){
+   const labels=materialLabels(i);
+   report.title='Ticari girdi ve hedef ürün · deney planı gerekli';
+   report.summary=labels.input+' → '+labels.target+'. Bu eşleşme için doğrulanmış yerel şablon yok. Başka bir ticari formun oranı veya dozu kullanılmadı.';
+   report.recommendation=report.materialPlan?report.materialPlan.experiment:materialErrors(i).join(' ');
+  }
  }
  return {ok:true,brief:{manufacturingTarget:i.target,basisKg:100,basisSource:'reference',intent:i,known:{},terms:[],extraction:i.target==='extraction'},report,evidence:{sources:available,literatureFound:0,legalFetched:0,industryFetched:0,offlineReferences:available.length},audit:null,providers:[],balanced:recipes.length>0&&recipes.every(f=>f.balanced),reviewed:false,complete:false,status:'offline-pilot'};
 }
@@ -905,10 +1077,15 @@ const inventory=[
  ['carD','Karamel E150d','Karamel sınıfı IV; form CoA','Güç ve KM teyidi','water',/e?150\s*d\b/],
 ].map(([id,name,form,strength,phase,pattern])=>({id,name,form,strength,phase,pattern}));
 const auxiliaries=['PGPR','Polysorbate 60/80','Tocobiol 60/80 (ticari bileşim/aktif ve izin teyidi)','Askorbik asit','MPG','Gliserin','MCT','Ayçiçek yağı','OSA starch','Gam arabik (nadir; gerekçeyle)'];
+// Suppliers sell water-borne pigment liquids as either extract or concentrate. Strength is
+// confirmed per lot, so this wording alone is not a different stock form. Powders stay strict.
+const liquidPigment=new Set(['liquid_extract','liquid_concentrate']);
+const otherForm=(a,b)=>!!a&&!!b&&a!==b&&!(liquidPigment.has(a)&&liquidPigment.has(b));
 function stockCandidates(row){
  const n=lower(row.name),f=lower(row.name+' '+(row.form||''));if(/^(taze|kuru|kurutulmuş|ham)\s/.test(n)&&!/(ekstrakt|preparat|konsantre|pigment)/.test(n))return [];
+ const identity=rowMaterial(row);
  const expected=rowPhase(row.name,row.form,row.phase),powder=/toz|powder|\bcwd\b/.test(f),liquid=/konsantre|sivi|liquid|oleoresin/.test(f)&&!powder;
- return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:((expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
+ return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:(otherForm(identity,rowMaterial({name:x.form}))||(expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
 }
 const briefTools=typeof module!=='undefined'&&module.exports?require('./brief'):root.ChemBrief;
 function explicitConditions(q){return briefTools.targets(q).known;}
@@ -1062,7 +1239,7 @@ function rankedOptions(d){
  return options.map(o=>{
   const {f,index,note}=o,why=[],names=lower(f.rows.map(r=>r.name).join(' '));
   const legal=marketReview(f,market,category);
-  const issues=[...new Set([...(f.phaseCheck?.issues||[]),...violations(f,i)])];
+  const issues=[...new Set([...(f.phaseCheck?.issues||[]),...violations(f,i),...inputIssues(f,i)])];
   if(f.kind==='spray_feed'){
    const balance=sprayRecipe(f);
    if(!balance.ok)issues.push(balance.reason);
@@ -1118,5 +1295,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={doseAudit,exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={lower,materialNames,targetForms,targetOf,rowMaterial,requestedInputs,materialContext,materialLabels,materialErrors,materialQuestions,materialStops,materialPlan,applyMaterial,inheritMaterial,previewMaterial,inputIssues,pilotMass,doseAudit,exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);

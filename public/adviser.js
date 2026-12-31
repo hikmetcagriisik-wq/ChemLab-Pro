@@ -101,6 +101,7 @@
    const targets=report.brief.intent.requested||{};
    const known=[['batchKg','kg'],['ph','pH'],['temp','°C'],['seconds','sn']].filter(([k])=>Number.isFinite(targets[k])).map(([k,u])=>k==='ph'?'pH '+targets[k].toLocaleString('tr-TR'):targets[k].toLocaleString('tr-TR')+' '+u);
    if(known.length)panel.append(make('strong',known.join(' · ')));
+   root.MaterialPanel?.heading(panel,report,{details:true});
    panel.append(make('p',trial));
    if(!options.length)panel.append(make('p','Seçilebilir bir pilot bulunamadı. Matris, ticari form ve fazı netleştirin. Kesin reçete oluşturulmadı.'));
    root.ChemFeasibility?.mount(panel,options.map(o=>({d:report,f:report.report.formulations[o.index]})),current,

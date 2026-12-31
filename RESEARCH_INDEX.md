@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v179 · Sektör bülteni kaynakları
+
+[openFDA gıda geri çağırmaları](https://open.fda.gov/apis/food/enforcement/), [FSA gıda uyarıları](https://data.food.gov.uk/food-alerts/ui/reference), [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1), [EFSA akışları](https://www.efsa.europa.eu/en/rss) ve [GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/). 31.12.2026 tarihinde openFDA, FSA, Federal Register ve EFSA gerçek yanıtlarıyla okundu. GDELT geliştirme adresini kota nedeniyle reddetti, biçimi yalnız sentetik kayıtla sınandı. Başlıklar uygunluk, risk veya pazar kanıtı sayılmaz.
+
 ## v178 · Kütle bazlı doz karşılaştırması
 
 Birim dönüşümleri kütle oranının tanımına dayanır. Testler için oluşturulan uzman sınırları gerçek ürün, klinik veri veya mevzuat referansı değildir. Girdi kaynağı olan model ve doğrulanmış laboratuvar ölçümü ayrı değerlendirilir.

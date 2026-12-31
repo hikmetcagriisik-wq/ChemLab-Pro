@@ -1372,6 +1372,9 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
   });
 });
 
+// Public sector feeds. Fixed topics, approved company names, no model call.
+require('./sector-watch').mount(app,{auth:requireAiAccessToken,limit:researchRateLimit});
+
 app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);
   if (validated.error) {

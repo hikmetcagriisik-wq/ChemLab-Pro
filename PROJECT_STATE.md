@@ -1,3 +1,7 @@
+# Stüdyo v179 · Girdi formu ve sektör bülteni
+
+Ticari girdi ile hedef ürün bütün aşamalarda ortak ve denetlenen bir kimlik kullanıyor. Sektör nöbeti açık resmî kayıtlardan günlük bülten hazırlıyor. Son doğrulama [kabul kaydında](docs/v179-kabul.md). Canlı sürüm v178 (b5029b2). v179 dağıtılmadı. Sonraki somut adım, dal gönderimi ve kullanıcının açık yayın onayı.
+
 # Stüdyo v178 · Son ürün doz serisi
 
 Geliştirme dalında v177 kişisel oturum kontrollerine doz incelemesi eklendi. Çalışma anında canlı sürüm v176. Pilot seçimi, fikir aktarımı ve üretim incelemesi aynı kuralı kullanıyor. Gerçek hesap erişimi ayrıca doğrulanmalıdır.
