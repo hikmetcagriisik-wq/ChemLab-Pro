@@ -1,6 +1,12 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v178
+
+[Windows kurulumu ve kaldırma](windows-v178.md) · [Kullanım kılavuzu](studyo-v178.md)
+
+İstemci ve sunucuyu birlikte güncelleyin. Yeni yapılandırma veya veri göçü gerekmez. Kayıtlı pilotun doz koşulları değişmişse eski seçimi yeniden kontrol edin. Geri dönüşte önce şifreli yedek alın, kişisel oturumu sonlandırın ve önceki paketi ayrı klasörde açın. Eski sürümde bu ek doz denetimi yoktur. Sunucu sürümünü değiştirmek için yayın onayı gerekir.
+
 ## Stüdyo v177
 
 [Windows kurulumu ve kaldırma](windows-v177.md) · [Kullanım kılavuzu](studyo-v177.md) · [Son canlı doğrulama](v176-canli.md)

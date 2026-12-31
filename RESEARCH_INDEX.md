@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v178 · Kütle bazlı doz karşılaştırması
+
+Birim dönüşümleri kütle oranının tanımına dayanır. Testler için oluşturulan uzman sınırları gerçek ürün, klinik veri veya mevzuat referansı değildir. Girdi kaynağı olan model ve doğrulanmış laboratuvar ölçümü ayrı değerlendirilir.
+
 ## v177 · Kişisel planın hata durumları
 
 [OpenAI hata yönetimi](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery) ve [model yanıt akışı](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) kişisel kullanım reddini, geçici kesintiyi ve akışın tamamlanmasını değerlendirmek için kullanıldı. Belgeler bu hesaba izin verildiğini göstermez.

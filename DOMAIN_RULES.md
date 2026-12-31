@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Son ürün dozu
+
+Yalnız açıkça etiketlenmiş uygulama veya son ürün dozunu kütle bazında karşılaştır. Yüzde k/k hesabı için mg/kg değerini 10.000’e, g/kg değerini 10’a böl. Hacim, ppm, aralık ve farklı hedefleri tek bir sayıya dönüştürme. Üç deney noktası ortak uzman aralığına sığmalı ve seri hedefi kapsamalı. Sınırlara uydurmak için değerleri kırpma. Deney önerilerini ortak sınır olarak kullanma. Son ürün dozu ve ölçülen aktif pigment ayrı niceliklerdir.
+
 ## Kesintiye uğrayan kişisel inceleme
 
 HTTP 200 tek başına sonuç sayılmaz. Yarım kalan veya reddedilen incelemeyi taslağa geçirme. Geçici kesintide bekleyen onayı geçersiz kıl. Oturum sayacından kalan ChatGPT kotası veya kredi bakiyesi çıkarma.

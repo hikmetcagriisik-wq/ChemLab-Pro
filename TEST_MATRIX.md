@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v178 · Uygulama sınırları
+
+- node --test test/application-boundary.test.js test/decision-review.test.js test/factory-rd.test.js
+- node scripts/browser-dose-review.cjs ile Edge, CHEMLAB_TEST_WEBKIT=1 ile WebKit. Sentetik sağlayıcı ve izole geçici profiller kullanılır.
+- Birimler, bozuk seriler, hedef değişimi, tüm seçeneklerin elenmesi, karışık adaylar, elenen kimliğin geri gönderilmesi, onaylı transfer, üretim düzeltmesi ve aynı işin yeniden okunması sınanır.
+
 ## Stüdyo v177 · Kişisel planda kesinti
 
 - node --test test/plan-expert.test.js ile HTTP hatalarını, akış içindeki hataları, yenileme kesintisini ve izin iptalini denetleyin.

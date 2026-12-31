@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v178 · Uygulama dozu
+
+Açıkça belirtilen tek son ürün kütle oranı, fikir ve reçete akışında uzman sınırlarıyla karşılaştırılır. Gelecek doğrulamada ölçüm koşullarının, lot gücünün ve müşteri matrisinin karşılaştırılabilirliği ayrıca incelenmelidir.
+
 ## v177 · Kişisel bağlantı
 
 Kota, geçici kesinti ve izin kaybı ayrıldı. Açık doğrulama adımı, kullanıcının resmî oturumu ile izinli model kataloğunu ve maliyet ayarlarını kontrol etmek. Sentetik akış gerçek plan erişimini kanıtlamaz.

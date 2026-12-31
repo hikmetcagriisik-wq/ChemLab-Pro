@@ -1,3 +1,7 @@
+# Stüdyo v178 · Son ürün doz serisi
+
+Geliştirme dalında v177 kişisel oturum kontrollerine doz incelemesi eklendi. Çalışma anında canlı sürüm v176. Pilot seçimi, fikir aktarımı ve üretim incelemesi aynı kuralı kullanıyor. Gerçek hesap erişimi ayrıca doğrulanmalıdır.
+
 # Stüdyo v177 · Kesintide güvenli çalışma
 
 v176 mevcut Render hizmetinde. v177 Windows plan hatalarını akış içinde de tanır. Oturum izni korunabilen geçici sorunlarda sonraki deneme için elle katalog denetimi gerekir. Sağlayıcı testleri sentetiktir.

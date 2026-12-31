@@ -24,7 +24,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   function guide(res){
     const pdf=path.join(__dirname,'../Kilavuz.pdf');
     const portable=fs.existsSync(pdf);
-    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v177.md');
+    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v178.md');
     res.setHeader('Content-Type',portable?'application/pdf':'text/plain; charset=utf-8');
     res.setHeader('X-Content-Type-Options','nosniff');
     const stream=fs.createReadStream(file);

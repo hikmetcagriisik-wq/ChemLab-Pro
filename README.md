@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v178 · Son üründe doz denetimi
+
+[Stüdyo](docs/studyo-v178.md) · [Windows](docs/windows-v178.md) · [Başlangıç bulgusu](docs/v178-baslangic.md)
+
+Talebe “uygulama dozu 800 mg/kg” ekleyin. Hedef, son ürün bazında %0,08 k/k olarak önizlenir. Uzmanların aynı aşama ve birim için önerdiği ortak sınırın dışına çıkan seriler nedenleriyle gösterilir. Yerel hesaplar bağlantısız çalışır.
+
 ## ChemLab Pro v177 · Windows kişisel planı
 
 [Stüdyo](docs/studyo-v177.md) · [Windows](docs/windows-v177.md) · [v176 canlı denetimi](docs/v176-canli.md)
