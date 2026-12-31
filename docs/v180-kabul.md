@@ -23,6 +23,17 @@ Tarih: 31.12.2026. Kapsam: danışman, kolon hattı, hammadde kataloğu, sekme d
 - MCP `tasarla` aracının bir girdi adında Türkçe harf vardı. Claude aracı bu yüzden yüklemiyordu. Ad `secenek` oldu, bütün araç ve girdi adları teste bağlandı. Diğer altı araç gerçek Claude bağlayıcısında yüklendi.
 - Pancar kolonunda ultrafiltrasyonun pigmenti tuttuğu yazıyordu. Betanin küçük moleküldür ve geçer. Durultma ile nanofiltrasyon adımı ayrıldı, fikosiyanin adımı ayrı yazıldı.
 
+## İkinci güncelleme · Üretim ve deneme araçları
+
+- Parti miktarı, muadil hammadde, kendi fiyatıyla maliyet, yazdırılabilir üretim föyü ve deneme günlüğü eklendi. Hepsi cihazda çalışır, ek model çağrısı yoktur.
+- Kalsiyum karbonatlı sıvıya sitrik asit yazılıyordu. Karbonat asitte çözünür ve gaz çıkarır, asit ve sorbat çıkarıldı.
+- Spirulina sıvısının hedef pH’ı 5,5–6 oldu, sorbatın bu aralıkta zayıf kaldığı risk olarak yazıldı.
+- Karminin alt pH sınırı 4’e çekildi. Şellak suda çözünür sayılmıyor. Pancar sprey beslemesinde düşük DE’li maltodekstrin kullanılıyor.
+- Sulu mum emülsiyonuna pH ayarı eklendi. Meyve parlatıcısında pektin tipi uyarısı var.
+- 921 test: 920 geçti, 1 atlandı (Windows’a özel). 43 tarayıcı senaryosu geçti.
+
+Bu düzeltmeler genel teknik bilgiye dayanır, laboratuvar ölçümüyle sınanmadı.
+
 ## Doğrulanmayanlar
 
 - Gerçek OpenAI ve Claude yanıtı. Testlerde sentetik yanıt kullanıldı, ücretli çağrı yapılmadı.

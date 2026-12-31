@@ -4,7 +4,7 @@
 
 [Stüdyo](docs/studyo-v180.md) · [Mimari](docs/mimari-v180.md) · [Windows](docs/windows-v180.md) · [Kabul kaydı](docs/v180-kabul.md)
 
-Bir cümle yazın veya boş bırakın. Danışman renklendirici, çeşni, parlatıcı ve ekstraksiyon için dengeli deneme reçeteleri, adımlar, riskler ve 10 uzman kuralının denetimini verir, sekmeleri doldurur. İsteğe bağlı tek çağrılık OpenAI sorusu, varsayılan olarak kapalı Claude incelemesi ve anahtarsız `/mcp` bağlayıcısı vardır.
+Bir cümle yazın veya boş bırakın. Danışman renklendirici, çeşni, parlatıcı ve ekstraksiyon için dengeli deneme reçeteleri, adımlar, riskler ve 10 uzman kuralının denetimini verir, sekmeleri doldurur. Muadil hammadde, kendi fiyatınızla maliyet, yazdırılabilir üretim föyü ve deneme günlüğü cihazda çalışır. İsteğe bağlı tek çağrılık OpenAI sorusu, varsayılan olarak kapalı Claude incelemesi ve anahtarsız `/mcp` bağlayıcısı vardır.
 
 ## ChemLab Pro v179 · Ticari girdi, hedef ürün ve sektör bülteni
 

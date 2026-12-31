@@ -1176,3 +1176,12 @@ body.rd-legacy .mentorBar :is(label,.mentorNote){color:#c2d0e0}
 .mentorBar ul{margin:5px 0 0;padding-left:20px}
 .input.mentorFilled{outline:2px solid var(--rd-key);outline-offset:1px}
 @media(max-width:620px){.mentor{padding:17px 15px}.mentorKinds{grid-template-columns:repeat(2,minmax(0,1fr))}.mentorActions .btn{flex:1 1 100%;text-align:center}.mentorChips{grid-template-columns:minmax(0,1fr)}}
+.mentorChecks>label:last-child{display:flex;align-items:center;gap:8px}.mentorChecks #mentorKg{width:170px!important}
+.mentorTable input{min-width:110px}
+.mentorSheet{display:none}
+@media print{body.mentorPrinting>*:not(.mentorSheet){display:none!important}body.mentorPrinting{background:#fff!important}
+body.mentorPrinting .mentorSheet{display:block!important;color:#000;background:#fff;font:12px/1.45 Arial,sans-serif}
+.mentorSheet h1{font-size:18px;color:#000}.mentorSheet h2{font-size:14px;margin:12px 0 5px;color:#000}.mentorSheet strong{color:#000}
+.mentorSheet .mentorTable{overflow:visible;border:1px solid #777;border-radius:0}.mentorSheet table{width:100%;border-collapse:collapse;color:#000}
+.mentorSheet :is(th,td){border:1px solid #777!important;padding:6px;text-align:left;background:#fff!important;color:#000!important;min-width:44px}.mentorSheet li,.mentorSheet tr{break-inside:avoid}}
+@media print{.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(4){width:15%}.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(5){width:19%}.mentorSheet h1+p+p+.mentorTable :is(th,td):nth-child(6){width:6%}.mentorSheet h2+.mentorTable th:nth-child(2){width:22%}}

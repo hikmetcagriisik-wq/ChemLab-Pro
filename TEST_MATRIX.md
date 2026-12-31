@@ -4,7 +4,7 @@
 
 - node --test test/mentor.test.js ile katalog bütünlüğü, %100 denge, kolon kütle dengesi, vegan seçim, asitli mor uyarısı, kristal pigment ve anonim paket sınanır.
 - node --test test/mentor-api.test.js ile tek çağrı, ikili denetim, otomatik tekrar olmaması, serbest metin reddi, kapalı Claude, token hatası ve MCP araçları sınanır. Model yanıtları sentetiktir.
-- node scripts/browser-mentor.cjs ile 320, 390 ve 1440 pikselde tasarım, okunabilirlik, sekme doldurma, elle yazılan alanın korunması, önizleme eşleşmesi ve cihaz içi reçete denetimi sınanır.
+- node scripts/browser-mentor.cjs ile 320, 390 ve 1440 pikselde tasarım, okunabilirlik, sekme doldurma, elle yazılan alanın korunması, önizleme eşleşmesi ve cihaz içi reçete denetimi sınanır. Muadil, eksik fiyat, yazdırma föyü, deneme günlüğü, dosyadan geri yükleme ve bozuk dosya da aynı senaryodadır.
 
 ## Stüdyo v179 · Girdi formu ve sektör bülteni
 
