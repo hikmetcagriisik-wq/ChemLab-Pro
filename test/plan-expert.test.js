@@ -14,7 +14,10 @@ function harness(){
   assert.equal(o.redirect,'error');
   if(url.endsWith('/token')){
    state.grants++;
-   if(o.body.get('grant_type')==='refresh_token')state.refresh++;
+   if(o.body.get('grant_type')==='refresh_token'){
+    state.refresh++;
+    if(state.refreshFailure)return new Response('',{status:state.refreshFailure});
+   }
    else{
     assert.equal(o.body.get('client_id'),'oaiapp_test');
     assert.equal(o.body.get('resource'),'https://api.openai.com/v1');
@@ -167,4 +170,53 @@ test('manual catalogue failures distinguish a temporary outage from terminal lim
 test('Windows plan dialogs require explicit eligibility, credit check and concrete model and limit',{skip:process.platform!=='win32'},()=>{
  const {ask}=require('../desktop/plan-dialog');
  assert.equal(ask(null,true),true);assert.equal(ask(['Görünür model'],true),true);
+});
+const broken=code=>new Response('data: {"type":"response.output_text.delta","delta":"SECRET_PART"}\n\ndata: '+
+ JSON.stringify({type:'response.failed',response:{status:'failed',error:{code,message:'SECRET_DIAG'}}})+'\n\n');
+test('HTTP 200 streamed denials stop plan calls and keep diagnostics private',async()=>{
+ for(const [code,status,issue] of [
+  ['subscription_sharing_usage_limit_exceeded',429,'limit'],
+  ['subscription_sharing_user_not_eligible',403,'eligibility'],
+  ['subscription_sharing_unsupported_capability',400,'capability'],
+  ['subscription_sharing_route_not_supported',403,'route'],
+  ['subscription_sharing_invalid_user',401,'session'],
+  ['chatpass_v2_scope_not_authorized',403,'permission'],
+  ['chatpass_v2_invalid_authorization_context',403,'permission']
+ ]){
+  const h=harness(),s=await h.session();h.wait=broken(code);
+  await assert.rejects(send(s),e=>e.status===status&&!e.message.includes('SECRET'));
+  assert.equal(s.view().planIssue,issue);assert.equal(s.active(),false);
+  assert.doesNotMatch(JSON.stringify(s.view()),/SECRET|subscription_sharing/);
+  await assert.rejects(send(s));assert.equal(h.posts,1);
+ }
+});
+test('transient failures discard partial answers and require manual validation before a new task',async()=>{
+ for(const code of ['subscription_sharing_usage_unavailable','subscription_sharing_user_unavailable','SECRET_UNKNOWN']){
+  const h=harness(),s=await h.session();h.wait=broken(code);
+  assert.equal(s.preview({x:1},1),true);
+  await assert.rejects(send(s));const n=h.lookups;
+  assert.equal(s.view().planIssue,code.endsWith('usage_unavailable')?'usage':'temporary');
+  assert.equal(s.active(),true);assert.equal(s.preview({},1),false);
+  await assert.rejects(send(s));assert.equal(h.lookups,n);assert.equal(h.posts,1);
+  h.wait=null;assert.equal((await s.inspect()).state,'visible');assert.equal(h.posts,1);
+  assert.equal(s.confirm({x:1}),false);assert.equal(s.view().planIssue,undefined);
+  assert.equal((await send(s)).answer,'{}');assert.equal(h.posts,2);
+ }
+});
+test('temporary refresh failure preserves permission but an invalid grant closes it',async()=>{
+ for(const status of [503,400]){
+  const h=harness(),s=await h.session();h.now=40000;h.refreshFailure=status;
+  await assert.rejects(send(s));assert.equal(h.posts,0);assert.equal(h.refresh,1);
+  assert.equal(s.active(),status===503);h.refreshFailure=0;
+  await assert.rejects(send(s));assert.equal(h.refresh,1);
+  assert.equal((await s.inspect()).state,status===503?'visible':'closed');assert.equal(h.posts,0);
+ }
+});
+test('terminal marker before completion, refusal and HTTP denial cannot be bypassed by later payloads',async()=>{
+ for(const line of ['[DONE]','{"type":"response.refusal.done"}','{"type":"error","code":"unknown"}']){
+  await assert.rejects(stream(new Response('data: '+line+'\n\n'+await response().text())));
+ }
+ const h=harness(),s=await h.session();
+ h.wait=Response.json({error:{code:'subscription_sharing_usage_unavailable'}},{status:401});
+ await assert.rejects(send(s),{status:401});assert.equal(s.active(),false);
 });

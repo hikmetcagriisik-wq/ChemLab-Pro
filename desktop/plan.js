@@ -12,6 +12,23 @@ async function verify(token,id,nonce){
   if(nonce&&p.nonce!==nonce)throw Error('nonce');
   return p.sub;
 }
+// Keep only documented classifications. Provider messages and partial output
+// must never cross the desktop boundary, including an HTTP 200 failed stream.
+const planErrors=new Map([
+ ['subscription_sharing_usage_limit_exceeded',[429,'limit']],
+ ['subscription_sharing_usage_unavailable',[503,'usage']],
+ ['subscription_sharing_user_unavailable',[503,'temporary']],
+ ['subscription_sharing_user_not_eligible',[403,'eligibility']],
+ ['subscription_sharing_unsupported_capability',[400,'capability']],
+ ['subscription_sharing_route_not_supported',[403,'route']],
+ ['subscription_sharing_invalid_user',[401,'session']],
+ ['chatpass_v2_scope_not_authorized',[403,'permission']],
+ ['chatpass_v2_invalid_authorization_context',[403,'permission']]
+]);
+function failure(code,http=502){
+ const [status,planIssue]=planErrors.get(code)||[http,({401:'session',403:'permission',404:'model',429:'limit',503:'temporary'})[http]||'interrupted'];
+ return Object.assign(Error('plan'),{status,planIssue});
+}
 async function stream(response){
   const reader=response.body.pipeThrough(new TextDecoderStream());
   let buf='',answer='',size=0,done=false,usage;
@@ -21,9 +38,12 @@ async function stream(response){
     const lines=buf.split(/\r?\n/);buf=lines.pop();
     for(const line of lines){
       if(!line.startsWith('data:'))continue;
-      const raw=line.slice(5).trim();if(raw==='[DONE]')continue;
+      const raw=line.slice(5).trim();if(raw==='[DONE]'){if(!done)throw Error('incomplete');continue}
       const e=JSON.parse(raw);
-      if(done||['error','response.failed','response.incomplete','response.refusal.delta'].includes(e.type))throw Error('stream');
+      if(done)throw Error('stream');
+      if(e.type==='error'||e.type==='response.failed'||e.response?.error)
+       throw failure(e.response?.error?.code??e.error?.code??e.code);
+      if(['response.incomplete','response.refusal.delta','response.refusal.done'].includes(e.type))throw Error('stream');
       if(e.type==='response.output_text.delta'){
         if(typeof e.delta!=='string')throw Error('stream');
         answer+=e.delta;
@@ -47,10 +67,19 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
   let pending,session,epoch=0,refreshing,registered=registration;
   const reset=()=>{epoch++;pending=null;session=null;refreshing=null};
   async function call(url,options={}){
+    const generation=epoch;
     const r=await request(url,{redirect:'error',signal:AbortSignal.timeout(20000),...options});
     if(!r.ok){
-      if([401,403].includes(r.status))reset();
-      throw Object.assign(Error('plan'),{status:r.status});
+      let code;
+      try{
+        const details=await r.json();
+        code=typeof details.error==='string'?details.error:details.error?.code;
+      }catch{}
+      const problem=failure(code,r.status);
+      // An inconsistent body must not downgrade an HTTP denial to a transient error.
+      if([401,403,429].includes(r.status)&&problem.status!==r.status)Object.assign(problem,failure(null,r.status));
+      if(generation===epoch&&[401,403].includes(problem.status))reset();
+      throw problem;
     }
     return r;
   }
@@ -76,7 +105,15 @@ function createPlan({hostId,redirect,enabled=false,request=fetch,verifyToken=ver
         if(s!==session||data.scope!=null&&!grant(data))throw Error('revoked');
         Object.assign(s,credentials(data),{refresh:data.refresh_token||s.refresh});
         return s;
-      }catch{if(s===session)reset();throw Error('expired')}
+      }catch(e){
+        // A failed network exchange does not confirm revocation. Never replay it
+        // here. A new explicit catalogue check is needed after an outage.
+        if(s===session&&(e.status>=500||e.status===429||['TypeError','TimeoutError','AbortError'].includes(e.name))){
+          throw e.status?e:failure(null,503);
+        }
+        if(s===session)reset();
+        throw failure(null,401);
+      }
       finally{if(s===session)refreshing=null}
     })();
     return refreshing;

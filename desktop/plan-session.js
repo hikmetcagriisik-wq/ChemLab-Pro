@@ -7,7 +7,7 @@ function connect({plan,model,limit,personalUse,creditsOff}){
  const account=plan.info();
  need(personalUse===true&&creditsOff===true&&Number.isSafeInteger(limit)&&limit>=1&&limit<=10000);
  need(account.enabled&&account.signed&&account.granted&&validPlanModel(model)&&account.models.includes(model));
- let stopped=false,revoking,checking,reason;
+ let stopped=false,revoking,checking,reason,planIssue,revision=0;
  let catalog={state:'visible',at:Date.now()};
  const controller=new AbortController();
  const active=()=>{
@@ -15,7 +15,17 @@ function connect({plan,model,limit,personalUse,creditsOff}){
   return !stopped&&x.granted&&x.signed&&account.epoch===x.epoch&&x.models.includes(model);
  };
  const gates=controls({personal:true,model,limit,active});
- const stop=status=>{stopped=true;reason??=status;controller.abort()};
+ const stop=(status,issue)=>{if(!stopped){stopped=true;reason=status;planIssue=issue;controller.abort()}};
+ const pause=e=>{
+  if(stopped)return;
+  const code=[400,401,403,404,429,503].includes(e.status)?e.status:!active()?403:502;
+  if([400,401,403,404,429].includes(code))stop(code,e.planIssue);
+  else{
+   revision++;
+   gates.preview({},0); // invalidate an outstanding confirmation
+   planIssue=e.planIssue==='usage'?'usage':'temporary';
+  }
+ };
  const disconnect=()=>{
   stop();
   const signed=plan.info().signed;
@@ -26,19 +36,23 @@ function connect({plan,model,limit,personalUse,creditsOff}){
  // A manual listing and concurrent panel starts may share a listing already
  // in flight. A previous success is never authorization for a new response.
  async function inspect(){
+  const start=revision;
   if(!active())return {state:'closed',at:Date.now()};
   if(!checking)checking=(async()=>{
    try{
     const visible=await plan.validate(model);
     if(stopped)return {state:'closed',at:Date.now()};
+    if(start!==revision)return {state:'unreachable',at:Date.now(),http:503};
     if(!visible||!active()){
-     stop(403);
+     stop(403,visible?'permission':'model');
      return catalog={state:visible?'closed':'removed',at:Date.now()};
     }
+    planIssue=undefined;
     return catalog={state:'visible',at:Date.now()};
    }catch(e){
-    const code=[401,403,404,429].includes(e?.status)?e.status:!active()?403:502;
-    if(code!==502)stop(code);
+    if(stopped)return {state:'closed',at:Date.now()};
+    pause(e);
+    const code=reason||502;
     return catalog={state:code===429?'limited':code===502?'unreachable':code===404?'removed':'denied',at:Date.now(),http:code};
    }
   })().finally(()=>{checking=null});
@@ -46,6 +60,8 @@ function connect({plan,model,limit,personalUse,creditsOff}){
  }
  async function invoke(system,prompt,signal,onSend){
   if(!active())throw fail(403);
+  if(planIssue)throw fail(503);
+  const start=revision;
   const combined=AbortSignal.any([controller.signal,AbortSignal.timeout(260000),...signal?[signal]:[]]);
   combined.throwIfAborted();
   try{
@@ -58,21 +74,22 @@ function connect({plan,model,limit,personalUse,creditsOff}){
    const input=[{role:'developer',content:[{type:'input_text',text:system}]},
     {role:'user',content:[{type:'input_text',text:prompt}]}];
    const result=await plan.review(input,model,combined,account.epoch,()=>{
-    combined.throwIfAborted();gates.consume();onSend();
+    combined.throwIfAborted();if(start!==revision)throw fail(503);gates.consume();onSend();
    });
    combined.throwIfAborted();
-   if(!active())throw fail(403);
+   if(!active()||start!==revision)throw fail(403);
    const tokens=x=>Number.isSafeInteger(x)&&x>=0?x:null;
    return {answer:result.answer,model,usage:{input:tokens(result.usage?.input_tokens),output:tokens(result.usage?.output_tokens),web:0}};
   }catch(e){
-   if([401,403,404,429].includes(e.status)||!active()){
-    const code=e.status||403;
-    stop(code);throw fail(code);
+   if(stopped)throw fail(reason||403);
+   if([400,401,403,404,429].includes(e.status)||!active()){
+    pause(e);throw fail(reason||403);
    }
    if(combined.aborted)combined.throwIfAborted();
-   throw fail(502);
+   if(start===revision)pause(e);
+   throw fail(e.status===503?503:502);
   }
  }
- return {...gates,inspect,catalog:()=>({...catalog}),view:()=>({...gates.view(),reason,ended:!!revoking}),personal:true,active,invoke,disconnect,key:()=>'',close(){stop();plan.end()}};
+ return {...gates,preview:(...args)=>!planIssue&&gates.preview(...args),confirm:body=>!planIssue&&gates.confirm(body),inspect,catalog:()=>({...catalog}),view:()=>({...gates.view(),reason,planIssue,ended:!!revoking}),personal:true,active,invoke,disconnect,key:()=>'',close(){stop();plan.end()}};
 }
 module.exports={connect};
