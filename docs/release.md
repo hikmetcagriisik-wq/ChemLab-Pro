@@ -1,6 +1,14 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v176
+
+[Windows kurulumu ve kaldırma](windows-v176.md) · [Kullanım kılavuzu](studyo-v176.md)
+
+Kısıtları içeren talepler için istemci ve sunucu aynı sürüm olmalıdır. Yeni kullanıcı hesabı, anahtar veya veritabanı göçü gerekmez. Önizleme kısıtı geri iletmezse model isteği başlamaz. Testte her ekran boyutu için yeni Windows oturumu başlatın.
+
+Geri dönüşte şifreli yedek alın. Tüm uygulama sekmelerini kapatın. Önceki Windows paketini kendi klasöründen çalıştırın. Sunucuda onaylı dağıtımı doğrulayın. Eski sürümler yeni kısıtları uygulamayabilir. Yeni kayıtları eski istemcide düzenlemeyin, uygulama depolarını silmeyin.
+
 ## Stüdyo v175
 
 v175, v174 ve v173.1 geliştirmelerini içerir. Yeni anahtar, veri göçü veya ek model çağrısı gerektirmez. Kurulum için [Windows belgesine](windows-v175.md) bakın. v1 incelemeleri okunabilir. v2 incelemeleri için istemci ve sunucuyu birlikte güncelleyin.

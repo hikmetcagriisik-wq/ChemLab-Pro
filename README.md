@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v176 · Talepteki kısıtlar
+
+[Stüdyo](docs/studyo-v176.md) · [Windows](docs/windows-v176.md) · [Yayın ve geri dönüş](docs/release.md)
+
+“Siyah havuç olmasın, Spirulina sprey kurutma” yazıp **Hariç tutulanlar** bölümünü kontrol edin. Kısıtlar, yerel pilot ve uzman incelemesinde görünür. “Maltodekstrin istemiyorum” yazdığınızda bu bileşeni içeren reçete elenir. Tüm seçenekler elenirse formül zorlanmaz. İçerik ve etiket doğrulaması için ürün belgelerini inceleyin.
+
 ## ChemLab Pro v175 · Uzman incelemesi
 
 [Stüdyo](docs/studyo-v175.md) · [Windows](docs/windows-v175.md) · [Sürüm ve geri dönüş](docs/release.md)

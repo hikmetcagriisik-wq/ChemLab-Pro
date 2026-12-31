@@ -1,3 +1,7 @@
+# Stüdyo v176 · İstenen ve dışlanan bileşenler
+
+Yerel üretim ve fikir seçenekleri, uzman kapsamı ve normalize edilen adayların ortak bir kısıt denetimi var. Kısıtların sunucu önizlemesinde kaybolması onayı engeller. Haricî inceleme için mevcut hesap, onay ve kota kuralları geçerlidir. Ek model çağrısı yoktur. Bu çalışma sırasında canlı sürüm v174 olarak doğrulandı.
+
 # Stüdyo v175 · Uzmanlara iletilen proje bilgileri
 
 Yedi aşamada aynı kontrollü hedefler kullanılıyor. Formül ve ekipman kayıtları okunmadan ürün konusu, pigment ailesi ve belirtilen kısıtlar ayrıştırılıyor. Eski teknik inceleme ve deney kayıtları korunuyor. Ortam değişkenleri, erişim ve bütçe değişmedi. Ana dalın ve canlı hizmetin son doğrulanan sürümü v173.

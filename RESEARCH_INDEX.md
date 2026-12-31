@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v176 · İstenmeyen bileşenler
+
+Hariç tutma örnekleri sentetik talep ve sentetik adaylardır. Eş anlamlı terimler teknik eşleşmeye yardım eder. Formül adı ve bileşen adı, ürünün saflığı veya mevzuata uygunluğu konusunda yeterli kanıt sağlamaz. Resmî hüküm, alerjen uygunluğu veya beslenme beyanı üretilmez.
+
 ## v175 · Araştırma konularının kaynağı
 
 Ürün kataloğundaki genel teknik adlar, pigment ailesi, işlem türü ve belirtilen hedefler araştırmanın konusunu sınırlar. Konu eşleşmesi yayın, doğrulanmış yöntem veya ticari ürün belgesi sayılmaz. Deney önerisine dayanak olan pasajın yerel kimliği ve alıntısı ayrıca kontrol edilir.

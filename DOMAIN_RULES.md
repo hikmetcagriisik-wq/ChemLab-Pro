@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Açık kısıtlar ve olumlu hedefler
+
+Bir bileşenin kullanılmaması istendiğinde onu hammadde talebi olarak arama. Hariç tutulan girdiyi içeren adayı tümüyle ele. Tabloyu yeniden dengeleme veya ikameyi doğrulanmış gibi gösterme. “Berrak değil” ifadesinden berraklık hedefi çıkarma. “W/O değil O/W” yönünün su sürekli fazda olduğunu koru. “Şekersiz” ifadesi örnek şeker girdilerini elemeyi gerektirir. Etiket uygunluğu, içerik analizi ve ticari belgeler ayrıca doğrulanır.
+
 ## Aşama incelemesinde teknik kapsam
 
 Ürün hedefi ile ticari hammadde formu farklıdır. Açık berraklık talebi ile suda çözünürlüğü ayır. Karamel sınıfı yazılmamışsa varsayılan sınıfı kullanıcı hedefi diye aktarma. Kolon tipi dışında kolon ölçüsü, oran veya tesis parametresi paylaşma. Ölçümü öneriyle doldurma. Tanımsız alanları reddet.

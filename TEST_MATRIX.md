@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v176 · Hariç tutma denetimi
+
+- node --test test/requirements.test.js ile Türkçe ve İngilizce olumsuzluk, ters emülsiyon yönü, ticari adların korunması, aday ve ikame elemesi, şekerli adayın reddi, kısıtların revizyona aktarımı ve yedi görev sınanır.
+- node scripts/browser-requirements.cjs geçersiz onay önizlemesini, kullanıcının iptalini ve yerel şekersiz örneğin duruşunu ayrı Windows oturumlarında kontrol eder. CHEMLAB_TEST_WEBKIT=1 ile mobil kişisel plan simülasyonu çalışır.
+- node scripts/browser-stage-coach.cjs olumlu ve hariç tutulan konuları aynı istek içinde denetler. Gerçek model yerine yerel sentetik yanıtlar kullanır.
+
 ## Stüdyo v175 · Aşama bilgileri
 
 - node --test test/stage-coach.test.js ile eski kayıt, hatalı sürüm, ek alan, pigment uyuşmazlığı, açık berraklık ve ticari form ayrımı kontrol edilir.
