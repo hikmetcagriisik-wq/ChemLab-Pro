@@ -43,6 +43,10 @@
       allergen:'Süt içeriğini ve çapraz teması doğrulayın. Yumurta içeren alternatifleri ayrı değerlendirin.',
       alternative:'Krema tozu yerine doğrulanmış toz aroma denenirse yağ, gövde ve kullanım dozunu yeniden çalışın. Bu çalışma saf aroma konsantresi değildir.'
     },
+    mentorDry:{
+      title:'Danışman çeşnisi · kuru karışım',family:'seasoning',base:'dry_blend',rows:[],
+      steps:dry,checks:powderQC,alternative:'Oranlar danışman taslağıdır. Tadım ve analiz sonrası güncelleyin.'
+    },
     mayo:{
       title:'Mayonez tipi sos',family:'sauce',base:'o_w',
       rows:[
@@ -94,7 +98,7 @@
     if(!['%','kg','g'].includes(input.unit))errors.push('Birim seçin.');
     if(input.unit!=='%'&&!hasBatch)errors.push('Kütleyle giriş için parti miktarı gereklidir.');
     const rows=Array.isArray(input.rows)?input.rows:[];
-    if(rows.length<p.rows.length||rows.length>100)errors.push('Gerekli bileşenleri kontrol edin. En fazla 100 satır kullanılabilir.');
+    if(!rows.length||rows.length<p.rows.length||rows.length>100)errors.push('Gerekli bileşenleri kontrol edin. En fazla 100 satır kullanılabilir.');
     const ingredients=rows.map((r,i)=>{
       const [role,fn]=p.rows[i]||['',String(r?.function||'').trim()];
       const form=String(r?.name||'').trim(),key=form.toLocaleLowerCase('tr-TR');

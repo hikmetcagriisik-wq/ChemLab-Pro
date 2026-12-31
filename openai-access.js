@@ -16,6 +16,7 @@ const labels={
  model_not_found:'Model erişimi yok. Sunucudaki model ve izinleri kontrol edin.',
  not_found:'İstenen OpenAI kaynağı bulunamadı.',
  rate_limit_exceeded:'OpenAI hız sınırı doldu.',slow_down:'OpenAI istekleri yavaşlatılmalı.',
+ token_limit_exceeded:'İstek, hesabın dakikalık token sınırını aştı. Bir dakika sonra danışman kartındaki tek çağrılık soruyu kullanın.',
  limit_unknown:'OpenAI kota türünü doğrulamadı.',
  storage:'Yerel erişim kaydı okunamadı. Sunucu ayarlarını kontrol edin.'
 };
@@ -65,7 +66,7 @@ function createAccess({now=Date.now,directory}={}){
   if(!denied&&status!==429)return;
   const hard=denied||explicit||limitReason(detail)==='CREDIT_LIMIT';
   const code=reason(status,detail);
-  const wait=delay(headers,at)||(hard?0:900000);
+  const wait=delay(headers,at)||(hard?0:limitReason(detail)==='TOKEN_LIMIT'?60000:900000);
   const old=active();
   if(old?.code==='storage')return;
   // A concurrent transient failure must not clear an earlier spending stop.

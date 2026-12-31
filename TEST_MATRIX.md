@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v180 · Danışman
+
+- node --test test/mentor.test.js ile katalog bütünlüğü, %100 denge, kolon kütle dengesi, vegan seçim, asitli mor uyarısı, kristal pigment ve anonim paket sınanır.
+- node --test test/mentor-api.test.js ile tek çağrı, ikili denetim, otomatik tekrar olmaması, serbest metin reddi, kapalı Claude, token hatası ve MCP araçları sınanır. Model yanıtları sentetiktir.
+- node scripts/browser-mentor.cjs ile 320, 390 ve 1440 pikselde tasarım, okunabilirlik, sekme doldurma, elle yazılan alanın korunması, önizleme eşleşmesi ve cihaz içi reçete denetimi sınanır.
+
 ## Stüdyo v179 · Girdi formu ve sektör bülteni
 
 - node --test test/material-form.test.js test/material-binding.test.js test/pilot-review.test.js ile rol ayrımı, eksik ve çelişkili form, yanlış model satırı, eski revizyon, stok eşleşmesi ve ölçüm serisi sınanır.

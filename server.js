@@ -836,7 +836,7 @@ async function callCompatibleProvider(provider, systemPrompt, userPrompt, {probe
   const responseText = extractOpenAiResponseText(data);
   if (!responseText?.trim()){
     openaiStatus.record('incomplete',resp.status,'empty');
-    throw new Error(config.label + ' yanıtında metin bulunamadı.');
+    throw Object.assign(new Error(config.label + ' yanıtında metin bulunamadı.'),{code:'NO_TEXT'});
   }
   openaiStatus.record('completed',resp.status);
   const telemetry={model:data.model||config.model,usage:{input:data.usage?.input_tokens,output:data.usage?.output_tokens,web:(data.output||[]).filter(x=>x.type==='web_search_call').length}};
@@ -1374,6 +1374,7 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
 
 // Public sector feeds. Fixed topics, approved company names, no model call.
 require('./sector-watch').mount(app,{auth:requireAiAccessToken,limit:researchRateLimit});
+require('./mcp').mount(app,{limit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:300}),base:()=>String(process.env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')});
 
 app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);
@@ -1768,6 +1769,7 @@ app.post('/api/company-evidence',requireAiAccessToken,archiveRateLimit,(req,res)
 require('./expert').mount(app,{
  panelBudget:(count,reserve)=>budget.check(Array(count).fill('openai'),reserve),
  companyChecks:companyEvidence.checksFor,paused:name=>stopped(name)||budget.check([name])?.code===429,research:b=>require('./expert-evidence').collectEvidence(b,{searchLiterature:q=>searchOpenLiterature(q,{deep:b.factoryResearch===true}),searchRegulatory:fetchOfficialRegulatorySources}),auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,reserveProvider:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')});
+require('./mentor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code,safe:'Sunucu istek sınırına ulaşıldı.'});},openai:callCompatibleProvider.bind(null,'openai'),claude:require('./claude-client').createClaude()});
 require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>!stopped(name)&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 app.get('*', (req, res) => {
