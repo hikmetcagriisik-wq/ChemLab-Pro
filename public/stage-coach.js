@@ -20,18 +20,56 @@
  const need=ok=>{if(!ok)throw Error('Aşama, kaynak veya kapsam doğrulanamadı.')};
  const exact=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&
   Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&exact(a[k],b[k])));
- function profile(d,stage){
+ const engine=()=>typeof module==='object'?require('./rd-engine'):root.ChemRD;
+ const families={anthocyanin:'Antosiyanin',beet:'Pancar pigmenti',spirulina:'Spirulina',safflower:'Aspir',crocin:'Krosin',curcumin:'Kurkumin',paprika:'Paprika',lutein:'Lutein',carotene:'Karoten',lycopene:'Likopen',annatto:'Annatto',chlorophyll:'Klorofil'};
+ const names={colorant:'Renklendirici',extraction:'Ekstraksiyon',seasoning:'Çeşni',sauce:'Sos',glaze:'Parlatıcı',beverage_powder:'İçecek tozu',finished_food:'Son ürün',
+  fat_filling:'Yağlı dolgu',beverage:'İçecek',mayonnaise:'Mayonez',tomato_sauce:'Domates sosu',dairy:'Süt ürünü',bakery:'Fırıncılık',confectionery:'Şekerleme',snack:'Atıştırmalık',
+  oil_solution:'Yağda çözünür',oil_continuous:'Sürekli yağ fazı',water_solution:'Suda çözünür',water_continuous:'Sürekli su fazı',powder_sd:'Sprey kurutma',dry_blend:'Toz karışım',anhydrous:'Susuz sistem',
+  green:'Yeşil',purple:'Mor',blue:'Mavi',orange:'Turuncu',yellow:'Sarı',pink:'Pembe',red:'Kırmızı',brown:'Kahverengi',w_o:'W/O',o_w:'O/W',
+  cajun:'Kajun',aioli:'Aioli',ranch:'Ranch',tiramisu:'Tiramisu',chicken:'Tavuk',bbq:'Barbekü',cheese:'Peynir',hot:'Acı',garlic:'Sarımsak'};
+ // Only topics identified in the brief. Never inspect recipe rows or equipment records.
+ function topics(i,target){
+  const c={},source=engine().catalogue.find(x=>x.id===i.raw);
+  if(source)c.raw=source.id;
+  if(typeof i.pigment==='string'&&Object.hasOwn(families,i.pigment)&&(!source||source.family===i.pigment))c.pigment=i.pigment;
+  if(i.clearBeverage===true&&i.app==='beverage')c.clearBeverage=true;
+  if(i.pistachio===true&&i.color==='green')c.pistachio=true;
+  if(i.noCode===true)c.noCode=true;
+  if(target==='extraction'&&['bed','resin'].includes(i.column?.mode))c.column={mode:i.column.mode};
+  if(target==='colorant'&&i.makeCaramel===true)c.makeCaramel=true;
+  if(engine().caramelClasses.some(x=>x.id===i.caramelCode))c.caramelCode=i.caramelCode;
+  return c;
+ }
+ function terms(r){
+  const c=r.topics||{},m=r.matrix;
+  return [r.term,m.form==='powder_sd'&&'spray drying',m.emulsion==='w_o'&&'water in oil emulsion',
+   m.emulsion==='o_w'&&'oil in water emulsion',m.app==='beverage'&&'beverage',m.flavor,
+   c.clearBeverage&&'clarity',c.column?.mode==='bed'&&'packed bed extraction',c.column?.mode==='resin'&&'resin adsorption',
+   c.caramelCode&&'E'+c.caramelCode,c.pigment&&'pigment '+c.pigment].filter(Boolean);
+ }
+ function summary(r){
+  const c=r.topics||{},k=r.known,source=engine().catalogue.find(x=>x.id===c.raw);
+  const labels=[names[r.target],...Object.values(r.matrix).map(x=>names[x]),source?.name,families[c.pigment],
+   c.clearBeverage&&'Berraklık',c.pistachio&&'Fıstık yeşili',c.noCode&&'E kodsuz hedef',
+   c.column?.mode==='bed'&&'Dolgulu kolon',c.column?.mode==='resin'&&'Reçine adsorpsiyonu',
+   c.makeCaramel&&'Karamel üretimi',c.caramelCode&&'E'+c.caramelCode.toUpperCase()];
+  const values=[k.ph!=null&&'pH '+k.ph,k.temp!=null&&k.temp+' °C',k.seconds!=null&&k.seconds+' sn'];
+  return [...new Set(labels.filter(Boolean)),...values.filter(Boolean).map(x=>x.replace('.',','))];
+ }
+ function profile(d,stage,version=2){
   const b=d.brief,i=b.intent||{},matrix={},known={};
   for(const [k,list] of Object.entries(enums))if(list.includes(i[k]))matrix[k]=i[k];
   for(const [k,[min,max]] of Object.entries(bounds)){
    const v=b.known?.[k]??i.requested?.[k];
    if(Number.isFinite(v)&&v>=min&&v<=max)known[k]=v;
   }
-  return {v:1,stage:tasks[stage].id,target:b.manufacturingTarget||i.target,matrix,known};
+  const target=b.manufacturingTarget||i.target,extra=topics(i,target);
+  const r={v:1,stage:tasks[stage].id,target,matrix,known};
+  return version===2&&Object.keys(extra).length?{...r,v:2,topics:extra}:r;
  }
  function request(r){
   const stage=tasks.findIndex(x=>x.id===r.stage);
-  need(stage>=0&&targets.includes(r.target)&&exact(r,profile({brief:{manufacturingTarget:r.target,intent:r.matrix,known:r.known}},stage)));
+  need(stage>=0&&targets.includes(r.target)&&exact(r,profile({brief:{manufacturingTarget:r.target,intent:{...r.matrix,...r.topics},known:r.known}},stage,r.v)));
   return {mode:'openai',consult:true,question:'Teknik aşama incelemesi',manufacturingTarget:r.target,known:r.known,stageReview:r};
  }
  function validate(body){
@@ -40,7 +78,7 @@
   return {...r,...tasks.find(x=>x.id===r.stage)};
  }
  const metrics={ph:'pH',delta:'Renk farkı',temp:'Ürün sıcaklığı',seconds:'İşlem süresi',viscosity:'Viskozite',haze:'Bulanıklık',active:'Aktif madde',moisture:'Nem',solids:'Kuru madde',water:'Su aktivitesi',yield:'Kütle verimi',retention:'Renk retansiyonu',other:'Diğer inceleme'};
- const instruction=' stageReview görevine odaklan. Yalnız şu JSON alanlarını döndür: answer (Türkçe, en çok 420 karakter), stage (stageReview.stage kodu), metric (deney ve yönteme uygun tek kod '+Object.entries(metrics).map(([k,v])=>k+' = '+v).join(', ')+'), reason, risk, experiment, method, criterion (her biri dolu, en çok 200 karakter), sourceIds (en çok 3 geçerli kaynak ID), passage (verilen metindeki [ID:sıra] kodu, köşeli parantezsiz). Kanıt yoksa sourceIds boş liste ve passage null. Hedefler ölçüm değildir. Deney ve durdurma koşulu öner. Reçete, kesin doz ve üretim onayı verme.';
+ const instruction=' stageReview görevine odaklan. topics yalnız teknik konuları gösterir. Ürün formunu pigmentin ticari formu sayma. Berraklık hedefinde bulanıklık ve pH etkisini, kurutmada ölçüm eksiklerini değerlendir. Yalnız şu JSON alanlarını döndür: answer (Türkçe, en çok 420 karakter), stage (stageReview.stage kodu), metric (deney ve yönteme uygun tek kod '+Object.entries(metrics).map(([k,v])=>k+' = '+v).join(', ')+'), reason, risk, experiment, method, criterion (her biri dolu, en çok 200 karakter), sourceIds (en çok 3 geçerli kaynak ID), passage (verilen metindeki [ID:sıra] kodu, köşeli parantezsiz). Kanıt yoksa sourceIds boş liste ve passage null. Hedefler ölçüm değildir. Deney ve durdurma koşulu öner. Reçete, kesin doz ve üretim onayı verme.';
  function check(a,r,sources){
   need(a&&exact(Object.keys(a).sort(),['answer','criterion','experiment','method','metric','passage','reason','risk','sourceIds','stage'])&&a.stage===r.stage&&typeof a.metric==='string'&&Object.hasOwn(metrics,a.metric));
   for(const k of ['answer','reason','risk','experiment','method','criterion'])
@@ -72,7 +110,7 @@
   try{
    const a=active(),stage=tasks.findIndex(t=>t.id===link.review.stage);
    const text=snapshot(a.data,link.position);
-   return stage===a.stage&&exact(link.review,profile(a.data,stage))&&link.pilot===await stamp(text)&&
+   return stage===a.stage&&exact(link.review,profile(a.data,stage,link.review.v))&&link.pilot===await stamp(text)&&
     active()?.stage===stage&&snapshot(active().data,link.position)===text;
   }catch{return false}
  }
@@ -95,7 +133,11 @@
   add(box,'p',t.next);
   const msg=add(box,'p');msg.setAttribute('role','status');
   try{request(r)}catch{msg.textContent='Önce ürün hedefini belirleyin. Yerel kontrol açık.';return}
-  add(box,'small','Yalnız aşama, ürün sınıfı, matris ve belirtilen pH, sıcaklık, süre hedefleri paylaşılır. Reçete ve kayıtlar cihazda kalır.');
+  const preview=add(box,'div',null,'rdCoachScope');
+  add(preview,'strong','Paylaşılacak proje bilgileri');
+  const list=add(preview,'ul');
+  for(const label of [t.label,...summary(r)])add(list,'li',label);
+  add(preview,'small','Yalnız teknik konular ve hedefler. Talep metni, reçete, parti miktarı ve ölçümler paylaşılmaz.');
   const b=add(box,'button','Uzman kapsamını önizle','btn');
   const out=add(section,'div',null,'rdStageResult');
   const guard=()=>section.isConnected&&snapshot(d,position)===snapshotText;
@@ -130,6 +172,6 @@
    finally{b.disabled=false}
   };
  }
- const api={tasks,metrics,request,profile,validate,check,note,instruction,current,mount,render};
+ const api={tasks,metrics,summary,terms,request,profile,validate,check,note,instruction,current,mount,render};
  if(typeof module==='object')module.exports=api;else root.StageCoach=api;
 })(globalThis);

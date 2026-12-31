@@ -2,6 +2,7 @@
 // Real local application routes, isolated browser profiles and synthetic model responses.
 const assert=require('node:assert/strict'),path=require('node:path'),{chromium,webkit}=require('playwright-core');
 const synthetic=require('./windows-api-fixture.cjs'),review=require('../public/stage-coach');
+const contextGuide=process.env.CHEMLAB_CONTEXT_GUIDE==='1';
 const guide=process.env.CHEMLAB_STAGE_GUIDE==='1';
 const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
 async function run(width){
@@ -52,6 +53,12 @@ async function run(width){
   }
   await box.locator(':scope > details > summary').click();
 
+  const scope=box.locator('.rdCoachScope');
+  assert.match(await scope.innerText(),/Spirulina/);
+  assert.match(await scope.innerText(),/Sprey kurutma/);
+  assert.doesNotMatch(await scope.innerText(),/PRIVATE|250/);
+  await fit();
+  if(contextGuide&&!mobile&&width===390)await box.screenshot({path:'../../outputs/context-v175.png'});
   const launch=()=>click(box,'Uzman kapsamını önizle');
   await c.setOffline(true);await launch();await box.getByText(/Çevrimdışı çalışma/).waitFor();
   assert.equal(bodies.length,0);await c.setOffline(false);
@@ -63,6 +70,8 @@ async function run(width){
   await launch();await box.getByText(/İnceleme iptal edildi/).waitFor();
   assert.equal(app.calls.length,0);assert.deepEqual(bodies,[req]);
   assert.match(dialogs[0],/Üretim prosesi/);assert.doesNotMatch(dialogs[0],/PRIVATE|250 kg/);
+  assert.match(dialogs[0],/Spirulina/);assert.match(dialogs[0],/spray drying/);
+  assert.equal(req.stageReview.topics.raw,'spirulina');
   allow=true;await launch();
   const answer=box.locator('.rdCoachAnswer');await answer.waitFor();
   assert.equal(app.calls.length,5);assert.equal(app.reviews.length,5);

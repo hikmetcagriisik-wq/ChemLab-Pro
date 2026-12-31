@@ -341,7 +341,7 @@
    ...(body.useCompanyChecks?['Onayınıza sunulan arşiv kontrolleri',...window.ChemArchiveLocal.checkTexts(body.archiveChecks),
     ...(body.archiveChecks.length?[]:['Eşleşen kontrol yok.'])]:[]),
    ...(body.stageReview?[plan.stageReview.label+' · '+plan.stageReview.task,
-    'Hedef · '+(targetNames[plan.scope]||plan.scope)+' · '+(Object.values(plan.stageReview.matrix).join(', ')||'Matris belirtilmedi'),
+    'Proje · '+StageCoach.summary(plan.stageReview).join(' · '),
     'Tartımlar, proje kodu, arşiv ve ölçümler gönderilmez.']:[]),
    ...(body.measurementReview?[plan.measurementReview.family,...plan.measurementReview.topics.map(x=>x.observation+' · '+x.check)]:[]),
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',

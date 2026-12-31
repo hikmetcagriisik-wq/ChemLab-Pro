@@ -106,7 +106,7 @@ function prepare(body){
  const k=body?.known&&typeof body.known==='object'?body.known:{};
  const previous=body?.followUp===true&&Array.isArray(body?.priorTerms)?body.priorTerms.slice(0,30).filter(t=>typeof t==='string'&&techTerms(t).includes(t)):[];
  const terms=[...new Set([...techTerms([question,body?.technicalContext,k.matrix,k.color,k.form,k.targetForm,k.phase,k.family].map(v=>typeof v==='string'?v.slice(0,4000):'').join(' ')),...previous])];
- if(stageReview)terms.push(stageReview.term);
+ if(stageReview)for(const t of StageCoach.terms(stageReview))if(!terms.includes(t))terms.push(t);
  if(body?.consult===true){
   const purpose=body.aim==='idea'?'new product development':body.aim==='problem'?'troubleshooting':null;
   if(purpose&&!terms.includes(purpose))terms.push(purpose);
@@ -135,7 +135,10 @@ function prepare(body){
  const manufacturingTarget=Product.targetFor(body,question);
  const inferred=RD.intent(question);
  const intent=inferred.sourceCode&&manufacturingTarget==='extraction'?inferred:RD.intent(question,manufacturingTarget);
- if(stageReview)Object.assign(intent,stageReview.matrix);
+ if(stageReview){
+  Object.assign(intent,stageReview.matrix,stageReview.topics);
+  if(intent.caramelCode){intent.caramel=intent.caramelCode;intent.explicitCaramel=true}
+ }
  if(intent.sourceCode)terms.push(intent.sourceCode);
  if(intent.makeCaramel)terms.push('caramel manufacture');
  if(body?.followUp===true&&body?.priorIntent&&typeof body.priorIntent==='object'){const allowed={app:['fat_filling','beverage','mayonnaise','tomato_sauce','dairy','bakery','confectionery','snack'],phase:['oil_solution','oil_continuous','water_solution','water_continuous'],color:['green','purple','blue','orange','yellow','pink','red','brown'],pigment:[...new Set(RD.catalogue.map(c=>c.family))],raw:RD.catalogue.map(c=>c.id),flavor:['cajun','aioli','ranch','tiramisu','chicken','bbq','cheese','hot','garlic'],form:['powder_sd','dry_blend','anhydrous']}; for(const [k,values] of Object.entries(allowed))if(['unknown','auto','unspecified'].includes(intent[k])&&values.includes(body.priorIntent[k]))intent[k]=body.priorIntent[k];}
