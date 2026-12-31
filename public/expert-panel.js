@@ -317,6 +317,10 @@
   if(!r.ok)throw Error(r.status===401?'ChemLab oturumu doğrulanamadı.':r.status===422?'Teknik hedefi ve matrisi belirtin.':'İş kapsamı alınamadı. Model çağrılmadı.');
   const {ok,plan,available}=await r.json();
   if(!ok||plan?.version!==1||!Number.isSafeInteger(plan.maxCalls)||!Array.isArray(plan.roles))throw Error('İş kapsamı doğrulanamadı. Model çağrılmadı.');
+  const withheld=ChemRD.excludeCodes(plan.exclude);
+  const required=[...ChemRD.requirements(body.question).exclude,...ChemRD.excludeCodes(body.priorIntent?.exclude),...ChemRD.excludeCodes(body.stageReview?.topics?.exclude)];
+  if(required.some(id=>!withheld.includes(id))||plan.exclude&&JSON.stringify(withheld)!==JSON.stringify(plan.exclude))
+   throw Error('Hariç tutulan konular doğrulanamadı. Model çağrılmadı.');
   if(body.stageReview&&(!plan.panels||JSON.stringify(plan.stageReview)!==JSON.stringify(StageCoach.validate(body))))
    throw Error('Aşama veya uzman kapsamı değişti. Model çağrılmadı.');
   if(body.measurementReview&&JSON.stringify(plan.measurementReview)!==JSON.stringify(MeasurementReview.validate(body)))
@@ -344,6 +348,7 @@
     'Proje · '+StageCoach.summary(plan.stageReview).join(' · '),
     'Tartımlar, proje kodu, arşiv ve ölçümler gönderilmez.']:[]),
    ...(body.measurementReview?[plan.measurementReview.family,...plan.measurementReview.topics.map(x=>x.observation+' · '+x.check)]:[]),
+   withheld.length&&!body.stageReview?'Hariç tutulanlar · '+ChemRD.excludedLabels(plan).join(', '):'',
    'Teknik terimler · '+(plan.terms.join(', ')||'—'),values.length?'Hedefler · '+values.join(' / '):'',
    plan.panels?plan.panels+' panel · '+plan.roles.join(', '):'Bağımsız uzman panelleri kapalı.',
    plan.peerReview?'İki teknik çalışma → ayrı denetim → koordinatör yanıtı. Aynı model, dört panel.':'',
@@ -713,6 +718,13 @@
     d.selectedRecipe=null;d.autoDraft=false;if(current===2||current===3)current=1;
    }
    panel.replaceChildren();if(isMain){mainStage=current;persist(d,current);}
+   if(d.brief.intent?.exclude?.length){
+    const notice=make('section',null,'rdExclusions');
+    notice.append(make('strong','Hariç tutulanlar · '+ChemRD.excludedLabels(d.brief.intent).join(', ')),
+     make('small',ranked.some(x=>x.selectable)?'Bileşim ve taşıyıcıları ürün belgesiyle kontrol edin. Etiket uygunluğu doğrulanmadı.':
+     'Kısıtlara uyan seçilebilir pilot yok. Alternatif bileşen, form ve işlevi belirtin.'));
+    panel.append(notice);
+   }
    if(current===1&&recipeOnly){
     compactRecipes(panel,d,ranked,(index,openStation)=>{
      candidatePreview=index;recipeOnly=false;paint();
@@ -1236,7 +1248,7 @@
   if(desktopOffline){out.replaceChildren(make('p','Çevrimdışı paket model isteği göndermez. Yetkili API için desktop/OpenAI.cmd kullanın.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return}
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
   if(!body.measurementReview&&el('privateChecks')?.checked){
-   body.archiveChecks=window.localPilotChecks?.(body.question)||[];
+   body.archiveChecks=window.localPilotChecks?.(ChemRD.requirements(body.question).positive)||[];
    if(mode==='openai'&&specialistPlan)body.useCompanyChecks=true;
   }
   body.mode=mode;
@@ -1651,11 +1663,12 @@
   const {known,errors}=ChemBrief.targets(question);
   if(question.length>4000)errors.unshift('Talebi 4000 karaktere kısaltın.');
   const ambiguous=known.batchKg==null&&/\d\s*(kg|kilogram|g|gram|ton)\b/i.test(question);
-  strip.replaceChildren();strip.hidden=!ambiguous&&!errors.length&&!Object.keys(known).length;
+  strip.replaceChildren();strip.hidden=!ambiguous&&!errors.length&&!Object.keys(known).length&&!i.exclude?.length;
   brief.setAttribute('aria-invalid',String(!!errors.length));
   if(!strip.hidden){
    const label={ph:'pH',temp:'Sıcaklık',seconds:'Süre',batchKg:'Parti'},unit={ph:'',temp:' °C',seconds:' sn',batchKg:' kg'};
-   strip.append(make('small','Talepteki hedefler · ölçüm yapılmadı'));
+   if(i.exclude?.length)strip.append(make('p','Hariç tutulanlar · '+ChemRD.excludedLabels(i).join(', '),'rdExclusions'));
+   if(Object.keys(known).length)strip.append(make('small','Talepteki hedefler · ölçüm yapılmadı'));
    for(const [k,v] of Object.entries(known)){
     const item=make('span',label[k]+' ');
     item.append(make('strong',v.toLocaleString('tr-TR',{maximumSignificantDigits:15})+unit[k]));strip.append(item);

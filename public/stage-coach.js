@@ -38,6 +38,12 @@
   if(target==='extraction'&&['bed','resin'].includes(i.column?.mode))c.column={mode:i.column.mode};
   if(target==='colorant'&&i.makeCaramel===true)c.makeCaramel=true;
   if(engine().caramelClasses.some(x=>x.id===i.caramelCode))c.caramelCode=i.caramelCode;
+  const ids=engine().excludeCodes(i.exclude);
+  if(ids.length){
+   c.exclude=ids;
+   if(ids.includes(c.raw)||ids.includes(c.pigment)){delete c.raw;delete c.pigment}
+   if(ids.includes('clear'))delete c.clearBeverage;
+  }
   return c;
  }
  function terms(r){
@@ -52,7 +58,7 @@
   const labels=[names[r.target],...Object.values(r.matrix).map(x=>names[x]),source?.name,families[c.pigment],
    c.clearBeverage&&'Berraklık',c.pistachio&&'Fıstık yeşili',c.noCode&&'E kodsuz hedef',
    c.column?.mode==='bed'&&'Dolgulu kolon',c.column?.mode==='resin'&&'Reçine adsorpsiyonu',
-   c.makeCaramel&&'Karamel üretimi',c.caramelCode&&'E'+c.caramelCode.toUpperCase()];
+   c.makeCaramel&&'Karamel üretimi',c.caramelCode&&'E'+c.caramelCode.toUpperCase(),...engine().excludedLabels(c).map(x=>'Hariç · '+x)];
   const values=[k.ph!=null&&'pH '+k.ph,k.temp!=null&&k.temp+' °C',k.seconds!=null&&k.seconds+' sn'];
   return [...new Set(labels.filter(Boolean)),...values.filter(Boolean).map(x=>x.replace('.',','))];
  }
@@ -69,6 +75,8 @@
  }
  function request(r){
   const stage=tasks.findIndex(x=>x.id===r.stage);
+  const ids=engine().excludeCodes(r.topics?.exclude);
+  need(!ids.includes(r.matrix?.emulsion)&&!(ids.includes('spray')&&r.matrix?.form==='powder_sd'));
   need(stage>=0&&targets.includes(r.target)&&exact(r,profile({brief:{manufacturingTarget:r.target,intent:{...r.matrix,...r.topics},known:r.known}},stage,r.v)));
   return {mode:'openai',consult:true,question:'Teknik aşama incelemesi',manufacturingTarget:r.target,known:r.known,stageReview:r};
  }

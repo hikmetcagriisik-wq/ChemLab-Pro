@@ -54,7 +54,8 @@ test('Önizleme, sadece açık konuları gösterir ve hedefi ölçüme dönüşt
  assert.deepEqual(coach.summary(review),['Renklendirici','İçecek','Suda çözünür','Mor','Berraklık','pH 3,4','85 °C','30 sn']);
  const show=t=>coach.summary(coach.profile(product(t),0)).join(' ');
  assert.doesNotMatch(show('Suda çözünür mor içecek'),/Berraklık/);
- assert.doesNotMatch(show('Berrak değil bulanık mor içecek'),/Berraklık/);
+ assert.match(show('Berrak değil bulanık mor içecek'),/Hariç · Berraklık/);
+ assert.equal(coach.profile(product('Berrak değil bulanık mor içecek'),2).topics.clearBeverage,undefined);
  assert.match(show('E kodsuz parlatıcı'),/E kodsuz/);
  assert.doesNotMatch(show('Karamel renklendirici'),/E150/);
  assert.match(show('E150D üretimi'),/E150D/);

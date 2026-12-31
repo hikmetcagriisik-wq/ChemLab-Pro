@@ -2,6 +2,7 @@
 // Real local application routes, isolated browser profiles and synthetic model responses.
 const assert=require('node:assert/strict'),path=require('node:path'),{chromium,webkit}=require('playwright-core');
 const synthetic=require('./windows-api-fixture.cjs'),review=require('../public/stage-coach');
+const limitsGuide=process.env.CHEMLAB_LIMITS_GUIDE==='1';
 const contextGuide=process.env.CHEMLAB_CONTEXT_GUIDE==='1';
 const guide=process.env.CHEMLAB_STAGE_GUIDE==='1';
 const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
@@ -43,7 +44,9 @@ async function run(width){
   assert.match(manual[1],process.argv[3]?/application\/pdf/:/text\/plain/);
   await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg PRIVATE');
   await p.locator('#rdTargetStrip').getByText(/Parti kütlesi belirsiz/).waitFor();
-  await p.locator('#universalBrief').fill('Spirulina sprey kurutma parti 250 kg PRIVATE');
+  await p.locator('#universalBrief').fill('Siyah havuç olmasın, Spirulina sprey kurutma parti 250 kg PRIVATE');
+  await p.locator('#rdTargetStrip .rdExclusions').filter({hasText:'Siyah havuç'}).waitFor();
+  assert.equal(bodies.length,0);
   await p.locator('#rdTargetStrip').getByText('250 kg',{exact:true}).waitFor();
   await click(p,'Çevrimdışı pilot oluştur');
   const out=p.locator('#expertProjectOut'),box=out.locator('.rdCoach').first();
@@ -56,6 +59,8 @@ async function run(width){
   const scope=box.locator('.rdCoachScope');
   assert.match(await scope.innerText(),/Spirulina/);
   assert.match(await scope.innerText(),/Sprey kurutma/);
+  assert.match(await scope.innerText(),/Hariç · Siyah havuç/);
+  if(limitsGuide&&!mobile&&width===390)await box.screenshot({path:'../../outputs/kisit-v176.png'});
   assert.doesNotMatch(await scope.innerText(),/PRIVATE|250/);
   await fit();
   if(contextGuide&&!mobile&&width===390)await box.screenshot({path:'../../outputs/context-v175.png'});
@@ -72,6 +77,8 @@ async function run(width){
   assert.match(dialogs[0],/Üretim prosesi/);assert.doesNotMatch(dialogs[0],/PRIVATE|250 kg/);
   assert.match(dialogs[0],/Spirulina/);assert.match(dialogs[0],/spray drying/);
   assert.equal(req.stageReview.topics.raw,'spirulina');
+  assert.deepEqual(req.stageReview.topics.exclude,['black_carrot']);
+  assert.match(dialogs[0],/Hariç · Siyah havuç/);
   allow=true;await launch();
   const answer=box.locator('.rdCoachAnswer');await answer.waitFor();
   assert.equal(app.calls.length,5);assert.equal(app.reviews.length,5);
