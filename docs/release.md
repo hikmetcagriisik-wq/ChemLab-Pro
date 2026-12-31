@@ -1,6 +1,12 @@
 
 # Yayın öncesi kontrol
 
+## Stüdyo v177
+
+[Windows kurulumu ve kaldırma](windows-v177.md) · [Kullanım kılavuzu](studyo-v177.md) · [Son canlı doğrulama](v176-canli.md)
+
+Windows başlatıcılarını ve arayüzü birlikte güncelleyin. Yeni hesap, ortam değişkeni veya veritabanı göçü gerekmez. Önce yerel yedeği alın. Kişisel bağlantıyı sonlandırıp pencereleri kapatın. Geri dönüş için v176 paketini ayrı klasörde açın. Akış hatası sonrası eski sürümde aynı isteği yinelemeyin. Ücret, kullanım ve izin durumunu resmî hesap ekranında doğrulayın.
+
 ## Stüdyo v176
 
 [Windows kurulumu ve kaldırma](windows-v176.md) · [Kullanım kılavuzu](studyo-v176.md)

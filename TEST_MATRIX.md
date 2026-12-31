@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v177 · Kişisel planda kesinti
+
+- node --test test/plan-expert.test.js ile HTTP hatalarını, akış içindeki hataları, yenileme kesintisini ve izin iptalini denetleyin.
+- node scripts/browser-plan-errors.cjs ile 320, 390 ve 1440 pikselde sentetik plan kesintisini çalıştırın. WebKit için CHEMLAB_TEST_WEBKIT=1 kullanın. Tek çağrıdan sonra tekrar yok, kısmi yanıt yok, yerel çalışma açık olmalı.
+- Gerçek kullanıcı girişi, model izni ve kalan plan kotası bu kontrollerin kapsamı dışındadır.
+
 ## Stüdyo v176 · Hariç tutma denetimi
 
 - node --test test/requirements.test.js ile Türkçe ve İngilizce olumsuzluk, ters emülsiyon yönü, ticari adların korunması, aday ve ikame elemesi, şekerli adayın reddi, kısıtların revizyona aktarımı ve yedi görev sınanır.

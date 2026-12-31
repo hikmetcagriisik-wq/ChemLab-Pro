@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v177 · Windows kişisel planı
+
+[Stüdyo](docs/studyo-v177.md) · [Windows](docs/windows-v177.md) · [v176 canlı denetimi](docs/v176-canli.md)
+
+Kişisel plan yanıtı kesildiğinde **OpenAI · Görev ve kullanım** ekranından duruş nedenini inceleyin. Planın geçici olarak yanıt verememesi, izin iptali ve kota sınırı ayrı gösterilir. Kota yenilenme zamanı ve ücret tahmin edilmez. Yerel araçlar açık kalır.
+
 ## ChemLab Pro v176 · Talepteki kısıtlar
 
 [Stüdyo](docs/studyo-v176.md) · [Windows](docs/windows-v176.md) · [Yayın ve geri dönüş](docs/release.md)

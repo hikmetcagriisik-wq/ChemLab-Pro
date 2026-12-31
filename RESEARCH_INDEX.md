@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v177 · Kişisel planın hata durumları
+
+[OpenAI hata yönetimi](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery) ve [model yanıt akışı](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) kişisel kullanım reddini, geçici kesintiyi ve akışın tamamlanmasını değerlendirmek için kullanıldı. Belgeler bu hesaba izin verildiğini göstermez.
+
 ## v176 · İstenmeyen bileşenler
 
 Hariç tutma örnekleri sentetik talep ve sentetik adaylardır. Eş anlamlı terimler teknik eşleşmeye yardım eder. Formül adı ve bileşen adı, ürünün saflığı veya mevzuata uygunluğu konusunda yeterli kanıt sağlamaz. Resmî hüküm, alerjen uygunluğu veya beslenme beyanı üretilmez.

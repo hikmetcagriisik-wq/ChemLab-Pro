@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## Kesintiye uğrayan kişisel inceleme
+
+HTTP 200 tek başına sonuç sayılmaz. Yarım kalan veya reddedilen incelemeyi taslağa geçirme. Geçici kesintide bekleyen onayı geçersiz kıl. Oturum sayacından kalan ChatGPT kotası veya kredi bakiyesi çıkarma.
+
 ## Açık kısıtlar ve olumlu hedefler
 
 Bir bileşenin kullanılmaması istendiğinde onu hammadde talebi olarak arama. Hariç tutulan girdiyi içeren adayı tümüyle ele. Tabloyu yeniden dengeleme veya ikameyi doğrulanmış gibi gösterme. “Berrak değil” ifadesinden berraklık hedefi çıkarma. “W/O değil O/W” yönünün su sürekli fazda olduğunu koru. “Şekersiz” ifadesi örnek şeker girdilerini elemeyi gerektirir. Etiket uygunluğu, içerik analizi ve ticari belgeler ayrıca doğrulanır.

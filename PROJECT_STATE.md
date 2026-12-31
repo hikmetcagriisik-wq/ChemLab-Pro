@@ -1,3 +1,7 @@
+# Stüdyo v177 · Kesintide güvenli çalışma
+
+v176 mevcut Render hizmetinde. v177 Windows plan hatalarını akış içinde de tanır. Oturum izni korunabilen geçici sorunlarda sonraki deneme için elle katalog denetimi gerekir. Sağlayıcı testleri sentetiktir.
+
 # Stüdyo v176 · İstenen ve dışlanan bileşenler
 
 Yerel üretim ve fikir seçenekleri, uzman kapsamı ve normalize edilen adayların ortak bir kısıt denetimi var. Kısıtların sunucu önizlemesinde kaybolması onayı engeller. Haricî inceleme için mevcut hesap, onay ve kota kuralları geçerlidir. Ek model çağrısı yoktur. Bu çalışma sırasında canlı sürüm v174 olarak doğrulandı.

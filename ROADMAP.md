@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v177 · Kişisel bağlantı
+
+Kota, geçici kesinti ve izin kaybı ayrıldı. Açık doğrulama adımı, kullanıcının resmî oturumu ile izinli model kataloğunu ve maliyet ayarlarını kontrol etmek. Sentetik akış gerçek plan erişimini kanıtlamaz.
+
 ## v176 · Talep yorumlama
 
 Bileşen ve proses kısıtları kontrollü terimler üzerinden ayrıştırılır. Ticari karışımların gerçek bileşimlerinin ve serbest metindeki örtük olumsuzlukların tespiti için belge incelemesi ve operatör kontrolü gerekir.
