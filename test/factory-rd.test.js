@@ -9,6 +9,33 @@ function candidate(name,extras={}){
  quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
 }
 const b={intent:{target:'colorant',makeCaramel:true,caramel:'150a'},manufacturingTarget:'colorant',allowedRecipeKinds:['colorant_preparation']};
+test('rejected doses never reach the reviewer, checkpoint or final dose table even on replay',async()=>{
+ const {compare}=require('../expert-decisions');
+ const decision=compare([{role:'quality',status:'completed',disposition:'test',tests:[],
+  ranges:[{metric:'dosePct',stage:'application',kind:'boundary',unit:'% k/k',low:.02,high:.1}]}]);
+ const dose={material:'Pilot',application:'Model içecek',lowPct:.02,startPct:.05,highPct:.1};
+ const saved=[],steps=[];let designs=0,audits=0;
+ const run=()=>runFactory({brief:{...b,intent:{target:'colorant'},revision:{goals:[]}},evidence:{specialists:{decision}},
+  context:{comparison:decision},factorySteps:steps,prompt:()=>'',normalize:x=>JSON.parse(x),
+  saveCandidates:rows=>saved.push(rows.map(x=>x.title)),call:async(_,json)=>{
+   const data=JSON.parse(json);
+   if(data.candidates){
+    audits++;assert.deepEqual(data.candidates.map(x=>x.recipe.title),['İkinci']);
+    return {answer:JSON.stringify({reviews:[{id:0,verdict:'pilot',score:87,issue:'deneme',action:'ölçüm'}]})};
+   }
+   designs++;
+   if(designs===2)assert.match(data.rejected[0].issues.join(' '),/yüksek/);
+   const row=designs===1?candidate('İlk',{applicationDose:{...dose,highPct:.2}}):candidate('İkinci',{applicationDose:dose});
+   return {answer:JSON.stringify({formulations:[row],dosages:[{...dose,highPct:.2}]})};
+  }});
+ for(let i=0;i<2;i++){
+  const {report}=await run();
+  assert.equal(report.rejectedFormulations[0].title,'İlk');
+  assert.deepEqual(report.dosages,[dose]);assert.equal(report.formulations[0].title,'İkinci');
+  assert.ok(!saved.flat().includes('İlk'));
+ }
+ assert.equal(designs,2);assert.equal(audits,1);
+});
 test('factory checks reject wrong caramel chemistry, ready caramel, and invalid mass',()=>{
  assert.equal(candidateIssues(candidate('Sakkaroz'),b).length,0);
  assert.ok(candidateIssues(candidate('E150a karamel'),b).length);

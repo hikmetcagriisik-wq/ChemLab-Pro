@@ -9,7 +9,7 @@ function candidate(name,extras={}){
  quality:Array.from({length:4},(_,n)=>({test:'Test '+n,method:'analiz',target:'pilot kıyas'})),risks:['risk'],advantages:['avantaj'],disadvantages:['sınır'],critical:['durdurma'],useConditions:['kullanım'],phaseCheck:{ok:true},...extras};
 }
 
-async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
+async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false,adjustOutput=()=>{}){
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'chem-api-check-'));
  const original=global.fetch;
  const model='gpt-test-local',key='sk-'+crypto.randomBytes(28).toString('hex');
@@ -66,6 +66,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
    }))}:
    {answer:'Sentetik sonuç',ideas:[{id:'P1',decision:'test',why:'Örnek plan',risk:'Renk',trial:'Ölçüm',sourceIds:['L1'],passage:'L1:1'}]};
   if(q.roles)adjustReviews(data.reviews);
+  else adjustOutput(data,q);
   if(personal){
    const text=JSON.stringify(data);
    const events=[{type:'response.output_text.delta',delta:text},

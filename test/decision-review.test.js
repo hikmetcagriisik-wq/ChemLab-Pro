@@ -66,7 +66,7 @@ async function scenario(t,body,mode){
    const x=JSON.parse(text);calls.push(x);assert.ok(!text.includes('PRIVATE'));
    if(mode==='quota')throw Object.assign(Error('quota'),{status:429});
    if(x.roles&&mode==='missing'&&x.roles[0].role==='independent')return {answer:JSON.stringify({reviews:[review('independent')]})};
-   if(x.roles)return {answer:JSON.stringify({reviews:x.roles.map(({role})=>({...review(role,mode==='hold'&&role==='process'?[limit(6,7)]:[]),...require('../scripts/peer-fixture.cjs')(x,role)}))})};
+   if(x.roles)return {answer:JSON.stringify({reviews:x.roles.map(({role})=>({...review(role,mode==='hold'&&role==='process'?[limit(6,7)]:mode==='dose'&&role==='quality'?[limit(.01,.1,{metric:'dosePct',unit:'% k/k'})]:[]),...require('../scripts/peer-fixture.cjs')(x,role)}))})};
    return {answer:JSON.stringify({answer:'Öneri',ideas:[idea]})};
   }
  });
@@ -80,6 +80,14 @@ test('a consistent idea becomes a validated card with no extra model call or raw
  assert.equal(res.code,200);assert.equal(calls.length,5);
  assert.equal(calls[4].comparison.state,'test');assert.equal(calls[4].known.batchKg,250);
  assert.equal(res.data.ideas[0].id,'P1');assert.equal(res.data.targets.ph,3.4);
+});
+test('no synthesis is charged when all local idea dose series fail the specialist boundary',async t=>{
+ const {res,calls}=await scenario(t,input,'dose');
+ assert.equal(res.code,200);assert.equal(calls.length,4);
+ assert.equal(res.data.evidence.specialists.decision.state,'test');
+ assert.deepEqual(res.data.ideas,[]);assert.equal(res.data.doseExclusions.length,2);
+ for(const x of res.data.doseExclusions)assert.match(x.reason,/yüksek 0,2 % k\/k/);
+ assert.doesNotMatch(JSON.stringify(res.data),/PRIVATE/);
 });
 test('a specialist conflict prevents further design or recipe calls',async t=>{
  const {res,calls}=await scenario(t,{...input,consult:false},'hold');

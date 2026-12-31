@@ -990,6 +990,40 @@ function reviewBarrier(d){
   return 'Uzman incelemesi açık. Pilot seçmeden önce eksik kontrolleri tamamlayın.';
  return '';
 }
+// Compare final food, mass/mass only. A trial point is never a boundary.
+// No inference from the weighing table, a batch mass or an ingredient percentage.
+function doseAudit(f,decision){
+ const stop=reason=>({state:'blocked',reason});
+ const bad=()=>stop('Son ürün doz sınırı doğrulanamadı. Aşamayı ve % k/k birimini inceleyin.');
+ if(!decision||decision.comparisons==null)return null;
+ if(!Array.isArray(decision.comparisons))return bad();
+ const groups=decision.comparisons.filter(x=>x?.metric==='dosePct');
+ if(!groups.length)return null;
+ if(groups.length!==1)return bad();
+ const g=groups[0];
+ if(g.stage!=='application'||g.unit!=='% k/k'||!Array.isArray(g.list)||!g.list.length)return bad();
+ let min=0,max=100;
+ for(const r of g.list){
+  if(r?.kind!=='boundary'||r.stage!==g.stage||r.metric!==g.metric||r.unit!==g.unit||
+    !Number.isFinite(r.low)||!Number.isFinite(r.high)||r.low<0||r.low>r.high||r.high>100)return bad();
+  min=Math.max(min,r.low);max=Math.min(max,r.high);
+ }
+ if(min>max)return stop('Son ürün için ortak doz aralığı yok. Sınırları ortalamayın.');
+ const number=n=>String(n).replace('.',',');
+ const range=(min===max?number(min):number(min)+'–'+number(max))+' % k/k';
+ const intro='Son ürün · uzmanların ortak doz aralığı '+range+'. ';
+ const dose=f?.applicationDose;
+ if(!dose){
+  if(['sauce','finished_food','extraction_charge','spray_feed'].includes(f?.kind))return null;
+  return stop(intro+'Adayın doz serisi eksik. Ticari formu ve uygulama yöntemini doğrulayın.');
+ }
+ const points=[dose.lowPct,dose.startPct,dose.highPct];
+ if(!points.every(n=>Number.isFinite(n)&&n>0&&n<=100)||points[0]>points[1]||points[1]>points[2])
+  return stop(intro+'Düşük, başlangıç ve yüksek dozu aynı bazda yeniden kontrol edin.');
+ const outside=points.flatMap((n,i)=>n<min||n>max?[['düşük','başlangıç','yüksek'][i]+' '+number(n)+' % k/k']:[]);
+ if(outside.length)return stop(intro+'Aralık dışında kalan noktalar · '+outside.join(' · ')+'. Seri değiştirilmedi. Formu ve doz bazını doğrulayın.');
+ return {state:'inside',min,max,range};
+}
 function rankedOptions(d){
  const i=d.brief.intent||{}, market=d.market||'TR', category=d.marketCategory||marketCategory(i);
  const options=(d.report.formulations||[]).map((f,index)=>({f,index}));
@@ -1023,6 +1057,8 @@ function rankedOptions(d){
   }
   if(i.column?.mode==='bed'&&!f.column)issues.push('Kolon profili doğrulanmadı. Bu farklı yöntemi seçmek için katalog moduna geçin.');
   if(!f.balanced||!f.complete)issues.push('Reçete veya kontroller eksik.');
+  const doseCheck=doseAudit(f,d.evidence?.specialists?.decision);
+  if(doseCheck?.state==='blocked')issues.push(doseCheck.reason);
   const barrier=reviewBarrier(d);
   if(barrier)issues.push(barrier);
   if(d.audit?.verdict==='reject')issues.push('Model denetimi reddetti.');
@@ -1053,7 +1089,7 @@ function rankedOptions(d){
   const blocked=issues.length>0||f.phaseCheck?.ok===false;
   const tier=blocked?4:trial.risk?2:otherPair&&!mismatch?2:mismatch?(i.noCode&&f.foodCandidate?1:f.foodCandidate||f.targetPhase==='o_w'&&i.app==='fat_filling'?3:2):/^Orta nokta/.test(f.title)||unknownMatrix||sensitive||stockMismatch||waterRisk&&!i.emulsion?1:0;
   const status=['Öncelikli pilot','Koşullu pilot','Şart değişirse','Farklı uygulama','Durdur'][tier];
-  return {...o,tier,status,trial,selectable:!trial.risk&&!blocked&&!mismatch&&!otherPair,codes:codeSummary(f),market:legal.market+' · '+({pending:'doğrulama gerekli',blocked:'kısıt',conditional:'koşullu'}[legal.status]),
+  return {...o,tier,status,trial,doseCheck,selectable:!trial.risk&&!blocked&&!mismatch&&!otherPair,codes:codeSummary(f),market:legal.market+' · '+({pending:'doğrulama gerekli',blocked:'kısıt',conditional:'koşullu'}[legal.status]),
    why:[...issues,...why,f.reason].filter(Boolean).join(' '),
    priority:trial.priority*10+(requested?0:1)*4+(favored?0:1)*2+(f.localSupplement?1:0)};
  }).sort((a,b)=>a.tier-b.tier||(d.factory?((b.f.factoryReview?.score??-1)-(a.f.factoryReview?.score??-1)):0)||a.priority-b.priority);
@@ -1070,5 +1106,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={doseAudit,exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);

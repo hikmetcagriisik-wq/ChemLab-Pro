@@ -475,6 +475,7 @@
   const t=entry.trial,x=entry.f.applicationDose;
   if(!t)return;
   parent.append(make('p',t.focus,'rdSignal'));
+  if(entry.doseCheck?.state==='inside')pair(parent,'Uzman doz aralığı',entry.doseCheck.range+' · Üç deney noktası aralıkta. Ölçüm ve mevzuat kontrolü gerekli.');
   if(x&&entry.tier!==4&&[x.lowPct,x.startPct,x.highPct].every(Number.isFinite))pair(parent,'Pilot · 1 kg son ürüne',[x.lowPct,x.startPct,x.highPct].map(v=>fmt(v*10)).join(' / ')+' g preparat');
   fold(parent,'Kritik işlem ve ilk ölçüm',body=>{pair(body,'İşlem',t.process);pair(body,'Kontrol',t.check)});
  }
@@ -562,9 +563,11 @@
    }parent.append(grid);
    group(parent,'Nihai gıdaya renklendirici dozajı','Başlangıç denemesi; ticari preparat bazında, aktif pigment veya yasal limit değildir.');
    const selected=recipeIndex(d),f=selected!==null?r.formulations[selected]:null;
-   if(f?.applicationDose)drawDose(parent,f.applicationDose);else if(f)parent.append(make('p','Seçili reçete için bağlı dozaj yok; aşağıdaki genel aday dozlarını eşdeğer kabul etmeyin.','muted'));
+   const check=ChemRD.doseAudit(f,d.evidence?.specialists?.decision);
+   if(f&&check?.state==='blocked')parent.append(make('p',check.reason,'rdHold'));
+   else if(f?.applicationDose)drawDose(parent,f.applicationDose);else if(f)parent.append(make('p','Seçili reçete için bağlı dozaj yok; aşağıdaki genel aday dozlarını eşdeğer kabul etmeyin.','muted'));
    collapse(parent,'Tüm alternatiflerin uygulama dozları',body=>{
-    const arr=ChemRD.rankedOptions(d).filter(x=>x.selectable&&x.f.applicationDose).map(x=>({...x.f.applicationDose,material:x.f.title+' · '+x.codes}));for(const dose of (r.formulations.length?arr:r.dosages||[]))drawDose(body,dose);
+    const arr=ChemRD.rankedOptions(d).filter(x=>x.selectable&&x.f.applicationDose).map(x=>({...x.f.applicationDose,material:x.f.title+' · '+x.codes}));for(const dose of (r.formulations.length||check?arr:r.dosages||[]))drawDose(body,dose);
     if(!arr.length&&!r.dosages?.length)body.append(make('p','Doz denemesi henüz üretilmedi.'));
    });
  }
@@ -1390,7 +1393,15 @@
    const owner=window.StudioJobs?.token(),epoch=requestEpoch;
    const signature=()=>JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id,studioVersion()]);
    const before=signature();
-   const check=idea=>window.PilotReview.match(ChemRD,job.intent,idea,d.targets,avoid);
+   const check=idea=>window.PilotReview.match(ChemRD,job.intent,idea,d.targets,avoid,d.evidence?.specialists);
+   if(d.doseExclusions?.length){
+    const box=make('details',null,'rdDoseReview');
+    box.open=!d.ideas.length;
+    box.append(make('summary','Doz denetiminde elenen pilotlar · '+d.doseExclusions.length),
+     make('p','Bu aralıklar uzman önerisidir. Ölçüm ve mevzuat doğrulaması ayrıca gerekir.'));
+    for(const item of d.doseExclusions)box.append(make('strong',item.title),make('p',item.reason));
+    panel.append(box);
+   }
    const cards=make('div',null,'rdProposalCards'),commercial=[];
    for(const idea of d.ideas){
     const box=make('article',null,'rdIdeaItem');
@@ -1429,7 +1440,7 @@
    }
    window.ChemFeasibility?.mount(panel,commercial,()=>!busy&&requestEpoch===epoch&&before===signature()&&!!owner&&owner===window.StudioJobs?.token(),
     {kg:job.intent.requested?.batchKg});
-   panel.append(cards,make('p',d.ideas.length?'Aktarım ek model çağrısı yapmaz. Tartımlar yerel motordan gelir.':'Doğrulanmış fikir kartı alınamadı. Yerel inceleme kullanılabilir.'));
+   panel.append(cards,make('p',d.ideas.length?'Aktarım ek model çağrısı yapmaz. Tartımlar yerel motordan gelir.':d.doseExclusions?.length?'Elenen doz serileri aktarılmaz.':'Doğrulanmış fikir kartı alınamadı. Yerel inceleme kullanılabilir.'));
   }
   if(!job.measurement)panel.append(button('Ürün tasarımına geç',()=>{el('rdAim-product').click();el('universalBrief').focus()}));
   out.replaceChildren(panel);if(!out.matches('.rdStageResult'))compose(true);

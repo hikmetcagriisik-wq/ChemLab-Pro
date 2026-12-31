@@ -2,7 +2,7 @@
 // Manufacture-focused, multi-pass OpenAI pipeline. All output remains a pilot hypothesis.
 // Deterministic checks and a second model pass are not factory approval or measured accuracy.
 const Coverage=require('./expert-coverage');
-const {sprayRecipe}=require('./public/rd-engine');
+const {sprayRecipe,doseAudit}=require('./public/rd-engine');
 const plain=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
 const ingredient=name=>plain(name).replace(/^(?:sugar|seker|sucrose|sakkaroz|sukroz)$/,'sakkaroz')
  .replace(/^(?:saf su|ro su|water|ro water|deiyonize su)$/,'su')
@@ -11,8 +11,10 @@ const ingredient=name=>plain(name).replace(/^(?:sugar|seker|sucrose|sakkaroz|suk
 const keyFor=f=>JSON.stringify([f.kind,f.targetPhase,f.targetForm,[...new Set((f.rows||[]).map(r=>ingredient(r.name)))].sort()]);
 const text=v=>typeof v==='string'&&v.trim().length>1;
 const fields=(row,keys)=>keys.every(k=>text(row?.[k]));
-function candidateIssues(f,b){
+function candidateIssues(f,b,decision){
  const issues=[],rows=f.rows||[],i=b.intent||{};
+ const check=doseAudit(f,decision);
+ if(check?.state==='blocked')issues.push(check.reason);
  if(!f.title||!b.allowedRecipeKinds?.includes(f.kind))issues.push('Üretim kapsamı veya reçete adı eksik.');
  if(!f.balanced||!rows.length||rows.some(r=>!Number.isFinite(r.pct)||r.pct<=0)||Math.abs(rows.reduce((s,r)=>s+r.pct,0)-100)>1e-6)issues.push('100 kg kütle dengesi hatalı.');
  if(!f.complete||!f.phaseCheck?.ok)issues.push('Reçete veya faz denetimi eksik.');
@@ -63,7 +65,7 @@ async function runFactory({brief:b,evidence,context,prompt,normalize,call,progre
   reports.push(report);
   rejected.push(...(report.rejectedFormulations||[]));
   for(const raw of report.formulations||[]){
-   const f=cleanCandidate(raw,b),issues=candidateIssues(f,b),key=keyFor(f);
+   const f=cleanCandidate(raw,b),issues=candidateIssues(f,b,evidence?.specialists?.decision),key=keyFor(f);
    if(keys.has(key))issues.push('Önceki adayın aynı malzeme/faz/teknoloji kopyası.');
    if(issues.length){rejected.push({title:f.title,issues});continue;}
    if(accepted.length<desired){accepted.push(f);keys.add(key);}

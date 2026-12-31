@@ -179,14 +179,16 @@
   }
   return '';
  }
- function match(rd,intent,idea,known,failed=()=>false){
+ function match(rd,intent,idea,known,failed=()=>false,specialists){
   need(intent&&idea?.decision==='test'&&/^P[1-9]\d?$/.test(idea.id),'İncelenebilir bir fikir seçin.');
   const d=rd.localReport(intent),index=Number(idea.id.slice(1))-1;
   d.brief.known={...intent.requested};
   for(const k of ['batchKg','ph','temp','seconds']){
    need((known?.[k]??null)===(intent.requested?.[k]??null),'Model hedefi ile talep değişti. Yeni bir değerlendirme yapın.');
   }
+  if(specialists)d.evidence.specialists=specialists;
   const a=rd.rankedOptions(d).find(a=>a.index===index);
+  if(a?.doseCheck?.state==='blocked')throw Error(a.doseCheck.reason);
   need(a?.selectable&&a.f.balanced&&a.f.complete&&!a.f.feedOnly&&a.f.title===idea.title&&a.f.kind===idea.kind&&
    a.f.targetPhase===idea.phase&&!failed(d,a.f),'Pilot, faz veya deney geçmişi değişti. Bu fikir aktarılamadı.');
   // Keep only the route selected by the user. A different, rejected template must not
