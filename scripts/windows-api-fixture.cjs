@@ -16,7 +16,7 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
  let session,revoked=0;
  const catalog={requests:0,status:200,visible:true};
  const calls=[],issues=[],reviews=[];
- let denied=0,interruptAt=0,denyAt=0,hold=false;
+ let failedCode,denied=0,interruptAt=0,denyAt=0,hold=false;
  global.fetch=async(url,o)=>{
   if(personal){
    if(url==='https://auth.openai.com/api/accounts/oauth/token')return Response.json({access_token:key,refresh_token:'REFRESH_TEST_ONLY',id_token:'TEST_ONLY',expires_in:3600,scope:'resource.invoke chatgpt.tokens.use.direct'});
@@ -47,6 +47,12 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
    reviews.push(review);
   }
   calls.push(q.roles?.[0].role||'synthesis');
+  if(personal&&failedCode){
+   const code=failedCode;failedCode=null;
+   return new Response('data: {"type":"response.output_text.delta","delta":"SECRET_PART"}\n\ndata: '+
+    JSON.stringify({type:'response.failed',response:{status:'failed',error:{code,message:'SECRET_DIAG'}}})+'\n\n',
+    {headers:{'Content-Type':'text/event-stream'}});
+  }
   if(calls.length===interruptAt)throw new TypeError('synthetic interruption');
   if(denied&&calls.length>=denyAt)return Response.json({error:{code:denied===429?'api_key_spend_limit_exceeded':'invalid_api_key'}},{status:denied});
   const batch=['Sakkaroz','Glikoz şurubu','Dekstroz','Fruktoz','İnvert şurup'];
@@ -91,6 +97,6 @@ async function synthetic(root,limit=24,adjustReviews=()=>{},personal=false){
   }
   if(!personal)fs.rmdirSync(path.join(home,'operator-jobs'));fs.rmdirSync(home);
  };
- return {origin,link,catalog,request:original,check,calls,reviews,revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
+ return {origin,link,catalog,request:original,check,calls,reviews,failStream:code=>{failedCode=code},revoked:()=>revoked,interrupt:n=>{interruptAt=n},deny:(n,at=0,stop=false)=>{denied=n;denyAt=at;hold=stop},stop};
 }
 module.exports=synthetic;

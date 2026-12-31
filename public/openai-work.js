@@ -9,6 +9,21 @@
  const time=t=>recorded(t)?new Date(t).toLocaleString('tr-TR'):'zaman bilinmiyor';
  const number=n=>count(n)?n.toLocaleString('tr-TR'):'bilinmiyor';
  function need(v){if(!v)throw Error('Eksik veya uyumsuz kullanım bilgisi. Yeni çağrı başlatılmadı.')}
+ const notices={
+  limit:'Plan sınırına ulaşıldı. ChatGPT kullanım ayarlarını kontrol edin. Sıfırlanma zamanı bilinmiyor.',
+  usage:'Plan kotası şu an doğrulanamıyor. Daha sonra “Plan modelini doğrula” ile yeniden kontrol edin.',
+  temporary:'Kişisel plan yanıtı doğrulanamadı. Daha sonra “Plan modelini doğrula” ile yeniden kontrol edin.',
+  eligibility:'Hesabın planı bu uygulama için uygun görünmüyor. Hesap izinlerini kontrol edin.',
+  capability:'Bu işlem kişisel plan tarafından desteklenmiyor.',
+  route:'Bu bağlantı yolu kişisel plana açık değil.',
+  session:'Kişisel oturum geçersiz. Windows başlatıcısından yeniden giriş yapın.',
+  permission:'Kişisel plan izni doğrulanamadı. Windows başlatıcısından kullanım iznini kontrol edin.',
+  model:'Seçilen model artık listede yok. Windows başlatıcısından uygun modeli seçin.'
+ };
+ function planNotice(s){
+  return s?.personal&&!s.ended&&typeof s.planIssue==='string'&&Object.hasOwn(notices,s.planIssue)?
+   notices[s.planIssue]+' Otomatik tekrar yapılmadı. Yerel pilot açık.':'';
+ }
  function summary(data,device){
   const w=data?.work,l=data?.limits?.openai,u=data?.providers?.openai;
   need(data?.ok===true&&w?.version===1&&l&&u&&Object.hasOwn(channels,w.channel)&&
@@ -21,13 +36,13 @@
   }else need(!device&&!s);
   need(!s||w.model===null||w.model===s.model);
   need(!w.model||typeof w.model==='string'&&/^[a-z0-9][a-z0-9_.:-]{0,127}$/i.test(w.model)&&!/sk-/i.test(w.model));
-  const stopped=w.multi?'Birden çok sunucu için ortak kota sayacı gerekli.':
+  const stopped=planNotice(s)||(w.multi?'Birden çok sunucu için ortak kota sayacı gerekli.':
    plan&&!s.connected?'Plan bağlantısı kapalı. Model ve kullanım iznini Windows başlatıcısında doğrulayın.':
    !w.configured?'OpenAI erişimi yapılandırılmadı.':
    l.access.blocked?'OpenAI istekleri beklemede. Duruş nedenini kontrol edin.':
    !l.available?'Sunucu istek sınırında.'+(recorded(l.retryAt)?' En erken '+time(l.retryAt):''):
    !w.factory?'Uzman görevleri bu kurulumda kapalı.':
-   s?.remaining===0?'Windows oturumundaki çağrı hakkı bitti.':'';
+   s?.remaining===0?'Windows oturumundaki çağrı hakkı bitti.':'');
   const entries=w.plans.map(p=>{
    need(Object.hasOwn(names,p.kind)&&count(p.maxCalls)&&p.maxCalls>0&&[0,4].includes(p.panels)&&typeof p.web==='boolean');
    const windows=s&&p.maxCalls>s.remaining;
@@ -40,12 +55,12 @@
   });
   if(w.factory)need(entries.length===3&&new Set(entries.map(p=>p.kind)).size===3);
   const visible=w.catalog&&Object.hasOwn(catalogText,w.catalog.state);
-  const listed=visible?catalogText[w.catalog.state]+' · '+time(w.catalog.at):'Katalog kontrolü kaydı yok';
+  const listed=plan&&s.planIssue&&w.catalog?.state==='visible'?'Son katalog kontrolü · '+time(w.catalog.at):visible?catalogText[w.catalog.state]+' · '+time(w.catalog.at):'Katalog kontrolü kaydı yok';
   const answer=w.last?.state==='completed'?'Son model yanıtı tamamlandı':
    w.last?.state==='refused'?'Son model isteği reddedildi':w.last?'Son yanıt tamamlanmadı':'Henüz model yanıtı kaydedilmedi';
   const hasUsage=count(u.responsesWithUsage)&&u.responsesWithUsage>0;
-  return {entries,stopped,plan,title:channels[w.channel],model:w.model||'Model doğrulanmadı',listed,
-   answer:answer+(w.last?' · '+time(w.last.at):''),session:s?number(s.remaining)+' / '+number(s.limit)+' çağrı kaldı':'Sunucu sürecinin toplamı',
+  return {entries,stopped,plan,title:channels[w.channel],model:w.model||(plan&&s.planIssue?'Plan beklemede':'Model doğrulanmadı'),listed,
+   answer:answer+(w.last?' · '+time(w.last.at):''),session:plan&&s.planIssue?'Bu oturumda '+number(s.used)+' istek':s?number(s.remaining)+' / '+number(s.limit)+' çağrı kaldı':'Sunucu sürecinin toplamı',
    quota:s?'':l.providerManaged?'Sağlayıcı kotası bilinmiyor.':
      'Sunucuda kalan çağrı · dakika '+number(l.minuteLeft)+' · 24 saat '+number(l.dayLeft),
    requests:number(u.requests),input:hasUsage?number(u.inputTokens):'—',output:hasUsage?number(u.outputTokens):'—',
@@ -62,6 +77,10 @@
   add(host,'p',view.model+' · '+view.listed);
   add(host,'p',view.answer,'workEvidence');
   if(view.stopped)add(host,'p',view.stopped,'workStop');
+  if(view.plan){
+   const link=add(host,'a','ChatGPT kullanım ayarları');
+   link.href='https://chatgpt.com/settings/usage';link.target='_blank';link.rel='noopener noreferrer';
+  }
   if(view.quota)add(host,'p',view.quota);
   const list=add(host,'div',null,'workTasks');
   for(const item of view.entries){
@@ -133,7 +152,7 @@
     const view=summary(data,getDevice());if(data.work.session)apply(data.work.session);
     draw(result,view);
     check.hidden=!view.plan||!getDevice()?.connected;
-    message.textContent=view.plan?'Model kontrolü yalnız hesabın kataloğunu sorgular.':'Kullanım kontrolü model çağrısı yapmaz.';
+    message.textContent=view.plan&&!getDevice()?.connected?'Kişisel plan durdu. API geçişi yapılmadı.':view.plan?'Model kontrolü yalnız hesabın kataloğunu sorgular.':'Kullanım kontrolü model çağrısı yapmaz.';
    }catch{if(live())message.textContent='Durum doğrulanamadı. Otomatik tekrar yapılmadı.'}
    finally{if(id===generation){loading=false;refresh.disabled=check.disabled=false}}
   }
@@ -146,6 +165,6 @@
   home.insertBefore(panel,document.getElementById('expertProjectOut'));
   return ()=>{panel.open=true;head.focus();panel.scrollIntoView({block:'start'})};
  }
- const api={summary,mount};
+ const api={summary,mount,planNotice};
  if(typeof module==='object')module.exports=api;else root.OpenAIWork=api;
 })(globalThis);

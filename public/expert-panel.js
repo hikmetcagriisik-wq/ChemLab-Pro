@@ -392,7 +392,7 @@
      let post=!prev,r,failures=0;
      while(Date.now()-job.started<1550000){
       const submit=post;post=false;let response;
-      try{response=await fetch(submit?'/api/expert':'/api/expert/status',{method:submit?'POST':'GET',headers:submit?{...headers,'Content-Type':'application/json'}:headers,signal:AbortSignal.timeout(submit?35000:15000),cache:'no-store',body:submit?JSON.stringify(payload):undefined});r=await response.json();}
+      try{response=await fetch(submit?'/api/expert':'/api/expert/status',{method:submit?'POST':'GET',headers:submit?{...headers,'Content-Type':'application/json'}:headers,signal:AbortSignal.timeout(submit?35000:15000),cache:'no-store',body:submit?JSON.stringify(payload):undefined});r=await jobResponse(response);}
       catch{if(++failures>=5)throw Error('Danışmanlık arka planda devam edebilir; aynı işi yeniden sorgula.');await new Promise(resolve=>setTimeout(resolve,3000));continue;}
       if(!response.ok||!r.ok){sessionStorage.removeItem(pendingKey);throw Error(r.error||'Danışmanlık alınamadı.');}
       if(response.status===202&&r.pending){msg.textContent=r.stage||'Uzman araştırması devam ediyor…';await new Promise(resolve=>setTimeout(resolve,3000));continue;}
@@ -1223,6 +1223,7 @@
   }
   showReport(d,d.report.formulations.length?1:0);
  }
+ function personalNotice(){return window.OpenAIWork?.planNotice?.(desktopApi)||''}
  function openAccess(){
   if(desktopApi?.personal){
    compose(true);el('studioService')?.scrollIntoView({block:'center'});return;
@@ -1244,6 +1245,10 @@
   const screening=window.ChemAdviser?.diagnose(body.question);
   if(screening?.hold||screening?.batch){runLocal({...body,aim:'problem'});return}
   const token=window.StudioJobs?.token()||sessionStorage.getItem('chemlab_access_token')||val('apiAccessToken');
+  if(personalNotice()){
+   out.replaceChildren(make('p',personalNotice()),button('Yerel çalış',()=>runLocal(body)));
+   if(openWork)out.append(button('Görev ve kullanımı incele',openWork));return;
+  }
   if(desktopApi?.personal&&!desktopApi.connected){out.replaceChildren(make('p','Kişisel bağlantı kapandı. Yeniden bağlanmak için Windows başlatıcısını açın.'),button('Yerel çalış',()=>runLocal(body)));return}
   if(desktopOffline){out.replaceChildren(make('p','Çevrimdışı paket model isteği göndermez. Yetkili API için desktop/OpenAI.cmd kullanın.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return}
   if(!token){out.replaceChildren(make('p','AI için erişim anahtarı gerekli; yerel pilot bağlantısız çalışır.'),button('Çevrimdışı pilotu aç',()=>runLocal(body)));return;}
@@ -1311,6 +1316,7 @@
   const tools=window.StudioJobs,token=tools?.token(),epoch=requestEpoch,version=studioVersion();
   if(busy)return 'Mevcut çalışmanın tamamlanmasını bekleyin.';
   if(desktopOffline||!navigator.onLine)return 'Çevrimdışı çalışma. Yerel kontroller açık. OpenAI isteği gönderilmedi.';
+  if(personalNotice())return personalNotice();
   if(!token||desktopApi?.personal&&!desktopApi.connected)return 'Yetkili OpenAI oturumu gerekli. AI ayarlarını veya kişisel başlatıcıyı kontrol edin.';
   if(!specialistPlan||strategy()!=='openai')return 'OpenAI uzman önizlemesi bu oturumda açık değil. Yerel kontrolleri kullanın.';
   if(window.ChemLabAIPaused)return 'OpenAI beklemede. Otomatik tekrar yapılmadı.';
@@ -1488,7 +1494,7 @@
      response=await fetch(post?(ticket?'/api/expert/continue':'/api/expert'):'/api/expert/status',{
       method:post?'POST':'GET',headers:post?{...headers,'Content-Type':'application/json'}:headers,
       body:post?JSON.stringify(ticket?{ticket}:body):undefined,cache:'no-store',redirect:'error',signal:controller.signal});
-     d=await response.json();
+     d=await jobResponse(response);
      if(!post&&[502,503,504].includes(response.status)&&!d?.code)throw Error();
      if(!d||(typeof d.ok!=='boolean'&&!d.error))throw Error();
     }catch{
@@ -1582,7 +1588,10 @@
     local.brief.known={...local.brief.intent.requested};local.aiFailure=e.message;showReport(local,local.report.formulations.length?1:0);return;
    }
    out.replaceChildren(make('p','Uzman raporu · '+e.message,'callout callout-warn'));
-   if([429,502].includes(e.status))out.append(button('Bağlantıyı incele',openAccess));
+   if(desktopApi?.personal&&openWork){
+    out.append(button('Görev ve kullanımı incele',openWork));
+    if(job.intent&&body?.question&&!job.measurement)out.append(button('Yerel çalış',()=>runLocal(body)));
+   }else if([429,502].includes(e.status))out.append(button('Bağlantıyı incele',openAccess));
    if(retained&&!continuation)out.append(make('p','Ara sonuçlar bu cihazda şifreli tutuluyor. Yeni model isteği gönderilmez. Notları inceleyin veya takibi bırakın.','rdSignal'));
    if(continuation&&tools&&(job.intent||job.measurement)){
     const initial=JSON.stringify([project(),document.querySelector('.rdAim [aria-pressed=true]')?.id]);
@@ -1610,6 +1619,11 @@
    if(!recover){if(tools){liveTicket=null;tools.forget(job)}else try{sessionStorage.removeItem('expertPending')}catch{}}
    setBusy(false);controls.forEach(x=>x.button.disabled=false);
   }
+ }
+ async function jobResponse(response){
+  if(response.status===403&&desktopApi?.personal&&!response.headers.get('content-type')?.includes('application/json'))
+   return {ok:false,code:'plan_denied',error:'Kişisel plan erişimi durdu. Görev ve kullanım bölümünü inceleyin. Yerel pilot açık.'};
+  return response.json();
  }
  async function install(){
   const brief=el('universalBrief');if(!brief||el('expertProjectOut'))return;
@@ -1784,6 +1798,7 @@
   const serviceState=()=>{
    if(desktopApi?.personal){
     statusPanel.hidden=true;unlink.hidden=!!desktopApi.ended;
+    if(personalNotice()){service.textContent=personalNotice();return}
     service.textContent=desktopApi.connected?'Windows · Kişisel ChatGPT planı · '+desktopApi.model+' · '+desktopApi.used+' / '+desktopApi.limit+
      ' çağrı kullanıldı. '+(desktopApi.remaining?'Görevi önizleyip onaylayın. ':'Çağrı sınırına ulaşıldı. ')+
      'Kalan plan kotası ve kredi tüketimi bilinmiyor. Ücretli API yolu kapalı.':
