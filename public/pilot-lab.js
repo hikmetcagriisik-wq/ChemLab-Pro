@@ -217,7 +217,7 @@
    action(doc,'Metin dosyasını indir',()=>{
     const warning=root.PilotReview?.hold(d,f,kg);
     if(warning&&type.selectedIndex<2){add(doc,'p',warning);return}
-    const rows=[type.selectedOptions[0].text+' · ONAYSIZ TASLAK',f.title,'Giriş '+kg+' kg',warning];
+    const rows=[type.selectedOptions[0].text+' · ONAYSIZ TASLAK',f.title,...(root.MaterialPanel?.lines(d)||[]),'Giriş '+kg+' kg',warning];
     const sections=[f.rows.map(r=>r.name+' · %'+r.pct+' · '+fmt(kg*r.pct/100)+' kg'),(f.manufacturingSteps||[]).map((s,n)=>(n+1)+'. '+[s.step,s.settings,s.check,s.correction].filter(Boolean).join(' / ')),['Lot ____ Tarih ____ Onay ____',...(f.quality||[]).map(x=>x.test+' · '+x.method+' · Sonuç ____ Birim ____')],[f.targetForm,f.targetPhase,...(f.useConditions||[]),...(f.risks||[])],[f.reason,...(f.advantages||[]),...(f.disadvantages||[]),...(f.critical||[]),d.audit?.summary]];
     const a=make('a');a.href=URL.createObjectURL(new Blob([[...rows,...sections[type.selectedIndex]].filter(Boolean).join('\n')],{type:'text/plain;charset=utf-8'}));a.download='ChemLab-'+type.selectedOptions[0].text+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
    });

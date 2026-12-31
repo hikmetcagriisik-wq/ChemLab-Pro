@@ -1063,3 +1063,36 @@ body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.rdFocusLine,
 #archiveInventory details{padding:8px 0;border-top:1px solid #729eb777}
 #archiveInventory li{padding-block:5px}
 #archiveRoleReview .inventoryFocus{outline:2px solid #92ecda;outline-offset:-3px}
+
+/* Commercial input and requested product stay side by side and stack on phones. */
+.rdMaterial[hidden]{display:none!important}
+.rdMaterial,.rdMaterialMore{min-width:0;overflow-wrap:anywhere;color:var(--rd-ink);line-height:1.5}
+.rdMaterial{border:1px solid var(--rd-line);border-inline-start:4px solid var(--rd-key);background:var(--rd-soft);border-radius:12px;padding:12px;margin:10px 0 14px}
+.rdMaterial[data-state=stop]{border-inline-start-color:#ce641c}
+.rdMaterial[data-state=open]{border-inline-start-color:var(--rd-line)}
+.rdMaterialGrid,.rdMaterialLine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rdMaterialCard{display:grid;gap:5px;align-content:start;min-width:0}
+.rdMaterialCard label{font-size:13px;font-weight:650;margin:0;color:var(--rd-ink)}
+.rdMaterialCard select{width:100%;min-width:0;min-height:44px;font-size:16px;margin:0}
+body.rd-modern:not(.rd-legacy) :is(.rdMaterial,.rdMaterialMore,.rdMaterialLine) strong{display:block;color:var(--rd-ink);font-size:14px;overflow-wrap:anywhere}
+body.rd-modern .rdMaterial .rdMaterialStatus,body.rd-modern .rdWeigh p,body.rd-modern .rdMaterialMore p{font-size:13px;margin:9px 0 0;color:var(--rd-muted)}
+body.rd-modern .rdMaterial[data-state=stop] .rdMaterialStatus{background:#fff1df;color:#713809;padding:9px 11px;border-radius:8px}
+.rdMaterialQuestion{border-top:1px solid var(--rd-line);margin-top:10px;padding-top:8px}
+body.rd-modern .rdMaterialQuestion p{margin:0 0 6px;font-size:14px;color:var(--rd-ink)}
+.rdMaterialOptions{display:flex;flex-wrap:wrap;gap:8px}
+.rdMaterial .rdMaterialOptions .btn{min-height:44px;white-space:normal;margin:0}
+.rdMaterial details{border-top:1px solid var(--rd-line);margin-top:10px}
+.rdMaterial summary{cursor:pointer;font-weight:650;padding:11px 0;min-height:44px;color:var(--rd-key)}
+.rdMaterialMore ul{padding-inline-start:18px;margin:6px 0 12px;font-size:13px}
+.rdMaterialMore dl{display:grid;grid-template-columns:minmax(76px,auto) minmax(0,1fr);gap:6px 12px;margin:8px 0;font-size:14px}
+.rdMaterialMore dt{font-weight:650}
+.rdMaterialMore dd{margin:0}
+.rdWeighRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.rdWeighRow label{font-size:13px;min-width:0;color:var(--rd-ink)}
+body.rd-modern .rdMaterial .rdWeighRow input{background:var(--rd-card)!important;color:var(--rd-ink)!important;border:1px solid var(--rd-line)!important;padding:8px 10px;border-radius:8px;display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px;margin-top:4px}
+body.rd-modern .rdWeigh .rdWeighOut{color:var(--rd-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.rdMaterialLine{background:var(--rd-soft);border:1px solid var(--rd-line);border-inline-start:4px solid var(--rd-key);border-radius:10px;padding:10px 12px;margin:0 0 12px;color:var(--rd-ink)}
+.rdMaterialCardBox{border:1px solid var(--rd-line);border-radius:12px;background:var(--rd-card);padding:10px 14px;margin:0 0 12px}
+.rdMaterialLine>div{display:grid;gap:2px;min-width:0}
+.rdMaterialLine small{color:var(--rd-muted);font-size:12px}
+@media(max-width:560px){.rdMaterialGrid,.rdMaterialLine,.rdWeighRow{grid-template-columns:minmax(0,1fr)}.rdMaterial .rdMaterialOptions .btn{flex:1 1 130px}}
