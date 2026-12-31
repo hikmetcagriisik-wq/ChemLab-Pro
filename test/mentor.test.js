@@ -78,3 +78,8 @@ test('names map to the right material and ambiguous names stay unknown',()=>{
  for(const name of ['Annatto','Antosiyanin','Bilinmeyen toz',''])assert.equal(M.identify(name)||null,null,name);
  for(const x of C.items)if(!/[(/]/.test(x.name))assert.equal(M.identify(x.name),x.id,x.name);
 });
+test('membrane step keeps the right stream for a small dye and for a protein',()=>{
+ const step=id=>L.design({pigment:id}).steps.find(s=>/membran|ultrafiltrasyon/i.test(s.title));
+ assert.match(step('betanin').how,/geçen berrak kırmızı sıvıyı alın/);assert.match(step('betanin').why,/ultrafiltreden geçer/);
+ assert.match(step('phycocyanin').how,/Üstte kalan mavi/);assert.doesNotMatch(step('phycocyanin').how,/ultrafiltrasyon °C/);
+});

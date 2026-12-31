@@ -30,6 +30,8 @@ async function run(width){
   for(const family of ['Çeşni','Parlatıcı','Renklendirici']){await btn(family).click();await card.locator('.mentorExamples button').first().click();assert.ok(Math.abs(await sum()-100)<.05,family)}
   await card.locator('.mentorChips button').nth(1).click();assert.equal(await card.locator('.mentorChips button').nth(1).getAttribute('aria-pressed'),'true');
   // Light and dark text must stay readable against the card.
+  // Buttons fade between themes. Measure the settled colours, not a frame of the fade.
+  await p.addStyleTag({content:'*{transition:none!important}'});
   const contrast=()=>p.evaluate(()=>{const lum=c=>{const v=c.match(/[\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
    const bg=n=>{for(;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(!/, 0\)$|transparent/.test(c))return c}return 'rgb(255,255,255)'};
    return [...document.querySelectorAll('#mentor :is(strong,p,li,td,th,span,h4,summary,button)')].filter(n=>n.offsetParent&&n.textContent.trim()&&!n.disabled).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(bg(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.tagName,n.textContent.slice(0,40)]}).filter(x=>x[0]<4.4)});

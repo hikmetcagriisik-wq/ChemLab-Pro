@@ -136,13 +136,15 @@
    'Ters akım aynı rengi daha az çözücüyle alır.','Çıkışın rengini 30 dakikada bir aynı seyreltmeyle ölçün. Artış durunca bitirin.');
   add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır, süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':' veya presleyin.'),
    'Bulanık sıvı evaporatörü ve reçineyi kirletir.',o.profile.flammable?'Çözücülü posayı açık alana çıkarmayın.':'Posayı bekletmeyin, küflenir.');
-  if(p.route==='membrane')add('Membranla koyulaştır ve arındır','Mikrofiltrasyon, ardından ultrafiltrasyon. Sıcaklığı '+p.evapC+' °C aralığında tutun.','Su ve küçük şekerler geçer, büyük pigment kalır. Isı daha azdır.','Basınç artışı membran kirlenmesidir. Yıkayın.');
+  // Phycocyanin is a protein and stays above an ultrafilter. Betanin (about 550 g/mol) passes it, so the clear permeate is kept.
+  if(o.id==='phycocyanin')add('Ultrafiltrasyonla arındır ve koyulaştır','Önce mikrofiltrasyon, sonra 30–50 kDa ultrafiltrasyon. Üstte kalan mavi sıvıyı alın. Ürünü 35 °C altında tutun.','Fikosiyanin büyük bir proteindir, membranın üstünde kalır. Su, tuz ve küçük şekerler geçer.','Geçen sıvı maviyse membran yırtık veya gözeneği büyüktür. Durun.');
+  else if(p.route==='membrane')add('Membranla durult, sonra koyulaştır','Mikrofiltrasyon veya ultrafiltrasyondan geçen berrak kırmızı sıvıyı alın. İsterseniz 150–300 Da nanofiltrasyonla ön koyulaştırma yapıp üstte kalanı alın. Ürünü 35 °C altında tutun.','Betanin küçük moleküldür, ultrafiltreden geçer. Protein, pektin ve bulanıklık üstte kalır. Rengi nanofiltrasyon tutar.','Ultrafiltrenin üstünde kalan kısmı ürün sanmayın. Nanofiltrasyondan geçen su kırmızıysa kayıp vardır.');
   if(r)add('Reçine kolonunda saflaştır',
    r.type+', ≈'+f(r.volume)+' L (çap ≈'+f(r.diameter*100)+' cm, boy ≈'+f(r.height*100)+' cm). Yükleme '+f(r.loadBVh)+' BV/saat, ≈'+f(r.loadHours)+' saat. Yıkama '+f(r.washBV)+' BV asitli su. Rengi '+f(r.eluteBV)+' BV '+r.eluent+' ile alın, '+f(r.eluteBVh)+' BV/saat.',
    'Reçine rengi tutar, şeker ve tuz geçer. BV, reçine yatağının hacmidir.','Çıkışta giriş renginin %5’i görünürse yüklemeyi kesin, kolon dolmuştur.');
   if(p.route==='solvent'||r)add('Çözücüyü geri kazan','Kapalı vakum evaporatörü + yoğuşturucu. Ürün '+p.evapC+' °C, '+p.vac+'.','Alkol veya çözücü gıdada kalmamalı, ayrıca tekrar kullanılır.','Kalıntı çözücü analizi sınırın altına inmeden sonraki adıma geçmeyin.');
-  else add('Vakumda koyulaştır','Ürün '+p.evapC+' °C, '+p.vac+'.','Vakum suyu düşük sıcaklıkta uçurur, renk korunur.','Köpük yükselirse vakumu yavaş açın.');
-  add('Bitiş noktasını belirle','≈'+f(o.evaporate)+' kg sıvı uzaklaşınca ≈'+f(o.concentrate)+' kg konsantre kalır. Hedef '+p.solids+' % kuru madde ('+p.brix+'). '+f(o.evapRate)+' kg/saat evaporatörde ≈'+f(o.hours)+' saat.',
+  else if(o.id!=='phycocyanin')add('Vakumda koyulaştır','Ürün '+p.evapC+' °C, '+p.vac+'.','Vakum suyu düşük sıcaklıkta uçurur, renk korunur.','Köpük yükselirse vakumu yavaş açın.');
+  add('Bitiş noktasını belirle','≈'+f(o.evaporate)+' kg sıvı uzaklaşınca ≈'+f(o.concentrate)+' kg konsantre kalır. Hedef '+p.solids+' % kuru madde ('+p.brix+'). '+f(o.evapRate)+' kg/saat '+(o.id==='phycocyanin'?'membranda':'evaporatörde')+' ≈'+f(o.hours)+' saat.',
    'Kuru madde ve renk gücü ayrı ölçülür. Brix tek başına rengi göstermez.','Ölçülen değer hesaptan %10’dan fazla saparsa durup kayıp noktasını arayın.');
   add('Standartlaştır ve sakla','Renk gücünü ölçün, hedefe seyreltin. pH, mikrobiyoloji ve ağır metal analizini alın. 4 °C, ışıksız, havasız ambalaj.','Her hasat farklıdır. Standartlaştırma müşteriye hep aynı rengi verir.','Parti numarası olmadan depoya almayın.');
   return s;

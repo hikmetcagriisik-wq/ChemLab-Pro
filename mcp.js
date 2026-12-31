@@ -9,8 +9,8 @@ const obj=(properties,required=[])=>({type:'object',properties,required,addition
 const strip=r=>({ad:r.title,uyum:r.fit,artılar:r.good,uyarılar:r.bad,reçete:r.rows.map(x=>({madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
 const TOOLS={
  tasarla:{title:'Ürün tasarla',description:'Tek cümleden renklendirici, çeşni, parlatıcı veya ekstraksiyon için tam deneme reçeteleri, adımlar, riskler ve uzman denetimi üretir. Şirket adı veya gizli reçete göndermeyin.',
-  schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),seçenek:num('Kaç seçenek dönsün (1-5)',1,5)},['talep']),
-  run:a=>{const d=M.design(a.talep);return {varsayımlar:d.assumed,seçenekler:d.routes.slice(0,Math.round(a.seçenek||3)).map(strip),not:NOTE}}},
+  schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),secenek:num('Kaç seçenek dönsün (1-5)',1,5)},['talep']),
+  run:a=>{const d=M.design(a.talep);return {varsayımlar:d.assumed,seçenekler:d.routes.slice(0,Math.round(a.secenek||3)).map(strip),not:NOTE}}},
  hammadde_ara:{title:'Hammadde ara',description:'Genel gıda hammaddesi kataloğunda işlev, pH, ısı, deneme aralığı ve izin uyarılarını arar.',
   schema:obj({sorgu:str('Ad, E kodu veya işlev'),grup:{type:'string',enum:Object.keys(C.GROUPS)}},['sorgu']),
   run:a=>({sonuçlar:C.search(a.sorgu,{group:a.grup||'',limit:25}).map(x=>({id:x.id,ad:x.name,kod:x.code,grup:C.GROUPS[x.group],pH:x.ph,enYüksekC:x.maxC,denemeYüzde:x.pilot,izin:C.EU[x.eu],işlev:x.role,dikkat:x.watch})),not:NOTE})},
