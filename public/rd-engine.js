@@ -122,8 +122,77 @@ function restrict(f,i){
  }))};
 }
 function exclusionPrompt(i){
- const labels=excludedLabels(i);
- return labels.length?' Kullanıcı bunları hariç tutuyor: '+labels.join(', ')+'. Örnekler ve stoklar bu kısıtı değiştirmez. Reçete, ikame ve proses önerilerinde kullanma. Uygun yol yoksa duruş ve gerekçe bildir. Etiket uygunluğu varsayma. ':'';
+ const labels=excludedLabels(i),material=materialContext(i);
+ const binding=material?' Ticari hammadde '+material.name+' · '+material.label+'. Ürün hedefi · '+material.target+'. Hammadde ve ticari formu aynı satırda açıkça belirt. Diğer formların renk gücünü, kuru maddesini veya dozunu eşitleme. ':'';
+ return binding+(labels.length?' Kullanıcı bunları hariç tutuyor: '+labels.join(', ')+'. Örnekler ve stoklar bu kısıtı değiştirmez. Reçete, ikame ve proses önerilerinde kullanma. Uygun yol yoksa duruş ve gerekçe bildir. Etiket uygunluğu varsayma. ':'');
+}
+// Keep commercial identity separate from the customer's desired preparation.
+const materialNames=Object.freeze({extract_powder:'Ekstrakt tozu',powder:'Standart toz',liquid_concentrate:'Sıvı konsantre',liquid_extract:'Sıvı ekstrakt',extract:'Ekstrakt',oleoresin:'Oleoresin'});
+const commercialPattern=/(?:ekstrakt|extract)\s+(?:tozu?|powder)|(?:toz|powdered?)\s+(?:ekstrakti?|extract)|(?:(?:sivi|liquid)\s+)?(?:konsantre(?:si)?|concentrate)|(?:sivi|sulu|liquid)\s+(?:ekstrakti?|extract)|oleoresin[i]?|(?:standart |standard )?(?:tozu?|powder)|ekstrakti?|extract/gu;
+function materialId(value){
+ const s=lower(value);
+ if(/oleoresin/.test(s))return 'oleoresin';
+ if(/konsantre|concentrate/.test(s))return 'liquid_concentrate';
+ const extract=/ekstrakt|extract/.test(s);
+ if(/toz|powder/.test(s))return extract?'extract_powder':'powder';
+ return extract?(/sivi|sulu|liquid/.test(s)?'liquid_extract':'extract'):'';
+}
+function commercialIntent(t,raw){
+ const selected=catalogue.find(c=>c.id===raw),forms=new Set();
+ let output=t,ambiguous=false;
+ for(const m of t.matchAll(commercialPattern)){
+  const before=t.slice(0,m.index),after=t.slice(m.index+m[0].length);
+  if(/\p{L}$/u.test(before)||/^(?!(?:ndan|dan|den|tan|ten)\b)\p{L}/u.test(after))continue;
+  const tagged=/(?:girdi|hammadde|ham madde|input)(?: formu?)?\s*[:=]\s*$/.test(before);
+  const sources=catalogue.filter(c=>new RegExp('(?:'+c.pattern.source+')(?:\\s+(?:sivi|liquid|antosiyanin|pigment|kirmizisi|betanin))?\\s*$').test(before));
+  const linked=/^(?:ndan|dan|den|tan|ten|\s+(?:ile|kullan|for|as input))/.test(after);
+  if(!tagged&&!sources.length&&!linked&&!(/(?:veya|ve|ya da|or)\s*$/.test(before)&&forms.size))continue;
+  if(!tagged&&!linked&&/^\s+(?:renk|pigment|boya|colour|color|ürün|kar[iı]ş[iı]m)/.test(after)&&/^(?:toz|powder)$/.test(m[0]))continue;
+  if(!tagged&&!linked&&/^\s+(?:üret|elde|hazirla|yap)/.test(after))continue;
+  if(sources.length&&!sources.includes(selected))ambiguous=true;
+  const id=materialId(m[0]);
+  forms.add(id);
+  output=output.slice(0,m.index)+' '.repeat(m[0].length)+output.slice(m.index+m[0].length);
+ }
+ const fields={};
+ if(ambiguous||forms.size>1||forms.size&&!selected)fields.inputUnclear=true;
+ else if(forms.size)fields.inputForm=[...forms][0];
+ if(/(?:sivi|liquid)\s+(?:(?:mor|sari|kirmizi|yeşil|mavi|purple|red)\s+)?(?:renk|pigment|ürün|boya|preparat|colou?r)|(?:ürün formu|hedef)\s*:\s*sivi/.test(output))fields.outputLiquid=true;
+ return {fields,output};
+}
+function materialContext(i){
+ const source=catalogue.find(c=>c.id===i?.raw);
+ if(!source||!Object.hasOwn(materialNames,i.inputForm))return null;
+ const target=i.form==='powder_sd'?'Sprey kurutulmuş toz':i.form==='dry_blend'?'Kuru karışım':i.outputLiquid?'Sıvı':i.form==='anhydrous'?'Susuz':'Belirtilmedi';
+ return {raw:source.id,name:source.name,inputForm:i.inputForm,label:materialNames[i.inputForm],target};
+}
+function materialErrors(i){
+ if(i.inputUnclear)return ['Bir pigment kaynağı ve tek bir ticari girdi formu belirtin.'];
+ if(i.outputLiquid&&['dry_blend','powder_sd'].includes(i.form))return ['Hedef ürün formunu netleştirin. Sıvı ve toz birlikte seçilemez.'];
+ if(i.form==='dry_blend'&&['liquid_concentrate','liquid_extract','oleoresin'].includes(i.inputForm))
+  return ['Sıvı girdiden doğrudan kuru karışım önerilemez. Kurutma yöntemini ve kuru maddeyi doğrulayın veya toz girdi seçin.'];
+ return [];
+}
+function rowMaterial(row){
+ const ids=new Set([...lower(row.name+' '+(row.form||'')).matchAll(commercialPattern)].map(m=>materialId(m[0])));
+ if(ids.has('extract_powder'))ids.delete('powder');
+ if(ids.has('liquid_extract'))ids.delete('extract');
+ return ids.size===1?[...ids][0]:ids.size?'conflict':'';
+}
+function inputIssues(f,i){
+ const issues=materialErrors(i);
+ if(i.outputLiquid&&(f.kind==='spray_feed'||[f.targetPhase,f.targetForm].some(v=>['dry_blend','powder','powder_sd'].includes(v))))issues.push('Sıvı ürün hedefi için toz aday kullanılamaz.');
+ const ctx=materialContext(i);
+ if(!ctx)return issues;
+ const source=catalogue.find(c=>c.id===ctx.raw);
+ const rows=(f.rows||[]).filter(r=>source.pattern.test(lower(r.name)));
+ if(!rows.length||rows.some(r=>rowMaterial(r)!==ctx.inputForm))issues.push(ctx.name+' için istenen ticari form doğrulanamadı. Beklenen girdi · '+ctx.label+'.');
+ return issues;
+}
+function pilotMass(massG,sharePct){
+ if(!Number.isFinite(massG)||massG<=0||!Number.isFinite(sharePct)||sharePct<=0||sharePct>=100)return null;
+ const inputG=massG*(sharePct/100),balanceG=massG-inputG;
+ return inputG>0&&balanceG>0?{inputG,balanceG}:null;
 }
 function intent(q,explicit){
  const {positive,exclude}=requirements(q),i=positiveIntent(positive,explicit);
@@ -158,9 +227,10 @@ function positiveIntent(q,explicit){
  const oldPigment=has(/black carrot|siyah havuç|mor havuç|antosiyan|anthocyan/)?'anthocyanin':has(/pancar|beet|betanin/)?'beet':has(/spirulina|fikosiyan|phycocyan/)?'spirulina':has(/klorofil|chlorophyll/)?'chlorophyll':has(/paprika|oleoresin/)?'paprika':has(/kurkumin|curcumin|zerdeçal/)?'curcumin':has(/karoten|carotene/)?'carotene':has(/aspir|safflower/)?'safflower':'unknown';
  const matched=catalogue.find(c=>c.pattern.test(t)&&(target==='extraction'||!(c.id==='tomato'&&app==='tomato_sauce'&&color!=='unknown'&&!has(/likopen|lycopene|domates ekstrakt|tomato extract/))));const raw=matched?.id||oldRaw;const pigment=matched?.family||oldPigment;const caramel=t.match(/(?:e\s*)?150\s*([abcd])\b/i)?.[0].replace(/[^a-d0-9]/gi,'').toLowerCase()||'150a';
  const flavor=target==='seasoning'&&has(/cajun|kajun/)?'cajun':target==='sauce'&&has(/ranch|aioli/)?(has(/ranch/)?'ranch':'aioli'):has(/tiramisu|kahve.*kakao/)?'tiramisu':has(/tavuk|chicken/)?'chicken':has(/bbq|barbekü/)?'bbq':has(/peynir|cheese/)?'cheese':has(/acı|aci|hot|chili/)?'hot':has(/sari[mn]sak|garlic/)?'garlic':'unknown';
- const outputText=t.split(/girdi\s*:/)[0];const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
+ const {fields,output}=target==='colorant'?commercialIntent(t,raw):{fields:{},output:t.split(/girdi\s*:/)[0]};
+ const outputText=output;const form=/sprey|spray dry|püskürtmeli kurut/.test(outputText)?'powder_sd':/toz|powder/.test(outputText)?'dry_blend':pureOil?'anhydrous':'auto';
  const makeCaramel=target==='colorant'&&/150\s*[abcd]\b/.test(t)&&caramelTask(t)==='manufacture';
- return {makeCaramel,...(clearBev&&!/bulanık|bulanik|cloudy|berrak (?:değil|olmasın|olmasin)|not clear/.test(t)?{clearBeverage:true}:{}),...(/(?:e\s*)?150\s*[abcd]\b/i.test(t)?{caramelCode:caramel}:{}),...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
+ return {...fields,makeCaramel,...(clearBev&&!/bulanık|bulanik|cloudy|berrak (?:değil|olmasın|olmasin)|not clear/.test(t)?{clearBeverage:true}:{}),...(/(?:e\s*)?150\s*[abcd]\b/i.test(t)?{caramelCode:caramel}:{}),...(target==='extraction'?{column:columnIntent(t)}:{}),requestBlueBlend:color==='purple'&&has(/spirulina|fikosiyan|phycocyan/),requestGreenPair:has(/spirulina|fikosiyan/)&&has(/safflower|aspir/),target,app,phase,pistachio,noCode,emulsion,shade:target==='extraction'&&matched&&matched.color!==tone.color?'':tone.shade,explicitCaramel:/(?:e\s*)?150\s*[abcd]\b|karamel (?:ekstrakt|konsantre|renklendirici)/i.test(t),requested:explicitConditions(q),restricted:/^(?:baklava|tahin|kaymak|pastirma kaplamasi)(?:\s+(?:için|renklendirici|renk|mor|sari|yeşil|kirmizi)|$)/.test(t),color:target==='extraction'&&matched?matched.color:color==='unknown'?(matched?.color||(/150\s*[abcd]|karamel/.test(t)?'brown':'unknown')):color,pigment,raw,caramel,flavor,form,conflict:!!((pureOil||oilDisp)&&(waterSoluble||clearBev)||emulsion&&(pureOil||waterSoluble||clearBev))};
 }
 // Deterministic audit is deliberately conservative; unknown commercial forms are not proven.
 function rowPhase(name,form,phase){
@@ -175,7 +245,7 @@ function rowPhase(name,form,phase){
  if(/\bwater\b|sulu|su faz/.test(p))return 'water';if(/\boil\b|yağ faz/.test(p))return 'oil';return 'unknown';
 }
 function phaseAudit(f,i){
- const issues=violations(f,i),warnings=[],rows=f.rows||[],rp=rows.map(r=>rowPhase(r.name,r.form,r.phase)),phase=f.targetPhase||'';
+ const issues=[...violations(f,i),...inputIssues(f,i)],warnings=[],rows=f.rows||[],rp=rows.map(r=>rowPhase(r.name,r.form,r.phase)),phase=f.targetPhase||'';
  const hasWater=rp.includes('water'),hasOil=rp.includes('oil'),wo=phase==='w_o'||f.targetForm==='oil_from_water',ow=phase==='o_w'||f.targetForm==='oil_emulsion';
  const waterPigment=rows.some((r,n)=>rp[n]==='water'&&/pigment|renk|color|colour/.test(lower(r.role+' '+r.name)));
  const pgpr=rows.some(r=>/pgpr|poligliserol polirisinoleat|polyglycerol polyricinoleate/.test(lower(r.name)));
@@ -907,8 +977,9 @@ const inventory=[
 const auxiliaries=['PGPR','Polysorbate 60/80','Tocobiol 60/80 (ticari bileşim/aktif ve izin teyidi)','Askorbik asit','MPG','Gliserin','MCT','Ayçiçek yağı','OSA starch','Gam arabik (nadir; gerekçeyle)'];
 function stockCandidates(row){
  const n=lower(row.name),f=lower(row.name+' '+(row.form||''));if(/^(taze|kuru|kurutulmuş|ham)\s/.test(n)&&!/(ekstrakt|preparat|konsantre|pigment)/.test(n))return [];
+ const identity=rowMaterial(row);
  const expected=rowPhase(row.name,row.form,row.phase),powder=/toz|powder|\bcwd\b/.test(f),liquid=/konsantre|sivi|liquid|oleoresin/.test(f)&&!powder;
- return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:((expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
+ return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:((identity&&rowMaterial({name:x.form})&&rowMaterial({name:x.form})!==identity)||(expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
 }
 const briefTools=typeof module!=='undefined'&&module.exports?require('./brief'):root.ChemBrief;
 function explicitConditions(q){return briefTools.targets(q).known;}
@@ -1062,7 +1133,7 @@ function rankedOptions(d){
  return options.map(o=>{
   const {f,index,note}=o,why=[],names=lower(f.rows.map(r=>r.name).join(' '));
   const legal=marketReview(f,market,category);
-  const issues=[...new Set([...(f.phaseCheck?.issues||[]),...violations(f,i)])];
+  const issues=[...new Set([...(f.phaseCheck?.issues||[]),...violations(f,i),...inputIssues(f,i)])];
   if(f.kind==='spray_feed'){
    const balance=sprayRecipe(f);
    if(!balance.ok)issues.push(balance.reason);
@@ -1118,5 +1189,5 @@ function columnRun(bed,flow,liquid,density){
  if(![bed,flow,liquid,density].every(x=>x>0&&Number.isFinite(x)))return null;
  return {bv:flow/bed,ebct:60*bed/flow,hours:liquid/density/flow};
 }
-const api={doseAudit,exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
+const api={materialNames,materialContext,materialErrors,inputIssues,pilotMass,doseAudit,exclusionPrompt,requirements,excludeCodes,excludedLabels,violations,restrict,blockedIngredient,sprayRecipe,reviewBarrier,caramelTask,targetTone,autoPigment,colorCandidates,colorGuidance,purpleDrink,purplePlan,reviewTrial,autoDraft,columnRun,columnNote,bedAllowed,columnMass,rankedOptions,codeSummary,greenDesign,routeCards,pistachioTone,csvRows,archiveRecipes,archiveMatches,inventory,auxiliaries,stockCandidates,explicitConditions,markets,marketCategories,marketCategory,marketReview,purpleScreen,intent,phaseAudit,rowPhase,localReport,sources,catalogue,caramelClasses,brixBalance,solidsBalance,powderBalance,makeDryPlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChemRD=api;
 })(globalThis);
