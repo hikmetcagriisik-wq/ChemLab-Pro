@@ -120,3 +120,11 @@ test('row reader ignores Object prototype names and long unknown text',()=>{
  const start=Date.now();RD.intent('siyah havuç toz ekstrakt '.repeat(160),'colorant');RD.intent('a'.repeat(4000),'colorant');
  assert.ok(Date.now()-start<3000);
 });
+test('stock liquids sold as extract or concentrate match, while powders stay strict',()=>{
+ const fit=(name,form)=>RD.stockCandidates({name,form,role:'pigment',phase:'water'}).map(x=>x.form+':'+x.fit);
+ assert.ok(fit('Spirulina konsantresi','Sıvı konsantre').includes('Sıvı ekstrakt:candidate'));
+ assert.ok(fit('Spirulina konsantresi','Sıvı konsantre').includes('Ekstrakt tozu:different'));
+ assert.ok(fit('Kırmızı pancar tozu','Toz').every(x=>x.endsWith(':different')));
+ const d=RD.localReport(RD.intent('Spirulina sprey kurutma parti 250 kg'));
+ assert.equal(RD.autoDraft(d),0);
+});

@@ -34,6 +34,10 @@ test('only the same process, composition, targets and scale form a measurement s
  assert.equal(R.stats(list,scope,200).rows.length,0);
  assert.notEqual(R.identity({...d,brief:{...d.brief,known:{...known,ph:4}}},f),scope);
  assert.notEqual(R.identity(d,{...f,manufacturingSteps:['Başka adım']}),scope);
+ // A named commercial form starts its own series. A record without one keeps the old key.
+ const formed=form=>R.identity({...d,brief:{...d.brief,intent:{...d.brief.intent,inputForm:form}}},f);
+ assert.equal(formed(undefined),scope);
+ assert.notEqual(formed('extract_powder'),scope);assert.notEqual(formed('extract_powder'),formed('liquid_concentrate'));
  const base={version:1,records:[]};
  const merged=mergeBackup(base,{...base,trials:list});assert.deepEqual(merged.trials,list);
  assert.throws(()=>mergeBackup(merged,{...base,trials:[{...row,id:'other'}]}),/numune/);

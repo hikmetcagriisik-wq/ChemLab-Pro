@@ -730,7 +730,7 @@
    if(container.closest('.expertStrip')){document.querySelector('[data-tab="dashboard"]')?.click();render(el('expertProjectOut'),d,'all',2);distribute(d);el('expertProjectOut').scrollIntoView({block:'start',behavior:'smooth'});return;}
    distribute(d);current=2;paint();panel.scrollIntoView({block:'start',behavior:'smooth'});
   };
-  const jump=i=>{if(i!==1)candidatePreview=recipeIndex(d)??ChemRD.rankedOptions(d)[0]?.index;if((i===2||i===3)&&recipeIndex(d)===null)i=1;current=i;paint();panel.scrollIntoView({block:'start',behavior:'smooth'})};
+  const jump=i=>{if(i!==1)candidatePreview=recipeIndex(d)??ChemRD.rankedOptions(d)[0]?.index;const wait=(i===2||i===3)&&recipeIndex(d)===null;if(wait)i=1;current=i;paint();if(wait){const n=make('p','Bu adım için önce bir reçete seçin. Otomatik seçim yapılmadı, çünkü koşullar doğrulanmadı.','callout callout-warn rdNeedRecipe');n.setAttribute('role','status');panel.querySelector('.expertSteps')?.after(n)}panel.scrollIntoView({block:'start',behavior:'smooth'})};
   function paint(){
    const baseOrder=ChemRD.rankedOptions(d),ranked=window.PilotLab?.prioritize?.(d,baseOrder)||baseOrder;
    if(d.autoDraft&&recipeIndex(d)!==null&&avoid(d,r.formulations[recipeIndex(d)])){
@@ -1912,6 +1912,10 @@
    pendingSource.textContent='Yerel fikirler için inceleme adayı · '+source.title;pendingSource.hidden=false;
    localBtn.click();
   }});
+  const sector=window.SectorBrief?.mount(composer,{make,button,collapse,
+   agenda:()=>{const s=restore(),t=window.StageCoach?.tasks?.[s?.stage||0];return s?.data?.report&&t?'Açık proje · '+t.label+' aşaması. '+t.next:null},
+   apply:q=>{if(busy)return;requestEpoch++;clearWatch();target.value='';brief.value=q;materialPanel?.reset();syncCatalog();el('rdAim-idea').click()}});
+  setTimeout(()=>sector?.start(),4000);
   window.PilotLab?.utilities?.(composer);
   window.ColourAdvisor?.mount?.(composer);
   const examples=make('div',null,'rdExamples');for(const [label,q] of [['Sıvı renk','Berrak gazlı içecek için doğal koyu mor sıvı renklendirici. Farklı pigment paçalları değerlendir.'],['Yağda çözünür renk','Waffle kreması için Antep fıstığı yeşili, yağda çözünür renklendirici.'],['Emülsiyon','Waffle kreması için Antep fıstığı yeşili W/O renklendirici; spirulina ve aspir değerlendir.'],['Toz renk','İçecek için suda dispers turuncu toz renklendirici.'],['Sprey kurutma','Siyah havuç konsantresi ile sprey kurutma toz renklendirici.'],['Ekstraksiyon','Siyah havuç antosiyanin ekstraksiyonu; kolon tipi, etanol ve sitrik asit.'],['Çeşni','Cips için barbekü çeşnisi, akışkan toz, düşük tuz.'],['Parlatıcı','Şekerleme için yağ bazlı parlatıcı, parlak yüzey, düşük yapışma.'],['Sos','Domates sos, acı, dökülebilir.']]){const b=button('',()=>{brief.value=q;target.value='';syncCatalog();brief.focus()});b.className='btn rdExample';b.append(make('strong',label),make('span',q));examples.append(b);}collapse(composer,'Örnek talepler',body=>body.append(examples));
@@ -2025,7 +2029,7 @@
  }
  window.ChemExpert={start,gather,render,reviewMeasurement,openTool:toolJump,latest:()=>latest};
  function boot(){
-  const files=['/openai-work.js','/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/stage-memory.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js','/material-panel.js'];
+  const files=['/openai-work.js','/stage-coach.js','/measurement-review.js','/experiment-backup.js','/spray-history.js','/claim-trace.js','/studio-jobs.js','/lot-reference.js','/stage-memory.js','/pilot-review.js','/plant-profile.js','/process-curve.js','/batch-review.js','/batch-panel.js','/response-study.js','/study-panel.js','/factory-lab.js','/feasibility.js','/adviser.js','/radar.js','/material-panel.js','/sector-brief.js'];
   function next(){
    const file=files.shift();if(!file)return bootLab();
    const s=make('script');s.src=file;s.onload=s.onerror=next;document.head.append(s);

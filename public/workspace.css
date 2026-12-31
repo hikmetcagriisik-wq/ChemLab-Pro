@@ -1096,3 +1096,21 @@ body.rd-modern .rdWeigh .rdWeighOut{color:var(--rd-ink);font-weight:600;font-var
 .rdMaterialLine>div{display:grid;gap:2px;min-width:0}
 .rdMaterialLine small{color:var(--rd-muted);font-size:12px}
 @media(max-width:560px){.rdMaterialGrid,.rdMaterialLine,.rdWeighRow{grid-template-columns:minmax(0,1fr)}.rdMaterial .rdMaterialOptions .btn{flex:1 1 130px}}
+
+/* Daily sector brief. Plain cards, readable in both themes. */
+.rdSector{min-width:0;overflow-wrap:anywhere}
+.rdSector label{display:block;margin:8px 0}
+.rdSector :is(select,input[type=text]){display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-size:16px;margin-top:4px}
+.rdSector .sectorDaily{display:flex;gap:10px;align-items:center;min-height:44px}
+.rdSector .sectorDaily input{width:20px;height:20px;flex:none}
+.sectorBrief,.sectorFirms{border:1px solid var(--rd-line);border-radius:12px;background:var(--rd-soft);color:var(--rd-ink);padding:12px;margin:12px 0;line-height:1.5}
+body.rd-modern:not(.rd-legacy) :is(.sectorBrief,.sectorFirms) :is(h3,strong,li,p){color:var(--rd-ink)}
+.sectorBrief ol,.sectorFirms ul{padding-inline-start:20px;margin:6px 0 12px}
+.sectorFirms li{padding-block:4px}
+.sectorItem{border-top:1px solid var(--rd-line);padding:10px 0;min-width:0}
+.sectorItem p{margin:4px 0;font-size:14px}
+.sectorItem small{color:var(--rd-muted);font-size:12px}
+.sectorItem a,.sectorBrief details a{color:var(--rd-key);display:inline-block;padding-block:4px}
+.sectorItem[data-kind=safety]{border-inline-start:3px solid #ce641c;padding-inline-start:10px}
+.sectorItem[data-kind=law]{border-inline-start:3px solid #b38615;padding-inline-start:10px}
+.rdSector .btn{min-height:44px;white-space:normal;max-width:100%}

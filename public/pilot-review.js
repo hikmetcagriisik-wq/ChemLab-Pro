@@ -20,7 +20,9 @@
   const rows=f.rows.map(x=>[x.name,x.form??null,x.pct]);
   const process=(f.manufacturingSteps||[]).map(x=>typeof x==='string'?x:[x.step,x.settings,x.equipment]);
   return JSON.stringify([t.target,t.app,t.raw,t.phase,t.color,t.form,t.shade,f.kind,f.targetPhase,
-   ...['batchKg','ph','temp','seconds','dosePct'].map(v=>k[v]??t.requested?.[v]??null),rows,process]);
+   ...['batchKg','ph','temp','seconds','dosePct'].map(v=>k[v]??t.requested?.[v]??null),rows,process,
+   // Older records have no commercial form. Their series key stays unchanged.
+   ...(t.inputForm||t.outputLiquid?[[t.inputForm||null,!!t.outputLiquid]]:[])]);
  }
  function origin(d,f){
   if(d.ideaLink?.title===f.title&&d.ideaLink?.index===d.report.formulations.indexOf(f))return 'idea';

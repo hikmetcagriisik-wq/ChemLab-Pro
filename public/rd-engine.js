@@ -1077,11 +1077,15 @@ const inventory=[
  ['carD','Karamel E150d','Karamel sınıfı IV; form CoA','Güç ve KM teyidi','water',/e?150\s*d\b/],
 ].map(([id,name,form,strength,phase,pattern])=>({id,name,form,strength,phase,pattern}));
 const auxiliaries=['PGPR','Polysorbate 60/80','Tocobiol 60/80 (ticari bileşim/aktif ve izin teyidi)','Askorbik asit','MPG','Gliserin','MCT','Ayçiçek yağı','OSA starch','Gam arabik (nadir; gerekçeyle)'];
+// Suppliers sell water-borne pigment liquids as either extract or concentrate. Strength is
+// confirmed per lot, so this wording alone is not a different stock form. Powders stay strict.
+const liquidPigment=new Set(['liquid_extract','liquid_concentrate']);
+const otherForm=(a,b)=>!!a&&!!b&&a!==b&&!(liquidPigment.has(a)&&liquidPigment.has(b));
 function stockCandidates(row){
  const n=lower(row.name),f=lower(row.name+' '+(row.form||''));if(/^(taze|kuru|kurutulmuş|ham)\s/.test(n)&&!/(ekstrakt|preparat|konsantre|pigment)/.test(n))return [];
  const identity=rowMaterial(row);
  const expected=rowPhase(row.name,row.form,row.phase),powder=/toz|powder|\bcwd\b/.test(f),liquid=/konsantre|sivi|liquid|oleoresin/.test(f)&&!powder;
- return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:((identity&&rowMaterial({name:x.form})&&rowMaterial({name:x.form})!==identity)||(expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
+ return inventory.filter(x=>x.pattern.test(n)).map(({pattern,...x})=>({...x,fit:(otherForm(identity,rowMaterial({name:x.form}))||(expected==='oil'&&x.phase!=='oil')||(expected==='dispersion'&&x.phase!=='dispersion')||(expected==='water'&&x.phase==='oil')||(expected==='water'&&x.phase==='dispersion'&&!/dispers|dağil|cwd/.test(f))||(powder&&!/toz/i.test(x.form))||(liquid&&/toz/i.test(x.form)))?'different':'candidate'}));
 }
 const briefTools=typeof module!=='undefined'&&module.exports?require('./brief'):root.ChemBrief;
 function explicitConditions(q){return briefTools.targets(q).known;}
