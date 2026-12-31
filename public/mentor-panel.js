@@ -2,7 +2,7 @@
 // Screen for the local mentor. Everything is computed on the device. A model is contacted only
 // after a click, with the anonymous summary shown next to the button.
 (function(){
- const M=window.CLMentor,C=window.CLCatalog,L=window.CLColumn;if(!M||!C||!L)return;
+ const M=window.CLMentor,C=window.CLCatalog,L=window.CLColumn,H=window.CLHybrid;if(!M||!C||!L||!H)return;
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  const button=(text,fn,cls='btn')=>{const b=make('button',text,cls);b.type='button';b.onclick=fn;return b};
  const fold=(parent,title,fn,open=false)=>{const d=make('details',null,'mentorFold');d.append(make('summary',title));const box=make('div');let done=false;const fill=()=>{if(!done){done=true;fn(box)}};if(open){d.open=true;fill()}d.addEventListener('toggle',()=>{if(d.open)fill()});d.append(box);parent.append(d);return d};
@@ -58,7 +58,7 @@
  }
  function table(head,rows,numeric=[]){
   const wrap=make('div',null,'mentorTable'),t=make('table'),h=make('tr');wrap.tabIndex=0;
-  for(const x of head)h.append(make('th',x));const th=make('thead');th.append(h);t.append(th);const b=make('tbody');
+  head.forEach((x,i)=>h.append(make('th',x,numeric.includes(i)?'num':'')));const th=make('thead');th.append(h);t.append(th);const b=make('tbody');
   for(const r of rows){const tr=make('tr');r.forEach((x,i)=>{const td=make('td',null,numeric.includes(i)?'num':'');td.append(x);tr.append(td)});b.append(tr)}
   t.append(b);wrap.append(t);return wrap;
  }
@@ -76,53 +76,94 @@
    b.append(g,button('Yeniden hesapla',()=>{const line=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value]));try{L.design({...line,pigment:o.id});redraw(line)}catch(e){msg.textContent=e.message}}),msg);
   });
  }
- function consult(box,result,index){
+ /* ---- two-expert desk: Claude proposes, ChatGPT challenges, the engine verifies, the person decides ---- */
+ const APP={claude:'Claude',openai:'ChatGPT'};
+ const summary=(result,index)=>M.packet(result,index,H.result(result.routes[index],trials()));
+ function board(out,result,index,opinions,adopt,warning){
+  const r=result.routes[index],brief=result.brief;out.replaceChildren();if(warning)out.append(make('p',warning,'mentorWatch'));
+  const both=new Set(opinions.map(o=>o.provider)).size>1;if(both){r.reviewers=opinions.map(o=>o.provider);drawEvidence()}
+  const items=H.verify(r,brief,opinions);
+  out.append(make('h5',both?'Ortak karar':'Tek uzman görüşü'));
+  if(items.length){
+   const said=make('p',null,'mentorNote'),list2=make('div',null,'mentorProposals');said.setAttribute('role','status');
+   const picked=()=>items.filter(x=>x.selected).map(x=>x.change);
+   const paint=()=>{const c=picked();if(!c.length){said.textContent='Uygulamak istediğiniz öneriyi işaretleyin.';return}const v=H.compose(r,brief,c);said.textContent=v.level==='stop'?'Bu seçim birlikte uygulanamaz: '+[...v.errors,...v.notes.filter(n=>n.level==='stop').map(n=>n.text)].join(' '):c.length+' değişiklik birlikte denendi, toplam %100.'+(v.notes.length?' Dikkat: '+v.notes.map(n=>n.text).join(' '):' Yeni kural uyarısı yok.')};
+   for(const x of items){
+    const s=make('section'),l=make('label',null,'mentorCheck'),i=make('input');i.type='checkbox';i.checked=x.selected;i.disabled=x.level==='stop';i.onchange=()=>{x.selected=i.checked;paint()};
+    l.append(i,make('strong',x.label));const h=make('div');h.append(l,badge(x.level));s.append(h,make('small',x.agree?'İki uzman da öneriyor':both?'Yalnız '+x.by[0]+' öneriyor':x.by[0]+' öneriyor'));
+    for(const y of x.reasons)s.append(make('p',(both?y.provider+': ':'')+y.text));if(x.notes.length)s.append(list(x.notes.map(n=>n.text),'mentorBad'));list2.append(s);
+   }
+   out.append(make('p','Her öneri hesap motorunda tek tek denendi. İki uzmanın anlaştığı ve kural uyarısı çıkmayanlar işaretli gelir.','muted'),list2,said,
+    button('Seçilenlerle yeni reçete oluştur',()=>{try{adopt(H.upgrade(r,brief,picked(),opinions.map(o=>o.provider)))}catch(e){said.textContent=e.message}},'btn btn-primary'));paint();
+  }else{out.append(make('p',brief.family==='extraction'?'Ekstraksiyonda öneriler yazıyla gelir. Ölçüm değiştiyse “Kendi ölçümlerimle hesapla” bölümünü kullanın.':'Uygulanabilir bir oran değişikliği önerilmedi.'))}
+  const dropped=opinions.reduce((n,o)=>n+(o.dropped||0),0);if(dropped)out.append(make('p',dropped+' öneri okunamadı veya katalogda olmayan madde içerdiği için alınmadı.','mentorWatch'));
+  for(const a of opinions)fold(out,a.provider+' ne dedi?',b=>{
+   b.append(make('p',a.summary));
+   for(const [k,t] of [['objections','İtirazlar'],['risks','Riskler'],['improvements','Proses ve uygulama önerileri'],['tests','Testler']])if(a[k]?.length)b.append(make('strong',t),list(a[k]));
+   if(a.sources?.length){const u=make('ul');for(const x of a.sources){const li=make('li'),n=make('a',x.title);n.href=x.url;n.target='_blank';n.rel='noopener noreferrer';li.append(n,' · '+x.host);u.append(li)}b.append(make('strong','Bildirdiği kaynaklar'),u,make('p','Bağlantıyı açıp okuyun. Yapay zekâ var olmayan veya konuyla ilgisiz kaynak yazabilir.','mentorWatch'))}
+   if(a.usage?.input!=null)b.append(make('p',(a.model?a.model+' · ':'')+'Kullanım: '+f(a.usage.input,0)+' giriş, '+f(a.usage.output??0,0)+' çıkış token','muted'));
+  },!items.length||opinions.length===1);
+  out.append(make('p','Yapay zekâ görüşü kanıt değildir. Ölçüm ve resmî kaynakla doğrulayın.','muted'));
+ }
+ function consult(box,result,index,adopt){
   const out=make('div',null,'mentorAnswer');out.setAttribute('role','status');
-  const topic=select([['risk','Riskleri ve hataları bul'],['better','Daha iyi alternatif öner'],['process','Prosesi değerlendir'],['rules','Mevzuatta neyi doğrulamalıyım?'],['teach','Bana sıfırdan öğret']],'Danışma konusu');
-  box.append(labelled('Ne öğrenmek istiyorsunuz?',topic));
+  const flow=make('ol',null,'mentorFlow');for(const [t,d] of [['Claude','Formülü ve kimyayı inceler, değişiklik önerir'],['ChatGPT','Prosesi inceler, Claude’un hatasını arar'],['Hesap motoru','Her öneriyi reçetede dener'],['Siz','Seçer, 1 kg denersiniz']]){const li=make('li');li.append(make('strong',t),make('span',d));flow.append(li)}
+  const topic=select([['better','Reçeteyi daha doğru hale getir'],['risk','Riskleri ve hataları bul'],['process','Prosesi değerlendir'],['rules','Mevzuatta neyi doğrulamalıyım?'],['teach','Bana sıfırdan öğret']],'Danışma konusu');
+  box.append(flow,labelled('Ne yapsınlar?',topic));
+  const seen=H.result(result.routes[index],trials());if(seen)box.append(make('p','Bu reçetenin son deneme sonucu da uzmanlara iletilir.','mentorNote'));
   const row=make('div',null,'mentorActions'),note=make('p','Bağlantılar denetleniyor.','mentorNote');
-  const show=d=>{
-   out.replaceChildren();if(d.warning)out.append(make('p',d.warning,'mentorWatch'));
-   for(const a of d.answers){const s=make('section');s.append(make('h5',a.provider+(a.model?' · '+a.model:'')),make('p',a.summary));
-    for(const [k,t] of [['risks','Riskler'],['improvements','İyileştirmeler'],['tests','Testler']])if(a[k].length)s.append(make('strong',t),list(a[k]));
-    if(a.usage.input!==null)s.append(make('p','Kullanım: '+f(a.usage.input,0)+' giriş, '+f(a.usage.output??0,0)+' çıkış token','muted'));out.append(s)}
-   out.append(make('p','Yapay zekâ görüşü kanıt değildir. Ölçüm ve resmî kaynakla doğrulayın.','muted'));
-  };
   const buttons=[];
   const ask=async mode=>{
    const key=token();
-   buttons.forEach(b=>b.disabled=true);out.textContent='Uzman yanıtı bekleniyor. Bir dakika sürebilir.';
+   buttons.forEach(b=>b.disabled=true);out.textContent='Uzman yanıtı bekleniyor. İki uzman için üç dakika sürebilir.';
    try{
-    const r=await fetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json',...key?{Authorization:'Bearer '+key}:{}},body:JSON.stringify({packet:M.packet(result,index),topic:topic.value,mode}),signal:AbortSignal.timeout(180000)});
+    const r=await fetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json',...key?{Authorization:'Bearer '+key}:{}},body:JSON.stringify({packet:summary(result,index),topic:topic.value,mode}),signal:AbortSignal.timeout(180000)});
     const d=await r.json().catch(()=>null);
     if(r.status===401)out.textContent='Erişim anahtarı gerekli. Üstteki AI ayarları düğmesinden uygulama anahtarınızı girin.';
-    else if(r.status===403)out.textContent='Bu oturum türünde hızlı soru kapalı. Aşağıdaki Kopyala ve sor yolunu kullanın.';
+    else if(r.status===403)out.textContent='Bu oturum türünde hızlı soru kapalı. Aşağıdaki anahtarsız yolu kullanın.';
     else if(!r.ok||!d?.ok)out.textContent=d?.error||'Yanıt alınamadı. Yerel danışman çalışmaya devam eder.';
-    else show(d);
+    else board(out,result,index,d.answers.map(a=>({...a,provider:a.provider==='OpenAI'?'ChatGPT':a.provider,changes:a.changes||[]})),adopt,d.warning);
    }catch(e){out.textContent=e.name==='TimeoutError'?'Yanıt süresi doldu. Otomatik tekrar yapılmadı.':'Sunucuya ulaşılamadı. Yerel danışman çalışmaya devam eder.'}
    finally{void status()}
   };
-  const gpt=button('ChatGPT ile sor · 1 çağrı',()=>ask('openai')),claude=button('Claude ile sor · 1 çağrı',()=>ask('claude')),both=button('Claude + ChatGPT · 2 çağrı',()=>ask('both'));buttons.push(gpt,claude,both);row.append(gpt,claude,both);
+  const gpt=button('ChatGPT ile sor · 1 çağrı',()=>ask('openai')),claude=button('Claude ile sor · 1 çağrı',()=>ask('claude')),both=button('Claude + ChatGPT · 2 çağrı',()=>ask('both'));buttons.push(gpt,claude,both);row.append(both,gpt,claude);
   async function status(){
    let s={};try{const r=await fetch('/api/mentor/status',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(r.ok)s=await r.json()}catch{}
    gpt.disabled=!s.openai;claude.disabled=!s.claude;both.disabled=!(s.openai&&s.claude);
-   note.textContent=s.openai&&s.claude?'İki uzman da bağlı. İkili modda Claude formülü inceler, ChatGPT onu denetleyip sonucu yazar.':s.openai?'ChatGPT bağlı. Claude için API anahtarı tanımlı değil; aşağıdan Claude uygulamanıza ücretsiz sorabilirsiniz.':s.claude?'Claude bağlı. ChatGPT bağlantısı kapalı.':'API bağlantısı yok. Aşağıdaki Kopyala ve sor yolu anahtar istemez.';
+   note.textContent=s.openai&&s.claude?'İki uzman da bağlı. Tek düğmeyle ortak karar alabilirsiniz.':s.openai?'ChatGPT bağlı. Claude’u da katmak için aşağıdaki anahtarsız yolu kullanın.':s.claude?'Claude bağlı. ChatGPT bağlantısı kapalı.':'API bağlantısı yok. Aşağıdaki yol anahtar istemez.';
   }
   gpt.disabled=claude.disabled=both.disabled=true;void status();
   box.append(row,note);
-  fold(box,'Gönderilecek özeti gör',b=>{const p=make('pre',JSON.stringify(M.packet(result,index),null,1));b.append(make('p','Yazdığınız cümle, kendi reçeteniz ve hammadde listeniz gönderilmez.','muted'),p)});
-  const bridge=make('div',null,'mentorBridge'),said=make('p',null,'mentorNote');said.setAttribute('role','status');
-  bridge.append(make('strong','API’siz: Claude veya ChatGPT uygulamanıza sorun'),make('p','Soruyu kopyalayın, uygulamanızda yapıştırın, gelen yanıtı isterseniz buraya geri koyun.','muted'));
-  const links=make('div',null,'mentorActions');links.append(button('Soruyu kopyala',()=>copy(M.question(result,index),said)));
-  for(const [t,u] of [['Claude’u aç','https://claude.ai/new'],['ChatGPT’yi aç','https://chatgpt.com/']]){const a=make('a',t,'btn');a.href=u;a.target='_blank';a.rel='noopener noreferrer';links.append(a)}
-  const back=make('textarea');back.className='input';back.rows=3;back.maxLength=20000;back.setAttribute('aria-label','Uygulamadan gelen yanıt');back.placeholder='İsteğe bağlı: gelen yanıtı buraya yapıştırın. Yalnız bu ekranda kalır.';
-  bridge.append(links,said,back);box.append(bridge,out);
+  fold(box,'Gönderilecek özeti gör',b=>{const p=make('pre',JSON.stringify(summary(result,index),null,1));b.append(make('p','Yazdığınız cümle, kendi reçeteniz, fiyatlarınız, notlarınız ve hammadde listeniz gönderilmez.','muted'),p)});
+  // Key-free path: the person carries both questions to their own apps. Pasted text stays on this screen.
+  const bridge=make('div',null,'mentorBridge'),got={};
+  bridge.append(make('strong','Anahtarsız ortak masa'),make('p','Kendi Claude ve ChatGPT uygulamanızla çalışır, API ücreti yoktur. Sırayla ilerleyin.','muted'));
+  const step=(who,n,url)=>{
+   const s=make('section'),said=make('p',null,'mentorNote'),links=make('div',null,'mentorActions'),t=make('textarea'),a=make('a',APP[who]+(who==='claude'?'’u aç':'’yi aç'),'btn');said.setAttribute('role','status');
+   a.href=url;a.target='_blank';a.rel='noopener noreferrer';t.className='input';t.rows=3;t.maxLength=60000;t.setAttribute('aria-label',APP[who]+' yanıtı');t.placeholder='Gelen yanıtın tamamını buraya yapıştırın.';
+   links.append(button(n+'. '+APP[who]+' sorusunu kopyala',()=>{if(who==='openai'&&!got.claude){said.textContent='Claude yanıtı yok. ChatGPT tek başına ilk görüşü verecek.'}else said.textContent='';const x=make('span');said.append(x);void copy(H.relay(who,summary(result,index),topic.value,who==='openai'?got.claude:null),x)}),a);
+   t.oninput=()=>{delete got[who];said.textContent='';if(!t.value.trim())return;try{got[who]=H.read(t.value);said.textContent='Yanıt okundu: '+got[who].changes.length+' öneri.'}catch(e){said.textContent=e.message}};
+   s.append(links,t,said);bridge.append(s);
+  };
+  step('claude',1,'https://claude.ai/new');step('openai',2,'https://chatgpt.com/');
+  const last=make('p',null,'mentorNote');last.setAttribute('role','status');
+  bridge.append(button('3. Yanıtları doğrula',()=>{const all=Object.keys(APP).filter(k=>got[k]).map(k=>({provider:APP[k],...got[k]}));if(!all.length){last.textContent='Önce en az bir yanıtı yapıştırın.';return}last.textContent='';board(out,result,index,all,adopt);out.scrollIntoView({block:'nearest'})},'btn btn-primary'),last);
+  box.append(bridge,out);
  }
- function route(result,index,host,redraw){
+ let drawEvidence=()=>{};
+ function proof(host,r){
+  const d=make('div',null,'mentorProof');host.append(d);
+  drawEvidence=()=>{const e=H.evidence(r,trials()),o=make('ol');d.replaceChildren(make('strong','Kanıt düzeyi '+e.done+' / '+e.total));
+   for(const s of e.steps){const li=make('li',(s.done?'✓ ':'○ ')+s.title,s.done?'done':'');o.append(li)}d.append(o,make('p','Sıradaki: '+e.next));if(e.failed)d.append(make('p',e.failed+' deneme beklenen sonucu vermedi. Günlükteki öneriyi uygulayın.','mentorWatch'))};
+  drawEvidence();
+ }
+ function route(result,index,host,redraw,adopt){
   const r=result.routes[index];host.replaceChildren();
   const head=make('div',null,'mentorRouteHead');head.append(make('h4',r.title),make('span','Uyum: '+r.fit,'mentorFit '+(r.fit==='yüksek'?'ok':r.fit==='orta'?'warn':'stop')));host.append(head);
   const stops=r.review.flatMap(a=>a.notes.filter(n=>n.level==='stop').map(n=>a.name+': '+n.text));
   if(stops.length){const s=make('div',null,'mentorStop');s.setAttribute('role','alert');s.append(make('strong','Üretmeden önce çözülmeli'),list(stops));host.append(s)}
+  proof(host,r);
+  if(r.from){const was=new Map(r.from.map(x=>[x.id,x.pct])),now=new Map(r.rows.map(x=>[x.id,x.pct]));fold(host,'İlk reçeteyle karşılaştır',b=>b.append(table(['Hammadde','Önce %','Şimdi %'],[...new Set([...was.keys(),...now.keys()])].map(id=>[C.get(id).name,was.has(id)?f(was.get(id)):'—',now.has(id)?f(now.get(id)):'çıkarıldı']),[1,2])),true)}
   if(r.good.length)host.append(make('p',r.good.join(' ')));
   if(r.bad.length)host.append(list(r.bad,'mentorBad'));
   if(r.line)linePanel(host,result,index,redraw);
@@ -142,6 +183,7 @@
   acts.append(button('Üretim föyü yazdır',()=>sheet(result,index)),button('Deneme günlüğüne ekle',()=>{said.textContent=saveTrial(result,index)?'Günlüğe eklendi. Sonucu aşağıdaki Deneme günlüğü bölümüne yazın.':'Kaydedilemedi. Günlük 200 kayıtla dolu olabilir veya tarayıcı kayda izin vermiyor.';drawLog()}));
   acts.append(button('Reçeteyi kopyala',()=>copy(M.text(result,index),said)));
   host.append(acts,said);
+  fold(host,'Ortak uzman masası · Claude + ChatGPT',b=>consult(b,result,index,adopt));
   fold(host,'Adım adım nasıl yapılır',b=>b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted')),true);
   if(r.feedSteps)fold(host,'Sprey kurutma besleme çözeltisi',b=>b.append(stepList(r.feedSteps)));
   const worst=r.review.filter(a=>a.level!=='ok').length;
@@ -152,16 +194,16 @@
   });
   fold(host,'Sorun çıkarsa ne yapmalıyım',b=>b.append(table(['Belirti','Olası neden','Çözüm'],r.risks.map(x=>[x.sign,x.cause,x.fix]))));
   fold(host,'Hangi testleri yapmalıyım',b=>b.append(list(r.checks)));
-  fold(host,'Yapay zekâ uzmanına sor (ChatGPT / Claude)',b=>consult(b,result,index));
+
  }
  function results(host,input,line){
   let d;host.replaceChildren();
   try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
   if(d.assumed.length){const a=make('div',null,'mentorAssumed');a.append(make('strong','Sizin yerinize varsaydıklarım'),list(d.assumed));host.append(a)}
   const chips=make('div',null,'mentorChips'),view=make('div',null,'mentorRoute');chips.setAttribute('role','group');chips.setAttribute('aria-label','Seçenekler');
-  const pick=i=>{[...chips.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));route(d,i,view,next=>results(host,input,next))};
-  d.routes.forEach((r,i)=>{const b=button('',()=>pick(i));b.append(make('strong',i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title));chips.append(b)});
-  if(d.routes.length>1)host.append(chips);host.append(view);pick(0);
+  const pick=i=>{[...chips.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));route(d,i,view,next=>results(host,input,next),next=>{d.routes.push(next);chip(next,d.routes.length-1);chips.hidden=false;pick(d.routes.length-1);view.scrollIntoView({block:'start'})})};
+  const chip=(r,i)=>{const b=button('',()=>pick(i));b.append(make('strong',r.round?'Ortak sürüm '+r.round:i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title));chips.append(b)};
+  d.routes.forEach(chip);chips.hidden=d.routes.length<2;host.append(chips,view);pick(0);
   return d;
  }
 
@@ -207,6 +249,7 @@
   // Restoring only adds records that are not here yet; nothing already saved is replaced.
   file.onchange=async()=>{const x=file.files[0];if(!x)return;try{if(x.size>5e6)throw Error();const now=trials(),ids=new Set(now.map(t=>t.id)),fresh=valid(JSON.parse(await x.text())).filter(t=>!ids.has(t.id));if(now.length+fresh.length>200)throw Error('Günlük 200 kayıtla sınırlı. Önce eski denemeleri silin.');if(!store(LOG,[...now,...fresh].sort((a,z)=>Date.parse(z.date)-Date.parse(a.date))))throw Error('Bu tarayıcı kayda izin vermiyor.');drawLog();said.textContent=fresh.length+' deneme eklendi.'}catch(e){said.textContent=e instanceof SyntaxError||!e.message?'Dosya okunamadı.':e.message}file.value=''};
   drawLog=()=>{
+   drawEvidence();
    const all=trials();host.replaceChildren();
    if(!all.length){host.append(make('p','Henüz deneme yok. Bir tasarımda Deneme günlüğüne ekle düğmesine basın.','muted'));return}
    const update=(id,fn)=>{const now=trials(),t=now.find(x=>x.id===id);if(t){fn(t);store(LOG,now)}};
@@ -218,7 +261,7 @@
     const note=make('textarea');note.className='input';note.rows=2;note.maxLength=2000;note.value=t.note||'';
     if(t.rows.length)box.append(table(['Hammadde','%','Tartım'],t.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg)]),[1,2]));
     box.append(g,labelled('Notum',note),button('Kaydet ve sonraki adımı söyle',()=>{
-     update(t.id,x=>{x.seen=seen;x.note=note.value});const n=M.nextTrial(t,seen);advice.replaceChildren(make('h5',n.stop?'Durun':'Sıradaki deneme · her seferinde yalnız bir değişiklik'));
+     update(t.id,x=>{x.seen={...seen};x.note=note.value});drawEvidence();const n=M.nextTrial(t,seen);advice.replaceChildren(make('h5',n.stop?'Durun':'Sıradaki deneme · her seferinde yalnız bir değişiklik'));
      n.steps.forEach((x,i)=>{const s=make('section');s.append(make('strong',(i+1)+'. '+x.change),make('p',x.why));if(x.rows)s.append(table(['Hammadde','%','Tartım'],x.rows.map(y=>[y.name,f(y.pct),M.kg(y.kg)]),[1,2]),button('Bunu yeni deneme olarak ekle',()=>{const now=trials();if(now.length>=200){said.textContent='Günlük dolu. Önce eski denemeleri silin.';return}now.unshift({...t,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString(),title:t.title.replace(/ · deneme \d+$/,'')+' · deneme '+(1+Number(/deneme (\d+)$/.exec(t.title)?.[1]||1)),rows:x.rows,seen:{},note:''});store(LOG,now);drawLog()}));advice.append(s)});
     },'btn btn-primary'),advice,button('Bu denemeyi sil',()=>{if(confirm('Bu deneme kaydı silinsin mi?')){store(LOG,trials().filter(x=>x.id!==t.id));drawLog()}}));
    });

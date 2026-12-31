@@ -35,6 +35,8 @@ async function run(width){
   const contrast=()=>p.evaluate(()=>{const lum=c=>{const v=c.match(/[\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
    const bg=n=>{for(;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(!/, 0\)$|transparent/.test(c))return c}return 'rgb(255,255,255)'};
    return [...document.querySelectorAll('#mentor :is(strong,p,li,td,th,span,h4,summary,button)')].filter(n=>n.offsetParent&&n.textContent.trim()&&!n.disabled).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(bg(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.tagName,n.textContent.slice(0,40)]}).filter(x=>x[0]<4.4)});
+  // A hovered table row once turned dark under dark text.
+  await card.locator('.mentorRoute table').first().locator('tbody tr').nth(1).hover();
   assert.deepEqual(await contrast(),[]);
   await p.evaluate(()=>document.body.classList.remove('rd-light'));assert.deepEqual(await contrast(),[]);await p.evaluate(()=>document.body.classList.add('rd-light'));
   // Missing material, own prices, printable sheet and the trial log all stay on the device.
@@ -56,7 +58,7 @@ async function run(width){
   await p.locator('#mentorKg').fill('');
   // AI: exact preview, one request, text rendered as text.
   await ask.fill('GİZLİ-MÜŞTERİ için mor yoğurt');await btn('Benim için tasarla').click();
-  await card.getByText('Yapay zekâ uzmanına sor (ChatGPT / Claude)').click();
+  await card.getByText('Ortak uzman masası · Claude + ChatGPT').click();
   const gpt=btn('ChatGPT ile sor · 1 çağrı');await p.waitForFunction(()=>[...document.querySelectorAll('#mentor button')].some(b=>/^ChatGPT ile sor/.test(b.textContent)&&!b.disabled));
   assert.equal(await btn('Claude ile sor · 1 çağrı').isDisabled(),true);
   await card.getByText('Gönderilecek özeti gör').click();const preview=JSON.parse(await card.locator('pre').innerText());
@@ -65,6 +67,19 @@ async function run(width){
   reply={status:429,json:{ok:false,error:'Dakikalık token sınırı doldu. Bir dakika sonra yeniden sorun. Otomatik tekrar yok.'}};
   await p.waitForFunction(()=>[...document.querySelectorAll('#mentor button')].some(b=>/^ChatGPT ile sor/.test(b.textContent)&&!b.disabled));
   await gpt.click();await card.getByText(/Dakikalık token sınırı/).waitFor();assert.equal(sent.length,2);await fits('ai');
+  // Key-free desk: copy, paste both answers, verify locally, then adopt the agreed change.
+  await p.evaluate(()=>{window.__copied=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied.push(t)}}})});
+  const head=await card.locator('.mentorRoute table').first().locator('tbody tr').first(),first=preview.rows[0],next=Number((first[1]*1.1).toFixed(2));
+  const say=(changes,extra={})=>'Yanıt:\n```json\n'+JSON.stringify({summary:'Sentetik görüş',risks:['r'],improvements:[],tests:[],objections:[],changes,...extra})+'\n```';
+  await btn('3. Yanıtları doğrula').click();await card.getByText('Önce en az bir yanıtı yapıştırın.').waitFor();
+  await btn('1. Claude sorusunu kopyala').click();await card.getByLabel('Claude yanıtı').fill('düz yazı');await card.getByText(/okunabilir JSON bölümü yok/).waitFor();
+  await card.getByLabel('Claude yanıtı').fill(say([{op:'set',id:first[0],to:'',pct:next,why:'n'},{op:'add',id:'sunflower',to:'',pct:10,why:'n'}],{sources:['Kaynak https://example.org/a']}));await card.getByText('Yanıt okundu: 2 öneri.').waitFor();
+  await btn('2. ChatGPT sorusunu kopyala').click();await card.getByLabel('ChatGPT yanıtı').fill(say([{op:'set',id:first[0],to:'',pct:next,why:'evet'}],{objections:['Yağ eklenmesin']}));
+  const copied=await p.evaluate(()=>window.__copied);assert.equal(copied.length,2);assert.match(copied[1],/Sentetik görüş/);assert.doesNotMatch(copied.join(),/GİZLİ|MÜŞTERİ/);
+  await btn('3. Yanıtları doğrula').click();const box=card.locator('.mentorProposals input[type=checkbox]');await box.first().waitFor();
+  assert.deepEqual(await box.evaluateAll(n=>n.map(x=>[x.checked,x.disabled])),[[true,false],[false,true]]);assert.deepEqual(await contrast(),[]);await fits('desk');
+  await btn('Seçilenlerle yeni reçete oluştur').click();await card.getByText('İlk reçeteyle karşılaştır').waitFor();assert.ok(Math.abs(await sum()-100)<.05);
+  await card.getByText('✓ İki uzman incelemesi').waitFor();await head.waitFor();assert.equal(sent.length,2);await fits('adopted');
   // Own recipe stays on the device.
   await card.getByText('Kendi reçetemi denetle').click();await card.getByLabel('Denetlenecek reçete').fill('Tuz 60\nGizemli toz 10');await btn('Hataları bul').click();
   await card.locator('td',{hasText:'Tanınmadı'}).waitFor();assert.ok(await card.locator('.mentorFindings .stop,.mentorFindings .warn').count()>0);assert.equal(sent.length,2);

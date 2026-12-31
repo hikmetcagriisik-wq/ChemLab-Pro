@@ -395,9 +395,9 @@
   return {colourKg:b*t/s,fillerKg:b-b*t/s,pct:t/s*100};
  }
  // Only catalogue ids and generic numbers. The typed sentence and private recipes never enter it.
- function packet(result,index=0){
+ function packet(result,index=0,observed=null){
   const r=result.routes[index],b=result.brief;if(!r)throw Error('Seçenek bulunamadı.');
-  return {v:1,family:b.family,colour:b.colour,app:b.app,form:b.form,ph:b.ph,temp:b.temp,vegan:b.vegan,route:r.id,kind:r.kind,
+  return {v:1,family:b.family,colour:b.colour,app:b.app,form:b.form,ph:b.ph,temp:b.temp,vegan:b.vegan,halal:b.halal,route:r.id,kind:r.kind,...observed?{observed}:{},
    rows:r.rows.map(x=>[x.id,x.pct]),pigment:b.family==='extraction'?b.pigment:null};
  }
  function fills(result,index=0){
@@ -433,16 +433,6 @@
   out.push('','DENETİM',...r.review.flatMap(a=>a.notes.map(n=>a.name+' · '+({ok:'uygun',warn:'dikkat',stop:'DUR'})[n.level]+' · '+n.text)),'','KONTROLLER',...r.checks.map(x=>'- '+x),'',r.dose);
   return out.join('\n');
  }
- // Question for the user's own Claude or ChatGPT app. Same anonymous content as the API packet.
- function question(result,index=0){
-  const r=result.routes[index],b=result.brief,p=packet(result,index);
-  return ['Gıda formülasyonu ve teknik literatür uzmanı olarak aşağıdaki genel deneme taslağını denetle.',
-   'Ürün: '+({colour:(b.colourName||'')+' renklendirici',seasoning:'çeşni',glaze:'parlatıcı',extraction:'doğal pigment ekstraksiyonu'})[b.family]+' · Seçenek: '+r.title,
-   (b.ph!==null?'pH '+f(b.ph)+' · ':'')+(b.temp!==null?'en yüksek '+f(b.temp)+' °C':''),
-   p.rows.length?'Reçete (% k/k):\n'+p.rows.map(([id,v])=>'- '+get(id).name+': '+f(v,2)).join('\n'):'Proses:\n'+r.steps.map((s,i)=>(i+1)+'. '+s.how).join('\n'),
-   'İstenen: 1) En önemli hatalar ve riskler 2) Daha iyi alternatifler ve nedeni 3) Proses ayarları 4) Yapılacak testler. Bulduğun makale ve resmî kaynakların bağlantısını ver. Emin olmadığın sayıyı veya yasal sınırı uydurma. Türkçe ve basit yaz.'].filter(Boolean).join('\n\n');
- }
-
  /* ---------- "I do not have this": functional replacements ---------- */
  // [ids that can replace the key, note]. direct=false means the dose is not comparable one to one.
  const SWAP={glycerin:[['sorbitol','invert_syrup','glucose_syrup'],'Akışkanlık ve su bağlama değişir.'],sorbitol:[['glycerin','invert_syrup'],'Tatlılık değişir.'],
@@ -518,6 +508,7 @@
   if(!steps.length)add('Aynı reçeteyi iki kez daha yapın. Sonra 7 gün ışıkta ve karanlıkta bekletin.','Bir iyi sonuç tesadüf olabilir. Üç tekrar ve dayanım denemesi olmadan büyütmeyin.');
   return {stop:false,steps};
  }
- const api={substitutes,cost,adjust,nextTrial,OBSERVE,text,question,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
+ const pigmentsFor=colour=>{const p=Object.hasOwn(PIGMENTS,colour||'')?PIGMENTS[colour]:null;return p?[...new Set([...p.water,...p.oil].flat())].filter(id=>get(id).eu!=='no'&&get(id).eu!=='check'):[]};
+ const api={HALAL,pigmentsFor,substitutes,cost,adjust,nextTrial,OBSERVE,text,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
  if(node)module.exports=api;else root.CLMentor=api;
 })(globalThis);

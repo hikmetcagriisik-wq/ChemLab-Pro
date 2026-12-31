@@ -11,8 +11,9 @@ Uygulamanın beyni yerel danışmandır. Hesap, reçete dengesi, güvenlik kural
 | Yerel danışman (`public/mentor.js`) | Talebi okur, eksikleri varsayımla tamamlar, seçenekleri puanlar, kütle dengesini kurar, 10 uzman kuralıyla denetler | Literatür okumaz, ölçüm uydurmaz |
 | Kolon hattı (`public/column-line.js`) | 12 pigment için çözücü, kolon, reçine, evaporasyon ve sprey besleme hesabı | Tesis güvenlik onayı vermez |
 | Hammadde kataloğu (`public/ingredient-catalog.js`) | 199 genel madde: işlev, pH, ısı, deneme aralığı, izin uyarısı | Tedarikçi veya lot bilgisi içermez |
-| Claude | Formülasyon ve teknik literatür açısından ilk görüş | Sayıyı kendiliğinden reçeteye yazmaz |
-| ChatGPT (OpenAI) | Proses ve sistem açısından denetim. İkili modda Claude görüşünün hatasını arar ve ortak sonucu yazar | Sayıyı kendiliğinden reçeteye yazmaz |
+| Claude | Kimya, pigment kararlılığı ve literatür. Bileşen, oran, pH hatasını arar, ölçülü değişiklik önerir | Reçeteyi değiştiremez |
+| ChatGPT (OpenAI) | Proses, ölçek ve kalite sistemi. Claude’un her önerisini sorgular, katıldığını yineler, katılmadığını gerekçesiyle yazar | Reçeteyi değiştiremez |
+| Ortak masa (`public/hybrid.js`) | İki yanıtı aynı biçimde okur, her öneriyi reçetede dener, toplamı %100’e dengeler, kuralları yeniden çalıştırır | Kural ihlali olmayan öneriyi doğru saymaz |
 | Siz | Kararı ve laboratuvar ölçümünü verirsiniz | |
 
 On uzman (bilim, makale, proses, kimya, gıda, endüstri, makine, Ar-Ge, kalite, operatör) cihazda çalışan kurallardır. Ekranda da böyle yazar. Makale uzmanı bilinen genel bulguları hatırlatır, canlı tarama yapmaz. Canlı yayın taraması derin AI raporundadır.
@@ -24,13 +25,24 @@ On uzman (bilim, makale, proses, kimya, gıda, endüstri, makine, Ar-Ge, kalite,
 3. Kullanıcı isterse sekmeler dolar. Elle yazılmış alan korunur.
 4. Kullanıcı yapay zekâya sorarsa yalnız katalog kimlikleri, yüzdeler, pH, sıcaklık ve sabit bir konu kodu gider. Gönderilecek özet ekranda görünür.
 5. Sunucu paketi katalogla yeniden doğrular. Bilinmeyen madde veya serbest metin varsa çağrı yapmadan reddeder.
-6. Yanıt düz metin olarak gösterilir. Reçeteyi değiştirmez.
+6. Yanıt düz metin ve yapılandırılmış öneri listesi olarak okunur. Reçeteyi kendiliğinden değiştirmez.
+
+## Ortak masa · v181
+
+1. **Aynı veri.** İki model de aynı anonim paketi, aynı seçilebilir madde listesini ve varsa bu reçetenin son deneme sonucunu alır.
+2. **Farklı görev.** Önce Claude önerir. ChatGPT bu metni veri olarak alır ve hatasını arar. İki modelin aynı işi yapması yerine birinin diğerini denetlemesi seçildi, çünkü aynı soruya verilen iki benzer yanıt hatayı yakalamaz.
+3. **Sınırlı öneri dili.** Öneri dört işlemden biridir: oranı değiştir, ekle, çıkar, yerine koy. Katalogda olmayan madde ve geçersiz sayı alınmaz.
+4. **Hesapla sınama.** Her öneri tek başına, sonra seçilenler birlikte denenir. Emülgatörsüz yağ ve su, renksiz reçete, izinli olmayan madde, asitte çözünen pigment ve aralığın üç katını aşan oran durdurulur. İki model anlaşsa bile durdurulan öneri uygulanamaz.
+5. **Karar sizde.** Yalnız iki uzmanın anlaştığı ve yeni uyarı doğurmayan öneri işaretli gelir. Onaylayınca eski reçete korunur, yeni “ortak sürüm” açılır.
+6. **Geri besleme.** Deneme günlüğündeki sonuç bir sonraki soruya sabit kodlarla eklenir. Not, ad ve fiyat eklenmez.
+
+Kanıt düzeyi beş basamaktır: kural denetimi, iki uzman incelemesi, ilk başarılı deneme, üç başarılı tekrar, ısı ve ışık dayanımı. Yapay zekâ yalnız ikinci basamağı sağlar.
 
 ## Bağlantı yolları
 
 | Yol | API anahtarı | Durum |
 |---|---|---|
-| Soruyu kopyala, Claude veya ChatGPT uygulamasında yapıştır | Gerekmez | Hazır |
+| Anahtarsız ortak masa: iki soruyu kopyala, iki yanıtı yapıştır, doğrula | Gerekmez | Hazır |
 | MCP bağlayıcısı: `https://…/mcp` | Gerekmez, uygulama hesabı gerekir | Sunucu hazır. Claude ve ChatGPT hesabında ekleme adımını kullanıcı yapar |
 | OpenAI API | `OPENAI_API_KEY` sunucuda | Mevcut ayar kullanılır |
 | Claude API | `ANTHROPIC_API_KEY` ve `CHEMLAB_CLAUDE_ENABLED=true` | Kod hazır, varsayılan kapalı |
@@ -44,7 +56,7 @@ MCP uç noktası oturumsuz ve salt okunurdur. Model çağırmaz, girdiyi saklama
 Derin rapor bir talepte 13–14 çağrı yapabilir ve her çağrı yüksek yanıt payı ayırır. Hesabın dakikalık token sınırı dolunca eski sürüm bunu “bağlantı kurulamadı” diye gösterebiliyordu. v180:
 
 - Token sınırını kendi adıyla bildirir ve 15 dakika yerine 1 dakika bekletir.
-- Danışman sorusunu tek çağrıya ve 2500 token yanıt sınırına indirir.
+- Danışman sorusunu tek çağrıya ve 3000 token yanıt sınırına indirir.
 - Otomatik tekrar yapmaz.
 
 Derin raporun çağrı sayısı değişmedi. Düşük kotalı hesapta danışman sorusu tercih edilmelidir.

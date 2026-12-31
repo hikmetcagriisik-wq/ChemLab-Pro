@@ -3,8 +3,10 @@
 // One request per call, no automatic retry, bounded daily count, no key or content in logs.
 const MODEL='claude-opus-5-6';
 const strings={type:'array',items:{type:'string'}};
-const SCHEMA={type:'object',additionalProperties:false,required:['summary','risks','improvements','tests'],
- properties:{summary:{type:'string'},risks:strings,improvements:strings,tests:strings}};
+const SCHEMA={type:'object',additionalProperties:false,required:['summary','risks','improvements','tests','objections','changes'],
+ properties:{summary:{type:'string'},risks:strings,improvements:strings,tests:strings,objections:strings,
+  changes:{type:'array',items:{type:'object',additionalProperties:false,required:['op','id','to','pct','why'],
+   properties:{op:{type:'string',enum:['set','add','remove','swap']},id:{type:'string'},to:{type:'string'},pct:{type:'number'},why:{type:'string'}}}}}};
 function createClaude({env=process.env,now=Date.now,load=()=>require('@anthropic-ai/sdk')}={}){
  let paused=0,used=[],client,owner;
  const model=()=>/^claude-[a-z0-9-]{3,60}$/.test(env.ANTHROPIC_MODEL||'')?env.ANTHROPIC_MODEL:MODEL;
