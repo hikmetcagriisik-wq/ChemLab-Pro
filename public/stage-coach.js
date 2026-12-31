@@ -32,6 +32,14 @@
   const c={},source=engine().catalogue.find(x=>x.id===i.raw);
   if(source)c.raw=source.id;
   if(typeof i.pigment==='string'&&Object.hasOwn(families,i.pigment)&&(!source||source.family===i.pigment))c.pigment=i.pigment;
+  // Commercial input and requested product stay separate codes. Older records have neither.
+  if(target==='colorant'){
+   const inputs=engine().requestedInputs(i),main=source&&inputs.find(x=>x.raw===source.id);
+   const others=inputs.filter(x=>x!==main);
+   if(main)c.inputForm=main.form;
+   if(others.length)c.otherInputs=others.map(x=>({raw:x.raw,form:x.form}));
+   if(i.outputLiquid===true)c.outputLiquid=true;
+  }
   if(i.clearBeverage===true&&i.app==='beverage')c.clearBeverage=true;
   if(i.pistachio===true&&i.color==='green')c.pistachio=true;
   if(i.noCode===true)c.noCode=true;
@@ -41,21 +49,26 @@
   const ids=engine().excludeCodes(i.exclude);
   if(ids.length){
    c.exclude=ids;
-   if(ids.includes(c.raw)||ids.includes(c.pigment)){delete c.raw;delete c.pigment}
+   if(ids.includes(c.raw)||ids.includes(c.pigment)){delete c.raw;delete c.pigment;delete c.inputForm}
    if(ids.includes('clear'))delete c.clearBeverage;
   }
   return c;
  }
+ const formTerms={extract_powder:'extract powder',powder:'powder colorant',liquid_concentrate:'liquid concentrate',liquid_extract:'liquid extract',oleoresin:'oleoresin',extract:'extract',concentrate:'concentrate'};
  function terms(r){
   const c=r.topics||{},m=r.matrix;
   return [r.term,m.form==='powder_sd'&&'spray drying',m.emulsion==='w_o'&&'water in oil emulsion',
    m.emulsion==='o_w'&&'oil in water emulsion',m.app==='beverage'&&'beverage',m.flavor,
    c.clearBeverage&&'clarity',c.column?.mode==='bed'&&'packed bed extraction',c.column?.mode==='resin'&&'resin adsorption',
-   c.caramelCode&&'E'+c.caramelCode,c.pigment&&'pigment '+c.pigment].filter(Boolean);
+   c.caramelCode&&'E'+c.caramelCode,c.pigment&&'pigment '+c.pigment,
+   c.inputForm&&'input '+formTerms[c.inputForm],c.outputLiquid&&'liquid product'].filter(Boolean);
  }
  function summary(r){
   const c=r.topics||{},k=r.known,source=engine().catalogue.find(x=>x.id===c.raw);
   const labels=[names[r.target],...Object.values(r.matrix).map(x=>names[x]),source?.name,families[c.pigment],
+   c.inputForm&&'Ticari girdi · '+engine().materialNames[c.inputForm],
+   ...(c.otherInputs||[]).map(x=>'Ticari girdi · '+engine().catalogue.find(y=>y.id===x.raw).name+' · '+engine().materialNames[x.form]),
+   c.outputLiquid&&'Hedef ürün · Sıvı',
    c.clearBeverage&&'Berraklık',c.pistachio&&'Fıstık yeşili',c.noCode&&'E kodsuz hedef',
    c.column?.mode==='bed'&&'Dolgulu kolon',c.column?.mode==='resin'&&'Reçine adsorpsiyonu',
    c.makeCaramel&&'Karamel üretimi',c.caramelCode&&'E'+c.caramelCode.toUpperCase(),...engine().excludedLabels(c).map(x=>'Hariç · '+x)];

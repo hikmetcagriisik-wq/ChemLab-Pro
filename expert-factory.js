@@ -2,7 +2,7 @@
 // Manufacture-focused, multi-pass OpenAI pipeline. All output remains a pilot hypothesis.
 // Deterministic checks and a second model pass are not factory approval or measured accuracy.
 const Coverage=require('./expert-coverage');
-const {sprayRecipe,doseAudit}=require('./public/rd-engine');
+const {sprayRecipe,doseAudit,inputIssues,materialContext}=require('./public/rd-engine');
 const plain=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
 const ingredient=name=>plain(name).replace(/^(?:sugar|seker|sucrose|sakkaroz|sukroz)$/,'sakkaroz')
  .replace(/^(?:saf su|ro su|water|ro water|deiyonize su)$/,'su')
@@ -27,6 +27,7 @@ function candidateIssues(f,b,decision){
   const balance=sprayRecipe(f);
   if(!balance.ok)issues.push(balance.reason);
  }
+ issues.push(...inputIssues(f,i));
  if(i.noCode&&rows.some(r=>/\be[ -]?\d{3,4}[a-z]?\b/i.test(r.name)))issues.push('E kodsuz talep ile açık katkı kodu çelişiyor. Bileşim ve işlevi belgeleyin.');
  if(i.makeCaramel){
   const names=rows.map(r=>plain(r.name)).join(' | '),cls=String(i.caramel||'150a').toLowerCase();
@@ -45,7 +46,8 @@ function scopeFor(b){
  const i=b.intent||{},cls=/^150[abcd]$/.test(i.caramel)?'E'+i.caramel:null;
  if(i.makeCaramel&&cls)return {mode:'caramel_manufacture',class:cls,task:'Kullanıcı bu sınıf karamel renklendiricisini karbonhidrat hammaddesinden sıfırdan üretmek istiyor. Hazır karamel seyreltilmesi/standardizasyonu talep edilmiyor; 100 kg reaktör beslemesi net ürün çıkışı değildir.'};
  if(i.explicitCaramel&&cls)return {mode:'caramel_preparation',class:cls,task:'Kullanıcı hazır karamel preparasyonu veya kullanımını istiyor; yeni karamel sentezi değil.'};
- return {mode:'product_manufacture',target:b.manufacturingTarget};
+ const material=materialContext(i);
+ return {mode:'product_manufacture',target:b.manufacturingTarget,...(material?{material,task:'Ticari girdi ve hedef ürün formu ayrı koşullardır. Aday yalnız material içindeki ham madde ve ticari formla hazırlanabilir. Ürün formunu girdi formu sayma.'}:{})};
 }
 async function runFactory({brief:b,evidence,context,prompt,normalize,call,progress=()=>{},onError=()=>{},saveCandidates=()=>{},factorySteps=[],persist=()=>{}}){
  const step=require('./expert-continuity').replay(factorySteps,persist);
