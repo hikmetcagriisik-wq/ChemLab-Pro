@@ -1049,7 +1049,7 @@ body.rd-modern.rd-light .rdHome .lotBook :is(input,select,textarea){color:#17344
  .workActions .btn{flex:1 1 180px;min-height:42px;white-space:normal}
 }
 /* Inherit the active studio theme instead of the legacy dark heading colour. */
-body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.rdFocusLine,.rdReadBar,.expertSelected)>strong{color:inherit}
+body.rd-modern:not(.rd-legacy)[data-section=dashboard] .rdHome :is(.rdFocusLine,.rdReadBar,.expertSelected,.rdExclusions)>strong{color:inherit}
 #archiveInventory{overflow-wrap:anywhere;min-width:0}
 #archiveInventory .inventoryStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));gap:8px;margin:12px 0}
 #archiveInventory .inventoryStats div{padding:10px;border:1px solid #729eb777;border-radius:10px;display:grid;align-content:start;gap:5px}

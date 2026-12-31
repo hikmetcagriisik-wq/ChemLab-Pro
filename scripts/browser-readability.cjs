@@ -4,7 +4,7 @@ const {chromium,webkit}=require('playwright-core'),assert=require('node:assert/s
 const live=process.argv.includes('--live'),mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
 async function contrast(p){
  return p.evaluate(()=>{
-  const keys=['.rdFocusLine>strong','.expertSelected>strong','.rdCoach>div:first-child>strong'];
+  const keys=['.rdFocusLine>strong','.expertSelected>strong','.rdCoach>div:first-child>strong','.rdExclusions>strong'];
   const rgb=s=>s.match(/[0-9.]+/g).map(Number);
   function luminance(list){
    return list.slice(0,3).reduce((sum,c,i)=>{
@@ -51,7 +51,7 @@ async function run(){
    assert.equal(await w.getByText('Plan modelini doğrula').isVisible(),false);
    await w.locator('summary').click();
    const click=(scope,name)=>scope.getByRole('button',{name,exact:true}).first().click();
-   await p.locator('#universalBrief').fill('Spirulina sprey kurutma parti 250 kg');
+   await p.locator('#universalBrief').fill('Siyah havuç olmasın, Spirulina sprey kurutma parti 250 kg');
    await click(p,'Çevrimdışı pilot oluştur');
    const out=p.locator('#expertProjectOut'),box=out.locator('.rdCoach').first();
    await click(out,'Teknik ayrıntılar');
@@ -62,7 +62,7 @@ async function run(){
     // Off-screen WebKit transitions may stay paused indefinitely. Inspect the
     // final computed colours, not unrelated progress indicators on the page.
     await p.evaluate(()=>{
-     for(const node of document.querySelectorAll('.rdFocusLine,.expertSelected,.rdCoach')){
+     for(const node of document.querySelectorAll('.rdFocusLine,.expertSelected,.rdCoach,.rdExclusions')){
       for(let n=node;n;n=n.parentElement)for(const a of n.getAnimations()){
        if(a.transitionProperty&&Number.isFinite(a.effect.getComputedTiming().endTime))a.finish();
       }
