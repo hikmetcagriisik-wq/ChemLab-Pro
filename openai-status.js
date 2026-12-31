@@ -5,6 +5,7 @@ const recognized=new Set(['insufficient_quota','credit_balance_exhausted','organ
  'billing_hard_limit_reached','rate_limit_exceeded','slow_down','model_not_found','invalid_api_key']);
 function reason(status,payload){
  const code=payload?.error?.code;
+ if(status===429&&limitReason(payload)==='TOKEN_LIMIT')return 'token_limit_exceeded';
  if(recognized.has(code))return code;
  if(status===429)return limitReason(payload)==='RATE_LIMIT'?'rate_limit_exceeded':'limit_unknown';
  return ({401:'unauthorized',403:'forbidden',404:'not_found',400:'bad_request'})[status]||'unavailable';

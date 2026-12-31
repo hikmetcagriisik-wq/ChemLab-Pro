@@ -359,9 +359,11 @@ function reportPrompt(b){
  return RD.exclusionPrompt(b.intent)+'Her üründe teknik olarak mümkünse üç farklı çözüm kıyasla: referans teknoloji, sadeleştirilmiş seçenek, farklı teknoloji. Aynı oran değişimini yeni teknoloji sayma. archiveChecks maddelerini proses ve QC kararlarına bağla. Özel arşiv oranlarını bildiğini varsayma. Her yardımcı için gereklilik, çıkarma riski ve ikame koşulunu kısa yaz. Risk için belirti, kontrol, düzeltme, durma koşulu ver. Ölçüm, kaynak ve varsayımı ayır. '+(b.colorSelection?'Kullanıcı pigment adı vermedi; hedef renk/alt tonu yeterli kabul et. colorSelection adaylarını stok ve faz ile karşılaştır; uygun tekli ve farklı pigment paçalı/teknoloji seçeneklerini seç. Müşteri matrisi belirsizse varsayımı yaz, uydurma ölçüm verme. Uygunsuz pigmenti zorla ekleme. E kodu ve izin durumunu ayır. ':'')+(b.hints?.design?'hints.design hedeflerini reçete satırlarına ve manufacturingSteps içine uygula. Ton kaydırmasında ana renk ailesini koru, pigment dengesini ve L*a*b* doğrulama denemesini açıkla. ':'')+(b.revision?'Revizyon. revision.goals ve request öncelikli. ingredients sadece genel ailelerdir. Önceki yüzdeler bilinmiyor. Yeni tam aday üret, değişiklik gerekçesini ve doğrulanamayan hedefleri yaz. ':'')+column+tone+(RD.purpleDrink(b.intent)?RD.purplePlan(b.intent).context+' Fikosiyanin ile pancar ve siyah havuç paçallarını soğuk modelle sınırla. Karameli mor pigment olarak önerme. ':'')+' Her rotada en kritik varsayımı, hangi ölçümde duracağını ve alternatifin hangi sorunu çözdüğünü belirt. Aynı pigmenti taşıyıcı değiştirerek tekrarlama. '+SYSTEM.slice(0,SYSTEM.lastIndexOf('Yalnız JSON, şema: '))+Coverage.instructions(b)+limits+JSON.stringify(schema);
 }
 function failure(e,provider){
- let code='connection',reason='sağlayıcı bağlantısı kurulamadı';
+ let code='internal',reason='yanıt işlenemedi. Bağlantı sorunu olduğu doğrulanmadı';
+ if(e instanceof TypeError||/^(?:E(?:CONN|NOTFOUND|AI_AGAIN|TIMEDOUT|PIPE)|UND_ERR)/.test(String(e?.cause?.code||e?.code||''))){code='connection';reason='sağlayıcı bağlantısı kurulamadı'}
  if(['TimeoutError','AbortError'].includes(e?.name)){code='timeout';reason='rapor süresi doldu';}
  else if(e?.code==='RATE_LIMIT'){code='rate';reason='istek hızı sınırına ulaşıldı. Bekleme süresi dolmadan yeniden denemeyin';}
+ else if(e?.code==='TOKEN_LIMIT'){code='tokens';reason='istek, hesabın dakikalık token sınırından büyük. Bir dakika bekleyin veya danışman kartındaki tek çağrılık soruyu kullanın'}
  else if(e?.code==='CREDIT_LIMIT'){code='credit';reason='API kredisi veya harcama sınırı yetersiz. Yeni istek yapılmadı';}
  else if(e?.code==='OUTPUT_LIMIT'){code='limit';reason='yanıt uzunluk sınırında kesildi';}
  else if(e?.code==='NO_TEXT'){code='empty';reason='kullanılabilir metin dönmedi';}
@@ -837,4 +839,4 @@ function mount(app,{auth,limit,status,admit,reserveProvider,panelBudget,openai,g
   finally{busy=false;}
  }
 }
-module.exports={prepare,normalize,mount,techTerms,normalizeDosages};
+module.exports={prepare,normalize,mount,techTerms,normalizeDosages,failure};

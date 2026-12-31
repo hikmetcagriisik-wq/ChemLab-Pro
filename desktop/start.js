@@ -12,7 +12,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
     require('./api-session').configure(home,session.view().model,session.personal===true);
   }else if(offline){
     Object.assign(process.env,require('./settings').config({}),{
-      OPENAI_API_KEY:'',OPENAI_MODEL:'',CHEMLAB_GEMINI_ENABLED:'false',AI_STRATEGY:'openai'
+      OPENAI_API_KEY:'',OPENAI_MODEL:'',ANTHROPIC_API_KEY:'',CHEMLAB_CLAUDE_ENABLED:'false',CHEMLAB_GEMINI_ENABLED:'false',AI_STRATEGY:'openai'
     });
   }else require('./settings').load(home);
   process.env.CHEMLAB_ACCESS_TOKEN=crypto.randomUUID();
@@ -24,7 +24,7 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   function guide(res){
     const pdf=path.join(__dirname,'../Kilavuz.pdf');
     const portable=fs.existsSync(pdf);
-    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v179.md');
+    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v180.md');
     res.setHeader('Content-Type',portable?'application/pdf':'text/plain; charset=utf-8');
     res.setHeader('X-Content-Type-Options','nosniff');
     const stream=fs.createReadStream(file);

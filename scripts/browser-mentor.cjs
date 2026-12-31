@@ -1,0 +1,69 @@
+'use strict';
+// Consultant card in the real page: design, tab filling, own recipe check, AI consent and copy bridge.
+// Model answers are synthetic and no external request leaves the browser.
+const assert=require('node:assert/strict'),{once}=require('node:events');
+const {chromium,webkit}=require('playwright-core');
+const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
+async function run(width){
+ const srv=require('../server').app.listen(0,'127.0.0.1');await once(srv,'listening');
+ const base='http://127.0.0.1:'+srv.address().port;let browser;
+ try{
+  browser=mobile?await webkit.launch():await chromium.launch({executablePath:process.env.BROWSER_PATH});
+  const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),errors=[],sent=[];
+  let state={ok:true,openai:true,claude:false},reply={status:200,json:{ok:true,calls:1,answers:[{provider:'OpenAI',model:'test',summary:'<b>Özet</b> yanıt',risks:['Risk A'],improvements:[],tests:['Test A'],usage:{input:100,output:50}}]}};
+  await c.addInitScript(()=>{sessionStorage.setItem('chemlab_access_token','synthetic-access-key-000000000000')});
+  await c.route('**/*',r=>{
+   const q=r.request(),u=new URL(q.url());if(u.origin!==base)return r.abort();
+   if(u.pathname==='/api/mentor/status')return r.fulfill({json:state});
+   if(u.pathname==='/api/mentor'){sent.push(q.postData());return r.fulfill(reply)}
+   if(q.method()==='POST'){sent.push('UNEXPECTED '+u.pathname);return r.abort()}
+   return r.continue();
+  });
+  const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(base,{waitUntil:'domcontentloaded'});
+  const card=p.locator('#mentor'),ask=p.locator('#mentorAsk'),btn=n=>card.getByRole('button',{name:n,exact:true});await ask.waitFor();
+  const fits=async at=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),width+' px overflow · '+at);
+  // Nothing typed at all still gives a complete, balanced design with its assumptions listed.
+  await btn('Benim için tasarla').click();await card.getByText('Sizin yerinize varsaydıklarım').waitFor();
+  const sum=()=>card.locator('.mentorRoute table').first().locator('tbody td:nth-child(2)').allInnerTexts().then(x=>x.reduce((a,v)=>a+Number(v.replace('.','').replace(',','.')),0));
+  assert.ok(Math.abs(await sum()-100)<.05);await fits('design');
+  for(const family of ['Çeşni','Parlatıcı','Renklendirici']){await btn(family).click();await card.locator('.mentorExamples button').first().click();assert.ok(Math.abs(await sum()-100)<.05,family)}
+  await card.locator('.mentorChips button').nth(1).click();assert.equal(await card.locator('.mentorChips button').nth(1).getAttribute('aria-pressed'),'true');
+  // Light and dark text must stay readable against the card.
+  const contrast=()=>p.evaluate(()=>{const lum=c=>{const v=c.match(/[\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+   const bg=n=>{for(;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(!/, 0\)$|transparent/.test(c))return c}return 'rgb(255,255,255)'};
+   return [...document.querySelectorAll('#mentor :is(strong,p,li,td,th,span,h4,summary,button)')].filter(n=>n.offsetParent&&n.textContent.trim()&&!n.disabled).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(bg(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.tagName,n.textContent.slice(0,40)]}).filter(x=>x[0]<4.4)});
+  assert.deepEqual(await contrast(),[]);
+  await p.evaluate(()=>document.body.classList.remove('rd-light'));assert.deepEqual(await contrast(),[]);await p.evaluate(()=>document.body.classList.add('rd-light'));
+  // AI: exact preview, one request, text rendered as text.
+  await ask.fill('GİZLİ-MÜŞTERİ için mor yoğurt');await btn('Benim için tasarla').click();
+  await card.getByText('Yapay zekâ uzmanına sor (ChatGPT / Claude)').click();
+  const gpt=btn('ChatGPT ile sor · 1 çağrı');await p.waitForFunction(()=>[...document.querySelectorAll('#mentor button')].some(b=>/^ChatGPT ile sor/.test(b.textContent)&&!b.disabled));
+  assert.equal(await btn('Claude ile sor · 1 çağrı').isDisabled(),true);
+  await card.getByText('Gönderilecek özeti gör').click();const preview=JSON.parse(await card.locator('pre').innerText());
+  assert.equal(sent.length,0);await gpt.click();await card.getByText('<b>Özet</b> yanıt').waitFor();
+  assert.equal(sent.length,1);assert.deepEqual(JSON.parse(sent[0]).packet,preview);assert.doesNotMatch(sent[0],/GİZLİ|MÜŞTERİ/);
+  reply={status:429,json:{ok:false,error:'Dakikalık token sınırı doldu. Bir dakika sonra yeniden sorun. Otomatik tekrar yok.'}};
+  await p.waitForFunction(()=>[...document.querySelectorAll('#mentor button')].some(b=>/^ChatGPT ile sor/.test(b.textContent)&&!b.disabled));
+  await gpt.click();await card.getByText(/Dakikalık token sınırı/).waitFor();assert.equal(sent.length,2);await fits('ai');
+  // Own recipe stays on the device.
+  await card.getByText('Kendi reçetemi denetle').click();await card.getByLabel('Denetlenecek reçete').fill('Tuz 60\nGizemli toz 10');await btn('Hataları bul').click();
+  await card.locator('td',{hasText:'Tanınmadı'}).waitFor();assert.ok(await card.locator('.mentorFindings .stop,.mentorFindings .warn').count()>0);assert.equal(sent.length,2);
+  await card.getByText(/^Hammadde rehberi/).click();await card.getByLabel('Hammadde ara').fill('E476');await card.locator('td',{hasText:'PGPR'}).first().waitFor();
+  await card.getByText('Elimdeki hammaddeler').click();await card.getByLabel('Hammadde adları').fill('PGPR\nMaltodekstrin\nXQZ');await btn('Listeyi işaretle').click();await card.getByText(/1 ad tanınmadı/).waitFor();
+  assert.doesNotMatch(await p.evaluate(()=>localStorage.getItem('chemlab_mentor_stock')),/XQZ/);
+  await fits('tools');
+  // Extraction: fill the real tabs, then prove a typed value is never overwritten.
+  await btn('Ekstraksiyon').click();await ask.fill('200 kg kırmızı pancar');await btn('Benim için tasarla').click();await btn('Sekmeleri benim yerime doldur').click();
+  await btn('Ekstraksiyon sekmesini aç').click();await p.locator('#exRawKg').waitFor();
+  const v=id=>p.locator('#'+id).inputValue();assert.match(await v('exRawMaterial'),/pancar/i);
+  assert.ok(Math.abs(Number(await v('exRawKg'))*Number(await v('exRatio'))-400)<5);assert.ok(await v('exTemp')&&await v('exPh'));
+  await p.locator('#exTemp').fill('33');const bar=p.locator('#tab-extract .mentorBar');await bar.locator('input').fill('paprika');await bar.getByRole('button').click();
+  await bar.getByText(/size ait 1 alan korundu/).waitFor();assert.equal(await v('exTemp'),'33');assert.match(await v('exRawMaterial'),/biber|paprika/i);
+  await p.evaluate(()=>ChemExpert.openTool('food'));const food=p.locator('#tab-food .mentorBar');await food.locator('input').fill('vegan peynir çeşnisi');await food.getByRole('button').click();
+  await p.locator('#pilotSummary').filter({hasText:'Toplam %100'}).waitFor();await fits('food');
+  assert.deepEqual(sent.filter(x=>x.startsWith('UNEXPECTED')),[]);assert.deepEqual(errors,[]);
+  if(process.env.CHEMLAB_SHOTS)await p.screenshot({path:process.env.CHEMLAB_SHOTS+'/mentor-'+width+'.png'});
+ }finally{await browser?.close();srv.close()}
+}
+(async()=>{for(const w of mobile?[390]:[320,390,1440])await run(w);console.log('mentor ok');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

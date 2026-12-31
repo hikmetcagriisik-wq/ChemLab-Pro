@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v180 · Danışman
+
+Sonraki adımlar: gerçek laboratuvar sonuçlarıyla başlangıç oranlarını düzeltme, katalogdaki izin durumlarını kategori ve doz bazında resmî metinle eşleme, derin raporun çağrı sayısını azaltma, Claude ve ChatGPT hesaplarında MCP bağlayıcısının kullanıcı tarafından denenmesi.
+
 ## v179 · Girdi formu ve sektör bülteni
 
 Ticari girdi ve hedef ürün ortak bir kimlik olarak bütün aşamalara bağlandı. Sıradaki doğrulama, ticari formların gerçek güç, kuru madde ve çözünürlük ölçümleriyle karşılaştırılmasıdır. GDELT haber dizini yayın ortamında denenmeli, alan sınıflandırması gerçek başlıklarla ölçülmelidir. Türkçe resmî kaynaklar için otomatik okuma izni ayrıca araştırılacak.

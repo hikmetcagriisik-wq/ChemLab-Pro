@@ -1,5 +1,18 @@
 # Kaynak dizini
 
+## v180 · Kolon hattı, renk ve emülsiyon kaynakları
+
+- Antosiyanin reçinesi: [AB-8 ile ahududu, 3,5 BV yükleme ve etanol–su elüsyonu](https://pmc.ncbi.nlm.nih.gov/articles/PMC10563728/). Siyah havuç sprey kurutma: Ersus ve Yurdagel, J. Food Eng. 80(3), 805–812, 2007.
+- Fikosiyanin: [fosfat tampon ekstraksiyonu](https://pubmed.ncbi.nlm.nih.gov/31999367/), [pH 5–7 ve 40–45 °C altı kararlılık](https://pmc.ncbi.nlm.nih.gov/articles/PMC8022431/).
+- Kurkumin: [etanol ekstraksiyonu ve kristalizasyon](https://pmc.ncbi.nlm.nih.gov/articles/PMC10535260/). Lutein sabunlaştırma: US5648564. Karotenoid emülsiyonları: US8722129, US10004670.
+- Çözücüler: [2009/32/EC](https://legislation.gov.uk/eudr/2009/32/annexes). Katkı saflığı: [231/2012](https://eur-lex.europa.eu/eli/reg/2012/231/2026-08-18/eng). E163 ve E160c sınırları bu çalışmada doğrulanmadı.
+- Türkiye: [13.10.2023 katkı yönetmeliği](https://www.resmigazete.gov.tr/eskiler/2023/10/20231013M1-1.htm). Yeni taslak görüşe açılmıştı, yayımlanmış son metin bulunamadı.
+- [Jagua mavisi EFSA görüşü](https://pubmed.ncbi.nlm.nih.gov/41334145/). Yetki düzenlemesi bulunamadı.
+- [Duman aromaları](https://food.ec.europa.eu/food-safety/food-improvement-agents/flavourings/smoke-flavouring-renewals-existing_en): yenilenmeyen ürünler için geçiş süresi var.
+- [OpenAI hız sınırları](https://developers.openai.com/api/docs/guides/rate-limits), [Claude özel bağlayıcıları](https://claude.com/docs/connectors/custom/remote-mcp).
+
+Danışmandaki diğer oran, kolon boyu, süre ve sprey sıcaklıkları pilot varsayımıdır.
+
 ## v179 · Sektör bülteni kaynakları
 
 [openFDA gıda geri çağırmaları](https://open.fda.gov/apis/food/enforcement/), [FSA gıda uyarıları](https://data.food.gov.uk/food-alerts/ui/reference), [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1), [EFSA akışları](https://www.efsa.europa.eu/en/rss) ve [GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/). 31.12.2026 tarihinde openFDA, FSA, Federal Register ve EFSA gerçek yanıtlarıyla okundu. GDELT geliştirme adresini kota nedeniyle reddetti, biçimi yalnız sentetik kayıtla sınandı. Başlıklar uygunluk, risk veya pazar kanıtı sayılmaz.

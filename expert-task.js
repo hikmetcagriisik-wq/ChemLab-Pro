@@ -3,6 +3,8 @@
 function limitReason(data){
  const code=data?.error?.code;
  if(['insufficient_quota','credit_balance_exhausted','organization_spend_limit_exceeded','project_spend_limit_exceeded','api_key_spend_limit_exceeded','organization_usage_limit_exceeded','billing_hard_limit_reached'].includes(code))return 'CREDIT_LIMIT';
+ // A request bigger than the token-per-minute allowance is not a connection fault.
+ if(data?.error?.type==='tokens'||/request too large|tokens per min/i.test(String(data?.error?.message||'')))return 'TOKEN_LIMIT';
  if(['rate_limit_exceeded','slow_down'].includes(code)||data?.error?.type==='rate_limit_error')return 'RATE_LIMIT';
  return 'LIMIT_UNKNOWN';
 }

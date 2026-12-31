@@ -2719,6 +2719,10 @@
 <script src="/project-sync.js"></script>
 <script src="/project-panel.js"></script>
 <script src="/offers.js"></script>
+<script src="/ingredient-catalog.js"></script>
+<script src="/column-line.js"></script>
+<script src="/mentor.js"></script>
+<script defer src="/mentor-panel.js"></script>
 <script src="/food-lab.js"></script>
 <script src="/production.js"></script>
 <script src="/research-desk.js"></script>
@@ -8961,7 +8965,7 @@ function transferUniversalProjectToRnd(){
       query3AiSystem(question, 'sales', document.getElementById('salesAiOutput'), document.getElementById('salesAiAlts'));
     };
     document.getElementById('btnApplySalesDesign').onclick = ()=>{if(ensureSalesProjectForHandoff())switchTab('design')};
-    foodPilot=FoodLab.mount(applyFoodDraft);
+    foodPilot=window.ChemFoodPilot=FoodLab.mount(applyFoodDraft);
     document.getElementById('pilotRestore').onclick=()=>{
       const entry=pilotHistory().find(r=>String(r.version)===document.getElementById('pilotVersions').value);
       if(!entry){showToast('Sürüm bulunamadı.');refreshPilotVersions();return;}

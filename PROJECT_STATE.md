@@ -1,3 +1,7 @@
+# Stüdyo v180 · Danışman
+
+Yerel danışman eksik bilgiyi açık varsayımlarla tamamlıyor, reçete ve kolon hattı tasarlıyor, sekmeleri dolduruyor. Token sınırı artık bağlantı hatası sayılmıyor. Claude incelemesi anahtar ve açma ayarı ister, varsayılan kapalı. MCP uç noktası salt okunur. Son doğrulama [kabul kaydında](docs/v180-kabul.md). Önceki canlı sürüm v179 (1203769).
+
 # Stüdyo v179 · Girdi formu ve sektör bülteni
 
 Ticari girdi ile hedef ürün bütün aşamalarda ortak ve denetlenen bir kimlik kullanıyor. Sektör nöbeti açık resmî kayıtlardan günlük bülten hazırlıyor. Son doğrulama [kabul kaydında](docs/v179-kabul.md). Canlı sürüm v178 (b5029b2). v179 dağıtılmadı. Sonraki somut adım, dal gönderimi ve kullanıcının açık yayın onayı.

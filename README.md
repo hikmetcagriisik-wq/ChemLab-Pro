@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v180 · Danışman
+
+[Stüdyo](docs/studyo-v180.md) · [Mimari](docs/mimari-v180.md) · [Windows](docs/windows-v180.md) · [Kabul kaydı](docs/v180-kabul.md)
+
+Bir cümle yazın veya boş bırakın. Danışman renklendirici, çeşni, parlatıcı ve ekstraksiyon için dengeli deneme reçeteleri, adımlar, riskler ve 10 uzman kuralının denetimini verir, sekmeleri doldurur. İsteğe bağlı tek çağrılık OpenAI sorusu, varsayılan olarak kapalı Claude incelemesi ve anahtarsız `/mcp` bağlayıcısı vardır.
+
 ## ChemLab Pro v179 · Ticari girdi, hedef ürün ve sektör bülteni
 
 [Stüdyo](docs/studyo-v179.md) · [Windows](docs/windows-v179.md) · [Kabul kaydı](docs/v179-kabul.md)
