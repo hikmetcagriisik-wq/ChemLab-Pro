@@ -18,8 +18,8 @@ grape_skin|Üzüm kabuğu ekstraktı|E163|water|2-4.5|85|5-60|ok|Bordo-mor ton|S
 hibiscus|Hibiskus ekstraktı|E163|water|2-4|80|5-60|ok|Canlı kırmızı ve ekşi tat|Tat etkisi ve ısı kaybı yüksektir.
 elderberry|Mürver antosiyanini|E163|water|2-4.5|80|5-60|ok|Koyu kırmızı-mor|Isı ve askorbik asitle solma.
 beet|Kırmızı pancar / betanin|E162|water|4-6|70|5-70|ok|Pembe-kırmızı, pH 4–6 aralığında tonu sabit|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
-carmine|Karmin / karminik asit|E120|water|3-8|120|1-10|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Hayvansaldır. Vegan ve helal beklentisini, alerji beyanını doğrulayın.
-spirulina|Spirulina / fikosiyanin|—|water|4.5-7.5|45|2-40|food|Doğal mavi|45 °C üstünde ve pH 4 altında çöker veya solar. En son ve soğuk ekleyin.
+carmine|Karmin / karminik asit|E120|water|4-8|120|1-10|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Karmin pH 4 altında çökebilir, karminik asit asitte turuncuya döner. Asitli ürün için aside dayanıklı form isteyin. Hayvansaldır, alerji beyanını doğrulayın.
+spirulina|Spirulina / fikosiyanin|—|water|4.5-7.5|45|2-40|food|Doğal mavi|45 °C üstünde ve pH 4,5 altında çöker veya solar. En son ve soğuk ekleyin.
 jagua|Jagua mavisi (genipin-glisin)|—|water|3-8|100|1-10|check|Isıya dayanıklı mavi|EFSA görüşü olumlu, ancak AB yetki kararı bulunamadı. Karar yayımlanmadan kullanmayın.
 gardenia_blue|Gardenya mavisi|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi, bazı Asya pazarlarında ve ABD'de|AB'de izinli katkı değildir. Türkiye için de resmî listeyi denetleyin.
 gardenia_yellow|Gardenya sarısı (krosin)|—|water|3-8|90|1-10|no|Parlak sarı|AB'de izinli katkı değildir.
@@ -167,7 +167,7 @@ nisin|Nisin|E234|water|3-6.5|110|0.001-0.05|ok|Gram pozitif bakterilere karşı|
 carnauba|Karnauba mumu (82–86 °C erir)|E903|oil|—|120|1-12|ok|Sert ve yüksek parlaklık|Fazlası beyaz leke ve mumsu his.
 beeswax|Balmumu (62–65 °C erir)|E901|oil|—|100|1-12|ok|Esnek film, yapışmayı azaltır|Vegan değildir.
 candelilla|Kandelila mumu (68–73 °C erir)|E902|oil|—|110|1-12|ok|Balmumuna vegan seçenek|Kırılgan film.
-shellac|Şellak|E904|water|—|60|5-35|ok|Çok parlak, nem bariyeri|Böcek kaynaklıdır, vegan değildir. Alkol çözeltisi yanıcıdır.
+shellac|Şellak|E904|dispersion|—|60|5-35|ok|Çok parlak, nem bariyeri|Suda çözünmez, alkolde veya alkali suda çözünür. Böcek kaynaklıdır, vegan değildir. Alkol çözeltisi yanıcıdır.
 mc_wax|Mikrokristalin mum|E905|oil|—|110|0.5-10|ok|Esnek film|Dar kategori.
 pullulan|Pullulan|E1204|water|3-8|120|1-15|check|Suda berrak vegan film|AB kategori izni dardır.
 acetylated_mg|Asetillenmiş monogliserit|E472a|oil|—|120|5-90|ok|Şeffaf esnek kaplama|Tat ve oksidasyon.

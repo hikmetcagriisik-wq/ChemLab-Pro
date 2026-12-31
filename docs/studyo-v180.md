@@ -21,6 +21,16 @@ Ekstraksiyon sekmesi kuru hammadde ister. Taze üründe danışman kuru maddeye 
 
 **Yapay zekâ uzmanına sor** bölümünde konu seçin. **Gönderilecek özeti gör** ile giden bilgiyi inceleyin. Bir düğme bir çağrıdır, ikili mod iki çağrıdır. Anahtar yoksa **Soruyu kopyala** ile kendi Claude veya ChatGPT uygulamanızda sorun. **Claude ve ChatGPT uygulamasına bağla** bölümü MCP adresini ve adımları verir.
 
+### Üretim ve deneme araçları
+
+- **Kaç kg?** alanına parti miktarını yazın. Boş bırakırsanız deneme miktarı kullanılır.
+- **Bu hammadde elimde yok**: aynı işi görebilecek maddeleri ve değişince çıkacak yeni uyarıyı gösterir. “Birebir aynı oranla değiştirmeyin” yazıyorsa dozu ayrı deneyin.
+- **Hammadde maliyeti**: kendi kg fiyatınızı yazın. Eksik fiyat varken kilogram maliyeti gösterilmez. Fire, enerji, işçilik ve ambalaj dahil değildir.
+- **Üretim föyü yazdır**: tartım, lot, adım, uyarı ve kontrol alanları olan kâğıt hazırlar. Yazdırma ekranında PDF olarak da kaydedilir. Onaylı üretim talimatı değildir.
+- **Deneme günlüğü**: tasarımı ekleyin, sonucu seçin, **Kaydet ve sonraki adımı söyle** düğmesine basın. Bozuk koku, köpük veya küf seçilirse yeni ayar önerilmez, durmanız istenir.
+
+Fiyatlar ve deneme günlüğü yalnız bu tarayıcıda durur, yapay zekâya gönderilmez. Günlüğü düzenli olarak dosyaya kaydedin. Aynı bölümden geri yükleyebilirsiniz.
+
 ### Diğer araçlar
 
 - **Kendi reçetemi denetle**: reçeteniz cihazdan çıkmaz ve kaydedilmez.

@@ -83,3 +83,36 @@ test('membrane step keeps the right stream for a small dye and for a protein',()
  assert.match(step('betanin').how,/geçen berrak kırmızı sıvıyı alın/);assert.match(step('betanin').why,/ultrafiltreden geçer/);
  assert.match(step('phycocyanin').how,/Üstte kalan mavi/);assert.doesNotMatch(step('phycocyanin').how,/ultrafiltrasyon °C/);
 });
+test('replacements are audited and never offered as equal when they are not',()=>{
+ const d=M.design('gazoz için kırmızı'),x=M.substitutes(d,0,'k_sorbate')[0];assert.equal(x.id,'na_benzoate');assert.equal(x.level,'ok');
+ const y=M.design({text:'yoğurt için pembe, pH 5,5'}),i=y.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate'));
+ if(i>=0)assert.ok(M.substitutes(y,i,'k_sorbate')[0].note);
+ for(const s of M.substitutes(d,0,d.routes[0].pigments[0]))assert.equal(s.direct,false);
+ for(const text of ['mor','yağ bazlı sarı','peynir çeşnisi','vegan draje parlatıcısı','turuncu emülsiyon'])for(const [n,r] of M.design(text).routes.entries())for(const row of r.rows)for(const s of M.substitutes(M.design(text),n,row.id))assert.ok(C.get(s.id)&&s.id!==row.id&&s.note);
+ const vegan=M.design('vegan draje parlatıcısı'),bee=M.substitutes(vegan,0,'candelilla').find(s=>s.id==='beeswax');assert.equal(bee.level,'stop');
+});
+test('cost needs every price and never guesses one',()=>{
+ const rows=[{id:'a',name:'A',kg:2},{id:'b',name:'B',kg:8}];
+ assert.deepEqual(M.cost(rows,{a:'10,5'}).missing,['B']);assert.equal(M.cost(rows,{a:'10,5'}).perKg,null);
+ const c=M.cost(rows,{a:'10,5',b:1});near(c.total,29);near(c.perKg,2.9);assert.equal(c.top.name,'A');
+ assert.equal(M.cost(rows,{a:'-1',b:'x'}).missing.length,2);
+});
+test('next trial changes one variable, keeps balance and stops on spoilage',()=>{
+ const d=M.design('yoğurt için pembe'),r=d.routes[0],t={family:'colour',kind:r.kind,ph:d.brief.ph,rows:r.rows};
+ const weak=M.nextTrial(t,{colour:'weak'}).steps[0];near(weak.rows.reduce((a,x)=>a+x.pct,0),100);
+ const id=r.pigments[0],pct=v=>v.find(x=>x.id===id).pct;near(pct(weak.rows)/pct(r.rows),1.2,.01);
+ assert.equal(weak.rows.filter((x,i)=>x.pct!==r.rows[i].pct).length,2);
+ assert.match(M.nextTrial(t,{colour:'weak',ph:'6'}).steps[0].change,/pH/);
+ const stop=M.nextTrial(t,{smell:'bad',colour:'weak'});assert.equal(stop.stop,true);assert.equal(stop.steps.length,1);
+ assert.match(M.nextTrial(t,{colour:'ok'}).steps[0].change,/iki kez daha/);
+ for(const family of Object.keys(M.OBSERVE))for(const [key,,opts] of M.OBSERVE[family])for(const [v] of opts)assert.ok(M.nextTrial({family,kind:family==='extraction'?'extraction':'water',rows:r.rows,ph:4},{[key]:v}).steps.length);
+});
+test('a typed batch size scales every weight',()=>{near(M.design({text:'mor',batchKg:250}).routes[0].rows.reduce((a,x)=>a+x.kg,0),250,.3)});
+test('preparation pH, preservative and acid never contradict the pigment',()=>{
+ const chalk=M.design('beyaz sıvı renk').routes.find(r=>r.id==='water-calcium_carbonate');
+ assert.ok(chalk);assert.ok(!chalk.rows.some(r=>['citric','k_sorbate'].includes(r.id)));assert.match(chalk.steps.map(s=>s.how).join(),/Asit eklemeyin/);
+ const blue=M.design('mavi dondurma').routes.find(r=>r.id==='water-spirulina');assert.match(blue.steps.map(s=>s.how).join(),/5,5–6/);assert.ok(blue.risks.some(r=>/Sorbat/.test(r.cause)));
+ const carmine=M.design('gazoz için kırmızı').routes.find(r=>r.pigments[0]==='carmine');if(carmine)assert.ok(carmine.bad.some(x=>/pH/.test(x)));
+ const yogurt=M.design('yoğurt için pembe');assert.equal(M.substitutes(yogurt,0,'k_sorbate')[0].level,'warn');
+ assert.equal(C.get('shellac').phase,'dispersion');
+});

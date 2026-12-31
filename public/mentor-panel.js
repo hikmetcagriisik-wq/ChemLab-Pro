@@ -131,6 +131,7 @@
    host.append(table(['Hammadde','%','Tartım','Ne işe yarar'],r.rows.map(x=>{const n=make('span',x.name);if(have.has(x.id))n.append(make('span','elinizde','mentorHave'));return [n,f(x.pct),M.kg(x.kg),x.role]}),[1,2]));
    if(have.size){const miss=r.rows.filter(x=>!have.has(x.id)&&x.id!=='water');host.append(make('p',miss.length?'Listenizde bulunmayan: '+miss.map(x=>x.name).join(', '):'Bütün hammaddeler listenizde var.','muted'))}
    host.append(make('p',r.dose,'mentorNote'));
+   fold(host,'Bu hammadde elimde yok',b=>missing(b,result,index));fold(host,'Hammadde maliyeti',b=>costs(b,r));
   }
   const acts=make('div',null,'mentorActions'),said=make('p',null,'mentorNote');said.setAttribute('role','status');
   const fills=M.fills(result,index),tabs=Object.keys(fills);
@@ -138,6 +139,7 @@
    const done=fillTabs(result,index);said.replaceChildren(make('span',done.notes.join(' · ')+'. '));
    for(const t of done.tabs)said.append(button(TABNAME[t]+' sekmesini aç',()=>panel.openTool(TAB[t])));
   },'btn btn-primary'));
+  acts.append(button('Üretim föyü yazdır',()=>sheet(result,index)),button('Deneme günlüğüne ekle',()=>{said.textContent=saveTrial(result,index)?'Günlüğe eklendi. Sonucu aşağıdaki Deneme günlüğü bölümüne yazın.':'Kaydedilemedi. Günlük 200 kayıtla dolu olabilir veya tarayıcı kayda izin vermiyor.';drawLog()}));
   acts.append(button('Reçeteyi kopyala',()=>copy(M.text(result,index),said)));
   host.append(acts,said);
   fold(host,'Adım adım nasıl yapılır',b=>b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted')),true);
@@ -161,6 +163,68 @@
   d.routes.forEach((r,i)=>{const b=button('',()=>pick(i));b.append(make('strong',i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title));chips.append(b)});
   if(d.routes.length>1)host.append(chips);host.append(view);pick(0);
   return d;
+ }
+
+ /* ---- missing material, cost, sheet, trial log: device only ---- */
+ function missing(b,result,index){
+  const r=result.routes[index],pick=select(r.rows.filter(x=>x.id!=='water').map(x=>[x.id,x.name]),'Elimde olmayan hammadde'),out=make('div',null,'mentorAgents'),have=stock();
+  const paint=()=>{const all=M.substitutes(result,index,pick.value);out.replaceChildren();
+   if(!all.length){out.append(make('p','Güvenli bir karşılık önerecek kural yok. Bu madde için tedarik edin veya başka seçenek seçin.'));return}
+   for(const x of all){const s=make('section'),h=make('div');h.append(make('strong',x.name),badge(x.level));s.append(h,make('small',x.role),make('p',x.note));if(have.has(x.id))s.append(make('span','elinizde','mentorHave'));if(x.findings.length)s.append(list(x.findings.map(y=>y.text)));out.append(s)}};
+  pick.onchange=paint;b.append(labelled('Elinizde olmayan madde',pick),out,make('p','Tek maddeyi değiştirip önce 1 kg deneyin. Etiket ve alerjen bilgisi de değişir.','muted'));paint();
+ }
+ const PRICE='chemlab_mentor_prices',LOG='chemlab_mentor_trials';
+ const load=(key,empty)=>{try{return JSON.parse(localStorage.getItem(key))??empty}catch{return empty}},store=(key,v)=>{try{localStorage.setItem(key,JSON.stringify(v));return true}catch{return false}};
+ const prices=()=>{const x=load(PRICE,{});return x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).filter(([id])=>C.get(id))):{}};
+ function costs(b,r){
+  const p=prices(),out=make('p',null,'mentorNote');out.setAttribute('role','status');
+  const paint=()=>{const c=M.cost(r.rows,p);out.textContent=c.perKg===null?'Eksik fiyat: '+c.missing.join(', ')+'. Bilinen toplam '+f(c.total)+'.':'Parti '+f(c.total)+' · 1 kg '+f(c.perKg)+(c.top?' · En pahalı kalem '+c.top.name+' (%'+f(c.top.share,0)+')':'')+'. Fire, enerji, işçilik ve ambalaj dahil değildir.'};
+  b.append(make('p','Kendi kg fiyatlarınızı yazın. Fiyatlar yalnız bu tarayıcıda kalır, yapay zekâya gitmez. Hepsinde aynı para birimini kullanın.','muted'),
+   table(['Hammadde','Tartım','Fiyat / kg'],r.rows.map(x=>{const i=make('input');i.className='input';i.inputMode='decimal';i.value=p[x.id]??'';i.setAttribute('aria-label',x.name+' kg fiyatı');i.oninput=()=>{if(i.value.trim())p[x.id]=i.value.trim();else delete p[x.id];store(PRICE,p);paint()};return [x.name,M.kg(x.kg),i]}),[1]),out);paint();
+ }
+ function sheet(result,index){
+  document.querySelector('.mentorSheet')?.remove();
+  const r=result.routes[index],s=make('section',null,'mentorSheet');
+  s.append(make('h1','Üretim föyü · '+r.title),make('p','DENEME TASLAĞI · onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'));
+  if(r.rows.length)s.append(table(['Hammadde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg),'','','☐'])));
+  s.append(make('h2','Adımlar'));const o=make('ol');for(const x of [...r.steps,...r.feedSteps||[]]){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+' ',make('em','Dikkat: '+x.watch),make('p','Saat: ______   Sıcaklık: ______   pH: ______   Not: ______________________'));o.append(li)}s.append(o);
+  const alerts=r.review.flatMap(a=>a.notes.filter(n=>n.level!=='ok').map(n=>n.text));if(alerts.length)s.append(make('h2','Uyarılar'),list(alerts));
+  s.append(make('h2','Kontroller'),table(['Test','Sonuç','Uygun mu?'],r.checks.map(x=>[x,'','☐ Evet  ☐ Hayır'])));
+  document.body.append(s);document.body.classList.add('mentorPrinting');
+  const done=()=>{document.body.classList.remove('mentorPrinting');s.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
+  window.print();
+ }
+ const trials=()=>valid(load(LOG,[]));
+ function saveTrial(result,index,rows,title){
+  const r=result.routes[index],all=trials();if(all.length>=200)return false;
+  all.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString(),title:title||r.title,family:result.brief.family,kind:r.kind,ph:result.brief.ph,rows:(rows||r.rows).map(({id,name,pct,kg,group})=>({id,name,pct,kg,group})),seen:{},note:''});
+  return store(LOG,all);
+ }
+ let drawLog=()=>{};
+ function valid(x){return Array.isArray(x)?x.filter(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&Number.isFinite(Date.parse(t.date))&&Array.isArray(t.rows)&&t.rows.length<=60&&Object.hasOwn(M.OBSERVE,t.family)&&t.rows.every(r=>C.get(r?.id)&&typeof r.name==='string'&&Number.isFinite(r.pct)&&Number.isFinite(r.kg))):[]}
+ function log(b){
+  const host=make('div',null,'mentorTools'),file=make('input'),said=make('p',null,'muted');said.setAttribute('role','status');file.type='file';file.accept='.json';
+  // Restoring only adds records that are not here yet; nothing already saved is replaced.
+  file.onchange=async()=>{const x=file.files[0];if(!x)return;try{if(x.size>5e6)throw Error();const now=trials(),ids=new Set(now.map(t=>t.id)),fresh=valid(JSON.parse(await x.text())).filter(t=>!ids.has(t.id));if(now.length+fresh.length>200)throw Error('Günlük 200 kayıtla sınırlı. Önce eski denemeleri silin.');if(!store(LOG,[...now,...fresh].sort((a,z)=>Date.parse(z.date)-Date.parse(a.date))))throw Error('Bu tarayıcı kayda izin vermiyor.');drawLog();said.textContent=fresh.length+' deneme eklendi.'}catch(e){said.textContent=e instanceof SyntaxError||!e.message?'Dosya okunamadı.':e.message}file.value=''};
+  drawLog=()=>{
+   const all=trials();host.replaceChildren();
+   if(!all.length){host.append(make('p','Henüz deneme yok. Bir tasarımda Deneme günlüğüne ekle düğmesine basın.','muted'));return}
+   const update=(id,fn)=>{const now=trials(),t=now.find(x=>x.id===id);if(t){fn(t);store(LOG,now)}};
+   for(const t of all)fold(host,new Date(t.date).toLocaleDateString('tr-TR')+' · '+t.title,box=>{
+    const g=make('div',null,'mentorGrid'),advice=make('div',null,'mentorAnswer'),seen={...t.seen};advice.setAttribute('role','status');
+    for(const [key,label,options] of M.OBSERVE[t.family]){const s=select(options,label);s.value=seen[key]||options[0][0];seen[key]=s.value;s.onchange=()=>{seen[key]=s.value};g.append(labelled(label,s))}
+    const smell=select([['ok','Normal'],['bad','Bozuk koku, köpük veya küf']],'Koku');smell.value=seen.smell||'ok';seen.smell=smell.value;smell.onchange=()=>{seen.smell=smell.value};g.append(labelled('Koku',smell));
+    const ph=make('input');ph.className='input';ph.inputMode='decimal';ph.value=seen.ph||'';ph.oninput=()=>{seen.ph=ph.value};g.append(labelled('Ölçülen ürün pH · varsa',ph));
+    const note=make('textarea');note.className='input';note.rows=2;note.maxLength=2000;note.value=t.note||'';
+    if(t.rows.length)box.append(table(['Hammadde','%','Tartım'],t.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg)]),[1,2]));
+    box.append(g,labelled('Notum',note),button('Kaydet ve sonraki adımı söyle',()=>{
+     update(t.id,x=>{x.seen=seen;x.note=note.value});const n=M.nextTrial(t,seen);advice.replaceChildren(make('h5',n.stop?'Durun':'Sıradaki deneme · her seferinde yalnız bir değişiklik'));
+     n.steps.forEach((x,i)=>{const s=make('section');s.append(make('strong',(i+1)+'. '+x.change),make('p',x.why));if(x.rows)s.append(table(['Hammadde','%','Tartım'],x.rows.map(y=>[y.name,f(y.pct),M.kg(y.kg)]),[1,2]),button('Bunu yeni deneme olarak ekle',()=>{const now=trials();if(now.length>=200){said.textContent='Günlük dolu. Önce eski denemeleri silin.';return}now.unshift({...t,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:new Date().toISOString(),title:t.title.replace(/ · deneme \d+$/,'')+' · deneme '+(1+Number(/deneme (\d+)$/.exec(t.title)?.[1]||1)),rows:x.rows,seen:{},note:''});store(LOG,now);drawLog()}));advice.append(s)});
+    },'btn btn-primary'),advice,button('Bu denemeyi sil',()=>{if(confirm('Bu deneme kaydı silinsin mi?')){store(LOG,trials().filter(x=>x.id!==t.id));drawLog()}}));
+   });
+   host.append(button('Günlüğü dosyaya kaydet',()=>{const a=make('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(trials(),null,1)],{type:'application/json'}));a.download='chemlab-deneme-gunlugu.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}));
+  };
+  b.append(make('p','Kayıtlar yalnız bu tarayıcıda durur. Tarayıcı verisi silinirse kaybolur, düzenli olarak dosyaya kaydedin.','muted'),host,labelled('Kayıtlı günlüğü geri yükle',file),said);drawLog();
  }
 
  /* ---- tools below the question ---- */
@@ -218,16 +282,18 @@
   const EX={colour:['Gazoz için koyu mor','Krema için yağ bazlı yeşil','Sprey kurutma için kırmızı','Turuncu emülsiyon','Toz paçal sarı'],seasoning:['Barbekü çeşnisi','Vegan peynir çeşnisi','Köfte çeşnisi','Acı limonlu çeşni','Ketçap çeşnisi'],glaze:['Vegan draje parlatıcısı','Pasta ve meyve parlatıcısı','Fırın ürünü parlatıcısı','Jelibon parlatıcısı'],extraction:['Siyah havuç','Kırmızı pancar','Spirulina','Zerdeçal','Paprika','Aspir','Annatto','Karmin']};
   const ex=make('div',null,'mentorExamples'),out=make('div',null,'mentorOut');out.id='mentorOut';out.setAttribute('aria-live','polite');
   const vegan=make('input');vegan.type='checkbox';const halal=make('input');halal.type='checkbox';
-  const run=()=>{results(out,{text:ask.value,family,vegan:vegan.checked,halal:halal.checked});out.scrollIntoView({block:'nearest'})};
+  const run=()=>{const kg=Number(amount.value.trim().replace(',','.'));if(amount.value.trim()&&!(kg>0&&kg<=100000)){out.textContent='Kilogramı 0 ile 100.000 arasında yazın.';return}
+   results(out,{text:ask.value,family,vegan:vegan.checked,halal:halal.checked,...amount.value.trim()?{batchKg:kg}:{}});out.scrollIntoView({block:'nearest'})};
   const setFamily=k=>{family=k;[...kinds.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(FAMILY[i][0]===k)));ask.placeholder=HINT[k];ex.replaceChildren(...EX[k].map(t=>button(t,()=>{ask.value=t;run()})))};
   for(const [k,t] of FAMILY)kinds.append(button(t,()=>setFamily(k)));
   const checks=make('div',null,'mentorChecks');for(const [n,t] of [[vegan,' Vegan'],[halal,' Helal']]){const l=make('label',null,'mentorCheck');l.append(n,t);checks.append(l)}
+  const amount=make('input');amount.className='input';amount.inputMode='decimal';amount.placeholder='Boşsa 1 kg deneme';amount.id='mentorKg';checks.append(labelled('Kaç kg?',amount));
   const go=make('div',null,'mentorActions');go.append(button('Benim için tasarla',run,'btn btn-primary'));
   if(deep)go.append(button('Aynı talebi derin AI raporuna aktar',()=>{if(!ask.value.trim()){ask.focus();return}deep(ask.value.trim())}));
   ask.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}});
   body.append(kinds,ask,ex,checks,go,out);setFamily('colour');
   const tools=make('div',null,'mentorTools');body.append(tools);
-  fold(tools,'Kendi reçetemi denetle',checker);fold(tools,'Hammadde rehberi · '+C.items.length+' madde',guide);fold(tools,'Renk seyreltme hesabı',dilute);fold(tools,'Elimdeki hammaddeler',stockPanel);
+  fold(tools,'Deneme günlüğü',log);fold(tools,'Kendi reçetemi denetle',checker);fold(tools,'Hammadde rehberi · '+C.items.length+' madde',guide);fold(tools,'Renk seyreltme hesabı',dilute);fold(tools,'Elimdeki hammaddeler',stockPanel);
   fold(tools,'Temel bilgiler · sıfırdan başla',b=>{for(const [q,a] of M.LESSONS){b.append(make('strong',q),make('p',a))}});
   fold(tools,'Claude ve ChatGPT uygulamasına bağla',connect);
   home.prepend(d);bars();return d;

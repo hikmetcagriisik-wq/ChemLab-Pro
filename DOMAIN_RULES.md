@@ -4,6 +4,8 @@
 
 Varsayılan değer kullanıcıya gösterilmeden kullanılmaz. Kurkumin, lutein, beta-karoten, likopen ve biksin yağda çözelti değil, öğütülmüş süspansiyon sayılır. Antosiyaninle pH 4 altında mor sözü verilmez. Ters akımlı kolonda çözücü bir kez şarj edilir, kademe sayısıyla çarpılmaz. Ekstraksiyon sekmesine kuru madde bazında hammadde yazılır. Kaynağı belirtilmemiş oran pilot varsayımıdır. AB durumu etiketi kategori izni veya doz sınırı değildir.
 
+Muadil madde aynı oranla ancak işlevi ve gücü yakınsa önerilir. Pigment muadilinde renk gücü önce eşitlenir. Eksik fiyat sıfır sayılmaz. Deneme günlüğü her adımda tek değişken değiştirir ve toplamı 100’de tutar. Bozulma işaretinde reçete ayarı önerilmez. Koruyucu uygunluğu hedef ürünün değil, hazırlanan karışımın pH’ına göre okunur. Kalsiyum karbonat asitle birleştirilmez.
+
 ## v179 · Girdi ve ürün formu
 
 Hammadde kaynağı, ticari girdi formu ve hedef ürün formu üç ayrı bilgidir. Sebze tozu, ekstrakt tozu, sıvı ekstrakt, konsantre ve oleoresin birbirinin yerine aynı oranla kullanılamaz. Form değişince güç, kuru madde, lot, çözünürlük ve proses koşulu yeniden kontrol edilir. Kütle hesabı yoğunluk olmadan hacme çevrilmez. Stokta sıvı ekstrakt ve sıvı konsantre aynı fiziksel sınıfta aday olabilir, gücü yine lot belgesiyle doğrulanır.

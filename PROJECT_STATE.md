@@ -1,6 +1,6 @@
 # Stüdyo v180 · Danışman
 
-Yerel danışman eksik bilgiyi açık varsayımlarla tamamlıyor, reçete ve kolon hattı tasarlıyor, sekmeleri dolduruyor. Token sınırı artık bağlantı hatası sayılmıyor. Claude incelemesi anahtar ve açma ayarı ister, varsayılan kapalı. MCP uç noktası salt okunur. Son doğrulama [kabul kaydında](docs/v180-kabul.md). Önceki canlı sürüm v179 (1203769).
+Yerel danışman eksik bilgiyi açık varsayımlarla tamamlıyor, reçete ve kolon hattı tasarlıyor, sekmeleri dolduruyor. Token sınırı artık bağlantı hatası sayılmıyor. Claude incelemesi anahtar ve açma ayarı ister, varsayılan kapalı. MCP uç noktası salt okunur. İkinci güncelleme muadil, maliyet, üretim föyü ve deneme günlüğünü ekledi. Son doğrulama [kabul kaydında](docs/v180-kabul.md). Önceki canlı sürüm v179 (1203769).
 
 # Stüdyo v179 · Girdi formu ve sektör bülteni
 

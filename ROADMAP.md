@@ -13,7 +13,7 @@
 
 ## v180 · Danışman
 
-Sonraki adımlar: gerçek laboratuvar sonuçlarıyla başlangıç oranlarını düzeltme, katalogdaki izin durumlarını kategori ve doz bazında resmî metinle eşleme, derin raporun çağrı sayısını azaltma, Claude ve ChatGPT hesaplarında MCP bağlayıcısının kullanıcı tarafından denenmesi.
+Sonraki adımlar: gerçek laboratuvar sonuçlarıyla başlangıç oranlarını düzeltme, katalogdaki izin durumlarını kategori ve doz bazında resmî metinle eşleme, derin raporun çağrı sayısını azaltma, Claude ve ChatGPT hesaplarında MCP bağlayıcısının kullanıcı tarafından denenmesi. Deneme günlüğündeki gerçek ölçümler birikince muadil ve sonraki adım kurallarının bu sonuçlarla karşılaştırılması.
 
 ## v179 · Girdi formu ve sektör bülteni
 

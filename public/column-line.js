@@ -16,7 +16,7 @@
  betanin:{name:'Betanin (kırmızı pancar)',raw:'Kırmızı pancar · 3–5 mm kıyım',dry:false,rawDM:14,pigment:1,rec:80,sol:95,
   route:'membrane',solvent:'Arıtılmış su + sitrik asit + az askorbik asit',alt:'Şekeri azaltmak için maya fermantasyonu veya reçine kolonu.',ratio:2,stages:3,temp:25,hours:1.5,ph:'4,5–5,0',
   evapC:'35–45',vac:'50–80 mbar',solids:60,brix:'≈60–65 °Bx',id:'beet',
-  spray:{carrier:'md18',ratio:1.5,feed:35,inlet:'140–160',outlet:'70–80',moisture:4,why:'Pancarın şekeri yapışkandır. Taşıyıcı cam geçiş sıcaklığını yükseltir.'},
+  spray:{carrier:'md10',ratio:1.5,feed:35,inlet:'140–160',outlet:'70–80',moisture:4,why:'Pancarın şekeri yapışkandır. Düşük DE’li taşıyıcı cam geçiş sıcaklığını daha çok yükseltir.'},
   why:'Betanin suda çözünür ama ısı ve oksijene en duyarlı renklerdendir.',
   stop:'Kahverengiye dönüş, 50 °C üstü ürün veya pH 6 üstü.'},
  phycocyanin:{name:'Fikosiyanin (spirulina mavisi)',raw:'Kuru spirulina tozu',dry:true,rawDM:94,pigment:100,rec:65,sol:350,

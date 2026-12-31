@@ -37,6 +37,23 @@ async function run(width){
    return [...document.querySelectorAll('#mentor :is(strong,p,li,td,th,span,h4,summary,button)')].filter(n=>n.offsetParent&&n.textContent.trim()&&!n.disabled).map(n=>{const a=lum(getComputedStyle(n).color),b=lum(bg(n));return [(Math.max(a,b)+.05)/(Math.min(a,b)+.05),n.tagName,n.textContent.slice(0,40)]}).filter(x=>x[0]<4.4)});
   assert.deepEqual(await contrast(),[]);
   await p.evaluate(()=>document.body.classList.remove('rd-light'));assert.deepEqual(await contrast(),[]);await p.evaluate(()=>document.body.classList.add('rd-light'));
+  // Missing material, own prices, printable sheet and the trial log all stay on the device.
+  await p.locator('#mentorKg').fill('25');await btn('Benim için tasarla').click();
+  await card.getByText('Bu hammadde elimde yok').click();await card.getByLabel('Elimde olmayan hammadde').waitFor();
+  await card.getByText('Hammadde maliyeti').click();await card.getByText(/^Eksik fiyat/).waitFor();
+  for(const i of await card.locator('input[aria-label$="kg fiyatı"]').all())await i.fill('10');await card.getByText(/^Parti 250 · 1 kg 10/).waitFor();await fits('cost');
+  await p.evaluate(()=>{window.__sheet=null;window.print=()=>{window.__sheet=document.querySelector('.mentorSheet').textContent;window.dispatchEvent(new Event('afterprint'))}});
+  await btn('Üretim föyü yazdır').click();assert.match(await p.evaluate(()=>window.__sheet),/DENEME TASLAĞI.*Lot no/s);assert.equal(await p.locator('.mentorSheet').count(),0);
+  await btn('Deneme günlüğüne ekle').click();await card.getByText('Deneme günlüğü',{exact:true}).click();
+  const entry=card.locator('.mentorTools .mentorTools .mentorFold').first();await entry.locator('summary').click();await entry.getByLabel('Renk gücü').first().selectOption('weak');
+  await btn('Kaydet ve sonraki adımı söyle').click();await btn('Bunu yeni deneme olarak ekle').click();await card.getByText(/deneme 2$/).waitFor();
+  const saved=await p.evaluate(()=>localStorage.getItem('chemlab_mentor_trials'));assert.equal(JSON.parse(saved).length,2);
+  const restore=card.getByLabel('Kayıtlı günlüğü geri yükle');await p.evaluate(()=>{const x=JSON.parse(localStorage.getItem('chemlab_mentor_trials'));localStorage.setItem('chemlab_mentor_trials',JSON.stringify(x.slice(0,1)))});
+  await restore.setInputFiles({name:'g.json',mimeType:'application/json',buffer:Buffer.from(saved)});await card.getByText('1 deneme eklendi.').waitFor();
+  await restore.setInputFiles({name:'g.json',mimeType:'application/json',buffer:Buffer.from('{bozuk')});await card.getByText('Dosya okunamadı.').waitFor();
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('chemlab_mentor_trials')).length),2);
+ await fits('log');
+  await p.locator('#mentorKg').fill('');
   // AI: exact preview, one request, text rendered as text.
   await ask.fill('GİZLİ-MÜŞTERİ için mor yoğurt');await btn('Benim için tasarla').click();
   await card.getByText('Yapay zekâ uzmanına sor (ChatGPT / Claude)').click();
