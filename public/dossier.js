@@ -18,6 +18,8 @@
 
  /* ---------- create ---------- */
  const pigments=d=>d.rows.filter(r=>get(r.id)?.group==='colour').map(r=>r.id);
+ // A spray feed loses its water, so yield, price and legal limit are counted on the powder.
+ const base=d=>d.kind==='spray'?M.powder(d.rows):100;
  const route=d=>({kind:d.kind,pigments:pigments(d),clean:d.rows.every(r=>!get(r.id).code),rows:d.rows.map(r=>({...r,name:get(r.id).name,role:get(r.id).role}))});
  const brief=d=>({family:'colour',...d.ask});
  const acidity=(steps,ids)=>{for(const s of steps||[]){const m=/pH (\d(?:,\d)?)[–-](\d(?:,\d)?)/.exec(s.how||'');if(m)return [num(m[1]),num(m[2])]}const r=ids.map(i=>get(i).ph).filter(Boolean);return r.length?[Math.max(...r.map(x=>x[0])),Math.min(...r.map(x=>x[1]))]:null};
@@ -36,7 +38,7 @@
  function fields(d,stage){
   const clear=d.ask.app==='drink'||d.ask.app==='cola';
   if(stage==='docs')return [F1('coa','Her hammadde için analiz belgesi geldi mi?','pick',{options:YES}),F1('same','Belgedeki ad, lot ve kod gelen malla aynı mı?','pick',{options:YES}),F1('allergen','Alerjen ve GDO beyanı var mı?','pick',{options:YES}),...buy(d).length?[F1('special','Bu reçeteye özel belgeler geldi mi?','pick',{options:YES})]:[]];
-  if(stage==='lab')return [F1('out','Elde ettiğiniz miktar (g)','num',{hint:'1000 g tarttınız'}),...WET.includes(d.kind)?[F1('ph','Ölçülen pH','num',{hint:d.acid?'Hedef '+f(d.acid[0],1)+'–'+f(d.acid[1],1):''})]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('look','Görünüş','pick',{options:[['','Seçin'],['good','Düzgün, ayrılma yok'],['bad','Tortu, topak veya ayrılma var']]}),F1('smell','Koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Bozuk, ekşi veya yabancı']]}),F1('e1','Renk gücü: standart seyreltmede absorbans veya E1%','num',{hint:'Sonraki partiler buna göre ölçülür'}),F1('std','Aynı seyreltmede L* a* b*','lab',{hint:'Örnek: 62 12 -20'})];
+  if(stage==='lab')return [F1('out','Elde ettiğiniz miktar (g)','num',{hint:d.kind==='spray'?'1000 g beslemeden en çok ≈'+f(base(d)*10,0)+' g toz çıkar':'1000 g tarttınız'}),...WET.includes(d.kind)?[F1('ph','Ölçülen pH','num',{hint:d.acid?'Hedef '+f(d.acid[0],1)+'–'+f(d.acid[1],1):''})]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('look','Görünüş','pick',{options:[['','Seçin'],['good','Düzgün, ayrılma yok'],['bad','Tortu, topak veya ayrılma var']]}),F1('smell','Koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Bozuk, ekşi veya yabancı']]}),F1('e1','Renk gücü: standart seyreltmede absorbans veya E1%','num',{hint:'Sonraki partiler buna göre ölçülür'}),F1('std','Aynı seyreltmede L* a* b*','lab',{hint:'Örnek: 62 12 -20'})];
   if(stage==='colour')return [F1('target','Hedef rengin L* a* b* değeri, varsa','lab',{opt:true,hint:'Müşteri numunesi veya rakip ürün'}),...d.doses.map((g,i)=>F1('s'+(i+1),f(g)+' g/kg numunesi L* a* b*','lab')),F1('eye','Hedef değer yoksa: gözünüz hangisini seçti?','pick',{opt:true,options:[['','Seçin'],...d.doses.map((g,i)=>[String(i+1),f(g)+' g/kg']),['none','Hiçbiri, ton yanlış'],['weak','Hepsi açık'],['strong','Hepsi koyu']]})];
   if(stage==='hold')return [F1('heat','Müşteri rengi ekledikten sonra ürünü ısıtıyor mu?','pick',{options:YES}),F1('hot0','Isıtmadan önce L* a* b*','lab',{opt:true}),F1('hot1','Isıtmadan sonra L* a* b*','lab',{opt:true}),F1('haze',clear?'7 günde bulanma veya tortu':'7 günde ayrılma, çökme veya renk akması','pick',{options:[['','7 gün dolmadı'],['none','Yok'],['light','Hafif, çalkalayınca geçiyor'],['bad','Var']]}),F1('series','Saklama ölçümleri: her satıra gün L a b','series',{hint:'0 62 12 -20\n7 61 12 -19\n28 60 13 -18'}),F1('cond','Saklama koşulu','pick',{options:[['','Seçin'],['cold','4 °C karanlık'],['room','25 °C karanlık'],['light','25 °C ışıkta']]})];
   if(stage==='safe')return [...Object.entries(LIMIT).map(([k,[v,name,unit]])=>F1(k,name+' ('+unit+')','num',{hint:'Taslak sınır '+f(num(d.data.safe?.['lim_'+k])??v)})),F1('ecoli','E. coli','pick',{options:[['','Seçin'],['none','Saptanmadı'],['found','Saptandı']]}),F1('salm','Salmonella (25 g)','pick',{options:[['','Seçin'],['none','Saptanmadı'],['found','Saptandı']]}),...special(d).length?[F1('extra','Özel analizler uygun mu? '+special(d).join(', '),'pick',{options:YES})]:[],F1('acc','Sonuçlar akredite laboratuvardan mı?','pick',{options:YES}),...Object.entries(LIMIT).map(([k,[v,name]])=>F1('lim_'+k,name+' sınırı','num',{opt:true,limit:true,hint:f(v)}))];
@@ -56,7 +58,7 @@
   lab(d,x){
    if(x.smell==='bad')return R('stop','Bozuk koku var. Bu partiyi kullanmayın ve tatmayın.',['Partiyi imha edin. Hammaddeleri tek tek koklayın, kapları sıhhileştirin ve baştan yapın.']);
    const say=[],todo=[],ph=num(x.ph),w=num(x.moist),out=num(x.out);let state='ok';const fix=(a,b)=>{state='fix';say.push(a);todo.push(b)};
-   if(out<=0||out>1100)return R('fix','Elde edilen miktar 0 ile 1100 g arasında olmalı.',['Kabın darasını düşüp yeniden tartın.']);
+   const full=base(d)*10,top=d.kind==='spray'?full*1.1:1100;if(out<=0||out>top)return R('fix',d.kind==='spray'?'1000 g beslemeden en çok ≈'+f(full,0)+' g toz çıkar. Yazdığınız miktar bunu aşıyor.':'Elde edilen miktar 0 ile 1100 g arasında olmalı.',[d.kind==='spray'?'Beslemeyi değil, kurutucudan topladığınız kuru tozu tartıp yazın.':'Kabın darasını düşüp yeniden tartın.']);
    if(num(x.e1)<=0)return R('fix','Renk gücü sıfırdan büyük olmalı.',['Absorbansı yeniden ölçün.']);
    if(ph!==null&&d.acid){const has=i=>d.rows.some(r=>r.id===i);if(ph<1||ph>13)return R('fix','pH 1–13 arasında olmalı.',['pH metreyi kalibre edip yeniden ölçün.']);
     if(ph>d.acid[1]+.05)fix('pH '+f(ph,2)+' yüksek, hedef '+f(d.acid[0],1)+'–'+f(d.acid[1],1)+'.',(has('lemon_juice')?'1 kg için 5 g konsantre limon suyu':'1 kg için 0,5 g sitrik asit')+' ekleyin, 5 dakika karıştırıp ölçün. Hedefe girene kadar tekrarlayın ve toplam eklediğinizi yazın.');
@@ -65,7 +67,7 @@
    if(w!==null&&w>6)fix('Nem %'+f(w)+', topaklanma ve bozulma riski var.','Kurutmayı uzatın veya çıkış sıcaklığını 2–3 °C artırın. %6 altına inince yeniden ölçün.');
    if(x.look==='bad')fix('Görünüş uygun değil.',({water:'pH’ı denetleyin, suyu arıtılmış suyla değiştirin ve yeniden süzün.',solubil:'Renk ve yağ toplamını %10 azaltın veya emülgatörü artırıp ılıkken yavaş su ekleyin.',ow:'Karışımı yeniden homojenize edin. Ayrılma sürerse emülgatörü artırın.',wo:'Sulu fazı yağa daha yavaş ekleyin, karıştırma hızını artırın.',oil:'40 °C’ye ısıtıp çözün. Soğuyunca kristal dönerse renk yükünü azaltın.',susp:'Öğütmeyi uzatın ve 100 µm süzün.',dry:'500 µm eleyin, topağı ezip 10 dakika yeniden karıştırın.',spray:'Beslemeyi süzün, kuru maddeyi ve çıkış sıcaklığını denetleyin.'})[d.kind]||'Karıştırma ve süzme adımını yineleyin.');
    if(state==='ok')say.push('Laboratuvar partisi uygun. Ölçtüğünüz renk gücü ve L*a*b* artık bu ürünün referansı.');
-   if(out<900){say.push('Kayıp %'+f(100-out/10,0)+'. Büyük partide maliyeti artırır.');if(state==='ok')state='warn'}
+   const got=out/full*100;if(d.kind==='spray')say.push('Toz verimi %'+f(got,0)+' (en çok ≈'+f(full,0)+' g).');if(got<(d.kind==='spray'?70:90)){say.push(d.kind==='spray'?'Verim düşük. Duvara yapışmayı, siklonu ve çıkış sıcaklığını denetleyin.':'Kayıp %'+f(100-got,0)+'. Büyük partide maliyeti artırır.');if(state==='ok')state='warn'}
    return R(state,say,todo);
   },
   colour(d,x){
@@ -125,15 +127,15 @@
     if(basis!=='limit'){say.push(n+': '+(basis==='qs'?'miktar sınırı yok, yine de gereken en az dozu kullanın.':'renklendirici gıda olarak beyan edildi.'));continue}
     if(!pos(lim)||!(pos(assay)&&assay<=100))return R('part',n+' için sınır ve saf pigment yüzdesi gerekli.');
     if(!dose)return R('part','Sınır hesabı için önce renk denemesi bitmeli.');
-    const mg=dose*1000*pct/100*assay/100;if(mg>lim){state='fix';say.push(n+' son üründe '+f(mg,1)+' mg/kg, sınır '+f(lim,1)+'.');todo.push('Dozu en çok '+f(dose*lim/mg,2)+' g/kg yapın ve rengi bu dozla yeniden deneyin.')}else say.push(n+' son üründe '+f(mg,1)+' mg/kg, sınırın %'+f(mg/lim*100,0)+'’i.');
+    const mg=dose*1000*pct/base(d)*assay/100;if(mg>lim){state='fix';say.push(n+' son üründe '+f(mg,1)+' mg/kg, sınır '+f(lim,1)+'.');todo.push('Dozu en çok '+f(dose*lim/mg,2)+' g/kg yapın ve rengi bu dozla yeniden deneyin.')}else say.push(n+' son üründe '+f(mg,1)+' mg/kg, sınırın %'+f(mg/lim*100,0)+'’i.');
    }
    return R(state,say,todo);
   },
   price(d,x){
    const b=blank(d,'price');if(b.length)return wait(d,'price');const loss=num(x.loss),other=num(x.other),margin=num(x.margin);
    if(d.rows.some(r=>num(x['p_'+r.id])<0)||loss<0||loss>=90||other<0||margin<=0)return R('fix','Fiyat eksi olamaz, fire %0–90 arasında, kâr sıfırdan büyük olmalı.',['Değerleri düzeltin.']);
-   const raw=d.rows.reduce((a,r)=>a+r.pct/100*num(x['p_'+r.id]),0),cost=raw/(1-loss/100)+other,price=cost*(1+margin/100),dose=result(d,'colour').dose;
-   return R('ok',['1 kg maliyet '+f(cost)+', satış fiyatı '+f(price)+'. Vergi ve nakliye hariç.',...dose?['Müşteriye maliyeti: 1 ton ürün için '+f(price*dose)+' ('+f(dose)+' kg renklendirici).']:[]],[],{cost,price});
+   const raw=d.rows.reduce((a,r)=>a+r.pct/100*num(x['p_'+r.id]),0),cost=raw/(base(d)/100)/(1-loss/100)+other,price=cost*(1+margin/100),dose=result(d,'colour').dose;
+   return R('ok',[...d.kind==='spray'?['Hesap kuru toz içindir: 1 kg toz için en az '+f(100/base(d))+' kg besleme gerekir.']:[],'1 kg maliyet '+f(cost)+', satış fiyatı '+f(price)+'. Vergi ve nakliye hariç.',...dose?['Müşteriye maliyeti: 1 ton ürün için '+f(price*dose)+' ('+f(dose)+' kg renklendirici).']:[]],[],{cost,price});
   }
  };
  function range(d,k,why){const next=d.doses.map(x=>round(x*k,x*k<10?2:1));return R('fix',why,['Yeni dozlarla üç numune daha yapın: '+next.map(x=>f(x)).join(' – ')+' g/kg. Renklendiriciyi yeniden üretmeniz gerekmez.'],{doses:next})}
@@ -152,14 +154,14 @@
  }
 
  /* ---------- lots ---------- */
- const LOTF=d=>[F1('no','Lot numarası','text'),F1('kg','Tartılan toplam (kg)','num'),F1('out','Çıkan ürün (kg)','num'),...WET.includes(d.kind)?[F1('ph','pH','num')]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('e1','Renk gücü, referansla aynı yöntem','num'),F1('lab','Aynı seyreltmede L* a* b*','lab'),F1('look','Görünüş ve koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Ayrılma, topak veya bozuk koku']]}),F1('micro','Bu lotun mikrobiyolojisi','pick',{options:[['','Sonuç bekleniyor'],['ok','Uygun'],['bad','Uygun değil']]})];
+ const LOTF=d=>[F1('no','Lot numarası','text'),F1('kg',d.kind==='spray'?'Kurutucuya verilen besleme (kg)':'Tartılan toplam (kg)','num'),F1('out',d.kind==='spray'?'Toplanan kuru toz (kg)':'Çıkan ürün (kg)','num'),...WET.includes(d.kind)?[F1('ph','pH','num')]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('e1','Renk gücü, referansla aynı yöntem','num'),F1('lab','Aynı seyreltmede L* a* b*','lab'),F1('look','Görünüş ve koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Ayrılma, topak veya bozuk koku']]}),F1('micro','Bu lotun mikrobiyolojisi','pick',{options:[['','Sonuç bekleniyor'],['ok','Uygun'],['bad','Uygun değil']]})];
  function lot(d,x){
   const q=LOTF(d).filter(k=>k.key!=='micro'&&(k.type==='num'?num(x[k.key])===null:k.type==='lab'?!lab(x[k.key]):!String(x[k.key]??'').trim()));
   if(q.length)return {state:'part',name:'Eksik ölçüm',say:['Eksik: '+q.map(k=>k.label).join(', ')+'.'],todo:[]};
   const ref=d.data.lab||{},e=num(ref.e1),std=lab(ref.std);if(!pos(e)||!std)return {state:'part',name:'Referans yok',say:['Önce laboratuvar partisinin renk gücü ve L* a* b* değeri gerekli.'],todo:[]};
-  const S=num(x.e1)/e*100,diff=dE(lab(x.lab),std),out=num(x.out),kg=num(x.kg),y=out/kg*100,say=['Renk gücü referansın %'+f(S,1)+'’i, renk farkı ΔE00 '+f(diff,1)+', verim %'+f(y,1)+'.'],todo=[];
+  const S=num(x.e1)/e*100,diff=dE(lab(x.lab),std),out=num(x.out),kg=num(x.kg),y=out/kg/base(d)*1e4,say=['Renk gücü referansın %'+f(S,1)+'’i, renk farkı ΔE00 '+f(diff,1)+', verim %'+f(y,1)+'.'],todo=[];
   if(!(kg>0&&out>0&&num(x.e1)>0))return {state:'part',name:'Hatalı giriş',say:['Kütle ve renk gücü sıfırdan büyük olmalı.'],todo:[]};
-  if(y>102)return {state:'part',name:'Tartım hatası',say:['Çıkan miktar tartılandan fazla. Tartıyı ve darayı denetleyin.'],todo:[]};
+  if(y>(d.kind==='spray'?110:102))return {state:'part',name:'Tartım hatası',say:[d.kind==='spray'?'Toz, beslemedeki kuru maddeden fazla. Beslemenin kuru maddesini, tartıyı ve darayı denetleyin.':'Çıkan miktar tartılandan fazla. Tartıyı ve darayı denetleyin.'],todo:[]};
   if(x.look==='bad'||x.micro==='bad')return {state:'stop',name:'Ret',say:[x.micro==='bad'?'Mikrobiyoloji uygun değil.':'Görünüş veya koku bozuk.',...say],todo:['Lotu ayırın ve kilitleyin. Kök nedeni bulmadan paçallamayın.'],S,diff,y};
   let state='ok',name='Serbest';const hold=(n,a,b)=>{state=state==='ok'||n==='Ret'?(n==='Düzelt'?'fix':'hold'):state;name=name==='Serbest'?n:name;say.push(a);todo.push(b)};
   const ph=num(x.ph),rp=num(ref.ph);if(ph!==null&&rp!==null&&Math.abs(ph-rp)>LOT.ph)hold('Düzelt','pH '+f(ph)+', referans '+f(rp)+'.','pH’ı referansın ±'+f(LOT.ph,1)+' içine getirip rengi yeniden ölçün.');
@@ -168,7 +170,7 @@
   else if(S<100-LOT.strength)hold('Düzelt','Lot zayıf.','Gücü %100’ün üstünde bir lotla karıştırın. Yoksa müşteriye dozu '+f(100/S,2)+' katı olarak ayrı etiketle bildirin.');
   if(diff>LOT.dE)hold('Beklet','Ton veya görünüm referanstan farklı.',F.hunter({sample:lab(x.lab),reference:std}).say+' Aynı seyreltmeyle iki kez daha ölçün. Fark sürerse pigment lotunu ve pH’ı denetleyin.');
   if(state==='ok'&&x.micro!=='ok'){state='hold';name='Beklet';say.push('Mikrobiyoloji sonucu bekleniyor.');todo.push('Sonuç gelene kadar lotu sevk etmeyin.')}
-  if(y<90)say.push('Verim düşük, kaybın yerini bulun.');
+  if(y<(d.kind==='spray'?70:90))say.push('Verim düşük, kaybın yerini bulun.');
   return {state,name,say,todo,S,diff,y};
  }
  // A drift is a pattern, so it is called only when the same direction repeats.
@@ -204,9 +206,9 @@
    colour:[app+' içinde üç numune yapın. 500 g ürüne sırayla '+three+' renklendirici koyun.','Ürünün normal işlemini uygulayın, sonra üçünü aynı kapta ve aynı ışıkta ölçün.','Hedef numuneyi de aynı cihazla ölçün. Yoksa gözünüzle seçin.'],
    hold:['Seçilen dozla ürün hazırlayın. Müşterinin sıcaklık ve süresini uygulayıp önce ve sonra ölçün.',d.ask.app==='drink'?'%0,1 çözeltiyi 24 saat ve 7 gün izleyin.':'Ürünü 7 gün izleyin, ayrılma ve renk akması arayın.','Renkli ürünü kapalı kapta saklayın. 0, 7, 14 ve 28. günde ölçüp yazın.'],
    safe:['Laboratuvar partisinden 200 g’ı steril kapta akredite laboratuvara gönderin.','İstenecek analizler: toplam canlı, maya-küf, E. coli, Salmonella, kurşun, arsenik, kadmiyum, cıva'+(special(d).length?', '+special(d).join(', '):'')+'.','Raporu beklerken bekleme denemesini sürdürün.'],
-   pilot:['Gerçek ekipmanda arka arkaya üç küçük parti yapın, örneğin 10 kg. 10 kg için: '+d.rows.map(r=>get(r.id).name+' '+g(r.pct/10)).join(', ')+'.','Her partide farklı hammadde lotu kullanabiliyorsanız kullanın.','Her partiyi laboratuvardaki yöntemle ölçüp aşağıya yazın.'],
+   pilot:['Gerçek ekipmanda arka arkaya üç küçük parti yapın, örneğin 10 kg'+(d.kind==='spray'?' besleme':'')+'. 10 kg için: '+d.rows.map(r=>get(r.id).name+' '+g(r.pct/10)).join(', ')+'.','Her partide farklı hammadde lotu kullanabiliyorsanız kullanın.','Her partiyi laboratuvardaki yöntemle ölçüp aşağıya yazın.'],
    rule:['Resmî metinde müşterinin ürün kategorisini bulun. Her pigment için sınırı yazın.','Hammaddenin saf pigment yüzdesi analiz belgesinde yazar.','Etikette renklendiricinin adını veya E kodunu, alerjenleri ve saklama koşulunu yazın.'],
-   price:['Hammaddelerin güncel kg fiyatını yazın. Hepsi aynı para biriminde olsun.','Fire için pilot partilerin ortalama kaybını kullanın.']
+   price:['Hammaddelerin güncel kg fiyatını yazın. Hepsi aynı para biriminde olsun.',d.kind==='spray'?'Fire için yalnız toz kaybını yazın, örneğin verim %85 ise 15. Uçan suyu uygulama kendisi hesaplar.':'Fire için pilot partilerin ortalama kaybını kullanın.']
   })[stage];
  }
  function decide(d){

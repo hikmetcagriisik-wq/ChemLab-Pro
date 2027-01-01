@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v187 · Sekiz sistem denetimi
+
+Tamamlandı: adı yazılan veya istenmeyen pigment, kuru toz üzerinden verim, maliyet ve sınır, köri çeşnisi, ekstraksiyonda bitki adı ve yaş posada kalan sıvı. Açık: her sistemin gerçek laboratuvar partisiyle karşılaştırılması.
+
 ## v186 · Ürün dosyası
 
 Sonraki adımlar: gerçek 1 kg denemeyle formül düzeltme adımının boyunu ayarlama, üç ve daha çok pigmentli formülde düzeltme, cihazlar arası yetkili ve şifreli yedek, hammadde lotundan müşteri lotuna izlenebilirlik, hızlandırılmış raf ömrü denemesinden tahmin aralığı.

@@ -172,3 +172,24 @@ test('every colour recipe teaches: what each material does, what to avoid and on
  assert.match(M.design('dondurma için e-kodsuz mavi').routes.find(r=>r.kind==='water').advice.map(x=>x.text).join(),/Pudra şekeri kullanmayın/);
  assert.deepEqual(M.design('köfte çeşnisi').routes[0].advice,[]);
 });
+
+test('a plant named in the request leads, an unwanted one never appears',()=>{
+ for(const [q,pig,kind] of [['Sprey dryer için pancar besleme çözeltisi',/^beet/,'spray'],['siyah havuç tozu renklendirici',/^black_carrot/,'spray'],['beta karoten emülsiyon',/^beta_carotene$/,'ow'],['zerdeçal tozu',/^curcumin|^turmeric/,'spray'],['klorofil yağ bazlı',/^chlorophyll$/,'oil'],['lutein emülsiyon',/^lutein$/,'ow']]){const r=first(q);assert.match(r.pigments[0],pig,q);assert.equal(r.kind,kind,q)}
+ for(const q of ['karmin içermeyen pembe yoğurt','karminsiz kırmızı'])assert.ok(M.design(q).routes.every(r=>!r.pigments.includes('carmine')),q);
+ assert.ok(M.design('pancarsız kırmızı').routes.every(r=>!r.pigments.some(p=>/^beet/.test(p))));
+ assert.equal(M.parse('kırmızı lahana tozu').colour,'purple');
+ assert.equal(M.parse('Kolon tipi sprey kurutucu ile toz kırmızı renklendirici').family,'colour');assert.equal(M.parse('siyah havuç kolon hattı').family,'extraction');
+ assert.match(first('köri çeşnisi').title,/^Köri/);
+});
+
+test('powder yield comes from the dry matter of the feed',()=>{
+ let n=0;for(const q of ['toz kırmızı','toz mor','toz mavi','toz sarı','toz yeşil','toz pembe','toz turuncu','karmin toz'])for(const r of M.design(q).routes)if(r.kind==='spray'){n++;assert.ok(Math.abs(M.powder(r.rows)-r.feed.theoretical)<.1,r.title);}
+ assert.ok(n>8);const c=M.design('karmin toz').routes[0];assert.match(c.rows[0].name,/yoğun toz form/,'the label and the dry matter agree');
+});
+
+test('notes and extraction speak about the material in hand',()=>{
+ const sugar=M.design('cips için barbekü çeşnisi').routes[0].teach.find(x=>x.id==='sucrose');assert.doesNotMatch(sugar.duties.join(),/[Ss]pirulina|[Rr]engi/);
+ assert.match(M.design('Siyah havuç tozu, kuru karışım').routes[0].rows[0].name,/^Siyah havuç suyu tozu/);
+ const p=M.design('mor patates ekstraksiyonu');assert.match(p.routes[0].title,/^Mor patates/);assert.match(p.routes[0].steps[0].how,/Mor patates/);assert.match(p.assumed.join(),/Kendi ham maddenizin analizini/);
+ const c=M.design('siyah havuç ekstraksiyonu').routes[0].line;assert.ok(c.held>20&&c.held<35,'pressed fresh pulp still holds juice');
+});

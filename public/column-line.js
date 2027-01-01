@@ -93,6 +93,8 @@
   annatto:{dusuk:{label:'düşük alkali',solvent:'%0,5 potasyum hidroksit çözeltisi',ratio:6,stages:3,temp:55,hours:3,rec:75,good:'Aşındırıcı daha az, renk daha az yıpranır.',bad:'Daha çok sıvı uçurulur, kazanım düşer.'}},
   safflower:{sulu:{label:'sulu, reçinesiz (E-kodsuz aday)',food:true,resin:null,route:'aqueous',ratio:10,rec:78,solids:55,brix:'≈55 °Bx',spray:{ratio:1,feed:35},good:'Alkolsüz hat. Renklendirici gıda adayıdır.',bad:'Renk gücü düşük, çiçeksi tat kalır.'}},
   polyphenol:{etanollu:{label:'%40 etanollü',route:'solvent',solvent:'Gıda sınıfı etanol %40 (h/h)',density:.94,flammable:true,rec:85,good:'Hem su hem alkol seven pigmenti alır.',bad:'Yanıcı çözücü hattı gerekir.'}}};
+ // Fresh plants that share one line. Only the name changes; the pigment content stays a generic value the person should replace.
+ const PLANT={anthocyanin:{carrot:['Siyah havuç antosiyanini','Siyah havuç · 3–5 mm dilim'],potato:['Mor patates antosiyanini','Mor patates · 3–5 mm dilim'],cabbage:['Kırmızı lahana antosiyanini','Kırmızı lahana · 3–5 mm kıyım'],radish:['Kırmızı turp antosiyanini','Kırmızı turp · 3–5 mm dilim']}};
  const profileOf=(id,v)=>{const p=PIGMENTS[id],x=v&&Object.hasOwn(VARIANTS,id)&&Object.hasOwn(VARIANTS[id],v)?VARIANTS[id][v]:null;return x?{...p,...x,name:p.name+' · '+x.label,spray:{...p.spray,...x.spray||{}}}:p};
  const num=(v,d)=>v===undefined||v===null||v===''?d:typeof v==='number'?v:/^\s*\d+(?:[.,]\d+)?\s*$/.test(String(v))?Number(String(v).replace(',','.')):NaN;
  const need=(ok,msg)=>{if(!ok)throw Error(msg)};
@@ -111,8 +113,9 @@
    missingRemoval:dilute?-water:0,theoretical,powder,evaporated:feedKg-theoretical,carrierShare:carrierDry/dry*100};
  }
  function design(input={}){
-  const p=Object.hasOwn(PIGMENTS,input.pigment)?profileOf(input.pigment,input.variant):null;need(p,'Pigment türünü seçin.');
+  let p=Object.hasOwn(PIGMENTS,input.pigment)?profileOf(input.pigment,input.variant):null;need(p,'Pigment türünü seçin.');
   need(!input.variant||p!==PIGMENTS[input.pigment],'Bu yöntem bu pigment için tanımlı değil.');
+  const plant=Object.hasOwn(PLANT,input.pigment)&&Object.hasOwn(PLANT[input.pigment],input.plant||'')?PLANT[input.pigment][input.plant]:null;if(plant)p={...p,raw:plant[1],name:p.name.replace(PIGMENTS[input.pigment].name,plant[0])};
   const raw=within(num(input.rawKg,100),.01,1e6,'Ham madde (kg)'),dm=within(num(input.rawDM,p.rawDM),1,100,'Ham madde kuru maddesi (%)'),
    pigment=within(num(input.pigment_g,p.pigment),.001,900,'Pigment (g/kg)'),ratio=within(num(input.ratio,p.ratio),.5,60,'Sıvı oranı (L/kg)'),
    recovery=within(num(input.recovery,p.rec),1,100,'Kazanım (%)'),evapRate=within(num(input.evapRate,50),.1,1e6,'Evaporatör kapasitesi (kg/saat)'),
@@ -121,8 +124,8 @@
   const density=p.density||1,dryRaw=raw*dm/100,solutes=Math.min(raw*p.sol/1000,dryRaw*.95),pigmentKg=raw*pigment/1000*recovery/100;
   need(pigmentKg<=dryRaw,'Pigment miktarı kuru maddeden fazla olamaz.');
   const liquidL=raw*ratio,liquidKg=liquidL*density,insoluble=Math.max(0,dryRaw-solutes),rawWater=raw-dryRaw;
-  // Drained bed keeps liquid. 1.2 L per kg insoluble solids is an explicit assumption.
-  const held=Math.min(insoluble*1.2,liquidL*.6),miscellaKg=Math.max(.001,liquidKg+(density===1?rawWater:0)-held*density+Math.max(solutes,pigmentKg));
+  // Drained bed keeps liquid. Dry plant keeps 1.2 L per kg insoluble solids; fresh pulp pressed to about 17 % dry matter keeps 5 L. Both are explicit assumptions.
+  const held=Math.min(insoluble*(p.dry?1.2:5),liquidL*.6),miscellaKg=Math.max(.001,liquidKg+(density===1?rawWater:0)-held*density+Math.max(solutes,pigmentKg));
   const bedL=raw/bulk*1.25/columns,diameter=Math.cbrt(bedL/1000/Math.PI),height=4*diameter;
   const spec={bedL,diameter,height,columns,freeboard:25};
   let resin=null,entering=miscellaKg,dry=Math.max(solutes*.9,pigmentKg);
@@ -153,7 +156,7 @@
   add('Kolonu ters akımla çalıştır','Taze çözücü en fakir kolona, zengin sıvı en taze kolona girer. '+p.stages+' kademe, toplam ≈'+f(p.hours)+' saat. Aşağıdan yukarı yavaş ıslatın, sonra yukarıdan aşağı süzün.',
    'Ters akım aynı rengi daha az çözücüyle alır.','Çıkışın rengini 30 dakikada bir aynı seyreltmeyle ölçün. Artış durunca bitirin.');
   }
-  add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır, süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':' veya presleyin.'),
+  add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır'+(p.dry?'':' (presledikten sonra)')+', süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':p.dry?' veya presleyin.':' ve presleyin.'),
    'Bulanık sıvı evaporatörü ve reçineyi kirletir.',o.profile.flammable?'Çözücülü posayı açık alana çıkarmayın.':'Posayı bekletmeyin, küflenir.');
   // Phycocyanin is a protein and stays above an ultrafilter. Betanin (about 550 g/mol) passes it, so the clear permeate is kept.
   if(o.id==='phycocyanin')add('Ultrafiltrasyonla arındır ve koyulaştır','Önce mikrofiltrasyon, sonra 30–50 kDa ultrafiltrasyon. Üstte kalan mavi sıvıyı alın. Ürünü 35 °C altında tutun.','Fikosiyanin büyük bir proteindir, membranın üstünde kalır. Su, tuz ve küçük şekerler geçer.','Geçen sıvı maviyse membran yırtık veya gözeneği büyüktür. Durun.');
@@ -163,7 +166,7 @@
    'Reçine rengi tutar, şeker ve tuz geçer. BV, reçine yatağının hacmidir.','Çıkışta giriş renginin %5’i görünürse yüklemeyi kesin, kolon dolmuştur.');
   if(p.route==='solvent'||r)add('Çözücüyü geri kazan','Kapalı vakum evaporatörü + yoğuşturucu. Ürün '+p.evapC+' °C, '+p.vac+'.','Alkol veya çözücü gıdada kalmamalı, ayrıca tekrar kullanılır.','Kalıntı çözücü analizi sınırın altına inmeden sonraki adıma geçmeyin.');
   else if(o.id!=='phycocyanin')add('Vakumda koyulaştır','Ürün '+p.evapC+' °C, '+p.vac+'.','Vakum suyu düşük sıcaklıkta uçurur, renk korunur.','Köpük yükselirse vakumu yavaş açın.');
-  add('Bitiş noktasını belirle','≈'+f(o.evaporate)+' kg sıvı uzaklaşınca ≈'+f(o.concentrate)+' kg konsantre kalır. Hedef '+p.solids+' % kuru madde ('+p.brix+'). '+f(o.evapRate)+' kg/saat '+(o.id==='phycocyanin'?'membranda':'evaporatörde')+' ≈'+f(o.hours)+' saat.',
+  add('Bitiş noktasını belirle','≈'+f(o.evaporate)+' kg sıvı uzaklaşınca ≈'+f(o.concentrate)+' kg konsantre kalır. Hedef %'+p.solids+' kuru madde ('+p.brix+'). '+f(o.evapRate)+' kg/saat '+(o.id==='phycocyanin'?'membranda':'evaporatörde')+' ≈'+f(o.hours)+' saat.',
    'Kuru madde ve renk gücü ayrı ölçülür. Brix tek başına rengi göstermez.','Ölçülen değer hesaptan %10’dan fazla saparsa durup kayıp noktasını arayın.');
   add('Standartlaştır ve sakla','Renk gücünü ölçün, hedefe seyreltin. pH, mikrobiyoloji ve ağır metal analizini alın. 4 °C, ışıksız, havasız ambalaj.','Her hasat farklıdır. Standartlaştırma müşteriye hep aynı rengi verir.','Parti numarası olmadan depoya almayın.');
   return s;

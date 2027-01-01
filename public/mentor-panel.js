@@ -357,7 +357,7 @@
  const prices=()=>{const x=load(PRICE,{});return x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).filter(([id])=>C.get(id))):{}};
  function costs(b,r){
   const p=prices(),out=make('p',null,'mentorNote');out.setAttribute('role','status');
-  const paint=()=>{const c=M.cost(r.rows,p);out.textContent=c.perKg===null?'Eksik fiyat: '+c.missing.join(', ')+'. Bilinen toplam '+f(c.total)+'.':'Parti '+f(c.total)+' · 1 kg '+f(c.perKg)+(c.top?' · En pahalı kalem '+c.top.name+' (%'+f(c.top.share,0)+')':'')+'. Fire, enerji, işçilik ve ambalaj dahil değildir.'};
+  const paint=()=>{const c=M.cost(r.rows,p);out.textContent=c.perKg===null?'Eksik fiyat: '+c.missing.join(', ')+'. Bilinen toplam '+f(c.total)+'.':'Parti '+f(c.total)+' · 1 kg '+f(c.perKg)+(c.top?' · En pahalı kalem '+c.top.name+' (%'+f(c.top.share,0)+')':'')+(r.kind==='spray'?'. Bu sulu beslemenin maliyetidir. 1 kg kuru toz en az '+f(c.perKg/M.powder(r.rows)*100)+' tutar, çünkü 100 kg besleme en çok '+f(M.powder(r.rows),1)+' kg toz verir':'')+'. Fire, enerji, işçilik ve ambalaj dahil değildir.'};
   b.append(make('p','Kendi kg fiyatlarınızı yazın. Fiyatlar yalnız bu tarayıcıda kalır, yapay zekâya gitmez. Hepsinde aynı para birimini kullanın.','muted'),
    table(['Hammadde','Tartım','Fiyat / kg'],r.rows.map(x=>{const i=make('input');i.className='input';i.inputMode='decimal';i.value=p[x.id]??'';i.setAttribute('aria-label',x.name+' kg fiyatı');i.oninput=()=>{if(i.value.trim())p[x.id]=i.value.trim();else delete p[x.id];store(PRICE,p);paint()};return [x.name,M.kg(x.kg),i]}),[1]),out);paint();
  }

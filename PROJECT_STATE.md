@@ -1,3 +1,7 @@
+# Stüdyo v187 · Sekiz sistem denetimi
+
+Su bazlı, yağ bazlı, O/W, W/O, toz çeşni, kuru karışım, sprey kurutma beslemesi ve ekstraksiyon ayrı ayrı denendi. Cümlede adı geçen bitki artık önce gelir, istenmeyen pigment hiç çıkmaz. Ürün dosyası sprey kurutmada verimi, maliyeti ve yasal sınırı kuru toz üzerinden hesaplar. Son doğrulama [kabul kaydında](docs/v187-kabul.md). Önceki canlı sürüm 26210ca.
+
 # Stüdyo v186 · Ürün dosyası
 
 Bir renklendirici reçetesi artık sekiz aşamalı ürün dosyasına dönüşüyor: belge, 1 kg parti, üründe renk, ısı ve bekleme, güvenlik analizi, üç pilot parti, izin ve etiket, fiyat. Uygulama her seferinde tek iş verir, ölçümü değerlendirir, iki pigmentli formülü hedef renge göre düzeltir, üretim ve satış kararını yalnız girilen kanıtla açar. Lot defteri her lotu serbest bırakır, bekletir, düzeltir veya reddeder. `urun_dosyasi` MCP aracı aynı akışı sohbette durumsuz yürütür. Son doğrulama [kabul kaydında](docs/v186-kabul.md). Önceki canlı sürüm 28059cf.

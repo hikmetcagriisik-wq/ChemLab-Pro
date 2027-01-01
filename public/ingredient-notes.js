@@ -105,6 +105,7 @@ lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma`;
   if(r.id==='pea_protein'&&oil>0)return 'Yağ fazının '+f(r.pct/oil)+' katı. Nötr pH’ta damlayı sarmaya yeter.';
   if(r.id==='pgpr'&&inner>0)return 'İçteki sulu fazın '+f(r.pct/inner)+' katı. Az miktarda çok sayıda su damlasını kaplar.';
   if(r.id==='ps80')return 'Renk ve yağın '+f(r.pct/Math.max(.01,oil))+' katı. Berraklık için emülgatör yağdan çok fazla olmalı.';
+  if(b?.family==='seasoning'&&FILLER.has(r.id))return 'Tat dengesi için başlangıç oranı. Üründe tadıp azaltın veya artırın.';
   if(r.pct===max&&FILLER.has(r.id)||r.id==='water')return 'Diğer maddeler tartıldıktan sonra toplamı %100’e tamamlar. Renk gücünü ve akışı bu oran belirler.';
   if(m.group==='acid')return 'Hedef pH’a yaklaştıran başlangıç miktarı. Kesin miktarı gram değil, pH ölçümü belirler.';
   if(m.group==='preservative')return 'Genel deneme düzeyi. Karışımdaki miktar son ürüne seyrelerek geçer, sınır son gıdaya göre hesaplanır.';
@@ -195,7 +196,8 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
  }
  const duties=(m,id)=>DUTY.get(id)||(m.group==='colour'?[m.role,'pH '+f(m.ph[0])+'–'+f(m.ph[1])+' arasında ve yaklaşık '+f(m.maxC)+' °C’ye kadar dayanır']:[m.role]);
  function teach(route,b={}){
-  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:duties(m,r.id),why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+  const season=b?.family==='seasoning',SPICE={sucrose:['Tuzu ve ekşiyi dengeler','Karışıma hacim verir'],md10:['Karışıma hacim verir, güçlü tatları seyreltir','Tozun akmasına yardım eder'],glucose_syrup:['Tatlılık verir']};
+  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:season&&SPICE[r.id]||duties(m,r.id),why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
  }
  const api={teach,advice,NOTE,DUTY};
  if(node)module.exports=api;else root.CLNotes=api;

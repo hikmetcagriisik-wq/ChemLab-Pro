@@ -1,5 +1,14 @@
 # Kabul matrisi
 
+## Stüdyo v187 · Sekiz sistem
+
+| Alan | Kanıt |
+| --- | --- |
+| Adı yazılan ve istenmeyen pigment, kolon tipi kurutucu cümlesi | test/designer.test.js |
+| Toz verimi ve etiket kuru maddesi | test/designer.test.js |
+| Sprey dosyasında verim, lot, maliyet | test/dossier.test.js |
+| Çeşni notları, ekstraksiyonda bitki adı ve posa sıvısı | test/designer.test.js |
+
 ## Stüdyo v186 · Ürün dosyası
 
 - node --test test/dossier.test.js ile eksik kanıtta iki kararın kapalı kalması, her aşamanın tek başına kararı kapatması, sanal laboratuvarda formülün hedef renge yaklaşması, tehlikeli sonucun hemen durdurması, 28 gün dolmadan raf ömrü verilmemesi, lot kararları, son üründe mg/kg hesabı, geçmiş denemeden doz düzeltmesi, sohbete ad ve fiyat gitmemesi ve MCP akışı sınanır.
