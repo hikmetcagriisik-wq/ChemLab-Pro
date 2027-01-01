@@ -64,6 +64,7 @@
   const colour=d.brief.family==='colour'&&r.use;
   if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
+  if(r.carriers)fold(host,'Şurup seçenekleri: sorbitol, glikoz veya şeker',b=>{b.append(make('p','Renk maddeleri aynı kalır, yalnız şurup ve su değişir.'),list(r.carriers.map(x=>x.name+': %'+f(x.pct,1)+', su %'+f(x.water,1)+(x.now?' (bu reçete)':'')+'. '+x.good+' '+x.watch)))});
   if(r.glass)host.append(glassView(r.glass));
   host.append(make('h4',colour?'Laboratuvar denemesi, adım adım':'Sırayla ne yapacaksınız?'),steps(r.steps));
   if(colour&&r.plant)host.append(make('h4','Fabrikada üretim prosesi'),line(r.plant.rows),make('p','Beklenen çıktı ≈ '+f(r.plant.out,1)+' kg ('+r.plant.loss+'). Ekipman: '+r.equipment+'. Değerler başlangıç noktasıdır, ilk üç partide doğrulayın.','deskNote'));

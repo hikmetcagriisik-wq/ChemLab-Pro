@@ -49,8 +49,9 @@
   safflower:'load:35 invert_syrup:50 lemon_juice:2',spirulina:'load:12 sucrose:48',spinach:'load:38 invert_syrup:46',burnt_sugar:'load:78 glucose_syrup:12',malt_extract:'load:82 glucose_syrup:8',cocoa:'load:22 invert_syrup:48',tomato_col:'load:68 invert_syrup:20 lemon_juice:2',
   turmeric_root:'load:14 invert_syrup:56 lemon_juice:2',pepper_ground:'load:16 invert_syrup:54 lemon_juice:2',rice_starch:'load:32 invert_syrup:28',beet_powder:'load:25 invert_syrup:50 lemon_juice:1'};
  const ACIDIC='glycerin:18 citric:0.6 na_citrate:0.2 k_sorbate:0.1';
+ // Liquid blue: sorbitol syrup holds more water than sugar, does not crystallise and protects the protein. Sugar stays for E-free labels.
  const WATER={black_carrot:'load:35 '+ACIDIC,red_radish:'load:30 '+ACIDIC,purple_potato:'load:36 '+ACIDIC,red_cabbage:'load:30 '+ACIDIC,grape_skin:'load:40 '+ACIDIC,hibiscus:'load:35 '+ACIDIC,elderberry:'load:35 '+ACIDIC,
-  beet:'load:45 glycerin:22 ascorbic:0.3 citric:0.15 na_citrate:0.3 k_sorbate:0.1',carmine:'load:6 glycerin:45 k_carbonate:0.4',spirulina:'load:12 sucrose:42 na_citrate:0.5 citric:0.05 k_sorbate:0.1',spirulina_acid:'load:12 sucrose:42 na_citrate:0.3 citric:0.05 k_sorbate:0.1',
+  beet:'load:45 glycerin:22 ascorbic:0.3 citric:0.15 na_citrate:0.3 k_sorbate:0.1',carmine:'load:6 glycerin:45 k_carbonate:0.4',spirulina:'load:12 sorbitol:60 na_citrate:0.5 citric:0.05 k_sorbate:0.1',spirulina_acid:'load:12 sorbitol:60 na_citrate:0.3 citric:0.05 k_sorbate:0.1',
   safflower:'load:35 glucose_syrup:20 glycerin:8 citric:0.4 na_citrate:0.3 k_sorbate:0.1',cu_chlorophyllin:'load:10 glycerin:15 k_carbonate:0.3',annatto_norbixin:'load:8 glycerin:10 k_carbonate:0.8',caramel_a:'load:76',caramel_c:'load:70',caramel_d:'load:70',burnt_sugar:'load:78',
   vegetable_carbon:'load:18 glycerin:35 xanthan:0.3 na_citrate:0.2 citric:0.05 k_sorbate:0.1',calcium_carbonate:'load:35 glycerin:15 xanthan:0.3'};
  const WO={carmine:5,spirulina:12,spirulina_acid:12,cu_chlorophyllin:7,annatto_norbixin:6,safflower:22,beet:26,caramel_a:30,caramel_d:28};
@@ -95,8 +96,18 @@
   return null;
  }
  // Estimated dissolved solids of a liquid: shows a beginner whether sugar alone protects it.
- const SOLID={glucose_syrup:.8,invert_syrup:.75,sucrose:1,glycerin:.99,lemon_juice:.5,gum_arabic:.9,osa_starch:.95,burnt_sugar:.72,malt_extract:.78,caramel_a:.7,caramel_c:.65,caramel_d:.62,tomato_col:.3,water:0};
+ const SOLID={glucose_syrup:.8,sorbitol:.7,invert_syrup:.75,sucrose:1,glycerin:.99,lemon_juice:.5,gum_arabic:.9,osa_starch:.95,burnt_sugar:.72,malt_extract:.78,caramel_a:.7,caramel_c:.65,caramel_d:.62,tomato_col:.3,water:0};
  const solids=rows=>round(rows.reduce((a,r)=>a+r.pct*(SOLID[r.id]??(/_juice$/.test(r.id)?.65:get(r.id).phase==='oil'?1:.93)),0),0);
+
+ /* ---------- the same colour in another syrup ---------- */
+ const SYRUP={sorbitol:['Sorbitol şurubu %70 (E420)',60,'Kristalleşmez, suyu iyi bağlar, maviyi korur. Şekersiz ürüne uyar.','E kodu taşır. Çok tüketilirse laksatif etki yapar, son üründeki miktarı hesaplayın.'],
+  glucose_syrup:['Glukoz şurubu %80',52,'E kodu yoktur, kristalleşmez, fiyatı genelde düşüktür.','Kıvamlıdır, 30–35 °C’de karıştırıp 25 °C’ye soğutun. Suyu sorbitol kadar bağlamaz.'],
+  sucrose:['Kristal toz şeker (sakkaroz)',42,'E kodu yoktur, berrak çözünür, maviyi korur.','Soğukta kristalleşebilir, suyu en az bağlayandır. Pudra şekeri kullanmayın, içindeki nişasta çözeltiyi bulandırır.']};
+ function carriers(r){
+  const now=r.kind==='water'&&(r.pigments||[]).some(BLUE)&&r.rows.find(x=>SYRUP[x.id]);if(!now)return null;
+  const fixed=r.rows.filter(x=>x.id!==now.id&&x.id!=='water'),used=fixed.reduce((a,x)=>a+x.pct,0);
+  return Object.entries(SYRUP).map(([id,[name,load,good,watch]])=>{const pct=round(Math.min(id===now.id?now.pct:load,100-used),2);return {id,name,pct,water:round(100-used-pct,2),good,watch,now:id===now.id}});
+ }
 
  /* ---------- does it fit the real product? ---------- */
  const GRIT=new Set(['pepper_ground','turmeric_root','beet_powder','cocoa','spinach','rice_starch','calcium_carbonate','tomato_col','vegetable_carbon']);
@@ -239,6 +250,6 @@
   });
  }
 
- const api={SHADES,shade,palette,shares,matrix,solids,fit,dose,doseText,use,plant,sources,ideas,glass,seenLab,NEED,IDEAS,GRIT,RED_BLUE};
+ const api={SHADES,shade,palette,shares,matrix,solids,carriers,fit,dose,doseText,use,plant,sources,ideas,glass,seenLab,NEED,IDEAS,GRIT,RED_BLUE};
  if(node)module.exports=api;else root.CLDesigner=api;
 })(globalThis);

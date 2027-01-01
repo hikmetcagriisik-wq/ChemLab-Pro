@@ -150,3 +150,13 @@ test('the virtual glass tells a true purple from a magenta and shows what fading
  // Opaque, neutral or unknown systems get no invented colour.
  for(const q of ['yoğurt için mor','krema için yeşil','gazoz için yeşil'])for(const r of M.design(q).routes)if(!/drink/.test(M.parse(q).app)||r.kind==='ow')assert.equal(r.glass,null,q);
 });
+test('liquid blue sits in a real syrup, and the syrup choices keep the colour and close at 100',()=>{
+ for(const q of ['İçecek için mor renklendirici','gazoz için mavi']){
+  const r=M.design(q).routes[0];assert.ok(ids(r).includes('sorbitol')&&!ids(r).includes('sucrose'));assert.match(r.rows.find(x=>x.id==='sorbitol').role,/Renk vermez/);assert.match(r.steps[1].how,/Sorbitol/);
+  assert.deepEqual(r.carriers.map(x=>x.id),['sorbitol','glucose_syrup','sucrose']);const rest=sum(r.rows.filter(x=>!['sorbitol','water'].includes(x.id)));
+  for(const c of r.carriers){assert.ok(c.water>=0);near(rest+c.pct+c.water,100,.02)}
+ }
+ const free=M.design('dondurma için e-kodsuz mavi').routes.find(r=>r.clean&&r.kind==='water');assert.ok(!ids(free).includes('sorbitol'));assert.match(free.rows.find(x=>x.id==='sucrose').name,/Kristal toz şeker/);
+ assert.equal(M.design('gazoz için kırmızı').routes[0].carriers,null);
+ for(const r of M.design('İçecek için mor renklendirici').routes)for(const x of r.rows)assert.doesNotMatch(x.name,/Şeker \/ pudra/);
+});

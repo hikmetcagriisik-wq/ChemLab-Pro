@@ -45,3 +45,4 @@ Renk talebinde son ürün reçetesi ve gıda fikirleri kaldırıldı. Her renkle
 - Berrak ve asitli içecekte üç doz için L*a*b* ve renk kutusu hesaplanır. Beer–Lambert, CIE 1931 gözlemci yaklaşımı ve D65 kullanılır. Pigment eğrileri tipik değerlerdir, ölçüm değildir.
 - Mavinin %30'u solduğunda ton kayması gösterilir.
 - Isıya hassas renkte fabrika adımı pastörizasyon yazmaz, müşteriye sıcak dolum uyarısı verir.
+- Mavi içeren E kodlu sıvıda taşıyıcı sorbitol şurubudur. Glikoz şurubu ve kristal şeker, renk maddeleri aynı kalarak seçenek verilir. Pudra şekeri yalnız kuru karışımda yazılır.
