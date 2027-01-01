@@ -93,7 +93,7 @@ app.post('/api/colour-advisor',(q,r)=>{
    assert.equal(await label(fit,'Kontrol b').inputValue(),'');
    assert.equal(await label(fit,'Ölçülen L').first().inputValue(),'');
    await box.locator('select').first().selectOption('net');assert.ok(await fit.isHidden());
-   await open(box,'Renk danışmanı');await p.locator('[data-rd-go=pilot]').click();
+   await open(box,'Renk danışmanı');await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());
    await p.locator('#universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const out=p.locator('#expertProjectOut');

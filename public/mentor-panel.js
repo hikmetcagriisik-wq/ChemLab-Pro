@@ -37,10 +37,10 @@
   return {done,kept:kept.length};
  }
  const TAB={extract:'extract',prod:'prod',rnd:'rnd',design:'design',food:'food'},TABNAME={extract:'Ekstraksiyon',prod:'Üretim / sprey',rnd:'Ar-Ge',design:'Tasarım',food:'Çeşni'};
- function fillTabs(result,index,only){
+ function fillTabs(result,index,only,quiet){
   const all=M.fills(result,index),out=[];
   for(const [tab,values] of Object.entries(all)){
-   if(only&&tab!==only)continue;
+   if(only&&tab!==only||quiet&&tab==='food')continue;
    if(tab==='food'){
     try{window.ChemFoodPilot.restore(values,'Danışman taslağı');out.push(TABNAME.food+': reçete tablosu dolduruldu')}catch{out.push(TABNAME.food+': tablo doldurulamadı')}
     continue;
@@ -453,7 +453,7 @@
  const panel={openTool:()=>{},design:()=>{}};
  function mount(home,{openTool,deep}={}){
   if(openTool)panel.openTool=openTool;
-  const d=make('details',null,'mentor');d.id='mentor';d.open=true;d.append(make('summary','Danışmanın'));
+  const d=make('details',null,'mentor');d.id='mentor';d.open=!window.ChemDesk;d.append(make('summary',window.ChemDesk?'Ayrıntılı tasarım masası, maliyet ve deneme günlüğü':'Danışmanın'));
   const body=make('div',null,'mentorBody');d.append(body);
   body.append(make('p','Bir cümle yeter. Eksik bilgileri kendisi tamamlar, reçeteyi, prosesi ve riskleri anlatır.','mentorLead'));
   const kinds=make('div',null,'mentorKinds');kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Ne yapmak istiyorsunuz?');let family='colour';
@@ -477,6 +477,8 @@
   fold(tools,'Deneme günlüğü',log);fold(tools,'Kendi reçetemi denetle',checker);fold(tools,'Hammadde rehberi · '+C.items.length+' madde',guide);fold(tools,'Renk seyreltme hesabı',dilute);fold(tools,'Elimdeki hammaddeler',stockPanel);
   fold(tools,'Temel bilgiler · sıfırdan başla',b=>{for(const [q,a] of M.LESSONS){b.append(make('strong',q),make('p',a))}});
   fold(tools,'Claude ve ChatGPT uygulamasına bağla',connect);
+  panel.show=x=>{d.open=true;setFamily(x.family||'colour');ask.value=x.text;amount.value=x.batchKg?String(x.batchKg).replace('.',','):'';pure.checked=!!x.clean;vegan.checked=!!x.vegan;halal.checked=!!x.halal;run();d.scrollIntoView({block:'start'})};
+  panel.stock=()=>{d.open=true;const s=[...tools.querySelectorAll(':scope>details')].find(x=>x.firstChild.textContent==='Elimdeki hammaddeler');if(s){s.open=true;s.scrollIntoView({block:'start'})}};
   home.prepend(d);bars();return d;
  }
  /* ---- small helper above the detailed tabs ---- */
@@ -522,5 +524,5 @@
    const row=make('div',null,'mentorBarRow');row.append(labelled(label,q),button('Benim yerime doldur',run,'btn btn-primary'));bar.append(row,opts,said,seen);host.prepend(bar);
   }
  }
- window.MentorPanel={mount,fill,attach,connect};
+ window.MentorPanel={mount,fill,attach,connect,fillTabs,trial:(d,i)=>{const ok=saveTrial(d,i);if(ok)drawLog();return ok},sheet,show:x=>panel.show?.(x),openStock:()=>panel.stock?.()};
 })();

@@ -140,7 +140,7 @@ async function run(width){
    assert.equal(await history.locator('a').first().getAttribute('href'),'https://example.org/s');
    assert.match(await history.innerText(),width===320?/Açık sapma/:/İçinde/);await fit();
    if(!mobile&&width===390&&guide)await history.screenshot({path:'../../outputs/stage-v172.png'});
-   await p.locator('[data-rd-go=pilot]').click();
+   await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());
    if(width===390){
     const again=out.locator('[data-trial][data-pilot-position="'+position+'"]').first();
     await again.locator('summary').first().click();

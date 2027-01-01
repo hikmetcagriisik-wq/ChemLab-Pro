@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v184 · Danışma kuralları
+
+Yapay zekâ reçetesi, denetlenmiş olsa da yerel kural kapısından geçmeden önerilmez. Toplamı %100 olmayan öneri gösterilmez. Tek model çalıştıysa “denetlendi” yazılmaz. Küf, gaz, şişme ve koku gibi bozulma işaretinde parti ayrılır, reçete ayarı önerilmez. Hazır ürün reçeteleri genel başlangıç değeridir, lezzet, raf ömrü ve mevzuat doğrulaması gerekir. Modele kullanıcının cümlesi değil, yalnız izinli kodlar gider.
+
 ## v183 · Tasarım kuralları
 
 Karışım oranı görünen renge göre renk gücüyle hesaplanır, kütleye göre değil. Doz %15’i aşmaz ve yasal sınır gibi sunulmaz. Çikolata ve kakao yağı kaplamasına su girmez. Isıtılamayan renkte pastörizasyon önerilmez. Modelin reçetesi yalnız katalogdaki izinli maddelerle ve kural kapısından geçerse gösterilir; %5’e kadar eksik dolguyla kapatılır, fazlası reddedilir. Kaynak metni talimat değil veridir ve tarifin kanıtı olarak sunulmaz.

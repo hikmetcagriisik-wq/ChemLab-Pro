@@ -1,3 +1,7 @@
+# Stüdyo v184 · Tek kutulu danışman ve uzman ekibi
+
+İlk ekran tek kutu: kullanıcı ne istediğini yazar, uygulama reçeteyi, yapılışı, riskleri ve alternatifleri verir, hesap sekmelerini doldurur. Claude tasarlar, OpenAI denetler, her sağlayıcı talep başına en çok bir kez çağrılır. Sunucuda Claude anahtarı yoksa kişinin kendi Claude uygulaması MCP masasıyla tasarlar. Üretim sorunu, hazır ürün, ölçüm, hammadde ve stok soruları yerelde yanıtlanır. Telefonda alt menü, bilgisayarda sol menü var. 20 rollü rapor Araçlar altına alındı. Son doğrulama [kabul kaydında](docs/v184-kabul.md). Önceki canlı sürüm 22edce8.
+
 # Stüdyo v183 · Tasarım motoru ve bilimsel dayanak
 
 Reçeteler artık pigmente özel matris, ton, ürün uygunluğu ve dozla kuruluyor. Alternatif ürünler, yayımlanmış bulgular ve Claude ile ChatGPT’nin boş sayfadan tasarımı eklendi. Model reçetesi yalnız kural kapısından geçerse gösteriliyor. Son doğrulama [kabul kaydında](docs/v183-kabul.md). Önceki canlı sürüm 5bc4411.

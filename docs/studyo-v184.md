@@ -1,21 +1,37 @@
-# ChemLab Pro v183 kullanım kılavuzu
+# ChemLab Pro v184 kullanım kılavuzu
 
 ## Menü
 
-Solda tek menü var, telefonda üstte kaydırılan düğmeler olarak görünür. Ekranda aynı anda tek bölüm açıktır. Hiçbir sekme veya hesap kaldırılmadı.
+Telefonda altta, bilgisayarda solda tek menü var. Hiçbir sekme veya hesap kaldırılmadı.
 
 | Bölüm | Ne var? |
 |---|---|
-| Danışman | Reçete, proses, değerlendirme, öğrenme, ortak uzman masası, deneme günlüğü |
-| AI raporu ve pilot | Derin araştırma raporu ve çevrimdışı pilot |
-| Hesap ve denetim | Hızlı hesaplar, renk eşitleme, envanter, arşiv okuma |
-| Bilim ve sektör | Bilimsel radar, günlük bülten, rakip takibi |
-| Kayıtlarım | Kayıtlı pilotlar ve deney hafızası |
-| Ayarlar ve bağlantılar | Claude ve ChatGPT bağlantısı, tema, kılavuz, tüm laboratuvar |
+| Danış | Tek kutu, uzman ekibi, önerilen reçete, başka yollar, ayrıntılı tasarım masası |
+| Çalışmalarım | Önceki talepler, deneme günlüğü, kayıtlı pilotlar |
+| Sektör | Bilimsel radar, günlük bülten, rakip takibi |
+| Araçlar | Dört departmanın hesapları, derin rapor, serbest soru |
+| Bağlantılar | Erişim anahtarı, Claude, ChatGPT, MCP adresi, ekipmanınız |
 
-Altında dört departman grubu, ayrıntılı sekmeleri doğrudan açar. **Tüm bölümler ve araçlar** ada göre arar.
+## Danış
 
-## Danışmanla reçete
+1. Ne istediğinizi yazın ve **Başla** deyin. Örnekler: “Gazoz için koyu mor”, “Ketçap reçetesi 20 kg”, “Protein bar”, “Emülsiyon ayrışıyor, neden?”, “pH 4,5 çıktı yorumla”, “Elimdekilerle ne yapabilirim?”.
+2. **Ekip** kartı kimin gerçekten çalıştığını gösterir. Çalışmayan uzman “Çalışmadı” yazar.
+3. Altında tartımlı reçete, doz, adımlar, bugünkü deneme ve riskler çıkar. **Başka yollar** diğer reçeteleri açar. Hesap sekmeleri kendiliğinden dolar.
+4. “Maliyetini düşür” veya “daha dayanıklı olsun” yazarsanız son reçeteniz üzerinden devam eder.
+
+## Claude ve ChatGPT birlikte
+
+**Yapay zekâ ekibi de çalışsın** işaretliyse Claude tasarlar, ChatGPT itirazlarını yazar ve düzeltir, yerel kurallar sonucu denetler. Bir talepte en çok iki ücretli çağrı yapılır. Kutunun altında kaç çağrı olacağı, bitince harcanan token yazar. Çalışma sırasında telefonu kilitleyebilirsiniz.
+
+- **Claude anahtarı sunucudaysa** her şey kendiliğinden olur. Ekleme adımları **Bağlantılar** bölümündedir.
+- **Claude anahtarı yoksa** **Claude’a tasarlat** düğmesi kendi Claude uygulamanızı açar. ChemLab bağlayıcısı ekliyse Claude tasarımı doğrudan bu ekrana yazar. Ekli değilse yanıtı kopyalayıp yapıştırırsınız.
+- İkisi de yoksa uygulamanın ücretsiz kural motoru reçeteyi yine verir.
+
+Erişim anahtarı kalıcı saklanmaz. Telefonun parola yöneticisine kaydederseniz sonraki açılışta doldurur.
+
+## Ayrıntılı tasarım masası
+
+Danış ekranının altındaki **Ayrıntılı tasarım masası** başlığını açın.
 
 1. Ürün türünü seçin, bir cümle yazın. İsterseniz **E-kodsuz olsun** kutusunu işaretleyin.
 2. **Benim için tasarla** birkaç seçenek getirir. Üstteki düğmelerle E-kodsuz, su bazlı, O/W, W/O, yağ bazlı veya toz olanları süzün.

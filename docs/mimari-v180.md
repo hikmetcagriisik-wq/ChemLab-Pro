@@ -50,6 +50,12 @@ Bu motorlar sabit kurallardır (`public/evaluation.js`). Adları görev dağıl�
 
 Aynı kart Ar-Ge, Tasarım, Çeşni, Ekstraksiyon ve Üretim sekmelerinde, çevrimdışı pilotta, AI raporundaki reçetelerde ve kendi reçetenizin denetiminde çalışır. Dışarıdan gelen reçetenin en az %90’ı katalogda tanınmazsa puan verilmez. Dışarıdan gelen reçete kendiliğinden değiştirilmez, kırmızıysa “uygulamayın” uyarısı açılır.
 
+## Uzman ekibi · v184
+
+`public/solver.js` talebi yerelde sınıflar ve sorun, ürün, ölçüm bilgisini tutar. `public/desk.js` tek kutulu ekrandır. `team.js` işi sunucuda yürütür: araştırmacı açık dizinleri okur, tasarımcı (Claude, yoksa OpenAI) bir kez çağrılır, hesap denetçisi reçeteyi yerelde sınar, proses denetçisi (OpenAI) bir kez çağrılır, koordinatör sonucu kurallardan geçirir. İş bellekte bir saat durur, telefon kilitlense de sürer, sunucu yeniden başlarsa kaybolur.
+
+Sunucuda Claude anahtarı yoksa `POST /api/mentor/desk` tek kullanımlık kod verir. Claude uygulaması `tasarim_oku` ve `tasarim_yaz` araçlarıyla görevi okur, tasarımını yazar. Kod yalnız izinli anonim alanlara bağlanır.
+
 ## Tasarım motoru ve sıfırdan tasarım · v183
 
 `public/designer.js` ton, pigment matrisi, uygunluk, doz ve ürün denemesini; `public/evidence.js` bulguları; `public/studio.js` modele giden soruyu ve dönen reçetenin denetimini yürütür. `GET /api/mentor/evidence` iki sabit kod alır, 24 saat önbellekler. `POST /api/mentor/design` önce ücretsiz kaynak araması, sonra tek OpenAI çağrısı yapar, otomatik tekrar yoktur. Anahtarsız yolda aynı soru Claude ve ChatGPT uygulamalarına elle taşınır.
@@ -68,7 +74,7 @@ Seçim sırası maliyete göredir: cihazdaki motorlar (ücretsiz), canlı masa (
 | Anahtarsız ortak masa: iki soruyu kopyala, iki yanıtı yapıştır, doğrula | Gerekmez | Hazır |
 | MCP bağlayıcısı: `https://…/mcp` | Gerekmez, uygulama hesabı gerekir | Sunucu hazır. Claude ve ChatGPT hesabında ekleme adımını kullanıcı yapar |
 | OpenAI API | `OPENAI_API_KEY` sunucuda | Mevcut ayar kullanılır |
-| Claude API | `ANTHROPIC_API_KEY` ve `CHEMLAB_CLAUDE_ENABLED=true` | Kod hazır, varsayılan kapalı |
+| Claude API | `ANTHROPIC_API_KEY` sunucuda. `CHEMLAB_CLAUDE_ENABLED=false` kapatır | Kod hazır, anahtar kullanıcıda |
 
 Kişisel Claude veya ChatGPT aboneliği bir web sunucusuna giriş yapılarak kullanılamaz. Çerez veya oturum taşımak hesabı riske atar, bu yüzden eklenmedi. API kullanmadan bütünleşmenin doğru yolu MCP bağlayıcısıdır: uygulama Claude’un içine girer.
 

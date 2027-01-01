@@ -39,7 +39,7 @@ async function run(){
    await p.route('**/*',r=>{
     const q=r.request(),u=new URL(q.url());
     if(u.origin!==base)return r.abort();
-    if(q.method()!=='GET'||q.headers().authorization||u.pathname.startsWith('/api/')&&!['/api/health','/api/personal'].includes(u.pathname)){
+    if(q.method()!=='GET'||q.headers().authorization||u.pathname.startsWith('/api/')&&!['/api/health','/api/personal','/api/mentor/status'].includes(u.pathname)){
      errors.push('restricted');return r.abort();
     }
     return r.continue();

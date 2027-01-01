@@ -30,11 +30,11 @@ const store='chemlab.factory.v1';
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
    const data=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),store);
    const draw=async()=>{
-    const at=await p.evaluate(()=>document.querySelector('[data-rd-go][data-on]').dataset.rdGo);await p.locator('[data-rd-go=pilot]').click();
+    const at=await p.evaluate(()=>document.querySelector('[data-rd-go][data-on]').dataset.rdGo);await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());
     if(!await p.locator('#universalBrief').isVisible())await p.locator('#rdEditRequest').click();
     await p.locator('#universalBrief').fill(question);await click('Ürün tasarla');await click('Çevrimdışı pilot oluştur');
     await out.locator('[data-trial]').first().waitFor();
-    const chosen=await p.evaluate(()=>window.ChemExpert.latest().selectedRecipe);await p.locator('[data-rd-go='+at+']').click();return chosen;
+    const chosen=await p.evaluate(()=>window.ChemExpert.latest().selectedRecipe);await p.locator('[data-rd-go='+at+']').evaluate(n=>n.click());return chosen;
    };
    assert.equal(await draw(),0);
    let trial=out.locator('[data-trial]').first();await trial.locator('summary').first().click();

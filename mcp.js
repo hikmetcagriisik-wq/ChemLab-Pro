@@ -1,7 +1,7 @@
 'use strict';
 // MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call, no private archive.
 // Only masa_yaz writes, and only into a short-lived anonymous room the person opened in the app.
-const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),V=require('./public/evidence');
+const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),W=require('./team'),V=require('./public/evidence');
 const VERSIONS=['2025-11-25','2025-06-18','2025-03-26'];
 const NOTE='Genel başlangıç taslağıdır. Laboratuvar denemesi, lot analizi ve resmî mevzuat kontrolü gerekir.';
 const str=(description,extra={})=>({type:'string',description,maxLength:4000,...extra}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
@@ -50,6 +50,15 @@ const TOOLS={
    karar:{type:'string',enum:['revizyon','onay'],description:'Karşı uzmanla tam uzlaştıysanız onay'}},['kod','uzman','ozet']),
   run:a=>{const x=R.rooms.write(a.kod,a.uzman,{summary:a.ozet,risks:a.riskler,improvements:a.iyilestirmeler,tests:a.denemeler,objections:a.itirazlar,changes:(a.degisiklikler||[]).map(c=>({op:c.islem,id:c.kimlik,to:c.yerine,pct:c.yuzde??0,why:c.neden}))},a.karar);
    return {kaydedildi:true,karar:x.verdict,kuralMotoru:x.checks,durum:x.state,sonraki:x.state==='sürüyor'?'Şimdi masa_oku aracını bekle_sn 40 ile çağırıp karşı uzmanı bekleyin.':'Masa tamamlandı. Kullanıcıya ortak kararı özetleyin ve ChemLab ekranına dönmesini söyleyin.'}}},
+ tasarim_oku:{title:'Tasarım görevini oku',description:'ChemLab uygulamasının açtığı tasarım masasındaki görevi, hedefi ve kullanılabilir maddeleri verir. Kodu kullanıcı verir, T harfiyle başlar.',
+  schema:obj({kod:str('Tasarım kodu',{maxLength:20})},['kod']),run:a=>W.deskTask(a.kod)},
+ tasarim_yaz:{title:'Tasarımı ChemLab’e yaz',write:true,description:'Tasarladığınız reçeteleri ChemLab ekranına gönderir. Kurallar hemen denetler, reddedilenin nedenini döndürür. Her reçetenin toplamı 100 olmalı. Şirket adı, müşteri veya gizli reçete yazmayın.',
+  schema:obj({kod:str('Tasarım kodu',{maxLength:20}),analiz:str('Ürünün asıl zorluğu ve seçtiğiniz yol',{maxLength:1400}),
+   receteler:arr('Bir ile üç reçete',{ad:str('Kısa ad',{maxLength:90}),bicim:{type:'string',enum:['water','ow','solubil','wo','oil','susp','dry','glaze-water','glaze-oil','glaze-emulsion']},satirlar:arr('Maddeler, toplam 100',{kimlik:str('Madde kimliği',{maxLength:40}),yuzde:num('Yüzde k/k',0,100),neden:str('Kısa neden',{maxLength:300})},['kimlik','yuzde'],1,20),
+    adimlar:arr('Üretim adımları',{baslik:str('Adım',{maxLength:80}),nasil:str('Sıcaklık, süre ve sıra',{maxLength:500}),neden:str('Neden',{maxLength:300})},['baslik','nasil'],0,10),ne_zaman:str('Hangi koşulda en iyi',{maxLength:300}),
+    riskler:arr('Riskler',{belirti:str('Belirti',{maxLength:160}),cozum:str('Çözüm',{maxLength:240})},['belirti','cozum'],0,5)},['ad','bicim','satirlar'],1,3),
+   urunler:arr('Aynı hedefe ulaşan alternatif ürünler',{ad:str('Ürün',{maxLength:90}),nedir:str('Nedir',{maxLength:240}),satirlar:arr('Deneme reçetesi',{madde:str('Madde',{maxLength:80}),yuzde:num('Yüzde',0,100)},['madde','yuzde'],0,16),neden:str('Neden ilginç',{maxLength:300}),dikkat:str('En önemli risk',{maxLength:240})},['ad','nedir'],0,3)},['kod','analiz','receteler']),
+  run:a=>W.deskWrite(a.kod,{analysis:a.analiz,recipes:a.receteler.map(r=>({title:r.ad,kind:r.bicim,rows:r.satirlar.map(x=>({id:x.kimlik,pct:x.yuzde,why:x.neden})),steps:(r.adimlar||[]).map(x=>({title:x.baslik,how:x.nasil,why:x.neden})),better:r.ne_zaman,risks:(r.riskler||[]).map(x=>({sign:x.belirti,fix:x.cozum}))})),products:(a.urunler||[]).map(p=>({title:p.ad,what:p.nedir,rows:(p.satirlar||[]).map(x=>({name:x.madde,pct:x.yuzde})),why:p.neden,watch:p.dikkat}))})},
  search:{title:'Bilgi ara',description:'Katalog ve kolon rehberinde arar. Sonuç kimliğini fetch ile açın.',schema:obj({query:str('Arama')},['query']),
   run:(a,base)=>({results:[...C.search(a.query,{limit:15}).map(x=>({id:'madde:'+x.id,title:x.name,url:base+'/kilavuz'})),...Object.entries(L.PIGMENTS).filter(([,p])=>C.fold(p.name+' '+p.raw).includes(C.fold(a.query))).map(([id,p])=>({id:'kolon:'+id,title:p.name+' · kolon hattı',url:base+'/kilavuz'}))]})},
  fetch:{title:'Kaydı aç',description:'search sonucundaki kaydın tam metnini verir.',schema:obj({id:str('Kayıt kimliği')},['id']),
@@ -79,7 +88,7 @@ function handle(message,base=''){
  if(message?.jsonrpc!=='2.0'||typeof method!=='string')return error(-32600,'Geçersiz istek.');
  if(id===undefined)return null;
  if(!['string','number'].includes(typeof id))return error(-32600,'Geçersiz kimlik.');
- if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.1.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
+ if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.2.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
  if(method==='ping')return ok({});
  if(method==='tools/list')return ok({tools:Object.entries(TOOLS).map(([name,t])=>({name,title:t.title,description:t.description,inputSchema:t.schema,annotations:{title:t.title,readOnlyHint:!t.write,destructiveHint:false,idempotentHint:!t.write,openWorldHint:false}}))});
  if(method==='tools/call'){

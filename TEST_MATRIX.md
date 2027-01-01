@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v184 · Tek kutulu danışman
+
+- node --test test/team.test.js ile talep yönlendirme, ürün reçetelerinin %100 toplamı, sorun nedenleri, tasarım ve denetim sırası, sağlayıcı başına tek çağrı, tek sağlayıcının açık bildirimi, iptal, Claude masası ve veri sınırı sınanır. Yanıtlar sentetiktir.
+- node scripts/browser-desk.cjs ile 320, 390 ve 1280 piksel genişlikte yana kayma, 16 piksel altı alan, tek menü, ekip durumları, yenilemede aynı işin sürmesi, ortak reçete, Claude masası, erişim anahtarının kalıcı saklanmaması ve iki temada okunabilirlik sınanır.
+
 ## Stüdyo v183 · Tasarım motoru
 
 - node --test test/designer.test.js ile pigmente özel matris, ton, ürün uyumu, doz, ürün denemesi, alternatif ürünler, sıfırdan tasarım denetimi, tek model çağrısı ve kaynak araması sınanır.

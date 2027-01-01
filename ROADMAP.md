@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v184 · Tek kutulu danışman
+
+Sonraki adımlar: gerçek Claude ve OpenAI yanıtlarıyla ortak reçetenin kabul oranını ve token kullanımını ölçme, ürün reçetelerini ve sorun nedenlerini laboratuvar sonuçlarıyla düzeltme, sunucu yeniden başlasa da süren kalıcı iş kaydı, gerçek iPhone Safari denemesi.
+
 ## v183 · Tasarım motoru
 
 Sonraki adımlar: gerçek Claude ve ChatGPT tasarımlarının kabul oranını ölçme, doz ve renk gücü katsayılarını lot ölçümleriyle kalibre etme, bulguları tam metinden doğrulama.
