@@ -42,6 +42,15 @@
   return t;
  }
  function line(rows){const t=make('table',null,'deskRecipe deskLine'),b=make('tbody'),h=make('tr'),head=make('thead');for(const x of ['Aşama ve ayar','Kabul değeri'])h.append(make('th',x));head.append(h);rows.forEach(([name,how,ok],i)=>{const tr=make('tr'),n=make('td');n.append(make('strong',(i+1)+'. '+name),make('small',how));tr.append(n,make('td',ok));b.append(tr)});t.append(head,b);return t}
+ // Estimated look of the three trial doses in a 1 cm cell.
+ function glassView(g){
+  const s=make('section',null,'deskGlass'),row=make('div',null,'deskSwatches');s.append(make('h4','Sanal renk denemesi: '+g.name),row);
+  for(const x of g.doses){const c=make('figure'),i=make('span');i.style.background=x.hex;i.setAttribute('role','img');i.setAttribute('aria-label',f(x.g)+' g/kg için tahmini renk');c.append(i,make('figcaption',f(x.g)+' g/kg'),make('small','L* '+f(x.lab[0],0)+' · a* '+f(x.lab[1],0)+' · b* '+f(x.lab[2],0)));row.append(c)}
+  {const c=make('figure'),i=make('span');i.style.background=g.bottle.hex;i.setAttribute('role','img');i.setAttribute('aria-label','Şişede tahmini renk');c.append(i,make('figcaption','Şişede'),make('small','Orta doz, 5 cm kalınlık'));row.append(c)}
+  if(g.off>4)s.append(verdict('Tam '+g.goal+' değil',['Tahmini ton '+g.name+'. İstenen '+g.goal+' aralığından yaklaşık '+g.off+'° uzak.'],'warn'));
+  if(g.fade)s.append(make('p','Saklamada mavinin %30’u solarsa ton '+g.fade.name+' olur (ΔE ≈ '+f(g.fade.dE,0)+'). Raf ömrünü bu kayma belirler.'));
+  s.append(make('p','pH 3 civarında berrak içecek, ilk üç kutu 1 cm kalınlık. Tipik pigment eğrileriyle hesaplandı, ölçüm değildir. Gerçek rengi kendi spektrofotometrenizle doğrulayın.','deskNote'));return s;
+ }
  function steps(items){const o=make('ol',null,'deskSteps');for(const s of items){const li=make('li');li.append(make('p',(s.title?s.title+': ':'')+s.how));if(s.why)li.append(make('small','Neden: '+s.why));if(s.watch)li.append(make('small','Dikkat: '+s.watch));o.append(li)}return o}
  const risks=items=>list(items.map(x=>(x.sign||x.risk)+' → '+x.fix));
  function verdict(title,lines,tone){const v=make('div',null,'verdict');if(tone)v.dataset.tone=tone;v.append(make('strong',title));for(const x of lines)if(x)v.append(make('p',x));return v}
@@ -55,9 +64,10 @@
   const colour=d.brief.family==='colour'&&r.use;
   if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
+  if(r.glass)host.append(glassView(r.glass));
   host.append(make('h4',colour?'Laboratuvar denemesi, adım adım':'Sırayla ne yapacaksınız?'),steps(r.steps));
   if(colour&&r.plant)host.append(make('h4','Fabrikada üretim prosesi'),line(r.plant.rows),make('p','Beklenen çıktı ≈ '+f(r.plant.out,1)+' kg ('+r.plant.loss+'). Ekipman: '+r.equipment+'. Değerler başlangıç noktasıdır, ilk üç partide doğrulayın.','deskNote'));
-  if(colour){const u=r.use;host.append(make('h4','Müşterinize vereceğiniz kullanım bilgisi'),list(['Kullanım yeri: '+u.app+'.',r.dose,'Ekleme anı: '+u.when,d.brief.base].filter(Boolean)))}
+  if(colour){const u=r.use;host.append(make('h4','Müşterinize vereceğiniz kullanım bilgisi'),list(['Kullanım yeri: '+u.app+'.',r.dose,'Ekleme anı: '+u.when,u.market,d.brief.base].filter(Boolean)))}
   if(colour&&r.spec?.length)fold(host,'Renklendiricinin teknik şartnamesi',b=>b.append(list(r.spec.map(([k,v])=>k+': '+v)),list(r.checks||[])));
   if(colour&&r.sources?.length)fold(host,'Pigmenti kendiniz üretmek isterseniz',b=>{const a=make('div',null,'deskRow');for(const x of r.sources)a.append(button(x,()=>api.run(x)));b.append(make('p','Kolon, çözücü, koyulaştırma ve sprey kurutma hesabını açar.','deskNote'),a)});
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));

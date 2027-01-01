@@ -13,18 +13,18 @@
  /* ---------- colour logic ---------- */
  // Approximate hue angle of each pigment. Blends use the share-weighted circular mean: a screening rule, not a colour measurement.
  const TARGET={red:15,orange:50,yellow:90,green:140,blue:245,purple:310,pink:350};
- const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:348,grape_skin:340,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,carmine:355,monascus:5,
+ const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:338,red_cabbage_juice:338,grape_skin:355,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,carmine:355,monascus:5,
   spirulina:235,spirulina_acid:235,jagua:250,gardenia_blue:250,butterfly_pea:265,brilliant_blue:220,indigotine:255,safflower:95,gardenia_yellow:92,curcumin:95,turmeric_root:90,lutein:80,riboflavin:95,tartrazine:95,
   beta_carotene:65,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
  // Colour strength:
  // Grams of the commercial colour form per kg of a clear drink for a medium shade. Order-of-magnitude
  // starting points for a typical standardised form, to be replaced by the supplier's colour strength.
- const NEED={black_carrot:1,black_carrot_juice:3,red_radish:1.2,radish_juice:3.5,purple_potato:1.3,purple_potato_juice:3.5,red_cabbage:1.3,grape_skin:2,hibiscus:3,elderberry:1.5,beet:3,beet_juice:5,beet_powder:10,carmine:.1,spirulina:1.5,spirulina_acid:1.5,safflower:1.5,
+ const NEED={black_carrot:1,black_carrot_juice:3,red_radish:1.2,radish_juice:3.5,purple_potato:1.3,purple_potato_juice:3.5,red_cabbage:1.3,red_cabbage_juice:3.5,grape_skin:2,hibiscus:3,elderberry:1.5,beet:3,beet_juice:5,beet_powder:10,carmine:.1,spirulina:1.5,spirulina_acid:1.5,safflower:1.5,
   curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.05,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
  // Hue arc a component may come from. Outside it, the pigment dirties the target (red in green gives brown).
  const ARC={red:[315,75],orange:[335,105],yellow:[35,130],green:[62,265],blue:[195,305],purple:[215,40],pink:[295,75]};
  const inside=(a,[from,to])=>from<=to?a>=from&&a<=to:a>=from||a<=to;
- const PH_SHIFT=new Set(['black_carrot','black_carrot_juice','purple_potato','purple_potato_juice','red_cabbage','grape_skin','elderberry']);
+ const PH_SHIFT=new Set(['black_carrot','black_carrot_juice','purple_potato','purple_potato_juice','red_cabbage','red_cabbage_juice','grape_skin','elderberry']);
  const NEUTRAL={brown:['caramel_a','caramel_c','caramel_d','burnt_sugar','malt_extract','cocoa'],black:['vegetable_carbon','iron_oxide'],white:['rice_starch','calcium_carbonate','titanium_dioxide']};
  const LABEL={red:'kırmızı',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',pink:'pembe',brown:'kahverengi',black:'siyah',white:'beyaz'};
  const TONES=[['fıstık yeşili','green',/fistik/,118,'sarı alt tonlu'],['nane yeşili','green',/\bnane/,160,'mavi alt tonlu'],['zeytin yeşili','green',/zeytin/,105,'sarı-kahve alt tonlu'],['çimen yeşili','green',/cimen/,132,'canlı, hafif sarı'],
@@ -51,7 +51,8 @@
   if(wrong.length){out.push({level:'stop',code:'hue',ids:wrong,text:wrong.map(id=>get(id).name).join(', ')+' hedef '+name+' tonuna zıttır. Rengi kirletir veya kahverengiye çevirir.'});return out}
   const off=gap((Math.atan2(y,x)*180/Math.PI+360)%360,goal);
   if(off>60)out.push({level:'stop',code:'hue',ids:colours.map(r=>r.id),text:'Bu pigmentler hedef '+name+' tonundan çok uzak.'});
-  else if(off>35)out.push({level:'warn',code:'tone',text:'Ton tam '+name+' olmayabilir'+(b.ph!==null&&b.ph!==undefined&&colours.some(r=>PH_SHIFT.has(r.id))?'. pH '+f(b.ph)+' ürününde antosiyanin '+(b.ph<4?'kırmızı-pembeye':b.ph<6?'mor-pembeye':'maviye')+' döner':'')+'.',fix:'1 g renk ile üründe ton denemesi yapın, L*a*b* ölçüp hedefle karşılaştırın.'});
+  // In acid an anthocyanin alone never reaches purple, so the purple target is judged more strictly.
+  else if(off>(b.colour==='purple'&&b.ph!=null&&b.ph<4?20:35))out.push({level:'warn',code:'tone',text:'Ton tam '+name+' olmayabilir'+(b.ph!==null&&b.ph!==undefined&&colours.some(r=>PH_SHIFT.has(r.id))?'. pH '+f(b.ph)+' ürününde antosiyanin '+(b.ph<4?'kırmızı-pembeye':b.ph<6?'mor-pembeye':'maviye')+' döner':'')+'.',fix:'1 g renk ile üründe ton denemesi yapın, L*a*b* ölçüp hedefle karşılaştırın.'});
   return out;
  }
 
@@ -63,7 +64,7 @@
  }
 
  /* ---------- formulation and stability ---------- */
- const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,beta_carotene:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
+ const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,beta_carotene:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
  const WET=new Set(['water','ow','wo','solubil','glaze-water','glaze-emulsion','']);
  const ACIDS=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const EMUL=['gum_arabic','osa_starch','caseinate','whey_protein','pea_protein','soy_protein','skim_milk'];

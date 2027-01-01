@@ -38,3 +38,10 @@ Canlı denemede üç kusur görüldü ve giderildi. “Fıstığı, yoğurdu, su
 ## Yalnız renklendirici düzeltmesi
 
 Renk talebinde son ürün reçetesi ve gıda fikirleri kaldırıldı. Her renklendirici formülüne fabrika prosesi, ara kabul değerleri, beklenen çıktı, müşteriye kullanım bilgisi ve pigment ekstraksiyonuna geçiş eklendi. Model yönergesi de gıda reçetesi istemiyor. Laboratuvar doğrulaması yapılmadı.
+
+## İçecekte mor ve sanal renk denemesi
+
+- Mor için kırmızı lahana, mor patates veya siyah havuç aside dayanıklı mavi ile birleşir. Lahana suyu E-kodsuz seçenektir, tonu eflatundur ve bu açıkça yazılır.
+- Berrak ve asitli içecekte üç doz için L*a*b* ve renk kutusu hesaplanır. Beer–Lambert, CIE 1931 gözlemci yaklaşımı ve D65 kullanılır. Pigment eğrileri tipik değerlerdir, ölçüm değildir.
+- Mavinin %30'u solduğunda ton kayması gösterilir.
+- Isıya hassas renkte fabrika adımı pastörizasyon yazmaz, müşteriye sıcak dolum uyarısı verir.

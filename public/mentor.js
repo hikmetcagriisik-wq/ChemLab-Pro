@@ -14,7 +14,7 @@
  const PIGMENTS={
   red:{water:[['black_carrot'],['red_radish'],['beet'],['carmine'],['elderberry']],oil:[['paprika'],['lycopene']],clean:[['black_carrot_juice'],['radish_juice'],['beet_juice'],['tomato_col']],susp:[['beet_powder'],['pepper_ground']]},
   pink:{water:[['beet'],['red_radish'],['carmine']],oil:[],clean:[['beet_juice'],['radish_juice']],susp:[['beet_powder']]},
-  purple:{water:[['purple_potato','spirulina_acid'],['black_carrot'],['purple_potato'],['red_cabbage'],['grape_skin'],['beet','spirulina']],oil:[],clean:[['black_carrot_juice'],['purple_potato_juice'],['beet_juice','spirulina']],susp:[['beet_powder','spirulina']]},
+  purple:{water:[['red_cabbage','spirulina_acid'],['purple_potato','spirulina_acid'],['black_carrot','spirulina_acid'],['black_carrot'],['purple_potato'],['red_cabbage'],['grape_skin'],['beet','spirulina']],oil:[],clean:[['red_cabbage_juice'],['black_carrot_juice'],['purple_potato_juice'],['beet_juice','spirulina']],susp:[['beet_powder','spirulina']]},
   blue:{water:[['spirulina'],['spirulina_acid']],oil:[],clean:[['spirulina']],susp:[['spirulina']]},
   green:{water:[['safflower','spirulina'],['safflower','spirulina_acid'],['cu_chlorophyllin']],oil:[['cu_chlorophyll'],['chlorophyll']],clean:[['safflower','spirulina'],['spinach']],susp:[['safflower','spirulina'],['spinach']]},
   yellow:{water:[['safflower']],oil:[['curcumin'],['lutein'],['beta_carotene']],clean:[['safflower'],['turmeric_root'],['carrot_juice']],susp:[['safflower'],['turmeric_root']],cleanOil:[['red_palm']]},
@@ -157,14 +157,15 @@
    risks=[['Kesilme','Ürün pH 6 altında','Asitli ürün için gam arabikli O/W seçeneğini kullanın'],['Üstte yağ halkası','Damlacık büyük','Basınç ve geçişi artırın'],['Bozulma','Koruyucu yok','Soğuk zincir ve mikrobiyoloji']];
   }else if(kind==='water'){
    rows=made;const thick=has('xanthan'),glyc=has('glycerin'),caramel=/^caramel/.test(ids[0]),syrup=made.find(r=>['glucose_syrup','sucrose'].includes(r.id)),sorb=has('k_sorbate');
-   title='Su bazlı sıvı';equipment='Karıştırıcılı tank, pH metre, '+(thick?'kolloid değirmen':'5–10 µm filtre');
+   title='Su bazlı sıvı';equipment='Karıştırıcılı tank, pH metre, '+(thick?'kolloid değirmen':D.solids(rows)>58?'100 µm süzgeç':'5–10 µm filtre');
    steps=[weigh,STEP('Sulu fazı hazırla',blue?'Şekeri 50 °C suda çözün, sitratı ekleyin ve 25 °C’ye soğutun.':caramel?'Suyu 50 °C yapın.':'Suyu 30–35 °C yapın, '+[glyc&&(thick?'gliserinin yarısını':'gliserini'),syrup&&get(syrup.id).name.toLocaleLowerCase('tr')+'nu'].filter(Boolean).join(' ve ')+' ekleyin, 5 dakika karıştırın.',blue?'Yoğun şeker çözeltisi mavi proteini ısıya karşı destekler.':caramel?'Karamel koyu kıvamlıdır, ılık suda tortusuz açılır.':'Su bağlanınca akış ve raf ömrü iyileşir.','Köpürtmeyin.'),
     ...(thick?[STEP('Kıvam vericiyi dağıt','Ksantanı kalan gliserinle ıslatıp hızlı karıştırmaya verin, 20 dakika bekleyin.','Pigment tanecikleri dibe çökmesin diye.','Balık gözü gibi topak kalmasın.')]:[]),
     chalk?STEP('pH’ı kontrol et','Yalnız ölçün, 7,5–9 arası beklenir. Asit eklemeyin.','Kalsiyum karbonat asitte çözünür ve gaz çıkarır.','Köpürme görürseniz durun, ortamda asit vardır.'):caramel?STEP('pH’ı ölç','Yalnız ölçün ve kaydedin.','Karamelin elektrik yükü sınıfına göre değişir. Ürünle birleşince çökme olup olmadığını pH ile birlikte izleyeceksiniz.','Asitli içecekte önce küçük şişede 24 saat bekletin.'):STEP('pH ayarla',(alk?'Potasyum karbonatla pH '+(ids[0]==='carmine'?'7–7,5':'8–9'):neutral?'Sitratla pH 6–7':lowPh?'Sitrik asit ve sitratla pH 3–3,5':blue?'Sitrat ve çok az sitrik asitle pH 5,5–6':ids[0]==='beet'?'Sitrat ve sitrik asitle pH 4,8–5,2':'Sitrik asit ve sitratla pH 4–4,5')+' aralığına getirin. Küçük küçük ekleyip her seferinde ölçün.',ids[0]==='beet'?'Pancar rengi pH 5 civarında en kararlıdır, hem asitte hem bazda hızlanan kayıp olur.':'Her pigmentin sevdiği pH farklıdır. Yanlış pH rengi değiştirir.','pH metreyi iki tampon çözeltiyle ayarlamadan ölçmeyin.'),
     STEP('Rengi ekle',names+' ilavesini yavaş yapın, 15 dakika karıştırın. '+(blue?'Karışım 30 °C altında olsun.':lead.maxC<=50?'Karışım 30 °C altında olsun.':'Karışım 40 °C altında olsun.')+(has('ascorbic')?' Askorbik asidi en son verin.':''),has('ascorbic')?'Askorbik asit oksijeni tutar. Yüksek miktarı ters etki yapabildiği için az kullanılır.':'Isı pigmenti gereksiz yıpratır.',thick?'Bu pigment çözünmez, asılı kalır. Topak görürseniz karıştırmayı sürdürün.':'Dipte çözünmeyen parça kalırsa süzün.'),
     STEP(thick?'Öğüt, doldur, sakla':'Süz, doldur, sakla',(thick?'Kolloid değirmenden geçirin':'Filtreleyin')+', koyu renkli ve tam dolu şişeye alın, 4 °C’de saklayın.','Işık ve hava rengi en hızlı solduran iki etkendir.','Açılış tarihini yazın.')];
    risks=[['Dipte tortu','pH kayması veya sert su','Arıtılmış su kullanın, pH’ı düzeltip yeniden süzün'],['Renk solması','Isı, ışık, oksijen','Soğutun, koyu ambalaj ve tam dolum'],['Ekşi koku veya küf','Yetersiz koruma','Partiyi imha edin, pH ve su aktivitesini düzeltin']];
-   if(!sorb||blue)risks.push(['Bozulma, koku veya gaz',sorb?'Sorbat pH 5,5 üstünde zayıftır':caramel?'Koruyucu yoktur, kuru madde düşerse maya üreyebilir':'Bu pH’ta sorbat ve benzoat çalışmaz','Küçük parti yapın, 4 °C’de tutun, raf ömrünü mikrobiyoloji ile belirleyin']);
+   if(ids.length>1&&ids.includes('spirulina_acid'))risks.push(['Bulanma veya ince çökelti','Protein yapılı mavi ile antosiyanin asitte birleşebilir','%0,1 çözeltide 24 saat ve 7 gün bulanıklık ölçün. Bulanırsa mavi payını veya tedarikçi formunu değiştirin']);
+   if(!sorb||ids.includes('spirulina'))risks.push(['Bozulma, koku veya gaz',sorb?'Sorbat pH 5,5 üstünde zayıftır':caramel?'Koruyucu yoktur, kuru madde düşerse maya üreyebilir':'Bu pH’ta sorbat ve benzoat çalışmaz','Küçük parti yapın, 4 °C’de tutun, raf ömrünü mikrobiyoloji ile belirleyin']);
    if(alk)risks.push(['Asitli üründe çökme','Bu pigment düşük pH’ta çözünmez','Asitli ürün için başka pigment veya aside dayanıklı ticari form seçin']);
   }else if(kind==='wo'){
    rows=made;
@@ -226,7 +227,7 @@
    risks=[['Duvara yapışma','Şeker veya düşük taşıyıcı','Taşıyıcıyı artırın, çıkışı düşürün'],['Renk kaybı','Çıkış sıcaklığı yüksek','Besleme debisini artırın'],['Nozul tıkanması','Topak veya kristal','120 µm elek ve yeniden çözme'],['Toz patlaması','Havada ince toz + kıvılcım','Topraklama ve toz emiş, yetkili risk değerlendirmesi']];
   }
   const suit=suitability(ids,b);
-  if(b.colour==='purple'&&b.ph!==null&&b.ph<4&&ids.every(i=>get(i).code==='E163'||['black_carrot_juice','purple_potato_juice'].includes(i))){suit.score=Math.min(suit.score,89)-35;suit.good=[];suit.bad.push('pH '+f(b.ph)+' ürününde antosiyanin mor değil kırmızı-pembe görünür. Mor için pH 4,5 civarı veya aside dayanıklı mavi ekli seçenek gerekir.')}
+  if(b.colour==='purple'&&b.ph!==null&&b.ph<4&&ids.every(i=>get(i).code==='E163'||/^(black_carrot|purple_potato|red_cabbage)_juice$/.test(i))){const near=ids[0].startsWith('red_cabbage');suit.score=Math.min(suit.score,89)-(near?15:35);suit.good=[];suit.bad.push('pH '+f(b.ph)+' ürününde '+(near?'kırmızı lahana tam mor değil, morumsu pembe (eflatun) görünür. Mavi eklemeden mora en yakın antosiyanin budur.':'antosiyanin mor değil kırmızı-pembe görünür. Mor için aside dayanıklı mavi ekli seçenek gerekir.'))}
   if(crystal&&kind!=='wo'&&kind!=='water'&&kind!=='dry')suit.bad.push('Bu renk kristaldir ve yağda çok az çözünür. Oran, tedarikçinin öğütülmüş veya çözündürülmüş ticari formu içindir. Saf toz kullanmayın.');
   if(b.colour==='purple'&&b.ph!==null&&b.ph<4&&ids.includes('spirulina_acid')){suit.score=Math.min(100,suit.score+20);suit.good.push('Aside dayanıklı mavi, asitli üründe antosiyaninin kırmızıya kaymasını dengeler ve moru korur.')}
   // The form asked for comes first; a poor pigment match can still push it down.
@@ -281,7 +282,7 @@
   for(const ids of set.cleanOil||[])out.push(colourRoute('ow',ids,b,'clean'));
   // Without an oil soluble dye there is no oil phase to emulsify. Say so instead of inventing one.
   if(b.system==='ow'&&!out.some(r=>r.kind==='ow'))b.assumed.push(b.colourName+' veren doğal pigmentler suda çözünür. O/W emülsiyon gerekmez, su bazlı ve W/O seçenekleri hazırlandı.');
-  const JUICE={black_carrot:'black_carrot_juice',beet:'beet_juice',red_radish:'radish_juice',purple_potato:'purple_potato_juice'};
+  const JUICE={black_carrot:'black_carrot_juice',beet:'beet_juice',red_radish:'radish_juice',purple_potato:'purple_potato_juice',red_cabbage:'red_cabbage_juice'};
   for(const r of out){
    if(b.system&&r.kind===b.system)r.score=Math.min(100,r.score+25);
    if(b.clean&&!E.clean(r.rows))r.score=Math.max(0,r.score-30);
@@ -451,7 +452,7 @@
  function tune(routes,b){
   // With no E-free route left the E number is not a fault of one option against another.
   const none=b.family==='colour'&&b.clean&&!routes.some(r=>E.clean(r.rows));
-  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.use=D.use(r,b);r.plant=D.plant(r);r.sources=D.sources(r.pigments)}
+  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.use=D.use(r,b);r.glass=D.glass(r,b);r.plant=D.plant(r);r.sources=D.sources(r.pigments)}
   return routes;
  }
  function design(input){
@@ -549,7 +550,7 @@
   if(b.family==='seasoning')out.food={profile:'mentorDry',batchKg:String(b.batchKg),unit:'%',rows:r.rows.map(x=>({name:x.name,function:x.role.slice(0,300),value:String(x.pct)}))};
   if(b.family==='colour'){
    const em=r.rows.find(x=>x.group==='emulsifier'),map={pgpr:'pgpr_e476',ps80:'poly60',lecithin_sf:'lecithin_e322'};
-   const dye={black_carrot_juice:'anthocyanin',radish_juice:'anthocyanin',purple_potato_juice:'anthocyanin',beet_juice:'betalain',beet_powder:'betalain',turmeric_root:'curcumin',pepper_ground:'paprika',spirulina_acid:'phycocyanin',spinach:'chlorophyll',black_carrot:'anthocyanin',red_radish:'anthocyanin',purple_potato:'anthocyanin',red_cabbage:'anthocyanin',beet:'betalain',curcumin:'curcumin',paprika:'paprika',safflower:'safflower',spirulina:'phycocyanin',chlorophyll:'chlorophyll',cu_chlorophyll:'chlorophyll',cu_chlorophyllin:'chlorophyll',caramel_a:'caramel',caramel_d:'caramel',lutein:'lutein',annatto_bixin:'annatto',annatto_norbixin:'annatto'},one=dye[r.pigments[0]],two=dye[r.pigments[1]],share=D.shares(r.pigments,b);
+   const dye={black_carrot_juice:'anthocyanin',red_cabbage_juice:'anthocyanin',radish_juice:'anthocyanin',purple_potato_juice:'anthocyanin',beet_juice:'betalain',beet_powder:'betalain',turmeric_root:'curcumin',pepper_ground:'paprika',spirulina_acid:'phycocyanin',spinach:'chlorophyll',black_carrot:'anthocyanin',red_radish:'anthocyanin',purple_potato:'anthocyanin',red_cabbage:'anthocyanin',beet:'betalain',curcumin:'curcumin',paprika:'paprika',safflower:'safflower',spirulina:'phycocyanin',chlorophyll:'chlorophyll',cu_chlorophyll:'chlorophyll',cu_chlorophyllin:'chlorophyll',caramel_a:'caramel',caramel_d:'caramel',lutein:'lutein',annatto_bixin:'annatto',annatto_norbixin:'annatto'},one=dye[r.pigments[0]],two=dye[r.pigments[1]],share=D.shares(r.pigments,b);
    out.rnd={...one?{rndPrimaryDye:one,rndSecondaryDye:two&&two!==one?two:'none',rndBlendPct:two&&two!==one?Math.round(share[0]):100}:{},rndBatchKg:Math.max(1,Math.round(b.batchKg)),rndTargetPh:b.ph!==null?Math.min(9,Math.max(2,b.ph)):'',rndProcessTemp:b.temp!==null?Math.min(145,Math.max(20,b.temp)):'',rndEmulsifier:em?(em.id==='ps80'?null:map[em.id]):r.rows.some(x=>x.id==='gum_arabic')?'gum_arabic':r.rows.some(x=>x.id==='osa_starch')?'osa_e1450':'none',rndEmulsifierPct:em?.pct??r.rows.find(x=>['gum_arabic','osa_starch'].includes(x.id))?.pct??0};
    if(out.rnd.rndEmulsifier===null){delete out.rnd.rndEmulsifier;delete out.rnd.rndEmulsifierPct}
   }

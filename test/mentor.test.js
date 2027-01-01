@@ -35,7 +35,7 @@ test('vegan and halal requests never contain a conflicting ingredient in the fir
 });
 test('a purple anthocyanin in an acid drink is not presented as a full match',()=>{
  const d=M.design('gazoz için mor'),r=d.routes[0];assert.notEqual(r.fit,'yüksek');assert.ok(r.pigments.includes('spirulina_acid'),'the first option corrects the red shift');
- for(const x of d.routes.filter(x=>x.pigments.length===1))assert.match(x.bad.join(' '),/kırmızı-pembe/,x.title);
+ for(const x of d.routes.filter(x=>x.pigments.length===1))assert.match(x.bad.join(' '),/kırmızı-pembe|tam mor değil/,x.title);
  assert.equal(M.design('mor, pH 4,6').routes[0].fit,'yüksek');
 });
 test('crystalline pigments in oil are a milled suspension, never a solution',()=>{

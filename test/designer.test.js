@@ -136,3 +136,17 @@ test('natural pistachio green for a chocolate cream is understood whatever the T
  assert.ok(M.design('yağ bazlı yeşil krema').routes[0].pigments.some(i=>/^cu_/.test(i)),'copper greens stay when natural was not asked');
  for(const [q,app] of [['Yoğurdumu pembe yap','yogurt'],['Sucuğun rengi kırmızı','meat'],['Ekmeği sarı yap','bakery'],['Tavuğa turuncu renk','meat'],['Ketçabın rengi kırmızı','sauce'],['Sütüm için pembe','milk']])assert.equal(M.parse(q).app,app,q);
 });
+test('the virtual glass tells a true purple from a magenta and shows what fading blue does',()=>{
+ const clear=D.seenLab([]);assert.ok(Math.abs(clear.lab[0]-100)<.1&&Math.abs(clear.lab[1])<.1&&Math.abs(clear.lab[2])<.1);assert.equal(clear.hex,'#ffffff');
+ // Published direction at pH 3: red cabbage clearly negative b*, black carrot not.
+ assert.ok(D.seenLab([['red_cabbage',.5]]).lab[2]<-12);assert.ok(D.seenLab([['black_carrot',1]]).lab[2]>5);
+ assert.ok(D.seenLab([['spirulina',.5]]).lab[1]<-10);assert.ok(D.seenLab([['red_cabbage',1]]).lab[0]<D.seenLab([['red_cabbage',.3]]).lab[0]);
+ const d=M.design('İçecek için mor renklendirici'),top=d.routes[0];
+ assert.deepEqual(top.pigments,['red_cabbage','spirulina_acid']);assert.equal(top.glass.off,0);assert.equal(top.glass.name,'mor');assert.ok(top.glass.fade.dE>1&&top.glass.fade.hue>top.glass.doses[1].hue);
+ const mixes=new Set(d.routes.filter(r=>r.glass&&!r.glass.off).map(r=>r.pigments.join('+')));assert.ok(mixes.size>=3,[...mixes].join());
+ const free=d.routes.find(r=>r.clean);assert.ok(free.glass.off>4);assert.match(free.glass.name,/eflatun/);assert.match(free.bad.join(),/tam mor değil/);
+ assert.match(top.use.when,/tünel pastörizasyonu/);assert.match(top.plant.rows.find(x=>x[0]==='Koru')[1],/Isıtmayın/);assert.match(free.plant.rows.find(x=>x[0]==='Koru')[1],/85 °C/);
+ assert.ok(top.risks.some(x=>/Bulanma/.test(x.sign)));assert.ok(!top.risks.some(x=>/5,5 üstünde/.test(x.cause)));
+ // Opaque, neutral or unknown systems get no invented colour.
+ for(const q of ['yoğurt için mor','krema için yeşil','gazoz için yeşil'])for(const r of M.design(q).routes)if(!/drink/.test(M.parse(q).app)||r.kind==='ow')assert.equal(r.glass,null,q);
+});

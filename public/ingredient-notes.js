@@ -11,6 +11,7 @@ black_carrot_juice|Siyah havuç suyunun suyu uçurulmuş hâli, rengi yanında �
 red_radish|Kırmızı turptan gelen parlak kırmızı antosiyanin|Renk pembe kalır|Kükürtlü koku çıkabilir
 radish_juice|Kırmızı turp suyunun koyulaştırılmış hâli|Renk pembe kalır|Turp kokusu gelir
 purple_potato|Mor tatlı patatesten gelen, ısıya görece dayanıklı antosiyanin|Renk açık kalır|Maliyet artar
+red_cabbage_juice|Kırmızı lahana suyunun suyu uçurulmuş hâli, asitte diğer antosiyaninlerden daha mordur|Renk açık kalır|Lahana kokusu hissedilir
 purple_potato_juice|Mor tatlı patates suyunun koyulaştırılmış hâli|Renk açık kalır|Nişastamsı tat ve bulanıklık
 red_cabbage|Kırmızı lahanadan gelen, pH ile pembeden maviye dönen renk|Ton zayıf kalır|Lahana kokusu gelir
 beet|Kırmızı pancarın suda çözünen betanin rengi|Pembe soluk kalır|Toprak tadı ve şeker gelir
