@@ -78,7 +78,7 @@ if(require.main===module)(async()=>{
    await save();await status('başka sekmede değişti');
    await el('vaultPassword').fill(password);await el('vaultExport').click();await status('başka sekmede değişti');
    assert.ok(await other.evaluate(async pass=>JSON.parse(await ChemArchiveVault.open(await ChemArchiveVault.read(),pass)).example,password));
-   await fits();await el('wbReturn').click();
+   await fits();await el('wbReturn').click();await p.locator('[data-rd-go=pilot]').click();
    await el('universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const panel=p.locator('#expertProjectOut [data-device-archive]').first();
