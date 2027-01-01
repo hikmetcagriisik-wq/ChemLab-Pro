@@ -4,7 +4,7 @@ Tarih: 1.1.2027. Kapsam: Fabrika bölümü, üç yeni MCP aracı, senaryolu kull
 
 | Denetim | Sonuç |
 |---|---|
-| node --test | 987 test: 986 geçti, 1 atlandı (Windows’a özel) |
+| node --test | 988 test: 987 geçti, 1 atlandı (Windows’a özel) |
 | npm run check:release | Geçti |
 | Tarayıcı senaryoları | 45 senaryo geçti. İkisi kılavuz biçimi değiştiği için ilk turda düştü, beklenti güncellenip yeniden çalıştırıldı |
 | Genişlikler | Fabrika bölümünde 320, 390 ve 1280 pikselde yana kayma yok, açık ve koyu temada okunabilir |
