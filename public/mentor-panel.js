@@ -372,9 +372,9 @@
  }
  function connect(b){
   const url=location.origin+'/mcp',said=make('p',null,'mentorNote');said.setAttribute('role','status');
-  b.append(make('p','Claude ve ChatGPT uygulamanız ChemLab hesaplarını doğrudan kullanabilir. API anahtarı gerekmez. Bağlantı yalnız genel hesap araçlarını açar, arşivinizi ve reçetelerinizi göstermez.'),make('code',url),button('Adresi kopyala',()=>copy(url,said)),said,
-   make('strong','Claude'),list(['Claude’da Ayarlar → Bağlayıcılar (Connectors) → Özel bağlayıcı ekle.','Adı ChemLab yazın, adresi yapıştırın, ekleyin.','Sohbette bağlayıcıyı açıp “ChemLab ile gazoz için mor renk tasarla” yazın.']),
-   make('strong','ChatGPT'),list(['Ayarlar → Uygulamalar ve bağlayıcılar → Geliştirici modu. Hesap türünüzde görünmeyebilir.','Yeni bağlayıcı oluşturun, aynı adresi yapıştırın, kimlik doğrulama yok seçin.']),
+  b.append(make('p','Claude ve ChatGPT uygulamanız ChemLab hesaplarını doğrudan kullanabilir. API anahtarı gerekmez. Bağlantı hesap araçlarını ve sizin açtığınız ortak masayı açar, arşivinizi ve kendi reçetelerinizi göstermez.'),make('code',url),button('Adresi kopyala',()=>copy(url,said)),said,
+   make('strong','Claude'),list(['Claude’da Ayarlar → Bağlayıcılar (Connectors) → Özel bağlayıcı ekle.','Adı ChemLab yazın, adresi yapıştırın, ekleyin.','Sohbette bağlayıcıyı açıp “ChemLab ile gazoz için mor renk tasarla” yazın.','Önceden eklediyseniz yeni araçlar için bağlayıcıyı kaldırıp yeniden ekleyin.']),
+   make('strong','ChatGPT'),list(['Ayarlar → Uygulamalar ve bağlayıcılar → Geliştirici modu. Hesap türünüzde görünmeyebilir.','Yeni bağlayıcı oluşturun, aynı adresi yapıştırın, kimlik doğrulama yok seçin.','Ortak masaya yazmadan önce sizden onay isteyebilir.']),
    make('p','Bu sohbetlere gizli reçete, müşteri veya tedarikçi adı yazmayın.','mentorWatch'));
   if(!location.protocol.startsWith('https'))b.append(make('p','Şu an yerel adrestesiniz. Bağlayıcı için internetteki uygulama adresini kullanın.','muted'));
  }
@@ -450,5 +450,5 @@
    const row=make('div',null,'mentorBarRow');row.append(labelled(label,q),button('Benim yerime doldur',run,'btn btn-primary'));bar.append(row,opts,said,seen);host.prepend(bar);
   }
  }
- window.MentorPanel={mount,fill,attach};
+ window.MentorPanel={mount,fill,attach,connect};
 })();

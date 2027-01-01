@@ -22,7 +22,7 @@ const store='chemlab.factory.v1';
    const page=async()=>{
     const p=await ctx.newPage();p.setDefaultTimeout(9000);
     p.on('dialog',d=>deny?d.dismiss():d.accept());p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base);await p.locator('#rdComposer').waitFor({state:'attached'});return p;
+    await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor({state:'attached'});return p;
    };
    const p=await page(),out=p.locator('#expertProjectOut'),memory=p.locator('#trialMemory');
    const click=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first().click();
@@ -52,7 +52,7 @@ const store='chemlab.factory.v1';
    const other=await page();
    const open=async c=>{
     const box=c.locator('#trialMemory');
-    if(!await box.evaluate(n=>n.open))await box.locator('summary').first().click();
+    await c.locator('[data-rd-go=kayit]').click();if(!await box.evaluate(n=>n.open))await box.locator('summary').first().click();
     const view=box.locator('.forecastLog');await view.locator('summary').first().click();
     await view.getByText('Bekleyen tahmine ölçüm gir',{exact:true}).click();
     await fill(view,{'İlk ölçüm (pH)':'3,8','Ölçüm belirsizliği ±':'0,05','Ölçen kişi rumuzu':'LAB'});

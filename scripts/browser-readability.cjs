@@ -44,7 +44,7 @@ async function run(){
     }
     return r.continue();
    });
-   await p.goto(base,{waitUntil:'domcontentloaded'});
+   await p.goto(base+'/#pilot',{waitUntil:'domcontentloaded'});
    const w=p.locator('#workAccess');
    await w.locator('summary').click();
    await w.getByText(/Önce AI ayarlarında ChemLab erişimini doğrulayın/).waitFor();

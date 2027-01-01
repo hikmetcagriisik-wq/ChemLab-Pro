@@ -18,7 +18,7 @@ async function run(){
     if(q.method()!=='GET'||q.headers().authorization||/SYNTHETIC|65432/.test(q.url())){errors.push('unexpected request');return route.abort()}
     return new URL(q.url()).origin===base?route.continue():route.abort();
    });
-   await p.goto(base,{timeout:50000});await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot',{timeout:50000});await p.locator('#rdComposer').waitFor();
    await ctx.setOffline(true);
    await p.evaluate(()=>localStorage.setItem('chemlab.factory.v1',JSON.stringify({version:1,records:[],machines:[
     {code:'SYNTHETIC',kind:'Karıştırıcı',capacity:125,resolution:1,setup:5,rate:100}]})));
@@ -61,7 +61,7 @@ async function run(){
    await click('Yerel fikirleri incele');await click('Pilot 2 taslağını aç');
    await open();await calculate();await results.first().waitFor();await fit();
    const other=await ctx.newPage();await ctx.setOffline(false);
-   await other.goto(base,{timeout:50000});
+   await other.goto(base+'/#pilot',{timeout:50000});
    await other.evaluate(()=>localStorage.removeItem('chemlab.factory.v1'));
    await field('kg').waitFor({state:'detached'});
    assert.equal(await p.evaluate(()=>[sessionStorage,localStorage].some(s=>JSON.stringify(s).includes('65432,79'))),false);

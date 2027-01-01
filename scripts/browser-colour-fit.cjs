@@ -29,9 +29,9 @@ app.post('/api/colour-advisor',(q,r)=>{
     return r.continue();
    });
    if(!live)await p.addInitScript(()=>sessionStorage.setItem('chemlab_access_token','synthetic-session'));
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
-   await p.locator('#rdComposer .rdSecondaryActions>summary').click();await click('Renk eşitle');
-   const box=p.locator('#rdComposer .colourAdvisor'),fit=box.locator('.fitLab');
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
+   await p.locator('[data-rd-go=araclar]').click();await p.locator('#rdView-araclar .rdSecondaryActions>summary').click();await click('Renk eşitle');
+   const box=p.locator('#rdView-araclar .colourAdvisor'),fit=box.locator('.fitLab');
    const label=(root,name)=>root.getByLabel(name,{exact:true});
    const fill=async(root,pairs)=>{for(const [k,v] of Object.entries(pairs))await label(root,k).fill(String(v))};
    const enter=async(root,prefix,vals)=>fill(root,Object.fromEntries(['L','a','b'].map((x,i)=>[prefix+' '+x,vals[i]])));
@@ -93,7 +93,7 @@ app.post('/api/colour-advisor',(q,r)=>{
    assert.equal(await label(fit,'Kontrol b').inputValue(),'');
    assert.equal(await label(fit,'Ölçülen L').first().inputValue(),'');
    await box.locator('select').first().selectOption('net');assert.ok(await fit.isHidden());
-   await open(box,'Renk danışmanı');
+   await open(box,'Renk danışmanı');await p.locator('[data-rd-go=pilot]').click();
    await p.locator('#universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const out=p.locator('#expertProjectOut');

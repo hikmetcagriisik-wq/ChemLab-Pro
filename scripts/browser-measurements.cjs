@@ -144,7 +144,7 @@ async function run(width){
      !new TextDecoder().decode(b).includes('DEMO-2');
    }));
    const memory=p.locator('#trialMemory');
-   if(!await memory.evaluate(n=>n.open))await memory.locator('summary').first().click();
+   await p.locator('[data-rd-go=kayit]').click();if(!await memory.evaluate(n=>n.open))await memory.locator('summary').first().click();
    await memory.locator('.investigationLog > summary').first().click();
    await memory.getByText(/Tek numuneyle iki olasılık/).first().waitFor();
    await click(memory.locator('.investigationLog'),'Kurutma kaydını aç');

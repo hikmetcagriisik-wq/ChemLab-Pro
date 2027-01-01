@@ -52,7 +52,7 @@ require('../expert').mount(app,{
     if(q.url().endsWith('/api/expert/continue'))posts.push(Object.keys(q.postDataJSON()));
     return r.continue();
    });
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
    const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut'),card=out.locator('.rdContinue');
    const before=calls,startQueries=queries;stopAt=before+3;
    await click('Fikir geliştir');

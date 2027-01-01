@@ -33,7 +33,7 @@ async function main(){
     await p.addInitScript(value=>sessionStorage.setItem('chemlab_access_token',value),secret);
     await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
     p.on('dialog',d=>d.accept());p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base);await p.locator('#rdComposer').waitFor({state:'attached'});return p;
+    await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor({state:'attached'});return p;
    };
    const start=await open(),before=count;
    await start.evaluate(()=>{

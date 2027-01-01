@@ -40,7 +40,7 @@ async function run(){
    return r.continue();
   });
   p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(base,{timeout:80000});p.setDefaultTimeout(9000);
+  await p.goto(base+'/#pilot',{timeout:80000});p.setDefaultTimeout(9000);
   const button=name=>p.getByRole('button',{name,exact:true});
   await p.locator('#rdComposer').waitFor();
   for(const [question,verify] of scenarios){

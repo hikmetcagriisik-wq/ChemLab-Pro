@@ -32,13 +32,13 @@ async function run(){
    });
    const el=id=>p.locator('#'+id),fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    const click=name=>p.getByRole('button',{name,exact:true}).first().click();
-   await p.goto(base);await el('rdComposer').waitFor();
-   await p.locator('#rdComposer .rdSecondaryActions>summary').click();await click('Excel arşivi aç');
+   await p.goto(base+'/#pilot');await el('rdComposer').waitFor();
+   await p.locator('[data-rd-go=araclar]').click();await p.locator('#rdView-araclar .rdSecondaryActions>summary').click();await click('Excel arşivi aç');
    await c.setOffline(true);
    await el('privateFile').setInputFiles(file(source));
    const host=el('archiveInventory'),filter=host.getByLabel('İnceleme türü');
    await el('wbReturn').click();
-   const menu=p.locator('#rdComposer .rdSecondaryActions').first();
+   const menu=p.locator('#rdView-araclar .rdSecondaryActions').first();
    if(!await menu.evaluate(n=>n.open))await menu.locator('summary').first().click();
    await click('Reçete sayımı');await filter.waitFor();
    assert.equal(await host.evaluate(n=>n.open),true);

@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v182 · Değerlendirme kuralları
+
+Hedef tona zıt pigment, pH aralığı dışındaki pigment, faz uyumsuzluğu, %100 olmayan toplam ve %15–50 dışındaki sprey besleme kırmızıdır ve gösterilmez. Işık hassasiyeti, izin belirsizliği ve ekipman şartı sarıdır, çözüm notuyla gösterilir. E-kodsuz etiketi yalnız bütün bileşenler gıda sayılıyorsa ve katalogda E kodu yoksa verilir. Renklendirici gıda sayılma kararı zenginleşme oranına bağlıdır ve ayrıca doğrulanır. Puan başarı olasılığı değildir.
+
 ## v180 · Danışman kuralları
 
 Varsayılan değer kullanıcıya gösterilmeden kullanılmaz. Kurkumin, lutein, beta-karoten, likopen ve biksin yağda çözelti değil, öğütülmüş süspansiyon sayılır. Antosiyaninle pH 4 altında mor sözü verilmez. Ters akımlı kolonda çözücü bir kez şarj edilir, kademe sayısıyla çarpılmaz. Ekstraksiyon sekmesine kuru madde bazında hammadde yazılır. Kaynağı belirtilmemiş oran pilot varsayımıdır. AB durumu etiketi kategori izni veya doz sınırı değildir.

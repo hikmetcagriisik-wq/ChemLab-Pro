@@ -1201,6 +1201,8 @@ body.mentorPrinting .mentorSheet{display:block!important;color:#000;background:#
 
 /* Studio sections: grouped side menu, one section on screen at a time */
 .rdView[hidden]{display:none!important}
+/* The laboratory mode has no side menu, so it keeps every section visible. */
+body.rd-legacy .rdView[hidden]{display:block!important}
 .rdShell{display:block}
 @media screen{
 body.rd-modern:not(.rd-legacy)[data-section=dashboard] #universalWorkspace>summary{display:none}

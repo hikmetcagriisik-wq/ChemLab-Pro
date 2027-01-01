@@ -9,24 +9,39 @@ async function run(width){
  const base='http://127.0.0.1:'+srv.address().port;let browser;
  try{
   browser=mobile?await webkit.launch():await chromium.launch({executablePath:process.env.BROWSER_PATH});
-  const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),errors=[],sent=[];
+  const c=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),errors=[],sent=[],rooms=[];
   let state={ok:true,openai:true,claude:false},reply={status:200,json:{ok:true,calls:1,answers:[{provider:'OpenAI',model:'test',summary:'<b>Özet</b> yanıt',risks:['Risk A'],improvements:[],tests:['Test A'],usage:{input:100,output:50}}]}};
   await c.addInitScript(()=>{sessionStorage.setItem('chemlab_access_token','synthetic-access-key-000000000000')});
   await c.route('**/*',r=>{
    const q=r.request(),u=new URL(q.url());if(u.origin!==base)return r.abort();
    if(u.pathname==='/api/mentor/status')return r.fulfill({json:state});
    if(u.pathname==='/api/mentor'){sent.push(q.postData());return r.fulfill(reply)}
+   if(u.pathname.startsWith('/api/room')){if(q.method()==='POST')rooms.push(q.postData());return r.continue()}
    if(q.method()==='POST'){sent.push('UNEXPECTED '+u.pathname);return r.abort()}
    return r.continue();
   });
   const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base,{waitUntil:'domcontentloaded'});
-  const card=p.locator('#mentor'),ask=p.locator('#mentorAsk'),btn=n=>card.getByRole('button',{name:n,exact:true});await ask.waitFor();
+  const card=p.locator('#mentor'),ask=p.locator('#mentorAsk'),btn=n=>card.getByRole('button',{name:n,exact:true}),tab=n=>card.getByRole('tab',{name:n,exact:true}).click();await ask.waitFor();
   const fits=async at=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),width+' px overflow · '+at);
   // Nothing typed at all still gives a complete, balanced design with its assumptions listed.
   await btn('Benim için tasarla').click();await card.getByText('Sizin yerinize varsaydıklarım').waitFor();
   const sum=()=>card.locator('.mentorRoute table').first().locator('tbody td:nth-child(2)').allInnerTexts().then(x=>x.reduce((a,v)=>a+Number(v.replace('.','').replace(',','.')),0));
   assert.ok(Math.abs(await sum()-100)<.05);await fits('design');
+  // One section on screen; every old tab stays one click away.
+  assert.equal(await p.locator('.rdView:visible').count(),1);
+  const side=p.locator('.rdSide');assert.equal(await side.locator('.rdSideGroup .rdSideItem').count(),await p.locator('.nav-tab[data-tab]').count()-1);
+  for(const id of ['pilot','araclar','takip','kayit','ayar']){await side.locator('[data-rd-go='+id+']').click();assert.deepEqual(await p.locator('.rdView:visible').evaluateAll(n=>n.map(x=>x.dataset.rdView)),[id]);await fits(id)}
+  await side.locator('[data-rd-go=danisman]').click();
+  // Options, filters, evaluation card, lessons.
+  await ask.fill('Yoğurt için çilek pembesi');await btn('Benim için tasarla').click();
+  const chips=card.locator('.mentorChips button');assert.ok(await chips.count()>=3);
+  await card.locator('.mentorFilters').getByRole('button',{name:'E-kodsuz',exact:true}).click();
+  assert.ok((await chips.filter({visible:true}).allInnerTexts()).every(t=>/E-kodsuz/.test(t)));
+  await card.locator('.mentorFilters').getByRole('button',{name:'Hepsi',exact:true}).click();
+  await tab('Değerlendirme');assert.equal(await card.locator('.mentorRoute .mentorScore').count(),4);await card.getByText('Bu reçete neden onaylandı?').waitFor();assert.equal(await card.locator('.mentorRoute .mentorTalk section').count(),3);await fits('evaluation');
+  await tab('Öğren');assert.ok(await card.locator('.mentorTeach section').count()>=3);await fits('learn');
+  await tab('Yapılış');await fits('steps');await ask.fill('');await btn('Benim için tasarla').click();
   for(const family of ['Çeşni','Parlatıcı','Renklendirici']){await btn(family).click();await card.locator('.mentorExamples button').first().click();assert.ok(Math.abs(await sum()-100)<.05,family)}
   await card.locator('.mentorChips button').nth(1).click();assert.equal(await card.locator('.mentorChips button').nth(1).getAttribute('aria-pressed'),'true');
   // Light and dark text must stay readable against the card.
@@ -38,11 +53,12 @@ async function run(width){
   // A hovered table row once turned dark under dark text.
   await card.locator('.mentorRoute table').first().locator('tbody tr').nth(1).hover();
   assert.deepEqual(await contrast(),[]);
+  for(const t of ['Değerlendirme','Öğren','Reçete']){await tab(t);assert.deepEqual(await contrast(),[],t)}
   await p.evaluate(()=>document.body.classList.remove('rd-light'));assert.deepEqual(await contrast(),[]);await p.evaluate(()=>document.body.classList.add('rd-light'));
   // Missing material, own prices, printable sheet and the trial log all stay on the device.
   await p.locator('#mentorKg').fill('25');await btn('Benim için tasarla').click();
-  await card.getByText('Bu hammadde elimde yok').click();await card.getByLabel('Elimde olmayan hammadde').waitFor();
-  await card.getByText('Hammadde maliyeti').click();await card.getByText(/^Eksik fiyat/).waitFor();
+  await tab('Maliyet ve ikame');await card.getByLabel('Elimde olmayan hammadde').waitFor();
+  await card.getByText(/^Eksik fiyat/).waitFor();
   for(const i of await card.locator('input[aria-label$="kg fiyatı"]').all())await i.fill('10');await card.getByText(/^Parti 250 · 1 kg 10/).waitFor();await fits('cost');
   await p.evaluate(()=>{window.__sheet=null;window.print=()=>{window.__sheet=document.querySelector('.mentorSheet').textContent;window.dispatchEvent(new Event('afterprint'))}});
   await btn('Üretim föyü yazdır').click();assert.match(await p.evaluate(()=>window.__sheet),/DENEME TASLAĞI.*Lot no/s);assert.equal(await p.locator('.mentorSheet').count(),0);
@@ -58,7 +74,7 @@ async function run(width){
   await p.locator('#mentorKg').fill('');
   // AI: exact preview, one request, text rendered as text.
   await ask.fill('GİZLİ-MÜŞTERİ için mor yoğurt');await btn('Benim için tasarla').click();
-  await card.getByText('Ortak uzman masası · Claude + ChatGPT').click();
+  await tab('Uzman masası');
   const gpt=btn('ChatGPT ile sor · 1 çağrı');await p.waitForFunction(()=>[...document.querySelectorAll('#mentor button')].some(b=>/^ChatGPT ile sor/.test(b.textContent)&&!b.disabled));
   assert.equal(await btn('Claude ile sor · 1 çağrı').isDisabled(),true);
   await card.getByText('Gönderilecek özeti gör').click();const preview=JSON.parse(await card.locator('pre').innerText());
@@ -69,6 +85,7 @@ async function run(width){
   await gpt.click();await card.getByText(/Dakikalık token sınırı/).waitFor();assert.equal(sent.length,2);await fits('ai');
   // Key-free desk: copy, paste both answers, verify locally, then adopt the agreed change.
   await p.evaluate(()=>{window.__copied=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied.push(t)}}})});
+  await card.getByText('Kopyala-yapıştır ile ilerle').click();
   const head=await card.locator('.mentorRoute table').first().locator('tbody tr').first(),first=preview.rows[0],next=Number((first[1]*1.1).toFixed(2));
   const say=(changes,extra={})=>'Yanıt:\n```json\n'+JSON.stringify({summary:'Sentetik görüş',risks:['r'],improvements:[],tests:[],objections:[],changes,...extra})+'\n```';
   await btn('3. Yanıtları doğrula').click();await card.getByText('Önce en az bir yanıtı yapıştırın.').waitFor();
@@ -78,8 +95,16 @@ async function run(width){
   const copied=await p.evaluate(()=>window.__copied);assert.equal(copied.length,2);assert.match(copied[1],/Sentetik görüş/);assert.doesNotMatch(copied.join(),/GİZLİ|MÜŞTERİ/);
   await btn('3. Yanıtları doğrula').click();const box=card.locator('.mentorProposals input[type=checkbox]');await box.first().waitFor();
   assert.deepEqual(await box.evaluateAll(n=>n.map(x=>[x.checked,x.disabled])),[[true,false],[false,true]]);assert.deepEqual(await contrast(),[]);await fits('desk');
+  // Live desk: both sides speak through the same room and the page shows it without a key.
+  await btn('Canlı masayı aç').click();const code=await card.locator('.mentorCode strong').innerText();assert.match(code,/^[A-Z0-9]{4}(-[A-Z0-9]{4}){2}$/);
+  assert.match(await card.getByRole('link',{name:/Claude’u masaya çağır/}).getAttribute('href'),new RegExp('^https://claude\\.ai/new\\?q=.*'+code));
+  const put=(who,text,verdict)=>fetch(base+'/api/room/'+code,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who,text,verdict})}).then(r=>r.json());
+  assert.equal((await put('claude',say([{op:'set',id:first[0],to:'',pct:next,why:'n'}]),'revizyon')).ok,true);assert.equal((await put('chatgpt',say([{op:'set',id:first[0],to:'',pct:next,why:'evet'}]),'revizyon')).ok,true);
+  await card.locator('.mentorLive .mentorTalk section').nth(1).waitFor();assert.deepEqual(await contrast(),[]);await fits('live');
+  assert.equal(rooms.length,1);assert.deepEqual(JSON.parse(rooms[0]).packet,preview);
+  await box.first().waitFor();
   await btn('Seçilenlerle yeni reçete oluştur').click();await card.getByText('İlk reçeteyle karşılaştır').waitFor();assert.ok(Math.abs(await sum()-100)<.05);
-  await card.getByText('✓ İki uzman incelemesi').waitFor();await head.waitFor();assert.equal(sent.length,2);await fits('adopted');
+  await tab('Değerlendirme');await card.getByText('✓ İki uzman incelemesi').waitFor();await tab('Reçete');await head.waitFor();assert.equal(sent.length,2);await fits('adopted');
   // Own recipe stays on the device.
   await card.getByText('Kendi reçetemi denetle').click();await card.getByLabel('Denetlenecek reçete').fill('Tuz 60\nGizemli toz 10');await btn('Hataları bul').click();
   await card.locator('td',{hasText:'Tanınmadı'}).waitFor();assert.ok(await card.locator('.mentorFindings .stop,.mentorFindings .warn').count()>0);assert.equal(sent.length,2);
@@ -92,10 +117,12 @@ async function run(width){
   await btn('Ekstraksiyon sekmesini aç').click();await p.locator('#exRawKg').waitFor();
   const v=id=>p.locator('#'+id).inputValue();assert.match(await v('exRawMaterial'),/pancar/i);
   assert.ok(Math.abs(Number(await v('exRawKg'))*Number(await v('exRatio'))-400)<5);assert.ok(await v('exTemp')&&await v('exPh'));
-  await p.locator('#exTemp').fill('33');const bar=p.locator('#tab-extract .mentorBar');await bar.locator('input').fill('paprika');await bar.getByRole('button').click();
+  await p.locator('#exTemp').fill('33');const bar=p.locator('#tab-extract .mentorBar');await bar.locator('input').fill('paprika');await bar.getByRole('button',{name:'Benim yerime doldur'}).click();
   await bar.getByText(/size ait 1 alan korundu/).waitFor();assert.equal(await v('exTemp'),'33');assert.match(await v('exRawMaterial'),/biber|paprika/i);
-  await p.evaluate(()=>ChemExpert.openTool('food'));const food=p.locator('#tab-food .mentorBar');await food.locator('input').fill('vegan peynir çeşnisi');await food.getByRole('button').click();
+  assert.equal(await bar.locator('.mentorScore').count(),4);
+  await p.evaluate(()=>ChemExpert.openTool('food'));const food=p.locator('#tab-food .mentorBar');await food.locator('input').fill('vegan peynir çeşnisi');await food.getByRole('button',{name:'Benim yerime doldur'}).click();
   await p.locator('#pilotSummary').filter({hasText:'Toplam %100'}).waitFor();await fits('food');
+  await p.evaluate(()=>ChemExpert.openTool('prod'));const dry=p.locator('#tab-prod .mentorBar');await dry.locator('input').fill('kırmızı 20 kg');await dry.getByRole('button',{name:'Benim yerime doldur'}).click();assert.ok(Number(await v('sdCarrierMass'))>0);await fits('prod');
   assert.deepEqual(sent.filter(x=>x.startsWith('UNEXPECTED')),[]);assert.deepEqual(errors,[]);
   if(process.env.CHEMLAB_SHOTS)await p.screenshot({path:process.env.CHEMLAB_SHOTS+'/mentor-'+width+'.png'});
  }finally{await browser?.close();srv.close()}

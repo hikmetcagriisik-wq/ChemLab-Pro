@@ -67,3 +67,29 @@ test('teaching notes exist for known materials only and read as short facts',()=
  for(const id of Object.keys(E.HUE))assert.ok(C.get(id)?.group==='colour',id);
  for(const id of Object.keys(E.GUARD))assert.ok(C.get(id),id);
 });
+
+test('a recipe written elsewhere gets the same card, and too many unknown names get none',()=>{
+  const M=require('../public/mentor');
+  const good=M.score([{name:'Lutein yağda çözünür ticari preparat',pct:4},{name:'Rafine ayçiçek yağı',pct:96}],{kind:'colorant_preparation',phase:'oil',text:'Mayonez için sarı renklendirici',colour:true});
+  assert.equal(good.ok,true);assert.equal(good.scores.length,4);assert.notEqual(good.level,'stop');assert.equal(good.teach.length,2);
+  const wrong=M.score([{name:'Karmin',pct:10},{name:'RO su',pct:90}],{kind:'colorant_preparation',phase:'water',text:'Krema için fıstık yeşili renklendirici',colour:true});
+  assert.equal(wrong.level,'stop');
+  const short=M.score([{name:'Tuz',pct:50},{name:'Şeker',pct:40}],{kind:'dry_seasoning'});
+  assert.equal(short.level,'stop');
+  const partly=M.score([{name:'Tuz',pct:95},{name:'XQZ karışımı',pct:5}],{kind:'dry_seasoning'});
+  assert.equal(partly.ok,true);assert.deepEqual(partly.unknown,['XQZ karışımı']);assert.ok(partly.scores.every(s=>!s.notes.some(n=>/^Toplam/.test(n.text))));assert.equal(partly.clean,false);
+  const none=M.score([{name:'XQZ',pct:60},{name:'Tuz',pct:40}]);
+  assert.equal(none.ok,false);assert.deepEqual(none.unknown,['XQZ']);assert.equal(M.score([]).ok,false);
+});
+
+test('spray options fill the dryer tab with streams that close the feed solids',()=>{
+  const M=require('../public/mentor');let seen=0;
+  for(const text of ['kırmızı 20 kg','mavi 20 kg','sarı 20 kg','pembe 20 kg']){
+    const d=M.design({text,family:'colour',form:'spray'});
+    d.routes.forEach((r,i)=>{const p=M.fills(d,i).prod;if(r.kind!=='spray'){assert.equal(p,undefined);return}seen++;
+      const mass=p.sdExtractMass+p.sdAddedWater+p.sdCarrierMass+(p.sdOtherMass||0),dry=p.sdExtractMass*p.sdExtractPct/100+p.sdCarrierMass*.95+(p.sdOtherMass||0);
+      assert.ok(Math.abs(mass-20)<.01,r.title);assert.ok(Math.abs(dry/mass*100-r.feed.solids)<.3,r.title+' '+dry/mass*100);assert.notEqual(p.sdKind,'none');
+    });
+  }
+  assert.ok(seen>=8);
+});

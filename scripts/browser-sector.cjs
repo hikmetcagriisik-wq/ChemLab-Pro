@@ -25,10 +25,10 @@ async function run(width){
   });
   const p=await c.newPage();p.setDefaultTimeout(20000);
   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>{dialogs.push(d.message());return accept?d.accept():d.dismiss()});
-  await p.goto(base,{waitUntil:'domcontentloaded'});
+  await p.goto(base+'/#pilot',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.StudioJobs?.token());
   const box=p.locator('.rdSector'),status=box.locator('[role=status]').first(),click=n=>box.getByRole('button',{name:n,exact:true}).click();
-  const reveal=async()=>{for(const d of await p.locator('details:has(.rdSector)').all())if(!await d.evaluate(e=>e.open))await d.locator(':scope>summary').click();if(!await box.evaluate(e=>e.open))await box.locator(':scope>summary').click()};
+  const reveal=async()=>{await p.locator('[data-rd-go=takip]').click();for(const d of await p.locator('details:has(.rdSector)').all())if(!await d.evaluate(e=>e.open))await d.locator(':scope>summary').click();if(!await box.evaluate(e=>e.open))await box.locator(':scope>summary').click()};
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),width+' px overflow');
   await reveal();
   // A company name needs its own consent. Search operators are refused locally.
@@ -39,7 +39,7 @@ async function run(width){
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
   accept=true;await click('Takibe ekle');await box.getByText(/takibe alındı/).waitFor();
   assert.match(await box.locator('.sectorFirms li a').getAttribute('href'),/^https:\/\/news\.google\.com\/search\?.*%22%C3%96rnek%20Renk%20Sanayi%22$/);assert.equal(bodies.length,0);
-  await p.locator('#universalBrief').fill('PRIVATE gizli reçete ve müşteri');
+  await p.locator('[data-rd-go=pilot]').click();await p.locator('#universalBrief').fill('PRIVATE gizli reçete ve müşteri');await p.locator('[data-rd-go=takip]').click();
   answer=()=>({ok:true,topic:'colour',at:Date.now(),sources:[{label:'openFDA',state:'ok',records:1},{label:'EFSA',state:'unavailable',records:0}],
    rows:[row('fda','Synthetic sauce recall',{level:'1',note:'Undeclared dye'}),row('news','Örnek Renk opens new plant',{company:true}),row('news','<img src=x onerror=alert(1)> study on pigment stability'),{source:'news',title:'bad',url:'javascript:alert(1)',date:today}]});
   await click('Bugünün bültenini hazırla');await status.getByText(/Bülten kısmi/).or(box.getByText(/Bülten kısmi/)).first().waitFor();

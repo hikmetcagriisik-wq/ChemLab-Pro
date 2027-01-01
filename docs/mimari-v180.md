@@ -38,10 +38,29 @@ On uzman (bilim, makale, proses, kimya, gıda, endüstri, makine, Ar-Ge, kalite,
 
 Kanıt düzeyi beş basamaktır: kural denetimi, iki uzman incelemesi, ilk başarılı deneme, üç başarılı tekrar, ısı ve ışık dayanımı. Yapay zekâ yalnız ikinci basamağı sağlar.
 
+## Çift motor ve değerlendirme · v182
+
+Her danışman çıktısı ekrana gelmeden önce cihazda üç adımdan geçer.
+
+1. **Taslak · Claude Motoru.** Formülasyon, kimya, temiz etiket ve hammadde gerekçesi.
+2. **Proses ve risk denetimi · ChatGPT Motoru.** Kütle dengesi, besleme, ekipman ve üretim riski.
+3. **Ortak onay.** Dört puan, neden onaylandığı, risk ve çözüm notu.
+
+Bu motorlar sabit kurallardır (`public/evaluation.js`). Adları görev dağılımını anlatır, gerçek model yanıtı değildir. Kırmızı bulgu çıkarsa taslak en çok altı kez düzeltilir ve baştan denetlenir. Düzelmeyen taslak elenir ve nedeniyle listelenir.
+
+Aynı kart Ar-Ge, Tasarım, Çeşni, Ekstraksiyon ve Üretim sekmelerinde, çevrimdışı pilotta, AI raporundaki reçetelerde ve kendi reçetenizin denetiminde çalışır. Dışarıdan gelen reçetenin en az %90’ı katalogda tanınmazsa puan verilmez. Dışarıdan gelen reçete kendiliğinden değiştirilmez, kırmızıysa “uygulamayın” uyarısı açılır.
+
+## Canlı masa · v182
+
+`POST /api/room` tek kullanımlık, rastgele kodlu bir masa açar. Claude ve ChatGPT `masa_oku` ve `masa_yaz` araçlarıyla aynı masaya yazar. Masa yalnız doğrulanmış anonim paketi, temizlenmiş görüşleri ve kural sonuçlarını bellekte tutar, iki saatte silinir. En çok üçer tur vardır. Sunucu hiçbir model çağırmaz. Okuma ve yazma istek sınırına tabidir.
+
+Seçim sırası maliyete göredir: cihazdaki motorlar (ücretsiz), canlı masa (mevcut abonelikler), API (çağrı başına ücret).
+
 ## Bağlantı yolları
 
 | Yol | API anahtarı | Durum |
 |---|---|---|
+| Canlı masa: iki uygulama aynı kodla birbirini okur | Gerekmez, bağlayıcı gerekir | Hazır. Gerçek hesaplarla deneme kullanıcıda |
 | Anahtarsız ortak masa: iki soruyu kopyala, iki yanıtı yapıştır, doğrula | Gerekmez | Hazır |
 | MCP bağlayıcısı: `https://…/mcp` | Gerekmez, uygulama hesabı gerekir | Sunucu hazır. Claude ve ChatGPT hesabında ekleme adımını kullanıcı yapar |
 | OpenAI API | `OPENAI_API_KEY` sunucuda | Mevcut ayar kullanılır |
