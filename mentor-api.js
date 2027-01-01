@@ -1,7 +1,7 @@
 'use strict';
 // One compact, anonymous question per click. The wire holds catalogue ids and generic numbers only.
 // Roles, wire format and answer parsing live in public/hybrid.js, shared with the page and MCP.
-const H=require('./public/hybrid');
+const H=require('./public/hybrid'),S=require('./public/studio'),V=require('./public/evidence');
 const {TOPICS}=H,clean=H.context;
 const oneOf=(v,list)=>list.includes(v)?v:null;
 function answer(d){
@@ -23,9 +23,36 @@ function problem(e,name){
  if(s)return {status:e.status===429?429:502,error:label+' '+s+'.'};
  return {status:502,error:e instanceof TypeError?label+' bağlantısı kurulamadı.':label+' yanıtı alınamadı.'};
 }
-function mount(app,{auth,limit,status,admit,record,openai,claude}){
+// Curated findings plus live records for the pigments that fit this target. A failed lookup never blocks the design.
+async function gather(b,evidence){
+ const pigments=b.family==='colour'?require('./public/mentor').pigmentsFor(b.colour):[],ids=V.topics({pigments},b),why=V.stress({kind:''},b);
+ const fixed=V.facts(ids).map(x=>({title:x.title,year:x.year,url:x.url,text:x.text}));
+ const live=evidence?(await Promise.allSettled(ids.slice(0,3).map(id=>evidence.look(id,why)))).flatMap(x=>x.status==='fulfilled'?(x.value||[]).filter(p=>p.text).slice(0,2):[]):[];
+ const seen=new Set();return [...fixed.slice(0,4),...live,...fixed.slice(4)].filter(x=>!seen.has(x.url)&&seen.add(x.url)).slice(0,8);
+}
+function mount(app,{auth,limit,status,admit,record,openai,claude,evidence}){
  let busy=false;
  app.get('/api/mentor/status',(_req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,openai:status().openai===true,claude:claude.ready()})});
+ // Design from an empty page: free literature first, then exactly one model call. The page verifies the result.
+ app.post('/api/mentor/design',auth,limit,async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const ctx=S.context(req.body?.packet);if(!ctx)return res.status(400).json({ok:false,error:'Tasarım özeti geçersiz. Talebi yeniden yazın.'});
+  let first=null;if(req.body?.first){first=S.proposal(req.body.first);if(!first)return res.status(400).json({ok:false,error:'İlk tasarım okunamadı.'})}
+  if(busy)return res.status(409).json({ok:false,error:'Başka danışman sorusu sürüyor.'});
+  if(!status().openai)return res.status(409).json({ok:false,error:'OpenAI yapılandırılmadı. Anahtarsız yolu kullanın.'});
+  if(!admit(['openai'],res,false))return;
+  busy=true;const cancel=new AbortController(),closed=()=>{if(!res.writableEnded)cancel.abort()};res.on('close',closed);
+  try{
+   const papers=await gather(ctx.brief,evidence),{system,user}=S.request('openai',ctx,papers,first);
+   if(cancel.signal.aborted)return;
+   record('openai');
+   const d=await openai(system,user,{draft:true,outputLimit:8000,signal:AbortSignal.any([cancel.signal,AbortSignal.timeout(170000)])}),p=S.proposal(JSON.parse(d.answer));
+   if(!p)throw Object.assign(Error('empty'),{status:502,safe:'Yanıtta okunabilir reçete yoktu.'});
+   const n=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+   res.json({ok:true,design:p,papers,calls:1,model:typeof d.model==='string'&&/^[\w.:-]{1,80}$/.test(d.model)?d.model:null,usage:{input:n(d.usage?.input),output:n(d.usage?.output)}});
+  }catch(e){if(cancel.signal.aborted)return;const p=problem(e,'openai');res.status(p.status).json({ok:false,error:p.error+' Otomatik tekrar yok.'})}
+  finally{busy=false;res.off('close',closed)}
+ });
  app.post('/api/mentor',auth,limit,async(req,res)=>{
   res.set('Cache-Control','no-store');
   const context=clean(req.body?.packet),topic=Object.hasOwn(TOPICS,req.body?.topic||'')?req.body.topic:null,mode=oneOf(req.body?.mode,['openai','claude','both']);
@@ -63,4 +90,4 @@ function mount(app,{auth,limit,status,admit,record,openai,claude}){
   }finally{busy=false;res.off('close',closed)}
  });
 }
-module.exports={mount,clean,answer,problem,TOPICS};
+module.exports={mount,gather,clean,answer,problem,TOPICS};

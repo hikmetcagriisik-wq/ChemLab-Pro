@@ -16,6 +16,11 @@
  const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:348,grape_skin:340,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,carmine:355,monascus:5,
   spirulina:235,spirulina_acid:235,jagua:250,gardenia_blue:250,butterfly_pea:265,brilliant_blue:220,indigotine:255,safflower:95,gardenia_yellow:92,curcumin:95,turmeric_root:90,lutein:80,riboflavin:95,tartrazine:95,
   beta_carotene:65,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
+ // Colour strength:
+ // Grams of the commercial colour form per kg of a clear drink for a medium shade. Order-of-magnitude
+ // starting points for a typical standardised form, to be replaced by the supplier's colour strength.
+ const NEED={black_carrot:1,black_carrot_juice:3,red_radish:1.2,radish_juice:3.5,purple_potato:1.3,purple_potato_juice:3.5,red_cabbage:1.3,grape_skin:2,hibiscus:3,elderberry:1.5,beet:3,beet_juice:5,beet_powder:10,carmine:.1,spirulina:1.5,spirulina_acid:1.5,safflower:1.5,
+  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.05,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
  // Hue arc a component may come from. Outside it, the pigment dirties the target (red in green gives brown).
  const ARC={red:[315,75],orange:[335,105],yellow:[35,130],green:[62,265],blue:[195,305],purple:[215,40],pink:[295,75]};
  const inside=(a,[from,to])=>from<=to?a>=from&&a<=to:a>=from||a<=to;
@@ -24,7 +29,7 @@
  const LABEL={red:'kırmızı',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',pink:'pembe',brown:'kahverengi',black:'siyah',white:'beyaz'};
  const TONES=[['fıstık yeşili','green',/fistik/,118,'sarı alt tonlu'],['nane yeşili','green',/\bnane/,160,'mavi alt tonlu'],['zeytin yeşili','green',/zeytin/,105,'sarı-kahve alt tonlu'],['çimen yeşili','green',/cimen/,132,'canlı, hafif sarı'],
   ['turkuaz','blue',/turkuaz/,205,'yeşil alt tonlu'],['gökyüzü mavisi','blue',/gokyuzu|bebek mavi/,235,'açık'],['lacivert','blue',/lacivert/,255,'mor alt tonlu'],['limon sarısı','yellow',/limon sari/,97,'yeşile yakın, parlak'],['altın sarısı','yellow',/altin sari|hardal sari/,75,'turuncu alt tonlu'],
-  ['somon','pink',/somon/,20,'turuncu alt tonlu'],['fuşya','pink',/fusya/,335,'mor alt tonlu'],['bordo','red',/bordo|visne/,358,'mavi alt tonlu koyu'],['domates kırmızısı','red',/domates|ketcap/,28,'turuncu alt tonlu'],['şeftali','orange',/seftali|kayisi/,55,'açık, sarıya yakın'],['lila','purple',/lila|eflatun/,305,'açık']];
+  ['somon','pink',/somon/,20,'turuncu alt tonlu'],['fuşya','pink',/fusya/,335,'mor alt tonlu'],['bordo','red',/bordo|visne|koyu kirmizi/,358,'mavi alt tonlu koyu'],['domates kırmızısı','red',/domates|ketcap/,28,'turuncu alt tonlu'],['şeftali','orange',/seftali|kayisi/,55,'açık, sarıya yakın'],['lila','purple',/lila|eflatun/,305,'açık']];
  const tone=text=>{const x=TONES.find(t=>t[2].test(text||''));return x?{name:x[0],colour:x[1],hue:x[3],under:x[4]}:null};
  const gap=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
  const angle=(id,ph)=>{if(!Object.hasOwn(HUE,id))return null;if(PH_SHIFT.has(id)&&ph!==null&&ph!==undefined){if(ph>=6)return 255;if(ph>=4)return 325}return HUE[id]};
@@ -39,7 +44,7 @@
   }
   const goal=wanted(b),arc=b.tone?.name==='turkuaz'&&b.colour==='blue'?[120,305]:ARC[b.colour];let x=0,y=0,total=0;const wrong=[];
   for(const r of colours){
-   const a=angle(r.id,b.ph);if(a===null)continue;total+=r.pct;x+=Math.cos(a*Math.PI/180)*r.pct;y+=Math.sin(a*Math.PI/180)*r.pct;
+   const a=angle(r.id,b.ph);if(a===null)continue;const w=r.pct/(NEED[r.id]||1);total+=w;x+=Math.cos(a*Math.PI/180)*w;y+=Math.sin(a*Math.PI/180)*w;
    if(!inside(a,arc))wrong.push(r.id);
   }
   if(!total){out.push({level:'stop',code:'hue',ids:colours.map(r=>r.id),text:'Hedef '+name+', seçilen pigment bu rengi vermez.'});return out}
@@ -48,6 +53,13 @@
   if(off>60)out.push({level:'stop',code:'hue',ids:colours.map(r=>r.id),text:'Bu pigmentler hedef '+name+' tonundan çok uzak.'});
   else if(off>35)out.push({level:'warn',code:'tone',text:'Ton tam '+name+' olmayabilir'+(b.ph!==null&&b.ph!==undefined&&colours.some(r=>PH_SHIFT.has(r.id))?'. pH '+f(b.ph)+' ürününde antosiyanin '+(b.ph<4?'kırmızı-pembeye':b.ph<6?'mor-pembeye':'maviye')+' döner':'')+'.',fix:'1 g renk ile üründe ton denemesi yapın, L*a*b* ölçüp hedefle karşılaştırın.'});
   return out;
+ }
+
+ // Distance in degrees between the blend and the shade asked for; 0 for neutral colours.
+ function offset(rows,b){
+  if(!b.colour||Object.hasOwn(NEUTRAL,b.colour))return 0;let x=0,y=0;
+  for(const r of rows){const a=get(r.id)?.group==='colour'?angle(r.id,b.ph):null;if(a===null)continue;const w=r.pct/(NEED[r.id]||1);x+=Math.cos(a*Math.PI/180)*w;y+=Math.sin(a*Math.PI/180)*w}
+  return x||y?gap((Math.atan2(y,x)*180/Math.PI+360)%360,wanted(b)):0;
  }
 
  /* ---------- formulation and stability ---------- */
@@ -125,7 +137,7 @@
  }
 
  /* ---------- self-correction ---------- */
- const FILL=['water','md10','md18','ho_sunflower','mct','sunflower','rapeseed','invert_syrup','glucose_syrup','sucrose','corn_starch','rice_flour'];
+ const FILL=['water','md10','md18','ho_sunflower','mct','cocoa_butter','palm_olein','sunflower','rapeseed','invert_syrup','glucose_syrup','sucrose','corn_starch','rice_flour'];
  function rebalance(rows,keep=[]){
   const gapNow=nice(100-rows.reduce((a,r)=>a+r.pct,0));if(Math.abs(gapNow)<1e-6)return rows;
   const fill=FILL.map(id=>rows.find(r=>r.id===id&&!keep.includes(id))).find(r=>r&&r.pct+gapNow>0);
@@ -180,7 +192,7 @@
 
  /* ---------- reasons, in plain words ---------- */
  const GUARD={citric:'pH kaymasını ve metalin soldurmasını önler',na_citrate:'pH’ın ürüne girince oynamasını azaltır',lemon_juice:'E kodu olmadan pH’ı düşürür',k_sorbate:'küf ve mayayı baskılar',na_benzoate:'asitli üründe bozulmayı geciktirir',toco_mix:'yağın acımasını ve rengin oksijenle solmasını geciktirir',gum_arabic:'yağ damlalarının birleşip halka yapmasını önler',osa_starch:'yağ damlasını sarar, tozda yüzey yağını azaltır',pgpr:'su damlalarının yağda birleşip çökmesini önler',ps80:'rengi berrak dağıtır, bulanmayı önler',
-  glycerin:'suyu bağlar, donmayı ve kurumayı azaltır',invert_syrup:'su aktivitesini düşürür, koruyucusuz dayanımı destekler',glucose_syrup:'su aktivitesini düşürür, kristalleşmeyi önler',xanthan:'pigmentin dibe çökmesini önler',md10:'rengi seyreltir, duvara ve torbaya yapışmayı azaltır',trehalose:'kururken mavi proteini korur',silica:'tozun topaklanmasını önler',rice_flour:'E kodu olmadan akışı destekler',k_carbonate:'pigmentin çökmeden çözünmesini sağlar',pea_protein:'E kodu olmadan yağı tutar',
+  glycerin:'suyu bağlar, donmayı ve kurumayı azaltır',invert_syrup:'su aktivitesini düşürür, koruyucusuz dayanımı destekler',glucose_syrup:'su aktivitesini düşürür, kristalleşmeyi önler',xanthan:'pigmentin dibe çökmesini önler',md10:'rengi seyreltir, duvara ve torbaya yapışmayı azaltır',trehalose:'kururken mavi proteini korur',silica:'tozun topaklanmasını önler',rice_flour:'E kodu olmadan akışı destekler',k_carbonate:'pigmentin çökmeden çözünmesini sağlar',pea_protein:'E kodu olmadan yağı tutar',sucrose:'su aktivitesini düşürür, mavi proteini ısıya karşı destekler',ester_gum:'yağı ağırlaştırır, şişe boynunda halkayı önler',ascorbic:'pancar rengini oksijene karşı korur',cocoa_butter:'çikolatanın kristal yapısını bozmadan rengi taşır',
   carnauba:'yüzeyi sertleştirir, çizilmeyi azaltır',beeswax:'filmin çatlamasını önler',candelilla:'vegan film esnekliği verir',lecithin_sf:'mumun eşit yayılmasını sağlar',tapioca_dextrin:'parlak film kurar',pectin:'akmayı önleyen jel kurar',mct:'rengi ve mumu taşır, acımaya dayanıklıdır',ho_sunflower:'acımaya daha dayanıklı yağ fazıdır',salt:'tadı taşır, suyu bağlar',yeast_extract:'tuz azalınca tadı tamamlar'};
  const BETTER={water:'Sulu üründe, hızlı ve kolay dozlama istendiğinde.',susp:'Yağlı krema, dolgu ve çikolata benzeri susuz üründe.',oil:'Yağ fazı olan üründe ve uzun raf ömründe.',ow:'Yağda çözünen renk sulu ürüne girecekse. Bulanık görünüm kabul ediliyorsa.',wo:'Suda çözünen renk yağlı kremaya girecekse.',solubil:'Yağda çözünen renk berrak içecekte kullanılacaksa.',dry:'Toz karışımda, hemen ve kurutucu olmadan üretimde.',spray:'Uzun raf ömrü, kolay nakliye ve toz ürün istendiğinde.',
   'glaze-oil':'Dönen kazanda draje ve jelibonda.','glaze-water':'Meyve, pasta veya astar katında.','glaze-emulsion':'Alkolsüz parlak film istendiğinde.','glaze-alcohol':'En yüksek parlaklık gerekiyorsa ve ex-proof alan varsa.',extraction:'Bu pigmenti kendiniz üretmek istediğinizde.'};
@@ -217,6 +229,6 @@
   }
   return {routes:pass,rejected};
  }
- const api={ENGINES,CRITERIA,HUE,ARC,TARGET,LIGHT,FORM,GUARD,BETTER,tone,hue,findings,card,correct,repair,gate,clean,codes,explain,dialogue};
+ const api={NEED,offset,ENGINES,CRITERIA,HUE,ARC,TARGET,LIGHT,FORM,GUARD,BETTER,tone,hue,findings,card,correct,repair,gate,clean,codes,explain,dialogue};
  if(node)module.exports=api;else root.CLEval=api;
 })(globalThis);

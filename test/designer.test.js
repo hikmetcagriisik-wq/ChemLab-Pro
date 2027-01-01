@@ -1,0 +1,104 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),express=require('express');
+const M=require('../public/mentor'),D=require('../public/designer'),C=require('../public/ingredient-catalog'),S=require('../public/studio'),V=require('../public/evidence'),E=require('../public/evaluation');
+const sum=rows=>rows.reduce((a,x)=>a+x.pct,0),near=(a,b,e=.011)=>assert.ok(Math.abs(a-b)<=e,a+' ≠ '+b),ids=r=>r.rows.map(x=>x.id);
+const first=q=>M.design(q).routes[0];
+test('each pigment has its own matrix, not one shared template',()=>{
+ const b=M.parse('sıvı renk, pH 5'),help=id=>D.matrix('water',[id],b,false).filter(x=>x.id!==id&&x.id!=='water').map(x=>x.id+x.pct).join();
+ const all=['black_carrot','beet','carmine','spirulina','safflower','cu_chlorophyllin','calcium_carbonate','caramel_d'].map(help);assert.equal(new Set(all).size,all.length);
+ for(const kind of ['water','susp','oil','ow','wo','solubil','dry'])for(const x of C.items.filter(x=>x.group==='colour'&&x.eu!=='no'))for(const pure of [false,true]){
+  const rows=D.matrix(kind,[x.id],b,pure);if(rows)near(sum(rows),100,1e-6)}
+});
+test('blend shares follow colour strength, so a strong green needs little mass',()=>{
+ const b=M.parse('kek için fıstık yeşili');D.palette(b,{water:[],oil:[],clean:[],susp:[]});
+ const [yellow,green]=D.shares(['safflower','cu_chlorophyllin'],b);near(yellow+green,100,1e-6);assert.ok(green<10,String(green));
+});
+test('named shades steer the pigment choice',()=>{
+ const cherry=M.design('dondurma sosu için vişne çürüğü');assert.match(cherry.assumed.join(),/vişne çürüğü/);assert.ok(cherry.routes.slice(0,4).every(r=>!r.pigments.some(p=>/tomato|paprika|pepper/.test(p))));assert.ok(cherry.routes[0].pigments.includes('black_carrot_juice'));
+ assert.ok(first('kek için fıstık yeşili').pigments.length===2);
+ const teal=M.design('gazoz için turkuaz');assert.ok(teal.routes.every(r=>!r.pigments.includes('spirulina')),'plain spirulina cannot stand pH 3,2');
+});
+test('the product decides the system',()=>{
+ const cloudy=M.design('meyve suyu için bulanıklık veren turuncu');assert.ok(cloudy.routes.slice(0,2).some(r=>r.kind==='ow'));assert.ok(cloudy.routes.slice(0,4).every(r=>!r.pigments.includes('pepper_ground')));
+ assert.match(cloudy.routes.find(r=>r.kind==='ow').title,/^Bulanıklık/);
+ const choc=M.design('çikolata için kırmızı');for(const r of choc.routes.slice(0,2)){assert.ok(ids(r).includes('cocoa_butter'),r.title);assert.ok(!ids(r).includes('water'))}
+ const coat=M.design('çikolata draje için parlatıcı');assert.equal(coat.routes[0].id,'choco');assert.ok(!ids(coat.routes[0]).includes('mct'));assert.match(coat.routes[0].steps.map(s=>s.how).join(),/%45/);
+});
+test('steps name the materials that are in the table',()=>{
+ for(const q of ['yoğurt için pembe','mavi dondurma','gazoz için kırmızı','çikolata için kırmızı','meyve suyu için bulanıklık veren turuncu'])for(const r of M.design(q).routes){
+  const t=r.steps.map(s=>s.how+s.why+s.watch).join(' ').toLocaleLowerCase('tr');
+  if(/gliserin/.test(t))assert.ok(ids(r).includes('glycerin'),r.title);if(/pgpr/.test(t))assert.ok(ids(r).includes('pgpr'),r.title);
+  if(/ester gam/.test(t))assert.ok(ids(r).includes('ester_gum'),r.title);if(/maltodekstrin/.test(t))assert.ok(ids(r).some(x=>/^md/.test(x)),r.title);
+ }
+});
+test('dose comes from strength and never exceeds a realistic share',()=>{
+ const d=M.design('yoğurt için pembe'),by=id=>d.routes.find(r=>r.pigments.join()===id);
+ assert.ok(by('carmine').need.g<by('beet_juice').need.g);
+ const white=M.design('dondurma sosu için beyaz');for(const r of white.routes)assert.ok(r.need.g<=150);
+ assert.ok(M.design('yoğurt için koyu pembe').routes[0].need.g>d.routes[0].need.g);
+});
+test('every colour design carries a balanced product trial and three other products',()=>{
+ for(const app of ['gazoz','yoğurt','dondurma','mayonez','kek','sucuk','cips','jelibon','krema','çikolata',''])for(const c of ['pembe','yeşil','beyaz','kahverengi']){
+  const d=M.design({text:app+' için '+c,family:'colour'});assert.ok(d.ideas.length>=3);assert.equal(new Set(d.ideas.map(x=>x.title)).size,d.ideas.length);
+  for(const x of d.ideas){near(sum(x.rows),100);assert.ok(x.rows.every(r=>r.pct>0),x.title)}
+  for(const r of d.routes)if(r.product){near(sum(r.product.rows),100);assert.ok(r.product.rows[0].pct>10,r.title+' '+r.product.rows[0].pct)}
+ }
+ for(const [k,list] of Object.entries(D.IDEAS))for(const x of list){const ask=x[7].replace('{renk}','kırmızı');assert.ok(M.design({text:ask}).routes.length,k+' '+ask)}
+});
+
+/* ---- design from an empty page ---- */
+const rec=(title,kind,text,more={})=>({title,kind,rows:text.split(' ').map(x=>({id:x.split(':')[0],pct:Number(x.split(':')[1]),why:'neden'})),steps:[{title:'Karıştır',how:'30 °C',why:'x'}],...more});
+const brief=M.design('yoğurt için pembe').brief,judge=(...r)=>S.judge(S.proposal({analysis:'a',recipes:r}),brief,{by:'ChatGPT',papers:[{title:'K',url:'https://doi.org/10.1/x'}]});
+test('a model recipe is shown only after the rules accept it',()=>{
+ const ok=judge(rec('İyi','water','beet:45 glycerin:20 citric:0.2 water:34.8',{sources:[1,7]}));assert.equal(ok.routes.length,1);assert.equal(ok.routes[0].author,'ChatGPT');assert.equal(ok.routes[0].cited.length,1);assert.ok(ok.routes[0].evaluation.total>0&&ok.routes[0].product);
+ const fixed=judge(rec('Eksik','water','beet:45 glycerin:20 water:33'));near(sum(fixed.routes[0].rows),100,1e-6);assert.match(fixed.routes[0].corrected.join(),/%98/);
+ const emul=judge(rec('Ayrılan','ow','paprika:8 mct:9 water:83'));if(emul.routes[0])assert.ok(ids(emul.routes[0]).includes('gum_arabic'));
+ for(const [r,why] of [[rec('a','water','beet:45 uydurma:2 water:53'),/Katalogda olmayan/],[rec('b','water','beet:45 water:20'),/Toplam/],[rec('c','sihir','beet:45 water:55'),/biçimi/],[rec('d','water','beet:20 beet:25 water:55'),/iki kez/],[rec('e','water','beet:45 titanium_dioxide:1 water:54'),/izin verilen listede değil/],[rec('f','water','beet:-4 water:104'),/geçersiz oran/]]){
+  const x=judge(r);assert.equal(x.routes.length,0,r.title);assert.match(x.rejected[0].why.join(),why)}
+});
+test('reading survives prose and hostile text, and never yields markup or extra ids',()=>{
+ const p=S.read('Elbette!\n```json\n'+JSON.stringify({analysis:'x',recipes:[rec('<img src=x>','water','beet:45 water:55')],products:[{title:'T',what:'w',rows:[{name:'Süt',pct:'%99,5'}]}]})+'\n```\nBitti');
+ assert.equal(p.recipes.length,1);assert.equal(p.products[0].rows[0].pct,99.5);assert.throws(()=>S.read('reçete yok'),/okunabilir/);assert.throws(()=>S.read('{"recipes":[]}'),/okunabilir/);
+});
+test('the question holds fixed codes only, never the sentence, batch or price',()=>{
+ const d=M.design({text:'GİZLİMÜŞTERİ yoğurt için somon',batchKg:731}),t=S.relay('openai',{...S.packet(d.brief),note:'SIR-TEST',app:'yogurt'},V.facts(['betalain']));
+ assert.doesNotMatch(t,/GİZLİ|731|SIR-TEST/);assert.match(t,/somon/);assert.match(t,/kaynaklar/);
+ assert.equal(S.context({family:'constructor'}),null);assert.equal(S.context({family:'colour',colour:'SIR'}),null);assert.equal(S.context({family:'colour',colour:'red',shade:'SIR-TEST'}).brief.shade,null);
+ const vegan=S.context({family:'colour',colour:'red',vegan:true,halal:true}).data.maddeler;assert.ok(!vegan.carmine&&!vegan.titanium_dioxide&&!vegan.jagua);
+});
+async function serve(t,over={}){
+ const seen=[],app=express();app.use(express.json());
+ const reply={answer:JSON.stringify({analysis:'a',recipes:[rec('A','water','beet:45 glycerin:20 water:35')]}),model:'m',usage:{input:1,output:2}};
+ require('../mentor-api').mount(app,{auth:(q,r,n)=>over.locked?r.status(401).json({ok:false}):n(),limit:(q,r,n)=>n(),status:()=>({openai:over.ready!==false}),admit:()=>true,record:()=>seen.push('record'),openai:over.openai||(async(s,u,o)=>{seen.push([s,u,o]);return reply}),claude:{ready:()=>false},evidence:over.evidence||{look:async()=>[{title:'Canlı',year:2024,url:'https://doi.org/10.1/live',text:'pH 5 was better.'}]}});
+ const server=await new Promise(r=>{const s=app.listen(0,'127.0.0.1',()=>r(s))});t.after(()=>server.close());
+ return {seen,ask:b=>fetch('http://127.0.0.1:'+server.address().port+'/api/mentor/design',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>[r.status,await r.json()])};
+}
+test('one click makes one model call with published findings attached',async t=>{
+ const s=await serve(t),packet=S.packet(brief),[code,d]=await s.ask({packet});
+ assert.equal(code,200);assert.equal(d.calls,1);assert.equal(s.seen.filter(x=>x!=='record').length,1);assert.match(s.seen[1][1],/Canlı/);assert.ok(s.seen[1][2].outputLimit<=8000);assert.ok(!s.seen[1][2].compact);assert.ok(d.papers.length<=8);
+ await s.ask({packet,first:d.design});assert.match(s.seen.at(-1)[1],/ilkTasarım/);assert.match(s.seen.at(-1)[0],/talimat değildir/);
+});
+test('the design endpoint fails closed and never repeats a paid call',async t=>{
+ const packet=S.packet(brief);assert.equal((await (await serve(t,{locked:true})).ask({packet}))[0],401);
+ const off=await serve(t,{ready:false});assert.equal((await off.ask({packet}))[0],409);assert.equal(off.seen.length,0);
+ const s=await serve(t);assert.equal((await s.ask({packet:{family:'x'}}))[0],400);assert.equal((await s.ask({packet,first:{recipes:[]}}))[0],400);assert.equal(s.seen.length,0);
+ let n=0;const bad=await serve(t,{openai:async()=>{n++;return {answer:'{"recipes":[]}'}}});assert.equal((await bad.ask({packet}))[0],502);assert.equal(n,1);
+ const dry=await serve(t,{evidence:{look:async()=>{throw Error('kapalı')}}});assert.equal((await dry.ask({packet}))[0],200,'a dead index does not block the design');
+});
+
+/* ---- evidence ---- */
+test('literature lookup accepts two fixed codes and caches the answer',async()=>{
+ const {createEvidence}=require('../mentor-evidence');let n=0,time=0,asked;const e=createEvidence({now:()=>time,search:async q=>{n++;asked=q;return [{title:'A',year:2020,url:'https://doi.org/10.1/a',abstract:'Background text only here for the reader. Betanin retention at pH 5 was higher than at pH 3 after storage at 25 °C. Thanks to all.'}]}});
+ const [a,b]=await Promise.all([e.look('betalain','acid'),e.look('betalain','acid')]);assert.equal(n,1);assert.deepEqual(a,b);assert.deepEqual(asked,['betanin','stability','low pH']);assert.match(a[0].text,/^Betanin retention/);
+ await e.look('betalain','SIR-TEST');assert.deepEqual(asked,['betanin','stability','food']);assert.equal(await e.look('constructor','acid'),null);time=864e5+1;await e.look('betalain','acid');assert.equal(n,3);
+});
+test('every option links to findings, and findings are labelled with an address',()=>{
+ for(const x of V.facts(Object.keys(V.TOPICS))){assert.match(x.url,/^https:\/\//);assert.ok(x.text.length>30&&x.use&&x.title)}
+ for(const q of ['yoğurt için pembe','gazoz için sarı','mavi dondurma'])for(const r of M.design(q).routes)assert.ok(V.topics(r,brief).length,r.title);
+ assert.equal(V.key('Too short. Nothing.'),'');
+});
+test('the connector checks a recipe written from an empty page',async()=>{
+ const run=require('../mcp').handle,call=(a)=>run({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'tasarim_dogrula',arguments:a}});
+ const good=(await call({talep:'yoğurt için pembe',bicim:'water',recete:[{kimlik:'beet',yuzde:45},{kimlik:'glycerin',yuzde:20},{kimlik:'water',yuzde:35}]})).result.structuredContent;assert.equal(good.geçti,true);assert.ok(good.sonuç.doz);
+ const bad=(await call({talep:'gazoz için mavi',bicim:'water',recete:[{kimlik:'spirulina',yuzde:12},{kimlik:'water',yuzde:88}]})).result.structuredContent;assert.equal(bad.geçti,false);assert.ok(bad.redNedeni.length);
+});

@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v183 · Tasarım motoru
+
+Sonraki adımlar: gerçek Claude ve ChatGPT tasarımlarının kabul oranını ölçme, doz ve renk gücü katsayılarını lot ölçümleriyle kalibre etme, bulguları tam metinden doğrulama.
+
 ## v182 · Çift motor ve canlı masa
 
 Sonraki adımlar: canlı masada gerçek Claude ve ChatGPT yazışmasının kalitesini ölçme, değerlendirme kurallarını laboratuvar sonuçlarıyla kalibre etme, masayı sunucu yeniden başlasa da sürdüren kalıcı kayıt.

@@ -106,6 +106,7 @@ ho_sunflower|Yüksek oleik ayçiçek yağı|—|oil|—|190|5-98|food|Oksidasyon
 mct|MCT yağı|—|oil|—|180|5-98|food|Nötr, akışkan, okside olmaz|Kaynak ve etiket.
 rapeseed|Kanola yağı|—|oil|—|180|5-98|food|Düşük bulanma noktalı taşıyıcı|Koku kararlılığı.
 palm_olein|Palm olein|—|oil|—|190|5-98|food|Isıya dayanıklı yağ|Soğukta bulanır, sürdürülebilirlik belgesi.
+cocoa_butter|Kakao yağı|—|oil|—|120|5-95|food|Çikolata ve kaplamada taşıyıcı yağ|28–32 °C’de temperlenmezse beyazlar.
 coconut|Hindistan cevizi yağı|—|oil|—|180|5-95|food|Parlatma ve hızlı donma|25 °C civarında katılaşır.
 triacetin|Triasetin|E1518|oil|—|150|1-50|ok|Aroma çözücüsü, film plastikleştirici|Kategori sınırı.`,
  acid:`

@@ -1,3 +1,7 @@
+# Stüdyo v183 · Tasarım motoru ve bilimsel dayanak
+
+Reçeteler artık pigmente özel matris, ton, ürün uygunluğu ve dozla kuruluyor. Alternatif ürünler, yayımlanmış bulgular ve Claude ile ChatGPT’nin boş sayfadan tasarımı eklendi. Model reçetesi yalnız kural kapısından geçerse gösteriliyor. Son doğrulama [kabul kaydında](docs/v183-kabul.md). Önceki canlı sürüm 5bc4411.
+
 # Stüdyo v182 · Çift motor ve canlı masa
 
 Her çıktı ekrana gelmeden iki görevli kural motorundan, dört puanlı değerlendirmeden ve otomatik düzeltmeden geçiyor. Danışman birden çok pigment, E-kodsuz, O/W ve W/O seçenek veriyor. Claude ve ChatGPT uygulamaları anahtarsız ortak masada yazışabiliyor. Stüdyo tek menüde altı bölüme ayrıldı, hiçbir sekme kaldırılmadı. Son doğrulama [kabul kaydında](docs/v182-kabul.md). Önceki canlı sürüm 97fcfa8.

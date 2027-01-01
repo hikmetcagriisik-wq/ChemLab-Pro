@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v183 · Tasarım motoru
+
+- node --test test/designer.test.js ile pigmente özel matris, ton, ürün uyumu, doz, ürün denemesi, alternatif ürünler, sıfırdan tasarım denetimi, tek model çağrısı ve kaynak araması sınanır.
+- node scripts/browser-mentor.cjs ile sıfırdan tasarım, reddedilen reçete, bilimsel dayanak ve alternatif ürünler üç genişlikte sınanır. Model yanıtları sentetiktir.
+
 ## Stüdyo v182 · Çift motor ve canlı masa
 
 - node --test test/evaluation.test.js ile ton, pH, faz, kütle, proses sınırları, düzeltme döngüsü, elenen taslaklar, dışarıdan gelen reçetenin puanı ve kurutucu beslemesi sınanır.

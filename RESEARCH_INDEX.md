@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v183 · Renk kararlılığı ve emülsiyon bulguları
+
+Bağlantı, yıl ve kısa bulgu listesi `public/evidence.js` içindedir. Kaynaklar makale özeti düzeyinde okundu. Canlı arama Europe PMC ve Crossref üzerinden, yalnız sabit İngilizce terimlerle yapılır.
+
 ## v180 · Kolon hattı, renk ve emülsiyon kaynakları
 
 - Antosiyanin reçinesi: [AB-8 ile ahududu, 3,5 BV yükleme ve etanol–su elüsyonu](https://pmc.ncbi.nlm.nih.gov/articles/PMC10563728/). Siyah havuç sprey kurutma: Ersus ve Yurdagel, J. Food Eng. 80(3), 805–812, 2007.
