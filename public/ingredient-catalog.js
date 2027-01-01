@@ -246,6 +246,9 @@ activated_carbon|Aktif karbon|—|dispersion|2-10|100|0.1-2|check|Koku ve istenm
  const EU={ok:'AB katkı listesinde · kategori ve sınırı doğrulayın',food:'Gıda bileşeni · beyan ve alerjeni doğrulayın',
   no:'AB’de izinli gıda katkısı değil · Türkiye için resmî eki doğrulayın',check:'Kimlik ve izin durumu ayrıca doğrulanmalı'};
  const fold=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+ // Turkish softens a final consonant before a suffix: fıstık → fıstığı, yoğurt → yoğurdu. Word patterns look for the stem.
+ const SOFT=[[/fistig/g,'fistik'],[/yogurd/g,'yogurt'],[/sucug/g,'sucuk'],[/tavug/g,'tavuk'],[/ekmeg/g,'ekmek'],[/cileg/g,'cilek'],[/ketcab/g,'ketcap'],[/bulanig/g,'bulanik'],[/\bsut(?:u|un|um|ume|umu|umun|e)\b/g,'sut']];
+ const stem=s=>SOFT.reduce((t,[re,to])=>t.replace(re,to),fold(s));
  function search(query='',{group='',phase='',limit=200}={}){
   const words=fold(query).split(/\s+/).filter(Boolean).slice(0,8);
   return items.filter(x=>(!group||x.group===group)&&(!phase||x.phase===phase)&&
@@ -256,6 +259,6 @@ activated_carbon|Aktif karbon|—|dispersion|2-10|100|0.1-2|check|Koku ve istenm
   soy_protein:'soya',lecithin_soy:'soya',hvp:'soya / buğday (kaynağa bağlı)',soy_powder:'soya ve buğday',mustard:'hardal',celery:'kereviz',malt_extract:'gluten',grape_skin:'sülfit (kaynağa bağlı)',garlic:'sülfit (lota bağlı)',yeast_extract:'gluten (kaynağa bağlı)'};
  const animal=new Set(['carmine','beeswax','shellac','gelatin','skim_milk','lactose','whey_protein','caseinate','cheese','whey','sour_cream','honey_powder']);
  const flammable=new Set(['ethanol','ipa']);
- const api={GROUPS,EU,items,get,search,allergens,animal,flammable,fold};
+ const api={GROUPS,EU,items,get,search,allergens,animal,flammable,fold,stem};
  if(typeof module!=='undefined')module.exports=api;else root.CLCatalog=api;
 })(globalThis);

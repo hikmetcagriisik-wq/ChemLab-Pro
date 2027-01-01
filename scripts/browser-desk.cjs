@@ -25,7 +25,7 @@ async function run(width){
   const ask=p.locator('#deskAsk'),go=p.locator('.deskGo'),team=p.locator('#deskTeam'),main=p.locator('#deskMain'),side=p.locator('.rdSide');await ask.waitFor();
   const fits=async at=>{const x=await p.evaluate(()=>({w:document.documentElement.scrollWidth,small:[...document.querySelectorAll('input,select,textarea')].filter(n=>n.offsetParent&&!['checkbox','radio','range','color','file'].includes(n.type)&&parseFloat(getComputedStyle(n).fontSize)<16).map(n=>n.id||n.placeholder)}));assert.ok(x.w<=width+1,at+' slides sideways '+x.w);if(phone)assert.deepEqual(x.small,[],at+' makes iOS zoom')};
   const tell=async t=>{await ask.fill(t);await go.click()};
-  const total=()=>main.locator('.deskRecipe').first().locator('tbody td:nth-child(2)').allInnerTexts().then(x=>x.reduce((a,v)=>a+Number(v.replace(',','.')),0));
+  const total=(n=0)=>main.locator('.deskRecipe').nth(n).locator('tbody td:nth-child(2)').allInnerTexts().then(x=>x.reduce((a,v)=>a+Number(v.replace(',','.')),0));
   // One menu everywhere, including on top of an opened tool.
   assert.deepEqual(await side.locator('.rdSideMain:visible').evaluateAll(n=>n.map(x=>x.dataset.rdGo)).then(x=>x.filter(v=>v!=='pilot')),['danisman','fabrika','kayit','takip','araclar','ayar']);
   const at=await side.boundingBox();phone?assert.ok(at.y+at.height>=843&&at.height<110):assert.ok(at.x===0&&at.width<300);
@@ -37,9 +37,9 @@ async function run(width){
   // Without a key nothing is paid for and the answer is still complete.
   assert.equal(await p.locator('#deskAi').isDisabled(),true);
   await go.click();await p.getByText('Ne yapmak istediğinizi bir cümleyle yazın.').waitFor();
-  await tell('GİZLİMARKA gazoz için koyu mor');await main.locator('.deskRecipe').waitFor();assert.ok(Math.abs(await total()-100)<.1);
+  await tell('GİZLİMARKA gazoz için koyu mor');await main.locator('.deskRecipe').first().waitFor();assert.equal(await main.locator('.deskRecipe').count(),2);for(const n of [0,1])assert.ok(Math.abs(await total(n)-100)<.1);
   assert.equal(await team.locator('li[data-s=off]').count(),1);assert.equal(sent.length,0);await fits('design');
-  await p.locator('.deskAlts button').first().click();await main.locator('.deskRecipe').waitFor();
+  await p.locator('.deskAlts button').first().click();await main.locator('.deskRecipe').first().waitFor();
   await tell('Emülsiyon ayrışıyor, neden?');await main.locator('.causes li').nth(2).waitFor();
   await tell('Mayonez küflendi');await main.getByText('Önce partiyi ayırın').waitFor();
   await tell('Ketçap reçetesi 20 kg');await main.getByText('20 kg',{exact:true}).waitFor();assert.ok(Math.abs(await total()-100)<.1);
