@@ -152,7 +152,7 @@
  /* ---------- production line of the colour itself ---------- */
  // [stage, setting, release check]. House starting values, each is confirmed on the first three batches.
  const PLANT={
-  oil:['Azot örtülü ceketli tank, 45–50 °C, 20–30 dakika|Damla testinde tane yok, nem %0,1 altı','100 µm süzgeç|Süzgeçte pigment kalıntısı yok','25–30 °C’ye soğutun, azotla, ışık geçirmez kaba doldurun|Üst boşluk azotlu, kap dolu'],
+  oil:['Azot örtülü ceketli tank, 45–50 °C, 20–30 dakika|Damla testinde tane yok, nem %0,5 altı','100 µm süzgeç|Süzgeçte pigment kalıntısı yok','25–30 °C’ye soğutun, azotla, ışık geçirmez kaba doldurun|Üst boşluk azotlu, kap dolu'],
   milled:['Yağda ön dağıtma, 40–45 °C, 20 dakika|Kuru topak yok','Bilyalı değirmen, ürün 50 °C altında, 2–3 geçiş|D90 5 µm altı','100 µm süzgeç, yavaş karıştırma|Bilye ve kırık parça yok','Azotla doldurun, kullanmadan önce karıştırma notu yazın|7 günde sert tortu yok'],
   susp:['Yağda ön dağıtma, 35–40 °C, 20 dakika|Kuru topak yok, toz nemi %5 altı','Bilyalı veya kolloid değirmen, ürün 45 °C altında|D90 20 µm altı','Vakumda 15 dakika hava alma, 100 µm süzgeç|Kabarcık ve iri tane yok','Işık geçirmez kaba doldurun|7 günde sert tortu yok'],
   water:['Karıştırmalı tank, sıra: su, şurup veya gliserin, tuz-asit, renk|Tortu yok, pH hedefin ±0,2’si','Çözünen renk 5–10 µm, tanecikli renk 100 µm süzgeç|Filtre basıncı ani yükselmiyor','Pigment dayanıyorsa 85 °C 30 saniye, dayanmıyorsa temiz soğuk dolum|Maya-küf ve toplam canlı şartname altında','Tam dolu koyu kap, 4 °C|Sızdırmaz kapak, lot etiketi'],

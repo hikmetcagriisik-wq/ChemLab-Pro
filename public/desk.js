@@ -38,7 +38,7 @@
  function recipeTable(rows,kg,total=true,big=0){
   const t=make('table',null,'deskRecipe'),h=make('tr'),b=make('tbody');for(const [x,c] of [['Madde ve görevi'],['%','num'],[big?M.kg(kg):'Tartım','num'],...big?[[M.kg(big),'num']]:[]])h.append(make('th',x,c));const head=make('thead');head.append(h);
   for(const r of rows){const tr=make('tr'),n=make('td',r.name);if(r.why||r.role)n.append(make('small',r.why||r.role));tr.append(n,make('td',f(r.pct,r.pct<1?3:2),'num'),make('td',M.kg(r.kg??kg*r.pct/100),'num'),...big?[make('td',M.kg(big*r.pct/100),'num')]:[]);b.append(tr)}
-  t.append(head,b);if(total){const ft=make('tfoot'),tr=make('tr');tr.append(make('td','Toplam'),make('td',f(rows.reduce((a,r)=>a+r.pct,0)),'num'),make('td',M.kg(rows.reduce((a,r)=>a+(r.kg??kg*r.pct/100),0)),'num'));ft.append(tr);t.append(ft)}
+  t.append(head,b);if(total){const ft=make('tfoot'),tr=make('tr');tr.append(make('td','Toplam'),make('td',f(rows.reduce((a,r)=>a+r.pct,0)),'num'),make('td',M.kg(rows.reduce((a,r)=>a+(r.kg??kg*r.pct/100),0)),'num'),...big?[make('td',M.kg(big*rows.reduce((a,r)=>a+r.pct,0)/100),'num')]:[]);ft.append(tr);t.append(ft)}
   return t;
  }
  function line(rows){const t=make('table',null,'deskRecipe deskLine'),b=make('tbody'),h=make('tr'),head=make('thead');for(const x of ['Aşama ve ayar','Kabul değeri'])h.append(make('th',x));head.append(h);rows.forEach(([name,how,ok],i)=>{const tr=make('tr'),n=make('td');n.append(make('strong',(i+1)+'. '+name),make('small',how));tr.append(n,make('td',ok));b.append(tr)});t.append(head,b);return t}
