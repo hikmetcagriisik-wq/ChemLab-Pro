@@ -47,7 +47,7 @@
   opts.append(clean,vegan,halal);
   const run=()=>guard(out,()=>{
    const q={app:app.input.value,colour:colour.input.value,market:market.input.value,clean:clean.input.checked,vegan:vegan.input.checked,halal:halal.input.checked},o=F.offer(q);
-   if(o.short)out.append(verdict('Bilmeniz gereken',[o.short],'warn'));if(!o.items.length)out.append(verdict('Uygun ürün bulamadım',['Rengi, pazarı veya koşulları değiştirin.'],'warn'));
+   if(o.short)out.append(verdict('Bilmeniz gereken',[o.short],'warn'));if(!o.items.length)out.append(verdict('Uygun ürün bulamadım',[...o.dropped,'Rengi, pazarı veya koşulları değiştirin.'],'warn'));else if(o.dropped.length)out.append(make('p','Bu pazar için elediklerim: '+o.dropped.join(' '),'deskNote'));
    const brief=t=>t.split(/(?<=\.)\s/)[0];
    o.items.forEach((x,i)=>{const c=make('section',null,'offer');c.append(make('h4',(i?(i+1)+'. seçenek: ':'Önce bunu önerin: ')+x.title));if(x.why.length)c.append(list(x.why));c.append(make('p',brief(x.dose)));
     if(x.powder)c.append(make('p','Toz olarak da verebilirsiniz. '+brief(x.powder.dose)));

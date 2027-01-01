@@ -38,7 +38,7 @@ async function run(width){
    const r=await fetch('/kilavuz');return [r.status,r.headers.get('content-type'),(await r.arrayBuffer()).byteLength];
   });
   assert.equal(manual[0],200);assert.ok(manual[2]>4000);
-  assert.match(manual[1],process.argv[3]?/application\/pdf/:/text\/plain/);
+  assert.match(manual[1],process.argv[3]?/application\/pdf/:/text\/html/);
   await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg');
   await click(p,'Çevrimdışı pilot oluştur');
   const out=p.locator('#expertProjectOut'),box=out.locator('.rdSpray').first();

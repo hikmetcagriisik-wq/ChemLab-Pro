@@ -198,20 +198,20 @@
  const DOCS=['Ürün şartnamesi ve analiz sertifikası','Güvenlik bilgi formu','Alerjen, GDO ve ışınlama beyanı','Ağır metal, pestisit, mikotoksin ve mikrobiyoloji raporu','Helal ve istenirse koşer belgesi','Menşe ve sağlık sertifikası','Raf ömrü çalışması ve saklama koşulu','Alıcı ülke dilinde etiket'];
  function offer({app,colour,market='TR',clean=false,vegan=false,halal=false}){
   const c=CUSTOMERS.find(x=>x[0]===app);need(c,'Müşterinin ürününü seçin.');const col=M.COLOURS.find(x=>x.id===colour);need(col,'İstenen rengi seçin.');need(marketName(market),'Pazar seçin.');
-  const need1=c[0]==='choco'?'yağlı krema':c[2],d=M.design({text:need1+' için '+col.name,clean,vegan,halal}),seen=new Set(),items=[],dropped=[];
-  const take=(r,extra)=>{
+  const d=M.design({text:c[2]+' için '+col.name,clean,vegan,halal}),seen=new Set(),items=[],dropped=[];
+  const oily=c[0]==='choco',take=(r,extra)=>{
    const ids=r.rows.filter(x=>C.get(x.id)?.group==='colour').map(x=>x.id),key=ids.slice().sort().join('+');if(!ids.length||seen.has(key))return;
    const states=ids.map(id=>({id,name:C.get(id).name,...exportStatus(id,market)})),no=states.find(s=>s.state==='no');
    if(no){dropped.push(C.get(no.id).name+': '+no.text);seen.add(key);return}
-   seen.add(key);items.push({title:r.title,ids,kind:r.kind,clean:r.clean,score:r.evaluation.total,dose:r.dose,why:[...(extra?[extra]:[]),...(r.good||[]).slice(0,2)],risk:[...(r.evaluation.solutions||[]).map(x=>x.risk+' Çözüm: '+x.fix),...(r.bad||[])].slice(0,3),market:states,label:ids.map(id=>LABEL[market]?.[id]).filter(Boolean)})};
+   seen.add(key);items.push({title:r.title,ids,kind:r.kind,clean:r.clean,score:r.evaluation.total,dose:r.dose,why:[...(extra?[extra]:[]),...(r.good||[]).slice(0,2)],risk:[...oily&&['dry','spray'].includes(r.kind)?['İri toz çikolatada kumlu his yapar. Çözüm: Tozu kakao yağında 25 µm altına öğütün, nemi düşük tutun.']:[],...(r.evaluation.solutions||[]).map(x=>x.risk+' Çözüm: '+x.fix),...(r.bad||[])].slice(0,3),market:states,label:ids.map(id=>LABEL[market]?.[id]).filter(Boolean)})};
   const wanted=colour==='brown'&&!clean?({cola:'d',drink:'d',beer:'c',spirit:'a',sauce:'c',snack:'d',meat:'d',bakery:'c'})[app]:null;
   if(wanted){const info=CARAMEL_APPS.find(x=>x[2]===wanted&&(x[0]===app||['drink','snack','meat','sauce'].includes(app)))||CARAMEL_APPS.find(x=>x[2]===wanted),id='caramel_'+wanted,s=exportStatus(id,market);seen.add(id);
    items.push({title:CARAMEL[wanted].code+' · '+CARAMEL[wanted].name,ids:[id],kind:app==='snack'?'dry':'water',clean:false,score:null,dose:'1 kg üründe 1 – 3 – 10 g ile üç numune yapın. Lotun A610 değeri farklıysa dozu oranla düzeltin. Bu, izin verilen sınır değildir.',why:[info[3],'Yük: '+CARAMEL[wanted].charge+'.'],risk:[CARAMEL[wanted].not],market:[{id,name:CARAMEL[wanted].name,...s}],label:[LABEL[market]?.[id]].filter(Boolean)})}
-  // A water-based customer is not offered an oil dispersion, and a clean label wish is a condition.
-  const oily=c[0]==='choco',fits=d.routes.filter(r=>r.evaluation.level!=='stop'&&(oily||!['wo','oil','susp'].includes(r.kind))),pool=clean&&fits.some(r=>r.clean)?fits.filter(r=>r.clean):fits;
+  // Water never goes into chocolate, oil never into a drink, and a clean label wish is a condition.
+  const safe=d.routes.filter(r=>r.evaluation.level!=='stop'&&(oily?!['water','ow','solubil','wo'].includes(r.kind):!['wo','oil','susp'].includes(r.kind))),good=safe.filter(r=>r.fit!=='düşük'),fits=good.length?good:safe,pool=clean&&fits.some(r=>r.clean)?fits.filter(r=>r.clean):fits;
   for(const r of pool){if(items.length>=5)break;take(r)}
   for(const i of items){const same=pool.find(r=>['spray','dry'].includes(r.kind)&&r.kind!==i.kind&&r.rows.filter(x=>C.get(x.id)?.group==='colour').map(x=>x.id).sort().join('+')===i.ids.slice().sort().join('+'));if(same&&!['spray','dry'].includes(i.kind))i.powder={title:same.title,dose:same.dose}}
-  const first=items[0],short=clean&&!items.every(i=>i.clean)?'Bu üründe E-kodsuz seçenek bulamadım. Aşağıdakiler E kodludur.':null;
+  const first=items[0],short=clean&&!items.every(i=>i.clean)?'Bu üründe E-kodsuz seçenek bulamadım. Aşağıdakiler E kodludur.':!items.length&&colour==='black'?'Siyaha en yakın yol koyu kahverengidir. Rengi kahverengi seçip alkalize kakao veya karamel seçeneklerine bakın.':null;
   return {customer:c[1],colour:col.name,market:marketName(market),marketId:market,items,dropped,short,ask:ASK,cross:CROSS[app]||[],assumed:d.assumed,docs:market==='TR'?DOCS.slice(0,4).concat(DOCS[6]):DOCS,
    kit:['Her öneriden düşük, orta ve yüksek dozla üç numune','Renksiz şahit','Ölçülmüş L*a*b* ve renk gücü etiketi','Işıkta ve karanlıkta 7 günlük karşılaştırma'],
    message:first?'Merhaba, '+c[1].toLocaleLowerCase('tr-TR')+' ürününüz için '+col.name+' renkte '+items.length+' doğal renk seçeneği hazırladık. İlk önerimiz: '+first.title+'. Düşük, orta ve yüksek dozlu numuneleri gönderebiliriz. Uygun formu kesinleştirmek için ürününüzün pH’ını, en yüksek işlem sıcaklığını ve satıldığı ülkeleri paylaşır mısınız?':null};

@@ -63,6 +63,7 @@ test('reactor: energy balance, steam pressure and quench',()=>{
 });
 test('customer offers fit the product and the market',()=>{
  for(const [app] of F.CUSTOMERS)for(const colour of ['red','green','brown','yellow','purple'])for(const market of ['TR','US']){const o=F.offer({app,colour,market});assert.ok(o.items.length,app+' '+colour+' '+market);for(const i of o.items){assert.ok(i.dose&&i.market.length);assert.ok(i.market.every(m=>m.state!=='no'))}}
+ for(const {id} of require('../public/mentor').COLOURS)for(const clean of [false,true]){const o=F.offer({app:'choco',colour:id,market:'TR',clean});assert.ok(o.items.every(i=>!['water','ow','solubil','wo'].includes(i.kind)),'water in chocolate '+id)}
  assert.deepEqual(F.offer({app:'cola',colour:'brown'}).items[0].ids,['caramel_d']);assert.deepEqual(F.offer({app:'beer',colour:'brown'}).items[0].ids,['caramel_c']);assert.ok(F.offer({app:'cola',colour:'brown',clean:true}).items.every(i=>i.clean&&!['wo','oil'].includes(i.kind)));assert.match(F.offer({app:'drink',colour:'blue',clean:true}).short,/E-kodsuz/);assert.ok(F.offer({app:'gummy',colour:'red'}).items.some(i=>i.powder));
  assert.ok(F.offer({app:'choco',colour:'green'}).items.length);assert.equal(F.offer({app:'choco',colour:'black',market:'US'}).items.some(i=>i.ids.includes('vegetable_carbon')),false);
  assert.equal(F.exportStatus('cu_chlorophyllin','US').state,'limited');assert.equal(F.exportStatus('titanium_dioxide','EU').state,'no');
