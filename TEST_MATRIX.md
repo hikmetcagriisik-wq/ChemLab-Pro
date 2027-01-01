@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v186 · Ürün dosyası
+
+- node --test test/dossier.test.js ile eksik kanıtta iki kararın kapalı kalması, her aşamanın tek başına kararı kapatması, sanal laboratuvarda formülün hedef renge yaklaşması, tehlikeli sonucun hemen durdurması, 28 gün dolmadan raf ömrü verilmemesi, lot kararları, son üründe mg/kg hesabı, geçmiş denemeden doz düzeltmesi, sohbete ad ve fiyat gitmemesi ve MCP akışı sınanır.
+- node scripts/browser-dossier.cjs ile 390 ve 1280 pikselde reçeteden satış kararına tam yol, formül düzeltme, yenileme, lot defteri, yazdırma, yedekleme ve bozuk kayıt sınanır. Ölçümler sentetiktir.
+
 ## Stüdyo v185 · Fabrika masası
 
 - node --test test/factory.test.js ile E1%, pigment yüzdesi, renk gücü, indeksler, cihaz dosyası okuma, ΔE, ortak karar, standartlaştırma kütle dengesi, karamel renk yoğunluğu, eşdeğer renk bazında sınırlar, 4-MEI, reaktör enerji ve basınç hesabı, müşteri önerileri, cümleden araç seçimi ve modele giden verinin metin içermemesi sınanır.

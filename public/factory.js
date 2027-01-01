@@ -267,6 +267,7 @@
  const pick=(list,t)=>list.find(x=>x[1].test(t))?.[0];
  function guess(text){
   const t=C.stem(text).replace(/\s+/g,' '),problem=/neden|niye|sorun|problem|cokuyor|coktu|ayris|kuflen|topaklan/.test(t),app=pick(APP_RE,t),market=pick(MARKET_RE,t),colour=M.COLOURS.find(c=>t.includes(C.fold(c.name))||c.id==='brown'&&/kahve|karamel/.test(t))?.id,type=/(?:^|[^0-9])150 ?([abcd])\b/.exec(t)?.[1];
+  if(/urun dosya|siradaki is|sira(da)? ne|uretime (hazir|gec|uygun)|satisa (hazir|gec|uygun)|uretebilir miyim|uretim karar|satis karar|lot defter/.test(t)||/satabilir miyim/.test(t)&&!market&&!pick(PIG_RE,t))return {tool:'dossier',pre:{}};
   if(/ogret|egitim|\bders(ler)?\b|nasil (olcul|okun)/.test(t))return {tool:'learn',pre:{}};
   if(/musteri/.test(t)&&!/musteri bul/.test(t)&&/oner|ne sat|hangi|numune|teklif|istiyor|icin/.test(t)||/ne onere(yim|bilir)/.test(t))return {tool:'customer',pre:{app,colour,market,clean:/e ?-?kod ?suz|temiz etiket|sade etiket/.test(t),vegan:/vegan/.test(t),halal:/helal/.test(t)}};
   if(problem)return null;

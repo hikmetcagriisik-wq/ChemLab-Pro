@@ -1,5 +1,11 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v186 · Ürün dosyası
+
+[Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v186-kabul.md)
+
+Renklendirici reçetesini laboratuvardan satışa götüren tek akış: sıradaki iş, ölçüm değerlendirmesi, formül düzeltme, üretim ve satış kararı, lot defteri. Aynı akış Claude sohbetinde `urun_dosyasi` aracıyla yürür.
+
 ## ChemLab Pro v185 · Fabrika masası
 
 [Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v185-kabul.md)
