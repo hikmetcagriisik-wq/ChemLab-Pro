@@ -90,13 +90,13 @@
   const choco=/cikolata|kokolin|pralin|kakao yag/.test(t),cloud=/bulanik|bulutlu|opak icecek/.test(t),clear=!cloud&&/berrak|seffaf/.test(t),sweet=/dondurma|tatli\b|tatlisi|meyve sos|pasta|jole|seker/.test(t),shade=family==='colour'?D.shade(t,colour?.[0]):null;
   const spread=choco&&/krema|surul|ezme/.test(t)&&!/kaplama|draje|tablet|kuvertur/.test(t);
   if(family==='colour'&&natural)assumed.push('Doğal renk istendi. Bakırla işlenmiş (E141) ve amonyaklı karamel renkler geri sıraya alındı. Etikete “doğal” yazmadan önce mevzuatı kontrol edin.');
-  if(family==='colour'&&choco&&!['brown','black'].includes(colour?.[0]))assumed.push('Kahverengi kakaolu kütlede '+colour[1]+' görünmez. Beyaz çikolatalı, kakao tozu içermeyen açık renkli taban varsayıldı.');
+  const base=family==='colour'&&choco&&!['brown','black'].includes(colour?.[0])?'Kahverengi kakaolu kütlede '+colour[1]+' görünmez. Beyaz çikolatalı, kakao tozu içermeyen açık renkli taban kullanın.':null;if(base)assumed.push(base);
   if(shade)assumed.push('Ton '+shade.name+' olarak anlaşıldı. '+shade.note);
   if(family==='colour'&&choco)assumed.push('Çikolata sulu renk kabul etmez. Yağda dağılan seçenekler öne alındı.');
   if(family==='colour'&&cloud)assumed.push('Kalıcı bulanıklık istendi. Yağ damlacıklı emülsiyonlar öne alındı.');
   let pigment=PIGMENTS_OK(o.pigment)||pigmentInText;
   if(family==='extraction'&&!pigment){pigment={red:'anthocyanin',purple:'anthocyanin',pink:'betanin',blue:'phycocyanin',yellow:'curcumin',orange:'paprika',green:'chlorophyll'}[colour?.[0]]||'anthocyanin';assumed.push('Ham madde yazılmadı, '+L.PIGMENTS[pigment].name+' seçildi.')}
-  return {family,colour:colour?.[0]||null,colourName:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,choco,spread,natural,cloud,clear,sweet,shade,shares:null,system,pigment,line:o.line||{},text:t,assumed};
+  return {family,colour:colour?.[0]||null,colourName:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,choco,spread,natural,base,cloud,clear,sweet,shade,shares:null,system,pigment,line:o.line||{},text:t,assumed};
  }
  function PIGMENTS_OK(k){return Object.hasOwn(L.PIGMENTS,k||'')?k:null}
 

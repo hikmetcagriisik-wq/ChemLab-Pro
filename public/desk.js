@@ -51,7 +51,9 @@
   if(crew)host.append(crew);
   const stop=r.evaluation.level==='stop';
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)],stop?'stop':r.evaluation.level==='warn'?'warn':''));
-  if(r.rows.length){host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg));if(r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
+  if(d.brief.base)host.append(verdict('Önce tabanı seçin',[d.brief.base],'warn'));
+  if(r.rows.length){if(r.product)host.append(make('h4','1. Renk hazırlığının reçetesi'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg));if(r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));
+   if(r.product)host.append(make('h4','2. Renkli ürünün reçetesi: '+r.product.title),recipeTable(r.product.rows.map(x=>({name:x.name,pct:x.pct,why:x.why})),1),make('p','Rengi ne zaman ekleyin? '+r.product.when+' Bu, rengi sınamak için genel bir ürün tarifidir.','deskNote'))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
   host.append(make('h4','Sırayla ne yapacaksınız?'),steps(r.steps));
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));

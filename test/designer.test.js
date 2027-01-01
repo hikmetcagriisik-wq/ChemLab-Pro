@@ -120,7 +120,7 @@ test('natural pistachio green for a chocolate cream is understood whatever the T
   const d=M.design(q),b=d.brief;assert.equal(b.shade.name,'fıstık yeşili');assert.equal(b.app,'cream');assert.ok(b.natural&&b.choco&&b.spread);
   const made=r=>r.pigments.some(i=>/^cu_/.test(i));assert.ok(d.routes.slice(0,4).every(r=>!made(r)));assert.ok(d.routes.slice(0,4).some(r=>r.clean));
   assert.ok(ids(d.routes[0]).includes('ho_sunflower'));assert.ok(!ids(d.routes[0]).includes('water'));
-  assert.ok(b.assumed.some(x=>/Kahverengi kakaolu/.test(x)));assert.equal(d.ideas[0].title,'Gerçek antepfıstıklı krema');
+  assert.match(b.base,/Kahverengi kakaolu/);assert.equal(M.parse('çikolata için kahverengi').base,null);assert.equal(d.ideas[0].title,'Gerçek antepfıstıklı krema');
   assert.ok(Math.abs(d.routes[0].product.rows.reduce((a,r)=>a+r.pct,0)-100)<.01);
  }
  assert.ok(M.design('yağ bazlı yeşil krema').routes[0].pigments.some(i=>/^cu_/.test(i)),'copper greens stay when natural was not asked');
