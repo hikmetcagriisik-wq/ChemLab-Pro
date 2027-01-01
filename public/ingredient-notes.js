@@ -47,6 +47,13 @@ calcium_carbonate|Çok ince öğütülmüş mineral beyaz|Saydam kalır|Tebeşir
 water|Reçetenin ana çözücüsü|Katılar çözünmez|Su aktivitesi ve bozulma riski artar
 glycerin|Tatlı, kıvamlı, suyu tutan berrak sıvı|Kurur, donar, akışı bozulur|Tatlılık ve yapışkanlık
 invert_syrup|Glukoz ve fruktoza ayrılmış şeker şurubu|Su serbest kalır, bozulma hızlanır|Esmerleşme ve tatlılık
+sorbitol|Glikozdan yapılan, şekerden az tatlı, kristalleşmeyen şurup|Su serbest kalır, mavi daha çabuk solar, ürün çabuk bozulur|Kıvam ve tatlılık artar, laksatif etki riski doğar
+elderberry|Mürver meyvesinden gelen kırmızı-mor antosiyanin|Renk pembe kalır|Meyvemsi-buruk tat gelir
+grape_skin|Şarap üretiminden kalan üzüm kabuğunun kırmızı-mor rengi|Renk soluk kalır|Buruk tat, tortu ve sülfit kalıntısı
+beet_powder|Kurutulup ince öğütülmüş kırmızı pancar|Renk soluk kalır|Toprak tadı ve kumluluk
+rosemary|Biberiyeden alınan, yağı koruyan antioksidan ekstrakt|Yağ daha çabuk acır|Biberiye tadı gelir
+ascorbic|C vitamini, oksijeni tüketen antioksidan|Renk daha çabuk solar|Ekşilik artar, antosiyanini soldurabilir
+palm_olein|Palm yağının sıvı kalan kısmı|Karışım koyu kalır|Soğukta donar, renk seyrelir
 glucose_syrup|Nişastadan yapılan kıvamlı şurup|Şeker kristalleşebilir|Aşırı kıvam
 sucrose|Bildiğimiz şeker|Kuru madde ve parlaklık düşer|Kristalleşme ve tatlılık
 mct|Hindistan cevizi veya palmdan gelen, oda sıcaklığında akışkan nötr yağ|Renk ve mum iyi çözülmez|Renk seyrelir
@@ -106,9 +113,90 @@ lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma`;
   if(m.pilot){const s=(r.pct-m.pilot[0])/(m.pilot[1]-m.pilot[0]);return 'Bilinen deneme aralığı %'+f(m.pilot[0])+'–'+f(m.pilot[1])+'. Burada aralığın '+(s<.33?'alt':s<.67?'orta':'üst')+' bölümü seçildi.'}
   return 'Denge ve tat için %'+p+' ile başlanır.';
  }
- function teach(route,b={}){
-  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+ // What the material does for you, in short sentences: id|görev|görev|görev
+ const DUTY=new Map(`
+water|Suda çözünen maddeleri çözer|Renk gücünü istediğiniz düzeye seyreltir
+sorbitol|Spirulina mavisini ısıya karşı korumaya yardım eder|Suyu bağlar, ürün daha zor bozulur|Soğukta kristalleşmez|Rengi istediğiniz güce seyreltir
+glucose_syrup|Suyu bağlar, ürün daha zor bozulur|Sıvıya kıvam verir, tanecik daha geç çöker|Başka şekerlerin kristalleşmesini önler
+invert_syrup|Suyu güçlü bağlar, E kodu olmadan korumaya yardım eder|Sıvıyı akışkan tutar, kristalleşmez
+sucrose|Suyu bağlar, ürün daha zor bozulur|Spirulina mavisini korumaya yardım eder|Rengi istediğiniz güce seyreltir
+glycerin|Suyu bağlar, küf ve mayayı zorlar|Sıvıyı soğukta akışkan tutar|Renk tozunun topaksız ıslanmasını sağlar
+md10|Rengi istediğiniz güce seyreltir|Kurutmada tozun yapışmasını azaltır|Renk taneciklerinin çevresini sararak korur
+md18|Rengi seyreltir ve suda hızlı çözünür|Tozun tartılmasını kolaylaştırır
+trehalose|Spirulina proteinini kururken korur|Kuru maddeyi yükseltir, kurutma hızlanır
+rice_flour|Rengi E kodu olmadan seyreltir|Tozun akmasına yardım eder
+rice_starch|Işığı dağıtır, örtücü beyazlık verir|Toz karışımda nemi dengeler
+silica|Nemi emer, topaklanmayı önler|Tozun dozajlama makinesinde akmasını sağlar
+citric|pH’ı düşürür, antosiyanini canlı renkte tutar|Demir ve bakırı bağlar, solmayı yavaşlatır
+na_citrate|pH’ın oynamasını önler, ton her partide aynı kalır|Sudaki metali bağlar
+lemon_juice|pH’ı E kodu olmadan düşürür|Rengin tonunu canlı tutar
+k_carbonate|pH’ı yükseltir, asitte çöken pigmenti suda çözülmüş tutar
+k_sorbate|Küf ve mayanın çoğalmasını durdurur|En iyi pH 5,5 altında çalışır
+toco_mix|Yağın acımasını geciktirir|Karotenoidlerin solmasını yavaşlatır
+rosemary|Yağın acımasını geciktirir|Renkli yağda solmayı yavaşlatır
+ascorbic|Oksijeni tüketir, pancar ve karotenoid rengini korumaya yardım eder
+ho_sunflower|Yağda çözünen rengi taşır|Kolay acımaz, raf ömrünü uzatır
+mct|Yağda çözünen rengi iyi çözer|Soğukta da akışkan kalır
+cocoa_butter|Rengi çikolatanın kendi yağıyla taşır|Kütlenin akışını ve parlaklığını bozmaz
+palm_olein|Yağda çözünen rengi taşır|Isıya dayanıklıdır
+gum_arabic|Yağ damlasını sarar, suda dağılmasını sağlar|Yağın yüzeyde halka yapmasını önler|Kurutmada rengi sararak korur
+osa_starch|Yağ damlasını sarar, emülsiyonu ayakta tutar|Kurutmada yağı tozun içinde tutar
+pea_protein|Yağ damlasını E kodu olmadan sarar
+pgpr|Su damlalarını yağın içinde tutar|Suda çözünen rengin yağlı üründe dağılmasını sağlar
+ps80|Yağda çözünen rengi suda berrak hâle getirir
+lecithin_sf|Tozun yağda topaksız dağılmasını sağlar|Karışımın akışını kolaylaştırır
+xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n').map(x=>{const [id,...d]=x.split('|');return [id,d]}));
+ // Mistakes an expert warns about. Group of ids, label, sentence, optional source.
+ const ANTHO=['black_carrot','black_carrot_juice','red_radish','radish_juice','purple_potato','purple_potato_juice','red_cabbage','red_cabbage_juice','grape_skin','elderberry','hibiscus'];
+ const TRAPS=[
+  [['spirulina_acid'],'Kullanmayın','Düz spirulina kullanmayın, asitte çöker. Hazır, aside dayanıklı ticari form alın.'],
+  [['spirulina_acid'],'Satın alırken','Karragenanla korunan formun asitli içecekte kullanımı için bir ABD patenti var. Lisansını ve içeriğini tedarikçiye sorun.',['ABD patenti 11,439,163','https://patents.google.com/patent/US11439163']],
+  [['spirulina'],'Kullanmayın','Bu rengi pH 4,5 altındaki ürüne satmayın, çöker ve solar. Asitli ürün için aside dayanıklı form gerekir.'],
+  [['spirulina','spirulina_acid'],'Satın alırken','Ağır metal ve mikrosistin (alg toksini) analizini her lotta isteyin.'],
+  [ANTHO,'Kullanmayın','Karbonat, bikarbonat veya sert su kullanmayın. pH yükselince renk maviye döner ve bozulur.'],
+  [ANTHO,'Ekipman','Paslanmaz çelik kullanın. Demir ve bakır rengi karartır.'],
+  [ANTHO,'Müşteriye sorun','Ürününde C vitamini veya sülfit var mı? İkisi de antosiyanini saklamada soldurabilir.'],
+  [['red_radish','radish_juice','red_cabbage','red_cabbage_juice'],'Koklayın','Kükürtlü sebze kokusu gelebilir. Renksiz şahitle yan yana tattırın.'],
+  [['beet','beet_juice','beet_powder'],'Kullanmayın','Uzun süre ısıtmayın. Pancar rengi ısı, oksijen ve metalle solar.'],
+  [['beet','beet_juice','beet_powder'],'Koklayın','Toprak kokusu gelebilir. Tedarikçiden kokusu alınmış kalite isteyin.'],
+  [['carmine'],'Müşteriye sorun','Karmin böcekten gelir. Vegan ürüne uymaz, helal ve koşer kabulü belge kurumuna göre değişir.'],
+  [['carmine'],'Kullanmayın','Asitli berrak içecekte düz karmin kullanmayın, çökebilir. Aside dayanıklı form isteyin.'],
+  [['curcumin','turmeric_root'],'Kullanmayın','Saydam ambalajlı ürüne önermeyin. Zerdeçal rengi ışıkta hızla solar.'],
+  [['curcumin','turmeric_root'],'Satın alırken','Kurşun ve boya hilesi analizi isteyin. Zerdeçal bu konuda riskli bir hammaddedir.'],
+  [['paprika','pepper_ground'],'Satın alırken','Yasaklı Sudan boyaları ve pestisit analizi isteyin.'],
+  [['beta_carotene','lutein','lycopene','paprika'],'Kullanmayın','Açık ve havalı tankta uzun süre karıştırmayın. Oksijen karotenoidi soldurur, azot örtüsü kullanın.'],
+  [['annatto_norbixin'],'Kullanmayın','Asitli veya sert suda düz norbiksin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
+  [['chlorophyll','spinach'],'Bilin','Asit ve ısı yeşili zeytin tonuna çevirir. Bakırlı forma geçerseniz etiket E141 olur.'],
+  [['spinach'],'Satın alırken','Nitrat ve pestisit analizini isteyin.'],
+  [['cu_chlorophyllin'],'Kullanmayın','Asitli içecekte düz bakır klorofilin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
+  [['cu_chlorophyll','cu_chlorophyllin'],'Satın alırken','Serbest bakır miktarını gösteren analiz belgesi isteyin.'],
+  [['caramel_a','caramel_d'],'Kullanmayın','Karamel tipini ürüne sormadan değiştirmeyin. Yanlış elektrik yükü içecekte bulanma yapar. Gazlı asitli içecekte genelde E150d, birada E150c seçilir.'],
+  [['malt_extract'],'Müşteriye sorun','Malt arpadan gelir ve gluten içerebilir. Etikette alerjen olarak yazılır.'],
+  [['vegetable_carbon'],'Satın alırken','PAH (yanma kalıntısı) analizini isteyin. Tozu kapalı sistemde tartın.'],
+  [['calcium_carbonate'],'Kullanmayın','Asitli ürüne koymayın. Çözünür, gaz çıkarır ve beyazlık kaybolur.'],
+  [['safflower'],'Deneyin','Saydam ambalajda ışık denemesi yapın. Karanlıkta bekleyen şahitle karşılaştırın.'],
+  [['annatto_bixin'],'Kullanmayın','Biksin ile norbiksini karıştırmayın. Biksin yağda, norbiksin alkali suda çözünür, yanlış form çöker.'],
+  [['carrot_juice'],'Bilin','Havuç karoteni taneciklidir, içeceği bulanık yapar. Tam berrak ürüne önermeyin.'],
+  [['rice_starch'],'Kullanmayın','Sulu üründe yaklaşık 65 °C üstüne ısıtmayın. Nişasta jelleşir ve beyazlık kaybolur.'],
+  [['red_palm'],'Satın alırken','3-MCPD ve glisidil ester analizini isteyin.']
+ ];
+ // One decisive test per form, with what to look for.
+ const TRIAL={water:'Bulanma olabilir. %0,1 çözeltiyi 24 saat ve 7 gün izleyin. Tortu varsa pH’ı düzeltip yeniden süzün.',solubil:'%0,1 çözeltiyi 24 saat ve 7 gün, hem 4 °C’de hem 30 °C’de izleyin. Bulanırsa emülgatör azdır veya yağ fazladır.',ow:'%0,1 sulandırıp 48 saat bekletin. Üstte renkli halka oluşursa damla iridir, yeniden homojenize edin.',wo:'Bir damlayı suya, bir damlayı yağa bırakın. Yağda dağılmalı, suda dağılmamalı. 7 gün sonra altta su toplanmamalı.',oil:'4 °C’de 48 saat bekletin. Kristal görürseniz ılıtıp çözün ve daha seyreltik hazırlayın.',susp:'Saydam kapta 7 gün bekletin. Dipteki toz hafif karıştırmayla dağılmalı, sert tabaka olmamalı.',spray:'1 g tozu 99 g suya katın. 2 dakikada topaksız çözünmeli. Toz nemini her partide ölçün.',dry:'Karıştırıcının üstünden, ortasından ve altından numune alın. Aynı seyreltmede renk farkı ΔE 2’yi geçmemeli.'};
+ function advice(route,b={}){
+  if(b.family!=='colour'||!TRIAL[route.kind])return [];
+  const has=id=>route.rows.some(x=>x.id===id),out=[];
+  for(const [ids,tag,text,source] of TRAPS)if(ids.some(has))out.push({tag,text,...source?{source}:{}});
+  if(has('sucrose')&&!['dry'].includes(route.kind))out.push({tag:'Kullanmayın',text:'Pudra şekeri kullanmayın, içindeki nişasta çözeltiyi bulandırır. Kristal toz şeker alın.'});
+  if(has('k_sorbate')&&b.ph!=null&&b.ph>5.5)out.push({tag:'Bilin',text:'Potasyum sorbat pH 5,5 üstünde zayıf kalır. Soğuk saklayın ve raf ömrünü mikrobiyolojiyle doğrulayın.'});
+  if(route.clean)out.push({tag:'Etiket',text:'“E-kodsuz” yazmak için renklendirici gıda belgesi isteyin. Pigment seçici olarak saflaştırılmışsa ürün katkı sayılabilir.'});
+  out.push({tag:'Deneyin',text:TRIAL[route.kind]});
+  const order=['Kullanmayın','Bilin','Deneyin','Satın alırken','Müşteriye sorun','Ekipman','Koklayın','Etiket'];
+  return out.sort((a,z)=>order.indexOf(a.tag)-order.indexOf(z.tag));
  }
- const api={teach,NOTE};
+ const duties=(m,id)=>DUTY.get(id)||(m.group==='colour'?[m.role,'pH '+f(m.ph[0])+'–'+f(m.ph[1])+' arasında ve yaklaşık '+f(m.maxC)+' °C’ye kadar dayanır']:[m.role]);
+ function teach(route,b={}){
+  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:duties(m,r.id),why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+ }
+ const api={teach,advice,NOTE,DUTY};
  if(node)module.exports=api;else root.CLNotes=api;
 })(globalThis);

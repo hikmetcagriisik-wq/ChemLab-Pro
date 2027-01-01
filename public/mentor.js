@@ -465,7 +465,7 @@
   const routes=brief.family==='extraction'?extractionDesign(brief):brief.family==='seasoning'?seasoningDesign(brief):brief.family==='glaze'?glazeDesign(brief):colourDesign(brief);
   const checked=E.gate(routes,brief,{audit,options:{pigments:choices,rebuild:(r,ids,x)=>x.family==='colour'&&(r.kind!=='susp'||(PIGMENTS[x.colour].susp||[]).some(y=>y.join()===ids.join()))?colourRoute(r.kind,ids,x,r.id.startsWith('clean-')&&ids.every(id=>!get(id).code)?'clean':''):null}}),chosen=shortlist(tune(checked.routes,brief),brief);
   if(!chosen.length)throw Error('Bu koşulda kurallardan geçen reçete yok, bu yüzden gösterilmedi. '+[...new Set(checked.rejected.flatMap(x=>x.why))].slice(0,3).join(' ')+' pH’ı, rengi veya ürün biçimini değiştirip yeniden deneyin.');
-  for(const r of chosen){r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(brief,r);r.teach=N.teach(r,brief)}
+  for(const r of chosen){r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(brief,r);r.teach=N.teach(r,brief);r.advice=N.advice(r,brief)}
   const {text,...publicBrief}=brief;
   return {brief:publicBrief,assumed:brief.assumed,routes:chosen,ideas:D.ideas(brief,chosen),rejected:checked.rejected,lessons:LESSONS,
    next:['Belirsiz varsayımları düzeltin','1 kg deneme yapın','Ölçümleri kaydedin','Kırmızı notlar kapanmadan büyütmeyin']};
@@ -478,7 +478,7 @@
    return {...x,title:x.title,pigments,rows,score:b.family==='colour'?s.score:80,good:s.good,bad:s.bad,equipment:x.equipment||'Adımlarda yazılı',dose:'Küçük ölçekte üç farklı miktar deneyin. Bunlar izin verilen sınır değildir.'};
   });
   const out=E.gate(routes,b,{audit,options:{pigments:()=>[],rebuild:()=>null}});tune(out.routes,b);
-  for(const r of out.routes){r.spec=b.family==='colour'?spec(r.kind,r.rows,null,b):[];r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(b,r);r.teach=N.teach(r,b)}
+  for(const r of out.routes){r.spec=b.family==='colour'?spec(r.kind,r.rows,null,b):[];r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(b,r);r.teach=N.teach(r,b);r.advice=N.advice(r,b)}
   return out;
  }
 

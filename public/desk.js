@@ -55,6 +55,24 @@
  const risks=items=>list(items.map(x=>(x.sign||x.risk)+' → '+x.fix));
  function verdict(title,lines,tone){const v=make('div',null,'verdict');if(tone)v.dataset.tone=tone;v.append(make('strong',title));for(const x of lines)if(x)v.append(make('p',x));return v}
 
+ // The expert's voice: what not to do, what to try, where it can be sold, and what every material is for.
+ function expert(host,r){
+  const notes=[...r.advice||[]];
+  if(notes.length){
+   if(r.use?.market)notes.push({tag:'Pazar',text:r.use.market,source:r.use.marketSource});
+   const S=window.CLFactory;if(S)for(const id of r.pigments||[]){const eu=S.exportStatus(id,'EU'),us=S.exportStatus(id,'US');notes.push({tag:'Satış',text:C.get(id).name+'. AB: '+eu.text+' ABD: '+us.text})}
+   const u=make('ul',null,'deskNotes');for(const x of notes){const li=make('li');li.dataset.tag=x.tag;li.append(make('b',x.tag),make('span',x.text));if(x.source){const a=make('a',x.source[0]);a.href=x.source[1];a.target='_blank';a.rel='noopener noreferrer';li.append(a)}u.append(li)}
+   host.append(make('h4','Uzman notları'),u,make('p','Genel teknik bilgi ve özet düzeyinde okunan kaynaklardır. Lisans, izin ve analiz belgesini satıştan önce doğrulayın.','deskNote'));
+  }
+  if(r.teach?.length){
+   const top=r.rows.filter(x=>!(r.pigments||[]).includes(x.id)&&x.id!=='water').sort((a,z)=>z.pct-a.pct)[0]?.id,g=make('div',null,'deskTeach');
+   for(const x of r.teach){
+    const n=make('details'),s=make('summary',x.name+' · %'+f(x.pct)),b=make('div');n.open=(r.pigments||[]).includes(x.id)||x.id===top;
+    b.append(make('p',x.what+'.'),list(x.duties),make('p','Neden bu oran? '+x.why),make('p','Az olursa: '+x.low+'. Çok olursa: '+x.high+'.','deskNote'));if(x.watch)b.append(make('p','Dikkat: '+x.watch,'deskNote'));
+    n.append(s,b);g.append(n)}
+   host.append(make('h4','Her madde ne işe yarar?'),g);
+  }
+ }
  function recommended(host,d,index,{crew,papers}={}){
   const r=d.routes[index],why=new Map((r.reasons||[]).map(x=>[x.name,x.why])),kg=d.brief.batchKg||1;host.replaceChildren();
   host.append(make('h3',(crew?'Ortak reçete: ':'Önerim: ')+r.title));
@@ -64,11 +82,12 @@
   const colour=d.brief.family==='colour'&&r.use;
   if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
-  if(r.carriers)fold(host,'Şurup seçenekleri: sorbitol, glikoz veya şeker',b=>{b.append(make('p','Renk maddeleri aynı kalır, yalnız şurup ve su değişir.'),list(r.carriers.map(x=>x.name+': %'+f(x.pct,1)+', su %'+f(x.water,1)+(x.now?' (bu reçete)':'')+'. '+x.good+' '+x.watch)))});
   if(r.glass)host.append(glassView(r.glass));
+  expert(host,r);
+  if(r.carriers)fold(host,'Şurup seçenekleri: sorbitol, glikoz veya şeker',b=>{b.append(make('p','Renk maddeleri aynı kalır, yalnız şurup ve su değişir.'),list(r.carriers.map(x=>x.name+': %'+f(x.pct,1)+', su %'+f(x.water,1)+(x.now?' (bu reçete)':'')+'. '+x.good+' '+x.watch)))});
   host.append(make('h4',colour?'Laboratuvar denemesi, adım adım':'Sırayla ne yapacaksınız?'),steps(r.steps));
   if(colour&&r.plant)host.append(make('h4','Fabrikada üretim prosesi'),line(r.plant.rows),make('p','Beklenen çıktı ≈ '+f(r.plant.out,1)+' kg ('+r.plant.loss+'). Ekipman: '+r.equipment+'. Değerler başlangıç noktasıdır, ilk üç partide doğrulayın.','deskNote'));
-  if(colour){const u=r.use;host.append(make('h4','Müşterinize vereceğiniz kullanım bilgisi'),list(['Kullanım yeri: '+u.app+'.',r.dose,'Ekleme anı: '+u.when,u.market,d.brief.base].filter(Boolean)))}
+  if(colour){const u=r.use;host.append(make('h4','Müşterinize vereceğiniz kullanım bilgisi'),list(['Kullanım yeri: '+u.app+'.',r.dose,'Ekleme anı: '+u.when,d.brief.base].filter(Boolean)))}
   if(colour&&r.spec?.length)fold(host,'Renklendiricinin teknik şartnamesi',b=>b.append(list(r.spec.map(([k,v])=>k+': '+v)),list(r.checks||[])));
   if(colour&&r.sources?.length)fold(host,'Pigmenti kendiniz üretmek isterseniz',b=>{const a=make('div',null,'deskRow');for(const x of r.sources)a.append(button(x,()=>api.run(x)));b.append(make('p','Kolon, çözücü, koyulaştırma ve sprey kurutma hesabını açar.','deskNote'),a)});
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));

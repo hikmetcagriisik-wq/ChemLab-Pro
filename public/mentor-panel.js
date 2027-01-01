@@ -369,6 +369,7 @@
   s.append(make('h2','Adımlar'));const o=make('ol');for(const x of [...r.steps,...r.feedSteps||[]]){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+' ',make('em','Dikkat: '+x.watch),make('p','Saat: ______   Sıcaklık: ______   pH: ______   Not: ______________________'));o.append(li)}s.append(o);
   if(r.plant)s.append(make('h2','Üretim prosesi ve ara kontroller'),table(['Aşama','Ayar','Kabul değeri','Ölçülen','✓'],r.plant.rows.map(x=>[...x,'','☐'])));
   const alerts=r.review.flatMap(a=>a.notes.filter(n=>n.level!=='ok').map(n=>n.text));if(alerts.length)s.append(make('h2','Uyarılar'),list(alerts));
+  if(r.advice?.length)s.append(make('h2','Uzman notları'),list(r.advice.map(x=>x.tag+': '+x.text)));
   s.append(make('h2','Kontroller'),table(['Test','Sonuç','Uygun mu?'],r.checks.map(x=>[x,'','☐ Evet  ☐ Hayır'])));
   document.body.append(s);document.body.classList.add('mentorPrinting');
   const done=()=>{document.body.classList.remove('mentorPrinting');s.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);
