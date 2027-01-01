@@ -297,12 +297,12 @@
     }
     if(r.line)linePanel(b,result,index,redraw);
     if(r.reasons)b.append(make('h5',r.author+' bu oranları neden seçti?'),table(['Hammadde','Neden'],r.reasons.map(x=>[x.name,x.why||'Neden yazılmadı'])));
-    if(r.product){const p=r.product;b.append(make('h5','Üründe deneme reçetesi · '+p.title),table(['Malzeme','%','1 kg için','Görevi'],p.rows.map(x=>[x.colour?make('strong',x.name):x.name,f(x.pct),f(x.pct*10,1)+' g',x.why]),[1,2]),make('p','Rengi ne zaman ekleyin? '+p.when+' Bu, rengi sınamak için genel bir ürün tarifidir.','muted'))}
+    if(r.use)b.append(make('h5','Müşteriye kullanım bilgisi'),list(['Kullanım yeri: '+r.use.app+'.','Ekleme anı: '+r.use.when,...result.brief.base?[result.brief.base]:[]]));
     if(r.good.length)b.append(make('p',r.good.join(' ')));if(r.bad.length)b.append(list(r.bad,'mentorBad'));
     if(r.spec?.length)b.append(make('h5','Teknik değerler'),facts(r.spec));
     if(r.products)b.append(make('h5','Bu renkle ne üretebilirim?'),(()=>{const a=make('div',null,'mentorActions');for(const p of r.products)a.append(button(p.label,()=>panel.design(p.ask)));return a})());
    }],
-   ['Yapılış',b=>{b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted'));if(r.feedSteps)b.append(make('h5','Sprey kurutma besleme çözeltisi'),stepList(r.feedSteps));b.append(make('h5','Sorun çıkarsa'),table(['Belirti','Olası neden','Çözüm'],r.risks.map(x=>[x.sign,x.cause||'—',x.fix])),make('h5','Yapılacak testler'),list(r.checks))}],
+   ['Yapılış',b=>{if(r.plant)b.append(make('h5','Fabrikada üretim prosesi'),table(['Aşama','Ayar','Kabul değeri'],r.plant.rows),make('p','Beklenen çıktı ≈ '+f(r.plant.out,1)+' kg ('+r.plant.loss+').','muted'),make('h5','Laboratuvar denemesi'));b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted'));if(r.feedSteps)b.append(make('h5','Sprey kurutma besleme çözeltisi'),stepList(r.feedSteps));b.append(make('h5','Sorun çıkarsa'),table(['Belirti','Olası neden','Çözüm'],r.risks.map(x=>[x.sign,x.cause||'—',x.fix])),make('h5','Yapılacak testler'),list(r.checks))}],
    ['Değerlendirme',b=>evaluation(b,r,result)],
    ...r.line?[]:[['Bilimsel dayanak',b=>science(b,r,result.brief)]],
    ...r.teach.length?[['Öğren',b=>lessons(b,r)]]:[],
@@ -328,7 +328,7 @@
   try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
   const colour=d.brief.family==='colour',n=d.routes.length,clean=d.routes.filter(r=>r.clean).length,sum=make('div',null,'mentorSummary');
   sum.append(make('h3',n+' seçenek hazır'),make('p',(clean?clean+' seçenek E-kodsuz. ':colour?'Bu koşulda kurallardan geçen E-kodsuz seçenek yok. ':'')+(d.rejected.length?d.rejected.length+' taslak denetimde elendi. ':'')+'Bir karta dokunun, ayrıntısı altında açılsın.','muted'));
-  const go=(text,cls)=>button(text,()=>host.querySelector(cls)?.scrollIntoView({block:'start'}));if(d.brief.family!=='extraction'){const a=make('div',null,'mentorActions');a.append(go('Yapay zekâya sıfırdan tasarlat','.mentorStudio'),go('Alternatif ürünleri gör','.mentorIdeas'));sum.append(a)}host.append(sum);
+  const go=(text,cls)=>button(text,()=>host.querySelector(cls)?.scrollIntoView({block:'start'}));if(d.brief.family!=='extraction'){const a=make('div',null,'mentorActions');a.append(go('Yapay zekâya sıfırdan tasarlat','.mentorStudio'));if(d.ideas.length)a.append(go('Alternatif ürünleri gör','.mentorIdeas'));sum.append(a)}host.append(sum);
   const filters=make('div',null,'mentorFilters'),chips=make('div',null,'mentorChips'),view=make('div',null,'mentorRoute');filters.setAttribute('role','group');filters.setAttribute('aria-label','Seçenek türü');chips.setAttribute('role','group');chips.setAttribute('aria-label','Seçenekler');
   const pick=i=>{[...chips.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));route(d,i,view,next=>results(host,input,next),next=>{d.routes.push(next);chip(next,d.routes.length-1);pick(d.routes.length-1);view.scrollIntoView({block:'start'})})};
   const chip=(r,i)=>{const b=button('',()=>{pick(i);view.scrollIntoView({block:'nearest'})}),t=make('span',null,'mentorTags');t.append(make('em',String(r.evaluation.total),'mentorFit '+r.evaluation.level),make('em',r.form));if(r.clean)t.append(make('em','E-kodsuz','clean'));b.append(make('strong',r.round?'Ortak sürüm '+r.round:r.author?r.author+' tasarımı':i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title),t,make('small',r.better||r.evaluation.better));chips.append(b)};
@@ -367,6 +367,7 @@
   s.append(make('h1','Üretim föyü · '+r.title),make('p','DENEME TASLAĞI · onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'));
   if(r.rows.length)s.append(table(['Hammadde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg),'','','☐'])));
   s.append(make('h2','Adımlar'));const o=make('ol');for(const x of [...r.steps,...r.feedSteps||[]]){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+' ',make('em','Dikkat: '+x.watch),make('p','Saat: ______   Sıcaklık: ______   pH: ______   Not: ______________________'));o.append(li)}s.append(o);
+  if(r.plant)s.append(make('h2','Üretim prosesi ve ara kontroller'),table(['Aşama','Ayar','Kabul değeri','Ölçülen','✓'],r.plant.rows.map(x=>[...x,'','☐'])));
   const alerts=r.review.flatMap(a=>a.notes.filter(n=>n.level!=='ok').map(n=>n.text));if(alerts.length)s.append(make('h2','Uyarılar'),list(alerts));
   s.append(make('h2','Kontroller'),table(['Test','Sonuç','Uygun mu?'],r.checks.map(x=>[x,'','☐ Evet  ☐ Hayır'])));
   document.body.append(s);document.body.classList.add('mentorPrinting');

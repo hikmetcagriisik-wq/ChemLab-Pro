@@ -34,3 +34,7 @@ Tarih: 1.1.2027. Kapsam: Fabrika bölümü, üç yeni MCP aracı, senaryolu kull
 ## Ek düzeltme: doğal antepfıstığı yeşili
 
 Canlı denemede üç kusur görüldü ve giderildi. “Fıstığı, yoğurdu, sucuğu” gibi yumuşayan sözcükler artık kök hâliyle tanınır. “Doğal” istenince bakırlı klorofil ve amonyaklı karamel geriye alınır. Sürülebilir çikolata kreması sert çikolatadan ayrılır, sıvı yağ taşıyıcı kullanır ve açık renkli taban gerektiği yazılır. pH’ı olmayan yağlı üründe “pH 0” gösterilmez.
+
+## Yalnız renklendirici düzeltmesi
+
+Renk talebinde son ürün reçetesi ve gıda fikirleri kaldırıldı. Her renklendirici formülüne fabrika prosesi, ara kabul değerleri, beklenen çıktı, müşteriye kullanım bilgisi ve pigment ekstraksiyonuna geçiş eklendi. Model yönergesi de gıda reçetesi istemiyor. Laboratuvar doğrulaması yapılmadı.

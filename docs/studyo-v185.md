@@ -56,8 +56,9 @@ API ile tek düğmeyle çalıştırma aynı bölümde kapalı durur. Her basış
 
 ## Alternatif ürünler, doz ve bilimsel dayanak
 
-- **Alternatif ürünler:** Aynı hedef için üç farklı ürün fikri ve %100 toplamlı deneme reçetesi verir. **Bunun rengini tasarla** düğmesi o ürüne geçer.
-- **Üründe deneme reçetesi:** Renk hazırlığını ürüne yerleştirir. Doz üç numune olarak yazılır, yasal sınır değildir.
+- **Alternatif renklendiriciler:** Aynı hedef için farklı pigment ve biçimde (yağda, emülsiyon, toz, E-kodsuz) formül ve üretim prosesi verir.
+- **Fabrikada üretim prosesi:** Hammadde kabulden dolum ve saklamaya kadar ayar ve kabul değerlerini yazar.
+- **Müşteriye kullanım bilgisi:** Yazılan gıda müşterinin ürünüdür. Uygulama onun reçetesini vermez, yalnız doz ve ekleme anını yazar. Doz yasal sınır değildir.
 - **Bilimsel dayanak:** Seçilen renkle ilgili yayımlanmış bulguları bağlantılarıyla gösterir. Bulgular makale özetlerinden alınmıştır. **Güncel makaleleri ara** düğmesi açık dizinlerde ücretsiz arama yapar.
 
 ## Canlı masa

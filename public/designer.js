@@ -142,82 +142,45 @@
  }
  const doseText=(r,b)=>{const d=dose(r,b);if(!d)return null;return '1 kg üründe '+f(d.low)+' – '+f(d.g)+' – '+f(d.high)+' g ile üç numune yapın (ortadaki ≈ %'+f(d.pct,3)+'). '+(r.kind==='spray'?'Miktar kurutulmuş toz içindir. ':'')+'Tipik ticari renk gücü ve '+d.look+' varsayıldı. Tedarikçinin renk değeri farklıysa dozu oranla düzeltin. Bu, izin verilen sınır değildir.'+(d.capped?' İstenen ton için gereken miktar üründe gerçekçi değil, doz %15’te kesildi. Başka pigment seçin.':'')};
 
- /* ---------- a trial recipe of the finished food ---------- */
+ /* ---------- the customer's product is only the place of use ---------- */
+ // This house sells colour. The food recipe belongs to the customer, so only the point of addition is given.
+ const WHEN={drink:'Şurup soğuduktan sonra, son sulandırmadan önce.',yogurt:'Fermantasyon bitip yoğurt 20 °C altına soğuyunca.',icecream:'Olgunlaştırma sonunda, dondurucudan hemen önce.',milk:'Isıya dayanıklı renk pastörizasyondan önce, hassas renk aseptik olarak sonra.',cheese:'Peynir 40 °C altına inince, yoğurma sırasında.',mayo:'Yağ eklenmeden önce sulu faza.',sauce:'Pişirme bitince, 60 °C altında.',
+  cream:'İnceltme bitip kütle 40 °C altına inince.',choco:'Temperlemeden önce, 40–45 °C eriyikte. Su girmesin.',spread:'Krema 40 °C altına inince, son karıştırmada. Su girmesin.',gummy:'Pişirme sonrası 80 °C altında, asitten hemen önce.',candy:'Pişen kütle 120 °C altına inince, yoğururken.',bakery:'Sıvılarla birlikte. Isıya hassas renk hamura değil, pişmeyen kısma verilir.',meat:'Baharatla birlikte, karışım 4 °C altındayken.',snack:'Tamburda çeşni veya yağ ile birlikte.'};
+ const useKey=b=>b.spread?'spread':b.choco?'choco':b.app;
+ const use=(r,b)=>({app:b.choco?b.spread?'Çikolata kreması':'Çikolata':b.appName||'Genel gıda',when:WHEN[useKey(b)]||'Isıl işlemden sonra, son karıştırmada.',dose:dose(r,b)});
+
+ /* ---------- production line of the colour itself ---------- */
+ // [stage, setting, release check]. House starting values, each is confirmed on the first three batches.
+ const PLANT={
+  oil:['Azot örtülü ceketli tank, 45–50 °C, 20–30 dakika|Damla testinde tane yok, nem %0,1 altı','100 µm süzgeç|Süzgeçte pigment kalıntısı yok','25–30 °C’ye soğutun, azotla, ışık geçirmez kaba doldurun|Üst boşluk azotlu, kap dolu'],
+  milled:['Yağda ön dağıtma, 40–45 °C, 20 dakika|Kuru topak yok','Bilyalı değirmen, ürün 50 °C altında, 2–3 geçiş|D90 5 µm altı','100 µm süzgeç, yavaş karıştırma|Bilye ve kırık parça yok','Azotla doldurun, kullanmadan önce karıştırma notu yazın|7 günde sert tortu yok'],
+  susp:['Yağda ön dağıtma, 35–40 °C, 20 dakika|Kuru topak yok, toz nemi %5 altı','Bilyalı veya kolloid değirmen, ürün 45 °C altında|D90 20 µm altı','Vakumda 15 dakika hava alma, 100 µm süzgeç|Kabarcık ve iri tane yok','Işık geçirmez kaba doldurun|7 günde sert tortu yok'],
+  water:['Karıştırmalı tank, sıra: su, şurup veya gliserin, tuz-asit, renk|Tortu yok, pH hedefin ±0,2’si','Çözünen renk 5–10 µm, tanecikli renk 100 µm süzgeç|Filtre basıncı ani yükselmiyor','Pigment dayanıyorsa 85 °C 30 saniye, dayanmıyorsa temiz soğuk dolum|Maya-küf ve toplam canlı şartname altında','Tam dolu koyu kap, 4 °C|Sızdırmaz kapak, lot etiketi'],
+  wo:['Yağ ve PGPR 45 °C’de berrak, sulu renk ayrı tankta 30 °C altında|İki fazda da topak yok','Sulu fazı yağa 10 dakikada verin, rotor-stator 5–10 dakika|Damlacık 1–3 µm, suya damlatınca dağılmıyor','25 °C’ye soğutup 100 µm süzgeç|Altta renkli su yok','Kapalı kap, serin depo|3000 g 10 dakika ayrılma yok'],
+  ow:['Gamı veya nişastayı ıslatın, yağ fazını 50–55 °C’de hazırlayın|Topak ve kristal yok','Rotor-stator, sonra 200–300 bar iki geçiş|D50 0,8 µm altı, 2 µm üstü yok','Asit ve koruyucuyu en son verin|pH 3,5–4,2 (ürün tipine göre)','25 °C altında süzüp doldurun|3000 g 10 dakika halka yok'],
+  solubil:['Renk, yağ ve polisorbat 60 °C’de berraklaşana kadar|Karışım tamamen berrak','Gliserin, sonra 50 °C suyu 20 dakikada verin|Jel aşaması geçildi, akışkan','Soğutup süzün ve doldurun|%0,1 suda berrak'],
+  dry:['Bütün tozları 500 µm elekten geçirin|Elek üstü topak yok','Basamaklı ön karışım, sonra 10–15 dakika ana karışım, doluluk %50–70|Üst-orta-alt renk farkı ΔE 1 altı','Mıknatıs ve metal dedektörü|Yabancı madde yok','Nem bariyerli torba, oda nemi %50 altı|Nem %5 altı, su aktivitesi 0,35 altı'],
+  spray:['Taşıyıcıyı ve rengi çözün, 120 µm süzün|Kuru madde ve viskozite her partide aynı','Kolon tipi kurutucu, çıkış sıcaklığını besleme hızıyla sabit tutun|Çıkış hedefin ±3 °C’si','Siklon altından kuru havada alın, 250 µm elek|Nem %3–5, yanık tane yok','Mıknatıs, nem bariyerli torba|Su aktivitesi 0,30 altı, suda tam çözünme']};
+ const STAGE={oil:['Çöz ve karıştır','Süz','Doldur'],milled:['Ön dağıt','Öğüt','Süz','Doldur'],susp:['Ön dağıt','Öğüt','Hava al ve süz','Doldur'],water:['Karıştır','Süz','Koru','Doldur'],wo:['İki fazı hazırla','Emülsiyon yap','Soğut ve süz','Doldur'],ow:['Fazları hazırla','Homojenize et','Ayarla','Doldur'],solubil:['Yağlı fazı çöz','Suyu ver','Doldur'],dry:['Ele','Karıştır','Metal ara','Doldur'],spray:['Beslemeyi hazırla','Kurut','Topla ve ele','Doldur']};
+ const SOLVED=new Set(['curcumin','lutein','beta_carotene','lycopene','annatto_bixin']);
+ function plant(r){
+  const key=r.kind==='oil'&&r.pigments.some(id=>SOLVED.has(id))?'milled':r.kind;if(!PLANT[key])return null;
+  const cut=x=>x.split('|'),rows=PLANT[key].map((x,i)=>[STAGE[key][i],...cut(x)]),std=['Standartlaştır','Aynı seyreltmede absorbans ve L*a*b* ölçün. Güçlü lotu '+(['dry','spray'].includes(key)?'taşıyıcıyla':['oil','milled','susp','wo'].includes(key)?'yağla':'kendi taşıyıcısıyla')+' seyreltin','Renk gücü hedefin ±%5’i, referansa göre ΔE 2 altı'];
+  if(key==='spray')rows.splice(3,0,std);else rows.splice(rows.length-1,0,std);
+  const cu=r.pigments.some(id=>/^cu_/.test(id));
+  rows.unshift(['Hammadde kabul','Her pigment lotunda renk gücü, nem'+(cu?', toplam ve serbest bakır':'')+', ağır metal, pestisit ve mikrobiyoloji belgesi isteyin','Kendi ölçtüğünüz renk gücü belgeyle ±%5 uyumlu']);
+  const out=key==='spray'&&r.feed?.theoretical?r.feed.theoretical*.85:97;
+  return {rows,out:round(out,1),loss:key==='spray'?'100 kg besleme çözeltisinden, %85 toplama varsayımıyla':'100 kg partiden, %3 tank ve filtre kaybı varsayımıyla'};
+ }
+ // Which pigments this plant could extract itself, as a sentence the adviser understands.
+ const SOURCE=[[/chlorophyll|spinach/,'Klorofil'],[/^safflower/,'Aspir'],[/^spirulina/,'Spirulina'],[/^lutein/,'Lutein'],[/curcumin|turmeric/,'Zerdeçal'],[/paprika|pepper_ground/,'Paprika'],[/^annatto/,'Annatto'],[/lycopene|tomato_col/,'Likopen'],[/^beet/,'Pancar'],[/^black_carrot/,'Siyah havuç'],[/radish/,'Turp'],[/purple_potato/,'Mor patates'],[/red_cabbage/,'Kırmızı lahana'],[/grape_skin/,'Üzüm kabuğu'],[/hibiscus/,'Hibiskus']];
+ const sources=ids=>[...new Set(ids.map(id=>SOURCE.find(x=>x[0].test(id))?.[1]).filter(Boolean))].map(x=>x+' ekstraksiyonu');
+
  // First row takes the balance. [name, %, why]
  const line=text=>text.split('|').map(x=>{const [name,pct,why]=x.split(':');return {name,pct:pct==='*'?null:Number(pct),why}});
- const FOOD={
-  drink:['Asitli içecek','Su:*:Ana bileşen|Şeker:9.5:Tat ve dolgunluk|Sitrik asit:0.18:Ekşilik ve koruma|Sodyum sitrat:0.04:pH’ı sabitler|Doğal aroma:0.08:Renge uyan tat','Şurup soğuduktan sonra, son sulandırmadan önce.'],
-  yogurt:['Renkli yoğurt','Sade yoğurt:*:Ana bileşen|Şeker:6:Tat|Meyve püresi:5:Renge uyan doğal tat','Fermantasyon bitip yoğurt 20 °C altına soğuyunca.'],
-  icecream:['Dondurma karışımı','Süt:*:Ana bileşen|Krema (%35 yağ):18:Yumuşaklık|Şeker:14:Tat ve donma noktası|Yağsız süt tozu:5:Gövde|Glukoz şurubu:4:İri buz kristalini önler|Stabilizör karışımı:0.4:Erimeyi yavaşlatır','Olgunlaştırma sonunda, dondurucudan hemen önce.'],
-  milk:['Aromalı süt','Süt:*:Ana bileşen|Şeker:5:Tat|Karragenan:0.02:Çökmeyi önler|Doğal aroma:0.08:Tat','Isıya dayanıklı renk pastörizasyondan önce, hassas renk aseptik olarak sonra.'],
-  cheese:['Sürülebilir peynir','Taze krem peynir:*:Ana bileşen|Krema:10:Sürülebilirlik|Tuz:0.8:Tat','Peynir 40 °C altına inince, yoğurma sırasında.'],
-  mayo:['Renkli mayonez','Ayçiçek yağı:*:Yağ fazı|Su:12:Sulu faz|Pastörize yumurta sarısı:7:Emülgatör|Sirke (%5 asit):6:Koruma ve tat|Şeker:2:Denge|Hardal:1.5:Emülsiyona destek|Tuz:1.2:Tat','Yağ eklemeden önce sulu faza.'],
-  sauce:['Domatesli sos','Su:*:Ana bileşen|Domates salçası:28:Gövde ve renk|Şeker:14:Denge|Sirke (%5 asit):9:Koruma|Modifiye nişasta:2.5:Kıvam|Tuz:2:Tat|Baharat:0.3:Tat','Pişirme bitince, 60 °C altında.'],
-  sweetsauce:['Tatlı sos','Su:*:Ana bileşen|Şeker:32:Tat ve koruma|Glukoz şurubu:20:Parlaklık, kristali önler|Meyve püresi:18:Tat ve gövde|Pektin:0.5:Kıvam|Sitrik asit:0.4:Koruma ve jel','Pişirme bitince, 60 °C altında.'],
-  cream:['Yağlı dolgu kreması','Pudra şekeri:*:Gövde ve tat|Bitkisel katı yağ:32:Yağ fazı|Yağsız süt tozu:12:Süt tadı|Lesitin:0.4:Akışkanlık|Vanilin:0.03:Tat','İnceltme bitip kütle 40 °C altına inince.'],
-  choco:['Renkli beyaz kaplama','Beyaz çikolata:*:Ana bileşen|Kakao yağı:4:Akışkanlık|Lesitin:0.2:Akışkanlık','Temperlemeden önce, 40–45 °C eriyikte. Su girmesin.'],
-  spread:['Beyaz çikolatalı sürülebilir krema','Beyaz çikolata:*:Açık renkli taban ve tat|Yüksek oleik ayçiçek yağı:24:Sürülebilir doku|Yağsız süt tozu:6:Süt tadı ve gövde|Lesitin:0.3:Akışkanlık','Karışım 40 °C altındayken. Su girmesin. Toz renk kullanıyorsanız kremayla birlikte inceltin.'],
-  gummy:['Jelibon','Şeker:*:Gövde|Glukoz şurubu:38:Kristali önler|Su:12:Çözme|Jelatin 250 bloom:7:Jel|Sitrik asit:1.2:Ekşilik|Doğal aroma:0.2:Tat','Pişirme sonrası 80 °C altında, asitten hemen önce.'],
-  vegangummy:['Pektinli jelibon','Şeker:*:Gövde|Glukoz şurubu:34:Kristali önler|Su:18:Çözme|Yüksek metoksilli pektin:1.8:Jel|Sitrik asit:1:Jeli kurar|Sodyum sitrat:0.3:Jeli geciktirir|Doğal aroma:0.2:Tat','Kalıba dökmeden hemen önce, asitle birlikte.'],
-  candy:['Sert şeker','Şeker:*:Gövde|Glukoz şurubu:36:Kristali önler|Sitrik asit:0.8:Ekşilik|Doğal aroma:0.2:Tat','Pişen kütle 120 °C altına inince, yoğururken.'],
-  bakery:['Kek hamuru','Un:*:Gövde|Şeker:22:Tat ve yumuşaklık|Yumurta:20:Yapı|Ayçiçek yağı:14:Yumuşaklık|Süt:12:Nem|Kabartma tozu:1.2:Kabarma|Tuz:0.2:Tat','Sıvılarla birlikte. Hassas renk pişirmeye değil, kremaya konur.'],
-  meat:['Kaplamalı et ürünü','Et:*:Ana bileşen|Buz:8:Sıcaklık ve bağlama|Tuz:1.7:Bağlama ve koruma|Baharat karışımı:1.5:Tat','Baharatla birlikte, karışım 4 °C altındayken.'],
-  snack:['Çeşnili cips','Cips tabanı:*:Ana bileşen|Ayçiçek yağı:5:Çeşniyi tutar|Çeşni karışımı:6:Tat','Tamburda çeşniyle birlikte.']};
- const foodKey=b=>b.spread?'spread':b.choco?'choco':b.app==='sauce'&&b.sweet?'sweetsauce':b.app==='gummy'&&(b.vegan||b.halal)?'vegangummy':b.app;
- function close(text,g,name){
-  const rows=line(text).map(r=>({...r})),colour=round(g/10,3);rows.push({name,pct:colour,why:'Renk',colour:true});
-  const main=rows.find(r=>r.pct===null);main.pct=round(100-rows.reduce((a,r)=>a+(r.pct||0),0),3);return rows;
- }
- function product(r,b){
-  const d=dose(r,b),x=FOOD[foodKey(b)];if(!d||!x)return null;
-  return {title:x[0],rows:close(x[1],d.g,r.kind==='spray'?'Renk tozu (bu reçete)':'Renk hazırlığı (bu reçete)'),when:x[2],dose:d};
- }
-
  /* ---------- different products, not another copy of the same one ---------- */
  // title | what it is | recipe with * as balance | colour strength against a drink | form kinds | when better | watch | sentence that designs it
  const IDEAS={
-  drink:[['Evde sulandırılan renkli şurup','1 ölçü şurup, 9 ölçü suyla içilir.','Su:*|Şeker:58|Sitrik asit:1.4|Sodyum sitrat:0.3|Doğal aroma:0.7',9,'water solubil ow','Nakliye ve şişe maliyeti düşer, açıldıktan sonra da kullanılır.','Şeker 60 °Bx civarında tutulmazsa küflenir.','şurup için {renk} sıvı renk'],
-   ['Toz içecek karışımı','Tüketici soğuk suya karıştırır.','Şeker:*|Sitrik asit:2.2|Sodyum sitrat:0.5|Doğal aroma:0.9',10,'spray dry','Soğuk zincir gerekmez, raf ömrü en uzun seçenektir.','Nem çekerse taşlaşır, saşe nem geçirmemeli.','sprey kurutma için {renk} içecek rengi'],
-   ['Bulanık meyveli içecek','Meyve suyu ve emülsiyonla doğal bulanıklık.','Su:*|Meyve suyu konsantresi:6|Şeker:5|Sitrik asit:0.12|Pektin:0.08',1.6,'ow water','Renk solması gözle daha az seçilir, “meyveli” algısı güçlüdür.','Boyunda halka ve dipte tortu için 2 hafta bekletin.','bulanık meyve suyu için {renk}']],
-  yogurt:[['Altta renkli meyve katmanı','Yoğurt beyaz kalır, renk meyve preparatındadır.','Meyve püresi:*|Şeker:34|Pektin:0.8|Limon suyu:1.5',3,'water','Renk yoğurdun tamamına değil küçük katmana girer, toplam renk maliyeti düşer.','Renk yoğurda geçmesin diye pektin jeli sıkı olmalı.','meyve sosu için {renk}'],
-   ['İçilebilir yoğurt','Sade yoğurt inceltilir, şişeye dolar.','Yoğurt:*|Su:18|Şeker:7|Pektin:0.35|Doğal aroma:0.1',1.8,'water ow','Aynı hatta yeni ambalaj ve tüketim anı.','pH 4,2 civarında protein çökmesine karşı pektin gerekir.','ayran için {renk}'],
-   ['Kapakta renkli çıtır','Yoğurda yenirken eklenen renkli şekerli granül.','Mısır gevreği parçası:*|Şeker:28|Glukoz şurubu:8|Hindistan cevizi yağı:5',4,'water dry','Renk ve çıtırlık raf boyunca korunur, asitle temas etmez.','Ayrı ve nem geçirmez hazne ister.','şeker kaplama için {renk}']],
-  icecream:[['Dalgalı sos (ripple)','Beyaz dondurmanın içinde renkli şerit.','Su:*|Şeker:32|Glukoz şurubu:22|Meyve püresi:15|Pektin:0.6|Sitrik asit:0.3',3,'water','Az renkle güçlü görüntü verir.','Sos donmamalı, kuru maddesi %55 üstünde olmalı.','dondurma sosu için {renk}'],
-   ['Sütsüz sorbe','Meyve, su ve şekerden yapılır.','Su:*|Meyve püresi:30|Şeker:18|Glukoz şurubu:6|Keçiboynuzu gamı:0.25|Sitrik asit:0.2',1.2,'water','Opak süt olmadığı için daha az renk yeter, vegan satılır.','Asitli olduğu için pancar ve spirulina yerine antosiyanin seçin.','sorbe meyve suyu için {renk}'],
-   ['Çıtır yağlı kaplama','Çubuk dondurmayı saran ince kabuk.','Hindistan cevizi yağı:*|Pudra şekeri:34|Yağsız süt tozu:10|Lesitin:0.4',3,'susp oil','Ayrı doku ve yüksek kâr sağlar.','Suda çözünen renk burada çalışmaz, yağlı form gerekir.','yağlı kaplama kreması için {renk}']],
-  mayo:[['Yoğurtlu dip sos','Yağı düşük, daha hafif sos.','Süzme yoğurt:*|Ayçiçek yağı:12|Sarımsak tozu:0.5|Tuz:0.9|Limon suyu:2',2,'water','Yağ maliyeti ve kalori düşer, suda çözünen renk kolay karışır.','Soğuk zincir zorunludur.','yoğurtlu sos için {renk}'],
-   ['Renkli baharat yağı','Mayonezin üstüne dökülen süzülmüş yağ.','Ayçiçek yağı:*|Öğütülmüş baharat:6|Kurutulmuş sarımsak:1',1.5,'oil','Az miktarla güçlü görünüm verir.','Sarımsaklı yağda botulizm riski vardır, kurutulmuş sarımsak kullanın ve suyu uzak tutun.','yağ bazlı {renk}'],
-   ['Yumurtasız sos','Bitkisel proteinli mayonez benzeri.','Ayçiçek yağı:*|Su:30|Bezelye proteini:2.5|Sirke (%5 asit):6|Şeker:2|Tuz:1.1|Ksantan:0.25',2.2,'water','Vegan raf ve yumurta alerjisi olanlar için.','Protein ve asit birlikte tanelenebilir, önce proteini ıslatın.','vegan mayonez için {renk}']],
-  sauce:[['Kuru sos karışımı','Mutfakta su eklenip ısıtılır.','Maltodekstrin:*|Domates tozu:22|Şeker:18|Nişasta:15|Tuz:9|Sitrik asit:1.5',8,'dry spray','Ağır cam ve soğuk depo gerekmez.','Nem %5 altında kalmalı.','toz paçal {renk}'],
-   ['Parlak meyve kaplama jeli','Tatlı, pasta ve peynir üstü jel.','Su:*|Şeker:36|Glukoz şurubu:22|Pektin:1.1|Sitrik asit:0.4',1.8,'water','Berrak olduğundan az renkle canlı görünür.','Pektin tipi yeniden ısıtılabilir olmalı.','pasta jölesi sosu için {renk}'],
-   ['Yoğun sos bazı','Fabrika veya restoran 1’e 3 seyreltir.','Domates salçası:*|Şeker:18|Sirke (%5 asit):14|Tuz:6|Baharat:1',6,'water','Nakliye maliyeti düşer, müşteri kendi sosunu yapar.','Seyreltme sonrası pH yeniden ölçülmeli.','domates sosu için {renk}']],
-  cheese:[['Peynirli kaplama tozu','Patlamış mısır ve cips için.','Peynir tozu:*|Maltodekstrin:28|Tuz:12|Peynir altı suyu tozu:15',4,'dry spray','Soğuk zincir gerekmez.','Topaklanma için nem bariyerli ambalaj.','cips için {renk} toz'],
-   ['Mermer desenli krem peynir','Renkli kısım beyaz peynire az karıştırılır.','Krem peynir:*|Krema:8|Tuz:0.7|Nişasta:1',3,'water','Toplam renk azalır, görüntü özgün olur.','Renkli ve beyaz kısmın kıvamı eşit olmalı.','krem peynir için {renk}'],
-   ['Baharat kabuklu peynir','Renk ve tat dış yüzeydedir.','Peynir bloğu:*|Öğütülmüş baharat:3|Zeytinyağı:1',2,'susp','Peynir kütlesine katkı girmez.','Baharat mikrobiyal yükü düşük olmalı.','baharat karışımı için {renk}']],
-  milk:[['Toz süt içeceği','Sıcak veya soğuk süte karıştırılır.','Şeker:*|Yağsız süt tozu:22|Maltodekstrin:15|Doğal aroma:0.8',9,'spray dry','Isıya hassas renk UHT görmez.','Yavaş çözünürse lesitinle granüle edin.','sprey kurutma için süt {renk}'],
-   ['Kaşıkla yenen puding','Aynı renk, jel dokuda.','Süt:*|Şeker:11|Nişasta:4|Karragenan:0.15',1.8,'water ow','Çökme sorunu yoktur.','Renk 60 °C altında eklenmeli.','süt tatlısı için {renk}'],
-   ['Bitkisel içecek','Yulaf veya badem bazında.','Yulaf içeceği:*|Şeker:3|Ayçiçek yağı:1|Gellan gam:0.03',1.4,'water ow','Zemin sütten koyu, renk tonu farklı çıkar ve vegan satılır.','Kalsiyum rengi çöktürebilir, 7 gün izleyin.','vegan süt için {renk}']],
-  cream:[['Renkli kakao yağı','Kalıba püskürtülen parlak renk.','Kakao yağı:*|Pudra şekeri:6',12,'susp oil','Kütleyi değil yalnız yüzeyi boyar, renk canlı kalır.','28–30 °C’de temperleyip ince püskürtün.','çikolata için yağ bazlı {renk}'],
-   ['Su bazlı jel dolgu','Yağsız, parlak dolgu.','Glukoz şurubu:*|Şeker:30|Su:20|Pektin:1|Sitrik asit:0.5',1.6,'water','Suda çözünen doğal renkler doğrudan karışır.','Bisküvi yumuşamasın diye su aktivitesi 0,70 altı hedeflenir.','jelibon için {renk}'],
-   ['Kaplamalık beyaz kütle','Gofret ve barı saran ince kat.','Bitkisel katı yağ:*|Pudra şekeri:48|Yağsız süt tozu:14|Lesitin:0.5',3,'susp oil','Tek kütle birçok üründe kullanılır.','Tane 25 µm altında olmazsa kumlu gelir.','gofret kaplaması için {renk}']],
-  gummy:[['Ekşi kaplamalı şerit','Dışı asitli şekerle kaplanır.','Şeker:*|Glukoz şurubu:32|Buğday unu:16|Su:10|Sitrik asit:1.5',1.6,'water','Dış kat rengi canlı gösterir, yapışma azalır.','Kaplama nem çekerse erir.','ekşi jelibon için {renk}'],
-   ['Sıvı dolgulu jel küre','Suda açılan alginat küre.','Su:*|Şeker:12|Kalsiyum laktat:2|Ksantan:0.3|Sitrik asit:0.15',1.2,'water','İçecek ve dondurma üstünde yeni ürün.','Renk dışarı sızar, alginat kabuğunu kalınlaştırın.','jel küreli içecek için {renk}'],
-   ['Jöle kup','Kaşıkla yenen berrak jel.','Su:*|Şeker:15|Karragenan:0.5|Keçiboynuzu gamı:0.25|Sitrik asit:0.2',1,'water','Kurutma gerekmez, üretimi en kolay seçenektir.','Çocuklarda boğulma uyarısına göre kup boyu seçin.','berrak jöle içecek için {renk}']],
-  candy:[['İnce şeker katlı draje','Merkez üstünde 20–40 kat renkli şurup.','Şeker:*|Su:28|Gam arabik:3|Pirinç nişastası:4',3,'water','Renk yalnız kabuktadır, ince katmanla canlı olur.','Her kat kurumadan yenisi verilirse benek olur.','draje kaplaması için {renk}'],
-   ['Basılmış tablet şeker','Isı görmeden preste basılır.','Dekstroz:*|Sitrik asit:1.5|Magnezyum stearat:0.8|Doğal aroma:0.5',3,'spray dry','Spirulina ve pancar gibi ısıya hassas renkler korunur.','Renk tozu iri ise tablet benekli olur.','toz {renk}'],
-   ['Yumuşak çiğneme şekeri','Çekilerek havalandırılır.','Şeker:*|Glukoz şurubu:42|Bitkisel yağ:6|Jelatin:1|Sitrik asit:0.9',2,'water','Renk pişirmeden sonra, 90 °C civarında girer.','Çekme rengi açar, dozu buna göre deneyin.','yumuşak şeker için {renk}']],
-  bakery:[['Pişirme sonrası glazür','Renk fırına hiç girmez.','Pudra şekeri:*|Su:14|Glukoz şurubu:6|Limon suyu:1.5',2,'water','Isıya hassas E-kodsuz renkler canlı kalır.','Kuruma için oda nemi %55 altı.','şeker glazürü için {renk}'],
-   ['Renkli krema dolgu','Beyaz kek, renkli iç.','Bitkisel krema:*|Pudra şekeri:20|Nişasta:2',2.5,'water wo','Pişme kaybı yoktur, daha az renk gerekir.','Soğuk zincir ve göç denemesi gerekir.','krema dolgu için {renk}'],
-   ['Dekor şekeri','Kek ve kurabiye üstü renkli tane.','Kristal şeker:*|Su:1.5|Gam arabik:0.6',5,'water dry','Ayrı satılabilir, uzun raf ömürlüdür.','Kurutma 45 °C’yi geçmesin.','şeker kaplama için {renk}']],
-  meat:[['Kuru marinat karışımı','Ete serpilir, rengi baharat verir.','Tuz:*|Tatlı paprika tozu:26|Soğan tozu:14|Sarımsak tozu:9|Karabiber:5',4,'dry','Renk baharattan gelir, ayrı renklendirici gerekmez.','Son üründeki tuzu hesaplayın.','köfte çeşnisi'],
-   ['Yağlı hazır marinat','Et yüzeyini parlatır ve boyar.','Ayçiçek yağı:*|Tatlı paprika tozu:14|Tuz:12|Sarımsak tozu:4|Ksantan:0.2',3,'oil susp','Paprika yağda çözünür, rengi güçlü çıkar.','Kabın dibinde çökme olur, karıştırarak dozlayın.','yağ bazlı kırmızı marinat rengi'],
-   ['Pişirme sonrası parlak sos','Hazır yemeğe son kat.','Su:*|Şeker:24|Domates salçası:16|Sirke (%5 asit):8|Tuz:3|Modifiye nişasta:3',2.5,'water','Renk ısıl işlemden sonra girer.','Soğutma hızını ve pH’ı izleyin.','barbekü sosu için {renk}']],
-  snack:[['Yağlı kaplama bulamacı','Tat ve renk tek adımda püskürtülür.','Ayçiçek yağı:*|Çeşni karışımı:42|Lesitin:0.4',3,'oil susp','Toz kaybı azalır, renk eşit dağılır.','Nozul için tane 150 µm altı olmalı.','yağ bazlı {renk} kaplama'],
-   ['Renkli hamurlu cips','Renk tabanın içindedir.','Mısır unu:*|Su:32|Ayçiçek yağı:3|Tuz:1',4,'dry water','Parmağa bulaşmaz.','Kızartma 170 °C üstündedir, yalnız ısıya dayanıklı renk seçin.','fırın tortilla hamuru için {renk}'],
-   ['Kaplamalı kuruyemiş','Nişasta ve baharat kabuğu.','Fıstık içi:*|Buğday unu:18|Nişasta:10|Şeker:5|Tuz:2|Su:9',3,'dry','Yüksek katma değerli üründür.','Fıstık alerjeni için ayrı hat planlayın.','kuruyemiş çeşnisi']],
-  general:[['Kullanıma hazır sıvı renk','Küçük işletmeye şişede satılır.','Su:*|Glukoz şurubu:30|Gliserin:10',20,'water','Doğrudan damlatılır, tartım hatası azalır.','Açıldıktan sonra soğukta saklanmalı.','su bazlı {renk}'],
-   ['Toz renk karışımı','Kuru karışım ve çeşniye girer.','Maltodekstrin:*|Silika:1',25,'dry spray','Nakliyesi ucuz, raf ömrü uzundur.','Nem bariyerli ambalaj ister.','toz paçal {renk}'],
-   ['Yağlı üründe kullanılacak renk','Krema ve çikolata benzeri kütle için.','Ayçiçek yağı:*|Lesitin:0.5',20,'oil susp wo','Sulu rengin ayrıldığı yerde çalışır.','Kullanmadan önce karıştırın.','krema için yağ bazlı {renk}']],
   seasoning:[['Yağlı marinat','Çeşni yağda askıda kalır, ete sürülür.','Ayçiçek yağı:*|Çeşni karışımı:38|Su:0|Lesitin:0.3',0,'','Yapışma daha iyidir, renk parlar.','Su girerse küflenir, kuru kap kullanın.','yağ bazlı turuncu marinat rengi'],
    ['Püskürtülen kaplama bulamacı','Cips hattında tek adımda verilir.','Ayçiçek yağı:*|Çeşni karışımı:45|Lesitin:0.5',0,'','Toz kaybı ve hava kirliliği azalır.','Nozul tıkanmasın diye 150 µm elekten geçirin.','cips çeşnisi paprika'],
    ['Sıvı sos bazı','Aynı tat, şişede.','Su:*|Çeşni karışımı:14|Şeker:12|Sirke (%5 asit):12|Modifiye nişasta:3',0,'','Yeni raf ve daha yüksek birim fiyat.','pH 4 altı ve sıcak dolum doğrulanmalı.','barbekü sosu için kırmızı']],
@@ -227,21 +190,14 @@
   extraction:[['Sprey kurutulmuş renk tozu','Konsantre taşıyıcıyla kurutulur.','Renk konsantresi (40 °Bx):*|Maltodekstrin:28|Su:12',0,'','Soğuk zincir gerekmez, stok kolaylaşır.','Çıkış sıcaklığı rengi belirler.','sprey kurutma için kırmızı'],
    ['Renklendirici gıda şurubu','Reçinesiz, yalnız süzme ve koyulaştırma.','Meyve-sebze konsantresi:*|Glukoz şurubu:14|Limon suyu:4',0,'','E-kodsuz etiket adayıdır, hat daha basittir.','Renk gücü düşüktür, doz artar.','E-kodsuz kırmızı sıvı'],
    ['Posadan lif tozu','Ekstraksiyondan kalan posa kurutulup öğütülür.','Kurutulmuş posa:*|Maltodekstrin:10',0,'','Atık maliyeti gelire döner, fırın ürününe lif olur.','Çözücü kullanıldıysa kalıntı ve mikrobiyoloji ölçülmeden gıda olmaz.','fırın ürünü için kahverengi']]};
- const NAME={red:'kırmızı',pink:'pembe',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',brown:'kahverengi',black:'siyah',white:'beyaz'};
- // The nut itself brings taste and part of the green, so less added colour is needed.
- const PISTACHIO=['Gerçek antepfıstıklı krema','Tadı ve yeşilin bir kısmı fıstığın kendisinden gelir.','Beyaz çikolata:*|Antepfıstığı ezmesi:20|Yüksek oleik ayçiçek yağı:14|Yağsız süt tozu:5|Lesitin:0.3',1.5,'susp oil','Ek renk ihtiyacı azalır, tat ve renk birbirini tutar.','Antepfıstığı ve süt alerjendir. Fıstık lotu değişince renk de değişir, her lotta ölçün.','çikolata kreması için doğal {renk}'];
- function ideas(b,routes=[]){
-  const key=b.family==='colour'?(b.choco?'cream':b.app&&IDEAS[b.app]?b.app:'general'):b.family;
-  const shadeName=b.shade?.name||b.tone?.name||NAME[b.colour]||'kırmızı';
-  const list=b.app==='cream'&&shadeName==='fıstık yeşili'?[PISTACHIO,...IDEAS.cream]:IDEAS[key];
-  return list.map(([title,what,text,factor,kinds,better,watch,ask])=>{
-   const list=kinds.split(' '),r=factor?routes.find(x=>list.includes(x.kind)&&x.score>=40)||routes.find(x=>list.includes(x.kind)):null;
-   let rows;if(r){const d=dose(r,{...b,app:'drink'});rows=close(text,d?Math.min(d.g*factor,150):5,'Renk: '+r.title)}else if(factor)rows=close(text,5,'Renk hazırlığı (önce tasarlayın)');else{rows=line(text);const m=rows.find(x=>x.pct===null);m.pct=round(100-rows.reduce((a,x)=>a+(x.pct||0),0),3)}
-   rows=rows.filter(x=>x.pct>0);
-   return {title,what,rows,route:r?.id||null,better,watch,ask:{text:ask.replace('{renk}',shadeName),family:/çeşni/.test(ask)?'seasoning':/parlatıcı/.test(ask)?'glaze':'colour'}};
+ // For a colour request the alternatives are the other colour routes, never a food recipe.
+ function ideas(b){
+  return (IDEAS[b.family]||[]).map(([title,what,text,,,better,watch,ask])=>{
+   const rows=line(text),m=rows.find(x=>x.pct===null);m.pct=round(100-rows.reduce((a,x)=>a+(x.pct||0),0),3);
+   return {title,what,rows:rows.filter(x=>x.pct>0),route:null,better,watch,ask:{text:ask.replace('{renk}','kırmızı'),family:/çeşni/.test(ask)?'seasoning':/parlatıcı/.test(ask)?'glaze':'colour'}};
   });
  }
 
- const api={SHADES,shade,palette,shares,matrix,solids,fit,dose,doseText,product,ideas,NEED,FOOD,IDEAS,GRIT,RED_BLUE};
+ const api={SHADES,shade,palette,shares,matrix,solids,fit,dose,doseText,use,plant,sources,ideas,NEED,IDEAS,GRIT,RED_BLUE};
  if(node)module.exports=api;else root.CLDesigner=api;
 })(globalThis);

@@ -35,12 +35,13 @@
  /* ---------- recipe card ---------- */
  const EQUIPMENT=[['homogenizer','Homojenizatör',/homojenizat|homojeniz|\/50 bar|rotor-stator/i,'Rotor-stator ile 3 kat uzun karıştırın, damla daha iri kalır ve raf ömrü kısalır.'],['spray','Sprey kurutucu',/sprey kurut|püskürtmeli kurut/i,'Dış fason kurutma isteyin veya sıvı formu kullanın.'],['mill','Bilyalı değirmen',/bilyal|öğüt/i,'Hazır mikronize toz alın veya çözünen renge geçin.'],['pasteur','Pastörizatör',/pastör|sıcak dolum/i,'Kapalı kapta su banyosu kullanın, merkez sıcaklığını ölçün.'],['column','Ekstraksiyon kolonu',/kolon/i,'Karıştırmalı tankta üç kademe ekstraksiyon yapın.'],['evap','Vakum evaporatör',/evaporat|vakum/i,'Hazır konsantre alın. Açık kazanda koyulaştırmak rengi bozar.']];
  function missingKit(r){const p=load(PROFILE,{});if(!Array.isArray(p.kit))return [];const text=[r.equipment,...(r.steps||[]).map(s=>s.how)].join(' ');return EQUIPMENT.filter(([id,,re])=>re.test(text)&&!p.kit.includes(id)).map(([, name,,way])=>name+' listenizde yok. '+way)}
- function recipeTable(rows,kg,total=true){
-  const t=make('table',null,'deskRecipe'),h=make('tr'),b=make('tbody');for(const [x,c] of [['Madde ve görevi'],['%','num'],['Tartım','num']])h.append(make('th',x,c));const head=make('thead');head.append(h);
-  for(const r of rows){const tr=make('tr'),n=make('td',r.name);if(r.why||r.role)n.append(make('small',r.why||r.role));tr.append(n,make('td',f(r.pct,r.pct<1?3:2),'num'),make('td',M.kg(r.kg??kg*r.pct/100),'num'));b.append(tr)}
+ function recipeTable(rows,kg,total=true,big=0){
+  const t=make('table',null,'deskRecipe'),h=make('tr'),b=make('tbody');for(const [x,c] of [['Madde ve görevi'],['%','num'],[big?M.kg(kg):'Tartım','num'],...big?[[M.kg(big),'num']]:[]])h.append(make('th',x,c));const head=make('thead');head.append(h);
+  for(const r of rows){const tr=make('tr'),n=make('td',r.name);if(r.why||r.role)n.append(make('small',r.why||r.role));tr.append(n,make('td',f(r.pct,r.pct<1?3:2),'num'),make('td',M.kg(r.kg??kg*r.pct/100),'num'),...big?[make('td',M.kg(big*r.pct/100),'num')]:[]);b.append(tr)}
   t.append(head,b);if(total){const ft=make('tfoot'),tr=make('tr');tr.append(make('td','Toplam'),make('td',f(rows.reduce((a,r)=>a+r.pct,0)),'num'),make('td',M.kg(rows.reduce((a,r)=>a+(r.kg??kg*r.pct/100),0)),'num'));ft.append(tr);t.append(ft)}
   return t;
  }
+ function line(rows){const t=make('table',null,'deskRecipe deskLine'),b=make('tbody'),h=make('tr'),head=make('thead');for(const x of ['Aşama ve ayar','Kabul değeri'])h.append(make('th',x));head.append(h);rows.forEach(([name,how,ok],i)=>{const tr=make('tr'),n=make('td');n.append(make('strong',(i+1)+'. '+name),make('small',how));tr.append(n,make('td',ok));b.append(tr)});t.append(head,b);return t}
  function steps(items){const o=make('ol',null,'deskSteps');for(const s of items){const li=make('li');li.append(make('p',(s.title?s.title+': ':'')+s.how));if(s.why)li.append(make('small','Neden: '+s.why));if(s.watch)li.append(make('small','Dikkat: '+s.watch));o.append(li)}return o}
  const risks=items=>list(items.map(x=>(x.sign||x.risk)+' → '+x.fix));
  function verdict(title,lines,tone){const v=make('div',null,'verdict');if(tone)v.dataset.tone=tone;v.append(make('strong',title));for(const x of lines)if(x)v.append(make('p',x));return v}
@@ -51,11 +52,14 @@
   if(crew)host.append(crew);
   const stop=r.evaluation.level==='stop';
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)],stop?'stop':r.evaluation.level==='warn'?'warn':''));
-  if(d.brief.base)host.append(verdict('Önce tabanı seçin',[d.brief.base],'warn'));
-  if(r.rows.length){if(r.product)host.append(make('h4','1. Renk hazırlığının reçetesi'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg));if(r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));
-   if(r.product)host.append(make('h4','2. Renkli ürünün reçetesi: '+r.product.title),recipeTable(r.product.rows.map(x=>({name:x.name,pct:x.pct,why:x.why})),1),make('p','Rengi ne zaman ekleyin? '+r.product.when+' Bu, rengi sınamak için genel bir ürün tarifidir.','deskNote'))}
+  const colour=d.brief.family==='colour'&&r.use;
+  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
-  host.append(make('h4','Sırayla ne yapacaksınız?'),steps(r.steps));
+  host.append(make('h4',colour?'Laboratuvar denemesi, adım adım':'Sırayla ne yapacaksınız?'),steps(r.steps));
+  if(colour&&r.plant)host.append(make('h4','Fabrikada üretim prosesi'),line(r.plant.rows),make('p','Beklenen çıktı ≈ '+f(r.plant.out,1)+' kg ('+r.plant.loss+'). Ekipman: '+r.equipment+'. Değerler başlangıç noktasıdır, ilk üç partide doğrulayın.','deskNote'));
+  if(colour){const u=r.use;host.append(make('h4','Müşterinize vereceğiniz kullanım bilgisi'),list(['Kullanım yeri: '+u.app+'.',r.dose,'Ekleme anı: '+u.when,d.brief.base].filter(Boolean)))}
+  if(colour&&r.spec?.length)fold(host,'Renklendiricinin teknik şartnamesi',b=>b.append(list(r.spec.map(([k,v])=>k+': '+v)),list(r.checks||[])));
+  if(colour&&r.sources?.length)fold(host,'Pigmenti kendiniz üretmek isterseniz',b=>{const a=make('div',null,'deskRow');for(const x of r.sources)a.append(button(x,()=>api.run(x)));b.append(make('p','Kolon, çözücü, koyulaştırma ve sprey kurutma hesabını açar.','deskNote'),a)});
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));
   host.append(make('h4','Bugün yapılacak deneme'),list([kg>1?'Önce 1 kg deneyin. '+f(kg,1)+' kg tartımı deneme tutunca yapın.':'1 kg deneyin, renksiz bir şahit ayırın.',...(r.checks||[]).slice(0,3)]));
   const act=make('div',null,'deskRow'),said=make('p',null,'deskNote');said.setAttribute('role','status');
@@ -71,7 +75,7 @@
   const box=make('div',null,'desk');box.id='desk';openDesk=()=>go('danisman');
   const ask=make('section',null,'deskAsk'),q=make('textarea');q.id='deskAsk';q.rows=3;q.maxLength=1000;q.placeholder='Örn. Gazoz için koyu mor renk';q.setAttribute('aria-label','Ne yapmak istiyorsunuz?');
   const out=make('div',null,'desk'),team=make('section',null,'deskCard'),main=make('section',null,'deskCard'),more=make('div',null,'desk'),seat=make('div',null,'desk');out.id='deskOut';team.id='deskTeam';main.id='deskMain';
-  const EX=['Gazoz için koyu mor','Müşterim jelibon için kırmızı istiyor','Emülsiyon ayrışıyor, neden?','E150d karamel kontrolü','Renk gücü ölçümü','Siyah havuç ekstraksiyonu','Ketçap reçetesi'];
+  const EX=['Gazoz için koyu mor','Müşterim jelibon için kırmızı istiyor','Emülsiyon ayrışıyor, neden?','E150d karamel kontrolü','Renk gücü ölçümü','Siyah havuç ekstraksiyonu','Çikolata kreması için doğal fıstık yeşili'];
   const ex=make('div',null,'deskEx');for(const t of EX)ex.append(button(t,()=>{q.value=t;run()}));
   const check=(text,id)=>{const l=make('label'),n=make('input');n.type='checkbox';if(id)n.id=id;l.append(n,make('span',text));return [l,n]};
   const profile=load(PROFILE,{}),[lc,clean]=check('E-kodsuz'),[lv,vegan]=check('Vegan'),[lh,halal]=check('Helal'),[la,ai]=check('Yapay zekâ ekibi de çalışsın','deskAi'),kg=make('input');kg.inputMode='decimal';kg.placeholder='kg';kg.id='deskKg';kg.setAttribute('aria-label','Kaç kg');
@@ -157,10 +161,11 @@
   function alternatives(d,choose,current=0,made=[]){
    more.replaceChildren();
    const seen=new Set([d.routes[current]?.title]),card=make('section',null,'deskCard'),grid=make('div',null,'deskAlts');
-   for(const r of [...d.routes.filter(r=>r.author),...d.routes.filter(r=>!r.author)]){const key=r.title;if(seen.has(key)||grid.children.length>=5)continue;seen.add(key);const i=d.routes.indexOf(r),b=button('',()=>choose(i));b.append(make('span',(r.author?r.author+': ':'')+r.title),make('small',(r.clean?'E-kodsuz. ':'')+'Puan '+r.evaluation.total+'. '+(r.better||r.bad?.[0]||r.evaluation.better||'')));grid.append(b)}
-   if(grid.children.length){card.append(make('h3','Başka yollar'),make('p','Dokununca reçetesi yukarıda açılır.','deskNote'),grid)}
+   const colour=d.brief.family==='colour',fits=d.routes.filter(r=>!colour||r.fit!=='düşük'),pool=fits.length>3?fits:d.routes;
+  for(const r of [...pool.filter(r=>r.author),...pool.filter(r=>!r.author)]){const key=r.title;if(seen.has(key)||grid.children.length>=(colour?8:5))continue;seen.add(key);const i=d.routes.indexOf(r),b=button('',()=>choose(i));b.append(make('span',(r.author?r.author+': ':'')+r.title),make('small',(r.clean?'E-kodsuz. ':'')+'Puan '+r.evaluation.total+'. '+(r.better||r.bad?.[0]||r.evaluation.better||'')));grid.append(b)}
+   if(grid.children.length){card.append(make('h3',colour?'Alternatif renklendiriciler':'Başka yollar'),make('p','Dokununca '+(colour?'formülü ve üretim prosesi':'reçetesi')+' yukarıda açılır.','deskNote'),grid)}
    const ideas=[...made.map(x=>({title:x.title,what:x.what,why:x.why,watch:x.watch,rows:x.balanced?x.rows:[]})),...d.ideas.map(x=>({title:x.title,what:x.what,why:x.better,watch:x.watch,rows:x.rows}))].slice(0,5);
-   if(ideas.length)fold(card,'Aynı fikirle yapılabilecek ürünler · '+ideas.length,b=>{for(const x of ideas){b.append(make('h4',x.title),make('p',x.what+' '+(x.why||'')));if(x.rows?.length)b.append(recipeTable(x.rows.map(y=>({name:y.name,pct:y.pct,why:y.why})),1));if(x.watch)b.append(make('p','Dikkat: '+x.watch,'deskNote'))}});
+   if(ideas.length)fold(card,(colour?'Yapay zekânın önerdiği diğer renklendirici biçimleri · ':'Aynı fikirle yapılabilecek ürünler · ')+ideas.length,b=>{for(const x of ideas){b.append(make('h4',x.title),make('p',x.what+' '+(x.why||'')));if(x.rows?.length)b.append(recipeTable(x.rows.map(y=>({name:y.name,pct:y.pct,why:y.why})),1));if(x.watch)b.append(make('p','Dikkat: '+x.watch,'deskNote'))}});
    if(d.assumed.length)fold(card,'Sizin yerinize varsaydıklarım · '+d.assumed.length,b=>b.append(list(d.assumed)));
    fold(card,'Bütün ayrıntılar: puanlar, maliyet, uzman masası',b=>b.append(make('p','Aynı talep ayrıntılı tasarım masasında açılır.'),button('Ayrıntılı masayı aç',()=>window.MentorPanel.show({text:q.value,family:d.brief.family,clean:clean.checked,vegan:vegan.checked,halal:halal.checked,batchKg:d.brief.batchKg}),'btn btn-primary')));
    more.prepend(card);
@@ -217,12 +222,12 @@
   }
   function product(u,o,id,resume){
    const p=u.product,w=o.batchKg||u.batchKg||1;main.dataset.kg=w;if(!resume)remember(u.text,p.name,'product');
-   main.append(make('h3',p.name+' · '+f(w,2)+' kg'));
+   main.append(make('h3',p.name+' · '+f(w,2)+' kg'),make('p','Bu ürünü müşteriniz yapıyorsa size gereken yalnız rengidir:','deskNote'));
+   const r=make('div',null,'deskRow');r.append(button(p.name+' için doğal renk tasarla',()=>run(({sauce:'domates kırmızısı',mayo:'açık sarı',drink:'koyu mor',icecream:'pembe',gummy:'kırmızı',bakery:'sarı',cream:'fıstık yeşili',milk:'pembe'}[p.app]||'kırmızı')+' renk, '+p.name+' için')));main.append(r);
    const want=[o.clean&&'E-kodsuz',o.vegan&&'vegan',o.halal&&'helal',...u.goals.map(g=>Z.GOALS.find(x=>x[0]===g)[1])].filter(Boolean);
    if(want.length)main.append(verdict('İsteğiniz: '+want.join(', '),['Aşağıdaki temel reçetedir. Uygun değişiklikleri “Değişik sürümler” bölümünde, yapay zekâ açıksa yeni reçete olarak görürsünüz.'],'warn'));
    main.append(recipeTable(p.rows.map(r=>({name:r.name,pct:r.pct,why:r.job})),w));if(p.ph)main.append(make('p','Hedef pH '+p.ph+(p.temp>60?' · işlem sıcaklığı '+p.temp+' °C':'')));
    main.append(make('h4','Yapılışı'),steps(p.steps),make('h4','Ters giderse'),risks(p.risks),make('h4','Ölçün'),list(p.tests),make('h4','Değişik sürümler'),list(p.variants.map(([a,b])=>a+': '+b)),make('p','Genel başlangıç reçetesidir. Önce 1 kg deneyin, ürün adı ve katkı sınırlarını mevzuattan kontrol edin.','deskNote'));
-   const r=make('div',null,'deskRow');r.append(button(p.name+' için doğal renk tasarla',()=>run(({sauce:'domates kırmızısı',mayo:'açık sarı',drink:'koyu mor',icecream:'pembe',gummy:'kırmızı',bakery:'sarı',cream:'fıstık yeşili',milk:'pembe'}[p.app]||'kırmızı')+' renk, '+p.name+' için')));main.append(r);
    matterRun(u,id,{kind:'product',id:p.id,goals:u.goals,clean:o.clean,vegan:o.vegan,halal:o.halal},[understood('Hazır ürün: '+p.name),memory(u),agent('engine','Reçete kitaplığı','Yerel bilgi','done','Temel reçete, toplam %100.')],resume);
   }
   function plain(u,title,nodes,engine){if(!['unclear'].includes(u.intent))remember(u.text,title,u.intent);drawTeam(team,[understood(title),engine,agent('ai','Claude ve ChatGPT','','off','Bu soru için gerekmedi, ücret oluşmadı.')]);main.append(make('h3',title),...nodes)}

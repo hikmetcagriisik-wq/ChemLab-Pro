@@ -37,20 +37,30 @@ test('dose comes from strength and never exceeds a realistic share',()=>{
  const white=M.design('dondurma sosu için beyaz');for(const r of white.routes)assert.ok(r.need.g<=150);
  assert.ok(M.design('yoğurt için koyu pembe').routes[0].need.g>d.routes[0].need.g);
 });
-test('every colour design carries a balanced product trial and three other products',()=>{
- for(const app of ['gazoz','yoğurt','dondurma','mayonez','kek','sucuk','cips','jelibon','krema','çikolata',''])for(const c of ['pembe','yeşil','beyaz','kahverengi']){
-  const d=M.design({text:app+' için '+c,family:'colour'});assert.ok(d.ideas.length>=3);assert.equal(new Set(d.ideas.map(x=>x.title)).size,d.ideas.length);
-  for(const x of d.ideas){near(sum(x.rows),100);assert.ok(x.rows.every(r=>r.pct>0),x.title)}
-  for(const r of d.routes)if(r.product){near(sum(r.product.rows),100);assert.ok(r.product.rows[0].pct>10,r.title+' '+r.product.rows[0].pct)}
+test('a colour request returns the colorant and its plant process, never the customer food',()=>{
+ const seen=new Set();
+ for(const app of ['gazoz','yoğurt','dondurma','mayonez','kek','sucuk','cips','jelibon','krema','çikolata','çikolata kreması',''])for(const c of ['pembe','yeşil','beyaz','kahverengi']){
+  const d=M.design({text:app+' için '+c,family:'colour'});assert.equal(d.ideas.length,0);assert.ok(d.routes.length>=2,app+' '+c);
+  for(const r of d.routes){
+   seen.add(r.kind);assert.equal(r.product,undefined);near(sum(r.rows),100);assert.ok(r.use.when&&r.use.app&&r.dose);
+   const p=r.plant;assert.ok(p,r.kind);assert.ok(p.rows.length>=5&&p.rows.every(x=>x.length===3&&x.every(y=>typeof y==='string'&&y.length>2)),r.title);
+   assert.equal(p.rows[0][0],'Hammadde kabul');assert.ok(p.rows.some(x=>x[0]==='Standartlaştır'));
+   if(r.kind==='spray')assert.ok(p.out>0&&p.out<r.feed.theoretical);else assert.equal(p.out,97);
+  }
  }
- for(const [k,list] of Object.entries(D.IDEAS))for(const x of list){const ask=x[7].replace('{renk}','kırmızı');assert.ok(M.design({text:ask}).routes.length,k+' '+ask)}
+ assert.ok(['oil','susp','water','ow','wo','spray'].every(k=>seen.has(k)),[...seen].join());
+ // Suspended pigment is milled, a true solution is not; copper salts bring their own release test.
+ assert.ok(D.plant({kind:'oil',pigments:['lutein']}).rows.some(x=>x[0]==='Öğüt'));assert.ok(!D.plant({kind:'oil',pigments:['chlorophyll']}).rows.some(x=>x[0]==='Öğüt'));
+ assert.match(D.plant({kind:'water',pigments:['cu_chlorophyllin']}).rows[0][1],/bakır/);
+ for(const s of D.sources(['chlorophyll','safflower','spirulina','beet_juice','black_carrot']))assert.equal(M.design(s).brief.family,'extraction',s);
+ for(const f of ['seasoning','glaze'])for(const x of D.ideas({family:f})){near(sum(x.rows),100);assert.ok(M.design(x.ask).routes.length,x.title)}
 });
 
 /* ---- design from an empty page ---- */
 const rec=(title,kind,text,more={})=>({title,kind,rows:text.split(' ').map(x=>({id:x.split(':')[0],pct:Number(x.split(':')[1]),why:'neden'})),steps:[{title:'Karıştır',how:'30 °C',why:'x'}],...more});
 const brief=M.design('yoğurt için pembe').brief,judge=(...r)=>S.judge(S.proposal({analysis:'a',recipes:r}),brief,{by:'ChatGPT',papers:[{title:'K',url:'https://doi.org/10.1/x'}]});
 test('a model recipe is shown only after the rules accept it',()=>{
- const ok=judge(rec('İyi','water','beet:45 glycerin:20 citric:0.2 water:34.8',{sources:[1,7]}));assert.equal(ok.routes.length,1);assert.equal(ok.routes[0].author,'ChatGPT');assert.equal(ok.routes[0].cited.length,1);assert.ok(ok.routes[0].evaluation.total>0&&ok.routes[0].product);
+ const ok=judge(rec('İyi','water','beet:45 glycerin:20 citric:0.2 water:34.8',{sources:[1,7]}));assert.equal(ok.routes.length,1);assert.equal(ok.routes[0].author,'ChatGPT');assert.equal(ok.routes[0].cited.length,1);assert.ok(ok.routes[0].evaluation.total>0&&ok.routes[0].plant&&!ok.routes[0].product);
  const fixed=judge(rec('Eksik','water','beet:45 glycerin:20 water:33'));near(sum(fixed.routes[0].rows),100,1e-6);assert.match(fixed.routes[0].corrected.join(),/%98/);
  const emul=judge(rec('Ayrılan','ow','paprika:8 mct:9 water:83'));if(emul.routes[0])assert.ok(ids(emul.routes[0]).includes('gum_arabic'));
  for(const [r,why] of [[rec('a','water','beet:45 uydurma:2 water:53'),/Katalogda olmayan/],[rec('b','water','beet:45 water:20'),/Toplam/],[rec('c','sihir','beet:45 water:55'),/biçimi/],[rec('d','water','beet:20 beet:25 water:55'),/iki kez/],[rec('e','water','beet:45 titanium_dioxide:1 water:54'),/izin verilen listede değil/],[rec('f','water','beet:-4 water:104'),/geçersiz oran/]]){
@@ -120,8 +130,8 @@ test('natural pistachio green for a chocolate cream is understood whatever the T
   const d=M.design(q),b=d.brief;assert.equal(b.shade.name,'fıstık yeşili');assert.equal(b.app,'cream');assert.ok(b.natural&&b.choco&&b.spread);
   const made=r=>r.pigments.some(i=>/^cu_/.test(i));assert.ok(d.routes.slice(0,4).every(r=>!made(r)));assert.ok(d.routes.slice(0,4).some(r=>r.clean));
   assert.ok(ids(d.routes[0]).includes('ho_sunflower'));assert.ok(!ids(d.routes[0]).includes('water'));
-  assert.match(b.base,/Kahverengi kakaolu/);assert.equal(M.parse('çikolata için kahverengi').base,null);assert.equal(d.ideas[0].title,'Gerçek antepfıstıklı krema');
-  assert.ok(Math.abs(d.routes[0].product.rows.reduce((a,r)=>a+r.pct,0)-100)<.01);
+  assert.match(b.base,/Kahverengi kakaolu/);assert.equal(M.parse('çikolata için kahverengi').base,null);assert.equal(d.routes[0].use.app,'Çikolata kreması');
+  assert.ok(new Set(d.routes.map(r=>r.kind)).size>=4);assert.ok(d.routes.filter(r=>r.clean).length>=2);
  }
  assert.ok(M.design('yağ bazlı yeşil krema').routes[0].pigments.some(i=>/^cu_/.test(i)),'copper greens stay when natural was not asked');
  for(const [q,app] of [['Yoğurdumu pembe yap','yogurt'],['Sucuğun rengi kırmızı','meat'],['Ekmeği sarı yap','bakery'],['Tavuğa turuncu renk','meat'],['Ketçabın rengi kırmızı','sauce'],['Sütüm için pembe','milk']])assert.equal(M.parse(q).app,app,q);

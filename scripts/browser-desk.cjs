@@ -37,7 +37,7 @@ async function run(width){
   // Without a key nothing is paid for and the answer is still complete.
   assert.equal(await p.locator('#deskAi').isDisabled(),true);
   await go.click();await p.getByText('Ne yapmak istediğinizi bir cümleyle yazın.').waitFor();
-  await tell('GİZLİMARKA gazoz için koyu mor');await main.locator('.deskRecipe').first().waitFor();assert.equal(await main.locator('.deskRecipe').count(),2);for(const n of [0,1])assert.ok(Math.abs(await total(n)-100)<.1);
+  await tell('GİZLİMARKA gazoz için koyu mor');await main.locator('.deskRecipe').first().waitFor();assert.ok(Math.abs(await total()-100)<.1);await main.getByText('Fabrikada üretim prosesi').waitFor();assert.ok(await main.locator('.deskLine tbody tr').count()>=5);await main.getByText('Müşterinize vereceğiniz kullanım bilgisi').waitFor();assert.equal(await main.getByText(/Renkli ürünün reçetesi|deneme reçetesi/).count(),0);
   assert.equal(await team.locator('li[data-s=off]').count(),1);assert.equal(sent.length,0);await fits('design');
   await p.locator('.deskAlts button').first().click();await main.locator('.deskRecipe').first().waitFor();
   await tell('Emülsiyon ayrışıyor, neden?');await main.locator('.causes li').nth(2).waitFor();

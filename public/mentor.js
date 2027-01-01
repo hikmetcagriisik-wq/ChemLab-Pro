@@ -90,7 +90,7 @@
   const choco=/cikolata|kokolin|pralin|kakao yag/.test(t),cloud=/bulanik|bulutlu|opak icecek/.test(t),clear=!cloud&&/berrak|seffaf/.test(t),sweet=/dondurma|tatli\b|tatlisi|meyve sos|pasta|jole|seker/.test(t),shade=family==='colour'?D.shade(t,colour?.[0]):null;
   const spread=choco&&/krema|surul|ezme/.test(t)&&!/kaplama|draje|tablet|kuvertur/.test(t);
   if(family==='colour'&&natural)assumed.push('Doğal renk istendi. Bakırla işlenmiş (E141) ve amonyaklı karamel renkler geri sıraya alındı. Etikete “doğal” yazmadan önce mevzuatı kontrol edin.');
-  const base=family==='colour'&&choco&&!['brown','black'].includes(colour?.[0])?'Kahverengi kakaolu kütlede '+colour[1]+' görünmez. Beyaz çikolatalı, kakao tozu içermeyen açık renkli taban kullanın.':null;if(base)assumed.push(base);
+  const base=family==='colour'&&choco&&!['brown','black'].includes(colour?.[0])?'Kahverengi kakaolu kütlede '+colour[1]+' görünmez. Müşterinizin tabanı beyaz çikolatalı veya kakao tozsuz, açık renkli olmalı.':null;if(base)assumed.push(base);
   if(shade)assumed.push('Ton '+shade.name+' olarak anlaşıldı. '+shade.note);
   if(family==='colour'&&choco)assumed.push('Çikolata sulu renk kabul etmez. Yağda dağılan seçenekler öne alındı.');
   if(family==='colour'&&cloud)assumed.push('Kalıcı bulanıklık istendi. Yağ damlacıklı emülsiyonlar öne alındı.');
@@ -145,9 +145,9 @@
    rows=made;
    title=hard?'Kakao yağında renk':pure?'E-kodsuz yağda toz süspansiyonu':'Yağda toz süspansiyonu';equipment='Kuru tank, bilyalı veya kolloid değirmen, ezme ölçeri'+(hard?', temperleme kabı':'');
    steps=[weigh,STEP('Kuruluğu doğrula',names+' tozunun nemini ölçün, %5 altında olsun. Kaplar tamamen kuru olmalı.','Su, yağ içindeki tozu yapıştırır ve dibe indirir.','Islak kap kullanmayın.'),
-    STEP('Tozu ıslat',base+' yarısını '+(pure?'':'lesitin ve tokoferolle ')+(hard?'45 °C’de eritin':'35–40 °C yapın')+', tozu ağır ağır yedirin.','Her tane yağla sarılınca topak açılır.','45 °C üstüne çıkmayın.'),
+    STEP('Tozu ıslat',base+' miktarının yarısını '+(pure?'':'lesitin ve tokoferolle ')+(hard?'45 °C’de eritin':'35–40 °C yapın')+', tozu ağır ağır yedirin.','Her tane yağla sarılınca topak açılır.','45 °C üstüne çıkmayın.'),
     STEP('Öğüt','Değirmende tane boyunu 20 µm altına indirin. Kalan yağı ekleyin.','Dil 25–30 µm üstündeki taneyi kum gibi hisseder. İnce tane daha güçlü renk verir.','Ezme ölçeriyle her geçişte bakın, sıcaklığı izleyin.'),
-    hard?STEP('Temperle ve kullan','Kalıba veya yüzeye sürecekseniz 28–30 °C’ye indirin. Çikolatanın kendisini boyayacaksanız temperlemeden önce, 40–45 °C eriyikte verin.','Kakao yağı doğru kristalle donarsa parlak ve sert kalır.','Beyazlama görürseniz yeniden eritip temperleyin.'):STEP('Dinlendir ve doldur','Havasını alın, kapalı ve ışıksız kaba doldurun. Kullanmadan önce karıştırın.','Toz zamanla çöker, bu doğaldır.','Çökme yüksekliğini 24 saat ve 7 günde ölçün.')];
+    hard?STEP('Kalıpla ve paketle','28–30 °C’ye temperleyip damla veya blok kalıba dökün, 12–15 °C’de dondurun, ışık geçirmez ambalaja alın.','Katı damla kolay tartılır ve rengi taşırken çökmez.','Yüzeyde beyazlama görürseniz yeniden eritip temperleyin.'):STEP('Dinlendir ve doldur','Havasını alın, kapalı ve ışıksız kaba doldurun. Kullanmadan önce karıştırın.','Toz zamanla çöker, bu doğaldır.','Çökme yüksekliğini 24 saat ve 7 günde ölçün.')];
    risks=[['Kumlu his','Tane iri','Yeniden öğütün'],['Dipte sert tortu','Nem veya iri tane','Nemi düşürün, lesitinli seçeneği deneyin'],['Sulu üründe benek','Yağ suya karışmaz','Su bazlı seçeneği kullanın']];
   }else if(kind==='ow'&&pure){
    rows=[...split(ids,18,b),{id:'pea_protein',pct:4},{id:'md10',pct:10},{id:'water',pct:68}];
@@ -179,7 +179,7 @@
    steps=[weigh,STEP('Yağı ısıt',base+' 45–50 °C olsun. Tokoferolü'+(has('rosemary')?' ve biberiye ekstraktını':'')+(has('lecithin_sf')?' ve lesitini':'')+' ekleyin.',has('rosemary')?'Kırmızı biber rengi oksijene çok duyarlıdır, biberiye ekstraktı tokoferolü destekler.':'Ilık yağ rengi daha kolay çözer.','Su damlası girmesin. Kaplar kuru olmalı.'),
     crystal?STEP('Rengi öğüt ve dağıt',names+' ile yağın yarısını bilyalı veya kolloid değirmenden, tanecik 5 µm altına inene kadar geçirin. Kalan yağı ekleyip 20 dakika karıştırın. Ürünü soğutun, 50 °C’yi geçmesin.','Bu renk kristaldir, soğuk yağda çok az çözünür. Renk gücü ince tanecikten gelir.','Tane boyunu ezme ölçeriyle (grindometre) veya mikroskopla ölçün. Her dolumdan önce karıştırın.'):
     STEP('Rengi yedir',names+' ilavesini az yağla ezip ana tanka alın, 20–30 dakika karıştırın.','Ön ezme, kristal ve topak kalmasını önler.','Beyaz kâğıda bir damla damlatın. Tane görünüyorsa sürdürün.'),
-    STEP('Azotla doldur','Üst boşluğa azot verin, koyu kaba doldurun.'+(hard?' Çikolatayı boyarken rengi temperlemeden önce, 40–45 °C eriyikte verin.':''),'Yağda çözünen renkler oksijenle solar.',hard?'Kakao yağı oda sıcaklığında donar. Kullanmadan önce 45 °C’de eritip karıştırın.':'Soğukta kristal oluşuyor mu diye 4 °C’de bir şişe bekletin.')];
+    STEP('Azotla doldur','Üst boşluğa azot verin, koyu kaba doldurun.','Yağda çözünen renkler oksijenle solar.',hard?'Kakao yağı oda sıcaklığında donar. Etikete “45 °C’de eritip karıştırın” yazın.':'Soğukta kristal oluşuyor mu diye 4 °C’de bir şişe bekletin.')];
    risks=[crystal?['Dipte çökme','Tanecik iri veya yağ çok akışkan','Yeniden öğütün, kullanmadan karıştırın']:['Dipte kristal','Renk yağda tam çözünmedi','Isıtıp karıştırın, oranı düşürün'],['Boya veya balık kokusu','Oksidasyon','Taze yağ, antioksidan ve azot'],['Sulu üründe yüzmesi','Yağ suya karışmaz','O/W emülsiyon seçeneğini kullanın']];
   }else if(kind==='ow'){
    rows=made;const gum=has('osa_starch')?'Modifiye nişastayı':'Gam arabiği',oilName=has('coconut')?'hindistan cevizi yağı':'MCT';
@@ -451,7 +451,7 @@
  function tune(routes,b){
   // With no E-free route left the E number is not a fault of one option against another.
   const none=b.family==='colour'&&b.clean&&!routes.some(r=>E.clean(r.rows));
-  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.product=D.product(r,b)}
+  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.use=D.use(r,b);r.plant=D.plant(r);r.sources=D.sources(r.pigments)}
   return routes;
  }
  function design(input){
