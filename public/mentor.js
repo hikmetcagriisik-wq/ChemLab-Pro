@@ -158,7 +158,7 @@
   }else if(kind==='water'){
    rows=made;const thick=has('xanthan'),glyc=has('glycerin'),caramel=/^caramel/.test(ids[0]),syrup=made.find(r=>['glucose_syrup','sucrose'].includes(r.id)),sorb=has('k_sorbate');
    title='Su bazlı sıvı';equipment='Karıştırıcılı tank, pH metre, '+(thick?'kolloid değirmen':D.solids(rows)>58?'100 µm süzgeç':'5–10 µm filtre');
-   steps=[weigh,STEP('Sulu fazı hazırla',blue?'Şekeri 50 °C suda çözün, sitratı ekleyin ve 25 °C’ye soğutun.':caramel?'Suyu 50 °C yapın.':'Suyu 30–35 °C yapın, '+[glyc&&(thick?'gliserinin yarısını':'gliserini'),syrup&&get(syrup.id).name.toLocaleLowerCase('tr')+'nu'].filter(Boolean).join(' ve ')+' ekleyin, 5 dakika karıştırın.',blue?'Yoğun şeker çözeltisi mavi proteini ısıya karşı destekler.':caramel?'Karamel koyu kıvamlıdır, ılık suda tortusuz açılır.':'Su bağlanınca akış ve raf ömrü iyileşir.','Köpürtmeyin.'),
+   steps=[weigh,STEP('Sulu fazı hazırla',blue?(has('sorbitol')?'Sorbitol şurubunu suyla 30–35 °C’de karıştırın, sitratı ekleyin ve 25 °C’ye soğutun.':'Kristal toz şekeri 50 °C suda berraklaşana kadar çözün, sitratı ekleyin ve 25 °C’ye soğutun.'):caramel?'Suyu 50 °C yapın.':'Suyu 30–35 °C yapın, '+[glyc&&(thick?'gliserinin yarısını':'gliserini'),syrup&&get(syrup.id).name.toLocaleLowerCase('tr')+'nu'].filter(Boolean).join(' ve ')+' ekleyin, 5 dakika karıştırın.',blue?'Yoğun şurup mavi proteini ısıya karşı destekler ve suyu bağlar. Renge katkısı yoktur.':caramel?'Karamel koyu kıvamlıdır, ılık suda tortusuz açılır.':'Su bağlanınca akış ve raf ömrü iyileşir.','Köpürtmeyin.'),
     ...(thick?[STEP('Kıvam vericiyi dağıt','Ksantanı kalan gliserinle ıslatıp hızlı karıştırmaya verin, 20 dakika bekleyin.','Pigment tanecikleri dibe çökmesin diye.','Balık gözü gibi topak kalmasın.')]:[]),
     chalk?STEP('pH’ı kontrol et','Yalnız ölçün, 7,5–9 arası beklenir. Asit eklemeyin.','Kalsiyum karbonat asitte çözünür ve gaz çıkarır.','Köpürme görürseniz durun, ortamda asit vardır.'):caramel?STEP('pH’ı ölç','Yalnız ölçün ve kaydedin.','Karamelin elektrik yükü sınıfına göre değişir. Ürünle birleşince çökme olup olmadığını pH ile birlikte izleyeceksiniz.','Asitli içecekte önce küçük şişede 24 saat bekletin.'):STEP('pH ayarla',(alk?'Potasyum karbonatla pH '+(ids[0]==='carmine'?'7–7,5':'8–9'):neutral?'Sitratla pH 6–7':lowPh?'Sitrik asit ve sitratla pH 3–3,5':blue?'Sitrat ve çok az sitrik asitle pH 5,5–6':ids[0]==='beet'?'Sitrat ve sitrik asitle pH 4,8–5,2':'Sitrik asit ve sitratla pH 4–4,5')+' aralığına getirin. Küçük küçük ekleyip her seferinde ölçün.',ids[0]==='beet'?'Pancar rengi pH 5 civarında en kararlıdır, hem asitte hem bazda hızlanan kayıp olur.':'Her pigmentin sevdiği pH farklıdır. Yanlış pH rengi değiştirir.','pH metreyi iki tampon çözeltiyle ayarlamadan ölçmeyin.'),
     STEP('Rengi ekle',names+' ilavesini yavaş yapın, 15 dakika karıştırın. '+(blue?'Karışım 30 °C altında olsun.':lead.maxC<=50?'Karışım 30 °C altında olsun.':'Karışım 40 °C altında olsun.')+(has('ascorbic')?' Askorbik asidi en son verin.':''),has('ascorbic')?'Askorbik asit oksijeni tutar. Yüksek miktarı ters etki yapabildiği için az kullanılır.':'Isı pigmenti gereksiz yıpratır.',thick?'Bu pigment çözünmez, asılı kalır. Topak görürseniz karıştırmayı sürdürün.':'Dipte çözünmeyen parça kalırsa süzün.'),
@@ -234,6 +234,11 @@
   const wanted={water:['water','solubil','ow'],oil:['oil','susp','wo'],emulsion:['ow','wo','solubil'],spray:['spray'],dry:['dry','spray']}[b.form]||[],rank=wanted.indexOf(kind);
   const score=Math.max(0,Math.min(100,suit.score-(rank<0?25:rank*4)));
   const FORM={susp:'ince kuru toz',water:pure?'renklendirici gıda konsantresi':'sıvı konsantre veya çözünür toz',wo:'yoğun sıvı konsantre',oil:crystal?'yağda öğütülmüş form':'yağda çözünen form',ow:crystal?'yağda öğütülmüş form':'yağda çözünen form',solubil:crystal?'emülgatörde çözündürülmüş form':'yağda çözünen form',dry:'toz form',spray:lead.phase==='oil'?crystal?'yağda öğütülmüş form':'yağda çözünen form':'sıvı konsantre, %40 kuru madde'}[kind];
+  // Say which sugar is meant and why it is there; it never adds colour.
+  for(const x of rows){
+   if(x.id==='sucrose'){const dry=kind==='dry';x.label=dry?'Pudra şekeri':'Kristal toz şeker (sakkaroz)';x.role=dry?'Taşıyıcı. Rengi seyreltir, renk vermez':blue?'Maviyi korur ve suyu bağlar, renk vermez':'Suyu bağlar, renk vermez'}
+   if(x.id==='sorbitol')x.role='Maviyi korur, suyu bağlar, kristalleşmez. Renk vermez';
+  }
   for(const x of rows)if(ids.includes(x.id))x.label=get(x.id).name+' · '+(get(x.id).phase==='dispersion'?'ince toz':FORM);
   const final=finish(rows,b.batchKg);
   checks=['Renk: aynı seyreltmede L*a*b* veya absorbans, şahit numune ile yan yana','pH ve °Bx veya kuru madde','Ürün içinde ısıl işlemden önce ve sonra renk farkı','Işıkta ve karanlıkta 7 gün bekletme'];
@@ -452,7 +457,7 @@
  function tune(routes,b){
   // With no E-free route left the E number is not a fault of one option against another.
   const none=b.family==='colour'&&b.clean&&!routes.some(r=>E.clean(r.rows));
-  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.use=D.use(r,b);r.glass=D.glass(r,b);r.plant=D.plant(r);r.sources=D.sources(r.pigments)}
+  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.use=D.use(r,b);r.glass=D.glass(r,b);r.carriers=D.carriers(r);r.plant=D.plant(r);r.sources=D.sources(r.pigments)}
   return routes;
  }
  function design(input){
