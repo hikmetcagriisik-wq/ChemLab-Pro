@@ -71,7 +71,7 @@ test('a token-size refusal is not reported as a connection fault',()=>{
 test('MCP endpoint lists its tools and validates every call',async t=>{
  const s=await serve(t),rpc=(method,params,headers={})=>fetch(s.base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  assert.equal((await (await rpc('initialize',{protocolVersion:'2025-06-18'})).json()).result.protocolVersion,'2025-06-18');
- const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,13);assert.ok(tools.every(x=>x.annotations.readOnlyHint===!['masa_yaz','tasarim_yaz'].includes(x.name)&&x.inputSchema.additionalProperties===false));
+ const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,16);assert.ok(tools.every(x=>x.annotations.readOnlyHint===!['masa_yaz','tasarim_yaz'].includes(x.name)&&x.inputSchema.additionalProperties===false));
  // Claude drops a whole tool when any input name leaves this character set.
  for(const x of tools)for(const k of [x.name,...Object.keys(x.inputSchema.properties),...Object.values(x.inputSchema.properties).flatMap(p=>Object.keys(p.items?.properties||{}))])assert.match(k,/^[a-zA-Z0-9_.-]{1,64}$/);
  const call=async(name,args)=>(await (await rpc('tools/call',{name,arguments:args})).json());
@@ -81,8 +81,19 @@ test('MCP endpoint lists its tools and validates every call',async t=>{
  assert.equal(checked.tekTek[0].düzey,'stop');assert.ok(Math.abs(checked.birlikte.reçete.reduce((a,x)=>a+x.yüzde,0)-100)<1e-6);
  for(const a of [{recete:recete.slice(1)},{recete:[{kimlik:'SIR',yuzde:100}]},{degisiklikler:[]},{degisiklikler:[{islem:'swap',kimlik:'beet'}]},{degisiklikler:[{islem:'set',kimlik:'beet',yuzde:20,ek:1}]}])assert.equal((await call('oneri_dogrula',{bicim:base.biçim,recete,degisiklikler:[{islem:'set',kimlik:'beet',yuzde:20}],...a})).result.isError,true);
  for(const [n,a] of [['tasarla',{}],['tasarla',{talep:5}],['kolon_hatti',{pigment:'constructor'}],['sprey_besleme',{konsantre_kg:-1,konsantre_km:40,tasiyici_orani:1,besleme_km:30}],['tasarla',{talep:'x',ek:1}]])assert.equal((await call(n,a)).result.isError,true);
+ const colour=(await call('renk_olcum',{pigment:'anthocyanin',absorbans:.45,tartim_g:.1,seyreltme:10,referans_E1:50,numune_Lab:[38,24,3],referans_Lab:[37,26,2]})).result.structuredContent;assert.ok(Math.abs(colour.renkGücüYüzde-90)<.01&&colour.yapılacaklar.length);
+ assert.match((await call('karamel_kontrol',{sinif:'c',kuru_madde:50,a610:.15,mei_mg_kg:400})).result.structuredContent.şartname.karar,/4-MEI/);
+ assert.ok((await call('musteriye_oner',{urun:'gummy',renk:'red',pazar:'US'})).result.structuredContent.items.length>1);
+ for(const [n,a] of [['renk_olcum',{}],['renk_olcum',{numune_Lab:[1,2,'3'],referans_Lab:[1,2,3]}],['renk_olcum',{absorbans:.4}],['karamel_kontrol',{sinif:'e'}],['musteriye_oner',{urun:'gummy',renk:'red',musteri:'SIR'}]])assert.equal((await call(n,a)).result.isError,true,n);
  assert.equal((await call('toString',{})).error.code,-32602);
  assert.equal((await rpc('tools/list',{}, {Origin:'https://evil.test'})).status,403);
  assert.equal((await fetch(s.base+'/mcp')).status,405);
  assert.equal((await fetch(s.base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})})).status,202);
+});
+
+test('the manual and its pictures are served, and nothing else from that folder',async t=>{
+ const srv=require('../server').app.listen(0,'127.0.0.1');t.after(()=>srv.close());await require('node:events').once(srv,'listening');const s={base:'http://127.0.0.1:'+srv.address().port},page=await fetch(s.base+'/kilavuz'),html=await page.text();assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);
+ const pics=[...new Set([...html.matchAll(/\/rehber\/[\w-]+\.webp/g)].map(m=>m[0]))];assert.ok(pics.length>10);
+ for(const p of pics){const r=await fetch(s.base+p);assert.equal(r.status,200,p);assert.match(r.headers.get('content-type'),/webp/)}
+ assert.equal((await fetch(s.base+'/rehber/..%2fpackage.json')).status,404);
 });

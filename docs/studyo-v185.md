@@ -1,4 +1,6 @@
-# ChemLab Pro v184 kullanım kılavuzu
+# ChemLab Pro v185 kısa kılavuz
+
+Senaryolu kılavuz uygulamanın içinde `/kilavuz` adresindedir.
 
 ## Menü
 
@@ -7,7 +9,8 @@ Telefonda altta, bilgisayarda solda tek menü var. Hiçbir sekme veya hesap kald
 | Bölüm | Ne var? |
 |---|---|
 | Danış | Tek kutu, uzman ekibi, önerilen reçete, başka yollar, ayrıntılı tasarım masası |
-| Çalışmalarım | Önceki talepler, deneme günlüğü, kayıtlı pilotlar |
+| Fabrika | Müşteriye öneri, renk ölçümü, karamel E150 a–d, kalite planı ve sertifika, ihracat, dersler |
+| Kayıtlar | Önceki talepler, deneme günlüğü, kayıtlı pilotlar |
 | Sektör | Bilimsel radar, günlük bülten, rakip takibi |
 | Araçlar | Dört departmanın hesapları, derin rapor, serbest soru |
 | Bağlantılar | Erişim anahtarı, Claude, ChatGPT, MCP adresi, ekipmanınız |

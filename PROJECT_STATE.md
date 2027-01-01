@@ -1,3 +1,7 @@
+# Stüdyo v185 · Fabrika masası
+
+Yeni Fabrika bölümü: müşteriye öneri, spektrofotometre ve Hunter ile tek renk kararı, E150a–d karamel renk, şartname, reaktör ve proses adımları, kalite planı ve sertifika, ihracat durumu, sekiz ders. Aynı araçlar Danış cümlesinden açılır, sonuçlar isteğe bağlı olarak Claude ve ChatGPT’ye yalnız sayılarla gider. Üç yeni MCP aracı ve `/kilavuz` adresinde senaryolu kılavuz var. Son doğrulama [kabul kaydında](docs/v185-kabul.md). Önceki canlı sürüm b038499.
+
 # Stüdyo v184 · Tek kutulu danışman ve uzman ekibi
 
 İlk ekran tek kutu: kullanıcı ne istediğini yazar, uygulama reçeteyi, yapılışı, riskleri ve alternatifleri verir, hesap sekmelerini doldurur. Claude tasarlar, OpenAI denetler, her sağlayıcı talep başına en çok bir kez çağrılır. Sunucuda Claude anahtarı yoksa kişinin kendi Claude uygulaması MCP masasıyla tasarlar. Üretim sorunu, hazır ürün, ölçüm, hammadde ve stok soruları yerelde yanıtlanır. Telefonda alt menü, bilgisayarda sol menü var. 20 rollü rapor Araçlar altına alındı. Son doğrulama [kabul kaydında](docs/v184-kabul.md). Önceki canlı sürüm 22edce8.

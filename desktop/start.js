@@ -24,8 +24,8 @@ function launch({open=true,offline=false,session=null,home=path.join(process.env
   function guide(res){
     const pdf=path.join(__dirname,'../Kilavuz.pdf');
     const portable=fs.existsSync(pdf);
-    const file=portable?pdf:path.join(__dirname,'../docs/studyo-v184.md');
-    res.setHeader('Content-Type',portable?'application/pdf':'text/plain; charset=utf-8');
+    const file=portable?pdf:path.join(__dirname,'../public/kilavuz.html');
+    res.setHeader('Content-Type',portable?'application/pdf':'text/html; charset=utf-8');
     res.setHeader('X-Content-Type-Options','nosniff');
     const stream=fs.createReadStream(file);
     stream.on('error',()=>{if(!res.headersSent)res.writeHead(404);res.end()});

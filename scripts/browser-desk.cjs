@@ -27,11 +27,11 @@ async function run(width){
   const tell=async t=>{await ask.fill(t);await go.click()};
   const total=()=>main.locator('.deskRecipe').first().locator('tbody td:nth-child(2)').allInnerTexts().then(x=>x.reduce((a,v)=>a+Number(v.replace(',','.')),0));
   // One menu everywhere, including on top of an opened tool.
-  assert.deepEqual(await side.locator('.rdSideMain:visible').evaluateAll(n=>n.map(x=>x.dataset.rdGo)).then(x=>x.filter(v=>v!=='pilot')),['danisman','kayit','takip','araclar','ayar']);
+  assert.deepEqual(await side.locator('.rdSideMain:visible').evaluateAll(n=>n.map(x=>x.dataset.rdGo)).then(x=>x.filter(v=>v!=='pilot')),['danisman','fabrika','kayit','takip','araclar','ayar']);
   const at=await side.boundingBox();phone?assert.ok(at.y+at.height>=843&&at.height<110):assert.ok(at.x===0&&at.width<300);
   // The rail never lies over the page.
   if(!phone)assert.ok((await p.locator('.deskAsk').boundingBox()).x>=at.x+at.width,'rail covers the desk');
-  for(const id of ['kayit','takip','araclar','ayar']){await side.locator('[data-rd-go='+id+']').click();await p.locator('#rdView-'+id).waitFor();await fits(id)}
+  for(const id of ['fabrika','kayit','takip','araclar','ayar']){await side.locator('[data-rd-go='+id+']').click();await p.locator('#rdView-'+id).waitFor();await fits(id)}
   for(const t of ['extract','qc','prod','food','archive']){await p.evaluate(x=>ChemExpert.openTool(x),t);await p.locator('#tab-'+t).waitFor();assert.equal(await side.isVisible(),true);await fits(t)}
   await side.locator('[data-rd-go=danisman]').click();assert.equal(await p.locator('.rdView:visible').count(),1);
   // Without a key nothing is paid for and the answer is still complete.

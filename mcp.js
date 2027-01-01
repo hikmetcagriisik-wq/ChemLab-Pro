@@ -1,7 +1,7 @@
 'use strict';
 // MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call, no private archive.
 // Only masa_yaz writes, and only into a short-lived anonymous room the person opened in the app.
-const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),W=require('./team'),V=require('./public/evidence');
+const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),W=require('./team'),V=require('./public/evidence'),F=require('./public/factory');
 const VERSIONS=['2025-11-25','2025-06-18','2025-03-26'];
 const NOTE='Genel başlangıç taslağıdır. Laboratuvar denemesi, lot analizi ve resmî mevzuat kontrolü gerekir.';
 const str=(description,extra={})=>({type:'string',description,maxLength:4000,...extra}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
@@ -41,6 +41,16 @@ const TOOLS={
    const c=H.changes(a.degisiklikler.map(x=>({op:x.islem,id:x.kimlik,to:x.yerine,pct:x.yuzde??0})));if(c.dropped)throw Error('Bir değişiklik geçersiz. Kimlik, yerine ve yüzde alanlarını denetleyin.');
    const one=H.verify(route,brief,[{provider:'öneri',changes:c.list}]),all=H.compose(route,brief,c.list);
    return {tekTek:one.map(x=>({değişiklik:x.label,düzey:x.level,notlar:x.notes.map(n=>n.text)})),birlikte:{düzey:all.level,hatalar:all.errors,notlar:all.notes.map(n=>n.text),reçete:all.rows.map(r=>({kimlik:r.id,madde:r.name,yüzde:r.pct}))},not:'stop düzeyindeki öneriyi kullanmayın. ok, bilinen bir kural ihlali bulunmadı demektir, doğruluk kanıtı değildir. '+NOTE}}},
+ renk_olcum:{title:'Renk ölçümünü yorumla',description:'Spektrofotometre (E1%, pigment yüzdesi, renk gücü, kahve ve mavi indeks) ve Hunter/CIELAB farkını hesaplar, tek karar ve yapılacakları verir. Lot, müşteri veya firma adı göndermeyin.',
+  schema:obj({pigment:{type:'string',enum:Object.keys(F.PIGMENTS)},absorbans:num('Pigmentin tepe dalga boyundaki absorbans',0,6),tartim_g:num('Numune g',1e-6,1000),hacim_mL:num('Hacim mL',.01,1e5),seyreltme:num('Seyreltme katı',1,1e6),a420:num('A420',0,6),a580:num('A580',0,6),a700:num('A700',0,6),referans_E1:num('Referans lotun E1% değeri',1e-6,1e5),
+   numune_Lab:{type:'array',description:'L, a, b',minItems:3,maxItems:3,items:{type:'number',minimum:-150,maximum:150}},referans_Lab:{type:'array',description:'L, a, b',minItems:3,maxItems:3,items:{type:'number',minimum:-150,maximum:150}},dE_siniri:num('Kabul edilen renk farkı',.1,20)}),
+  run:a=>{const raw={kind:'measure',...a.absorbans!=null?{measure:{pigment:a.pigment,sample:{a:a.absorbans,massG:a.tartim_g,volMl:a.hacim_mL??100,df:a.seyreltme??1,extra:{420:a.a420,580:a.a580,700:a.a700}},...a.referans_E1?{reference:{e1:a.referans_E1}}:{}}}:{},...a.numune_Lab&&a.referans_Lab?{hunter:{sample:a.numune_Lab,reference:a.referans_Lab,limit:a.dE_siniri??2}}:{}},m=raw.measure?F.measure(raw.measure):null,h=raw.hunter?F.hunter(raw.hunter):null;return {...F.facts(raw),yapılacaklar:F.colourDecision({measured:m,hunter:h}).todo,not:NOTE}}},
+ karamel_kontrol:{title:'Karamel E150 denetle',description:'E150a, b, c veya d için renk gücü, ton indeksi, EBC, 4-MEI ve azot-kükürt şartname kontrolü ile proses adımlarını verir. Analizleri ürünün kendisi üzerinden girin.',
+  schema:obj({sinif:{type:'string',enum:['a','b','c','d']},kuru_madde:num('Kuru madde %',1,100),a610:num('1 g/L çözeltide A610',0,6),a510:num('1 g/L çözeltide A510',0,6),mei_mg_kg:num('4-MEI mg/kg',0,1e5),thi_mg_kg:num('THI mg/kg',0,1e5),so2:num('SO2 %',0,20),azot:num('Toplam azot %',0,50),kukurt:num('Toplam kükürt %',0,50),amonyak_azotu:num('Amonyak azotu %',0,50),dea:num('DEAE selüloza bağlanan renk %',0,100)},['sinif']),
+  run:a=>{const c=a.a610?F.caramelColour({type:a.sinif,a610:a.a610,a510:a.a510,solids:a.kuru_madde}):null,k=a.kuru_madde?F.caramelCheck({type:a.sinif,solids:a.kuru_madde,values:Object.fromEntries(Object.entries({ci:c?.ci,mei:a.mei_mg_kg,thi:a.thi_mg_kg,so2:a.so2,n:a.azot,s:a.kukurt,nh3:a.amonyak_azotu,dea:a.dea}).filter(x=>x[1]!=null))}):null,x=F.CARAMEL[a.sinif];return {sınıf:x.code+' '+x.name,tanım:x.made,yük:x.charge,kullanım:x.use,renk:c&&{üründeA610:c.asIs,renkYoğunluğu:c.ci,tonİndeksi:c.hue,EBC:c.ebc,uyarılar:c.warnings},şartname:k&&{karar:k.title,satırlar:k.rows.map(r=>({ad:r.name,ölçülen:r.raw??null,yasalBazda:r.value??null,enAz:r.min,enÇok:r.max,birim:r.unit,durum:r.state}))},adımlar:F.PROCESS[a.sinif].map(s=>s.join(' | ')),güvenlik:F.SAFE,kaynaklar:F.PROCESS_SRC[a.sinif].concat('eu').map(s=>F.SRC[s]),not:NOTE}}},
+ musteriye_oner:{title:'Müşteriye ürün öner',description:'Müşterinin ürettiği gıda, istenen renk ve pazar için uygun doğal renkleri, dozu, pazar durumunu ve sorulacak soruları verir. Müşteri adı göndermeyin.',
+  schema:obj({urun:{type:'string',enum:F.CUSTOMERS.map(x=>x[0])},renk:{type:'string',enum:M.COLOURS.map(c=>c.id)},pazar:{type:'string',enum:F.MARKETS.map(m=>m[0])},e_kodsuz:{type:'boolean'},vegan:{type:'boolean'},helal:{type:'boolean'}},['urun','renk']),
+  run:a=>({...F.offer({app:a.urun,colour:a.renk,market:a.pazar||'TR',clean:a.e_kodsuz===true,vegan:a.vegan===true,halal:a.helal===true}),not:NOTE})},
  masa_oku:{title:'Ortak masayı oku',description:'ChemLab uygulamasında açılan ortak masadaki taslağı ve karşı uzmanın görüşünü verir. Sıra sizde değilse bekle_sn kadar karşı uzmanı bekler. Masa kodunu kullanıcı verir.',
   schema:obj({kod:str('Masa kodu, örnek ABCD-EFGH-JKLM',{maxLength:20}),uzman:{type:'string',enum:['claude','chatgpt'],description:'Siz hangi uygulamasınız'},bekle_sn:num('Karşı uzmanı bekleme süresi, saniye',0,R.MAX_WAIT)},['kod','uzman']),
   run:a=>R.rooms.read(a.kod,a.uzman,a.bekle_sn||0)},
@@ -75,6 +85,7 @@ function valid(schema,args){
   if(p.type==='array'){
    if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems)return k+' geçersiz.';
    if(p.items.type==='string'){if(v.some(x=>typeof x!=='string'||x.length>p.items.maxLength))return k+' geçersiz.';continue}
+   if(p.items.type==='number'){if(v.some(x=>!(Number.isFinite(x)&&x>=p.items.minimum&&x<=p.items.maximum)))return k+' geçersiz.';continue}
    for(const x of v){const bad=valid(p.items,x);if(bad)return k+': '+bad}
    continue;
   }

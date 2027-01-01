@@ -1,0 +1,171 @@
+'use strict';
+// "Fabrika": six daily jobs on one screen. Everything is calculated on this device.
+// Product names, lots and customers typed here are never sent; a model only gets fixed ids and numbers, shown first.
+(function(){
+ const F=window.CLFactory,M=window.CLMentor,C=window.CLCatalog,S=window.CLStudio;if(!F||!M||!C||!S)return;
+ const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n},f=F.format;
+ const button=(text,fn,cls='btn')=>{const b=make('button',text,cls);b.type='button';b.onclick=fn;return b};
+ const list=(items,tag='ul')=>{const u=make(tag);for(const x of items)u.append(make('li',x));return u};
+ const fold=(parent,title,fn,open)=>{const d=make('details'),b=make('div');d.append(make('summary',title),b);let done=false;const go=()=>{if(!done){done=true;fn(b)}};d.ontoggle=()=>{if(d.open)go()};if(open){d.open=true;go()}parent.append(d);return d};
+ const verdict=(title,lines,tone)=>{const v=make('div',null,'verdict');if(tone&&tone!=='ok')v.dataset.tone=tone;v.append(make('strong',title));for(const x of lines)if(x)v.append(make('p',x));return v};
+ const source=s=>{const p=make('p','Kaynak: ','deskNote');s.forEach((x,i)=>{const a=make('a',x[0]);a.href=x[1];a.target='_blank';a.rel='noopener noreferrer';p.append(i?', ':'',a)});return p};
+ const load=(k,e)=>{try{return JSON.parse(localStorage.getItem(k))??e}catch{return e}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+ const LAST='chemlab_factory_measure',DONE='chemlab_lessons';
+ let uid=0;
+ const TOOLS=[['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk ölç, karar ver','Spektrofotometre ve Hunter sonucunu yazın.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['learn','Öğren','Sekiz kısa ders ve alıştırma.']];
+
+ /* ---------- form parts ---------- */
+ function field(label,{value='',hint,text=false,placeholder=''}={}){const l=make('label',null,'fld'),n=make('input');n.type='text';if(!text)n.inputMode='decimal';n.maxLength=text?120:16;n.value=value;n.placeholder=placeholder;n.autocomplete='off';n.setAttribute('aria-label',label);l.append(make('span',label),n);if(hint){const h=make('small',hint);h.id='fh'+(++uid);n.setAttribute('aria-describedby',h.id);l.append(h)}l.input=n;l.label=label;return l}
+ function choose(label,options,value){const l=make('label',null,'fld'),n=make('select');for(const [v,t] of options)n.add(new Option(t,v));if(value!=null&&options.some(o=>o[0]===value))n.value=value;n.setAttribute('aria-label',label);l.append(make('span',label),n);l.input=n;return l}
+ const tick=(text,on)=>{const l=make('label'),n=make('input');n.type='checkbox';n.checked=!!on;l.append(n,make('span',text));l.input=n;return l};
+ const read=l=>{const t=l.input.value.trim();if(!t)return undefined;const v=Number(t.replace(/\s/g,'').replace(',','.'));if(!Number.isFinite(v)){l.input.focus();throw Error(l.label+' alanına sayı yazın.')}return v};
+ const put=(l,v)=>{(l.input||l.querySelector('input')).value=v==null?'':String(v).replace('.',',')};
+ const grid=(...n)=>{const g=make('div',null,'flds');g.append(...n);return g};
+ const row=(...n)=>{const r=make('div',null,'deskRow');r.append(...n);return r};
+ const guard=(out,fn)=>{out.replaceChildren();try{fn()}catch(e){out.append(verdict('Eksik veya hatalı bilgi',[e.message],'warn'))}out.scrollIntoView?.({block:'nearest'})};
+ function table(head,rows){const t=make('table',null,'deskRecipe'),h=make('tr'),b=make('tbody'),th=make('thead');head.forEach((x,i)=>h.append(make('th',x,i?'num':'')));th.append(h);for(const r of rows){const tr=make('tr');r.forEach((x,i)=>{const td=make('td',Array.isArray(x)?x[0]:x,i?'num':'');if(Array.isArray(x)&&x[1])td.append(make('small',x[1]));tr.append(td)});b.append(tr)}t.append(th,b);return t}
+ // Both models look at the same numbers. The exact data is visible before anything leaves.
+ function askTeam(host,title,matter,lines){
+  const m=S.matter(matter);if(!m)return;
+  const d=fold(host,'Claude ve ChatGPT de değerlendirsin',b=>{
+   b.append(make('p','Claude yorumlar, ChatGPT denetler. Yalnız aşağıdaki genel bilgi gider. Müşteri, lot ve firma adı gitmez.'));
+   const pre=make('pre',JSON.stringify(m.data,null,1),'factData');fold(b,'Ne gidiyor?',x=>x.append(pre));
+   b.append(button('İki uzmana danış',()=>window.ChemDesk?.consult({title,matter,lines}),'btn btn-primary'));
+  });d.classList.add('askTeam');
+ }
+ // Printing goes through a sheet of its own; nothing is uploaded.
+ function print(title,parts){
+  document.querySelector('.mentorSheet')?.remove();const s=make('section',null,'mentorSheet');s.append(make('h1',title));
+  for(const p of parts){if(typeof p==='string')s.append(make('p',p));else if(p.h)s.append(make('h2',p.h));else{const w=make('div',null,'mentorTable'),t=make('table'),hr=make('tr');for(const x of p.head)hr.append(make('th',x));t.append(hr);for(const r of p.rows){const tr=make('tr');for(const x of r)tr.append(make('td',x));t.append(tr)}w.append(t);s.append(w)}}
+  document.body.append(s);document.body.classList.add('mentorPrinting');
+  const done=()=>{document.body.classList.remove('mentorPrinting');s.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print();
+ }
+
+ /* ---------- customer ---------- */
+ function customer(host,pre={}){
+  const app=choose('Müşterim ne üretiyor?',F.CUSTOMERS.map(x=>[x[0],x[1]]),pre.app),colour=choose('Hangi renk?',M.COLOURS.map(c=>[c.id,c.name[0].toLocaleUpperCase('tr-TR')+c.name.slice(1)]),pre.colour||'red'),market=choose('Nerede satılacak?',F.MARKETS.map(m=>[m[0],m[1]]),pre.market||'TR'),clean=tick('E-kodsuz',pre.clean),vegan=tick('Vegan',pre.vegan),halal=tick('Helal',pre.halal),opts=make('div',null,'deskOpts'),out=make('div',null,'desk');
+  opts.append(clean,vegan,halal);
+  const run=()=>guard(out,()=>{
+   const q={app:app.input.value,colour:colour.input.value,market:market.input.value,clean:clean.input.checked,vegan:vegan.input.checked,halal:halal.input.checked},o=F.offer(q);
+   if(o.short)out.append(verdict('Bilmeniz gereken',[o.short],'warn'));if(!o.items.length)out.append(verdict('Uygun ürün bulamadım',[...o.dropped,'Rengi, pazarı veya koşulları değiştirin.'],'warn'));else if(o.dropped.length)out.append(make('p','Bu pazar için elediklerim: '+o.dropped.join(' '),'deskNote'));
+   const brief=t=>t.split(/(?<=\.)\s/)[0];
+   o.items.forEach((x,i)=>{const c=make('section',null,'offer');c.append(make('h4',(i?(i+1)+'. seçenek: ':'Önce bunu önerin: ')+x.title));if(x.why.length)c.append(list(x.why));c.append(make('p',brief(x.dose)));
+    if(x.powder)c.append(make('p','Toz olarak da verebilirsiniz. '+brief(x.powder.dose)));
+    const m=make('p',null,'chips');for(const s of x.market){const t=make('span',o.market+' · '+(x.market.length>1?s.name+': ':'')+F.STATUS[s.state]);t.dataset.s=s.state;t.title=s.text;m.append(t)}if(x.clean)m.append(make('span','E-kodsuz'));c.append(m,make('small',[...x.market.map(s=>s.text),...x.label].join(' ')));
+    if(x.risk.length)fold(c,'Riski ve çözümü',b=>b.append(list(x.risk)));out.append(c)});
+   if(o.items.length)out.append(make('p','Dozlar tipik ticari renk gücüne göredir. Sizin lotunuzun renk gücü farklıysa dozu oranla düzeltin. Bunlar izin verilen en yüksek doz değildir.','deskNote'));
+   out.append(row(button('Birincinin reçetesini tasarla',()=>window.ChemDesk?.run(({choco:'çikolata',cola:'kola',beer:'bira',spirit:'likör'}[q.app]||F.CUSTOMERS.find(c=>c[0]===q.app)[2])+' için '+o.colour+' renk'+(q.clean?' e-kodsuz':'')))));
+   if(o.cross.length)out.append(make('h4','Yanında bunları da önerin'),list(o.cross));
+   if(o.message){const t=make('textarea'),said=make('p',null,'deskNote');t.value=o.message;t.rows=6;t.setAttribute('aria-label','Müşteriye gönderilecek mesaj');said.setAttribute('role','status');out.append(make('h4','Müşteriye hazır mesaj'),t,button('Mesajı kopyala',async()=>{try{await navigator.clipboard.writeText(t.value);said.textContent='Kopyalandı.'}catch{t.focus();t.select();said.textContent='Metin seçildi, kopyalayın.'}}),said)}
+   fold(out,'Müşteriye sorulacak 7 soru',b=>b.append(list(o.ask,'ol')));fold(out,'Gönderilecek numune seti',b=>b.append(list(o.kit)));fold(out,'Hazırlanacak belgeler',b=>b.append(list(o.docs)));
+   askTeam(out,o.customer+' müşterisine '+o.colour+' renk önerisi',{kind:'customer',...q},o.items.slice(0,3).map((x,i)=>(i+1)+'. '+x.title));
+  });
+  host.append(grid(app,colour,market),opts,button('Öneriyi hazırla',run,'btn btn-primary deskGo'),out);if(pre.app)run();
+ }
+
+ /* ---------- measurement ---------- */
+ function measure(host,pre={}){
+  const pig=choose('Hangi pigment?',Object.entries(F.PIGMENTS).map(([k,p])=>[k,p.name]),pre.pigment||'anthocyanin'),how=make('p',null,'deskNote'),reads=make('div',null,'reads'),out=make('div',null,'desk'),file=make('input'),said=make('p',null,'deskNote');said.setAttribute('role','status');
+  const mass=field('Tartım, g',{hint:'Çözdüğünüz numune'}),vol=field('Hacim, mL',{value:'100',hint:'Balon jojenin hacmi'}),df=field('Seyreltme katı',{value:'1',hint:'1 mL’yi 10 mL yaptıysanız 10'}),path=field('Küvet, cm',{value:'1'}),km=field('Kuru madde, %',{hint:'Bilmiyorsanız boş bırakın'}),rmass=field('Referans tartımı, g',{hint:'Boşsa numuneyle aynı sayılır'}),rdf=field('Referans seyreltmesi',{hint:'Boşsa numuneyle aynı sayılır'}),tol=field('Kabul payı, ±%',{value:'5'});
+  let cells=[];
+  const nms=()=>{const p=F.PIGMENTS[pig.input.value];return [p.nm,...p.extra]};
+  function draw(){const p=F.PIGMENTS[pig.input.value];how.textContent='Tepe '+p.nm+' nm · çözücü: '+p.medium+'. Aynı çözücüyle sıfırlayın.';reads.replaceChildren(make('b','Dalga boyu'),make('b','Numune'),make('b','Referans lot'));cells=nms().map((n,i)=>{const a=make('input'),b=make('input');for(const [x,t] of [[a,'numune'],[b,'referans']]){x.inputMode='decimal';x.maxLength=12;x.setAttribute('aria-label','A'+n+' '+t);x.placeholder=i?'isteğe bağlı':t==='numune'?'gerekli':'varsa'}reads.append(make('span',n+' nm'+(i?'':' · asıl renk')),a,b);return {n,a,b}})}
+  pig.input.onchange=draw;draw();
+  const val=(n,name)=>{const t=n.value.trim();if(!t)return undefined;const v=Number(t.replace(',','.'));if(!Number.isFinite(v)){n.focus();throw Error(name+' sayı olmalı.')}return v};
+  const space=choose('Ölçek',[['cielab','CIELAB (L*a*b*)'],['hunter','Hunter Lab']],'cielab'),lim=field('En çok renk farkı',{value:'2',hint:'Müşteriyle yazdığınız sınır'}),lab=['L','a','b'].map(k=>[field('Numune '+k),field('Referans '+k)]);
+  function gather(){
+   const sm={a:val(cells[0].a,cells[0].n+' nm'),massG:read(mass),volMl:read(vol),df:read(df)??1,path:read(path)??1,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.a,c.n+' nm')]).filter(x=>x[1]!==undefined))},ra=val(cells[0].b,'Referans '+cells[0].n+' nm');
+   const ref=ra===undefined?undefined:{...sm,a:ra,massG:read(rmass)??sm.massG,df:read(rdf)??sm.df,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.b,'Referans '+c.n+' nm')]).filter(x=>x[1]!==undefined))};
+   const L=lab.map(x=>x.map(read)),some=L.flat().some(v=>v!==undefined),q={kind:'measure',tolerance:read(tol)??5};
+   if(sm.a!==undefined||!some)q.measure={pigment:pig.input.value,sample:sm,...ref?{reference:ref}:{},...read(km)!==undefined?{solids:read(km)}:{}};
+   if(some)q.hunter={sample:L.map(x=>x[0]),reference:L.map(x=>x[1]),space:space.input.value,limit:read(lim)??2};return q;
+  }
+  function show(){guard(out,()=>{
+   const q=gather(),m=q.measure?F.measure(q.measure):null,h=q.hunter?F.hunter(q.hunter):null,d=F.colourDecision({measured:m,hunter:h,tolerance:q.tolerance});
+   out.append(verdict(d.title,d.why,d.level));out.append(make('h4','Şimdi ne yapın?'),list(d.todo,'ol'));
+   if(m){const rows=[[['Renk gücü, E1%','1 g / 100 mL çözeltinin absorbansı'],f(m.e1,2),m.reference?f(m.reference.e1,2):'–'],[['E10%','Bazı alıcılar bunu ister'],f(m.e10,1),m.reference?f(m.reference.e1*10,1):'–']];
+    if(m.strength!==null)rows.push([['Referansa göre güç','%100 ise aynı dozu kullanın'],'%'+f(m.strength,1),'%100']);if(m.active!==null)rows.push([['Pigment miktarı',m.activeAs+' cinsinden'],'%'+f(m.active,2),'–']);if(m.dry!==null)rows.push([['Kuru bazda E1%','Nemin etkisi çıkarılmış'],f(m.dry,2),'–']);if(m.asta!==null)rows.push([['ASTA renk birimi','Paprika ticaretinde kullanılır'],f(m.asta,0),'–']);
+    for(const [k,v] of Object.entries(m.index))rows.push([F.INDEX[k],f(v,3),m.reference?.index[k]!=null?f(m.reference.index[k],3):'–']);out.append(make('h4','Spektrofotometre'),table(['Değer','Numune','Referans'],rows));if(m.active===null)out.append(make('p','Bu pigment için resmî metinde doğruladığım saf madde değeri yok. Pigment yüzdesi uydurmuyorum, referans lotla karşılaştırın.','deskNote'));if(m.source)out.append(source([m.source]))}
+   if(h)out.append(make('h4','Hunter / L*a*b*'),table(['Fark','Değer','Anlamı'],[['ΔL',f(h.d.L,2),Math.abs(h.d.L)<.5?'aynı':h.d.L>0?'daha açık':'daha koyu'],['Δa',f(h.d.a,2),Math.abs(h.d.a)<.5?'aynı':h.d.a>0?'kırmızı yönü':'yeşil yönü'],['Δb',f(h.d.b,2),Math.abs(h.d.b)<.5?'aynı':h.d.b>0?'sarı yönü':'mavi yönü'],['ΔC canlılık',f(h.d.C,2),Math.abs(h.d.C)<.5?'aynı':h.d.C>0?'daha canlı':'daha mat'],[h.e00===null?'ΔE Hunter':'ΔE00',f(h.value,2),h.pass?'sınırın içinde':'sınırın dışında']]));
+   const sheet={at:new Date().toISOString(),name:m?m.name:'Renk',rows:[...m?[['E1% ('+m.nm+' nm)',f(m.e1,2)],...m.strength!==null?[['Referansa göre renk gücü','%'+f(m.strength,1)]]:[],...m.active!==null?[['Pigment ('+m.activeAs+')','%'+f(m.active,2)]]:[],...Object.entries(m.index).map(([k,v])=>[F.INDEX[k][0],f(v,3)])]:[],...h?[['L / a / b',q.hunter.sample.map(v=>f(v,2)).join(' / ')],['ΔE',f(h.value,2)]]:[]]};
+   out.append(make('p',save(LAST,sheet)?'Sonuç analiz sertifikasına hazır.':'Sonuç bu cihaza kaydedilemedi.','deskNote'));
+   if(m)fold(out,'Lotu standart renge getir',b=>{const kg=field('Elimdeki toz, kg',{value:'100'}),t=field('Hedef E1%',{value:m.reference?f(m.reference.e1,2).replaceAll('.',''):''}),g=field('Güçlü lotun E1%',{hint:'Yalnız lot zayıfsa'}),o=make('div');b.append(grid(kg,t,g),button('Hesapla',()=>guard(o,()=>o.append(verdict('Karışım',[F.standardise({kg:read(kg),e1:m.e1,target:read(t),strongE1:read(g)}).text,'Karıştırdıktan sonra üç noktadan numune alıp yeniden ölçün.'])))),o)});
+   askTeam(out,'Renk ölçümü: '+d.title,q,d.why.slice(0,3));
+  })}
+  function example(){pig.input.value='anthocyanin';draw();[[.45,.5],[.2,.18],[.19,.2],[.01,.01]].forEach((v,i)=>{if(cells[i]){cells[i].a.value=String(v[0]).replace('.',',');cells[i].b.value=String(v[1]).replace('.',',')}});put(mass,.1);put(vol,100);put(df,10);put(km,95);[[38.2,37],[24.1,26.5],[3.4,2.1]].forEach((v,i)=>{put(lab[i][0],v[0]);put(lab[i][1],v[1])});labBox.open=true;show()}
+  file.type='file';file.accept='.csv,.txt,.tsv,.dx,text/plain,text/csv';file.setAttribute('aria-label','Cihaz dosyası');
+  file.onchange=async()=>{const x=file.files[0];if(!x)return;try{if(x.size>1e6)throw Error('Dosya 1 MB’den büyük. Tek numuneyi dışa aktarın.');const pts=F.spectrum(await x.text());let n=0;for(const c of cells){const v=F.at(pts,c.n);if(v!==null){c.a.value=f(v,4).replaceAll('.','');n++}}const top=F.peak(pts);said.textContent=pts.length+' nokta okundu, '+n+' değer dolduruldu. Görünür bölgede tepe '+f(top,0)+' nm.'+(Math.abs(top-cells[0].n)>12?' Beklenen tepe '+cells[0].n+' nm. Pigmenti, pH’ı ve çözücüyü denetleyin.':'')}catch(e){said.textContent=e.message}file.value=''};
+  const up=make('div',null,'deskNote');up.append(make('p','Cihazın CSV veya TXT dosyasını da okuyabilirim:'),file,said);
+  host.append(pig,how,reads,grid(mass,vol,df,path,km,tol));const extra=fold(host,'Referansı farklı tarttıysanız',b=>b.append(grid(rmass,rdf)));
+  const labBox=make('details'),lb=make('div');labBox.append(make('summary','Hunter Lab değerlerini ekle'),lb);lb.append(grid(space,lim),grid(...lab.flat()));extra.after(labBox);
+  host.append(up,button('Sonucu göster',show,'btn btn-primary deskGo'),button('Örnek sayılarla dene',example),out);
+  fold(host,'Nasıl ölçülür? Adım adım',b=>b.append(list(['Cihazı 20 dakika ısıtın.','Numuneyi 0,001 g hassasiyetle tartın ve sayıyı yazın.','Yukarıdaki çözücüde çözün, balon jojeyi çizgisine tamamlayın.','Bulanıksa 0,45 µm filtreden süzün.','Küveti yalnız çözücüyle doldurup sıfırlayın.','Numuneyi okuyun. Absorbans 0,8’i geçerse seyreltin, katını yazın.','Referans lotu aynı gün, aynı şekilde ölçün.','Her ölçümü iki kez yapın. Sonuçlar %2’den çok ayrılırsa tekrarlayın.'],'ol')));
+ }
+
+ /* ---------- caramel ---------- */
+ function caramel(host,pre={}){
+  const type=choose('Karamel sınıfı',Object.entries(F.CARAMEL).map(([k,c])=>[k,c.code+' · '+c.name]),pre.type||'d'),body=make('div',null,'desk');host.append(type,body);
+  const draw=()=>{
+   const k=type.input.value,c=F.CARAMEL[k];body.replaceChildren();let hue,rx,solids,ci,vals={};
+   body.append(verdict(c.code+' · '+c.name,[c.made,'Yükü: '+c.charge+'. Kime satılır: '+c.use+'.',c.not]));
+   fold(body,'Renk ölçümü: güç, ton indeksi, EBC',b=>{
+    const a6=field('A610'),a5=field('A510'),a56=field('A560',{hint:'İsteğe bağlı'}),gl=field('Çözelti, g/L',{value:'1',hint:'%0,1 çözelti = 1 g/L'}),km=field('Kuru madde, %'),o=make('div',null,'desk');
+    b.append(make('p','1 g karamel tartın, 1 litreye suyla tamamlayın, 1 cm küvette okuyun.'),grid(a6,a5,a56,gl,km),button('Rengi hesapla',()=>guard(o,()=>{const r=F.caramelColour({type:k,a610:read(a6),a510:read(a5),a560:read(a56),gl:read(gl)??1,solids:read(km)});hue=r.hue;solids=read(km);
+     o.append(...r.warnings.length?[verdict('Ölçüm uyarısı',r.warnings,'warn')]:[],table(['Değer','Sonuç'],[[['Renk gücü, üründe','%0,1 çözeltide A610'],f(r.asIs,4)],...r.ci!==null?[[['Renk yoğunluğu, kuru madde','Yasal tanım, şartnamede kullanılır'],f(r.ci,4)]]:[],...r.hue!==null?[[['Ton indeksi',r.hueSay],f(r.hue,2)]]:[],...r.ebc!==null?[[['EBC','Bira ve içecek alıcıları sorar'],f(r.ebc,0)]]:[],...r.tp!==null?[[['Renk gücü, 560 nm','ABD’li alıcılar kullanır'],f(r.tp,4)]]:[]]));
+     ci=r.ci;if(ci!==null){const i=body.querySelector('[data-k=ci] input'),j=body.querySelector('[data-k=km] input');if(i)put(i.closest('label'),Number(ci.toFixed(4)));if(j)put(j.closest('label'),solids)}
+     fold(o,'Suyla hedef renge indir',x=>{const kg=field('Parti, kg',{value:pre.kg?String(pre.kg):'1000'}),t=field('Hedef A610',{hint:'%0,1 çözeltide'}),q=make('div');x.append(grid(kg,t),button('Su miktarını bul',()=>guard(q,()=>{const d=F.dilute({kg:read(kg),asIs:r.asIs,target:read(t),solids:read(km)});q.append(verdict(f(d.water,1)+' kg su ekleyin',['Toplam '+f(d.total,1)+' kg olur.'+(d.solids?' Kuru madde %'+f(d.solids,1)+' değerine iner, mikrop dayanımını yeniden denetleyin.':'')]))})),q)});
+     o.append(r.ebc===null?make('p','Bu sınıf için yayınlanmış EBC çevirme sayısı bulamadım.','deskNote'):'',source([F.SRC.eu,F.SRC.hue,F.SRC.ebc]))})),o)},true);
+   fold(body,'Şartname kontrolü: 4-MEI, azot, kükürt',b=>{
+    const km=field('Kuru madde, %',{value:solids!=null?String(solids).replace('.',','):''}),keys=[...new Map(c.limits.map(l=>[l.key==='deaMin'?'dea':l.key,l])).entries()],fs=keys.map(([key,l])=>{const x=field(l.name+(l.unit?', '+l.unit:''),{hint:'Sınır: '+(l.min!=null?'en az '+f(l.min,2)+' ':'')+(l.max!=null?'en çok '+f(l.max,2):'')+(l.eq?' (0,1 renge göre)':'')});x.dataset.k=key;if(key==='ci'&&ci!=null)put(x,Number(ci.toFixed(4)));return x}),o=make('div',null,'desk');
+    km.dataset.k='km';b.append(make('p','Laboratuvar raporundaki sayıları ürünün kendisi üzerinden yazın. Yasal baza çevirmeyi ben yaparım.'),grid(km,...fs),button('Lotu denetle',()=>guard(o,()=>{vals=Object.fromEntries(fs.map(x=>[x.dataset.k,read(x)]).filter(x=>x[1]!==undefined));solids=read(km);const r=F.caramelCheck({type:k,solids,values:vals});
+     o.append(verdict(r.title,[r.note],r.level),table(['Analiz','Yasal bazda','Durum'],r.rows.map(x=>[[x.name,x.raw!=null?'Ölçülen '+f(x.raw,3)+' '+x.unit:''],x.value!=null?f(x.value,3)+' '+x.unit:'–',x.state==='ok'?'Uygun':x.state==='bad'?'Sınır dışı':x.text])),source([F.SRC.eu,F.SRC.jecfa]),make('p','Bu sınırlar resmî metnin arama özetlerinden alındı. Sertifika vermeden önce yürürlükteki metni açıp karşılaştırın.','deskNote'))})),o)});
+   fold(body,'Reaktör: ısıtma, soğutma ve basınç',b=>{
+    const g={kg:field('Şurup, kg',{value:pre.kg?String(pre.kg):'1000'}),brix:field('Brix',{value:'75'}),from:field('Başlangıç, °C',{value:'60'}),to:field('Hedef, °C',{hint:'Kendi doğrulanmış sıcaklığınız',value:k==='d'?'130':k==='c'?'120':''}),jacket:field('Ceket, °C',{value:'160'}),area:field('Isı alanı, m²',{value:'5',hint:'Reaktör etiketinde yazar'}),u:field('Isı geçişi, W/m²K',{value:'300',hint:'Bilmiyorsanız bırakın'}),quenchKg:field('Soğutma suyu, kg',{value:'0',hint:'İçine verilen su'}),coolTo:field('Soğut, °C',{value:'80'}),coolant:field('Ceket suyu, °C',{value:'20'})},o=make('div',null,'desk');
+    b.append(grid(...Object.values(g)),button('Süreyi hesapla',()=>guard(o,()=>{const q=Object.fromEntries(Object.entries(g).map(([n,x])=>[n,read(x)]).filter(x=>x[1]!==undefined)),r=F.reactor(q);rx=q;
+     o.append(table(['Değer','Sonuç'],[['Isıtma süresi',f(r.heatMin,0)+' dk'],['Isıtma enerjisi',f(r.heatKwh,0)+' kWh'],[['Basınç, yalnız su buharı','Amonyak ve tepkime gazı bunu artırır'],f(r.barG,2)+' bar(g)'],...r.quench?[['Su verince sıcaklık',f(r.quench.to,0)+' °C'],['Su verince Brix',f(r.quench.brix,1)]]:[],...r.coolMin!=null?[['Ceketle soğutma',f(r.coolMin,0)+' dk']]:[],['Kuru madde',f(r.solidsKg,1)+' kg']]),list(r.notes),verdict('Reaktör güvenliği',F.SAFE,'stop'))})),o)});
+   fold(body,'Üretim adımları ve nedenleri',b=>{const o=make('ol',null,'deskSteps');for(const [t,h,w] of F.PROCESS[k]){const li=make('li');li.append(make('p',t+': '+h),make('small','Neden: '+w));o.append(li)}b.append(o,...k==='a'||k==='b'?[]:[make('p','Amonyum ve sülfit oranı ürüne göre çok değişir. Uydurma bir sayı vermiyorum, kendi doğrulanmış oranınızı kullanın.')],verdict('Başlamadan önce',F.SAFE,'stop'),source(F.PROCESS_SRC[k].map(x=>F.SRC[x])))});
+   if(k==='c'||k==='d')fold(body,'4-MEI: bir porsiyonda ne kadar?',b=>{const mg=field('4-MEI, mg/kg karamel'),dose=field('Doz, g karamel / kg ürün'),ser=field('Porsiyon, g',{value:'330'}),o=make('div',null,'desk');b.append(grid(mg,dose,ser),button('Hesapla',()=>guard(o,()=>{const r=F.mei({mg:read(mg),doseGkg:read(dose),servingG:read(ser)});o.append(verdict(r.level==='ok'?'Eşiğin altında':'Eşiğin üstünde',[r.text],r.level),source([F.SRC.prop65]))})),o)});
+   const team=make('div');body.append(team);const ask=button('Claude ve ChatGPT’ye hazırla',()=>{team.replaceChildren();try{askTeam(team,c.code+' değerlendirmesi',{kind:'caramel',type:k,hue:hue??undefined,...solids?{solids,values:vals}:{},...rx?{reactor:rx}:{}},[c.name+', '+(Object.keys(vals).length?Object.keys(vals).length+' analiz':'genel proses')]);const d=team.querySelector('details');if(d)d.open=true}catch(e){team.append(verdict('Hazırlanamadı',[e.message],'warn'))}});body.append(ask);
+  };
+  type.input.onchange=draw;draw();
+ }
+
+ /* ---------- quality ---------- */
+ function quality(host,pre={}){
+  const fam=choose('Ürün grubu',Object.entries(F.QUALITY).map(([k,q])=>[k,q.name]),pre.family||'powder'),out=make('div',null,'desk');host.append(fam,out);
+  const draw=()=>{const q=F.QUALITY[fam.input.value];out.replaceChildren(make('h4','Kontrol planı'));const u=make('ol',null,'causes');
+   for(const r of q.rows){const li=make('li');if(r.ccp)li.dataset.ccp='1';li.append(make('strong',r.stage+': '+r.what+(r.ccp?' · KKN adayı':'')));for(const [a,b] of [['Nasıl: ',r.how],['Ne zaman: ',r.when],['Uymazsa: ',r.action]]){const p=make('p');p.append(make('b',a),b);li.append(p)}u.append(li)}
+   out.append(u,make('p',F.HACCP_NOTE,'deskNote'),make('h4','Kabul sınırları'),list(q.limits),row(button('Planı yazdır veya PDF',()=>print('Kalite kontrol planı · '+q.name,['TASLAK · kendi tehlike analizinizle onaylayın','Tarih: ____________   Hazırlayan: ____________   Onay: ____________',{head:['Aşama','Kontrol','Yöntem','Sıklık','Uymazsa','KKN'],rows:q.rows.map(r=>[r.stage,r.what,r.how,r.when,r.action,r.ccp?'aday':''])},{h:'Kabul sınırları'},q.limits.join(' · ')]))));
+   fold(out,'Analiz sertifikası hazırla',b=>{const last=load(LAST,null),name=field('Ürün adı',{text:true,value:q.name}),lot=field('Lot no',{text:true}),date=field('Üretim tarihi',{text:true,placeholder:'gg.aa.yyyy'}),exp=field('Son tarih',{text:true,placeholder:'gg.aa.yyyy'}),use=tick('Son renk ölçümümü ekle'+(last?' ('+last.name+', '+new Date(last.at).toLocaleDateString('tr-TR')+')':''),!!last&&fam.input.value!=='seasoning'&&fam.input.value!=='glaze');use.input.disabled=!last;const w=make('div',null,'deskOpts');w.append(use);
+    b.append(make('p','Yazdıklarınız yalnız bu sayfada kalır. Ölçmediğiniz satır boş çıkar, elle doldurursunuz.'),grid(name,lot,date,exp),w,button('Sertifikayı yazdır veya PDF',()=>{const blank=({powder:['Nem, %','Toplam canlı, kob/g','Maya ve küf, kob/g','Salmonella, 25 g'],liquid:['pH','Brix','Toplam canlı, kob/g','Maya ve küf, kob/g'],caramel:['Kuru madde, %','pH','Renk yoğunluğu (610 nm)','Ton indeksi','4-MEI, mg/kg','SO₂, %','Viskozite'],seasoning:['Nem, %','Tuz, %','Toplam canlı, kob/g','Salmonella, 25 g'],glaze:['Peroksit değeri','Asitlik','Kuru madde, %'],extract:['Kuru madde, %','pH','Kalıntı çözücü, mg/kg']})[fam.input.value],rows=[...use.input.checked&&last?last.rows.map(r=>[r[0],r[1],'','']):[],...blank.map(x=>[x,'','',''])];
+     print('Analiz sertifikası',['Ürün: '+(name.input.value||'____________')+'   Lot: '+(lot.input.value||'____________'),'Üretim: '+(date.input.value||'____________')+'   Son tarih: '+(exp.input.value||'____________'),{head:['Analiz','Sonuç','Şartname','Yöntem'],rows},'Karar:  ☐ Uygun   ☐ Uygun değil','Analiz eden: ____________   Kalite onayı: ____________   Tarih: ____________'])},'btn btn-primary'))});
+  };fam.input.onchange=draw;draw();
+ }
+
+ /* ---------- export ---------- */
+ function exporting(host,pre={}){
+  const items=C.items.filter(x=>x.group==='colour'),mat=choose('Hangi renk?',items.map(x=>[x.id,x.name+(x.code&&x.code!=='—'?' · '+x.code:'')]),pre.id||'caramel_d'),out=make('div',null,'desk');host.append(mat,out);
+  const draw=()=>{const id=mat.input.value,x=C.get(id);out.replaceChildren();const u=make('ul',null,'team');for(const [m,n] of F.MARKETS.slice().sort((a,b)=>(b[0]===pre.market)-(a[0]===pre.market))){const s=F.exportStatus(id,m),li=make('li');li.dataset.s=({ok:'done',no:'bad',limited:'ask',check:'ask'})[s.state];li.append(make('i',({ok:'✓',no:'!',limited:'~',check:'?'})[s.state]),make('strong',n),make('em',F.STATUS[s.state]),make('small',s.text));u.append(li)}
+   out.append(u);if(x.watch)out.append(make('p','Dikkat: '+x.watch));
+   if(['caramel_c','caramel_d'].includes(id))out.append(verdict('Karamel satarken',['ABD Kaliforniya: 4-MEI günde 29 µg’ı geçerse uyarı etiketi gerekebilir. Karamel aracındaki porsiyon hesabını kullanın.'],'warn'));
+   out.append(verdict('Bu ekran izin belgesi değildir',['“Listede” demek, adı katkı listesinde geçiyor demektir. Ürün kategorisi ve en yüksek doz ayrıca denetlenir. Sevkten önce resmî metni açın veya alıcının mevzuat sorumlusundan yazılı onay alın.'],'warn'));
+   const l=make('ul');for(const [,n,url] of F.MARKETS){const li=make('li'),a=make('a',n+' resmî kaynak');a.href=url;a.target='_blank';a.rel='noopener noreferrer';li.append(a);l.append(li)}fold(out,'Resmî kaynaklar',b=>b.append(l));fold(out,'İhracat dosyası',b=>b.append(list(F.offer({app:'drink',colour:'red',market:'EU'}).docs)))};
+  mat.input.onchange=draw;draw();
+ }
+
+ /* ---------- lessons ---------- */
+ function learn(host){
+  const got=new Set(load(DONE,[])),score=make('p',null,'deskNote'),say=()=>{score.textContent=got.size+' / '+F.LESSONS.length+' ders tamamlandı.'};score.setAttribute('role','status');say();host.append(score);
+  F.LESSONS.forEach((l,i)=>{const d=fold(host,(i+1)+'. '+l.title,b=>{const g=make('div',null,'deskAlts'),o=make('div');b.append(make('p',l.text),make('h4',l.question),g,o);l.choices.forEach((c,n)=>g.append(button(c,()=>{const right=n===l.answer;o.replaceChildren(verdict(right?'Doğru':'Olmadı, doğrusu: '+l.choices[l.answer],[l.why],right?'':'warn'));if(right){got.add(i);save(DONE,[...got]);say()}})))});});
+  const a=make('a','Senaryolu kullanım kılavuzu','btn');a.href='/kilavuz';a.target='_blank';a.rel='noopener';host.append(a);
+ }
+ const DRAW={customer,measure,caramel,quality,export:exporting,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
+ function draw(id,host,pre){const c=make('section',null,'factory');c.dataset.tool=id;host.append(c);DRAW[id](c,pre||{})}
+ function mount(host){
+  const g=make('div',null,'factoryTiles'),box=make('div',null,'desk');
+  const open=(id,pre)=>{for(const b of g.children){const on=b.dataset.tool===id;b.setAttribute('aria-pressed',String(on))}const c=make('section',null,'deskCard');c.append(make('h3',title(id)));box.replaceChildren(c);draw(id,c,pre)};
+  for(const [id,name,hint] of TOOLS){const b=button('',()=>{open(id);box.scrollIntoView({block:'start',behavior:'auto'})});b.dataset.tool=id;b.setAttribute('aria-pressed','false');b.append(make('span',name),make('small',hint));g.append(b)}
+  const wrap=make('div',null,'desk');wrap.append(g,box);host.append(wrap);api.open=open;
+ }
+ const api={TOOLS,draw,title,mount};window.ChemFactory=api;
+})();
