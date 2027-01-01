@@ -32,7 +32,7 @@ function example(){
     }
     return r.continue();
    });
-   await page.goto(origin);await page.locator('#rdComposer').waitFor();
+   await page.goto(origin+'/#pilot');await page.locator('#rdComposer').waitFor();
    await page.evaluate(async p=>{await ChemProjects.repository(indexedDB).restore(p)},example());
    await page.locator('#universalBrief').fill('Ekonomik Cajun çeşnisi');
    const click=(root,name)=>root.getByRole('button',{name,exact:true}).first().click();
@@ -111,7 +111,7 @@ function example(){
    const fresh=await second.newPage();fresh.setDefaultTimeout(9000);
    fresh.on('dialog',d=>d.accept());fresh.on('pageerror',e=>errors.push(e.message));
    await fresh.route('**/*',r=>r.request().method()==='GET'&&new URL(r.request().url()).origin===origin?r.continue():r.abort());
-   await fresh.goto(origin);await fresh.locator('#rdComposer').waitFor();
+   await fresh.goto(origin+'/#pilot');await fresh.locator('#rdComposer').waitFor();
    await fresh.locator('#universalBrief').fill('Ekonomik Cajun çeşnisi');
    await click(fresh,'Çevrimdışı pilot oluştur');await click(fresh,'Cihaz ve lot kontrolü');
    const blank=fresh.locator('[data-pilot-sheet]:visible').first();

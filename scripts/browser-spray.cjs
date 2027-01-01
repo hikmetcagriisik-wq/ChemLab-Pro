@@ -22,7 +22,7 @@ const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
    });
    const click=(scope,name)=>scope.getByRole('button',{name,exact:typeof name==='string'}).first().click();
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow');
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
    await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg');
    await c.setOffline(true);await click(p,'Çevrimdışı pilot oluştur');
    const out=p.locator('#expertProjectOut'),cards=out.locator('.expertRecipe'),card=cards.first();

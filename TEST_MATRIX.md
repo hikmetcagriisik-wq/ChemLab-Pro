@@ -1,5 +1,11 @@
 # Kabul matrisi
 
+## Stüdyo v182 · Çift motor ve canlı masa
+
+- node --test test/evaluation.test.js ile ton, pH, faz, kütle, proses sınırları, düzeltme döngüsü, elenen taslaklar, dışarıdan gelen reçetenin puanı ve kurutucu beslemesi sınanır.
+- node --test test/room.test.js ile masa kodu, sıra, tur sınırı, süre, temizlenen görüş ve MCP yazma aracı sınanır.
+- node scripts/browser-mentor.cjs ile tek bölüm görünürlüğü, menü bağlantıları, süzgeç, değerlendirme, öğrenme ve canlı masa üç genişlikte sınanır. Masadaki yanıtlar sentetiktir.
+
 ## Stüdyo v181 · Ortak uzman masası
 
 - node --test test/hybrid.test.js ile anlaşma, zararlı öneri, birlikte uygulama, denge, bozuk yanıt, kaynak bağlantısı, veri sınırı ve kanıt düzeyi sınanır.

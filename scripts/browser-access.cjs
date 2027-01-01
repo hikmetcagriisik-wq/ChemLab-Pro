@@ -44,7 +44,7 @@ delete process.env.CHEMLAB_JOB_DIRECTORY;
     });
     await p.addInitScript(()=>sessionStorage.setItem('chemlab_access_token','synthetic-session'));
     p.setDefaultTimeout(live?45000:16000);
-    await p.goto(base);await p.waitForFunction(()=>window.ChemLabAIPaused===true);
+    await p.goto(base+'/#pilot');await p.waitForFunction(()=>window.ChemLabAIPaused===true);
     const box=p.locator('#studioAccess'),out=p.locator('#expertProjectOut');
     const click=async(name,where=p)=>where.getByRole('button',{name,exact:true}).first().click();
     const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));

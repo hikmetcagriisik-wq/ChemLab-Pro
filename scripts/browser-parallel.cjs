@@ -70,7 +70,7 @@ require('../expert').mount(app,{
     if(req.method()!=='GET'||req.headers().authorization){errors.push('unexpected external request');return r.abort()}
     return r.continue();
    });
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
    const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut'),option=p.locator('#rdParallelPanels');
    const before=calls,startQueries=queries;
    const strip=p.locator('#rdTargetStrip');

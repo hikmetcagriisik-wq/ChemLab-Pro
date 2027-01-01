@@ -22,7 +22,7 @@ const store='chemlab.factory.v1';
    const page=async()=>{
     const p=await ctx.newPage();p.setDefaultTimeout(live?20000:4500);
     p.on('dialog',d=>deny?d.dismiss():d.accept());p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base);await p.locator('#rdComposer').waitFor({state:'attached'});return p;
+    await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor({state:'attached'});return p;
    };
    const p=await page(),out=p.locator('#expertProjectOut'),memory=p.locator('#trialMemory');
    const click=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first().click();

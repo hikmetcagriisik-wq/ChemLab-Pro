@@ -9,7 +9,7 @@ app.use(express.static('public'));const srv=app.listen(0,'127.0.0.1');
  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
  const origin='http://127.0.0.1:'+srv.address().port;
  p.on('dialog',d=>d.accept());await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
- p.setDefaultTimeout(5000);await p.goto(origin);await p.evaluate(()=>sessionStorage.setItem('chemlab_access_token','synthetic-only'));
+ p.setDefaultTimeout(5000);await p.goto(origin+'/#pilot');await p.evaluate(()=>sessionStorage.setItem('chemlab_access_token','synthetic-only'));
  await p.locator('#universalBrief').fill('PRIVATE Black carrot antosiyanin tank ekstraksiyonu');
  await p.getByRole('button',{name:'AI ile 100 kg reçete oluştur'}).click();
  await p.locator('#expertProjectOut').getByText('Antosiyanin pilotu',{exact:true}).waitFor();

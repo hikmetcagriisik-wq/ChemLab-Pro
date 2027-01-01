@@ -26,11 +26,11 @@ if(require.main===module)(async()=>{
    const el=id=>p.locator('#'+id),fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
    const status=t=>p.waitForFunction(t=>document.getElementById('vaultStatus').textContent.includes(t),t);
    const click=name=>p.getByRole('button',{name,exact:true}).first().click();
-   await p.goto(base);await el('rdComposer').waitFor();
-   await p.locator('#rdComposer .rdSecondaryActions>summary').click();await click('Excel arşivi aç');
+   await p.goto(base+'/#pilot');await el('rdComposer').waitFor();
+   await p.locator('[data-rd-go=araclar]').click();await p.locator('#rdView-araclar .rdSecondaryActions>summary').click();await click('Excel arşivi aç');
    const other=await ctx.newPage();
    await other.route('**/*',r=>r.request().method()==='GET'&&new URL(r.request().url()).origin===base?r.continue():r.abort());
-   await other.goto(base);await other.locator('#rdComposer').waitFor();
+   await other.goto(base+'/#pilot');await other.locator('#rdComposer').waitFor();
    await p.bringToFront();await ctx.setOffline(true);
    const host=el('archiveRoleReview'),stats=()=>host.locator('.roleStats strong').allTextContents();
    const check=host.locator('input[type=checkbox]').first();
@@ -78,7 +78,7 @@ if(require.main===module)(async()=>{
    await save();await status('başka sekmede değişti');
    await el('vaultPassword').fill(password);await el('vaultExport').click();await status('başka sekmede değişti');
    assert.ok(await other.evaluate(async pass=>JSON.parse(await ChemArchiveVault.open(await ChemArchiveVault.read(),pass)).example,password));
-   await fits();await el('wbReturn').click();
+   await fits();await el('wbReturn').click();await p.locator('[data-rd-go=pilot]').click();
    await el('universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const panel=p.locator('#expertProjectOut [data-device-archive]').first();

@@ -79,6 +79,21 @@
   spray:{carrier:'md10',ratio:2.5,feed:26,inlet:'150–170',outlet:'75–85',moisture:4,why:'İlk denemede güvenli orta değer.'},
   why:'Pigment bilinmiyorsa önce 100 g ölçekte su, asitli su ve %40 etanol karşılaştırılır.',stop:'Kimliği bilinmeyen ekstraktı gıdaya koymayın.'}
  };
+ // Other ways to run the same pigment. Each one patches the base profile; numbers stay trial assumptions.
+ const VARIANTS={
+  anthocyanin:{
+   sulu:{label:'sulu, reçinesiz (E-kodsuz aday)',food:true,resin:null,route:'aqueous',rec:72,solids:65,brix:'≈65 °Bx',evapC:'45–50',spray:{ratio:.8,feed:35},good:'Alkol ve reçine yok. Şeker ve tat birlikte kaldığı için renklendirici gıda adayıdır.',bad:'Renk gücü düşük, şeker yüksek. Toz daha yapışkan olur.'},
+   etanollu:{label:'%40 asitli etanollü',resin:null,route:'solvent',solvent:'Gıda sınıfı etanol %40 (h/h) + sitrik asit',density:.94,flammable:true,ratio:4,rec:90,temp:40,solids:55,brix:'≈50–55 °Bx, alkol uçurulduktan sonra',good:'Renk kazanımı yüksektir, reçine gerekmez.',bad:'Yanıcı çözücü ve geri kazanım sistemi ister.'}},
+  betanin:{pres:{label:'pres suyu (E-kodsuz aday)',food:true,press:true,raw:'Kırmızı pancar · ince kıyım, pres',solvent:'Arıtılmış su ile tek durulama + limon suyu',ratio:.5,stages:1,rec:62,temp:20,hours:.75,good:'En yalın yol. Az su uçurulur, enerji düşer.',bad:'Renk kazanımı daha düşük, toprak tadı ve şeker kalır.'}},
+  phycocyanin:{dondur:{label:'dondur-çöz hücre açmalı',solvent:'Soğuk su + sitrat tampon, iki dondur-çöz çevrimi',ratio:10,rec:75,hours:16,temp:10,good:'Hücre daha iyi açılır, daha az su kullanılır.',bad:'Süre ve dondurma enerjisi artar. Uzun bekleme mikrobiyoloji ister.'}},
+  curcumin:{asetat:{label:'etil asetatlı',solvent:'Gıda sınıfı etil asetat (lisanslı kapalı tesis)',density:.90,rec:88,temp:50,good:'Şeker ve reçineyi daha az alır, kristalleştirme kolaylaşır.',bad:'Yanıcıdır, kalıntı sınırı ve koku denetimi ister.'}},
+  paprika:{etanol:{label:'etanollü',solvent:'Gıda sınıfı etanol %96',density:.79,ratio:8,rec:72,temp:50,solids:85,good:'Hekzan kullanılmaz, belge talebi olan müşteriye daha uygundur.',bad:'Renk kazanımı düşer, şeker de gelir. Fazla ham madde gerekir.'}},
+  lutein:{asetat:{label:'etil asetatlı',solvent:'Gıda sınıfı etil asetat (lisanslı kapalı tesis)',density:.90,rec:85,good:'Hekzan kullanılmaz.',bad:'Yanıcıdır, kazanım biraz düşer.'}},
+  chlorophyll:{aseton:{label:'asetonlu',solvent:'Gıda sınıfı aseton %90 (lisanslı kapalı tesis)',density:.81,ratio:6,rec:88,temp:35,hours:2.5,good:'Daha hızlı ve daha yüksek kazanım.',bad:'Çok yanıcıdır, düşük parlama noktası için özel hat ister.'}},
+  annatto:{dusuk:{label:'düşük alkali',solvent:'%0,5 potasyum hidroksit çözeltisi',ratio:6,stages:3,temp:55,hours:3,rec:75,good:'Aşındırıcı daha az, renk daha az yıpranır.',bad:'Daha çok sıvı uçurulur, kazanım düşer.'}},
+  safflower:{sulu:{label:'sulu, reçinesiz (E-kodsuz aday)',food:true,resin:null,route:'aqueous',ratio:10,rec:78,solids:55,brix:'≈55 °Bx',spray:{ratio:1,feed:35},good:'Alkolsüz hat. Renklendirici gıda adayıdır.',bad:'Renk gücü düşük, çiçeksi tat kalır.'}},
+  polyphenol:{etanollu:{label:'%40 etanollü',route:'solvent',solvent:'Gıda sınıfı etanol %40 (h/h)',density:.94,flammable:true,rec:85,good:'Hem su hem alkol seven pigmenti alır.',bad:'Yanıcı çözücü hattı gerekir.'}}};
+ const profileOf=(id,v)=>{const p=PIGMENTS[id],x=v&&Object.hasOwn(VARIANTS,id)&&Object.hasOwn(VARIANTS[id],v)?VARIANTS[id][v]:null;return x?{...p,...x,name:p.name+' · '+x.label,spray:{...p.spray,...x.spray||{}}}:p};
  const num=(v,d)=>v===undefined||v===null||v===''?d:typeof v==='number'?v:/^\s*\d+(?:[.,]\d+)?\s*$/.test(String(v))?Number(String(v).replace(',','.')):NaN;
  const need=(ok,msg)=>{if(!ok)throw Error(msg)};
  const within=(v,a,b,label)=>{need(Number.isFinite(v)&&v>=a&&v<=b,label+' '+String(a).replace('.',',')+'–'+String(b).replace('.',',')+' aralığında olmalı.');return v};
@@ -96,7 +111,8 @@
    missingRemoval:dilute?-water:0,theoretical,powder,evaporated:feedKg-theoretical,carrierShare:carrierDry/dry*100};
  }
  function design(input={}){
-  const p=Object.hasOwn(PIGMENTS,input.pigment)?PIGMENTS[input.pigment]:null;need(p,'Pigment türünü seçin.');
+  const p=Object.hasOwn(PIGMENTS,input.pigment)?profileOf(input.pigment,input.variant):null;need(p,'Pigment türünü seçin.');
+  need(!input.variant||p!==PIGMENTS[input.pigment],'Bu yöntem bu pigment için tanımlı değil.');
   const raw=within(num(input.rawKg,100),.01,1e6,'Ham madde (kg)'),dm=within(num(input.rawDM,p.rawDM),1,100,'Ham madde kuru maddesi (%)'),
    pigment=within(num(input.pigment_g,p.pigment),.001,900,'Pigment (g/kg)'),ratio=within(num(input.ratio,p.ratio),.5,60,'Sıvı oranı (L/kg)'),
    recovery=within(num(input.recovery,p.rec),1,100,'Kazanım (%)'),evapRate=within(num(input.evapRate,50),.1,1e6,'Evaporatör kapasitesi (kg/saat)'),
@@ -119,7 +135,7 @@
   }
   const concentrate=dry/(p.solids/100),evaporate=Math.max(0,entering-concentrate),hours=evaporate/evapRate;
   const feed=sprayFeed({concentrateKg:concentrate,solids:p.solids,ratio:p.spray.ratio,feed:p.spray.feed,moisture:p.spray.moisture,recovery:85});
-  const flammable=!!p.flammable||!!p.resin,out={id:input.pigment,profile:p,raw,rawDM:dm,pigmentG:pigment,ratio,recovery,liquidL,liquidKg,held,miscellaKg,pigmentKg,
+  const flammable=!!p.flammable||!!p.resin,out={id:input.pigment,variant:input.variant||null,profile:p,raw,rawDM:dm,pigmentG:pigment,ratio,recovery,liquidL,liquidKg,held,miscellaKg,pigmentKg,
    bed:spec,resin,dry,concentrate,evaporate,evapRate,hours,feed,strength:pigmentKg/concentrate*100,powderStrength:pigmentKg/feed.theoretical*100,flammable,caustic:!!p.caustic};
   out.steps=steps(out);out.warnings=warnings(out);return out;
  }
@@ -129,11 +145,14 @@
   const add=(title,how,why,watch)=>s.push({title,how,why,watch});
   add('Ham maddeyi hazırla',f(o.raw)+' kg '+p.raw+'. '+(p.dry?'Kuru, küfsüz ve yabancı maddesiz olmalı. İnce tozu eleyin.':'Yıkayın, sapını alın, eşit parçalayın.'),
    'Eşit parça, sıvının yatağın her yerinden aynı hızda geçmesini sağlar.','İnce toz kolonu tıkar. İri parça rengi içinde tutar.');
+  if(p.press)add('Presle','Kıyımı bez veya vidalı presle sıkın, posayı '+f(o.liquidL)+' L suyla bir kez durulayıp yeniden sıkın. Limon suyuyla pH '+p.ph+' yapın.','Su az eklendiği için sonra az su uçurulur.','Kıyımı bekletmeyin, hava rengi soldurur.');
+  else{
   add('Kolonu doldur','Her biri yaklaşık '+f(o.bed.bedL)+' L yatak alan '+o.bed.columns+' kolon. İç çap ≈'+f(o.bed.diameter*100)+' cm, yatak boyu ≈'+f(o.bed.height*100)+' cm. Alt ve üstte paslanmaz elek.',
    'Boy/çap oranı 4 seçildi. Sıvı böylece kanal açmadan ilerler.','Doldururken bastırmayın. Üstte %25 şişme payı bırakın.');
   add('Çözücüyü hazırla',p.solvent+': '+f(o.liquidL)+' L ('+f(o.ratio)+' L / kg ham madde). '+(p.ph==='uygulanmaz'?'pH ayarı yok.':'pH '+p.ph+'.')+' Sıcaklık '+p.temp+' °C.',p.why,p.stop);
   add('Kolonu ters akımla çalıştır','Taze çözücü en fakir kolona, zengin sıvı en taze kolona girer. '+p.stages+' kademe, toplam ≈'+f(p.hours)+' saat. Aşağıdan yukarı yavaş ıslatın, sonra yukarıdan aşağı süzün.',
    'Ters akım aynı rengi daha az çözücüyle alır.','Çıkışın rengini 30 dakikada bir aynı seyreltmeyle ölçün. Artış durunca bitirin.');
+  }
   add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır, süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':' veya presleyin.'),
    'Bulanık sıvı evaporatörü ve reçineyi kirletir.',o.profile.flammable?'Çözücülü posayı açık alana çıkarmayın.':'Posayı bekletmeyin, küflenir.');
   // Phycocyanin is a protein and stays above an ultrafilter. Betanin (about 550 g/mol) passes it, so the clear permeate is kept.
@@ -172,6 +191,6 @@
   return w;
  }
  const LINE=T('Yıkama ve parçalama','Ekstraksiyon kolonları (ters akım)','Kaba ve ince filtre','Reçine kolonu veya membran','Vakum evaporatörü + yoğuşturucu','Standartlaştırma tankı','Homojenizatör (yağlı pigment)','Sprey kurutucu + siklon + filtre','Elek, metal dedektörü, dolum');
- const api={PIGMENTS,LINE,design,sprayFeed,sprayLesson,format:f};
+ const api={PIGMENTS,VARIANTS,LINE,design,sprayFeed,sprayLesson,format:f};
  if(typeof module!=='undefined')module.exports=api;else root.CLColumn=api;
 })(globalThis);

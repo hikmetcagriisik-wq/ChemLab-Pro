@@ -22,7 +22,7 @@ const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
    });
    const click=(scope,name)=>scope.getByRole('button',{name,exact:typeof name==='string'}).first().click();
    const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow');
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
    await p.locator('#universalBrief').fill('Spirulina sprey kurutma 250 kg');
    await c.setOffline(true);await click(p,'Çevrimdışı pilot oluştur');
    const out=p.locator('#expertProjectOut'),cards=out.locator('.expertRecipe'),card=cards.first();
@@ -83,7 +83,7 @@ const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
      await clean.route('**/*',r=>new URL(r.request().url()).origin===base&&r.request().method()==='GET'?r.continue():r.abort());
      const q=await clean.newPage();
      q.on('dialog',d=>d.accept());
-     await q.goto(base);await q.locator('#rdComposer').waitFor();
+     await q.goto(base+'/#pilot');await q.locator('#rdComposer').waitFor();
      await clean.setOffline(true);
      assert.equal(await q.evaluate(async()=> (await ChemProjects.repository(indexedDB).all()).length),0);
      await q.evaluate(()=>ChemExpert.openTool('projects','projectPassword'));
@@ -102,7 +102,7 @@ const mobile=process.env.CHEMLAB_TEST_WEBKIT==='1';
    }
    if(width===1440){
     await c.setOffline(false);
-    const second=await c.newPage();await second.goto(base);await second.locator('#expertProjectOut .rdSpray').first().waitFor();
+    const second=await c.newPage();await second.goto(base+'/#pilot');await second.locator('#expertProjectOut .rdSpray').first().waitFor();
     await c.setOffline(true);
     const prev=await p.evaluate(async()=> (await ChemProjects.repository(indexedDB).all())[0]);
     const append=(page,name,allowed=true)=>page.evaluate(async({prev,name,allowed})=>{

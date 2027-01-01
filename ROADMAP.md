@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v182 · Çift motor ve canlı masa
+
+Sonraki adımlar: canlı masada gerçek Claude ve ChatGPT yazışmasının kalitesini ölçme, değerlendirme kurallarını laboratuvar sonuçlarıyla kalibre etme, masayı sunucu yeniden başlasa da sürdüren kalıcı kayıt.
+
 ## v181 · Ortak uzman masası
 
 Sonraki adımlar: gerçek Claude ve ChatGPT yanıtlarıyla öneri kabul oranını ölçme, laboratuvarda doğrulanan ortak sürümleri ilk reçeteyle karşılaştırma, ekstraksiyon hattı için de sayısal öneri dili tanımlama.

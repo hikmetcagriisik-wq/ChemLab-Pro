@@ -22,9 +22,9 @@ async function run(){
     if(url.origin!==base||q.headers().authorization)return r.abort();
     return r.continue();
    });
-   await p.goto(base,{timeout:45000});
+   await p.goto(base+'/#pilot',{timeout:45000});
    await p.locator('#rdComposer').waitFor();
-   await p.getByText('Laboratuvar, teknik hafıza ve diğer araçlar',{exact:true}).click();
+   await p.locator('[data-rd-go=araclar]').click();await p.getByText('Laboratuvar, teknik hafıza ve diğer araçlar',{exact:true}).click();
    await p.getByRole('button',{name:'Arşivi denetle',exact:true}).click();
    const input=p.locator('#archiveHealthInput'),view=p.locator('#archiveHealthResult');
    const open=(...items)=>input.setInputFiles(items.map((x,i)=>({name:'PRIVATE-'+i+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))})));

@@ -51,7 +51,7 @@ require('../expert').mount(app,{
     return r.continue();
    });
    if(!live)await p.addInitScript(()=>sessionStorage.setItem('chemlab_access_token','synthetic-session'));
-   await p.goto(base);await p.locator('#rdComposer').waitFor();
+   await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor();
    const brief=p.locator('#universalBrief'),out=p.locator('#expertProjectOut');
    await click('Fikir geliştir');
    const question='Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg';

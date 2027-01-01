@@ -40,7 +40,7 @@ require('../expert').mount(app,{
     p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
     await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
     await p.addInitScript(v=>sessionStorage.setItem('chemlab_access_token',v),secret);
-    await p.goto(origin);await p.locator('#rdComposer').waitFor({state:'attached'});
+    await p.goto(origin+'/#pilot');await p.locator('#rdComposer').waitFor({state:'attached'});
     if(!await p.locator('#rdComposer').isVisible())await p.locator('#rdEditRequest').click();
     await p.locator('#rdComposer').waitFor();
     return p;
@@ -57,7 +57,7 @@ require('../expert').mount(app,{
    assert.equal(calls,before);await checkSize();await disclosure.locator('summary').click();
    await page.locator('#universalBrief').fill('PRIVATE');
    const radar=page.locator('.rdRadar');
-   await radar.locator('summary').first().click();const baseline=searches;
+   await page.locator('[data-rd-go=takip]').click();await radar.locator('summary').first().click();const baseline=searches;
    await button('Bu oturumda günlük izle').click();
    await radar.getByText(/1 kayıt · İlk tarama/).waitFor();
    assert.equal(searches,baseline+1);assert.equal(await radar.locator('img').count(),0);
@@ -122,7 +122,7 @@ require('../expert').mount(app,{
     await button('Görevi iptal et').click();
     await page.waitForFunction(()=>document.body.innerText.includes('Görev iptal edildi'));
     assert.equal(cancelled,true);assert.equal(calls,2);
-    const otherTab=await context.newPage();await otherTab.goto(origin);
+    const otherTab=await context.newPage();await otherTab.goto(origin+'/#pilot');
     await otherTab.locator('#rdComposer').waitFor({state:'attached'});
     await page.route('**/api/expert',async route=>{
      await otherTab.evaluate(()=>{

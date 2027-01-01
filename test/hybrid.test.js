@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const H=require('../public/hybrid'),M=require('../public/mentor'),C=require('../public/ingredient-catalog');
 const total=rows=>rows.reduce((a,r)=>a+r.pct,0),near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<=e,a+' ≠ '+b);
-const d=M.design({text:'yoğurt için pembe',batchKg:20}),r=d.routes[0];
+const d=M.design({text:'yoğurt için pembe',batchKg:20,pigment:'betanin'}),r=d.routes.find(x=>x.id==='water-beet');
 const run=(...o)=>H.verify(r,d.brief,o.map((changes,i)=>({provider:i?'ChatGPT':'Claude',changes:H.changes(changes).list})));
 test('only a clean change both reviewers support is preselected',()=>{
  const x=run([{op:'set',id:'beet',pct:36},{op:'swap',id:'glycerin',to:'sorbitol',pct:0}],[{op:'set',id:'beet',pct:34}]);
@@ -13,7 +13,7 @@ test('only a clean change both reviewers support is preselected',()=>{
 test('the engine stops harmful advice even when both reviewers agree',()=>{
  const bad=[[{op:'add',id:'sunflower',pct:10}],[{op:'remove',id:'beet',pct:0}],[{op:'add',id:'xanthan',pct:9}],[{op:'add',id:'titanium_dioxide',pct:1}],[{op:'set',id:'mct',pct:5}],[{op:'remove',id:'mct',pct:0}],[{op:'set',id:'beet',pct:99}]];
  for(const c of bad){const x=run(c,c)[0];assert.equal(x.level,'stop',JSON.stringify(c));assert.equal(x.selected,false);assert.ok(x.notes.length);assert.throws(()=>H.upgrade(r,d.brief,[x.change]),/uygulanmadı/)}
- const chalk=M.design('beyaz sıvı renk'),c=chalk.routes.find(x=>x.id==='water-calcium_carbonate');assert.equal(H.verify(c,chalk.brief,[{provider:'a',changes:[{op:'add',id:'citric',to:'',pct:.3}]}])[0].level,'stop');
+ const chalk=M.design('beyaz sıvı renk, pH 7,5'),c=chalk.routes.find(x=>x.id==='water-calcium_carbonate');assert.equal(H.verify(c,chalk.brief,[{provider:'a',changes:[{op:'add',id:'citric',to:'',pct:.3}]}])[0].level,'stop');
  assert.equal(run([{op:'remove',id:'k_sorbate',pct:0}])[0].level,'warn');
  const halal=M.design({text:'yoğurt için pembe',halal:true});assert.equal(H.verify(halal.routes[0],halal.brief,[{provider:'a',changes:[{op:'add',id:'carmine',to:'',pct:1}]}])[0].level,'stop');
 });

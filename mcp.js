@@ -1,17 +1,18 @@
 'use strict';
-// Read-only MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call,
-// no stored input, no private archive. Lets Claude and ChatGPT apps use the engine as a connector.
-const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid');
+// MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call, no private archive.
+// Only masa_yaz writes, and only into a short-lived anonymous room the person opened in the app.
+const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room');
 const VERSIONS=['2025-11-25','2025-06-18','2025-03-26'];
 const NOTE='Genel başlangıç taslağıdır. Laboratuvar denemesi, lot analizi ve resmî mevzuat kontrolü gerekir.';
 const str=(description,extra={})=>({type:'string',description,maxLength:4000,...extra}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
+const list=(description)=>({type:'array',description,minItems:0,maxItems:6,items:{type:'string',maxLength:700}});
 const arr=(description,properties,required,minItems,maxItems)=>({type:'array',description,minItems,maxItems,items:obj(properties,required)});
-const strip=r=>({ad:r.title,uyum:r.fit,artılar:r.good,uyarılar:r.bad,biçim:r.kind,reçete:r.rows.map(x=>({kimlik:x.id,madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
+const strip=r=>({ad:r.title,uyum:r.fit,eKodsuz:r.clean,değerlendirme:{genel:r.evaluation.total,puanlar:Object.fromEntries(r.evaluation.scores.map(s=>[s.name,s.score])),nedenOnaylandı:r.evaluation.why,riskVeÇözüm:r.evaluation.solutions.map(x=>({risk:x.risk,çözüm:x.fix}))},teknikDeğerler:Object.fromEntries(r.spec||[]),artılar:r.good,uyarılar:r.bad,biçim:r.kind,reçete:r.rows.map(x=>({kimlik:x.id,madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
 const TOOLS={
  tasarla:{title:'Ürün tasarla',description:'Tek cümleden renklendirici, çeşni, parlatıcı veya ekstraksiyon için tam deneme reçeteleri, adımlar, riskler ve uzman denetimi üretir. Şirket adı veya gizli reçete göndermeyin.',
-  schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),secenek:num('Kaç seçenek dönsün (1-5)',1,5)},['talep']),
-  run:a=>{const d=M.design(a.talep);return {varsayımlar:d.assumed,seçenekler:d.routes.slice(0,Math.round(a.secenek||3)).map(strip),not:NOTE}}},
+  schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),secenek:num('Kaç seçenek dönsün (1-8)',1,8)},['talep']),
+  run:a=>{const d=M.design(a.talep);return {varsayımlar:d.assumed,elenenler:d.rejected.slice(0,6).map(x=>({ad:x.title,neden:x.why[0]})),seçenekler:d.routes.slice(0,Math.round(a.secenek||3)).map(strip),not:NOTE}}},
  hammadde_ara:{title:'Hammadde ara',description:'Genel gıda hammaddesi kataloğunda işlev, pH, ısı, deneme aralığı ve izin uyarılarını arar.',
   schema:obj({sorgu:str('Ad, E kodu veya işlev'),grup:{type:'string',enum:Object.keys(C.GROUPS)}},['sorgu']),
   run:a=>({sonuçlar:C.search(a.sorgu,{group:a.grup||'',limit:25}).map(x=>({id:x.id,ad:x.name,kod:x.code,grup:C.GROUPS[x.group],pH:x.ph,enYüksekC:x.maxC,denemeYüzde:x.pilot,izin:C.EU[x.eu],işlev:x.role,dikkat:x.watch})),not:NOTE})},
@@ -25,7 +26,7 @@ const TOOLS={
   schema:obj({recete:str('Satır satır madde ve miktar'),ph:num('Ürün pH',1,13),sicaklik:num('En yüksek °C',0,250),kuru:{type:'boolean'},vegan:{type:'boolean'}},['recete']),
   run:a=>{const r=M.checkRecipe(a.recete,{kind:a.kuru?'dry':'',ph:a.ph??null,temp:a.sicaklik??null,vegan:a.vegan===true});return {satırlar:r.rows,okunamayan:r.errors.length,sonuç:r.level,bulgular:r.findings,not:NOTE}}},
  oneri_dogrula:{title:'Öneriyi doğrula',description:'Bir reçete için önerilen değişiklikleri tek tek dener: toplamı 100’e dengeler, çözünürlük, pH, emülsiyon, koruyucu ve doz kurallarını denetler. Kimlikleri tasarla veya hammadde_ara verir. Reçete önermeden önce kullanın. Gizli reçete göndermeyin.',
-  schema:obj({bicim:{type:'string',enum:['water','wo','oil','ow','solubil','dry','spray','glaze-oil','glaze-water','glaze-emulsion','glaze-alcohol'],description:'tasarla sonucundaki biçim'},recete:arr('Mevcut reçete, toplam 100',{kimlik:str('Madde kimliği'),yuzde:num('Yüzde k/k',0,100)},['kimlik','yuzde'],1,40),
+  schema:obj({bicim:{type:'string',enum:['water','wo','oil','susp','ow','solubil','dry','spray','glaze-oil','glaze-water','glaze-emulsion','glaze-alcohol'],description:'tasarla sonucundaki biçim'},recete:arr('Mevcut reçete, toplam 100',{kimlik:str('Madde kimliği'),yuzde:num('Yüzde k/k',0,100)},['kimlik','yuzde'],1,40),
    degisiklikler:arr('Denenecek değişiklikler',{islem:{type:'string',enum:H.OPS,description:'set: oranı değiştir, add: ekle, remove: çıkar, swap: yerine koy'},kimlik:str('Değişecek madde'),yerine:str('swap için yeni madde kimliği'),yuzde:num('Son yüzde',0,100)},['islem','kimlik'],1,5),
    ph:num('Ürün pH',1,13),sicaklik:num('En yüksek °C',0,250),vegan:{type:'boolean'},helal:{type:'boolean'}},['bicim','recete','degisiklikler']),
   run:a=>{
@@ -36,6 +37,15 @@ const TOOLS={
    const c=H.changes(a.degisiklikler.map(x=>({op:x.islem,id:x.kimlik,to:x.yerine,pct:x.yuzde??0})));if(c.dropped)throw Error('Bir değişiklik geçersiz. Kimlik, yerine ve yüzde alanlarını denetleyin.');
    const one=H.verify(route,brief,[{provider:'öneri',changes:c.list}]),all=H.compose(route,brief,c.list);
    return {tekTek:one.map(x=>({değişiklik:x.label,düzey:x.level,notlar:x.notes.map(n=>n.text)})),birlikte:{düzey:all.level,hatalar:all.errors,notlar:all.notes.map(n=>n.text),reçete:all.rows.map(r=>({kimlik:r.id,madde:r.name,yüzde:r.pct}))},not:'stop düzeyindeki öneriyi kullanmayın. ok, bilinen bir kural ihlali bulunmadı demektir, doğruluk kanıtı değildir. '+NOTE}}},
+ masa_oku:{title:'Ortak masayı oku',description:'ChemLab uygulamasında açılan ortak masadaki taslağı ve karşı uzmanın görüşünü verir. Sıra sizde değilse bekle_sn kadar karşı uzmanı bekler. Masa kodunu kullanıcı verir.',
+  schema:obj({kod:str('Masa kodu, örnek ABCD-EFGH-JKLM',{maxLength:20}),uzman:{type:'string',enum:['claude','chatgpt'],description:'Siz hangi uygulamasınız'},bekle_sn:num('Karşı uzmanı bekleme süresi, saniye',0,R.MAX_WAIT)},['kod','uzman']),
+  run:a=>R.rooms.read(a.kod,a.uzman,a.bekle_sn||0)},
+ masa_yaz:{title:'Ortak masaya görüş yaz',write:true,description:'Görüşünüzü ortak masaya ekler. ChemLab her değişikliği hemen hesapla sınar ve sonucu döndürür. Karşı uzman bu görüşü okur. Şirket adı, müşteri veya gizli reçete yazmayın.',
+  schema:obj({kod:str('Masa kodu',{maxLength:20}),uzman:{type:'string',enum:['claude','chatgpt']},ozet:str('2-4 cümle değerlendirme',{maxLength:1800}),riskler:list('En çok 4 risk'),iyilestirmeler:list('Proses ve uygulama önerileri'),denemeler:list('Yapılacak denemeler'),itirazlar:list('Karşı uzmana itirazlar ve nedeni'),
+   degisiklikler:arr('Önerilen değişiklikler, gerek yoksa boş',{islem:{type:'string',enum:H.OPS},kimlik:str('Madde kimliği'),yerine:str('swap için yeni kimlik'),yuzde:num('Son yüzde',0,100),neden:str('Kısa neden',{maxLength:400})},['islem','kimlik'],0,5),
+   karar:{type:'string',enum:['revizyon','onay'],description:'Karşı uzmanla tam uzlaştıysanız onay'}},['kod','uzman','ozet']),
+  run:a=>{const x=R.rooms.write(a.kod,a.uzman,{summary:a.ozet,risks:a.riskler,improvements:a.iyilestirmeler,tests:a.denemeler,objections:a.itirazlar,changes:(a.degisiklikler||[]).map(c=>({op:c.islem,id:c.kimlik,to:c.yerine,pct:c.yuzde??0,why:c.neden}))},a.karar);
+   return {kaydedildi:true,karar:x.verdict,kuralMotoru:x.checks,durum:x.state,sonraki:x.state==='sürüyor'?'Şimdi masa_oku aracını bekle_sn 40 ile çağırıp karşı uzmanı bekleyin.':'Masa tamamlandı. Kullanıcıya ortak kararı özetleyin ve ChemLab ekranına dönmesini söyleyin.'}}},
  search:{title:'Bilgi ara',description:'Katalog ve kolon rehberinde arar. Sonuç kimliğini fetch ile açın.',schema:obj({query:str('Arama')},['query']),
   run:(a,base)=>({results:[...C.search(a.query,{limit:15}).map(x=>({id:'madde:'+x.id,title:x.name,url:base+'/kilavuz'})),...Object.entries(L.PIGMENTS).filter(([,p])=>C.fold(p.name+' '+p.raw).includes(C.fold(a.query))).map(([id,p])=>({id:'kolon:'+id,title:p.name+' · kolon hattı',url:base+'/kilavuz'}))]})},
  fetch:{title:'Kaydı aç',description:'search sonucundaki kaydın tam metnini verir.',schema:obj({id:str('Kayıt kimliği')},['id']),
@@ -51,6 +61,7 @@ function valid(schema,args){
   const p=Object.hasOwn(schema.properties,k)?schema.properties[k]:null;if(!p)return 'Bilinmeyen alan: '+k.slice(0,40);
   if(p.type==='array'){
    if(!Array.isArray(v)||v.length<p.minItems||v.length>p.maxItems)return k+' geçersiz.';
+   if(p.items.type==='string'){if(v.some(x=>typeof x!=='string'||x.length>p.items.maxLength))return k+' geçersiz.';continue}
    for(const x of v){const bad=valid(p.items,x);if(bad)return k+': '+bad}
    continue;
   }
@@ -64,30 +75,30 @@ function handle(message,base=''){
  if(message?.jsonrpc!=='2.0'||typeof method!=='string')return error(-32600,'Geçersiz istek.');
  if(id===undefined)return null;
  if(!['string','number'].includes(typeof id))return error(-32600,'Geçersiz kimlik.');
- if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.0.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
+ if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.1.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
  if(method==='ping')return ok({});
- if(method==='tools/list')return ok({tools:Object.entries(TOOLS).map(([name,t])=>({name,title:t.title,description:t.description,inputSchema:t.schema,annotations:{title:t.title,readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}))});
+ if(method==='tools/list')return ok({tools:Object.entries(TOOLS).map(([name,t])=>({name,title:t.title,description:t.description,inputSchema:t.schema,annotations:{title:t.title,readOnlyHint:!t.write,destructiveHint:false,idempotentHint:!t.write,openWorldHint:false}}))});
  if(method==='tools/call'){
   const t=Object.hasOwn(TOOLS,params?.name||'')?TOOLS[params.name]:null;if(!t)return error(-32602,'Araç bulunamadı.');
-  const args=params.arguments??{},bad=valid(t.schema,args);
+  const args=params.arguments??{},bad=valid(t.schema,args),refused=e=>ok({content:[{type:'text',text:String(e.message||'Hesap yapılamadı.').slice(0,300)}],isError:true});
   try{
    if(bad)throw Error(bad);
-   const data=t.run(args,base);
-   return ok({content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data});
-  }catch(e){return ok({content:[{type:'text',text:String(e.message||'Hesap yapılamadı.').slice(0,300)}],isError:true})}
+   const data=t.run(args,base),done=d=>ok({content:[{type:'text',text:JSON.stringify(d)}],structuredContent:d});
+   return data instanceof Promise?data.then(done,refused):done(data);
+  }catch(e){return refused(e)}
  }
  return error(-32601,'Desteklenmeyen yöntem.');
 }
 const ORIGINS=new Set(['https://claude.ai','https://claude.com','https://chatgpt.com','https://chat.openai.com']);
 function mount(app,{limit,base=()=>''}){
- app.all('/mcp',limit,(req,res)=>{
+ app.all('/mcp',limit,async(req,res)=>{
   res.set('Cache-Control','no-store');
   const origin=req.get('origin');
   if(origin&&!ORIGINS.has(origin)&&origin!==base())return res.status(403).json({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Kaynak reddedildi.'}});
   if(req.method!=='POST'){res.set('Allow','POST');return res.status(405).json({jsonrpc:'2.0',id:null,error:{code:-32000,message:'Yalnız POST desteklenir.'}})}
   const v=req.get('mcp-protocol-version');
   if(v&&!VERSIONS.includes(v))return res.status(400).json({jsonrpc:'2.0',id:null,error:{code:-32600,message:'Protokol sürümü desteklenmiyor.'}});
-  const out=handle(req.body,base());
+  const out=await handle(req.body,base());
   out?res.json(out):res.status(202).end();
  });
 }

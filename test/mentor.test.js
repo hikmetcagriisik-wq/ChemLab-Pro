@@ -84,7 +84,7 @@ test('membrane step keeps the right stream for a small dye and for a protein',()
  assert.match(step('phycocyanin').how,/Üstte kalan mavi/);assert.doesNotMatch(step('phycocyanin').how,/ultrafiltrasyon °C/);
 });
 test('replacements are audited and never offered as equal when they are not',()=>{
- const d=M.design('gazoz için kırmızı'),x=M.substitutes(d,0,'k_sorbate')[0];assert.equal(x.id,'na_benzoate');assert.equal(x.level,'ok');
+ const d=M.design('gazoz için kırmızı'),x=M.substitutes(d,d.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate')),'k_sorbate')[0];assert.equal(x.id,'na_benzoate');assert.equal(x.level,'ok');
  const y=M.design({text:'yoğurt için pembe, pH 5,5'}),i=y.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate'));
  if(i>=0)assert.ok(M.substitutes(y,i,'k_sorbate')[0].note);
  for(const s of M.substitutes(d,0,d.routes[0].pigments[0]))assert.equal(s.direct,false);
@@ -109,10 +109,10 @@ test('next trial changes one variable, keeps balance and stops on spoilage',()=>
 });
 test('a typed batch size scales every weight',()=>{near(M.design({text:'mor',batchKg:250}).routes[0].rows.reduce((a,x)=>a+x.kg,0),250,.3)});
 test('preparation pH, preservative and acid never contradict the pigment',()=>{
- const chalk=M.design('beyaz sıvı renk').routes.find(r=>r.id==='water-calcium_carbonate');
+ const chalk=M.design('beyaz sıvı renk, pH 7,5').routes.find(r=>r.id==='water-calcium_carbonate');
  assert.ok(chalk);assert.ok(!chalk.rows.some(r=>['citric','k_sorbate'].includes(r.id)));assert.match(chalk.steps.map(s=>s.how).join(),/Asit eklemeyin/);
  const blue=M.design('mavi dondurma').routes.find(r=>r.id==='water-spirulina');assert.match(blue.steps.map(s=>s.how).join(),/5,5–6/);assert.ok(blue.risks.some(r=>/Sorbat/.test(r.cause)));
  const carmine=M.design('gazoz için kırmızı').routes.find(r=>r.pigments[0]==='carmine');if(carmine)assert.ok(carmine.bad.some(x=>/pH/.test(x)));
- const yogurt=M.design('yoğurt için pembe');assert.equal(M.substitutes(yogurt,0,'k_sorbate')[0].level,'warn');
+ const yogurt=M.design('yoğurt için pembe');assert.equal(M.substitutes(yogurt,yogurt.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate')),'k_sorbate')[0].level,'warn');
  assert.equal(C.get('shellac').phase,'dispersion');
 });

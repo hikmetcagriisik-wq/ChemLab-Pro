@@ -11,11 +11,11 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
    const q=r.request();assert(!q.url().includes(marker));assert(!(q.postData()||'').includes(marker));assert(!(q.postData()||'').includes(password));
    return q.url().startsWith(origin+'/')?r.continue():r.abort();
   });
-  p.on('dialog',d=>d.accept());await p.goto(origin);await p.locator('#rdComposer').waitFor();
+  p.on('dialog',d=>d.accept());await p.goto(origin+'/#pilot');await p.locator('#rdComposer').waitFor();
   const archive=()=>p.locator('[data-tab=archive]').click();
   const expand=()=>p.locator('summary').filter({hasText:'Şifreli cihaz kasası'}).click();
   const status=async text=>p.waitForFunction(t=>document.getElementById('vaultStatus').textContent.includes(t),text);
-  await p.getByText('Laboratuvar, teknik hafıza ve diğer araçlar',{exact:true}).click();
+  await p.locator('[data-rd-go=araclar]').click();await p.getByText('Laboratuvar, teknik hafıza ve diğer araçlar',{exact:true}).click();
   await p.getByRole('button',{name:'Arşivi denetle',exact:true}).click();
   const check=p.locator('#archiveHealthInput'),view=p.locator('#archiveHealthResult');
   const imports=require('./archive-example.cjs').example();

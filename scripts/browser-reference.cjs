@@ -22,7 +22,7 @@ const store='chemlab.factory.v1';
    const page=async()=>{
     const p=await ctx.newPage();p.setDefaultTimeout(18000);
     p.on('dialog',d=>deny?d.dismiss():d.accept());p.on('pageerror',e=>errors.push(e.message));
-    await p.goto(base);await p.locator('#rdComposer').waitFor({state:'attached'});return p;
+    await p.goto(base+'/#pilot');await p.locator('#rdComposer').waitFor({state:'attached'});return p;
    };
    const p=await page(),out=p.locator('#expertProjectOut'),memory=p.locator('#trialMemory');
    const click=(name,scope=p)=>scope.getByRole('button',{name,exact:true}).first().click();
@@ -57,7 +57,7 @@ const store='chemlab.factory.v1';
    await panel.getByText(/SYN-V1 · Etkin/).waitFor();await fits();
    const before=await data();assert.equal(before.lotReferences[0].trials.length,2);
    const other=await page(),archive=other.locator('#trialMemory');
-   await archive.locator('summary').first().click();
+   await other.locator('[data-rd-go=kayit]').click();await archive.locator('summary').first().click();
    await archive.locator('.lotBook summary').first().click();
    const withdraw=async scope=>{
     await scope.getByText('Referansı geri çek',{exact:true}).click();

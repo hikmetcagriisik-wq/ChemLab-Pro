@@ -1,0 +1,112 @@
+'use strict';
+// Plain-language teaching notes: what a material is, why this percentage, what happens when it is
+// too low or too high. General technical knowledge only, no supplier data and no permitted limits.
+(function(root){
+ const node=typeof module!=='undefined'&&module.exports;
+ const C=node?require('./ingredient-catalog'):root.CLCatalog,get=C.get,f=v=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
+ // id|what it is|too little|too much
+ const TEXT=`
+black_carrot|Siyah havuçtan elde edilen, suda çözünen antosiyanin rengi|Renk soluk kalır|Maliyet ve hafif havuç notası artar
+black_carrot_juice|Siyah havuç suyunun suyu uçurulmuş hâli, rengi yanında şekeri ve tadı da taşır|Renk soluk kalır|Tatlılık ve sebze tadı hissedilir
+red_radish|Kırmızı turptan gelen parlak kırmızı antosiyanin|Renk pembe kalır|Kükürtlü koku çıkabilir
+radish_juice|Kırmızı turp suyunun koyulaştırılmış hâli|Renk pembe kalır|Turp kokusu gelir
+purple_potato|Mor tatlı patatesten gelen, ısıya görece dayanıklı antosiyanin|Renk açık kalır|Maliyet artar
+purple_potato_juice|Mor tatlı patates suyunun koyulaştırılmış hâli|Renk açık kalır|Nişastamsı tat ve bulanıklık
+red_cabbage|Kırmızı lahanadan gelen, pH ile pembeden maviye dönen renk|Ton zayıf kalır|Lahana kokusu gelir
+beet|Kırmızı pancarın suda çözünen betanin rengi|Pembe soluk kalır|Toprak tadı ve şeker gelir
+beet_juice|Pancar suyunun koyulaştırılmış hâli, rengi yanında şekerini de taşır|Pembe soluk kalır|Toprak tadı ve tatlılık artar
+carmine|Koşnilden gelen, ısı ve ışığa çok dayanıklı hayvansal kırmızı|Renk pembeye kayar|Maliyet ve doz sınırı sorun olur
+spirulina|Spirulina alginin protein yapılı mavi rengi|Mavi görünmez|Köpük, protein tortusu ve alg notası
+spirulina_acid|Tedarikçinin aside karşı koruduğu spirulina mavisi, çoğunlukla karragenanla|Mavi görünmez|Bulanıklık ve kıvam artar
+safflower|Aspir çiçeğinin suda çözünen sarısı|Ton mavide veya kırmızıda kalır|Çiçeksi-acı tat gelir
+turmeric_root|Öğütülmüş zerdeçal kökü, rengi kurkuminden gelir|Sarı soluk kalır|Baharat tadı ve ağızda kumluluk
+curcumin|Zerdeçalın yağda çözünen parlak sarısı|Renk açık kalır|Kristal benek ve acılık
+lutein|Kadife çiçeğinin altın sarısı karotenoidi|Ton soluk kalır|Turuncuya kayar
+beta_carotene|Sarıdan turuncuya giden karotenoid|Sarı kalır|Turuncuya kayar, çökme olabilir
+carrot_juice|Turuncu havuç suyunun koyulaştırılmış hâli|Renk açık kalır|Havuç tadı ve bulanıklık
+red_palm|Karoteni alınmamış turuncu-kırmızı palm yağı|Renk açık kalır|Karakteristik yağ tadı ve donma
+paprika|Kırmızı biberin yağda çözünen turuncu-kırmızısı|Turuncuya kayar|Biber kokusu ve acılık
+pepper_ground|Çok ince öğütülmüş tatlı kırmızı biber|Renk soluk kalır|Biber tadı ve kumluluk
+annatto_bixin|Annatto tohumunun yağda çözünen turuncusu|Sarı kalır|Kızıla kayar
+annatto_norbixin|Annattonun alkalide çözünen turuncusu|Sarı kalır|Asitte çökme büyür
+lycopene|Domatesin kırmızı karotenoidi|Turuncu kalır|Kristal ve çökme
+tomato_col|Domates konsantresi, renk ve tat birlikte gelir|Renk açık kalır|Domates tadı ve parçacık
+chlorophyll|Yeşil bitkinin doğal klorofili|Yeşil zayıf kalır|Ot tadı gelir
+cu_chlorophyll|Bakırla kararlı hâle getirilmiş yağda çözünen yeşil|Yeşil zayıf kalır|Doz sınırı sorun olur
+cu_chlorophyllin|Bakır klorofilin suda çözünen tuzu|Yeşil zayıf kalır|Mavimsi ton ve doz sınırı
+spinach|Ispanaktan gelen yeşil gıda|Yeşil zayıf kalır|Ot tadı ve nitrat yükü
+caramel_a|Yalnız şekerin ısıtılmasıyla yapılan kahverengi|Kahverengi zayıf kalır|Yanık şeker tadı
+caramel_d|Koyu, aside dayanıklı karamel rengi|Kahverengi zayıf kalır|Sülfit ve 4-MEI yükü artar
+burnt_sugar|Şekerin kavrulmasıyla elde edilen şurup|Renk açık kalır|Acı-yanık tat
+malt_extract|Kavrulmuş arpadan gelen kahverengi ekstrakt|Renk açık kalır|Malt tadı ve gluten
+cocoa|Alkalize kakao tozu|Renk açık kalır|Kakao tadı ve çökme
+vegetable_carbon|Bitkisel kömürden gelen siyah toz|Gri kalır|Leke ve tozuma
+rice_starch|Çok ince taneli, ışığı saçan nişasta|Saydam kalır|Kıvam ve unlu his
+calcium_carbonate|Çok ince öğütülmüş mineral beyaz|Saydam kalır|Tebeşir hissi ve çökme
+water|Reçetenin ana çözücüsü|Katılar çözünmez|Su aktivitesi ve bozulma riski artar
+glycerin|Tatlı, kıvamlı, suyu tutan berrak sıvı|Kurur, donar, akışı bozulur|Tatlılık ve yapışkanlık
+invert_syrup|Glukoz ve fruktoza ayrılmış şeker şurubu|Su serbest kalır, bozulma hızlanır|Esmerleşme ve tatlılık
+glucose_syrup|Nişastadan yapılan kıvamlı şurup|Şeker kristalleşebilir|Aşırı kıvam
+sucrose|Bildiğimiz şeker|Kuru madde ve parlaklık düşer|Kristalleşme ve tatlılık
+mct|Hindistan cevizi veya palmdan gelen, oda sıcaklığında akışkan nötr yağ|Renk ve mum iyi çözülmez|Renk seyrelir
+ho_sunflower|Acımaya dayanıklı ayçiçek yağı çeşidi|Karışım koyu kalır, akmaz|Renk seyrelir
+sunflower|Bilinen ayçiçek yağı|Film kurur|Yağlı his ve acıma
+ethanol|Gıda sınıfı alkol, hızlı uçan çözücü|Reçine çözünmez|Yangın riski ve kalıntı artar
+citric|Limondaki asidin toz hâli|pH yüksek kalır, renk kayar|Ekşi tat, bazı renklerde çökme
+na_citrate|Sitrik asidin sodyum tuzu, pH’ı sabit tutan tampon|pH oynar|Sodyum ve tuzlu tat
+lemon_juice|Suyu azaltılmış limon suyu, doğal sitrik asit kaynağı|pH yüksek kalır|Limon tadı ve ekşilik
+k_carbonate|Hafif alkali mineral tuzu|Pigment çözünmez|Sabunsu tat, pH fazla yükselir
+k_sorbate|Küf ve mayayı durduran tuz|Koruma yetmez|Tat bozulur, sınır aşılır
+toco_mix|E vitamini karışımı, yağın antioksidanı|Yağ daha çabuk acır|Tersine oksidasyonu hızlandırabilir
+gum_arabic|Akasya ağacının zamkı, hem kıvam hem emülgatör|Yağ halkası oluşur|Köpük ve kıvam artar
+osa_starch|Yağ seven grup bağlanmış nişasta|Toz yüzeyinde yağ kalır|Kıvam artar
+pgpr|Hint yağı ve gliserinden yapılan güçlü W/O emülgatör|Altta su toplanır|Sınır aşılır, yağlı his artar
+ps80|Çok su seven sentetik emülgatör|Bulanır, renk ayrılır|Sabunsu tat, sınır aşılır
+lecithin_sf|Ayçiçeğinden gelen doğal emülgatör|Mum eşit yayılmaz|Koku ve koyulaşma
+pea_protein|Bezelyeden ayrılan protein|Yağ tutulmaz|Bezelye tadı ve topak
+xanthan|Mikrobiyal fermantasyonla üretilen güçlü kıvam verici|Pigment çöker|Sümüksü akış
+md10|Nişastadan yapılan, az tatlı ve kolay kuruyan dolgu|Toz yapışır|Renk gücü düşer
+md18|Daha çok parçalanmış, hızlı çözünen dolgu|Gövde zayıf kalır|Nem çeker, yapışır
+trehalose|Proteini kururken koruyan özel şeker|Mavi kurutmada kaybolur|Renk gücü düşer
+silica|Nemi ve sıvıyı emen çok ince mineral|Toz topaklanır|Tozuma ve kuru his
+rice_flour|İnce öğütülmüş pirinç|Akış zayıf kalır|Kumlu his
+tapioca_dextrin|Film yapan nişasta ürünü|Parlaklık zayıf|Yapışkan yüzey
+carnauba|Palmiye yaprağının sert mumu|Parlaklık ve sertlik düşer|Beyaz leke ve mumsu his
+beeswax|Arının ürettiği yumuşak mum|Film çatlar|Yumuşak, yapışkan yüzey
+candelilla|Çöl bitkisinden gelen vegan mum|Film zayıf|Kırılgan film
+shellac|Lak böceğinin reçinesi|Bariyer zayıf|Kalın ve çatlayan kat
+pectin|Meyve kabuğundan gelen jel yapıcı|Akar|Lastiksi jel
+sucrose_ester|Şeker ve yağ asidinden yapılan emülgatör|Mum pul pul ayrılır|Köpük ve tat
+acetylated_mg|Esnek, şeffaf kaplama yağı|Film kırılır|Yağlı yüzey
+salt|Tadı taşıyan temel tuz|Çeşni yavan kalır|Bir ısırık çok tuzlu olur
+kcl|Sodyumsuz tuz ikamesi|Sodyum düşmez|Metalik acılık
+msg|Umami veren glutamat tuzu|Gövde zayıf kalır|Yapay, baskın tat
+yeast_extract|Mayanın parçalanmasıyla gelen doğal umami|Gövde zayıf kalır|Maya kokusu
+vinegar_powder|Taşıyıcıya emdirilmiş kuru sirke|Ekşilik eksik|Keskin koku ve nem çekme
+lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma`;
+ const NOTE=new Map(TEXT.trim().split('\n').map(x=>{const [id,what,low,high]=x.split('|');return [id,{what,low,high}]}));
+ const GROUP={colour:['Renk veren madde','Renk soluk kalır','Tat, maliyet ve doz sınırı sorun olur'],carrier:['Kuru dolgu ve taşıyıcı','Toz yapışır veya eşit dağılmaz','Renk gücü düşer'],liquid:['Sıvı taşıyıcı','Karışım akmaz','Aktif maddeler seyrelir'],acid:['pH ayarlayan madde','pH hedefe gelmez','Tat ve renk kayar'],emulsifier:['Su ile yağı bir arada tutan madde','Fazlar ayrılır','Tat ve yasal sınır sorun olur'],thickener:['Kıvam verici','Çökme olur','Akış zorlaşır'],antioxidant:['Oksijenin zararını geciktiren madde','Solma ve acıma hızlanır','Ters etki veya tat oluşabilir'],preservative:['Mikrobu baskılayan madde','Koruma yetmez','Tat ve sınır sorun olur'],glaze:['Yüzeyi kaplayan madde','Parlaklık zayıf kalır','Leke ve mumsu his'],seasoning:['Tat ve aroma veren madde','Profil eksik kalır','Diğer tatları bastırır'],aid:['Akış ve proses yardımcısı','Topaklanma olur','Tozuma ve sınır sorun olur']};
+ const FILLER=new Set(['water','md10','md18','mct','ho_sunflower','sucrose','corn_starch']);
+ function reason(r,route,b){
+  const m=get(r.id),rows=route.rows,sum=t=>rows.filter(t).reduce((a,x)=>a+x.pct,0),p=f(r.pct),max=Math.max(...rows.map(x=>x.pct));
+  const colour=sum(x=>get(x.id)?.group==='colour'),oil=sum(x=>get(x.id)?.phase==='oil'&&['liquid','colour'].includes(get(x.id).group)),inner=sum(x=>['glycerin','water'].includes(x.id)||get(x.id)?.group==='colour'&&get(x.id).phase==='water');
+  if(m.group==='colour')return rows.filter(x=>get(x.id)?.group==='colour').length>1?'Toplam renk %'+f(colour)+'. Bu pay, iki rengin birlikte hedef tonu vermesi için seçildi. Ton kayarsa önce bu oranı değiştirin.':({water:'Dozlaması kolay yoğun bir sıvı için. Daha yoğunu kıvam ve tortu yapabilir.',ow:'Yağ fazında çözünecek ya da ince dağılacak kadar. Damlacık küçük kalır.',wo:'Sulu renk, yağ içinde damla olarak kalacak kadar. Fazlası emülsiyonu ters çevirir.',oil:'Yağda akışkan kalacak kadar.',susp:'Öğütülebilir ve pompalanabilir bir macun için.',dry:'Son üründe %0,1–0,3 dozda görünür renk verecek kadar.',spray:'Besleme kuru maddesi ve taşıyıcı oranı birlikte hesaplandı.',solubil:'Emülgatörün berrak taşıyabileceği kadar.'})[route.kind]||'Renk gücü ve akış dengesi için.';
+  if(r.id==='gum_arabic'&&oil>0)return 'Yağ fazının '+f(r.pct/oil)+' katı. Gam arabik zayıf emülgatördür, yağa yakın veya daha fazla miktarda gerekir.';
+  if(r.id==='osa_starch'&&oil>0)return 'Yağ fazının '+f(r.pct/oil)+' katı. Gam arabikten daha güçlü olduğu için daha az yeter.';
+  if(r.id==='pea_protein'&&oil>0)return 'Yağ fazının '+f(r.pct/oil)+' katı. Nötr pH’ta damlayı sarmaya yeter.';
+  if(r.id==='pgpr'&&inner>0)return 'İçteki sulu fazın '+f(r.pct/inner)+' katı. Az miktarda çok sayıda su damlasını kaplar.';
+  if(r.id==='ps80')return 'Renk ve yağın '+f(r.pct/Math.max(.01,oil))+' katı. Berraklık için emülgatör yağdan çok fazla olmalı.';
+  if(r.pct===max&&FILLER.has(r.id)||r.id==='water')return 'Diğer maddeler tartıldıktan sonra toplamı %100’e tamamlar. Renk gücünü ve akışı bu oran belirler.';
+  if(m.group==='acid')return 'Hedef pH’a yaklaştıran başlangıç miktarı. Kesin miktarı gram değil, pH ölçümü belirler.';
+  if(m.group==='preservative')return 'Genel deneme düzeyi. Karışımdaki miktar son ürüne seyrelerek geçer, sınır son gıdaya göre hesaplanır.';
+  if(m.group==='antioxidant')return 'Yağ fazına göre %'+f(oil>0?r.pct/oil*100:r.pct)+'. Çok küçük miktar yeter, fazlası ters etki yapabilir.';
+  if(['invert_syrup','glucose_syrup'].includes(r.id)&&route.clean)return 'Koruyucu kullanılmadığı için suyu bağlamakla görevli. Yüksek tutuldu.';
+  if(m.pilot){const s=(r.pct-m.pilot[0])/(m.pilot[1]-m.pilot[0]);return 'Bilinen deneme aralığı %'+f(m.pilot[0])+'–'+f(m.pilot[1])+'. Burada aralığın '+(s<.33?'alt':s<.67?'orta':'üst')+' bölümü seçildi.'}
+  return 'Denge ve tat için %'+p+' ile başlanır.';
+ }
+ function teach(route,b={}){
+  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+ }
+ const api={teach,NOTE};
+ if(node)module.exports=api;else root.CLNotes=api;
+})(globalThis);

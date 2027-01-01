@@ -2,7 +2,7 @@
 // Screen for the local mentor. Everything is computed on the device. A model is contacted only
 // after a click, with the anonymous summary shown next to the button.
 (function(){
- const M=window.CLMentor,C=window.CLCatalog,L=window.CLColumn,H=window.CLHybrid;if(!M||!C||!L||!H)return;
+ const M=window.CLMentor,C=window.CLCatalog,L=window.CLColumn,H=window.CLHybrid,E=window.CLEval;if(!M||!C||!L||!H||!E)return;
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  const button=(text,fn,cls='btn')=>{const b=make('button',text,cls);b.type='button';b.onclick=fn;return b};
  const fold=(parent,title,fn,open=false)=>{const d=make('details',null,'mentorFold');d.append(make('summary',title));const box=make('div');let done=false;const fill=()=>{if(!done){done=true;fn(box)}};if(open){d.open=true;fill()}d.addEventListener('toggle',()=>{if(d.open)fill()});d.append(box);parent.append(d);return d};
@@ -68,7 +68,7 @@
   stat('Çözücü',f(o.liquidL,0)+' L');stat('Kolon',o.bed.columns+' × '+f(o.bed.bedL,0)+' L');stat('Çap × yatak boyu',f(o.bed.diameter*100,0)+' × '+f(o.bed.height*100,0)+' cm');
   if(o.resin)stat('Reçine',f(o.resin.volume,1)+' L');
   stat('Uçacak sıvı',f(o.evaporate,0)+' kg');stat('Konsantre',M.kg(o.concentrate));stat('Pigment',M.kg(o.pigmentKg));stat('Sprey besleme',f(o.feed.feedKg,1)+' kg');stat('Teorik toz',f(o.feed.theoretical,1)+' kg');
-  box.append(grid,make('p','Yol: '+L.LINE.join(' → '),'muted'));
+  box.append(grid,make('p','Yol: '+[...o.steps.map(s=>s.title),...['osa_starch','gum_arabic'].includes(o.profile.spray.carrier)?['Taşıyıcıyla homojenize et']:[],'Kurut','Elek, metal dedektörü, dolum'].join(' → '),'muted'));
   fold(box,'Kendi ölçümlerimle hesapla',b=>{
    const g=make('div',null,'mentorGrid'),inputs={};
    for(const [k,label,v] of [['rawKg','Ham madde (kg)',o.raw],['rawDM','Ham madde kuru maddesi (%)',o.rawDM],['pigment_g','Pigment (g/kg)',o.pigmentG],['ratio','Sıvı oranı (L/kg)',o.ratio],['recovery','Kazanım (%)',o.recovery],['columns','Kolon sayısı',o.bed.columns],['evapRate','Evaporatör (kg/saat)',o.evapRate]]){const i=make('input');i.className='input';i.inputMode='decimal';i.value=String(Number(v.toPrecision(6))).replace('.',',');inputs[k]=i;g.append(labelled(label,i))}
@@ -105,11 +105,46 @@
   },!items.length||opinions.length===1);
   out.append(make('p','Yapay zekâ görüşü kanıt değildir. Ölçüm ve resmî kaynakla doğrulayın.','muted'));
  }
+ /* ---- live desk: both apps join one room through the ChemLab connector, no key ---- */
+ const GUEST={claude:{name:'Claude',open:q=>'https://claude.ai/new?q='+encodeURIComponent(q)},chatgpt:{name:'ChatGPT',open:q=>'https://chatgpt.com/?q='+encodeURIComponent(q)}};
+ const invite=(code,who)=>'ChemLab bağlayıcısındaki ortak masaya katıl. Masa kodu: '+code+'. Sen '+GUEST[who].name+' uzmanısın, araçlarda uzman değeri "'+who+'".\n1. masa_oku aracını bu kod ve uzman değeriyle çağır, taslağı ve karşı görüşü oku.\n2. Önemli iddialar için güvenilir makale ve resmî kaynak ara.\n3. Görüşünü masa_yaz ile yaz. Dönen kural motoru sonucunu dikkate al.\n4. masa_oku aracını bekle_sn 40 ile çağırıp karşı uzmanı bekle, yanıtını denetle ve yeniden yaz. Durum "uzlaştı" veya "tur sınırı" olana kadar sürdür.\nSonunda ortak kararı Türkçe ve kısa özetle.';
+ function liveDesk(box,result,index,adopt,out,topic){
+  const r=result.routes[index],host=make('section',null,'mentorLive'),said=make('p',null,'mentorNote'),talk=make('div',null,'mentorTalk'),acts=make('div',null,'mentorActions'),turn=make('p',null,'mentorNote');said.setAttribute('role','status');talk.setAttribute('aria-live','polite');
+  host.append(make('h5','Canlı masa · API anahtarı yok'),make('p','Kendi Claude ve ChatGPT uygulamanız aynı masaya oturur, birbirini okur ve yanıtlar. Hesap motoru her öneriyi sınar. Her uygulamada bir kez başlatmanız yeterli.','muted'),acts,said,turn,talk);box.append(host);
+  let timer=null,last=0,all=[];
+  const call=async(path,body)=>{const x=await fetch('/api/room'+path,{...body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{},cache:'no-store',signal:AbortSignal.timeout(20000)}),d=await x.json().catch(()=>null);if(!x.ok||!d?.ok)throw Object.assign(Error(d?.error||'Masaya ulaşılamadı.'),{gone:x.status===404});return d};
+  const paint=d=>{
+   for(const m of d.messages)if(m.n>last){last=m.n;all.push(m);
+    const s=make('section',null,m.who),h=make('div');h.append(make('strong',m.n+'. '+m.provider),badge(m.verdict==='onay'?'ok':'warn'));h.lastChild.textContent=m.verdict==='onay'?'Onaylıyor':'Değişiklik istiyor';s.append(h,make('p',m.opinion.summary));
+    if(m.opinion.objections.length)s.append(make('small','İtiraz'),list(m.opinion.objections));
+    for(const c of m.checks){const p=make('p');p.append(badge(c.level),' '+c.label+(c.notes.length?' · '+c.notes.join(' '):''));s.append(p)}talk.append(s)}
+   const done=d.state!=='sürüyor';turn.textContent=done?(d.state==='uzlaştı'?'İki uzman uzlaştı. Ortak karar aşağıda.':'Görüşme tamamlandı, tam uzlaşma yok. Farkları aşağıda görün.'):'Sıra: '+(GUEST[d.turn]?.name||'')+(all.length?'':'. Uygulamayı açıp başlatın.');
+   const latest=['claude','chatgpt'].map(w=>all.filter(m=>m.who===w).at(-1)).filter(Boolean);
+   if(d.messages.length&&latest.length===2)board(out,result,index,latest.map(m=>({...m.opinion,provider:m.provider})),adopt);
+   return done;
+  };
+  const poll=async()=>{clearTimeout(timer);if(!host.isConnected||!r.room)return;
+   if(!document.hidden)try{if(paint(await call('/'+r.room+'?after='+last)))return}catch(e){turn.textContent=e.message;if(e.gone){r.room=null;draw();return}}
+   timer=setTimeout(poll,4000)};
+  function draw(){
+   acts.replaceChildren();
+   if(!r.room){acts.append(button('Canlı masayı aç',async()=>{said.textContent='Masa hazırlanıyor.';try{r.room=(await call('',{packet:summary(result,index)})).code;last=0;all=[];talk.replaceChildren();said.textContent='';draw();void poll()}catch(e){said.textContent=e.message}},'btn btn-primary'));return}
+   const code=make('p',null,'mentorCode');code.append('Masa kodu ',make('strong',r.room));acts.append(code);
+   for(const who of ['claude','chatgpt']){const a=make('a',GUEST[who].name+(who==='claude'?'’u masaya çağır':'’yi masaya çağır'),'btn btn-primary');a.href=GUEST[who].open(invite(r.room,who));a.target='_blank';a.rel='noopener noreferrer';acts.append(a,button(GUEST[who].name+' metnini kopyala',()=>copy(invite(r.room,who),said)))}
+   fold(acts,'Uygulama bağlayıcıyı görmüyorsa',b=>{
+    b.append(make('p','Bağlayıcı eski kaldıysa kaldırıp yeniden ekleyin: '+location.origin+'/mcp. ChatGPT’de geliştirici modu gerekir ve hesap türünüzde olmayabilir. O zaman yanıtı elle masaya koyun, karşı uzman yine okur.'));
+    const who=select([['claude','Claude yanıtı'],['chatgpt','ChatGPT yanıtı']],'Yanıt kimin?'),t=make('textarea');t.className='input';t.rows=3;t.maxLength=60000;t.setAttribute('aria-label','Masaya konacak yanıt');
+    b.append(who,button('Bu uzmanın sorusunu kopyala',()=>{const other=all.filter(m=>m.who!==who.value).at(-1);void copy(H.relay(who.value==='claude'?'claude':'openai',summary(result,index),topic.value,other?.opinion||null),said)}),t,button('Yanıtı masaya koy',async()=>{try{const d=await call('/'+r.room,{who:who.value,text:t.value});t.value='';said.textContent='Yanıt masaya kondu.';paint(d)}catch(e){said.textContent=e.message}}));
+   });
+  }
+  draw();if(r.room){last=0;void poll()}
+  return {first:()=>all.filter(m=>m.who==='claude').at(-1)?.opinion||null};
+ }
  function consult(box,result,index,adopt){
   const out=make('div',null,'mentorAnswer');out.setAttribute('role','status');
   const flow=make('ol',null,'mentorFlow');for(const [t,d] of [['Claude','Formülü ve kimyayı inceler, değişiklik önerir'],['ChatGPT','Prosesi inceler, Claude’un hatasını arar'],['Hesap motoru','Her öneriyi reçetede dener'],['Siz','Seçer, 1 kg denersiniz']]){const li=make('li');li.append(make('strong',t),make('span',d));flow.append(li)}
   const topic=select([['better','Reçeteyi daha doğru hale getir'],['risk','Riskleri ve hataları bul'],['process','Prosesi değerlendir'],['rules','Mevzuatta neyi doğrulamalıyım?'],['teach','Bana sıfırdan öğret']],'Danışma konusu');
-  box.append(flow,labelled('Ne yapsınlar?',topic));
+  box.append(flow,labelled('Ne yapsınlar?',topic));const desk=liveDesk(box,result,index,adopt,out,topic);
   const seen=H.result(result.routes[index],trials());if(seen)box.append(make('p','Bu reçetenin son deneme sonucu da uzmanlara iletilir.','mentorNote'));
   const row=make('div',null,'mentorActions'),note=make('p','Bağlantılar denetleniyor.','mentorNote');
   const buttons=[];
@@ -117,12 +152,12 @@
    const key=token();
    buttons.forEach(b=>b.disabled=true);out.textContent='Uzman yanıtı bekleniyor. İki uzman için üç dakika sürebilir.';
    try{
-    const r=await fetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json',...key?{Authorization:'Bearer '+key}:{}},body:JSON.stringify({packet:summary(result,index),topic:topic.value,mode}),signal:AbortSignal.timeout(180000)});
+    const r=await fetch('/api/mentor',{method:'POST',headers:{'Content-Type':'application/json',...key?{Authorization:'Bearer '+key}:{}},body:JSON.stringify({packet:summary(result,index),topic:topic.value,mode,...mode==='openai'&&desk.first()?{first:desk.first()}:{}}),signal:AbortSignal.timeout(180000)});
     const d=await r.json().catch(()=>null);
     if(r.status===401)out.textContent='Erişim anahtarı gerekli. Üstteki AI ayarları düğmesinden uygulama anahtarınızı girin.';
     else if(r.status===403)out.textContent='Bu oturum türünde hızlı soru kapalı. Aşağıdaki anahtarsız yolu kullanın.';
     else if(!r.ok||!d?.ok)out.textContent=d?.error||'Yanıt alınamadı. Yerel danışman çalışmaya devam eder.';
-    else board(out,result,index,d.answers.map(a=>({...a,provider:a.provider==='OpenAI'?'ChatGPT':a.provider,changes:a.changes||[]})),adopt,d.warning);
+    else board(out,result,index,[...mode==='openai'&&desk.first()?[{...desk.first(),provider:'Claude'}]:[],...d.answers.map(a=>({...a,provider:a.provider==='OpenAI'?'ChatGPT':a.provider,changes:a.changes||[]}))],adopt,d.warning);
    }catch(e){out.textContent=e.name==='TimeoutError'?'Yanıt süresi doldu. Otomatik tekrar yapılmadı.':'Sunucuya ulaşılamadı. Yerel danışman çalışmaya devam eder.'}
    finally{void status()}
   };
@@ -130,14 +165,14 @@
   async function status(){
    let s={};try{const r=await fetch('/api/mentor/status',{cache:'no-store',signal:AbortSignal.timeout(20000)});if(r.ok)s=await r.json()}catch{}
    gpt.disabled=!s.openai;claude.disabled=!s.claude;both.disabled=!(s.openai&&s.claude);
-   note.textContent=s.openai&&s.claude?'İki uzman da bağlı. Tek düğmeyle ortak karar alabilirsiniz.':s.openai?'ChatGPT bağlı. Claude’u da katmak için aşağıdaki anahtarsız yolu kullanın.':s.claude?'Claude bağlı. ChatGPT bağlantısı kapalı.':'API bağlantısı yok. Aşağıdaki yol anahtar istemez.';
+   note.textContent=s.openai&&s.claude?'İki uzman da bağlı. Tek düğmeyle ortak karar alabilirsiniz.':s.openai?'ChatGPT bağlı. Claude’u üstteki canlı masadan anahtarsız katabilirsiniz.':s.claude?'Claude bağlı. ChatGPT bağlantısı kapalı.':'API bağlantısı yok. Üstteki canlı masa anahtar istemez.';
   }
   gpt.disabled=claude.disabled=both.disabled=true;void status();
-  box.append(row,note);
+  const api=make('section',null,'mentorBridge');api.append(make('strong','API ile tek düğme'),make('p','Sunucudaki anahtarla çalışır, çağrı başına ücret hesabınıza yansır. Masada Claude görüşü varsa ChatGPT onu denetler.','muted'),row,note);box.append(api);
   fold(box,'Gönderilecek özeti gör',b=>{const p=make('pre',JSON.stringify(summary(result,index),null,1));b.append(make('p','Yazdığınız cümle, kendi reçeteniz, fiyatlarınız, notlarınız ve hammadde listeniz gönderilmez.','muted'),p)});
   // Key-free path: the person carries both questions to their own apps. Pasted text stays on this screen.
-  const bridge=make('div',null,'mentorBridge'),got={};
-  bridge.append(make('strong','Anahtarsız ortak masa'),make('p','Kendi Claude ve ChatGPT uygulamanızla çalışır, API ücreti yoktur. Sırayla ilerleyin.','muted'));
+  const bridge=make('div'),got={};
+  bridge.append(make('p','Bağlayıcı kullanmadan, yanıtları elle taşıyarak çalışır. API ücreti yoktur. Sırayla ilerleyin.','muted'));
   const step=(who,n,url)=>{
    const s=make('section'),said=make('p',null,'mentorNote'),links=make('div',null,'mentorActions'),t=make('textarea'),a=make('a',APP[who]+(who==='claude'?'’u aç':'’yi aç'),'btn');said.setAttribute('role','status');
    a.href=url;a.target='_blank';a.rel='noopener noreferrer';t.className='input';t.rows=3;t.maxLength=60000;t.setAttribute('aria-label',APP[who]+' yanıtı');t.placeholder='Gelen yanıtın tamamını buraya yapıştırın.';
@@ -148,7 +183,7 @@
   step('claude',1,'https://claude.ai/new');step('openai',2,'https://chatgpt.com/');
   const last=make('p',null,'mentorNote');last.setAttribute('role','status');
   bridge.append(button('3. Yanıtları doğrula',()=>{const all=Object.keys(APP).filter(k=>got[k]).map(k=>({provider:APP[k],...got[k]}));if(!all.length){last.textContent='Önce en az bir yanıtı yapıştırın.';return}last.textContent='';board(out,result,index,all,adopt);out.scrollIntoView({block:'nearest'})},'btn btn-primary'),last);
-  box.append(bridge,out);
+  fold(box,'Kopyala-yapıştır ile ilerle',b=>b.append(bridge));box.append(out);
  }
  let drawEvidence=()=>{};
  function proof(host,r){
@@ -157,23 +192,56 @@
    for(const s of e.steps){const li=make('li',(s.done?'✓ ':'○ ')+s.title,s.done?'done':'');o.append(li)}d.append(o,make('p','Sıradaki: '+e.next));if(e.failed)d.append(make('p',e.failed+' deneme beklenen sonucu vermedi. Günlükteki öneriyi uygulayın.','mentorWatch'))};
   drawEvidence();
  }
+ /* ---- evaluation card ---- */
+ const STATE={ok:'Uygun',warn:'Koşullu',stop:'Uygun değil'};
+ const meter=x=>{const d=make('div',null,'mentorScore '+x.level),h=make('div'),p=make('progress');p.max=100;p.value=x.score;p.setAttribute('aria-label',x.name+' '+x.score+' / 100');h.append(make('span',x.name),make('strong',x.score+' · '+STATE[x.level]));d.append(h,p,make('small',E.ENGINES[x.engine].name));return d};
+ function evaluation(b,r,result){
+  const e=r.evaluation,g=make('div',null,'mentorScores');for(const x of e.scores)g.append(meter(x));
+  b.append(g,make('p','Puan, kural sonuçlarının özetidir. Reçetenin başarılı olma olasılığı değildir.','muted'));
+  b.append(make('h5','İki motor nasıl karar verdi?'));const talk=make('div',null,'mentorTalk');for(const x of e.dialogue){const s=make('section',null,x.engine);s.append(make('strong',(x.engine==='both'?'Ortak karar':E.ENGINES[x.engine].name)+' · '+x.step),make('p',x.text));talk.append(s)}b.append(talk,make('p','Bu iki motor cihazınızdaki sabit uzman kurallarıdır, internet ve anahtar istemez. Gerçek Claude ve ChatGPT için Uzman masası sekmesini açın.','muted'));
+  b.append(make('h5','Bu reçete neden onaylandı?'),list(e.why));
+  if(e.guards.length)b.append(make('h5','Hangi hammadde hangi riski önledi?'),list(e.guards));
+  if(e.solutions.length)b.append(make('h5','Risk ve çözüm notu'),table(['Risk','Çözüm'],e.solutions.map(x=>[x.risk,x.fix])));
+  b.append(make('h5','Alternatifler hangi koşulda daha avantajlı?'),table(['Seçenek','Daha iyi olduğu koşul'],result.routes.filter(x=>x!==r).slice(0,9).map(x=>[x.title,x.evaluation.better])));
+  proof(b,r);
+  const worst=r.review.filter(a=>a.level!=='ok').length;
+  fold(b,'10 uzman kuralının denetimi · '+(worst?worst+' uzman uyardı':'uyarı yok'),x=>{const q=make('div',null,'mentorAgents');for(const a of r.review){const c=make('section'),h=make('div');h.append(make('strong',a.name),badge(a.level));c.append(h,make('small',a.scope),list(a.notes.map(n=>n.text)));q.append(c)}x.append(q)});
+ }
+ function lessons(b,r){
+  b.append(make('p','Her hammaddenin ne olduğu, neden bu oranda olduğu ve oran kayarsa ne olacağı.','muted'));const g=make('div',null,'mentorTeach');
+  for(const x of r.teach){const s=make('section'),h=make('div');h.append(make('strong',x.name),make('b','%'+f(x.pct)));s.append(h,make('p',x.what+'.'));const d=make('dl');for(const [k,v] of [['Görevi',x.job],['Neden bu oran?',x.why],['Az olursa',x.low],['Çok olursa',x.high],['Dikkat',x.watch]])d.append(make('dt',k),make('dd',v));s.append(d);g.append(s)}b.append(g);
+ }
+ function facts(rows){const d=make('dl',null,'mentorSpec');for(const [k,v] of rows){const x=make('div');x.append(make('dt',k),make('dd',v));d.append(x)}return d}
  function route(result,index,host,redraw,adopt){
-  const r=result.routes[index];host.replaceChildren();
-  const head=make('div',null,'mentorRouteHead');head.append(make('h4',r.title),make('span','Uyum: '+r.fit,'mentorFit '+(r.fit==='yüksek'?'ok':r.fit==='orta'?'warn':'stop')));host.append(head);
-  const stops=r.review.flatMap(a=>a.notes.filter(n=>n.level==='stop').map(n=>a.name+': '+n.text));
-  if(stops.length){const s=make('div',null,'mentorStop');s.setAttribute('role','alert');s.append(make('strong','Üretmeden önce çözülmeli'),list(stops));host.append(s)}
-  proof(host,r);
-  if(r.from){const was=new Map(r.from.map(x=>[x.id,x.pct])),now=new Map(r.rows.map(x=>[x.id,x.pct]));fold(host,'İlk reçeteyle karşılaştır',b=>b.append(table(['Hammadde','Önce %','Şimdi %'],[...new Set([...was.keys(),...now.keys()])].map(id=>[C.get(id).name,was.has(id)?f(was.get(id)):'—',now.has(id)?f(now.get(id)):'çıkarıldı']),[1,2])),true)}
-  if(r.good.length)host.append(make('p',r.good.join(' ')));
-  if(r.bad.length)host.append(list(r.bad,'mentorBad'));
-  if(r.line)linePanel(host,result,index,redraw);
-  if(r.rows.length){
-   const have=stock();
-   host.append(table(['Hammadde','%','Tartım','Ne işe yarar'],r.rows.map(x=>{const n=make('span',x.name);if(have.has(x.id))n.append(make('span','elinizde','mentorHave'));return [n,f(x.pct),M.kg(x.kg),x.role]}),[1,2]));
-   if(have.size){const miss=r.rows.filter(x=>!have.has(x.id)&&x.id!=='water');host.append(make('p',miss.length?'Listenizde bulunmayan: '+miss.map(x=>x.name).join(', '):'Bütün hammaddeler listenizde var.','muted'))}
-   host.append(make('p',r.dose,'mentorNote'));
-   fold(host,'Bu hammadde elimde yok',b=>missing(b,result,index));fold(host,'Hammadde maliyeti',b=>costs(b,r));
-  }
+  const r=result.routes[index],e=r.evaluation;host.replaceChildren();
+  const head=make('div',null,'mentorRouteHead'),tags=make('div',null,'mentorTags');tags.append(make('span','Genel puan '+e.total,'mentorFit '+e.level),make('span',r.form));if(r.clean)tags.append(make('span','E-kodsuz','clean'));if(r.score<50)tags.append(make('span','Ürününüze uyumu düşük','low'));
+  head.append(make('h4',r.title),tags);host.append(head);
+  const pass=make('p',null,'mentorPass');pass.append(make('strong','Çift motor denetiminden geçti. '),(r.corrected?'Otomatik düzeltildi: '+r.corrected.join(' '):r.line?'Çözücü oranı, süre, sıcaklık, koyulaştırma, sprey besleme ve ürün sınıfı denetlendi.':(result.brief.family==='colour'?'Renk tonu, pH, ısı, faz':'Faz, alerjen, mevzuat')+', %100 kütle ve proses sınırları denetlendi.'));host.append(pass);
+  const notes=e.solutions;if(notes.length){const s=make('div',null,'mentorRisk');s.append(make('strong','Risk ve çözüm notu'));const u=make('ul');for(const x of notes.slice(0,3)){const li=make('li',x.risk+' ');li.append(make('b','Çözüm: '),x.fix);u.append(li)}s.append(u);if(notes.length>3)s.append(make('p',(notes.length-3)+' not daha Değerlendirme sekmesinde.','muted'));host.append(s)}
+  const bar=make('div',null,'mentorTabs'),box=make('div',null,'mentorPane');bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Reçete ayrıntıları');box.setAttribute('role','tabpanel');
+  const TABS=[
+   [r.line?'Hat hesabı':'Reçete',b=>{
+    if(r.from){const was=new Map(r.from.map(x=>[x.id,x.pct])),now=new Map(r.rows.map(x=>[x.id,x.pct]));fold(b,'İlk reçeteyle karşılaştır',q=>q.append(table(['Hammadde','Önce %','Şimdi %'],[...new Set([...was.keys(),...now.keys()])].map(id=>[C.get(id).name,was.has(id)?f(was.get(id)):'—',now.has(id)?f(now.get(id)):'çıkarıldı']),[1,2])),true)}
+    if(r.rows.length){
+     const have=stock();
+     b.append(table(['Hammadde','%','Tartım','Ne işe yarar'],r.rows.map(x=>{const n=make('span',x.name);if(have.has(x.id))n.append(make('span','elinizde','mentorHave'));return [n,f(x.pct),M.kg(x.kg),x.role]}),[1,2]));
+     if(have.size){const miss=r.rows.filter(x=>!have.has(x.id)&&x.id!=='water');b.append(make('p',miss.length?'Listenizde bulunmayan: '+miss.map(x=>x.name).join(', '):'Bütün hammaddeler listenizde var.','muted'))}
+     b.append(make('p',r.dose,'mentorNote'));
+    }
+    if(r.line)linePanel(b,result,index,redraw);
+    if(r.good.length)b.append(make('p',r.good.join(' ')));if(r.bad.length)b.append(list(r.bad,'mentorBad'));
+    if(r.spec?.length)b.append(make('h5','Teknik değerler'),facts(r.spec));
+    if(r.products)b.append(make('h5','Bu renkle ne üretebilirim?'),(()=>{const a=make('div',null,'mentorActions');for(const p of r.products)a.append(button(p.label,()=>panel.design(p.ask)));return a})());
+   }],
+   ['Yapılış',b=>{b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted'));if(r.feedSteps)b.append(make('h5','Sprey kurutma besleme çözeltisi'),stepList(r.feedSteps));b.append(make('h5','Sorun çıkarsa'),table(['Belirti','Olası neden','Çözüm'],r.risks.map(x=>[x.sign,x.cause,x.fix])),make('h5','Yapılacak testler'),list(r.checks))}],
+   ['Değerlendirme',b=>evaluation(b,r,result)],
+   ...r.teach.length?[['Öğren',b=>lessons(b,r)]]:[],
+   ['Uzman masası',b=>consult(b,result,index,adopt)],
+   ...r.rows.length?[['Maliyet ve ikame',b=>{b.append(make('h5','Hammadde maliyeti'));costs(b,r);b.append(make('h5','Bu hammadde elimde yok'));missing(b,result,index)}]]:[]];
+  const open=n=>{[...bar.children].forEach((b,i)=>{b.setAttribute('aria-selected',String(i===n));b.tabIndex=i===n?0:-1});box.replaceChildren();TABS[n][1](box)};
+  TABS.forEach(([name],i)=>{const b=button(name,()=>open(i),'mentorTab');b.setAttribute('role','tab');bar.append(b)});
+  bar.onkeydown=ev=>{const i=[...bar.children].indexOf(document.activeElement),n=ev.key==='ArrowRight'?i+1:ev.key==='ArrowLeft'?i-1:-1;if(i<0||!bar.children[n])return;ev.preventDefault();open(n);bar.children[n].focus()};
+  host.append(bar,box);open(0);
   const acts=make('div',null,'mentorActions'),said=make('p',null,'mentorNote');said.setAttribute('role','status');
   const fills=M.fills(result,index),tabs=Object.keys(fills);
   if(tabs.length)acts.append(button('Sekmeleri benim yerime doldur',()=>{
@@ -183,27 +251,24 @@
   acts.append(button('Üretim föyü yazdır',()=>sheet(result,index)),button('Deneme günlüğüne ekle',()=>{said.textContent=saveTrial(result,index)?'Günlüğe eklendi. Sonucu aşağıdaki Deneme günlüğü bölümüne yazın.':'Kaydedilemedi. Günlük 200 kayıtla dolu olabilir veya tarayıcı kayda izin vermiyor.';drawLog()}));
   acts.append(button('Reçeteyi kopyala',()=>copy(M.text(result,index),said)));
   host.append(acts,said);
-  fold(host,'Ortak uzman masası · Claude + ChatGPT',b=>consult(b,result,index,adopt));
-  fold(host,'Adım adım nasıl yapılır',b=>b.append(stepList(r.steps),make('p','Ekipman: '+r.equipment,'muted')),true);
-  if(r.feedSteps)fold(host,'Sprey kurutma besleme çözeltisi',b=>b.append(stepList(r.feedSteps)));
-  const worst=r.review.filter(a=>a.level!=='ok').length;
-  fold(host,'10 uzman kuralının denetimi · '+(worst?worst+' uzman uyardı':'uyarı yok'),b=>{
-   b.append(make('p','Bu denetim cihazınızda çalışan sabit kurallardır. Yapay zekâ görüşü değildir.','muted'));
-   const g=make('div',null,'mentorAgents');
-   for(const a of r.review){const c=make('section');const h=make('div');h.append(make('strong',a.name),badge(a.level));c.append(h,make('small',a.scope),list(a.notes.map(n=>n.text)));g.append(c)}b.append(g);
-  });
-  fold(host,'Sorun çıkarsa ne yapmalıyım',b=>b.append(table(['Belirti','Olası neden','Çözüm'],r.risks.map(x=>[x.sign,x.cause,x.fix]))));
-  fold(host,'Hangi testleri yapmalıyım',b=>b.append(list(r.checks)));
-
  }
+ const GROUPS=[['','Hepsi',()=>true],['clean','E-kodsuz',r=>r.clean],['water','Su bazlı',r=>['water','solubil'].includes(r.kind)],['ow','O/W emülsiyon',r=>r.kind==='ow'],['wo','W/O emülsiyon',r=>r.kind==='wo'],['oil','Yağ bazlı',r=>['oil','susp'].includes(r.kind)],['dry','Toz',r=>['dry','spray'].includes(r.kind)]];
  function results(host,input,line){
   let d;host.replaceChildren();
   try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
-  if(d.assumed.length){const a=make('div',null,'mentorAssumed');a.append(make('strong','Sizin yerinize varsaydıklarım'),list(d.assumed));host.append(a)}
-  const chips=make('div',null,'mentorChips'),view=make('div',null,'mentorRoute');chips.setAttribute('role','group');chips.setAttribute('aria-label','Seçenekler');
-  const pick=i=>{[...chips.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));route(d,i,view,next=>results(host,input,next),next=>{d.routes.push(next);chip(next,d.routes.length-1);chips.hidden=false;pick(d.routes.length-1);view.scrollIntoView({block:'start'})})};
-  const chip=(r,i)=>{const b=button('',()=>pick(i));b.append(make('strong',r.round?'Ortak sürüm '+r.round:i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title));chips.append(b)};
-  d.routes.forEach(chip);chips.hidden=d.routes.length<2;host.append(chips,view);pick(0);
+  const colour=d.brief.family==='colour',n=d.routes.length,clean=d.routes.filter(r=>r.clean).length,sum=make('div',null,'mentorSummary');
+  sum.append(make('h3',n+' seçenek hazır'),make('p',(clean?clean+' seçenek E-kodsuz. ':colour?'Bu koşulda kurallardan geçen E-kodsuz seçenek yok. ':'')+(d.rejected.length?d.rejected.length+' taslak denetimde elendi. ':'')+'Bir karta dokunun, ayrıntısı altında açılsın.','muted'));host.append(sum);
+  const filters=make('div',null,'mentorFilters'),chips=make('div',null,'mentorChips'),view=make('div',null,'mentorRoute');filters.setAttribute('role','group');filters.setAttribute('aria-label','Seçenek türü');chips.setAttribute('role','group');chips.setAttribute('aria-label','Seçenekler');
+  const pick=i=>{[...chips.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));route(d,i,view,next=>results(host,input,next),next=>{d.routes.push(next);chip(next,d.routes.length-1);pick(d.routes.length-1);view.scrollIntoView({block:'start'})})};
+  const chip=(r,i)=>{const b=button('',()=>{pick(i);view.scrollIntoView({block:'nearest'})}),t=make('span',null,'mentorTags');t.append(make('em',String(r.evaluation.total),'mentorFit '+r.evaluation.level),make('em',r.form));if(r.clean)t.append(make('em','E-kodsuz','clean'));b.append(make('strong',r.round?'Ortak sürüm '+r.round:i===0?'Önerilen':(i+1)+'. seçenek'),make('span',r.title),t,make('small',r.evaluation.better));chips.append(b)};
+  d.routes.forEach(chip);
+  if(colour){const show=GROUPS.filter(g=>!g[0]||d.routes.some(g[2])&&!d.routes.every(g[2]));for(const g of show)filters.append(button(g[1],()=>{[...filters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(show[i]===g)));[...chips.children].forEach((b,i)=>{b.hidden=!g[2](d.routes[i])});const first=d.routes.findIndex(g[2]);if(chips.querySelector('[aria-pressed=true]')?.hidden)pick(first)},'btn'));filters.firstChild.setAttribute('aria-pressed','true');if(show.length>2)host.append(filters)}
+  host.append(chips);
+  const extra=make('div',null,'mentorExtra');
+  fold(extra,'Bütün seçenekleri tabloda karşılaştır',b=>b.append(table(['Seçenek','E-kodsuz','Formül','Stabilite','Mevzuat','Üretim','Genel'],d.routes.map(r=>[r.title,r.clean?'Evet':'Hayır',...r.evaluation.scores.map(x=>String(x.score)),String(r.evaluation.total)]),[2,3,4,5,6])));
+  if(d.rejected.length)fold(extra,'Denetimde elenen '+d.rejected.length+' taslak ve nedeni',b=>{const by=new Map();for(const x of d.rejected){const k=x.why.map(w=>w.replace(/^.*? ile yeniden kuruldu\. /,'')).join(' ');by.set(k,[...(by.get(k)||[]),x.title])}b.append(table(['Neden','Elenen taslaklar'],[...by].map(([k,v])=>[k,v.join(', ')])))});
+  if(d.assumed.length)fold(extra,'Sizin yerinize varsaydıklarım · '+d.assumed.length,b=>b.append(list(d.assumed)),true);
+  host.append(extra,view);pick(0);
   return d;
  }
 
@@ -283,7 +348,7 @@
    const r=M.checkRecipe(t.value,{kind:kind.value,ph:num(ph),temp:num(temp),vegan:vegan.checked});out.replaceChildren();
    if(!r.rows.length){out.textContent='Okunabilir satır yok. Örnek: Tuz 30';return}
    out.append(table(['Yazdığınız','Tanınan madde','%'],r.rows.map(x=>[x.name,x.id?C.get(x.id).name:'Tanınmadı',f(x.pct)]),[2]));
-   const u=make('ul',null,'mentorFindings');for(const x of r.findings){const li=make('li');li.append(badge(x.level),make('span',x.text));u.append(li)}out.append(u,make('p','Uyarı çıkmaması reçetenin güvenli olduğunu kanıtlamaz.','muted'));
+   const u=make('ul',null,'mentorFindings');for(const x of r.findings){const li=make('li');li.append(badge(x.level),make('span',x.text));u.append(li)}out.append(u);attach(out,r.rows,{kind:{dry:'dry_seasoning',spray:'spray_feed'}[kind.value]||''});out.append(make('p','Uyarı çıkmaması reçetenin güvenli olduğunu kanıtlamaz.','muted'));
   },'btn btn-primary'),out);
  }
  function guide(b){
@@ -307,13 +372,13 @@
  }
  function connect(b){
   const url=location.origin+'/mcp',said=make('p',null,'mentorNote');said.setAttribute('role','status');
-  b.append(make('p','Claude ve ChatGPT uygulamanız ChemLab hesaplarını doğrudan kullanabilir. API anahtarı gerekmez. Bağlantı yalnız genel hesap araçlarını açar, arşivinizi ve reçetelerinizi göstermez.'),make('code',url),button('Adresi kopyala',()=>copy(url,said)),said,
-   make('strong','Claude'),list(['Claude’da Ayarlar → Bağlayıcılar (Connectors) → Özel bağlayıcı ekle.','Adı ChemLab yazın, adresi yapıştırın, ekleyin.','Sohbette bağlayıcıyı açıp “ChemLab ile gazoz için mor renk tasarla” yazın.']),
-   make('strong','ChatGPT'),list(['Ayarlar → Uygulamalar ve bağlayıcılar → Geliştirici modu. Hesap türünüzde görünmeyebilir.','Yeni bağlayıcı oluşturun, aynı adresi yapıştırın, kimlik doğrulama yok seçin.']),
+  b.append(make('p','Claude ve ChatGPT uygulamanız ChemLab hesaplarını doğrudan kullanabilir. API anahtarı gerekmez. Bağlantı hesap araçlarını ve sizin açtığınız ortak masayı açar, arşivinizi ve kendi reçetelerinizi göstermez.'),make('code',url),button('Adresi kopyala',()=>copy(url,said)),said,
+   make('strong','Claude'),list(['Claude’da Ayarlar → Bağlayıcılar (Connectors) → Özel bağlayıcı ekle.','Adı ChemLab yazın, adresi yapıştırın, ekleyin.','Sohbette bağlayıcıyı açıp “ChemLab ile gazoz için mor renk tasarla” yazın.','Önceden eklediyseniz yeni araçlar için bağlayıcıyı kaldırıp yeniden ekleyin.']),
+   make('strong','ChatGPT'),list(['Ayarlar → Uygulamalar ve bağlayıcılar → Geliştirici modu. Hesap türünüzde görünmeyebilir.','Yeni bağlayıcı oluşturun, aynı adresi yapıştırın, kimlik doğrulama yok seçin.','Ortak masaya yazmadan önce sizden onay isteyebilir.']),
    make('p','Bu sohbetlere gizli reçete, müşteri veya tedarikçi adı yazmayın.','mentorWatch'));
   if(!location.protocol.startsWith('https'))b.append(make('p','Şu an yerel adrestesiniz. Bağlayıcı için internetteki uygulama adresini kullanın.','muted'));
  }
- const panel={openTool:()=>{}};
+ const panel={openTool:()=>{},design:()=>{}};
  function mount(home,{openTool,deep}={}){
   if(openTool)panel.openTool=openTool;
   const d=make('details',null,'mentor');d.id='mentor';d.open=true;d.append(make('summary','Danışmanın'));
@@ -322,14 +387,15 @@
   const kinds=make('div',null,'mentorKinds');kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Ne yapmak istiyorsunuz?');let family='colour';
   const ask=make('textarea');ask.id='mentorAsk';ask.className='input';ask.rows=2;ask.maxLength=1000;ask.setAttribute('aria-label','Danışmana yazın');
   const HINT={colour:'Örn. Gazoz için koyu mor',seasoning:'Örn. 100 kg peynir çeşnisi',glaze:'Örn. Vegan draje parlatıcısı',extraction:'Örn. 200 kg siyah havuç'};
-  const EX={colour:['Gazoz için koyu mor','Krema için yağ bazlı yeşil','Sprey kurutma için kırmızı','Turuncu emülsiyon','Toz paçal sarı'],seasoning:['Barbekü çeşnisi','Vegan peynir çeşnisi','Köfte çeşnisi','Acı limonlu çeşni','Ketçap çeşnisi'],glaze:['Vegan draje parlatıcısı','Pasta ve meyve parlatıcısı','Fırın ürünü parlatıcısı','Jelibon parlatıcısı'],extraction:['Siyah havuç','Kırmızı pancar','Spirulina','Zerdeçal','Paprika','Aspir','Annatto','Karmin']};
+  const EX={colour:['Gazoz için koyu mor','Krema için yağ bazlı yeşil','Sprey kurutma için kırmızı','İçecek için O/W turuncu','Mayonez için W/O pembe','Toz paçal sarı'],seasoning:['Barbekü çeşnisi','Vegan peynir çeşnisi','Köfte çeşnisi','Acı limonlu çeşni','Ketçap çeşnisi'],glaze:['Vegan draje parlatıcısı','Pasta ve meyve parlatıcısı','Fırın ürünü parlatıcısı','Jelibon parlatıcısı'],extraction:['Siyah havuç','Kırmızı pancar','Spirulina','Zerdeçal','Paprika','Aspir','Annatto','Karmin']};
   const ex=make('div',null,'mentorExamples'),out=make('div',null,'mentorOut');out.id='mentorOut';out.setAttribute('aria-live','polite');
-  const vegan=make('input');vegan.type='checkbox';const halal=make('input');halal.type='checkbox';
+  const vegan=make('input');vegan.type='checkbox';const halal=make('input');halal.type='checkbox';const pure=make('input');pure.type='checkbox';
   const run=()=>{const kg=Number(amount.value.trim().replace(',','.'));if(amount.value.trim()&&!(kg>0&&kg<=100000)){out.textContent='Kilogramı 0 ile 100.000 arasında yazın.';return}
-   results(out,{text:ask.value,family,vegan:vegan.checked,halal:halal.checked,...amount.value.trim()?{batchKg:kg}:{}});out.scrollIntoView({block:'nearest'})};
+   results(out,{text:ask.value,family,vegan:vegan.checked,halal:halal.checked,clean:pure.checked,...amount.value.trim()?{batchKg:kg}:{}});out.scrollIntoView({block:'nearest'})};
+  panel.design=q=>{setFamily(q.family);ask.value=q.text;results(out,{...q,vegan:vegan.checked,halal:halal.checked,clean:pure.checked});out.scrollIntoView({block:'start'})};
   const setFamily=k=>{family=k;[...kinds.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(FAMILY[i][0]===k)));ask.placeholder=HINT[k];ex.replaceChildren(...EX[k].map(t=>button(t,()=>{ask.value=t;run()})))};
   for(const [k,t] of FAMILY)kinds.append(button(t,()=>setFamily(k)));
-  const checks=make('div',null,'mentorChecks');for(const [n,t] of [[vegan,' Vegan'],[halal,' Helal']]){const l=make('label',null,'mentorCheck');l.append(n,t);checks.append(l)}
+  const checks=make('div',null,'mentorChecks');for(const [n,t] of [[pure,' E-kodsuz olsun'],[vegan,' Vegan'],[halal,' Helal']]){const l=make('label',null,'mentorCheck');l.append(n,t);checks.append(l)}
   const amount=make('input');amount.className='input';amount.inputMode='decimal';amount.placeholder='Boşsa 1 kg deneme';amount.id='mentorKg';checks.append(labelled('Kaç kg?',amount));
   const go=make('div',null,'mentorActions');go.append(button('Benim için tasarla',run,'btn btn-primary'));
   if(deep)go.append(button('Aynı talebi derin AI raporuna aktar',()=>{if(!ask.value.trim()){ask.focus();return}deep(ask.value.trim())}));
@@ -342,20 +408,47 @@
   home.prepend(d);bars();return d;
  }
  /* ---- small helper above the detailed tabs ---- */
+ /* ---- the same evaluation card under any other recipe in the app ---- */
+ function compact(e,title='Değerlendirme özeti'){
+  const d=make('details',null,'mentorFold mentorEval '+e.level),h=make('summary'),b=make('div');
+  h.append(title+' · ',make('span',e.total+' · '+STATE[e.level],'mentorFit '+e.level));d.append(h,b);d.open=e.level==='stop';
+  const g=make('div',null,'mentorScores');for(const x of e.scores)g.append(meter(x));b.append(g);
+  const stops=e.scores.flatMap(x=>x.notes).filter(x=>x.level==='stop');
+  if(stops.length){const x=make('div',null,'mentorStop');x.append(make('strong','Bu reçeteyi uygulamayın'),list(stops.map(n=>n.text+(n.fix?' Çözüm: '+n.fix:''))));b.append(x)}
+  else b.append(make('h5','Neden uygun bulundu?'),list(e.why));
+  if(e.guards.length)b.append(make('h5','Hangi hammadde hangi riski önledi?'),list(e.guards));
+  const risks=e.solutions.filter(x=>x.level!=='stop');if(risks.length)b.append(make('h5','Risk ve çözüm notu'),table(['Risk','Çözüm'],risks.map(x=>[x.risk,x.fix])));
+  b.append(make('p','Claude ve ChatGPT motorlarının cihazdaki sabit kurallarıyla puanlandı. Laboratuvar sonucunun yerini tutmaz.','muted'));
+  return d;
+ }
+ function attach(parent,rows,ctx={}){
+  const host=make('div',null,'mentorAttach'),e=M.score(rows,ctx);
+  if(!e.ok){host.append(make('p','Değerlendirme kartı çıkarılamadı. Katalogda tanınmayan madde: '+(e.unknown.slice(0,4).join(', ')||'liste boş')+'.','mentorNote'));parent.append(host);return host}
+  host.append(compact(e));
+  if(ctx.teach!==false)fold(host,'Hammaddeleri öğren · '+e.teach.length,b=>lessons(b,{teach:e.teach}));
+  parent.append(host);return host;
+ }
  function bars(){
-  const B={extract:['extraction','Hangi bitki? Boş bırakabilirsiniz','Örn. 50 kg kırmızı pancar'],food:['seasoning','Hangi çeşni?','Örn. barbekü çeşnisi'],rnd:['colour','Hangi renk, hangi ürün?','Örn. yoğurt için pembe'],design:['colour','Ne tasarlıyoruz?','Örn. gazoz için mor']};
+  const B={extract:['extraction','Hangi bitki? Boş bırakabilirsiniz','Örn. 50 kg kırmızı pancar'],food:['seasoning','Hangi çeşni?','Örn. barbekü çeşnisi'],rnd:['colour','Hangi renk, hangi ürün?','Örn. yoğurt için pembe'],design:['','Ne tasarlıyoruz?','Örn. gazoz için mor'],prod:['spray','Hangi rengi toza çevirelim?','Örn. kırmızı, 20 kg']};
   for(const [tab,[family,label,hint]] of Object.entries(B)){
    const host=document.getElementById('tab-'+tab);if(!host||host.querySelector('.mentorBar'))continue;
-   const bar=make('section',null,'mentorBar'),q=make('input'),said=make('div',null,'mentorNote');q.className='input';q.maxLength=1000;q.placeholder=hint;said.setAttribute('role','status');
+   const bar=make('section',null,'mentorBar'),q=make('input'),said=make('div',null,'mentorNote'),opts=make('div',null,'mentorBarRow'),seen=make('div',null,'mentorAttach');q.className='input';q.maxLength=1000;q.placeholder=hint;said.setAttribute('role','status');
+   const use=(d,i)=>{
+    const done=fillTabs(d,i,tab),r=d.routes[i];
+    said.replaceChildren(make('strong',r.title+' · '+done.notes.join(' ')),list([...d.assumed,...r.evaluation.solutions.slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix),'Doldurulan alanlar varsayımdır, değiştirebilirsiniz.']));
+    seen.replaceChildren(compact(r.evaluation));if(r.teach.length)fold(seen,'Hammaddeleri öğren · '+r.teach.length,b=>lessons(b,r));
+   };
    const run=()=>{
-    let d;try{d=M.design({text:q.value,...tab==='design'?{}:{family}})}catch(e){said.textContent=e.message;return}
-    if(!M.fills(d)[tab]){said.textContent='Bu talep başka bir sekmeye ait. Stüdyodaki danışmanı kullanın.';return}
-    const done=fillTabs(d,0,tab),r=d.routes[0],stops=r.review.flatMap(a=>a.notes).filter(n=>n.level==='stop').map(n=>n.text);
-    said.replaceChildren(make('strong',r.title+' · '+done.notes.join(' ')),list([...d.assumed,...stops.map(x=>'DUR: '+x),'Doldurulan alanlar varsayımdır, değiştirebilirsiniz.']));
+    let d;opts.replaceChildren();seen.replaceChildren();
+    try{d=M.design(family==='spray'?{text:q.value,family:'colour',form:'spray'}:{text:q.value,...family?{family}:{}})}catch(e){said.textContent=e.message;return}
+    const fit=d.routes.map((r,i)=>i).filter(i=>M.fills(d,i)[tab]&&(family!=='spray'||d.routes[i].kind==='spray'));
+    if(!fit.length){said.textContent='Bu talep başka bir sekmeye ait. Stüdyodaki danışmanı kullanın.';return}
+    if(fit.length>1){const pick=select(fit.map(i=>[String(i),d.routes[i].title+(d.routes[i].clean?' · E-kodsuz':'')+' · '+d.routes[i].evaluation.total]),'Seçenek');pick.onchange=()=>use(d,Number(pick.value));opts.append(labelled(fit.length+' seçenek var, değiştirince alanlar yeniden dolar',pick))}
+    use(d,fit[0]);
    };
    q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
-   const row=make('div',null,'mentorBarRow');row.append(labelled(label,q),button('Benim yerime doldur',run,'btn btn-primary'));bar.append(row,said);host.prepend(bar);
+   const row=make('div',null,'mentorBarRow');row.append(labelled(label,q),button('Benim yerime doldur',run,'btn btn-primary'));bar.append(row,opts,said,seen);host.prepend(bar);
   }
  }
- window.MentorPanel={mount,fill};
+ window.MentorPanel={mount,fill,attach,connect};
 })();

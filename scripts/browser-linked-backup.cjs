@@ -48,7 +48,7 @@ async function sample(){
      localStorage.setItem('chemlab.factory.v1',JSON.stringify(book));
     },{p,book});
     await ctx.setOffline(true);
-    await memory.locator(':scope > summary').click();
+    await page.locator('[data-rd-go=kayit]').click();await memory.locator(':scope > summary').click();
     const box=memory.locator('.linkedBackup');
     await box.locator(':scope > summary').click();
     const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
