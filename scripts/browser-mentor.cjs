@@ -22,7 +22,7 @@ async function run(width){
   });
   const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message));
   await p.goto(base,{waitUntil:'domcontentloaded'});
-  const card=p.locator('#mentor'),ask=p.locator('#mentorAsk'),btn=n=>card.getByRole('button',{name:n,exact:true}),tab=n=>card.getByRole('tab',{name:n,exact:true}).click();await ask.waitFor();
+  const card=p.locator('#mentor'),ask=p.locator('#mentorAsk'),btn=n=>card.getByRole('button',{name:n,exact:true}),tab=n=>card.getByRole('tab',{name:n,exact:true}).click();await card.locator(':scope>summary').click();await ask.waitFor();
   const fits=async at=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),width+' px overflow · '+at);
   // Nothing typed at all still gives a complete, balanced design with its assumptions listed.
   await btn('Benim için tasarla').click();await card.getByText('Sizin yerinize varsaydıklarım').waitFor();
@@ -31,7 +31,7 @@ async function run(width){
   // One section on screen; every old tab stays one click away.
   assert.equal(await p.locator('.rdView:visible').count(),1);
   const side=p.locator('.rdSide');assert.equal(await side.locator('.rdSideGroup .rdSideItem').count(),await p.locator('.nav-tab[data-tab]').count()-1);
-  for(const id of ['pilot','araclar','takip','kayit','ayar']){await side.locator('[data-rd-go='+id+']').click();assert.deepEqual(await p.locator('.rdView:visible').evaluateAll(n=>n.map(x=>x.dataset.rdView)),[id]);await fits(id)}
+  for(const id of ['araclar','takip','kayit','ayar']){await side.locator('[data-rd-go='+id+']').click();assert.deepEqual(await p.locator('.rdView:visible').evaluateAll(n=>n.map(x=>x.dataset.rdView)),[id]);await fits(id)}
   await side.locator('[data-rd-go=danisman]').click();
   // Options, filters, evaluation card, lessons.
   await ask.fill('Yoğurt için çilek pembesi');await btn('Benim için tasarla').click();

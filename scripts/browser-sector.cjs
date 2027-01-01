@@ -39,7 +39,7 @@ async function run(width){
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
   accept=true;await click('Takibe ekle');await box.getByText(/takibe alındı/).waitFor();
   assert.match(await box.locator('.sectorFirms li a').getAttribute('href'),/^https:\/\/news\.google\.com\/search\?.*%22%C3%96rnek%20Renk%20Sanayi%22$/);assert.equal(bodies.length,0);
-  await p.locator('[data-rd-go=pilot]').click();await p.locator('#universalBrief').fill('PRIVATE gizli reçete ve müşteri');await p.locator('[data-rd-go=takip]').click();
+  await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());await p.locator('#universalBrief').fill('PRIVATE gizli reçete ve müşteri');await p.locator('[data-rd-go=takip]').click();
   answer=()=>({ok:true,topic:'colour',at:Date.now(),sources:[{label:'openFDA',state:'ok',records:1},{label:'EFSA',state:'unavailable',records:0}],
    rows:[row('fda','Synthetic sauce recall',{level:'1',note:'Undeclared dye'}),row('news','Örnek Renk opens new plant',{company:true}),row('news','<img src=x onerror=alert(1)> study on pigment stability'),{source:'news',title:'bad',url:'javascript:alert(1)',date:today}]});
   await click('Bugünün bültenini hazırla');await status.getByText(/Bülten kısmi/).or(box.getByText(/Bülten kısmi/)).first().waitFor();

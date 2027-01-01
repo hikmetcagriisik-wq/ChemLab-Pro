@@ -32,7 +32,7 @@ async function gather(b,evidence){
 }
 function mount(app,{auth,limit,status,admit,record,openai,claude,evidence}){
  let busy=false;
- app.get('/api/mentor/status',(_req,res)=>{res.set('Cache-Control','no-store');res.json({ok:true,openai:status().openai===true,claude:claude.ready()})});
+ app.get('/api/mentor/status',(_req,res)=>{res.set('Cache-Control','no-store');const name=v=>typeof v==='string'&&/^[a-z0-9][\w.:-]{0,79}$/i.test(v)&&!/sk-/i.test(v)?v:null,openaiOn=status().openai===true;res.json({ok:true,openai:openaiOn,claude:claude.ready(),models:{openai:openaiOn?name(process.env.OPENAI_MODEL):null,claude:claude.ready()?name(claude.model?.()):null}})});
  // Design from an empty page: free literature first, then exactly one model call. The page verifies the result.
  app.post('/api/mentor/design',auth,limit,async(req,res)=>{
   res.set('Cache-Control','no-store');

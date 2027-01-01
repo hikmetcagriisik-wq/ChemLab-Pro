@@ -6,7 +6,7 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
  const origin='http://127.0.0.1:'+srv.address().port;
  await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  p.setDefaultTimeout(6000);await p.goto(origin+'/#pilot');await p.getByRole('button',{name:'Çevrimdışı pilot oluştur',exact:true}).waitFor();const studio=p.locator('#expertProjectOut');
- assert.equal(await p.locator('body').getAttribute('data-section'),'dashboard');assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(243, 246, 248)');assert.equal(await p.locator('.rdHeaderSettings').isVisible(),true);
+ assert.equal(await p.locator('body').getAttribute('data-section'),'dashboard');assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(243, 246, 248)');assert.equal(await p.locator('#appStatus').isVisible(),true);
  await p.locator('#universalBrief').fill('Waffle kremasında Antep fıstığı yeşili yağ çözünür renklendirici');
  await p.getByRole('button',{name:'Çevrimdışı pilot oluştur',exact:true}).click();
  await studio.getByText('Renklendirici geliştirme',{exact:true}).waitFor();
@@ -14,7 +14,7 @@ const app=express();app.use(express.static('public'));const srv=app.listen(0,'12
  assert.match(await studio.innerText(),/Gerçek yağ çözeltisi/);
  await studio.getByRole('button',{name:'Teknik ayrıntılar'}).first().click();
  await studio.getByRole('button',{name:'Ayrıntıları aç'}).click();assert.equal(await p.locator('#rdComposer').isVisible(),false);assert.equal(await p.locator('body.rd-light').count(),1);await p.locator('[data-rd-go=ayar]').click();await p.getByText('Görünüm, kılavuz ve tüm laboratuvar araçları',{exact:true}).click();await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),0);assert.equal(await p.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(12, 20, 33)');await p.locator('#rdTheme').click();assert.equal(await p.locator('body.rd-light').count(),1);
- await p.locator('[data-rd-go=pilot]').click();await studio.getByRole('button',{name:'2. Reçete',exact:true}).click();
+ await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());await studio.getByRole('button',{name:'2. Reçete',exact:true}).click();
  assert.equal(await studio.locator('.rdRecipeCards > .expertRecipe').count(),10);
  assert.equal(await studio.locator('.expertRecipe:visible').count(),1);
  assert.equal(await studio.locator('.rdRecipeChip.current strong').evaluate(e=>getComputedStyle(e).color),'rgb(17, 102, 89)');

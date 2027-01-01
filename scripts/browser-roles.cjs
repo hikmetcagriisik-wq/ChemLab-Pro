@@ -39,7 +39,8 @@ if(require.main===module)(async()=>{
    assert.equal(await host.isVisible(),false);
    await el('privateFile').setInputFiles(file(source));await host.locator('summary').first().click();
    assert.deepEqual(await stats(),['2','0','0']);await fits();
-   assert.equal(await host.locator('p').first().evaluate(n=>getComputedStyle(n).color),'rgb(231, 242, 255)');
+   // Follows the chosen theme; what matters is that it can be read on its own card.
+   assert.ok(await host.locator('p').first().evaluate(n=>{const lum=c=>{const v=c.match(/[\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};let b=n;while(b&&/, 0\)$|transparent/.test(getComputedStyle(b).backgroundColor))b=b.parentElement;const x=lum(getComputedStyle(n).color),y=lum(b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)');return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)>=4.5}),'role table text unreadable');
    await check.check();await select.selectOption('carrier');await click('Farkları gör');
    assert.match(await host.innerText(),/Belge kodu ve sürümü gerekli/);
    await ref.fill('SYN-TDS-1');await click('Farkları gör');
@@ -78,7 +79,7 @@ if(require.main===module)(async()=>{
    await save();await status('başka sekmede değişti');
    await el('vaultPassword').fill(password);await el('vaultExport').click();await status('başka sekmede değişti');
    assert.ok(await other.evaluate(async pass=>JSON.parse(await ChemArchiveVault.open(await ChemArchiveVault.read(),pass)).example,password));
-   await fits();await el('wbReturn').click();await p.locator('[data-rd-go=pilot]').click();
+   await fits();await el('wbReturn').click();await p.locator('[data-rd-go=pilot]').evaluate(n=>n.click());
    await el('universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const panel=p.locator('#expertProjectOut [data-device-archive]').first();

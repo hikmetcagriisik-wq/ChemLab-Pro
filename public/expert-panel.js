@@ -53,35 +53,46 @@
  }catch{}}
  function restore(){try{const x=JSON.parse(localStorage.getItem(activeKey)||'null');return x?.data?.report?x:null}catch{return null}}
  /* ---- one section at a time: same blocks, same listeners, grouped menu ---- */
- const VIEWS=[['danisman','Danışman','Reçete, proses ve öğretici anlatım'],['pilot','AI raporu ve pilot','Derin araştırma raporu ve çevrimdışı pilot'],['araclar','Hesap ve denetim','Hızlı hesaplar, renk eşitleme, arşiv okuma'],['takip','Bilim ve sektör','Makale, mevzuat, rakip ve pazar takibi'],['kayit','Kayıtlarım','Kayıtlı pilotlar ve deney hafızası'],['ayar','Ayarlar ve bağlantılar','Görünüm, kılavuz ve tüm laboratuvar']];
+ const VIEWS=[['danisman','Danış','Talebinizi yazın, ekip çalışsın'],['kayit','Çalışmalarım','Geçmiş danışmalar, denemeler ve fabrika bilgileriniz'],['takip','Sektör','Makale, mevzuat, rakip ve pazar takibi'],['araclar','Araçlar','Bütün hesaplar ve bölümler, işe göre gruplu'],['ayar','Bağlantılar','Claude, ChatGPT ve uygulama ayarları'],['pilot','Derin rapor','Yirmi uzman rollü uzun araştırma raporu. Günlük işler için Danış yeterlidir.']];
+ const ICON={danisman:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',kayit:'M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h4',takip:'M3 20V10M9 20V4M15 20v-8M21 20V7',araclar:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',ayar:'M9 15l6-6M10 6l2-2a4 4 0 0 1 6 6l-2 2M14 18l-2 2a4 4 0 0 1-6-6l2-2',pilot:'M4 4h10l6 6v10H4zM14 4v6h6'};
+ const icon=d=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:22,height:22,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))s.setAttribute(k,v);p.setAttribute('d',d);s.append(p);return s};
  const DEPARTMENTS=[['Ürün geliştirme',['design','rnd','food']],['Üretim ve kalite',['prod','extract','qc']],['Bilgi ve arşiv',['catalog','knowledge','archive']],['Müşteri ve proje',['sales','projects','report']]];
  let activeView='danisman',viewChosen=false;
  function showView(id,scroll=true){
   const box=el('rdView-'+id);if(!box)return;
   const moved=activeView!==id;activeView=id;
   for(const n of document.querySelectorAll('[data-rd-view]'))n.hidden=n.dataset.rdView!==id;
-  for(const n of document.querySelectorAll('[data-rd-go]'))n.toggleAttribute('data-on',n.dataset.rdGo===id),n.dataset.rdGo===id?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current');
+  markNav();
   if(scroll&&moved)el('universalWorkspace')?.scrollIntoView({block:'start',behavior:'instant'});
  }
+ // One menu for the whole app: a section or an opened tool is always marked.
+ function markNav(){
+  const tool=document.body.dataset.section,open=legacy&&tool&&tool!=='dashboard'?tool:null,on=(n,yes)=>{n.toggleAttribute('data-on',yes);yes?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current')};
+  for(const n of document.querySelectorAll('[data-rd-go]'))on(n,open?n.dataset.rdGo==='araclar':n.dataset.rdGo===activeView);
+  for(const n of document.querySelectorAll('.rdSide [data-rd-tool]'))on(n,n.dataset.rdTool===open);
+ }
+ let leaveTools=()=>{};
+ function go(id){leaveTools();window.history.replaceState(null,'',location.pathname+location.search+(id==='danisman'?'':'#'+id));viewChosen=true;showView(id);window.scrollTo({top:0,behavior:'instant'})}
  // Leaving a department tab returns to the section the person came from.
  function toStudio(){if(activeView==='pilot'){goMain(mainStage);return}internalNav=true;try{document.querySelector('[data-tab="dashboard"]')?.click()}finally{internalNav=false}el('universalWorkspace').open=true;showView(activeView,false)}
  const reveal=n=>{const v=n?.closest?.('[data-rd-view]');if(v)showView(v.dataset.rdView)};
  function sections({home,top,advanced,...blocks}){
   const side=make('nav',null,'rdSide');side.setAttribute('aria-label','Stüdyo bölümleri');
-  const title=t=>side.append(make('p',t,'rdSideTitle'));title('Çalışma alanım');
+  const title=t=>side.append(make('p',t,'rdSideTitle'));
   for(const [id,name,hint] of VIEWS){
    const box=make('section',null,'rdView');box.id='rdView-'+id;box.dataset.rdView=id;box.setAttribute('aria-label',name);
    if(!['danisman','pilot'].includes(id)){const h=make('div',null,'rdIntro');h.append(make('h2',name),make('p',hint));box.append(h)}
    for(const n of blocks[id])if(n)box.append(n);
    home.append(box);
-   const b=button(name,()=>{window.history.replaceState(null,'',location.pathname+location.search+(id==='danisman'?'':'#'+id));viewChosen=true;showView(id)});b.className='rdSideItem';b.dataset.rdGo=id;b.title=hint;side.append(b);
+   const b=button('',()=>go(id));b.append(icon(ICON[id]),make('span',name));b.className='rdSideItem rdSideMain';b.dataset.rdGo=id;b.title=hint;side.append(b);
   }
-  if(blocks.araclar.length){const p=make('p','Ayrıntılı hesap sekmeleri','rdSideTitle');const g=make('div',null,'rdToolLinks');for(const [,tabs] of DEPARTMENTS)for(const t of tabs)g.append(departmentLink(t,'btn'));el('rdView-araclar').querySelector('.rdIntro').after(p,g)}
+  if(blocks.araclar.length){const g=make('div',null,'toolGroups');for(const [name,tabs] of DEPARTMENTS){const s=make('section');s.append(make('h3',name));for(const t of tabs)s.append(departmentLink(t,'btn'));g.append(s)}el('rdView-araclar').querySelector('.rdIntro').after(g)}
   for(const [name,tabs] of DEPARTMENTS){const d=make('details',null,'rdSideGroup');d.open=true;d.append(make('summary',name));for(const t of tabs)d.append(departmentLink(t,'rdSideItem'));side.append(d)}
-  const find=button('Tüm bölümler ve araçlar',()=>el('findTool')?.click());find.className='rdSideItem rdSideFind';side.prepend(find);
-  const shell=make('div',null,'rdShell');home.before(shell);shell.append(side,home);
+  const find=button('Araç veya hesap ara',()=>el('findTool')?.click());find.className='rdSideItem rdSideFind';side.prepend(find);
+  const shell=make('div',null,'rdShell');home.before(shell);shell.append(home);document.querySelector('header.topbar').after(side);
+  new MutationObserver(markNav).observe(document.body,{attributes:true,attributeFilter:['data-section','class']});
  }
- function departmentLink(tab,cls){const n=document.querySelector('.nav-tab[data-tab="'+tab+'"]'),b=button(n?.textContent.trim()||tab,()=>toolJump(tab));b.className=cls;return b}
+ function departmentLink(tab,cls){const n=document.querySelector('.nav-tab[data-tab="'+tab+'"]'),b=button(n?.textContent.trim()||tab,()=>toolJump(tab));b.className=cls;b.dataset.rdTool=tab;return b}
  function goMain(stage=mainStage){showView('pilot');internalNav=true;try{document.querySelector('[data-tab="dashboard"]')?.click();}finally{internalNav=false;}el('universalWorkspace').open=true;if(latest)render(el('expertProjectOut'),latest,'all',stage);(latest?el('expertProjectOut'):el('rdComposer'))?.scrollIntoView({block:'start',behavior:'smooth'});}
  const recipeKinds={colorant_preparation:'Renklendirici preparatı',finished_food:'Nihai gıda',extraction_charge:'Ekstraksiyon giriş şarjı',dry_seasoning:'Kuru çeşni',sauce:'Sos',glaze:'Parlatıcı/kaplama',spray_feed:'Sprey kurutucu beslemesi',unspecified:'Pilot kütle esası'};
  const fmt=n=>Number(n.toPrecision(8)).toLocaleString('tr-TR',{maximumSignificantDigits:8});
@@ -405,7 +416,7 @@
    plan.web?'OpenAI web araştırması dahil.':'',
    'Araştırmada genel teknik kavramlar kullanılır. Modele teknik kontroller, açık kaynak özetleri ve gerekirse aday taslaklar iletilir. Özel arşiv satırları ve tesis kayıtları aktarılmaz.',
    'İnceleme başlatılsın mı?'];
-  return confirm(lines.filter(Boolean).join('\\n\\n'));
+  return confirm(lines.filter(Boolean).join('\n\n'));
  }
  function advisor(page,d,f,index){
   collapse(page,'AI ile konuş · soru sor veya değişiklik iste',p=>{
@@ -1286,6 +1297,7 @@
  }
  function personalNotice(){return window.OpenAIWork?.planNotice?.(desktopApi)||''}
  function openAccess(){
+  if(!desktopApi?.personal&&window.ChemDesk&&el('linkKey')&&!val('apiAccessToken')&&!window.StudioJobs?.token?.()){go('ayar');el('linkKey').scrollIntoView({block:'center'});el('linkKey').focus({preventScroll:true});return}
   showView('pilot');
   if(desktopApi?.personal){
    compose(true);el('studioService')?.scrollIntoView({block:'center'});return;
@@ -2014,9 +2026,11 @@
   const oldLabels=advanced.querySelectorAll('label[for="universalBrief"]');oldLabels.forEach(n=>n.remove());
   controls.set('dashboard',{button:aiBtn,out:homeOut});
   const legacyBtn=button('Laboratuvar araçları',()=>{legacy=!legacy;document.body.classList.toggle('rd-legacy',legacy);legacyBtn.textContent=legacy?'Stüdyoya dön':'Laboratuvar araçları';if(!legacy)toStudio();else{const shelf=document.querySelector('#tab-dashboard .toolShelf');shelf?.scrollIntoView({block:'start',behavior:'smooth'});}});legacyBtn.className='btn rdLocal';legacyBtn.id='rdLegacyTools';const moreSettings=make('div',null,'rdToolbar');moreSettings.append(legacyBtn);
-  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v183.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);const lookBox=collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings));lookBox.classList.add('rdSecondaryActions');
+  const themeKey='chemlab_studio_theme';let theme='light';try{theme=localStorage.getItem(themeKey)==='dark'?'dark':'light'}catch{}const themeBtn=button('',()=>{theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});themeBtn.className='btn rdTheme';themeBtn.id='rdTheme';function applyTheme(){document.body.classList.toggle('rd-light',theme==='light');document.documentElement.classList.toggle('dark',theme==='dark');themeBtn.textContent=theme==='light'?'Koyu tema':'Açık tema';themeBtn.setAttribute('aria-pressed',String(theme==='dark'));}applyTheme();moreSettings.append(themeBtn);const guide=make('a','Kılavuz','btn rdGuide');guide.href='https://github.com/hikmetcagriisik-wq/ChemLab-Pro/blob/main/docs/studyo-v184.md';guide.target='_blank';guide.rel='noopener noreferrer';moreSettings.append(guide);const lookBox=collapse(home,'Görünüm, kılavuz ve tüm laboratuvar araçları',body=>body.append(moreSettings));lookBox.classList.add('rdSecondaryActions');
   const mainNav=document.querySelector('.nav-tab[data-tab="dashboard"]');if(mainNav){for(const n of mainNav.childNodes)if(n.nodeType===3&&n.textContent.trim())n.textContent='Stüdyo';}
-  const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';toStudio()});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
+  const header=document.querySelector('.topbar-inner');const headerStudio=button('Stüdyo',()=>{if(location.hash==='#laboratuvar')window.history.replaceState(null,'',location.pathname+location.search);classic(false);legacy=false;document.body.classList.remove('rd-legacy');legacyBtn.textContent='Laboratuvar araçları';toStudio()});headerStudio.className='btn rdHeaderStudio';header?.append(headerStudio);
+  leaveTools=()=>{if(legacy||document.body.classList.contains('appClassic'))headerStudio.click()};
+  if(window.ChemDesk)header?.append(window.ChemDesk.badge(go));
   const settings=button('AI ayarları',()=>{const open=document.body.classList.toggle('rd-settings');settings.setAttribute('aria-expanded',String(open));});settings.className='btn rdHeaderSettings';settings.setAttribute('aria-expanded','false');header?.append(settings);
   const tools=button('Araçlar',()=>el('findTool')?.click());tools.className='btn rdHeaderTools';header?.append(tools);
   const mapping={design:0,rnd:1,prod:2,extract:2,qc:3,sales:4,food:1,report:5};
@@ -2030,7 +2044,7 @@
   for(const [id,scope] of [['btnRunExtractionAi','extract'],['btnRunRndAi','rnd'],['btnRunDesignAi','design'],['btnUniversalAi','dashboard'],['btnRunFoodProductAi','food'],['btnRunSalesAi','sales']])route(id,scope);
   for(const n of document.querySelectorAll('[data-dashboard-tab]'))if(n.dataset.dashboardTab in mapping)n.addEventListener('click',e=>{if(legacy)return;e.preventDefault();e.stopImmediatePropagation();goMain(mapping[n.dataset.dashboardTab]);brief.focus()},true);
   // Keep floating assistant from obscuring work on mobile; users can still use it in legacy mode.
-  const float=el('clai3-open');float?.addEventListener('click',e=>{if(legacy)return;e.preventDefault();e.stopImmediatePropagation();goMain(mainStage)},true);
+  const float=el('clai3-open');float?.addEventListener('click',e=>{if(legacy||e.isTrusted===false)return;e.preventDefault();e.stopImmediatePropagation();goMain(mainStage)},true);
   async function offerResume(){
    const owner=window.StudioJobs?.token();
    el('expertResume')?.remove();el('expertRecovery')?.remove();
@@ -2053,9 +2067,19 @@
   }
   const labLink=make('a','Tüm laboratuvar araçlarını aç','btn');
   labLink.href='#laboratuvar';
+  // Advanced connection settings live under Bağlantılar. The classic layout gets them back in its header.
+  const advancedAi=window.ChemDesk?make('div'):null,headerActions=document.querySelector('.topbar .header-actions'),apiBar=el('apiConfigBar'),homes=[headerActions,apiBar].map(n=>n&&{n,mark:n.parentNode.insertBefore(document.createComment('home'),n)});
+  function classic(on){document.body.classList.toggle('appClassic',on);if(!advancedAi)return;for(const x of homes)if(x){if(on)x.mark.after(x.n);else advancedAi.append(x.n)}}
+  const linkBox=make('div'),deskHome=make('div'),logHome=make('div');
+  window.ChemDesk?.links(linkBox);if(advancedAi)collapse(linkBox,'Gelişmiş yapay zekâ ayarları',b=>b.append(advancedAi));classic(false);
+  const match=()=>{go('araclar');[...actions.querySelectorAll('button')].find(b=>b.textContent==='Renk eşitle')?.click()};
+  window.ChemDesk?.mount(deskHome,{openTool:toolJump,go,match});window.ChemDesk?.history(logHome,go);
+  const freeChat=button('Serbest soru · Ortak AI',()=>el('clai3-open')?.click());freeChat.className='btn';freeChat.id='rdFreeChat';
+  const deep=button('Derin rapor · 20 rol, yüksek token',()=>go('pilot'));deep.className='btn';deep.id='rdDeepReport';
+  const extraTools=make('div',null,'rdToolLinks');extraTools.append(deep,freeChat);toolBox.prepend(extraTools);
   const labMode=()=>{
    if(location.hash!=='#laboratuvar')return;
-   if(!legacy)legacyBtn.click();
+   classic(true);if(!legacy)legacyBtn.click();
    document.querySelectorAll('.navGroup').forEach(g=>g.open=true);
    advanced.open=true;top.open=true;
    if(!document.body.classList.contains('rd-settings'))settings.click();
@@ -2063,7 +2087,7 @@
   labLink.onclick=()=>{if(location.hash==='#laboratuvar')labMode()};
   window.addEventListener('hashchange',labMode);
   historyBox.before(labLink);
-  sections({home,top,advanced,danisman:[mentor],pilot:[options,el('workAccess'),composer,homeOut],araclar:[toolBox,sheetBox],takip:[watchBox],kayit:[historyBox,trialBook],ayar:[window.MentorPanel?collapse(home,'Claude ve ChatGPT uygulamasına bağla',b=>window.MentorPanel.connect(b)):null,lookBox,labLink,advanced]});
+  sections({home,top,advanced,danisman:[deskHome,mentor],pilot:[options,el('workAccess'),composer,homeOut],araclar:[toolBox,sheetBox],takip:[watchBox],kayit:[logHome,historyBox,trialBook],ayar:[linkBox,lookBox,labLink,advanced]});
   const plainFocus=brief.focus.bind(brief);brief.focus=o=>{showView('pilot');plainFocus(o)};
   void offerResume();
   el('apiAccessToken')?.addEventListener('change',offerResume);

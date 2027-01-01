@@ -35,7 +35,7 @@ test('connector tools run the same desk and declare what they write',async()=>{
  const late=await call('masa_yaz',{kod:code,uzman:'claude',ozet:'Tekrar.'});assert.equal(late.result.isError,true);
  const none=await call('masa_oku',{kod:'AAAA-AAAA-AAAA',uzman:'claude'});assert.equal(none.result.isError,true);assert.match(none.result.content[0].text,/yeni masa/);
  assert.equal((await call('masa_yaz',{kod:code,uzman:'chatgpt',ozet:'x',riskler:[1]})).result.isError,true);
- const tools=handle({jsonrpc:'2.0',id:2,method:'tools/list'}).result.tools;assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['masa_yaz']);assert.equal(tools.length,Object.keys(TOOLS).length);
+ const tools=handle({jsonrpc:'2.0',id:2,method:'tools/list'}).result.tools;assert.deepEqual(tools.filter(t=>!t.annotations.readOnlyHint).map(t=>t.name),['masa_yaz','tasarim_yaz']);assert.equal(tools.length,Object.keys(TOOLS).length);
 });
 test('the page opens a room, adds a pasted answer and polls new messages',async t=>{
  const app=express();app.use(express.json());const pass=(q,s,n)=>n();R.mount(app,{limit:pass,readLimit:pass,store:R.create()});const server=app.listen(0);t.after(()=>server.close());

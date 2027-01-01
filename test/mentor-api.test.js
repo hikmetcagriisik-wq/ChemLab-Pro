@@ -55,7 +55,7 @@ test('Claude stays off without key and switch, sends one request, never retries'
  Fake.RateLimitError=RateLimitError;Fake.APIError=E;
  const env={};let time=1e12;const c=createClaude({env,now:()=>time,load:()=>Fake});
  assert.equal(c.ready(),false);await assert.rejects(c.ask('s','u'),{status:409});
- env.ANTHROPIC_API_KEY='test-only';assert.equal(c.ready(),false);env.CHEMLAB_CLAUDE_ENABLED='true';env.CHEMLAB_CLAUDE_RPD='4';assert.equal(c.ready(),true);
+ env.ANTHROPIC_API_KEY='test-only';assert.equal(c.ready(),true);env.CHEMLAB_CLAUDE_ENABLED='false';assert.equal(c.ready(),false);env.CHEMLAB_CLAUDE_ENABLED='true';env.CHEMLAB_CLAUDE_RPD='4';assert.equal(c.ready(),true);
  assert.equal((await c.ask('s','u')).usage.output,2);assert.equal(calls[0].maxRetries,0);assert.equal(calls[1].output_config.format.schema.additionalProperties,false);
  reply={...reply,stop_reason:'refusal',content:[]};await assert.rejects(c.ask('s','u'),/claude stop/);
  boom=new RateLimitError('x');await assert.rejects(c.ask('s','u'),{status:429});const sent=calls.length;
@@ -71,7 +71,7 @@ test('a token-size refusal is not reported as a connection fault',()=>{
 test('MCP endpoint lists its tools and validates every call',async t=>{
  const s=await serve(t),rpc=(method,params,headers={})=>fetch(s.base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  assert.equal((await (await rpc('initialize',{protocolVersion:'2025-06-18'})).json()).result.protocolVersion,'2025-06-18');
- const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,11);assert.ok(tools.every(x=>x.annotations.readOnlyHint===(x.name!=='masa_yaz')&&x.inputSchema.additionalProperties===false));
+ const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,13);assert.ok(tools.every(x=>x.annotations.readOnlyHint===!['masa_yaz','tasarim_yaz'].includes(x.name)&&x.inputSchema.additionalProperties===false));
  // Claude drops a whole tool when any input name leaves this character set.
  for(const x of tools)for(const k of [x.name,...Object.keys(x.inputSchema.properties),...Object.values(x.inputSchema.properties).flatMap(p=>Object.keys(p.items?.properties||{}))])assert.match(k,/^[a-zA-Z0-9_.-]{1,64}$/);
  const call=async(name,args)=>(await (await rpc('tools/call',{name,arguments:args})).json());
