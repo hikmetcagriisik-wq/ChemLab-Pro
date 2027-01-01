@@ -1,9 +1,9 @@
 'use strict';
 // Free literature lookup for a recipe. Two fixed codes in, a fixed English query out: no user text,
 // recipe or percentage can reach the public index. Answers are cached for a day.
-const V=require('./public/evidence'),{europePmc}=require('./expert-evidence');
+const V=require('./public/evidence'),{articles}=require('./expert-open-research');
 const DAY=864e5,MAX=120;
-function createEvidence({search=europePmc,now=Date.now}={}){
+function createEvidence({search=articles,now=Date.now}={}){
  const cache=new Map(),flying=new Map();
  async function look(topic,why){
   const terms=V.query(topic,why);if(!terms)return null;
@@ -24,7 +24,7 @@ function mount(app,{limit,evidence=createEvidence()}){
   res.set('Cache-Control','no-store');
   const topic=String(req.query.topic||''),why=String(req.query.why||'');
   if(!V.query(topic,why))return res.status(400).json({ok:false,error:'Konu geçersiz.'});
-  try{res.json({ok:true,papers:await evidence.look(topic,why)})}catch{res.status(502).json({ok:false,error:'Makale dizinine şu an ulaşılamıyor. Hazır dayanaklar geçerli.'})}
+  try{res.json({ok:true,papers:await evidence.look(topic,why)})}catch(e){res.status(502).json({ok:false,indexes:e.states,error:'Makale dizinine şu an ulaşılamıyor. Hazır dayanaklar geçerli.'})}
  });
 }
 module.exports={createEvidence,mount};

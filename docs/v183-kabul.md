@@ -4,7 +4,7 @@ Tarih: 1.1.2027. Kapsam: yeni reçete tasarım motoru, alternatif ürünler, bil
 
 | Denetim | Sonuç |
 |---|---|
-| node --test | 962 test: 961 geçti, 1 atlandı (Windows’a özel) |
+| node --test | 963 test: 962 geçti, 1 atlandı (Windows’a özel) |
 | npm run check:release | Geçti |
 | Tarayıcı senaryoları | 43 senaryo geçti |
 | Sentetik tarama | 874 talep: çökme yok, toplam %100, kırmızı sonuç gösterilmedi |
@@ -18,6 +18,10 @@ Tarih: 1.1.2027. Kapsam: yeni reçete tasarım motoru, alternatif ürünler, bil
 - Claude ve ChatGPT boş sayfadan reçete kurar. Cihazdaki kurallar yalnız uygun olanı gösterir, kalanını nedeniyle reddeder.
 - `tasarim_dogrula` MCP aracı eklendi.
 - Isıtılamayan E-kodsuz şuruplarda steril filtre önerisi kaldırıldı: yoğun şurup ince filtreden geçmez.
+
+## Düzeltme: makale araması
+
+- Canlı denemede tek dizine bağlı arama yanıt vermedi. Arama artık üç açık dizine aynı anda soruluyor, biri kapalıysa diğerleri yeter.
 
 ## Kapsam sınırları
 

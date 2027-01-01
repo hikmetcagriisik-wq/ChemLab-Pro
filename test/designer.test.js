@@ -102,3 +102,12 @@ test('the connector checks a recipe written from an empty page',async()=>{
  const good=(await call({talep:'yoğurt için pembe',bicim:'water',recete:[{kimlik:'beet',yuzde:45},{kimlik:'glycerin',yuzde:20},{kimlik:'water',yuzde:35}]})).result.structuredContent;assert.equal(good.geçti,true);assert.ok(good.sonuç.doz);
  const bad=(await call({talep:'gazoz için mavi',bicim:'water',recete:[{kimlik:'spirulina',yuzde:12},{kimlik:'water',yuzde:88}]})).result.structuredContent;assert.equal(bad.geçti,false);assert.ok(bad.redNedeni.length);
 });
+test('one refusing index never hides the other open indexes',async()=>{
+ const {articles}=require('../expert-open-research'),seen=[],json=x=>new Response(JSON.stringify(x),{status:200});
+ const doaj={results:[{bibjson:{title:'Betanin stability in food',year:'2021',identifier:[{type:'doi',id:'10.1234/a'}],abstract:'Betanin loss was lower at pH 5 than at pH 3 during storage.'}},{bibjson:{title:'Unrelated surgery',identifier:[{type:'doi',id:'10.1234/b'}]}}]};
+ const some=await articles(['betanin','stability','food'],async u=>{seen.push(String(u));return String(u).includes('doaj')?json(doaj):new Response('',{status:403})});
+ assert.equal(seen.length,3);assert.deepEqual(some.map(x=>x.url),['https://doi.org/10.1234/a']);assert.match(some[0].abstract,/pH 5/);
+ const same=await articles(['betanin'],async u=>String(u).includes('crossref')?json({message:{items:[{type:'journal-article',DOI:'10.1234/A',title:['Betanin colour']}]}}):String(u).includes('doaj')?json(doaj):json({resultList:{result:[]}}));assert.equal(same.length,1);
+ await assert.rejects(articles(['betanin'],async()=>new Response('',{status:403})),e=>e.states.doaj===403&&e.states.epmc===403);
+ const {createEvidence}=require('../mentor-evidence');let n=0;const e=createEvidence({search:async()=>{n++;throw Error('x')}});await assert.rejects(e.look('betalain','acid'));await assert.rejects(e.look('betalain','acid'));assert.equal(n,2,'a failure is not cached');
+});
