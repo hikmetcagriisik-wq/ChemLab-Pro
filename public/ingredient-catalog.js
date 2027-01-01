@@ -17,10 +17,10 @@ red_cabbage|Kırmızı lahana antosiyanini|E163|water|2-8|85|5-60|ok|Asitte pemb
 grape_skin|Üzüm kabuğu ekstraktı|E163|water|2-4.5|85|5-60|ok|Bordo-mor ton|Sülfit alerjen beyanını ve proteinle çökelmeyi denetleyin.
 hibiscus|Hibiskus ekstraktı|E163|water|2-4|80|5-60|ok|Canlı kırmızı ve ekşi tat|Tat etkisi ve ısı kaybı yüksektir.
 elderberry|Mürver antosiyanini|E163|water|2-4.5|80|5-60|ok|Koyu kırmızı-mor|Isı ve askorbik asitle solma.
-beet|Kırmızı pancar / betanin|E162|water|4-6|70|5-70|ok|Pembe-kırmızı, pH 4–6 aralığında tonu sabit|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
+beet|Kırmızı pancar / betanin|E162|water|3.5-7|70|5-70|ok|Pembe-kırmızı, pH 4–6 aralığında tonu sabit|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
 carmine|Karmin / karminik asit|E120|water|4-8|120|1-10|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Karmin pH 4 altında çökebilir, karminik asit asitte turuncuya döner. Asitli ürün için aside dayanıklı form isteyin. Hayvansaldır, alerji beyanını doğrulayın.
 spirulina|Spirulina / fikosiyanin|—|water|4.5-7.5|45|2-40|food|Doğal mavi|45 °C üstünde ve pH 4,5 altında çöker veya solar. En son ve soğuk ekleyin.
-jagua|Jagua mavisi (genipin-glisin)|—|water|3-8|100|1-10|check|Isıya dayanıklı mavi|EFSA görüşü olumlu, ancak AB yetki kararı bulunamadı. Karar yayımlanmadan kullanmayın.
+jagua|Jagua mavisi (genipin-glisin)|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi|EFSA 2025 görüşü olumlu, ancak AB yetki kararı bulunamadı. Karar yayımlanmadan kullanmayın.
 gardenia_blue|Gardenya mavisi|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi, bazı Asya pazarlarında ve ABD'de|AB'de izinli katkı değildir. Türkiye için de resmî listeyi denetleyin.
 gardenia_yellow|Gardenya sarısı (krosin)|—|water|3-8|90|1-10|no|Parlak sarı|AB'de izinli katkı değildir.
 butterfly_pea|Kelebek sarmaşığı ekstraktı|—|water|3-8|80|1-20|no|pH'a göre mavi-mor|AB'de yeni gıda ve katkı durumunu doğrulamadan kullanmayın.
@@ -57,8 +57,18 @@ brilliant_blue|Parlak mavi|E133|water|2-9|150|1-100|ok|Sentetik mavi|Kategori s�
 indigotine|İndigotin|E132|water|3-7|100|1-100|ok|Sentetik lacivert|Işık ve oksidana duyarlı.
 lake|Alüminyum lak pigment|—|dispersion|4-9|150|5-40|check|Yağda ve kuru üründe renk|Alüminyum alımı ve ana boyanın sınırı birlikte denetlenir.
 spinach|Ispanak ekstraktı|—|dispersion|5-8|70|5-50|food|Yeşil, renklendirici gıda|Nitrat ve ton kaybı.
-beet_powder|Pancar tozu|—|water|4-6|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
-tomato_col|Domates konsantresi|—|dispersion|3-5|100|5-100|food|Kırmızı-turuncu|Tat ve partikül etkisi.`,
+beet_powder|Pancar tozu|—|water|3.5-7|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
+tomato_col|Domates konsantresi|—|dispersion|3-5|100|5-100|food|Kırmızı-turuncu|Tat ve partikül etkisi.
+black_carrot_juice|Konsantre siyah havuç suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pH 3 civarında kırmızı, 4–5 arasında mor-pembe|Seçici saflaştırılmışsa katkı sayılır. Üretim yöntemini yazılı isteyin.
+purple_potato_juice|Konsantre mor patates suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pembe-mor|Nişasta bulanıklığı ve sınıf beyanı.
+radish_juice|Konsantre kırmızı turp suyu|—|water|2-4.5|85|5-80|food|Renklendirici gıda, parlak kırmızı|Kükürtlü koku ve sınıf beyanı.
+beet_juice|Konsantre kırmızı pancar suyu|—|water|3.5-7|70|5-80|food|Renklendirici gıda, pembe-kırmızı|Isı ve ışıkta solar. Toprak tadını denetleyin.
+carrot_juice|Konsantre turuncu havuç suyu|—|water|3-7.5|95|5-80|food|Renklendirici gıda, sarı-turuncu ve hafif bulanık|Karoten parçacıkları çökebilir, tadı hissedilir.
+turmeric_root|Öğütülmüş zerdeçal kökü|—|dispersion|2.5-7|110|5-60|food|Renklendirici gıda, sıcak sarı|Işıkta solar. Kurşun ve tağşiş analizi isteyin.
+pepper_ground|Öğütülmüş kırmızı biber|—|dispersion|2-9|100|5-60|food|Renklendirici gıda, turuncu-kırmızı|Aflatoksin/okratoksin ve mikrobiyal yük.
+red_palm|Kırmızı palm yağı|—|oil|2-9|120|5-95|food|Doğal karotenli turuncu yağ|Oda sıcaklığında yarı katıdır. Palm beyanı ve tat etkisi.
+cocoa|Alkalize kakao tozu|—|dispersion|5-8|150|5-60|food|Kahverengi ve kakao tadı|Çökme ve kadmiyum analizi.
+spirulina_acid|Aside dayanıklı spirulina formu|—|water|2.8-7.5|60|2-40|check|Asitli üründe doğal mavi|Yalnız tedarikçinin belgelediği korumalı form (çoğunlukla karragenan kompleksi). Düz spirulina pH 4,6 civarında çöker. İçindeki katkıyı beyan edin.`,
  carrier:`
 md10|Maltodekstrin DE 10–12|—|dry|3-8|180|5-80|food|Sprey kurutmada ana duvar maddesi, yapışmayı azaltır|Emülgatör değildir. Yağı tek başına tutmaz.
 md18|Maltodekstrin DE 17–19|—|dry|3-8|170|5-80|food|Hızlı çözünür, düşük viskoziteli besleme|DE yükseldikçe nem çekme ve yapışma artar.
@@ -118,7 +128,8 @@ ca_hydroxide|Kalsiyum hidroksit|E526|dispersion|9-12.5|100|0.05-2|ok|Alkali ve k
 ammonia|Amonyum hidroksit|E527|water|8-12|40|0.05-3|ok|Karmin çözme ve E150c/d prosesi|Zehirli buhar. Yalnız kapalı ve havalandırmalı tesis.
 na_phosphate|Sodyum fosfatlar|E339|water|4-9|150|0.05-2|ok|Mavi ve protein için tampon|Fosfat sınırı.
 k_citrate|Potasyum sitrat|E332|water|4-8|150|0.1-5|ok|Sodyumsuz tampon|Acı tat.
-ca_lactate|Kalsiyum laktat|E327|dry|5-8|150|0.1-5|ok|Toz laktik nota ve doku|Protein çökmesi.`,
+ca_lactate|Kalsiyum laktat|E327|dry|5-8|150|0.1-5|ok|Toz laktik nota ve doku|Protein çökmesi.
+lemon_juice|Konsantre limon suyu|—|water|2-5|100|0.2-10|food|E kodu olmadan pH düşürür|Asit oranı lota göre değişir, pH ile dozlayın.`,
  emulsifier:`
 lecithin_sf|Ayçiçek lesitini (HLB ≈4–8)|E322|oil|3-9|120|0.2-3|ok|Temiz etiketli yardımcı emülgatör, toz ıslatma|Tek başına su-yağ tutmaya çoğu kez yetmez.
 lecithin_soy|Soya lesitini (HLB ≈4–8)|E322|oil|3-9|120|0.2-3|ok|Çikolata ve yağda akış|Soya alerjeni.

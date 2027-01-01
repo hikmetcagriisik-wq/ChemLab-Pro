@@ -4,7 +4,7 @@
 // Pure functions: no request, no storage. A model text can never change a recipe by itself.
 (function(root){
  const node=typeof module!=='undefined'&&module.exports;
- const C=node?require('./ingredient-catalog'):root.CLCatalog,L=node?require('./column-line'):root.CLColumn,M=node?require('./mentor'):root.CLMentor;
+ const C=node?require('./ingredient-catalog'):root.CLCatalog,L=node?require('./column-line'):root.CLColumn,M=node?require('./mentor'):root.CLMentor,E=node?require('./evaluation'):root.CLEval;
  const f=(v,d=2)=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:d});
  const TOPICS={better:'Reçeteyi daha doğru hale getir. Oran, bileşen ve proses hatalarını bul, yalnız gerekli değişiklikleri öner.',
   risk:'Bu denemede en olası hata ve riskleri, belirtisini ve çözümünü açıkla.',
@@ -23,12 +23,12 @@
  const amount=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b?v:null;
 
  /* ---------- what a model may see ---------- */
- const GROUPS={water:['liquid','acid','thickener','preservative','antioxidant'],oil:['liquid','antioxidant','emulsifier'],ow:['liquid','emulsifier','thickener','acid','antioxidant','preservative'],
+ const GROUPS={water:['liquid','acid','thickener','preservative','antioxidant'],susp:['liquid','antioxidant','emulsifier'],oil:['liquid','antioxidant','emulsifier'],ow:['liquid','emulsifier','thickener','acid','antioxidant','preservative'],
   wo:['liquid','emulsifier','antioxidant','acid'],solubil:['liquid','emulsifier','antioxidant','acid','preservative'],dry:['carrier','acid','aid'],spray:['carrier','acid','emulsifier','antioxidant'],
   'glaze-oil':['glaze','liquid','emulsifier','antioxidant'],'glaze-water':['glaze','liquid','thickener','acid','preservative'],'glaze-emulsion':['glaze','liquid','emulsifier','thickener','acid','preservative'],'glaze-alcohol':['glaze','liquid']};
  function menu(family,kind,colour,used=[]){
   const groups=family==='seasoning'?['seasoning','acid','aid','carrier']:GROUPS[kind]||[],hues=family==='colour'?M.pigmentsFor(colour):[];
-  const fits=x=>groups.includes(x.group)&&!['no','check'].includes(x.eu)&&!(kind==='water'&&x.phase==='oil')&&!(['oil','glaze-oil'].includes(kind)&&x.phase==='water')&&!((kind==='dry')&&x.phase==='water'&&!['gum_arabic'].includes(x.id)&&x.group!=='acid');
+  const fits=x=>groups.includes(x.group)&&!['no','check'].includes(x.eu)&&!(kind==='water'&&x.phase==='oil')&&!(['oil','susp','glaze-oil'].includes(kind)&&x.phase==='water')&&!((kind==='dry')&&x.phase==='water'&&!['gum_arabic'].includes(x.id)&&x.group!=='acid');
   return C.items.filter(x=>!used.includes(x.id)&&(fits(x)||hues.includes(x.id))).map(x=>x.id);
  }
  // The wire holds catalogue ids, generic numbers and fixed observation codes only.
@@ -48,7 +48,7 @@
    if(!m||p===null)return null;
    rows.push({id:m.id,madde:m.name,kod:m.code,yüzde:p,işlev:m.role});
   }
-  const pigment=Object.hasOwn(L.PIGMENTS,raw.pigment||'')?L.PIGMENTS[raw.pigment]:null;
+  const pigment=Object.hasOwn(L.PIGMENTS,raw.pigment||'')?L.design({pigment:raw.pigment,variant:Object.hasOwn(L.VARIANTS[raw.pigment]||{},raw.variant||'')?raw.variant:null}).profile:null;
   if(family==='extraction'?!pigment:!rows.length)return null;
   const kind=oneOf(raw.kind,[...Object.keys(GROUPS),'extraction']),seen=observed(family,raw.observed);
   const out={ürünAilesi:family,renk:M.COLOURS.find(x=>x.id===raw.colour)?.name||null,uygulama:M.APPS.find(x=>x.id===raw.app)?.name||null,
@@ -97,7 +97,7 @@
  /* ---------- verification by calculation ---------- */
  // Fillers in order of preference; the first with enough room absorbs the difference.
  const FILL=['water','md10','md18','resistant_dextrin','trehalose','mct','ho_sunflower','sunflower','rapeseed','ethanol','corn_starch','sucrose','glucose_syrup'];
- const ACID=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder'];
+ const ACID=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const nice=v=>Number(v.toFixed(4));
  const named=id=>{const m=C.get(id);return m.name+(m.code?' ('+m.code+')':'')};
  const fresh=(id,pct)=>{const m=C.get(id);return {id,name:named(id),pct,kg:0,role:m.role,watch:m.watch,group:m.group}};
@@ -116,10 +116,11 @@
   for(const r of out)r.kg=batch*r.pct/100;
   return {rows:out};
  }
- function findings(rows,{kind='',family='',ph=null,temp=null,vegan=false,halal=false}){
+ function findings(rows,{kind='',family='',colour=null,tone=null,ph=null,temp=null,vegan=false,halal=false}){
   const list=M.audit(rows,{kind,ph,temp:family==='colour'?temp:null,vegan}).filter(x=>x.level!=='ok'),ids=rows.map(r=>r.id),add=(level,text)=>list.push({agent:'rule',level,text}),has=x=>ids.includes(x);
   const lead=rows.find(r=>C.get(r.id)?.group==='colour');
   if(family==='colour'&&!lead)add('stop','Reçetede renk maddesi kalmadı.');
+  if(family==='colour'&&lead)for(const x of E.hue(rows,{colour,tone,ph}))add(x.level,x.text);
   if(halal)for(const id of ids)if(M.HALAL.has(id))add('stop',C.get(id).name+' helal talebinde ayrıca karar ister.');
   for(const r of rows){const p=C.get(r.id)?.pilot;if(p&&r.pct>p[1]*3)add('stop',C.get(r.id).name+' %'+f(r.pct)+', bilinen deneme aralığının üç katından fazla.')}
   if(has('calcium_carbonate')&&!['dry','spray'].includes(kind)&&ACID.some(has))add('stop','Kalsiyum karbonat asitle çözünür ve gaz çıkarır.');
@@ -168,7 +169,7 @@
   const n=(route.round||0)+1,title=route.title.replace(/ · ortak sürüm \d+$/,'')+' · ortak sürüm '+n;
   const out={...route,id:route.id.replace(/~\d+$/,'')+'~'+n,title,round:n,rows:c.rows,pigments:c.rows.filter(r=>C.get(r.id).group==='colour').map(r=>r.id),reviewers:[...new Set([...(route.reviewers||[]),...by])],from:route.rows,
    steps:[{title:'Ortak sürüm değişikliği',how,why:'Aşağıdaki adımlar ilk reçete için yazıldı. Bu notla birlikte uygulayın.',watch:'Önce 1 kg deneyin ve ilk reçeteyi yanında şahit olarak üretin.'+(route.kind==='spray'?' Kuru madde değiştiyse sprey beslemeyi yeniden hesaplayın.':'')},...route.steps.filter(s=>s.title!=='Ortak sürüm değişikliği')]};
-  out.review=M.review(brief,out);return out;
+  M.assess(brief,out);return out;
  }
 
  /* ---------- how much is actually proven ---------- */
