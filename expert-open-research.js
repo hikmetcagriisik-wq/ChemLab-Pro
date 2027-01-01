@@ -161,7 +161,7 @@ async function collectOpenResearch(brief,evidence,{fetchImpl=fetch,signal}={}){
 // Fixed-term article lookup over three open indexes at once: one refusing index never hides the others.
 const FIELD=/food|colou?r|pigment|stabil|beverage|emulsi|storage|encapsul|coating|powder|dye/i;
 // Same words, other sciences: crop genetics, medicine and market studies do not help a recipe.
-const OTHER=/\bgen(?:e|es|ome|omic|etic)|transcript|cultivar|biotype|seedling|\blea(?:f|ves)\b|\bleaved|phenotyp|genotyp|breeding|biosynth|fertili|root yield|cancer|tumou?r|\bmice\b|\brats?\b|clinical|patient|plasma|nephro|neuro|diabet|sales|package siz|solar cell|sensor/i;
+const OTHER=/\bgen(?:e|es|ome|omic|etic)|transcript|cultivar|biotype|seedling|\blea(?:f|ves)\b|\bleaved|phenotyp|genotyp|breeding|biosynth|fertili|root yield|cancer|tumou?r|\bmice\b|\brats?\b|clinical|patient|plasma|nephro|neuro|diabet|sales|package siz|solar cell|sensor|indigo|photocatal|wastewater|promoter region|probiotic|aging/i;
 const FOOD=/food|beverage|drink|juice|yog|dairy|milk|ice cream|confection|candy|chocolate|bakery|stabil|degrad|encapsul|emulsi|spray|colou?r|storage/i;
 async function articles(terms,fetchImpl=fetch){
  const t=terms.slice(0,4).map(x=>String(x).replace(/[^a-zA-Z0-9 -]/g,'').trim()).filter(Boolean);if(!t.length)return [];
