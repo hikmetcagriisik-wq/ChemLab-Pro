@@ -197,3 +197,4 @@ body.rd-modern:not(.appClassic) main.container{padding:14px 12px 28px!important}
 .factory[data-tool=dossier] .flds{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
 .verdict .deskRow{margin-top:6px}
 #deskNext[hidden]{display:none}
+.dossierGo{width:100%;min-height:52px;font-size:17px}
