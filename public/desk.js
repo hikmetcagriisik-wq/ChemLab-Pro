@@ -13,7 +13,7 @@
  const LOG='chemlab_desk_log',LAST='chemlab_desk_last',PROFILE='chemlab_desk_profile';
  const STATE={wait:'Sırada',run:'Çalışıyor',done:'Tamamlandı',off:'Çalışmadı',bad:'Tamamlanamadı',ask:'Bilgi bekliyor'},MARK={done:'✓',bad:'!',off:'–',wait:'',run:'',ask:'?'};
  let link={openai:false,claude:false,models:{},known:false},watchers=[],api={};
- const live=()=>link.openai||link.claude,designer=()=>link.claude?'Claude':link.openai?'ChatGPT':null;
+ let openDesk=()=>{};const live=()=>link.openai||link.claude,designer=()=>link.claude?'Claude':link.openai?'ChatGPT':null;
  async function status(){
   try{const r=await fetch('/api/mentor/status',{cache:'no-store'}),x=await r.json();link={openai:x.openai===true,claude:x.claude===true,models:x.models||{},known:true}}catch{link={...link,known:false}}
   for(const w of watchers)w();return link;
@@ -57,7 +57,7 @@
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));
   host.append(make('h4','Bugün yapılacak deneme'),list([kg>1?'Önce 1 kg deneyin. '+f(kg,1)+' kg tartımı deneme tutunca yapın.':'1 kg deneyin, renksiz bir şahit ayırın.',...(r.checks||[]).slice(0,3)]));
   const act=make('div',null,'deskRow'),said=make('p',null,'deskNote');said.setAttribute('role','status');
-  if(r.rows.length)act.append(button('Deneme günlüğüne ekle',()=>{said.textContent=window.MentorPanel.trial(d,index)?'Eklendi. Sonucu Çalışmalarım bölümüne yazın, sıradaki adımı söylesin.':'Günlük dolu veya kaydedilemedi.'}));
+  if(r.rows.length)act.append(button('Deneme günlüğüne ekle',()=>{said.textContent=window.MentorPanel.trial(d,index)?'Eklendi. Sonucu Kayıtlar bölümüne yazın, sıradaki adımı söylesin.':'Günlük dolu veya kaydedilemedi.'}));
   act.append(button('Yazdır veya PDF',()=>window.MentorPanel.sheet(d,index)),button('Sekmeleri doldur',()=>{said.textContent=window.MentorPanel.fillTabs(d,index).notes.join(' · ')+'. Araçlar bölümünden açabilirsiniz.'}));
   host.append(act,said);
   if(r.risks?.length)fold(host,'Neler ters gidebilir?',b=>b.append(risks(r.risks)));
@@ -66,10 +66,10 @@
 
  /* ---------- main ---------- */
  function mount(home,{openTool=()=>{},go=()=>{},match}={}){
-  const box=make('div',null,'desk');box.id='desk';
+  const box=make('div',null,'desk');box.id='desk';openDesk=()=>go('danisman');
   const ask=make('section',null,'deskAsk'),q=make('textarea');q.id='deskAsk';q.rows=3;q.maxLength=1000;q.placeholder='Örn. Gazoz için koyu mor renk';q.setAttribute('aria-label','Ne yapmak istiyorsunuz?');
   const out=make('div',null,'desk'),team=make('section',null,'deskCard'),main=make('section',null,'deskCard'),more=make('div',null,'desk'),seat=make('div',null,'desk');out.id='deskOut';team.id='deskTeam';main.id='deskMain';
-  const EX=['Gazoz için koyu mor','Emülsiyon ayrışıyor, neden?','Ketçap reçetesi','Siyah havuç ekstraksiyonu','Elimdekilerle ne yapabilirim?'];
+  const EX=['Gazoz için koyu mor','Müşterim jelibon için kırmızı istiyor','Emülsiyon ayrışıyor, neden?','E150d karamel kontrolü','Renk gücü ölçümü','Siyah havuç ekstraksiyonu','Ketçap reçetesi'];
   const ex=make('div',null,'deskEx');for(const t of EX)ex.append(button(t,()=>{q.value=t;run()}));
   const check=(text,id)=>{const l=make('label'),n=make('input');n.type='checkbox';if(id)n.id=id;l.append(n,make('span',text));return [l,n]};
   const profile=load(PROFILE,{}),[lc,clean]=check('E-kodsuz'),[lv,vegan]=check('Vegan'),[lh,halal]=check('Helal'),[la,ai]=check('Yapay zekâ ekibi de çalışsın','deskAi'),kg=make('input');kg.inputMode='decimal';kg.placeholder='kg';kg.id='deskKg';kg.setAttribute('aria-label','Kaç kg');
@@ -103,7 +103,7 @@
    if(u.intent==='empty'){warn.textContent=u.say;q.focus();return}
    const id=begin();if(!resume)save(LAST,{text:u.text,at:Date.now(),opts:{clean:o.clean,vegan:o.vegan,halal:o.halal}});
    if(!resume)setTimeout(()=>team.scrollIntoView({block:'start',behavior:'auto'}),0);
-   ({design:design,product:product,trouble:trouble,lab:lab,ingredient:ingredient,stock:stock,improve:improve,match:toMatch,market:toMarket,unclear:unclear})[u.intent](u,o,id,resume);
+   ({design:design,product:product,trouble:trouble,lab:lab,ingredient:ingredient,stock:stock,improve:improve,match:toMatch,market:toMarket,factory:factory,unclear:unclear})[u.intent](u,o,id,resume);
   }
   const understood=text=>agent('read','Talep çözümleyici','Cümlenizi okur','done',text);
   const memory=u=>{const n=past(u);return agent('memory','Hafıza','Bu cihazdaki kayıtlar','done',n?n+' benzer talebiniz kayıtlı.':'Benzer kayıt yok, ilk çalışma.')};
@@ -167,7 +167,7 @@
   /* ---- Claude through the person's own app, when the server has no Claude key ---- */
   function guest(d,body,review,current,show){
    if(link.claude||!link.known&&!navigator.onLine)return;
-   const card=make('section',null,'deskCard deskClaude'),note=make('p',null,'deskNote'),t=make('textarea'),a=make('a','Claude’a tasarlat','btn btn-primary');note.setAttribute('role','status');
+   const card=make('section',null,'deskCard deskClaude'),note=make('p',null,'deskNote'),t=make('textarea'),asks=['measure','caramel','customer'].includes(body.matter?.kind),a=make('a',asks?'Claude’a yorumlat':'Claude’a tasarlat','btn btn-primary');note.setAttribute('role','status');
    const matter=!!body.matter,pack=body.packet,facts=matter?[]:window.CLEvidence.facts(window.CLEvidence.topics(d.routes[0],d.brief)).slice(0,6);
    const ctx=matter?S.matter(body.matter):null,full=matter?(()=>{const r=S.matterRequest('claude',ctx);return r.system+'\n\nYanıtı tek bir JSON kod bloğu olarak ver.\n\nVERİ:\n'+r.user})():S.relay('claude',pack,facts);
    let code=null,poll=null,used=false;
@@ -185,7 +185,7 @@
     else try{accept(S.read(x))}catch(e){note.textContent=e.message}});
    t.rows=2;t.maxLength=80000;t.placeholder='Gerekirse Claude’un yanıtını buraya yapıştırın';t.setAttribute('aria-label','Claude yanıtı');
    const r=make('div',null,'deskRow');r.append(a);
-   card.append(make('h3','Claude’u masaya alın'),make('p','Sunucuda Claude anahtarı yok. Kendi Claude uygulamanız ek API ücreti olmadan tasarlayabilir. '+(link.openai?'Dönünce ChatGPT denetler.':'')),r,note);
+   card.append(make('h3','Claude’u masaya alın'),make('p','Sunucuda Claude anahtarı yok. Kendi Claude uygulamanız ek API ücreti olmadan '+(asks?'yorumlayabilir. ':'tasarlayabilir. ')+(link.openai?'Dönünce ChatGPT denetler.':'')),r,note);
    fold(card,'Claude’da ChemLab bağlayıcısı yoksa',b=>{const k=make('div',null,'deskRow');k.append(read);b.append(make('p','Görev metni panonuzda. Claude’a yapıştırıp gönderin, yanıtını kopyalayın ve aşağıdaki düğmeye basın.'),t,k)});
    seat.replaceChildren(card);
    if(!matter)post('/api/mentor/desk',{packet:pack}).then(x=>{code=x.code;point()},()=>{});
@@ -226,6 +226,11 @@
   function plain(u,title,nodes,engine){if(!['unclear'].includes(u.intent))remember(u.text,title,u.intent);drawTeam(team,[understood(title),engine,agent('ai','Claude ve ChatGPT','','off','Bu soru için gerekmedi, ücret oluşmadı.')]);main.append(make('h3',title),...nodes)}
   function lab(u){plain(u,'Ölçüm yorumu',[...u.rows.map(r=>verdict(r.name+' '+f(r.value,3)+(r.name==='Nem'||r.name==='Verim'?' %':''),[r.text],r.level==='ok'?'':r.level)),make('p','Yorum genel eşiklere dayanır. Kabul sınırını ürün şartnameniz belirler.','deskNote')],agent('engine','Laboratuvar yorumcusu','Yerel bilgi','done',u.rows.length+' değer okudu.'))}
   function ingredient(u){const x=u.item;plain(u,x.name+(x.code&&x.code!=='—'?' · '+x.code:''),[make('p',x.role+'. '+x.watch),list([x.ph?'Çalıştığı pH: '+x.ph.map(v=>f(v,1)).join(' – '):null,x.maxC?'Dayandığı en yüksek sıcaklık: '+x.maxC+' °C':null,x.pilot?'Deneme aralığı: %'+x.pilot.map(v=>f(v,2)).join(' – '):null,'AB durumu: '+x.eu].filter(Boolean)),...x.near.length?[make('h4','Yerine denenebilecekler'),list(x.near.map(y=>y.name+': '+y.role)),make('p','Bire bir değiştirmeyin. Oranı 1 kg denemeyle yeniden bulun.','deskNote')]:[]],agent('engine','Hammadde rehberi','Yerel bilgi','done',C.items.length+' madde içinde buldu.'))}
+  // A factory job opens its own small form right here, already filled from the sentence.
+  function factory(u){const W=window.ChemFactory,name=W.title(u.tool);remember(u.text,name,'factory');drawTeam(team,[understood(name),memory(u),agent('engine','Fabrika uzmanı','Yerel hesap','done','Aşağıdaki form cümlenizden dolduruldu, eksikleri siz yazın.'),agent('ai','Claude ve ChatGPT','','off','İsterseniz sonucun altından iki uzmana danışın.')]);main.append(make('h3',name));W.draw(u.tool,main,u.pre)}
+  // Numbers from a factory form go to the two models; the form itself stays where it is.
+  function consult({title,matter,lines=[]},resume){go('danisman');const id=begin();q.value='';save(LAST,{text:'',consult:{title,matter,lines},at:Date.now()});delete main.dataset.kg;main.append(make('h3',title),...lines.length?[verdict('Uygulamanın hesabı',lines)]:[]);
+   remember(title,'İki uzmana danışıldı','consult');matterRun({text:title,intent:'consult',goals:[]},id,matter,[understood(title),agent('engine','Fabrika uzmanı','Yerel hesap','done','Ölçüm ve hesaplar hazır.')],resume);if(!resume)setTimeout(()=>team.scrollIntoView({block:'start'}),0)}
   function unclear(u){plain(u,'Bir bilgi daha gerekli',[make('p','Hangisi size yakın?'),(()=>{const d=make('div',null,'deskAlts');for(const [t,a] of [['Renklendirici','Yoğurt için pembe renk'],['Çeşni','Barbekü çeşnisi'],['Parlatıcı','Draje parlatıcısı'],['Ekstraksiyon','Siyah havuç ekstraksiyonu'],['Hazır ürün','Ketçap reçetesi'],['Üretim sorunu','Ürünüm ayrışıyor, neden?']]){const b=button('',()=>{q.value=a;q.focus();q.scrollIntoView({block:'center'})});b.append(make('span',t),make('small','Örnek: '+a));d.append(b)}return d})()],agent('engine','Koordinatör','','ask','Hangi ürün veya sorun olduğunu söylemeniz yeterli.'))}
   function toMatch(u){const r=make('div',null,'deskRow');r.append(button('Renk eşitleme aracını aç',()=>match?.(),'btn btn-primary'));plain(u,'Referans renge yaklaşma',[make('p','Referansın ve numunenizin L*, a*, b* değerlerini girince araç hangi yöne düzelteceğinizi hesaplar.'),list(['İki numuneyi aynı kapta, aynı ışıkta ve aynı seyreltmede ölçün.','Önce ton yönünü (a*, b*), sonra koyuluğu (L*) düzeltin.','Her denemede dozu en çok %10 değiştirin.']),r],agent('engine','Renk uzmanı','','ask','Ölçüm değerlerinizi bekliyor.'))}
   function toMarket(u){const r=make('div',null,'deskRow');r.append(button('Sektör bölümünü aç',()=>go('takip'),'btn btn-primary'));plain(u,'Pazar ve sektör takibi',[make('p','Resmî duyurular, geri çağırmalar ve rakip haberleri Sektör bölümünde günlük toplanır.'),r],agent('engine','Sektör izleyicisi','','done','Kaynaklar Sektör bölümünde.'))}
@@ -251,13 +256,14 @@
    if(last.job&&Date.now()-last.jobAt<55*60000){if(last.opts){clean.checked=!!last.opts.clean;vegan.checked=!!last.opts.vegan;halal.checked=!!last.opts.halal}setTimeout(()=>{try{run(last.text,{resume:last.job})}catch{}},0)}
    else{const b=button('Son talebim: '+last.text.slice(0,60),()=>run(last.text));ex.prepend(b)}
   }
-  refresh();void status();api={run};return box;
+  if(last?.consult&&last.job&&Date.now()-last.jobAt<55*60000)setTimeout(()=>{try{consult(last.consult,last.job)}catch{}},0);
+  refresh();void status();api={run,consult};return box;
  }
 
  /* ---------- saved consultations ---------- */
  function history(host,go){
   const box=make('section',null,'deskCard');
-  const draw=()=>{const all=load(LOG,[]),g=make('div',null,'deskAlts');for(const x of (Array.isArray(all)?all:[]).slice(0,40)){if(typeof x?.text!=='string')continue;const b=button('',()=>{go('danisman');api.run(x.text)});b.append(make('span',x.text),make('small',(x.title||'')+' · '+new Date(x.at).toLocaleString('tr-TR')));g.append(b)}
+  const draw=()=>{const all=load(LOG,[]),g=make('div',null,'deskAlts');for(const x of (Array.isArray(all)?all:[]).slice(0,40)){if(typeof x?.text!=='string')continue;const b=button('',()=>{if(x.intent==='consult'){go('fabrika');return}go('danisman');api.run(x.text)});b.append(make('span',x.text),make('small',(x.title||'')+' · '+new Date(x.at).toLocaleString('tr-TR')));g.append(b)}
    box.replaceChildren(make('h3','Taleplerim'),make('p',g.children.length?'Dokununca yeniden açılır. Yalnız bu cihazda durur.':'Danış bölümünde yaptığınız çalışmalar burada birikir.','deskNote'),g);
    if(g.children.length)box.append(button('Talep listesini temizle',()=>{if(confirm('Talep listesi silinsin mi? Deneme günlüğünüz kalır.')){save(LOG,[]);draw()}}))};
   draw();document.addEventListener('chemlab-desk-log',draw);host.prepend(box);return box;
@@ -292,5 +298,5 @@
  function badge(go){
   const b=make('button');b.type='button';b.id='appStatus';b.onclick=()=>go('ayar');const draw=()=>{b.replaceChildren();for(const [k,n] of [['claude','Claude'],['openai','ChatGPT']]){const s=make('span');s.dataset.on=link.known?(link[k]?'yes':'no'):'';s.append(make('i'),n);b.append(s)}b.setAttribute('aria-label',link.known?'Claude anahtarı '+(link.claude?'tanımlı':'yok')+', ChatGPT anahtarı '+(link.openai?'tanımlı':'yok')+'. Bağlantıları aç':'Bağlantılar denetleniyor')};watchers.push(draw);draw();return b;
  }
- window.ChemDesk={mount,history,links,badge,status,run:t=>api.run?.(t)};
+ window.ChemDesk={mount,history,links,badge,status,run:t=>{openDesk();api.run?.(t)},consult:x=>api.consult?.(x)};
 })();

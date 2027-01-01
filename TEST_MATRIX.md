@@ -1,5 +1,10 @@
 # Kabul matrisi
 
+## Stüdyo v185 · Fabrika masası
+
+- node --test test/factory.test.js ile E1%, pigment yüzdesi, renk gücü, indeksler, cihaz dosyası okuma, ΔE, ortak karar, standartlaştırma kütle dengesi, karamel renk yoğunluğu, eşdeğer renk bazında sınırlar, 4-MEI, reaktör enerji ve basınç hesabı, müşteri önerileri, cümleden araç seçimi ve modele giden verinin metin içermemesi sınanır.
+- node scripts/browser-factory.cjs ile 320, 390 ve 1280 pikselde altı araç, CSV yükleme, sertifika ve plan yazdırma, okunabilirlik, tek model isteği ve yenilemede ikinci istek açılmaması sınanır. Sağlayıcı sentetiktir.
+
 ## Stüdyo v184 · Tek kutulu danışman
 
 - node --test test/team.test.js ile talep yönlendirme, ürün reçetelerinin %100 toplamı, sorun nedenleri, tasarım ve denetim sırası, sağlayıcı başına tek çağrı, tek sağlayıcının açık bildirimi, iptal, Claude masası ve veri sınırı sınanır. Yanıtlar sentetiktir.

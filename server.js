@@ -1779,6 +1779,9 @@ require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRat
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
 // Connector sign-in discovery: this server has none, and a web page here reads as a broken one.
 app.use(['/.well-known','/authorize','/token','/register'],(_req,res)=>res.status(404).json({error:'not_found'}));
+// Manual pictures stay out of the offline shell, they would triple its size.
+app.use('/rehber',express.static(path.join(__dirname,'guide'),{index:false,redirect:false,maxAge:'1d'}));
+app.get('/kilavuz',(_req,res)=>{res.set('Cache-Control','no-cache');res.sendFile(path.join(__dirname,'public','kilavuz.html'))});
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
   res.set('Cache-Control','no-cache');

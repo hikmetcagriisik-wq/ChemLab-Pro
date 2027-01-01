@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v185 · Fabrika masası
+
+Sonraki adımlar: karamel sınırlarını ve ihracat durumlarını resmî metinden tek tek doğrulama, ısı geçiş katsayısını gerçek parti süresiyle kalibre etme, renk ölçümlerini lot bazında eğilim kaydına alma, eksik saf pigment değerlerini (lutein, aspir, klorofilin) resmî monograftan ekleme.
+
 ## v184 · Tek kutulu danışman
 
 Sonraki adımlar: gerçek Claude ve OpenAI yanıtlarıyla ortak reçetenin kabul oranını ve token kullanımını ölçme, ürün reçetelerini ve sorun nedenlerini laboratuvar sonuçlarıyla düzeltme, sunucu yeniden başlasa da süren kalıcı iş kaydı, gerçek iPhone Safari denemesi.

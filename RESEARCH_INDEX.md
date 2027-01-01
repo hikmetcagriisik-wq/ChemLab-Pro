@@ -1,5 +1,9 @@
 # Kaynak dizini
 
+## v185 · Karamel, renk ölçümü ve pazar kaynakları
+
+Bağlantılar `public/factory.js` içindeki SRC listesindedir. Başlıcaları: [AB 231/2012](https://eur-lex.europa.eu/eli/reg/2012/231/2026-11-08/eng), [JECFA karamel monografı](https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/monograph11/additive-102-m11.pdf), [OEHHA 4-MEI](https://oehha.ca.gov/proposition-65/4-methylimidazole-4-mei-fact-sheet), [US 11,058,127](https://patents.justia.com/patent/11058127), [US 4,784,696](https://patents.justia.com/patent/4784696). Bu metinler arama özetleri düzeyinde okundu, tam metin erişimi bu ortamda kapalıydı.
+
 ## v183 · Renk kararlılığı ve emülsiyon bulguları
 
 Bağlantı, yıl ve kısa bulgu listesi `public/evidence.js` içindedir. Kaynaklar makale özeti düzeyinde okundu. Canlı arama Europe PMC, DOAJ ve Crossref üzerinden, yalnız sabit İngilizce terimlerle yapılır.

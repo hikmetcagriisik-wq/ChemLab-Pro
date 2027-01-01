@@ -1,0 +1,32 @@
+# v185 kabul kaydı
+
+Tarih: 1.1.2027. Kapsam: Fabrika bölümü, üç yeni MCP aracı, senaryolu kullanım kılavuzu.
+
+| Denetim | Sonuç |
+|---|---|
+| node --test | 987 test: 986 geçti, 1 atlandı (Windows’a özel) |
+| npm run check:release | Geçti |
+| Tarayıcı senaryoları | 45 senaryo geçti |
+| Genişlikler | Fabrika bölümünde 320, 390 ve 1280 pikselde yana kayma yok, açık ve koyu temada okunabilir |
+
+## Değişenler
+
+- Menüye **Fabrika** eklendi: müşteriye öneri, renk ölçümü, karamel E150 a–d, kalite planı ve sertifika, ihracat kontrolü, dersler. “Çalışmalarım” bölümünün adı **Kayıtlar** oldu, içeriği aynı.
+- Spektrofotometre ve Hunter Lab sonucu tek kararda birleşir. Cihazın CSV veya TXT dosyası okunur.
+- Karamelde renk yoğunluğu, ton indeksi, EBC, şartname, porsiyon başına 4-MEI, reaktör ısıtma ve soğutma süresi hesaplanır.
+- Aynı araçlar Danış kutusuna yazılan cümleden dolu açılır. Kişi isterse Claude ve ChatGPT aynı sayıları değerlendirir, gidecek veri önceden görünür.
+- MCP’ye `renk_olcum`, `karamel_kontrol`, `musteriye_oner` eklendi. Toplam 16 araç.
+- Kılavuz `/kilavuz` adresinde. Metni çevrimdışı da açılır, resimleri bağlantı ister.
+
+## Kapsam sınırları
+
+- Amonyum ve sülfit dozu verilmez. Reaktör hesabı tepkime ısısını ve amonyak basıncını içermez.
+- Lutein, aspir, klorofilin için saf pigment değeri doğrulanmadı. Bu pigmentlerde yüzde hesaplanmaz.
+- Mavi ve kahve indeks yöntem içi karşılaştırmadır.
+
+## Doğrulanmayanlar
+
+- Karamel sınırları ve ihracat durumları arama özetlerinden alındı, resmî tam metin bu ortamda açılamadı.
+- Gerçek Claude ve OpenAI yanıtı, gerçek iPhone ve Safari, Windows başlatıcıları, Edge, laboratuvar ve tesis denemesi.
+
+Özel arşiv, ürün adı veya tedarikçi bilgisi bu kayda ve depoya eklenmedi.

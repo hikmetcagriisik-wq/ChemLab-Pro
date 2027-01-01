@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v185 · Fabrika kuralları
+
+Pigment yüzdesi yalnız saf madde E1% değeri kaynaktan doğrulanan pigmentte hesaplanır, diğerlerinde referans lot istenir. Mavi ve kahve indeks genel standart değildir, aynı yöntemle ölçülmüş referansla karşılaştırılır. Esmerleşen lotta doz artırma önerilmez. Karamel sınırları kuru madde ve 0,1 renk yoğunluğu eşdeğerine çevrilerek karşılaştırılır. Amonyum ve sülfit dozu verilmez, tesisin doğrulanmış prosesi esastır. Su buharı basıncı hesabı amonyak ve tepkime gazını içermez. “Listede” kategori ve doz izni anlamına gelmez. KKN işaretleri adaydır. Müşteri, lot ve firma adı modele gitmez.
+
 ## v184 · Danışma kuralları
 
 Yapay zekâ reçetesi, denetlenmiş olsa da yerel kural kapısından geçmeden önerilmez. Toplamı %100 olmayan öneri gösterilmez. Tek model çalıştıysa “denetlendi” yazılmaz. Küf, gaz, şişme ve koku gibi bozulma işaretinde parti ayrılır, reçete ayarı önerilmez. Hazır ürün reçeteleri genel başlangıç değeridir, lezzet, raf ömrü ve mevzuat doğrulaması gerekir. Modele kullanıcının cümlesi değil, yalnız izinli kodlar gider.

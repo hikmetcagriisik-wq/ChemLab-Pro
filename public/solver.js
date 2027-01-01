@@ -1,10 +1,10 @@
 'use strict';
 // Understands one plain sentence: is it a recipe, a finished product, a production problem, a lab result,
-// a question about an ingredient or a wish such as "cheaper"? Everything runs on the device.
+// a question about an ingredient a wish such as "cheaper" or a factory job? Everything runs on the device.
 // Recipes and limits are generic trial starting points; they are not validated or legal values.
 (function(root){
  const node=typeof module!=='undefined'&&module.exports;
- const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,L=node?require('./column-line.js'):root.CLColumn;
+ const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,L=node?require('./column-line.js'):root.CLColumn,F=node?require('./factory.js'):root.CLFactory;
  const fold=C.fold,f=(v,d=2)=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:d});
 
  /* ---------- production problems: cause, how to tell it apart, what to do today, how to prevent it ---------- */
@@ -237,6 +237,7 @@
   if(/elimde|elimizde|stok(ta|um)|elimdeki/.test(t)&&/ne yap|ne uret|hangi|neler|yapabil|urete/.test(t))return {...base,intent:'stock'};
   if(/referans|lab degeri|l\* ?a\*|renk esit|renge yaklas|rengine yaklas|renk eslestir/.test(t))return {...base,intent:'match'};
   if(/rakip|pazar|trend|sektor|haber|geri cagir|mevzuat degis|musteri bul/.test(t)&&!/\brenk|recete|tasarla/.test(t))return {...base,intent:'market'};
+  const tool=F?.guess(text);if(tool)return {...base,intent:'factory',...tool};
   const bad=trouble(t);if(bad)return {...base,intent:'trouble',trouble:bad,ph:n(t,LAB[0][1]),system:/\bo ?\/? ?w\b/.test(t)?'ow':/\bw ?\/? ?o\b/.test(t)?'wo':null,app:M.parse(text).app||null};
   const p=product(t);if(p)return {...base,intent:'product',product:p,batchKg:opts.batchKg||batch(t)||1};
   if(goals.length&&/\b(bu|recete|formul|urun)|dusur|azalt|artir|uzat/.test(t)&&!/icin|tasarla|uret/.test(t))return {...base,intent:'improve'};
