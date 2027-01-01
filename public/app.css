@@ -122,7 +122,7 @@ html.dark .team [data-s=done] em{color:#7ce0b8}html.dark .team :is([data-s=bad],
 .deskRecipe tfoot td{font-weight:700}
 .deskLine td:last-child{width:42%;font-size:14px;line-height:1.45}
 .deskLine td small{font-size:14px}
-.deskSwatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.deskSwatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .deskSwatches figure{margin:0;text-align:center;font-weight:650}
 .deskSwatches span{display:block;height:84px;border-radius:10px 10px 18px 18px;border:1px solid var(--rd-line);margin-bottom:6px}
 .deskSwatches small{display:block;color:var(--rd-muted);font-weight:400;font-size:12.5px;line-height:1.35}
