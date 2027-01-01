@@ -430,7 +430,7 @@
   const list=routes.map(r=>({r,s:r.score*.6+r.evaluation.total*.4})).sort((a,z)=>z.s-a.s).map(x=>x.r);
   if(b.family!=='colour'||!list.length)return list.slice(0,8);
   const pick=[],add=r=>{if(r&&!pick.includes(r)&&pick.length<10)pick.push(r)},first=t=>list.find(r=>!pick.includes(r)&&t(r)),lead=r=>r.pigments.join('+');
-  add(list[0]);add(first(r=>r.clean));if(!b.clean)add(first(r=>!r.clean&&r.kind===(r.pigments.length&&get(r.pigments[0]).phase==='oil'?'ow':'water')&&r.score>=50)||first(r=>!r.clean&&r.score>=50));
+  add(b.clean&&first(r=>r.clean)||list[0]);add(first(r=>r.clean));if(!b.clean)add(first(r=>!r.clean&&r.kind===(r.pigments.length&&get(r.pigments[0]).phase==='oil'?'ow':'water')&&r.score>=50)||first(r=>!r.clean&&r.score>=50));
   if(b.chosen&&!pick.some(r=>r.pigments.includes(b.chosen)))add(first(r=>r.pigments.includes(b.chosen)));
   for(const kinds of [['water','solubil'],['ow'],['wo'],['oil','susp'],['spray'],['dry']])if(!pick.some(r=>kinds.includes(r.kind)))add(first(r=>r.score>=20&&kinds.includes(r.kind)));
   add(first(r=>r.clean&&!pick.some(p=>p.clean&&p.kind===r.kind)));

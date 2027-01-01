@@ -106,6 +106,7 @@ if(require.main===module)(async()=>{
     assert.equal(await p.evaluate(()=>ChemArchiveVault.read()),undefined);
    }
    await fits();await el('wbReturn').click();
+   await el('rdView-araclar').waitFor();await p.locator('[data-rd-go=pilot]').click();
    await el('universalBrief').fill('Berrak mor içecek pH 3,4, 85 °C, 30 sn, 250 kg');
    await click('Çevrimdışı pilot oluştur');
    const panel=p.locator('#expertProjectOut [data-device-archive]').first();

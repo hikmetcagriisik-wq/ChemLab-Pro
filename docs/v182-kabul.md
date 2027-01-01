@@ -4,7 +4,7 @@ Tarih: 1.1.2027. Kapsam: çift motor, değerlendirme kartı, otomatik düzeltme,
 
 | Denetim | Sonuç |
 |---|---|
-| node --test | 945 test: 944 geçti, 1 atlandı (Windows’a özel) |
+| node --test | 946 test: 945 geçti, 1 atlandı (Windows’a özel) |
 | npm run check:release | Geçti |
 | Tarayıcı senaryoları | 43 senaryo geçti |
 | Sentetik tarama | 3.780 talep: çökme yok, toplam %100, kırmızı sonuç gösterilmedi, her talepte en az üç seçenek |
@@ -12,7 +12,7 @@ Tarih: 1.1.2027. Kapsam: çift motor, değerlendirme kartı, otomatik düzeltme,
 
 ## Kapsam sınırları
 
-- Siyah renk ile bazı asitli mavi ve yeşil taleplerinde E-kodsuz seçenek yok. Uygulama bunu yazar.
+- Siyah renkte ve gazoz, yoğurt, mayonez gibi asitli ürünlerin mavi ve yeşil taleplerinde E-kodsuz seçenek yok. Uygulama bunu yazar.
 - Ekstraksiyon şarjı pilotta puanlanmaz, puan hat hesabında verilir.
 - Katalogda tanınmayan hammaddesi %10’u aşan reçeteye puan verilmez.
 

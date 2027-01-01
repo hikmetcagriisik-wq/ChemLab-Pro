@@ -93,3 +93,10 @@ test('spray options fill the dryer tab with streams that close the feed solids',
   }
   assert.ok(seen>=8);
 });
+
+test('an E-code-free request opens on an E-code-free option whenever one exists',()=>{
+  for(const text of ['mayonez için mor','kek için mor','sert şeker için yeşil','sucuk için kırmızı']){
+    const d=M.design({text,family:'colour',clean:true});
+    assert.ok(d.routes.some(r=>r.clean),text);assert.equal(d.routes[0].clean,true,text+' '+d.routes[0].title);
+  }
+});
