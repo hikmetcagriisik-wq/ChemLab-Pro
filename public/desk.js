@@ -78,7 +78,7 @@
   host.append(make('h3',(crew?'Ortak reçete: ':'Önerim: ')+r.title));
   if(crew)host.append(crew);
   const stop=r.evaluation.level==='stop';
-  host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)],stop?'stop':r.evaluation.level==='warn'?'warn':''));
+  host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...new Set([...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)])],stop?'stop':r.evaluation.level==='warn'?'warn':''));
   const colour=d.brief.family==='colour'&&r.use;
   if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));

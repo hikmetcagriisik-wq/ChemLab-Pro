@@ -96,3 +96,12 @@ test('the chat tool leads the same path without keeping anything',()=>{
  const d=open(),back=X.merge(d,JSON.parse(x.DOSYA));assert.ok(X.valid(back));assert.equal(back.id,d.id);assert.equal(back.title,d.title);assert.equal(back.lots.length,3);assert.equal(X.decide(back).production.ok,true);assert.throws(()=>X.merge(open('toz sarı'),JSON.parse(x.DOSYA)),/başka bir ürüne/);
  for(const bad of [{},{dosya:'{}'},{talep:'köfte çeşnisi'},{dosya:x.DOSYA,asama:'lab',olcumler:rows({yok:'1'})},{dosya:x.DOSYA,asama:'lab',olcumler:rows({out:'çok'})},{dosya:x.DOSYA,duzeltmeyi_uygula:true}])assert.throws(()=>call(bad));
 });
+
+test('spray dried colour: yield, price and limit are counted on the powder, not the wet feed',()=>{
+ const d=open('siyah havuç tozu renklendirici'),base=M.powder(d.rows),lab=o=>({out:o,moist:'4',look:'good',smell:'good',e1:'12',std:'60 30 10'});assert.equal(d.kind,'spray');assert.ok(base>30&&base<36);
+ d.data.lab=lab('283');const a=X.result(d,'lab');assert.equal(a.state,'ok');assert.doesNotMatch(a.say.join(' '),/Kayıp/);
+ d.data.lab=lab('900');assert.equal(X.result(d,'lab').state,'fix','more powder than dry matter is a weighing error');d.data.lab=lab('150');assert.equal(X.result(d,'lab').state,'warn');d.data.lab=lab('283');
+ const l=X.lot(d,{type:'pilot',version:1,no:'S1',kg:'10',out:'2,8',moist:'4',e1:'12',lab:'60 30 10',look:'good',micro:'ok'});assert.equal(l.state,'ok');assert.ok(l.y>80&&l.y<90);
+ assert.equal(X.lot(d,{type:'pilot',version:1,no:'S2',kg:'10',out:'9',moist:'4',e1:'12',lab:'60 30 10',look:'good',micro:'ok'}).state,'part');
+ d.data.price=Object.fromEntries([...d.rows.map(r=>['p_'+r.id,'10']),['loss','0'],['other','0'],['margin','50']]);assert.ok(Math.abs(X.result(d,'price').cost-1000/base)<1e-6);
+});

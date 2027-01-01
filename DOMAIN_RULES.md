@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v187 · Ad, toz ve posa kuralları
+
+Cümlede adı geçen pigment, üründe çalışabiliyorsa ilk sıradadır. “-siz” veya “içermeyen” ile yazılan pigment hiçbir seçenekte yer almaz. Sprey kurutmada 1 kg toz = besleme kuru maddesi / 0,96. Maliyet, mg/kg sınırı ve verim bu toza göre hesaplanır, beslemeye göre değil. Kuru bitki posası çözünmeyen katının 1,2 katı, preslenmiş yaş posa 5 katı sıvı tutar (varsayım).
+
 ## v186 · Karar kuralları
 
 Üretim ve satış kararı yalnız girilen ölçümden çıkar, yapay zekâ yanıtı veya kullanıcı onayı eksik aşamayı geçiremez. Formül değişince laboratuvar, renk, bekleme, güvenlik ve pilot sonuçları geçersiz olur. Raf ömrü ölçülen günü aşamaz. Salmonella, E. coli veya sınır aşımı bütün akışı durdurur. Ağır metal seyreltmeyle çözülmez. Taslak analiz sınırları yasal sınır değildir ve değiştirilebilir. Hedefe uzaklık ΔE00 2’ye kadar uygun, 3’e kadar risklidir. Lot payı renk gücünde ±%5, ΔE00 2 ve pH ±0,2 başlangıç değeridir. Mevzuat maddesi ve saf pigment yüzdesi girilmeden satış kararı açılmaz.
