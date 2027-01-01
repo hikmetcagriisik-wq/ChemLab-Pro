@@ -2,7 +2,7 @@
 
 ## v183 · Renk kararlılığı ve emülsiyon bulguları
 
-Bağlantı, yıl ve kısa bulgu listesi `public/evidence.js` içindedir. Kaynaklar makale özeti düzeyinde okundu. Canlı arama Europe PMC ve Crossref üzerinden, yalnız sabit İngilizce terimlerle yapılır.
+Bağlantı, yıl ve kısa bulgu listesi `public/evidence.js` içindedir. Kaynaklar makale özeti düzeyinde okundu. Canlı arama Europe PMC, DOAJ ve Crossref üzerinden, yalnız sabit İngilizce terimlerle yapılır.
 
 ## v180 · Kolon hattı, renk ve emülsiyon kaynakları
 
