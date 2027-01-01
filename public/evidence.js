@@ -28,11 +28,11 @@
    ['Aspirin kırmızı pigmenti kartamin sulu asitte kararsızdır. Gıdada kullanılan, suda çözünen sarı pigmentlerdir.','Stability of carthamin from Carthamus tinctorius in aqueous solution: pH and temperature effects',null,'https://agris.fao.org/search/en/records/65de230b4c5aef494fda32b8','Aspir burada yalnız sarı için kullanılır.']]},
   caramel:{name:'Karamel',terms:['caramel colour','beverage','stability'],facts:[
    ['Amonyum sülfit karamel (E150d) asitli içecekte kararlıdır, sınıf II karamel kola pH’ında kararlı değildir.','Karamel renklendirici patent metni',null,'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/11291217','Asitli üründe karamel sınıfı bu yüzden önemlidir.']]},
-  panning:{name:'Draje parlatma',terms:['confectionery','coating','gloss'],facts:[
+  panning:{name:'Draje parlatma',terms:['shellac','coating','food'],facts:[
    ['Çikolata drajede sıra, gam arabikli parlatma ve ardından şellak kaplamadır. Hava nemi %45’i geçmemelidir.','Special focus: Chocolate panning: Art or science?',null,'https://www.confectioneryproduction.com/feature/43764/special-focus-chocolate-panning-art-or-science/','Kaplama odasında nem ve sıcaklık sınırı uygulanır.']]},
-  carmine:{name:'Karmin',terms:['carmine','food colour','stability'],facts:[]},
+  carmine:{name:'Karmin',terms:['cochineal','food','stability'],facts:[]},
   mineral:{name:'Beyaz ve siyah pigment',terms:['calcium carbonate','food','whitening'],facts:[]},
-  seasoning:{name:'Toz çeşni',terms:['food powder','caking','water activity'],facts:[]}
+  seasoning:{name:'Toz çeşni',terms:['caking','powder','food'],facts:[]}
  };
  const OF=[[/radish/,['radish','anthocyanin']],[/black_carrot|purple_potato|cabbage|grape|hibiscus|elderberry/,['anthocyanin']],[/^beet/,['betalain']],[/spirulina/,['phycocyanin']],[/curcumin|turmeric/,['curcumin']],[/paprika|pepper_ground/,['paprika']],[/carotene|carrot_juice|lutein|lycopene|annatto|tomato/,['carotene']],[/chlorophyll|spinach/,['chlorophyllin']],[/safflower/,['safflower']],[/caramel|burnt_sugar|malt|cocoa$/,['caramel']],[/carmine/,['carmine']],[/calcium_carbonate|rice_starch|vegetable_carbon/,['mineral']]];
  // A second word narrows the live search to the stress the product really has.
