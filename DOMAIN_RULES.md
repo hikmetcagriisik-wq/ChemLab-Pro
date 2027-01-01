@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v186 · Karar kuralları
+
+Üretim ve satış kararı yalnız girilen ölçümden çıkar, yapay zekâ yanıtı veya kullanıcı onayı eksik aşamayı geçiremez. Formül değişince laboratuvar, renk, bekleme, güvenlik ve pilot sonuçları geçersiz olur. Raf ömrü ölçülen günü aşamaz. Salmonella, E. coli veya sınır aşımı bütün akışı durdurur. Ağır metal seyreltmeyle çözülmez. Taslak analiz sınırları yasal sınır değildir ve değiştirilebilir. Hedefe uzaklık ΔE00 2’ye kadar uygun, 3’e kadar risklidir. Lot payı renk gücünde ±%5, ΔE00 2 ve pH ±0,2 başlangıç değeridir. Mevzuat maddesi ve saf pigment yüzdesi girilmeden satış kararı açılmaz.
+
 ## v185 · Fabrika kuralları
 
 Pigment yüzdesi yalnız saf madde E1% değeri kaynaktan doğrulanan pigmentte hesaplanır, diğerlerinde referans lot istenir. Mavi ve kahve indeks genel standart değildir, aynı yöntemle ölçülmüş referansla karşılaştırılır. Esmerleşen lotta doz artırma önerilmez. Karamel sınırları kuru madde ve 0,1 renk yoğunluğu eşdeğerine çevrilerek karşılaştırılır. Amonyum ve sülfit dozu verilmez, tesisin doğrulanmış prosesi esastır. Su buharı basıncı hesabı amonyak ve tepkime gazını içermez. “Listede” kategori ve doz izni anlamına gelmez. KKN işaretleri adaydır. Müşteri, lot ve firma adı modele gitmez.

@@ -92,6 +92,8 @@
   if(colour&&r.sources?.length)fold(host,'Pigmenti kendiniz üretmek isterseniz',b=>{const a=make('div',null,'deskRow');for(const x of r.sources)a.append(button(x,()=>api.run(x)));b.append(make('p','Kolon, çözücü, koyulaştırma ve sprey kurutma hesabını açar.','deskNote'),a)});
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));
   host.append(make('h4','Bugün yapılacak deneme'),list([kg>1?'Önce 1 kg deneyin. '+f(kg,1)+' kg tartımı deneme tutunca yapın.':'1 kg deneyin, renksiz bir şahit ayırın.',...(r.checks||[]).slice(0,3)]));
+  if(colour&&r.evaluation.level!=='stop'&&window.ChemDossier){const note=make('p',null,'deskNote'),k=window.ChemDossier.learned(d,r);note.setAttribute('role','status');if(k)host.append(verdict('Kendi denemelerinizden öğrendim',['Önceki '+k.n+' dosyanızda gereken doz, hesabın '+f(k.factor,2)+' katı çıktı. Yeni dosyada denenecek dozlar buna göre ayarlanır.']));
+   host.append(button('Bu rengi üretime ve satışa götür',()=>{try{const id=window.ChemDossier.start(d,index);host.dispatchEvent(new CustomEvent('chemlab-dossier-open',{bubbles:true,detail:id}))}catch(e){note.textContent=e.message}},'btn btn-primary deskGo'),make('p','Ürün dosyası açar. Sıradaki işi söyler, ölçümünüzü alır, formülü düzeltir, üretim ve satış kararını verir.','deskNote'),note)}
   const act=make('div',null,'deskRow'),said=make('p',null,'deskNote');said.setAttribute('role','status');
   if(r.rows.length)act.append(button('Deneme günlüğüne ekle',()=>{said.textContent=window.MentorPanel.trial(d,index)?'Eklendi. Sonucu Kayıtlar bölümüne yazın, sıradaki adımı söylesin.':'Günlük dolu veya kaydedilemedi.'}));
   act.append(button('Yazdır veya PDF',()=>window.MentorPanel.sheet(d,index)),button('Sekmeleri doldur',()=>{said.textContent=window.MentorPanel.fillTabs(d,index).notes.join(' · ')+'. Araçlar bölümünden açabilirsiniz.'}));
@@ -113,7 +115,10 @@
   const opts=make('div',null,'deskOpts'),cost=make('p',null,'deskCost'),warn=make('p',null,'deskNote'),start=button('Başla',()=>run(),'btn btn-primary deskGo');warn.setAttribute('role','status');opts.append(lc,lv,lh,kg);
   const row=make('div',null,'deskOpts');row.append(la);
   ask.append(make('h2','Ne yapmak istiyorsunuz?'),make('p','Bir cümle yazın. Eksikleri ben tamamlar, reçeteyi ve yapılışı veririm.','deskNote'),q,start,warn,row,cost,ex,opts);
-  box.append(ask,out);home.prepend(box);
+  const nextJob=make('section',null,'deskCard');nextJob.id='deskNext';const openFile=id=>{go('fabrika');window.ChemFactory?.open?.('dossier',{id});document.querySelector('.factory[data-tool=dossier]')?.scrollIntoView({block:'start'})};
+  const showNext=()=>{const x=window.ChemDossier?.next();nextJob.hidden=!x;if(x)nextJob.replaceChildren(make('h3',x.title),make('p',x.text),button('Devam et',()=>openFile(x.id),'btn btn-primary'))};
+  document.addEventListener('chemlab-dossier',showNext);box.addEventListener('chemlab-dossier-open',e=>openFile(e.detail));showNext();
+  box.append(nextJob,ask,out);home.prepend(box);
   let turn=0,chosenAi=null,timer=null;
   const aiReady=()=>live()&&!!token();
   function refresh(){
@@ -204,7 +209,7 @@
   /* ---- Claude through the person's own app, when the server has no Claude key ---- */
   function guest(d,body,review,current,show){
    if(link.claude||!link.known&&!navigator.onLine)return;
-   const card=make('section',null,'deskCard deskClaude'),note=make('p',null,'deskNote'),t=make('textarea'),asks=['measure','caramel','customer'].includes(body.matter?.kind),a=make('a',asks?'Claude’a yorumlat':'Claude’a tasarlat','btn btn-primary');note.setAttribute('role','status');
+   const card=make('section',null,'deskCard deskClaude'),note=make('p',null,'deskNote'),t=make('textarea'),asks=['measure','caramel','customer','dossier'].includes(body.matter?.kind),a=make('a',asks?'Claude’a yorumlat':'Claude’a tasarlat','btn btn-primary');note.setAttribute('role','status');
    const matter=!!body.matter,pack=body.packet,facts=matter?[]:window.CLEvidence.facts(window.CLEvidence.topics(d.routes[0],d.brief)).slice(0,6);
    const ctx=matter?S.matter(body.matter):null,full=matter?(()=>{const r=S.matterRequest('claude',ctx);return r.system+'\n\nYanıtı tek bir JSON kod bloğu olarak ver.\n\nVERİ:\n'+r.user})():S.relay('claude',pack,facts);
    let code=null,poll=null,used=false;

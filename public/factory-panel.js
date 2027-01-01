@@ -12,13 +12,13 @@
  const load=(k,e)=>{try{return JSON.parse(localStorage.getItem(k))??e}catch{return e}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
  const LAST='chemlab_factory_measure',DONE='chemlab_lessons';
  let uid=0;
- const TOOLS=[['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk ölç, karar ver','Spektrofotometre ve Hunter sonucunu yazın.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['learn','Öğren','Sekiz kısa ders ve alıştırma.']];
+ const TOOLS=[['dossier','Ürün dosyası','Sıradaki işinizi söyler, üretim ve satış kararını verir.'],['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk ölç, karar ver','Spektrofotometre ve Hunter sonucunu yazın.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['learn','Öğren','Sekiz kısa ders ve alıştırma.']];
 
  /* ---------- form parts ---------- */
  function field(label,{value='',hint,text=false,placeholder=''}={}){const l=make('label',null,'fld'),n=make('input');n.type='text';if(!text)n.inputMode='decimal';n.maxLength=text?120:16;n.value=value;n.placeholder=placeholder;n.autocomplete='off';n.setAttribute('aria-label',label);l.append(make('span',label),n);if(hint){const h=make('small',hint);h.id='fh'+(++uid);n.setAttribute('aria-describedby',h.id);l.append(h)}l.input=n;l.label=label;return l}
  function choose(label,options,value){const l=make('label',null,'fld'),n=make('select');for(const [v,t] of options)n.add(new Option(t,v));if(value!=null&&options.some(o=>o[0]===value))n.value=value;n.setAttribute('aria-label',label);l.append(make('span',label),n);l.input=n;return l}
  const tick=(text,on)=>{const l=make('label'),n=make('input');n.type='checkbox';n.checked=!!on;l.append(n,make('span',text));l.input=n;return l};
- const read=l=>{const t=l.input.value.trim();if(!t)return undefined;const v=Number(t.replace(/\s/g,'').replace(',','.'));if(!Number.isFinite(v)){l.input.focus();throw Error(l.label+' alanına sayı yazın.')}return v};
+ const read=l=>{const t=l.input.value.trim();if(!t)return undefined;const v=Number(t.replace(/\s/g,'').replace(/[−–]/g,'-').replace(',','.'));if(!Number.isFinite(v)){l.input.focus();throw Error(l.label+' alanına sayı yazın.')}return v};
  const put=(l,v)=>{(l.input||l.querySelector('input')).value=v==null?'':String(v).replace('.',',')};
  const grid=(...n)=>{const g=make('div',null,'flds');g.append(...n);return g};
  const row=(...n)=>{const r=make('div',null,'deskRow');r.append(...n);return r};
@@ -72,7 +72,8 @@
   function draw(){const p=F.PIGMENTS[pig.input.value];how.textContent='Tepe '+p.nm+' nm · çözücü: '+p.medium+'. Aynı çözücüyle sıfırlayın.';reads.replaceChildren(make('b','Dalga boyu'),make('b','Numune'),make('b','Referans lot'));cells=nms().map((n,i)=>{const a=make('input'),b=make('input');for(const [x,t] of [[a,'numune'],[b,'referans']]){x.inputMode='decimal';x.maxLength=12;x.setAttribute('aria-label','A'+n+' '+t);x.placeholder=i?'isteğe bağlı':t==='numune'?'gerekli':'varsa'}reads.append(make('span',n+' nm'+(i?'':' · asıl renk')),a,b);return {n,a,b}})}
   pig.input.onchange=draw;draw();
   const val=(n,name)=>{const t=n.value.trim();if(!t)return undefined;const v=Number(t.replace(',','.'));if(!Number.isFinite(v)){n.focus();throw Error(name+' sayı olmalı.')}return v};
-  const space=choose('Ölçek',[['cielab','CIELAB (L*a*b*)'],['hunter','Hunter Lab']],'cielab'),lim=field('En çok renk farkı',{value:'2',hint:'Müşteriyle yazdığınız sınır'}),lab=['L','a','b'].map(k=>[field('Numune '+k),field('Referans '+k)]);
+  const space=choose('Ölçek',[['cielab','CIELAB (L*a*b*)'],['hunter','Hunter Lab']],'cielab'),lim=field('En çok renk farkı',{value:'2',hint:'Müşteriyle yazdığınız sınır'}),lab=['L','a','b'].map(k=>[field('Numune '+k),field('Referans '+k)]);for(const x of lab.slice(1).flat())x.input.inputMode='text';// the phone number pad has no minus sign
+ 
   function gather(){
    const sm={a:val(cells[0].a,cells[0].n+' nm'),massG:read(mass),volMl:read(vol),df:read(df)??1,path:read(path)??1,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.a,c.n+' nm')]).filter(x=>x[1]!==undefined))},ra=val(cells[0].b,'Referans '+cells[0].n+' nm');
    const ref=ra===undefined?undefined:{...sm,a:ra,massG:read(rmass)??sm.massG,df:read(rdf)??sm.df,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.b,'Referans '+c.n+' nm')]).filter(x=>x[1]!==undefined))};
@@ -159,7 +160,7 @@
   F.LESSONS.forEach((l,i)=>{const d=fold(host,(i+1)+'. '+l.title,b=>{const g=make('div',null,'deskAlts'),o=make('div');b.append(make('p',l.text),make('h4',l.question),g,o);l.choices.forEach((c,n)=>g.append(button(c,()=>{const right=n===l.answer;o.replaceChildren(verdict(right?'Doğru':'Olmadı, doğrusu: '+l.choices[l.answer],[l.why],right?'':'warn'));if(right){got.add(i);save(DONE,[...got]);say()}})))});});
   const a=make('a','Senaryolu kullanım kılavuzu','btn');a.href='/kilavuz';a.target='_blank';a.rel='noopener';host.append(a);
  }
- const DRAW={customer,measure,caramel,quality,export:exporting,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
+ const DRAW={dossier:(h,p)=>window.ChemDossier?window.ChemDossier.draw(h,p):h.append(make('p','Ürün dosyası yüklenemedi.')),customer,measure,caramel,quality,export:exporting,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
  function draw(id,host,pre){const c=make('section',null,'factory');c.dataset.tool=id;host.append(c);DRAW[id](c,pre||{})}
  function mount(host){
   const g=make('div',null,'factoryTiles'),box=make('div',null,'desk');
@@ -167,5 +168,5 @@
   for(const [id,name,hint] of TOOLS){const b=button('',()=>{open(id);box.scrollIntoView({block:'start',behavior:'auto'})});b.dataset.tool=id;b.setAttribute('aria-pressed','false');b.append(make('span',name),make('small',hint));g.append(b)}
   const wrap=make('div',null,'desk');wrap.append(g,box);host.append(wrap);api.open=open;
  }
- const api={TOOLS,draw,title,mount};window.ChemFactory=api;
+ const api={TOOLS,draw,title,mount,askTeam,print};window.ChemFactory=api;
 })();

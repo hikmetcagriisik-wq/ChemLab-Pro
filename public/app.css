@@ -189,3 +189,11 @@ body.rd-modern:not(.appClassic) main.container{padding:14px 12px 28px!important}
 .deskNotes li[data-tag="Kullanmayın"] b{color:#b42318}
 .deskNotes a{font-size:14px}
 .deskTeach ul{margin:0}
+/* Product dossier */
+.labTrio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.factory .labTrio input{width:100%;min-width:0}
+.serie{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:500}
+.factory[data-tool=dossier] progress{width:100%;height:12px;accent-color:var(--rd-key)}
+.factory[data-tool=dossier] .flds{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.verdict .deskRow{margin-top:6px}
+#deskNext[hidden]{display:none}

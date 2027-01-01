@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v186 · Ürün dosyası
+
+Sonraki adımlar: gerçek 1 kg denemeyle formül düzeltme adımının boyunu ayarlama, üç ve daha çok pigmentli formülde düzeltme, cihazlar arası yetkili ve şifreli yedek, hammadde lotundan müşteri lotuna izlenebilirlik, hızlandırılmış raf ömrü denemesinden tahmin aralığı.
+
 ## v185 · Fabrika masası
 
 Sonraki adımlar: karamel sınırlarını ve ihracat durumlarını resmî metinden tek tek doğrulama, ısı geçiş katsayısını gerçek parti süresiyle kalibre etme, renk ölçümlerini lot bazında eğilim kaydına alma, eksik saf pigment değerlerini (lutein, aspir, klorofilin) resmî monograftan ekleme.

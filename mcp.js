@@ -1,7 +1,7 @@
 'use strict';
 // MCP endpoint (stateless Streamable HTTP). Pure local calculations: no model call, no private archive.
 // Only masa_yaz writes, and only into a short-lived anonymous room the person opened in the app.
-const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),W=require('./team'),V=require('./public/evidence'),F=require('./public/factory');
+const C=require('./public/ingredient-catalog'),L=require('./public/column-line'),M=require('./public/mentor'),H=require('./public/hybrid'),R=require('./room'),S=require('./public/studio'),W=require('./team'),V=require('./public/evidence'),F=require('./public/factory'),X=require('./public/dossier.js');
 const VERSIONS=['2025-11-25','2025-06-18','2025-03-26'];
 const NOTE='Genel başlangıç taslağıdır. Laboratuvar denemesi, lot analizi ve resmî mevzuat kontrolü gerekir.';
 const str=(description,extra={})=>({type:'string',description,maxLength:4000,...extra}),num=(description,minimum,maximum)=>({type:'number',description,minimum,maximum});
@@ -9,6 +9,24 @@ const obj=(properties,required=[])=>({type:'object',properties,required,addition
 const list=(description)=>({type:'array',description,minItems:0,maxItems:6,items:{type:'string',maxLength:700}});
 const arr=(description,properties,required,minItems,maxItems)=>({type:'array',description,minItems,maxItems,items:obj(properties,required)});
 const strip=r=>({ad:r.title,uyum:r.fit,eKodsuz:r.clean,değerlendirme:{genel:r.evaluation.total,puanlar:Object.fromEntries(r.evaluation.scores.map(s=>[s.name,s.score])),nedenOnaylandı:r.evaluation.why,riskVeÇözüm:r.evaluation.solutions.map(x=>({risk:x.risk,çözüm:x.fix}))},teknikDeğerler:Object.fromEntries(r.spec||[]),artılar:r.good,uyarılar:r.bad,biçim:r.kind,doz:r.dose,...r.glass?{bardaktaTahminiRenk:{ton:r.glass.name,hedefUzaklığı:r.glass.off,lab:r.glass.doses.map(x=>({g_kg:x.g,lab:x.lab})),...r.glass.fade?{maviYüzde30Solarsa:r.glass.fade.name}:{},not:'Hesap tahmini, ölçüm değil'}}:{},...r.use?{müşteriKullanımı:{kullanımYeri:r.use.app,eklemeAnı:r.use.when}}:{},...r.plant?{üretimProsesi:r.plant.rows.map(([a,b,c])=>({aşama:a,ayar:b,kabul:c})),beklenenÇıktı:r.plant.out+' kg, '+r.plant.loss}:{},reçete:r.rows.map(x=>({kimlik:x.id,madde:x.name,yüzde:x.pct,kg:Number(x.kg.toPrecision(6)),işlev:x.role})),...r.advice?.length?{uzmanNotları:r.advice.map(x=>({konu:x.tag,not:x.text,...x.source?{kaynak:x.source[1]}:{}}))}:{},maddelerNeİşeYarar:(r.teach||[]).map(x=>({madde:x.name,nedir:x.what,görevleri:x.duties,nedenBuOran:x.why,azOlursa:x.low,çokOlursa:x.high})),adımlar:r.steps,ekipman:r.equipment,riskler:r.risks,kontroller:r.checks,doz:r.dose,denetim:r.review.map(a=>({uzman:a.name,düzey:a.level,notlar:a.notes.map(n=>n.text)}))});
+// Stateless: the whole dossier travels with the conversation, nothing is stored on the server.
+function dossier(a){
+ let d;
+ if(a.dosya){let raw;try{const s=a.dosya;raw=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1))}catch{}d=X.restore(raw);if(!d)throw Error('DOSYA metni okunamadı. Son yanıttaki metni eksiksiz verin.')}
+ else{if(!a.talep)throw Error('Yeni ürün için talep, devam için dosya gerekli.');const m=M.design(a.talep),i=(a.secenek||1)-1;if(m.brief.family!=='colour')throw Error('Ürün dosyası renklendirici içindir. Rengi ve kullanılacağı ürünü yazın.');if(!Number.isInteger(i)||!m.routes[i])throw Error('Bu seçenek yok. 1 ile '+m.routes.length+' arasında seçin.');d=X.create(m,i,{market:a.pazar||'TR'})}
+ if(a.dosya&&a.pazar&&a.pazar!==d.market){d.market=a.pazar;delete d.data.rule}
+ if(a.olcumler){
+  if(!a.asama)throw Error('Ölçümlerin aşamasını yazın.');const lot=['pilot','lot'].includes(a.asama),q=lot?X.lotFields(d):X.fields(d,a.asama),o=lot?{}:{...d.data[a.asama]};
+  for(const m of a.olcumler){const k=q.find(x=>x.key===m.alan);if(!k)throw Error('Bilinmeyen alan: '+m.alan.slice(0,40)+'. Kullanılabilir: '+q.map(x=>x.key).join(', '));
+   if(k.type==='pick'&&!k.options.some(x=>x[0]===m.deger))throw Error(m.alan+' için seçenekler: '+k.options.map(x=>x[0]).filter(Boolean).join(', '));if(k.type==='num'&&X.num(m.deger)===null||k.type==='lab'&&!X.lab(m.deger)||k.type==='series'&&!X.series(m.deger))throw Error(m.alan+' değeri okunamadı.');o[m.alan]=k.type==='text'&&!lot?'yazıldı':m.deger}
+  if(lot){if(a.asama==='lot'&&!X.decide(d).production.ok)throw Error('Üretim kararı çıkmadan üretim lotu yazılamaz. Pilot partiyi asama: pilot ile yazın.');const no=String(d.lots.length+1);o.no=no;const r=X.lot(d,o);if(r.state==='part')throw Error(r.say.join(' '));d.lots.push({...o,type:a.asama,version:d.version});d.last={karar:r.name,bulgu:r.say,yapılacak:r.todo}}else d.data[a.asama]=o;
+ }
+ const last=d.last;delete d.last;
+ let colour=X.result(d,'colour'),applied=null;if(a.duzeltmeyi_uygula){if(colour.rows){applied=colour.why;d=X.revise(d,colour.rows,colour.why)}else if(colour.doses){applied='Yeni dozlar: '+colour.doses.join(' – ')+' g/kg';d=X.redose(d,colour.doses)}else throw Error('Uygulanacak bir düzeltme yok.');colour=X.result(d,'colour')}
+ const r=X.decide(d),n=r.now,ask=n&&n.id!=='price'?(n.id==='pilot'?X.lotFields(d).filter(q=>q.key!=='no'):X.fields(d,n.id).filter(q=>!q.limit)).map(q=>({alan:q.key,soru:q.label,...q.opt?{isteğeBağlı:true}:{},...q.options?{seçenekler:Object.fromEntries(q.options.filter(x=>x[0]))}:{},...q.hint?{örnek:q.hint}:{}})):[];
+ return {...X.facts(X.snapshot(d)),uygulananDüzeltme:applied,önerilenDüzeltme:colour.rows?colour.why:colour.doses?'Dozları '+colour.doses.join(' – ')+' g/kg yap':null,sonLot:last||null,
+  sıradaki:n&&{aşama:n.id,ad:n.name,bulgu:n.say,yapılacak:[...n.todo,...n.id==='price'?['Maliyet ve fiyatı ChemLab uygulamasındaki ürün dosyasında hesaplayın, fiyat sohbete yazılmaz.']:n.guide],sorulacaklar:ask},aynıAndaSürenler:r.also,satışKararı:r.sale.ok?'uygun':'hazır değil',satışEksikleri:r.sale.missing,DOSYA:JSON.stringify(X.snapshot(d)),not:'Yeni DOSYA metnini sonraki çağrıda aynen kullanın ve konuşma bitince kullanıcıya verin. '+NOTE};
+}
 const TOOLS={
  tasarla:{title:'Ürün tasarla',description:'Tek cümleden renklendirici, çeşni, parlatıcı veya ekstraksiyon için tam deneme reçeteleri, üretim prosesi, riskler ve uzman denetimi üretir. Renklendirici talebinde yazılan gıda müşterinin ürünüdür, yalnız renklendirici reçetesi verin. Şirket adı veya gizli reçete göndermeyin.',
   schema:obj({talep:str('Örnek: gazoz için koyu mor sıvı renklendirici'),secenek:num('Kaç seçenek dönsün (1-8)',1,8)},['talep']),
@@ -51,6 +69,10 @@ const TOOLS={
  musteriye_oner:{title:'Müşteriye ürün öner',description:'Müşterinin ürettiği gıda, istenen renk ve pazar için uygun doğal renkleri, dozu, pazar durumunu ve sorulacak soruları verir. Müşteri adı göndermeyin.',
   schema:obj({urun:{type:'string',enum:F.CUSTOMERS.map(x=>x[0])},renk:{type:'string',enum:M.COLOURS.map(c=>c.id)},pazar:{type:'string',enum:F.MARKETS.map(m=>m[0])},e_kodsuz:{type:'boolean'},vegan:{type:'boolean'},helal:{type:'boolean'}},['urun','renk']),
   run:a=>({...F.offer({app:a.urun,colour:a.renk,market:a.pazar||'TR',clean:a.e_kodsuz===true,vegan:a.vegan===true,halal:a.helal===true}),not:NOTE})},
+ urun_dosyasi:{title:'Ürün dosyası: sıradaki iş ve karar',description:'Bir renklendiriciyi laboratuvardan satışa adım adım götürür. Yeni ürün için talep verin. Devam için son yanıttaki DOSYA metnini aynen verin, kullanıcının söylediği ölçümleri asama ve olcumler ile ekleyin. Sıradaki işi kullanıcıya sade dille anlatın, yalnız istenen ölçümleri sorun. Ölçüm uydurmayın, üretim ve satış kararını yalnız bu aracın sonucundan söyleyin. Müşteri, firma, lot adı ve fiyat göndermeyin.',
+  schema:obj({talep:str('Yeni dosya için istek, örnek: içecek için mor renklendirici',{maxLength:300}),secenek:num('Kaçıncı renklendirici, 1 önerilen',1,20),pazar:{type:'string',enum:F.MARKETS.map(m=>m[0])},dosya:str('Son yanıttaki DOSYA metni',{maxLength:30000}),asama:{type:'string',enum:[...X.STAGES.map(s=>s[0]).filter(s=>s!=='price'),'lot'],description:'Ölçümlerin ait olduğu aşama. pilot: deneme partisi, lot: üretim lotu'},
+   olcumler:arr('Kullanıcının verdiği ölçümler',{alan:str('sorulacaklar listesindeki alan adı',{maxLength:60}),deger:str('Değer. L* a* b* için “62 12 -20”, saklama için her satıra “gün L a b”',{maxLength:800})},['alan','deger'],1,40),duzeltmeyi_uygula:{type:'boolean',description:'Kullanıcı kabul ettiyse önerilen formül veya doz düzeltmesini uygular'}},[]),
+  run:dossier},
  masa_oku:{title:'Ortak masayı oku',description:'ChemLab uygulamasında açılan ortak masadaki taslağı ve karşı uzmanın görüşünü verir. Sıra sizde değilse bekle_sn kadar karşı uzmanı bekler. Masa kodunu kullanıcı verir.',
   schema:obj({kod:str('Masa kodu, örnek ABCD-EFGH-JKLM',{maxLength:20}),uzman:{type:'string',enum:['claude','chatgpt'],description:'Siz hangi uygulamasınız'},bekle_sn:num('Karşı uzmanı bekleme süresi, saniye',0,R.MAX_WAIT)},['kod','uzman']),
   run:a=>R.rooms.read(a.kod,a.uzman,a.bekle_sn||0)},
@@ -99,7 +121,7 @@ function handle(message,base=''){
  if(message?.jsonrpc!=='2.0'||typeof method!=='string')return error(-32600,'Geçersiz istek.');
  if(id===undefined)return null;
  if(!['string','number'].includes(typeof id))return error(-32600,'Geçersiz kimlik.');
- if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.2.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
+ if(method==='initialize')return ok({protocolVersion:VERSIONS.includes(params?.protocolVersion)?params.protocolVersion:VERSIONS[0],capabilities:{tools:{}},serverInfo:{name:'chemlab-pro',title:'ChemLab Pro Danışman',version:'1.3.0'},instructions:'Gıda Ar-Ge hesapları ve genel deneme taslakları. Şirket adı, müşteri veya gizli reçete göndermeyin. '+NOTE});
  if(method==='ping')return ok({});
  if(method==='tools/list')return ok({tools:Object.entries(TOOLS).map(([name,t])=>({name,title:t.title,description:t.description,inputSchema:t.schema,annotations:{title:t.title,readOnlyHint:!t.write,destructiveHint:false,idempotentHint:!t.write,openWorldHint:false}}))});
  if(method==='tools/call'){

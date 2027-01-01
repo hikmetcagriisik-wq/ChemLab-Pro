@@ -1,3 +1,7 @@
+# Stüdyo v186 · Ürün dosyası
+
+Bir renklendirici reçetesi artık sekiz aşamalı ürün dosyasına dönüşüyor: belge, 1 kg parti, üründe renk, ısı ve bekleme, güvenlik analizi, üç pilot parti, izin ve etiket, fiyat. Uygulama her seferinde tek iş verir, ölçümü değerlendirir, iki pigmentli formülü hedef renge göre düzeltir, üretim ve satış kararını yalnız girilen kanıtla açar. Lot defteri her lotu serbest bırakır, bekletir, düzeltir veya reddeder. `urun_dosyasi` MCP aracı aynı akışı sohbette durumsuz yürütür. Son doğrulama [kabul kaydında](docs/v186-kabul.md). Önceki canlı sürüm 28059cf.
+
 # Stüdyo v185 · Fabrika masası
 
 Yeni Fabrika bölümü: müşteriye öneri, spektrofotometre ve Hunter ile tek renk kararı, E150a–d karamel renk, şartname, reaktör ve proses adımları, kalite planı ve sertifika, ihracat durumu, sekiz ders. Aynı araçlar Danış cümlesinden açılır, sonuçlar isteğe bağlı olarak Claude ve ChatGPT’ye yalnız sayılarla gider. Üç yeni MCP aracı ve `/kilavuz` adresinde senaryolu kılavuz var. Son doğrulama [kabul kaydında](docs/v185-kabul.md). Önceki canlı sürüm b038499.
