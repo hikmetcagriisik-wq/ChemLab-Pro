@@ -30,3 +30,7 @@ Tarih: 1.1.2027. Kapsam: Fabrika bölümü, üç yeni MCP aracı, senaryolu kull
 - Gerçek Claude ve OpenAI yanıtı, gerçek iPhone ve Safari, Windows başlatıcıları, Edge, laboratuvar ve tesis denemesi.
 
 Özel arşiv, ürün adı veya tedarikçi bilgisi bu kayda ve depoya eklenmedi.
+
+## Ek düzeltme: doğal antepfıstığı yeşili
+
+Canlı denemede üç kusur görüldü ve giderildi. “Fıstığı, yoğurdu, sucuğu” gibi yumuşayan sözcükler artık kök hâliyle tanınır. “Doğal” istenince bakırlı klorofil ve amonyaklı karamel geriye alınır. Sürülebilir çikolata kreması sert çikolatadan ayrılır, sıvı yağ taşıyıcı kullanır ve açık renkli taban gerektiği yazılır. pH’ı olmayan yağlı üründe “pH 0” gösterilmez.

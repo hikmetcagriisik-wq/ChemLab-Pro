@@ -7,8 +7,8 @@
  const KINDS={colour:{water:'suda çözünen sıvı',ow:'suda dağılan O/W emülsiyon',solubil:'suda berrak çözündürülmüş yağlı renk',wo:'yağda dağılan W/O emülsiyon',oil:'yağ çözeltisi',susp:'yağda öğütülmüş toz',dry:'toz karışım'},
   seasoning:{dry:'toz karışım'},glaze:{'glaze-water':'sulu parlatıcı','glaze-oil':'yağlı parlatıcı','glaze-emulsion':'mum emülsiyonu'}};
  const ROLE={claude:'Gıda kimyası, pigment kararlılığı ve formülasyon literatüründe uzman bir baş formülatörsün.',openai:'Formülasyon kimyasını bilen kıdemli gıda proses mühendisi ve ürün geliştiricisin.'};
- const FLAGS=['vegan','halal','clean','strong','pale','light','choco','cloud','clear','sweet','cheap','stable'];
- const FLAG={vegan:'vegan',halal:'helal',clean:'E kodlu madde istemiyor',strong:'koyu ton',pale:'açık ton',light:'ürün ışık görür',choco:'çikolata',cloud:'kalıcı bulanıklık',clear:'berrak ürün',sweet:'tatlı ürün',cheap:'düşük ham madde maliyeti öncelikli',stable:'uzun raf ömrü öncelikli'};
+ const FLAGS=['vegan','halal','clean','strong','pale','light','choco','spread','natural','cloud','clear','sweet','cheap','stable'];
+ const FLAG={vegan:'vegan',halal:'helal',clean:'E kodlu madde istemiyor',strong:'koyu ton',pale:'açık ton',light:'ürün ışık görür',choco:'çikolata',spread:'sürülebilir yumuşak krema',natural:'doğal renk istiyor, E141 ve amonyaklı karamel istemiyor',cloud:'kalıcı bulanıklık',clear:'berrak ürün',sweet:'tatlı ürün',cheap:'düşük ham madde maliyeti öncelikli',stable:'uzun raf ömrü öncelikli'};
  const num=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b?v:null,f=(v,d=2)=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:d});
 
  /* ---------- what a model may see ---------- */

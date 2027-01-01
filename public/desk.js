@@ -133,7 +133,7 @@
    const b=d.brief;for(const g of ['cheap','stable'])if(u.goals.includes(g))b[g]=true;
    const subject=b.family==='extraction'?(d.routes[0].line?.profile.name||'Ekstraksiyon')+' ekstraksiyonu':[b.appName,b.shade?.name||b.colourName,({seasoning:'çeşni',glaze:'parlatıcı'})[b.family]].filter(Boolean).join(' · ');
    let index=0;const names={main:()=>recommended(main,d,index)};
-   const local=[understood(subject+(b.family==='colour'?' · pH '+f(b.ph,1)+' · en çok '+f(b.temp,0)+' °C':'')+(d.assumed.length?'. '+d.assumed.length+' eksik bilgiyi ben tamamladım.':'')),memory(u),agent('engine','Kural motoru','Yerel formülatör','done',d.routes.length+' reçete kurdu'+(d.rejected.length?', '+d.rejected.length+' taslağı hatalı bulup eledi.':'.'))];
+   const local=[understood(subject+(b.family==='colour'?(b.ph==null?' · yağlı ortam':' · pH '+f(b.ph,1))+' · en çok '+f(b.temp,0)+' °C':'')+(d.assumed.length?'. '+d.assumed.length+' eksik bilgiyi ben tamamladım.':'')),memory(u),agent('engine','Kural motoru','Yerel formülatör','done',d.routes.length+' reçete kurdu'+(d.rejected.length?', '+d.rejected.length+' taslağı hatalı bulup eledi.':'.'))];
    names.main();const notes=window.MentorPanel.fillTabs(d,0,null,true);
    if(!resume)remember(u.text,d.routes[0].title,'design');
    alternatives(d,i=>{index=i;recommended(main,d,i);main.scrollIntoView({block:'start'})});

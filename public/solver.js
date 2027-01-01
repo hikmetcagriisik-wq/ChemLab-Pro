@@ -230,7 +230,7 @@
 
  // The single entry point. Nothing is asked unless the sentence truly has no subject.
  function understand(input,opts={}){
-  const text=String(input||'').trim().slice(0,1000),t=fold(text).replace(/\s+/g,' '),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
+  const text=String(input||'').trim().slice(0,1000),t=C.stem(text).replace(/\s+/g,' '),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
   if(!text)return {...base,intent:'empty',say:'Ne yapmak istediğinizi bir cümleyle yazın.'};
   const numbers=lab(t);if(numbers)return {...base,intent:'lab',rows:numbers};
   const ing=ingredient(t);if(ing)return {...base,intent:'ingredient',item:ing};

@@ -19,7 +19,7 @@
   ['şeftali','orange',/seftali|kayisi/,'Açık, sarıya yakın turuncu.','safflower:55+red_radish:45','carrot_juice|safflower:55+radish_juice:45','beta_carotene|annatto_bixin','safflower:60+pepper_ground:40'],
   ['altın sarısı','yellow',/altin sari|hardal/,'Sıcak, turuncuya dönük sarı.','safflower:80+red_radish:20','safflower:50+carrot_juice:50|turmeric_root:70+pepper_ground:30','curcumin:65+paprika:35|lutein','turmeric_root:70+pepper_ground:30'],
   ['domates kırmızısı','red',/domates|ketcap/,'Turuncu alt tonlu kırmızı.','red_radish:85+safflower:15|carmine','tomato_col|radish_juice:85+safflower:15','paprika|lycopene','pepper_ground'],
-  ['fıstık yeşili','green',/fistik/,'Sarısı baskın açık yeşil. Mavi payı az tutulur.','safflower:72+spirulina:28|safflower:50+cu_chlorophyllin:50','safflower:72+spirulina:28|safflower:30+spinach:70','lutein:45+cu_chlorophyll:55|curcumin:50+cu_chlorophyll:50','safflower:72+spirulina:28|spinach:70+safflower:30'],
+  ['fıstık yeşili','green',/fistik/,'Sarısı baskın açık yeşil. Mavi payı az tutulur.','safflower:72+spirulina:28|safflower:50+cu_chlorophyllin:50','safflower:72+spirulina:28|safflower:30+spinach:70','lutein:45+cu_chlorophyll:55|curcumin:50+cu_chlorophyll:50|lutein:15+chlorophyll:85','safflower:72+spirulina:28|spinach:70+safflower:30'],
   ['nane yeşili','green',/\bnane/,'Mavisi baskın serin yeşil.','safflower:45+spirulina:55','safflower:45+spirulina:55','cu_chlorophyll','safflower:45+spirulina:55'],
   ['zeytin yeşili','green',/zeytin/,'Sarı-kahve alt tonlu donuk yeşil.','safflower:45+cu_chlorophyllin:35+caramel_d:20|safflower:85+spirulina:15','spinach:85+burnt_sugar:15|safflower:85+spirulina:15','chlorophyll|cu_chlorophyll','spinach:85+cocoa:15'],
   ['turkuaz','blue',/turkuaz/,'Yeşile dönük mavi. Maviye çok az sarı eklenir.','spirulina:82+safflower:18','spirulina:82+safflower:18','','spirulina:82+safflower:18'],
@@ -74,8 +74,8 @@
    while(rows.reduce((a,r)=>a+r.pct,0)>99){const big=rows.filter(r=>!ids.includes(r.id)).sort((a,z)=>z.pct-a.pct)[0];big.pct=round(big.pct-2)}
    return fill(rows,'water');
   }
-  if(kind==='susp')return fill([...colour(round(mixed(ids,s,SUSP,25),1)),...pure?[]:[{id:'lecithin_sf',pct:.5},{id:'toco_mix',pct:.2}]],b.choco?'cocoa_butter':b.app==='cream'?'palm_olein':'ho_sunflower');
-  if(kind==='oil'){const base=b.choco?'cocoa_butter':OIL[ids[0]]?.[0]||'mct';return fill([...colour(round(mixed(ids,s,OIL,10),1)),{id:'toco_mix',pct:.2},...ids.includes('paprika')?[{id:'rosemary',pct:.2}]:[],...ids.some(id=>['curcumin','lutein','beta_carotene','lycopene','annatto_bixin'].includes(id))?[{id:'lecithin_sf',pct:.5}]:[]],base)}
+  if(kind==='susp')return fill([...colour(round(mixed(ids,s,SUSP,25),1)),...pure?[]:[{id:'lecithin_sf',pct:.5},{id:'toco_mix',pct:.2}]],b.choco&&!b.spread?'cocoa_butter':b.app==='cream'&&!b.spread?'palm_olein':'ho_sunflower');
+  if(kind==='oil'){const base=b.spread?'ho_sunflower':b.choco?'cocoa_butter':OIL[ids[0]]?.[0]||'mct';return fill([...colour(round(mixed(ids,s,OIL,10),1)),{id:'toco_mix',pct:.2},...ids.includes('paprika')?[{id:'rosemary',pct:.2}]:[],...ids.some(id=>['curcumin','lutein','beta_carotene','lycopene','annatto_bixin'].includes(id))?[{id:'lecithin_sf',pct:.5}]:[]],base)}
   if(kind==='wo'){
    const c=round(mixed(ids,s,WO,24),1),blue=ids.some(BLUE),rows=[...colour(c),{id:blue?'sucrose':'glycerin',pct:blue?8:5}],water=round(35-c-rows.at(-1).pct);
    if(water>0)rows.push({id:'water',pct:water});
@@ -116,8 +116,10 @@
   if(b.system&&b.system===r.kind)plus(40,'İstediğiniz emülsiyon tipi budur.');
   if(b.choco){
    const oils=r.rows.filter(x=>['mct','ho_sunflower','sunflower','rapeseed','palm_olein','coconut'].includes(x.id)).reduce((a,x)=>a+x.pct,0);
-   if(oils>20)hit(45,'Sıvı yağ kakao yağını yumuşatır. Çikolatada matlaşma ve yağ beyazlaması yapar.');
+   if(b.spread){if(r.kind==='wo')hit(45,'İçindeki su, yağlı kremayı koyulaştırır ve raf ömrünü kısaltır.');else if(['oil','susp'].includes(r.kind))plus(12,'Taşıyıcı sıvı yağdır, kremanın sürülebilir dokusunu sertleştirmez.')}
+   else if(oils>20)hit(45,'Sıvı yağ kakao yağını yumuşatır. Çikolatada matlaşma ve yağ beyazlaması yapar.');
    if(['water','ow','solubil'].includes(r.kind))hit(35,'Su, erimiş çikolatayı anında kalınlaştırır.');
+   if(['dry','spray'].includes(r.kind))hit(8,'Toz yağda çözünmez. Kremayla birlikte 25 µm altına öğütülmezse dilde kum gibi hissedilir.');
    if(r.rows.some(x=>x.id==='cocoa_butter'))plus(12,'Taşıyıcı kakao yağıdır, çikolatanın kristal yapısına uyar.');
   }
   const off=E.offset(r.rows,b);if(off>12){delta-=Math.round((off-12)*.7);if(off>22)bad.push('Tek başına istenen tona tam oturmaz, renk çemberinde yaklaşık '+Math.round(off)+'° uzaktadır.')}
@@ -154,13 +156,14 @@
   sweetsauce:['Tatlı sos','Su:*:Ana bileşen|Şeker:32:Tat ve koruma|Glukoz şurubu:20:Parlaklık, kristali önler|Meyve püresi:18:Tat ve gövde|Pektin:0.5:Kıvam|Sitrik asit:0.4:Koruma ve jel','Pişirme bitince, 60 °C altında.'],
   cream:['Yağlı dolgu kreması','Pudra şekeri:*:Gövde ve tat|Bitkisel katı yağ:32:Yağ fazı|Yağsız süt tozu:12:Süt tadı|Lesitin:0.4:Akışkanlık|Vanilin:0.03:Tat','İnceltme bitip kütle 40 °C altına inince.'],
   choco:['Renkli beyaz kaplama','Beyaz çikolata:*:Ana bileşen|Kakao yağı:4:Akışkanlık|Lesitin:0.2:Akışkanlık','Temperlemeden önce, 40–45 °C eriyikte. Su girmesin.'],
+  spread:['Beyaz çikolatalı sürülebilir krema','Beyaz çikolata:*:Açık renkli taban ve tat|Yüksek oleik ayçiçek yağı:24:Sürülebilir doku|Yağsız süt tozu:6:Süt tadı ve gövde|Lesitin:0.3:Akışkanlık','Karışım 40 °C altındayken. Su girmesin. Toz renk kullanıyorsanız kremayla birlikte inceltin.'],
   gummy:['Jelibon','Şeker:*:Gövde|Glukoz şurubu:38:Kristali önler|Su:12:Çözme|Jelatin 250 bloom:7:Jel|Sitrik asit:1.2:Ekşilik|Doğal aroma:0.2:Tat','Pişirme sonrası 80 °C altında, asitten hemen önce.'],
   vegangummy:['Pektinli jelibon','Şeker:*:Gövde|Glukoz şurubu:34:Kristali önler|Su:18:Çözme|Yüksek metoksilli pektin:1.8:Jel|Sitrik asit:1:Jeli kurar|Sodyum sitrat:0.3:Jeli geciktirir|Doğal aroma:0.2:Tat','Kalıba dökmeden hemen önce, asitle birlikte.'],
   candy:['Sert şeker','Şeker:*:Gövde|Glukoz şurubu:36:Kristali önler|Sitrik asit:0.8:Ekşilik|Doğal aroma:0.2:Tat','Pişen kütle 120 °C altına inince, yoğururken.'],
   bakery:['Kek hamuru','Un:*:Gövde|Şeker:22:Tat ve yumuşaklık|Yumurta:20:Yapı|Ayçiçek yağı:14:Yumuşaklık|Süt:12:Nem|Kabartma tozu:1.2:Kabarma|Tuz:0.2:Tat','Sıvılarla birlikte. Hassas renk pişirmeye değil, kremaya konur.'],
   meat:['Kaplamalı et ürünü','Et:*:Ana bileşen|Buz:8:Sıcaklık ve bağlama|Tuz:1.7:Bağlama ve koruma|Baharat karışımı:1.5:Tat','Baharatla birlikte, karışım 4 °C altındayken.'],
   snack:['Çeşnili cips','Cips tabanı:*:Ana bileşen|Ayçiçek yağı:5:Çeşniyi tutar|Çeşni karışımı:6:Tat','Tamburda çeşniyle birlikte.']};
- const foodKey=b=>b.choco?'choco':b.app==='sauce'&&b.sweet?'sweetsauce':b.app==='gummy'&&(b.vegan||b.halal)?'vegangummy':b.app;
+ const foodKey=b=>b.spread?'spread':b.choco?'choco':b.app==='sauce'&&b.sweet?'sweetsauce':b.app==='gummy'&&(b.vegan||b.halal)?'vegangummy':b.app;
  function close(text,g,name){
   const rows=line(text).map(r=>({...r})),colour=round(g/10,3);rows.push({name,pct:colour,why:'Renk',colour:true});
   const main=rows.find(r=>r.pct===null);main.pct=round(100-rows.reduce((a,r)=>a+(r.pct||0),0),3);return rows;
@@ -225,10 +228,13 @@
    ['Renklendirici gıda şurubu','Reçinesiz, yalnız süzme ve koyulaştırma.','Meyve-sebze konsantresi:*|Glukoz şurubu:14|Limon suyu:4',0,'','E-kodsuz etiket adayıdır, hat daha basittir.','Renk gücü düşüktür, doz artar.','E-kodsuz kırmızı sıvı'],
    ['Posadan lif tozu','Ekstraksiyondan kalan posa kurutulup öğütülür.','Kurutulmuş posa:*|Maltodekstrin:10',0,'','Atık maliyeti gelire döner, fırın ürününe lif olur.','Çözücü kullanıldıysa kalıntı ve mikrobiyoloji ölçülmeden gıda olmaz.','fırın ürünü için kahverengi']]};
  const NAME={red:'kırmızı',pink:'pembe',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',brown:'kahverengi',black:'siyah',white:'beyaz'};
+ // The nut itself brings taste and part of the green, so less added colour is needed.
+ const PISTACHIO=['Gerçek antepfıstıklı krema','Tadı ve yeşilin bir kısmı fıstığın kendisinden gelir.','Beyaz çikolata:*|Antepfıstığı ezmesi:20|Yüksek oleik ayçiçek yağı:14|Yağsız süt tozu:5|Lesitin:0.3',1.5,'susp oil','Ek renk ihtiyacı azalır, tat ve renk birbirini tutar.','Antepfıstığı ve süt alerjendir. Fıstık lotu değişince renk de değişir, her lotta ölçün.','çikolata kreması için doğal {renk}'];
  function ideas(b,routes=[]){
   const key=b.family==='colour'?(b.choco?'cream':b.app&&IDEAS[b.app]?b.app:'general'):b.family;
   const shadeName=b.shade?.name||b.tone?.name||NAME[b.colour]||'kırmızı';
-  return IDEAS[key].map(([title,what,text,factor,kinds,better,watch,ask])=>{
+  const list=b.app==='cream'&&shadeName==='fıstık yeşili'?[PISTACHIO,...IDEAS.cream]:IDEAS[key];
+  return list.map(([title,what,text,factor,kinds,better,watch,ask])=>{
    const list=kinds.split(' '),r=factor?routes.find(x=>list.includes(x.kind)&&x.score>=40)||routes.find(x=>list.includes(x.kind)):null;
    let rows;if(r){const d=dose(r,{...b,app:'drink'});rows=close(text,d?Math.min(d.g*factor,150):5,'Renk: '+r.title)}else if(factor)rows=close(text,5,'Renk hazırlığı (önce tasarlayın)');else{rows=line(text);const m=rows.find(x=>x.pct===null);m.pct=round(100-rows.reduce((a,x)=>a+(x.pct||0),0),3)}
    rows=rows.filter(x=>x.pct>0);

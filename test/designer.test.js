@@ -115,3 +115,14 @@ test('one refusing index never hides the other open indexes',async()=>{
  assert.equal(V.key('Thermal degradation at 80 °C showed that the highest protecti'),'','a cut sentence is not a finding');
  const {createEvidence}=require('../mentor-evidence');let n=0;const e=createEvidence({search:async()=>{n++;throw Error('x')}});await assert.rejects(e.look('betalain','acid'));await assert.rejects(e.look('betalain','acid'));assert.equal(n,2,'a failure is not cached');
 });
+test('natural pistachio green for a chocolate cream is understood whatever the Turkish suffix',()=>{
+ for(const q of ['Çikolata kremasında doğal antepfıstığı yeşili renk istiyorum','çikolata kreması için doğal fıstık yeşili']){
+  const d=M.design(q),b=d.brief;assert.equal(b.shade.name,'fıstık yeşili');assert.equal(b.app,'cream');assert.ok(b.natural&&b.choco&&b.spread);
+  const made=r=>r.pigments.some(i=>/^cu_/.test(i));assert.ok(d.routes.slice(0,4).every(r=>!made(r)));assert.ok(d.routes.slice(0,4).some(r=>r.clean));
+  assert.ok(ids(d.routes[0]).includes('ho_sunflower'));assert.ok(!ids(d.routes[0]).includes('water'));
+  assert.ok(b.assumed.some(x=>/Kahverengi kakaolu/.test(x)));assert.equal(d.ideas[0].title,'Gerçek antepfıstıklı krema');
+  assert.ok(Math.abs(d.routes[0].product.rows.reduce((a,r)=>a+r.pct,0)-100)<.01);
+ }
+ assert.ok(M.design('yağ bazlı yeşil krema').routes[0].pigments.some(i=>/^cu_/.test(i)),'copper greens stay when natural was not asked');
+ for(const [q,app] of [['Yoğurdumu pembe yap','yogurt'],['Sucuğun rengi kırmızı','meat'],['Ekmeği sarı yap','bakery'],['Tavuğa turuncu renk','meat'],['Ketçabın rengi kırmızı','sauce'],['Sütüm için pembe','milk']])assert.equal(M.parse(q).app,app,q);
+});

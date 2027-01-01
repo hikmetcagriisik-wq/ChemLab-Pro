@@ -203,7 +203,7 @@
    const ids=r.rows.filter(x=>C.get(x.id)?.group==='colour').map(x=>x.id),key=ids.slice().sort().join('+');if(!ids.length||seen.has(key))return;
    const states=ids.map(id=>({id,name:C.get(id).name,...exportStatus(id,market)})),no=states.find(s=>s.state==='no');
    if(no){dropped.push(C.get(no.id).name+': '+no.text);seen.add(key);return}
-   seen.add(key);items.push({title:r.title,ids,kind:r.kind,clean:r.clean,score:r.evaluation.total,dose:r.dose,why:[...(extra?[extra]:[]),...(r.good||[]).slice(0,2)],risk:[...oily&&['dry','spray'].includes(r.kind)?['İri toz çikolatada kumlu his yapar. Çözüm: Tozu kakao yağında 25 µm altına öğütün, nemi düşük tutun.']:[],...(r.evaluation.solutions||[]).map(x=>x.risk+' Çözüm: '+x.fix),...(r.bad||[])].slice(0,3),market:states,label:ids.map(id=>LABEL[market]?.[id]).filter(Boolean)})};
+   seen.add(key);items.push({title:r.title,ids,kind:r.kind,clean:r.clean,score:r.evaluation.total,dose:r.dose,why:[...(extra?[extra]:[]),...(r.good||[]).slice(0,2)],risk:[...(r.evaluation.solutions||[]).map(x=>x.risk+' Çözüm: '+x.fix),...(r.bad||[])].slice(0,3),market:states,label:ids.map(id=>LABEL[market]?.[id]).filter(Boolean)})};
   const wanted=colour==='brown'&&!clean?({cola:'d',drink:'d',beer:'c',spirit:'a',sauce:'c',snack:'d',meat:'d',bakery:'c'})[app]:null;
   if(wanted){const info=CARAMEL_APPS.find(x=>x[2]===wanted&&(x[0]===app||['drink','snack','meat','sauce'].includes(app)))||CARAMEL_APPS.find(x=>x[2]===wanted),id='caramel_'+wanted,s=exportStatus(id,market);seen.add(id);
    items.push({title:CARAMEL[wanted].code+' · '+CARAMEL[wanted].name,ids:[id],kind:app==='snack'?'dry':'water',clean:false,score:null,dose:'1 kg üründe 1 – 3 – 10 g ile üç numune yapın. Lotun A610 değeri farklıysa dozu oranla düzeltin. Bu, izin verilen sınır değildir.',why:[info[3],'Yük: '+CARAMEL[wanted].charge+'.'],risk:[CARAMEL[wanted].not],market:[{id,name:CARAMEL[wanted].name,...s}],label:[LABEL[market]?.[id]].filter(Boolean)})}
@@ -266,7 +266,7 @@
  const PIG_RE=[['betanin',/pancar|betanin/],['carmine',/karmin/],['curcumin',/zerdecal|kurkumin/],['phycocyanin',/spirulina|fikosiyanin/],['carotene',/karoten/],['paprika',/paprika/],['norbixin',/annatto|norbiksin/],['chlorophyllin',/klorofil/],['safflower',/aspir/],['lutein',/lutein/],['anthocyanin',/antosiyanin|havuc|turp|patates|lahana/]];
  const pick=(list,t)=>list.find(x=>x[1].test(t))?.[0];
  function guess(text){
-  const t=C.fold(text).replace(/\s+/g,' '),problem=/neden|niye|sorun|problem|cokuyor|coktu|ayris|kuflen|topaklan/.test(t),app=pick(APP_RE,t),market=pick(MARKET_RE,t),colour=M.COLOURS.find(c=>t.includes(C.fold(c.name))||c.id==='brown'&&/kahve|karamel/.test(t))?.id,type=/(?:^|[^0-9])150 ?([abcd])\b/.exec(t)?.[1];
+  const t=C.stem(text).replace(/\s+/g,' '),problem=/neden|niye|sorun|problem|cokuyor|coktu|ayris|kuflen|topaklan/.test(t),app=pick(APP_RE,t),market=pick(MARKET_RE,t),colour=M.COLOURS.find(c=>t.includes(C.fold(c.name))||c.id==='brown'&&/kahve|karamel/.test(t))?.id,type=/(?:^|[^0-9])150 ?([abcd])\b/.exec(t)?.[1];
   if(/ogret|egitim|\bders(ler)?\b|nasil (olcul|okun)/.test(t))return {tool:'learn',pre:{}};
   if(/musteri/.test(t)&&!/musteri bul/.test(t)&&/oner|ne sat|hangi|numune|teklif|istiyor|icin/.test(t)||/ne onere(yim|bilir)/.test(t))return {tool:'customer',pre:{app,colour,market,clean:/e ?-?kod ?suz|temiz etiket|sade etiket/.test(t),vegan:/vegan/.test(t),halal:/helal/.test(t)}};
   if(problem)return null;
