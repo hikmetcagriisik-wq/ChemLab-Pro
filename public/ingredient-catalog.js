@@ -60,6 +60,7 @@ spinach|Ispanak ekstraktı|—|dispersion|5-8|70|5-50|food|Yeşil, renklendirici
 beet_powder|Pancar tozu|—|water|3.5-7|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
 tomato_col|Domates konsantresi|—|dispersion|3-5|100|5-100|food|Kırmızı-turuncu|Tat ve partikül etkisi.
 black_carrot_juice|Konsantre siyah havuç suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pH 3 civarında kırmızı, 4–5 arasında mor-pembe|Seçici saflaştırılmışsa katkı sayılır. Üretim yöntemini yazılı isteyin.
+red_cabbage_juice|Konsantre kırmızı lahana suyu|—|water|2-5|85|5-80|food|Renklendirici gıda, asitte morumsu pembe|Lahana kokusunu ve sülfür notasını duyusal denetleyin. Seçici saflaştırılmışsa katkı sayılır.
 purple_potato_juice|Konsantre mor patates suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pembe-mor|Nişasta bulanıklığı ve sınıf beyanı.
 radish_juice|Konsantre kırmızı turp suyu|—|water|2-4.5|85|5-80|food|Renklendirici gıda, parlak kırmızı|Kükürtlü koku ve sınıf beyanı.
 beet_juice|Konsantre kırmızı pancar suyu|—|water|3.5-7|70|5-80|food|Renklendirici gıda, pembe-kırmızı|Isı ve ışıkta solar. Toprak tadını denetleyin.
@@ -68,7 +69,7 @@ turmeric_root|Öğütülmüş zerdeçal kökü|—|dispersion|2.5-7|110|5-60|foo
 pepper_ground|Öğütülmüş kırmızı biber|—|dispersion|2-9|100|5-60|food|Renklendirici gıda, turuncu-kırmızı|Aflatoksin/okratoksin ve mikrobiyal yük.
 red_palm|Kırmızı palm yağı|—|oil|2-9|120|5-95|food|Doğal karotenli turuncu yağ|Oda sıcaklığında yarı katıdır. Palm beyanı ve tat etkisi.
 cocoa|Alkalize kakao tozu|—|dispersion|5-8|150|5-60|food|Kahverengi ve kakao tadı|Çökme ve kadmiyum analizi.
-spirulina_acid|Aside dayanıklı spirulina formu|—|water|2.8-7.5|60|2-40|check|Asitli üründe doğal mavi|Yalnız tedarikçinin belgelediği korumalı form (çoğunlukla karragenan kompleksi). Düz spirulina pH 4,6 civarında çöker. İçindeki katkıyı beyan edin.`,
+spirulina_acid|Aside dayanıklı spirulina formu|—|water|2.8-7.5|60|2-40|check|Asitli üründe doğal mavi|Yalnız tedarikçinin belgelediği korumalı form (çoğunlukla karragenan kompleksi). Düz spirulina pH 4,6 civarında çöker. İçindeki katkıyı beyan edin. Karragenanlı asitli kullanım patentlidir, lisanslı ticari form alın.`,
  carrier:`
 md10|Maltodekstrin DE 10–12|—|dry|3-8|180|5-80|food|Sprey kurutmada ana duvar maddesi, yapışmayı azaltır|Emülgatör değildir. Yağı tek başına tutmaz.
 md18|Maltodekstrin DE 17–19|—|dry|3-8|170|5-80|food|Hızlı çözünür, düşük viskoziteli besleme|DE yükseldikçe nem çekme ve yapışma artar.

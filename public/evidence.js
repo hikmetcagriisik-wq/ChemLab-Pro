@@ -7,7 +7,8 @@
  const TOPICS={
   anthocyanin:{name:'Antosiyaninler',terms:['anthocyanin','food','stability'],facts:[
    ['Siyah havuç, mor patates ve turp gibi kaynaklardaki açillenmiş antosiyaninler, açillenmemiş olanlardan daha dayanıklıdır. Kayıp düşük pH ve düşük sıcaklıkta azalır.','Mor havuç antosiyaninlerinin kararlılığı (pH 2,5–7, 4–40 °C)',2022,'https://www.pubmed.gov/35397275/','Antosiyaninli sıvılar pH 3–4 aralığında hazırlanır, 4 °C’de saklanır.'],
-   ['Lokumda siyah havuç renginin kaybı sıcaklık ve pH yükseldikçe artar.','Stability of black carrot anthocyanins in the turkish delight (lokum) during storage',null,'https://agris.fao.org/search/en/records/65dfdf4e63b8185d9caf9ec7','Şekerlemede asidi azaltmak rengi zayıflatır.']]},
+   ['Lokumda siyah havuç renginin kaybı sıcaklık ve pH yükseldikçe artar.','Stability of black carrot anthocyanins in the turkish delight (lokum) during storage',null,'https://agris.fao.org/search/en/records/65dfdf4e63b8185d9caf9ec7','Şekerlemede asidi azaltmak rengi zayıflatır.'],
+   ['Bir patentte kırmızı lahana renginin b* değeri yaklaşık −15, mor havucunki 7–10 verilir. Yani lahana asitte daha mavimsi, mor havuç daha kırmızıdır.','Anthocyanin-based colorant, patent metni',null,'https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12274278','Asitli içecekte mor için ilk kırmızı kaynak lahanadır.']]},
   radish:{name:'Kırmızı turp',terms:['radish','anthocyanin','colorant'],facts:[
    ['Model içeceklerde kırmızı turp ekstraktının rengi, sentetik allura kırmızısına çok yakındır.','Radish anthocyanin extract as a natural red colorant, model juice çalışması',2003,'https://ui.adsabs.harvard.edu/abs/2003BioEJ..14..217G/abstract','Parlak kırmızı istenen asitli üründe turp bu yüzden önerilir.']]},
   betalain:{name:'Pancar rengi (betalain)',terms:['betanin','stability','food'],facts:[
@@ -15,7 +16,8 @@
    ['Askorbik asit az miktarda korur, yaklaşık %0,7 üzerinde ters etki gösterebilir.','Pitaya betalain çalışması',null,'https://journal.ugm.ac.id/ijc/article/download/21678/14383','Askorbik asit giren pancar tariflerinde oran %0,3’te tutulur.']]},
   phycocyanin:{name:'Spirulina mavisi',terms:['phycocyanin','stability','sugar'],facts:[
    ['Fikosiyanin pH 5,5–6 aralığında ve yaklaşık 45 °C altında kararlıdır.','Physicochemical degradation of phycocyanin and means to improve its stability: A short review',2022,'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9257648/','Mavi renk 30 °C altında ve en son eklenir.'],
-   ['Sulu çözeltide sükroz, fikosiyanini trehalozdan daha iyi korur.','Role of saccharides on thermal stability of phycocyanin in aqueous solutions',2020,'https://ouci.dntb.gov.ua/works/4Yo5GX09','Mavi sıvının taşıyıcısı gliserin değil şekerdir.']]},
+   ['Sulu çözeltide sükroz, fikosiyanini trehalozdan daha iyi korur.','Role of saccharides on thermal stability of phycocyanin in aqueous solutions',2020,'https://ouci.dntb.gov.ua/works/4Yo5GX09','Mavi sıvının taşıyıcısı gliserin değil şekerdir.'],
+   ['pH 2,9 içecekte lambda karragenan eklenince ısıl işlemde yaklaşık %3 renk kaybı ve çökelme olmadığı bildirilir. 32 °C’de 6 hafta sonra mavinin %69–82’si kalmıştır, karragenansız örnekte %41–57.','Colored beverage having a low pH, patent metni (US 11,439,163)',2022,'https://patents.google.com/patent/US11439163','Asitli üründe düz spirulina değil korumalı form yazılır. Kullanım patentlidir, tedarikçiden lisans durumu istenir.']]},
   curcumin:{name:'Kurkumin',terms:['curcumin','emulsion','stability'],facts:[
    ['O/W emülsiyonda kurkuminin %85’inden fazlası pH 7 altında 37 °C’de bir ay korunur. pH 7–8’de %53–62’ye düşer.','Physical and Chemical Stability of Curcumin in Aqueous Solutions and Emulsions: Impact of pH, Temperature, and Molecular Environment',2017,'https://www.pubmed.gov/27935709/','Sulu üründe kurkumin emülsiyonla verilir.']]},
   carotene:{name:'Karotenoidler',terms:['beta-carotene','emulsion','stability'],facts:[
