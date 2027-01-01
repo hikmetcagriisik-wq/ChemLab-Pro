@@ -120,6 +120,8 @@ html.dark .team [data-s=done] em{color:#7ce0b8}html.dark .team :is([data-s=bad],
 .deskRecipe .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .deskRecipe td small{display:block;color:var(--rd-muted);font-size:13px;line-height:1.4;margin-top:2px}
 .deskRecipe tfoot td{font-weight:700}
+.deskLine td:last-child{width:42%;font-size:14px;line-height:1.45}
+.deskLine td small{font-size:14px}
 .deskSteps{counter-reset:s;list-style:none;padding:0!important;gap:0!important}
 .deskSteps li{counter-increment:s;position:relative;padding:12px 0 12px 42px;border-top:1px solid var(--rd-line)}
 .deskSteps li:first-child{border-top:0}

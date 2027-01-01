@@ -303,3 +303,7 @@ Hedef aralığı, tahmin hata payı ve ölçüm belirsizliği ayrı girdilerdir.
 ## v157 · Windows API oturumu
 
 Yerel hesap, OpenAI API ve ChatGPT planı ayrı tutulur. Masaüstü API çağrı tavanı oturum boyunca geçerlidir. Tahmini üst sınır sığmıyorsa yeni uzman işi başlamaz. Eksik veya reddedilen yanıt da çağrı tüketebilir. Katalog erişimi model çıktısını veya yeterli bakiyeyi kanıtlamaz. Yerel süreç bilgileri ve anahtarlar raporlara eklenmez.
+
+## Renklendirici talebi
+
+Renk talebinde yazılan gıda, müşterinin kullanım yeridir. Faz, pH, ısı ve dozu belirler. Uygulama yalnız renklendirici formülünü, alternatiflerini ve üretim prosesini verir, gıdanın reçetesini vermez. Proses ayarları ve kabul değerleri genel başlangıç noktasıdır, ilk üç partide doğrulanır.

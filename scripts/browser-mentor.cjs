@@ -119,7 +119,8 @@ async function run(width){
   await lab.getByRole('button',{name:'2. Kopyaladığım yanıtı oku ve denetle'}).click();await lab.getByText('<i>Sentetik</i> gerekçe').waitFor();await lab.getByText(/1 tasarım denetimden geçti/).waitFor();await lab.getByText(/Sıra ChatGPT’de/).waitFor();
   assert.equal(await options.count(),had+1);await card.getByText('Claude bu oranları neden seçti?').waitFor();assert.equal(sent.length,2);assert.deepEqual(await contrast(),[]);await fits('studio');
   await tab('Bilimsel dayanak');await card.getByText(/açillenmiş antosiyaninler/).first().waitFor();assert.match(await card.locator('.mentorPapers a').first().getAttribute('href'),/^https:\/\//);await fits('science');
-  assert.ok(await card.locator('.mentorIdeaGrid article').count()>=3);await card.locator('.mentorIdeaGrid summary').first().click();await card.locator('.mentorIdeaGrid table').first().waitFor();await fits('ideas');
+  // The customer's food is never formulated here; the colour carries its own plant process.
+  assert.equal(await card.locator('.mentorIdeaGrid').count(),0);await tab('Yapılış');await card.getByText('Fabrikada üretim prosesi').waitFor();await fits('plant');
   // Own recipe stays on the device.
   await card.getByText('Kendi reçetemi denetle').click();await card.getByLabel('Denetlenecek reçete').fill('Tuz 60\nGizemli toz 10');await btn('Hataları bul').click();
   await card.locator('td',{hasText:'Tanınmadı'}).waitFor();assert.ok(await card.locator('.mentorFindings .stop,.mentorFindings .warn').count()>0);assert.equal(sent.length,2);
