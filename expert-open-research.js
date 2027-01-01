@@ -2,7 +2,7 @@
 // Key-free public scientific discovery. Fixed endpoints and a controlled topic vocabulary only.
 // Never send original user text, private recipe, customer, revision, batch data, token or archive.
 const HOSTS=Object.freeze({crossref:'https://api.crossref.org/works',doaj:'https://doaj.org/api/v4/search/articles/',epmc:'https://www.ebi.ac.uk/europepmc/webservices/rest/',pubchem:'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'});
-const clean=(s,n=900)=>typeof s==='string'?s.replace(/<[^>]*>/g,' ').replace(/&(?:#176|deg);/gi,'°').replace(/&(?:#181|micro);/gi,'µ').replace(/&(?:#37|percnt);/gi,'%').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\s+/g,' ').trim().slice(0,n):'';
+const clean=(s,n=900)=>typeof s==='string'?s.replace(/<[^>]*>/g,' ').replace(/&(?:#176|deg);/gi,'°').replace(/&(?:#181|micro);/gi,'µ').replace(/&(?:#37|percnt);/gi,'%').replace(/&#8722;/g,'−').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\s+/g,' ').trim().slice(0,n):'';
 const doiUrl=s=>typeof s==='string'&&/^10\.\d{4,9}\/[^\s?#]{1,180}$/i.test(s.replace(/^https:\/\/doi\.org\//i,''))?'https://doi.org/'+s.replace(/^https:\/\/doi\.org\//i,'').toLowerCase():'';
 const key=s=>doiUrl(s)||String(s||'').replace(/\/$/,'');
 const TOPICS=[
@@ -160,15 +160,19 @@ async function collectOpenResearch(brief,evidence,{fetchImpl=fetch,signal}={}){
 }
 // Fixed-term article lookup over three open indexes at once: one refusing index never hides the others.
 const FIELD=/food|colou?r|pigment|stabil|beverage|emulsi|storage|encapsul|coating|powder|dye/i;
+// Same words, other sciences: crop genetics, medicine and market studies do not help a recipe.
+const OTHER=/\bgen(?:e|es|ome|omic|etic)|transcript|cultivar|biotype|seedling|\blea(?:f|ves)\b|\bleaved|phenotyp|genotyp|breeding|biosynth|fertili|root yield|cancer|tumou?r|\bmice\b|\brats?\b|clinical|patient|plasma|nephro|neuro|diabet|sales|package siz|solar cell|sensor/i;
+const FOOD=/food|beverage|drink|juice|yog|dairy|milk|ice cream|confection|candy|chocolate|bakery|stabil|degrad|encapsul|emulsi|spray|colou?r|storage/i;
 async function articles(terms,fetchImpl=fetch){
  const t=terms.slice(0,4).map(x=>String(x).replace(/[^a-zA-Z0-9 -]/g,'').trim()).filter(Boolean);if(!t.length)return [];
- const phrase='"'+t[0]+'"',c=new URL(HOSTS.crossref),d=new URL(HOSTS.doaj+encodeURIComponent('bibjson.title:('+phrase+')')),e=new URL(HOSTS.epmc+'search');
+ const phrase='"'+t[0]+'"',c=new URL(HOSTS.crossref),d=new URL(HOSTS.doaj+encodeURIComponent('bibjson.title:('+phrase+')'+(t.length>1?' AND ('+t.slice(1).map(x=>'"'+x+'"').join(' OR ')+')':''))),e=new URL(HOSTS.epmc+'search');
  c.searchParams.set('query.bibliographic',t.join(' '));c.searchParams.set('rows','10');c.searchParams.set('filter','type:journal-article,has-abstract:true');
  d.searchParams.set('pageSize','10');
  e.searchParams.set('query',t.map(x=>'"'+x+'"').join(' AND ')+' AND OPEN_ACCESS:Y NOT PUB_TYPE:"retracted publication"');e.searchParams.set('format','json');e.searchParams.set('resultType','core');e.searchParams.set('pageSize','8');
  const got=await Promise.all([['epmc',e,epmcRows],['doaj',d,doajRecords],['crossref',c,crossrefRecords]].map(async([name,url,read])=>{try{return {name,rows:read(await pull(fetchImpl,url,null,true,9000))}}catch(x){return {name,code:x.status||(x.name==='TimeoutError'?'timeout':'network')}}}));
  if(got.every(x=>x.code))throw Object.assign(Error('literature'),{states:Object.fromEntries(got.map(x=>[x.name,x.code]))});
  const root=t[0].split(' ')[0].slice(0,7).toLowerCase(),seen=new Set();
- return got.flatMap(x=>x.rows||[]).filter(x=>{const body=x.title+' '+x.excerpt;return body.toLowerCase().includes(root)&&FIELD.test(body)&&!seen.has(key(x.url))&&seen.add(key(x.url))}).map(x=>({title:x.title,year:x.year,url:x.url,abstract:x.excerpt}));
+ return got.flatMap(x=>x.rows||[]).filter(x=>{const body=x.title+' '+x.excerpt;return body.toLowerCase().includes(root)&&FIELD.test(body)&&!OTHER.test(x.title)&&!seen.has(key(x.url))&&seen.add(key(x.url))}).map(x=>{const body=(x.title+' '+x.excerpt).toLowerCase();return {x,n:(x.title.toLowerCase().includes(root)?2:0)+(FOOD.test(x.title)?2:0)+t.slice(1).filter(w=>body.includes(w.toLowerCase())).length*2+(x.excerpt?1:0)}})
+  .filter(r=>r.n>=4).sort((a,z)=>z.n-a.n||(z.x.year||0)-(a.x.year||0)).map(({x})=>({title:x.title,year:x.year,url:x.url,abstract:x.excerpt}));
 }
 module.exports={articles,collectOpenResearch,publicTopics,crossrefRecords,doajRecords,epmcRows,methodPassages,ccLicense};
