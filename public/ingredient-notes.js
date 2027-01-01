@@ -82,11 +82,12 @@ salt|Tadı taşıyan temel tuz|Çeşni yavan kalır|Bir ısırık çok tuzlu olu
 kcl|Sodyumsuz tuz ikamesi|Sodyum düşmez|Metalik acılık
 msg|Umami veren glutamat tuzu|Gövde zayıf kalır|Yapay, baskın tat
 yeast_extract|Mayanın parçalanmasıyla gelen doğal umami|Gövde zayıf kalır|Maya kokusu
+cocoa_butter|Kakao çekirdeğinin doğal yağı, oda sıcaklığında katıdır|Renk eşit dağılmaz|Kütle fazla akar, parlaklık düşer
 vinegar_powder|Taşıyıcıya emdirilmiş kuru sirke|Ekşilik eksik|Keskin koku ve nem çekme
 lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma`;
  const NOTE=new Map(TEXT.trim().split('\n').map(x=>{const [id,what,low,high]=x.split('|');return [id,{what,low,high}]}));
  const GROUP={colour:['Renk veren madde','Renk soluk kalır','Tat, maliyet ve doz sınırı sorun olur'],carrier:['Kuru dolgu ve taşıyıcı','Toz yapışır veya eşit dağılmaz','Renk gücü düşer'],liquid:['Sıvı taşıyıcı','Karışım akmaz','Aktif maddeler seyrelir'],acid:['pH ayarlayan madde','pH hedefe gelmez','Tat ve renk kayar'],emulsifier:['Su ile yağı bir arada tutan madde','Fazlar ayrılır','Tat ve yasal sınır sorun olur'],thickener:['Kıvam verici','Çökme olur','Akış zorlaşır'],antioxidant:['Oksijenin zararını geciktiren madde','Solma ve acıma hızlanır','Ters etki veya tat oluşabilir'],preservative:['Mikrobu baskılayan madde','Koruma yetmez','Tat ve sınır sorun olur'],glaze:['Yüzeyi kaplayan madde','Parlaklık zayıf kalır','Leke ve mumsu his'],seasoning:['Tat ve aroma veren madde','Profil eksik kalır','Diğer tatları bastırır'],aid:['Akış ve proses yardımcısı','Topaklanma olur','Tozuma ve sınır sorun olur']};
- const FILLER=new Set(['water','md10','md18','mct','ho_sunflower','sucrose','corn_starch']);
+ const FILLER=new Set(['water','md10','md18','mct','ho_sunflower','cocoa_butter','palm_olein','sucrose','corn_starch']);
  function reason(r,route,b){
   const m=get(r.id),rows=route.rows,sum=t=>rows.filter(t).reduce((a,x)=>a+x.pct,0),p=f(r.pct),max=Math.max(...rows.map(x=>x.pct));
   const colour=sum(x=>get(x.id)?.group==='colour'),oil=sum(x=>get(x.id)?.phase==='oil'&&['liquid','colour'].includes(get(x.id).group)),inner=sum(x=>['glycerin','water'].includes(x.id)||get(x.id)?.group==='colour'&&get(x.id).phase==='water');

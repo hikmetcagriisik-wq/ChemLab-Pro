@@ -1,8 +1,14 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v183 · Tasarım motoru ve bilimsel dayanak
+
+[Stüdyo](docs/studyo-v183.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v183-kabul.md)
+
+Her pigment kendi taşıyıcısı, pH’ı, işlem adımı ve ürün dozuyla tasarlanır. Aynı hedef için farklı ürünler önerilir, seçenekler yayımlanmış bulgulara bağlanır. Claude ve ChatGPT boş sayfadan reçete kurabilir, cihazdaki kurallar kabul veya reddeder.
+
 ## ChemLab Pro v182 · Çift motor, canlı masa, sade menü
 
-[Stüdyo](docs/studyo-v182.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v182-kabul.md)
+[Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v182-kabul.md)
 
 Danışman her talebe birkaç seçenek verir: farklı pigmentler, mümkünse E-kodsuz, gerektiğinde O/W ve W/O emülsiyon. Her çıktı dört puanlı değerlendirmeden geçer, kırmızı taslak düzeltilir veya elenir. Her hammaddenin görevi ve oranının nedeni anlatılır. Claude ve ChatGPT uygulamaları API anahtarı olmadan ortak masada birbirini denetleyebilir.
 

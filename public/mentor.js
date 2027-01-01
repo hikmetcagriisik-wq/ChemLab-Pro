@@ -4,17 +4,17 @@
 // Every percentage is a generic trial starting point, not a validated or permitted level.
 (function(root){
  const node=typeof module!=='undefined';
- const C=node?require('./ingredient-catalog.js'):root.CLCatalog,L=node?require('./column-line.js'):root.CLColumn,E=node?require('./evaluation.js'):root.CLEval,N=node?require('./ingredient-notes.js'):root.CLNotes;
+ const C=node?require('./ingredient-catalog.js'):root.CLCatalog,L=node?require('./column-line.js'):root.CLColumn,E=node?require('./evaluation.js'):root.CLEval,D=node?require('./designer.js'):root.CLDesigner,N=node?require('./ingredient-notes.js'):root.CLNotes;
  const {get,fold}=C,f=L.format,round=(v,n=4)=>Number(v.toFixed(n));
 
- const COLOURS=[['purple','mor',/\b(mor|eflatun|lila|violet)/],['pink','pembe',/pembe|gulkurusu|fusya|somon/],['orange','turuncu',/turuncu/,/portakal|seftali|kayisi|havuclu/],
+ const COLOURS=[['purple','mor',/\b(mor|eflatun|lila|violet|murdum)/],['pink','pembe',/pembe|gul ?kurusu|fusya|somon/],['orange','turuncu',/turuncu|mercan|kiremit/,/portakal|seftali|kayisi|havuclu/],
   ['green','yeşil',/yesil/,/fistik|nane|kivi/],['blue','mavi',/mavi|lacivert|turkuaz/],['yellow','sarı',/\bsari\b|sarisi/,/limon|ananas|muz/],['brown','kahverengi',/kahve ?rengi|kahverengi/,/karamel|kakao|kola\b/],
   ['black','siyah',/siyah(?! havuc)|kapkara/],['white','beyaz',/beyaz/,/opak|bulut/],['red','kırmızı',/kirmizi|bordo/,/visne|cilek|nar\b|domates|ketcap/]];
  // clean: colouring foods and food ingredients without an E code. oil/susp: carried in fat.
  const PIGMENTS={
-  red:{water:[['black_carrot'],['red_radish'],['beet'],['carmine']],oil:[['paprika'],['lycopene']],clean:[['black_carrot_juice'],['radish_juice'],['beet_juice'],['tomato_col']],susp:[['beet_powder'],['pepper_ground']]},
+  red:{water:[['black_carrot'],['red_radish'],['beet'],['carmine'],['elderberry']],oil:[['paprika'],['lycopene']],clean:[['black_carrot_juice'],['radish_juice'],['beet_juice'],['tomato_col']],susp:[['beet_powder'],['pepper_ground']]},
   pink:{water:[['beet'],['red_radish'],['carmine']],oil:[],clean:[['beet_juice'],['radish_juice']],susp:[['beet_powder']]},
-  purple:{water:[['purple_potato','spirulina_acid'],['black_carrot'],['purple_potato'],['red_cabbage'],['beet','spirulina']],oil:[],clean:[['black_carrot_juice'],['purple_potato_juice'],['beet_juice','spirulina']],susp:[['beet_powder','spirulina']]},
+  purple:{water:[['purple_potato','spirulina_acid'],['black_carrot'],['purple_potato'],['red_cabbage'],['grape_skin'],['beet','spirulina']],oil:[],clean:[['black_carrot_juice'],['purple_potato_juice'],['beet_juice','spirulina']],susp:[['beet_powder','spirulina']]},
   blue:{water:[['spirulina'],['spirulina_acid']],oil:[],clean:[['spirulina']],susp:[['spirulina']]},
   green:{water:[['safflower','spirulina'],['safflower','spirulina_acid'],['cu_chlorophyllin']],oil:[['cu_chlorophyll'],['chlorophyll']],clean:[['safflower','spirulina'],['spinach']],susp:[['safflower','spirulina'],['spinach']]},
   yellow:{water:[['safflower']],oil:[['curcumin'],['lutein'],['beta_carotene']],clean:[['safflower'],['turmeric_root'],['carrot_juice']],susp:[['safflower'],['turmeric_root']],cleanOil:[['red_palm']]},
@@ -23,18 +23,15 @@
   black:{water:[['vegetable_carbon']],oil:[],clean:[],susp:[['vegetable_carbon']]},
   white:{water:[['calcium_carbonate']],oil:[],clean:[['rice_starch']],susp:[['rice_starch']]}};
  const HALAL=new Set(['carmine','shellac','gelatin','ethanol','ipa']);
- const SHARES={'safflower+spirulina':[65,35],'safflower+spirulina_acid':[65,35],'safflower+red_radish':[70,30],'safflower+radish_juice':[65,35],'beet+spirulina':[70,30],'beet_juice+spirulina':[75,25],'beet_powder+spirulina':[75,25],'purple_potato+spirulina_acid':[80,20]};
- // Under-tone moves the blend: more yellow for pistachio, more blue for mint.
- const TONE_SHARE={'fıstık yeşili':[80,20],'zeytin yeşili':[85,15],'çimen yeşili':[70,30],'nane yeşili':[45,55]};
  // Application guesses let a beginner start without knowing pH or heat. They are always shown.
- const APPS=[['drink','Asitli içecek',3.2,85,'water',/icecek|gazoz|soda|limonata|serbet|meyve suyu|ice tea|soguk cay/],
+ const APPS=[['drink','Asitli içecek',3.2,85,'water',/icecek|\bicecegi|surup|meyve nektari|gazoz|soda|limonata|serbet|meyve suyu|ice tea|soguk cay/],
   ['mayo','Mayonez',3.9,40,'oil',/mayonez/],['sauce','Sos / ketçap',3.9,90,'water',/ketcap|\bsos\b|\bsosu/],
   ['yogurt','Yoğurt',4.3,45,'water',/yogurt|ayran|kefir/],['icecream','Dondurma',6.4,80,'water',/dondurma/],
   ['cheese','Peynir',5.4,75,'water',/peynir(?! tozu| cesni)/],['milk','Süt içeceği',6.6,135,'water',/\bsut\b|sutlu/],
   ['cream','Yağlı krema / dolgu',null,55,'oil',/krema|dolgu|cikolata|kokolin|gofret|waffle|findik ezmesi/],
   ['gummy','Jelibon / yumuşak şeker',3.4,85,'water',/jelibon|jole seker|yumusak seker|lokum/],
   ['candy','Sert şeker / draje',4.5,130,'water',/draje|sert seker|akide|bonbon/],
-  ['bakery','Fırın ürünü',6.5,180,'water',/kek|biskuvi|ekmek|firin|kurabiye|hamur/],
+  ['bakery','Fırın ürünü',6.5,98,'water',/kek|biskuvi|ekmek|firin|kurabiye|hamur/],
   ['meat','Et ürünü',5.8,75,'water',/sucuk|sosis|salam|kofte|\bet\b|tavuk|doner/],
   ['snack','Cips / çerez',null,60,'dry',/cips|cerez|kraker|patlamis|kuruyemis/]];
  const SEASONINGS={
@@ -51,6 +48,7 @@
  const GLAZES={
   vegan:['Vegan yağ-mum parlatıcı','Draje, jelibon ve şekerlemede ince parlak film','oil','mct:89.8 carnauba:6 candelilla:4 toco_mix:0.2',85,false],
   classic:['Balmumu ve karnaubalı parlatıcı','Yapışmayı da azaltan esnek film','oil','mct:88 carnauba:5 beeswax:5 lecithin_sf:1.8 toco_mix:0.2',85,false],
+  choco:['Çikolata draje için sulu parlatma','Kakao yağını yumuşatmadan parlak film kurar','water','water:46 gum_arabic:36 glucose_syrup:10 sucrose:7.8 k_sorbate:0.1 citric:0.1',45,false],
   seal:['Gam arabik astar','Drajede parlatmadan önce yağ ve nem geçişini kesen kat','water','water:52 gum_arabic:35 tapioca_dextrin:5 glucose_syrup:7.8 k_sorbate:0.1 citric:0.1',60,false],
   aqueous:['Alkolsüz sulu mum emülsiyonu','Yanıcı çözücü kullanmadan parlatma','emulsion','water:78 carnauba:12 gum_arabic:5.8 sucrose_ester:4 k_sorbate:0.2',90,false],
   pastry:['Pasta ve meyve parlatıcısı','Meyve, tart ve pastada berrak jel kat','water','water:38 glucose_syrup:40 sucrose:18 tapioca_dextrin:2 pectin:1.2 citric:0.4 na_citrate:0.3 k_sorbate:0.1',85,false],
@@ -79,7 +77,7 @@
   if(family==='colour'){
    if(!app)assumed.push('Kullanılacağı ürün yazılmadı. Genel gıda koşulu varsayıldı.');
    if(ph===null&&app?.[2]!==null){ph=app?app[2]:({blue:6,green:6,pink:5}[colour[0]]||4);assumed.push('pH '+f(ph)+' varsayıldı. Ürününüzde ölçün.')}
-   if(temp===null){temp=app?app[3]:70;assumed.push('En yüksek proses sıcaklığı '+f(temp)+' °C varsayıldı.')}
+   if(temp===null){temp=app?app[3]:70;assumed.push(app?.[0]==='bakery'?'Fırın 180 °C olsa da ürünün içi ≈98 °C’ye çıkar, hesap buna göre yapıldı. Kabukta renk kaybı daha fazladır.':'En yüksek proses sıcaklığı '+f(temp)+' °C varsayıldı.')}
   }
   let batch=o.batchKg??(()=>{const m=/(\d+(?:[.,]\d+)?) ?(ton|kg|kilo|litre|lt|gram|gr|g)\b/.exec(t);if(!m)return null;const v=Number(m[1].replace(',','.'));return m[2]==='ton'?v*1000:/^g/.test(m[2])?v/1000:v})();
   if(!(batch>0&&batch<=1e6))batch=set('batch',family==='extraction'?100:1,family==='extraction'?'100 kg ham madde varsayıldı.':'1 kg laboratuvar denemesi varsayıldı.');
@@ -88,9 +86,13 @@
   const system=/\bo ?[\/-]? ?w\b|suda? icinde yag|suda yag/.test(t)?'ow':/\bw ?[\/-]? ?o\b|yagda? icinde su|yagda su/.test(t)?'wo':null;if(system&&!o.form)form='emulsion';
   const clean=!!o.clean||/temiz etiket|katkisiz|e.?kod(u)?.?(suz|yok|olma)|dogal renklendirici gida/.test(t),tone=E.tone(t),strong=/koyu|yogun|canli/.test(t),pale=/acik|pastel|soluk/.test(t),light=/seffaf|cam sise|vitrin|isik/.test(t);
   if(family==='colour'&&light)assumed.push('Ürün ışık görecek. Işığa duyarlı renkler geri sıraya alındı.');
+  const choco=/cikolata|kokolin|pralin|kakao yag/.test(t),cloud=/bulanik|bulutlu|opak icecek/.test(t),clear=!cloud&&/berrak|seffaf/.test(t),sweet=/dondurma|tatli\b|tatlisi|meyve sos|pasta|jole|seker/.test(t),shade=family==='colour'?D.shade(t,colour?.[0]):null;
+  if(shade)assumed.push('Ton '+shade.name+' olarak anlaşıldı. '+shade.note);
+  if(family==='colour'&&choco)assumed.push('Çikolata sulu renk kabul etmez. Yağda dağılan seçenekler öne alındı.');
+  if(family==='colour'&&cloud)assumed.push('Kalıcı bulanıklık istendi. Yağ damlacıklı emülsiyonlar öne alındı.');
   let pigment=PIGMENTS_OK(o.pigment)||pigmentInText;
   if(family==='extraction'&&!pigment){pigment={red:'anthocyanin',purple:'anthocyanin',pink:'betanin',blue:'phycocyanin',yellow:'curcumin',orange:'paprika',green:'chlorophyll'}[colour?.[0]]||'anthocyanin';assumed.push('Ham madde yazılmadı, '+L.PIGMENTS[pigment].name+' seçildi.')}
-  return {family,colour:colour?.[0]||null,colourName:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,system,pigment,line:o.line||{},text:t,assumed};
+  return {family,colour:colour?.[0]||null,colourName:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,choco,cloud,clear,sweet,shade,shares:null,system,pigment,line:o.line||{},text:t,assumed};
  }
  function PIGMENTS_OK(k){return Object.hasOwn(L.PIGMENTS,k||'')?k:null}
 
@@ -115,99 +117,100 @@
   if(!bad.length)good.push('Seçilen pH ve sıcaklık bu pigmentin aralığında.');
   return {score:Math.max(0,Math.round(score)),good,bad};
  }
- const split=(ids,total,tone)=>{const s=ids.length===2&&ids[0]==='safflower'&&/^spirulina/.test(ids[1])&&TONE_SHARE[tone?.name]||SHARES[ids.join('+')]||[100];return ids.map((id,i)=>({id,pct:round(total*s[i]/100)}))};
+ const split=(ids,total,b)=>{const s=D.shares(ids,b);return ids.map((id,i)=>({id,pct:round(total*s[i]/100)}))};
  const STEP=(title,how,why,watch)=>({title,how,why,watch});
  const weigh=STEP('Tart ve etiketle','Tabloda yazan gramları sırayla tartın. Her kaba adını ve lot numarasını yazın.','Hatanın en sık nedeni yanlış veya karışan tartımdır.','0,1 g hassas terazi kullanın. %0,5 altındaki maddeleri ayrı küçük kapta tartın.');
  // Crystalline pigments: only traces dissolve in cold oil, so an oil colour is a milled suspension.
  const CRYSTAL=new Set(['curcumin','lutein','beta_carotene','lycopene','annatto_bixin']);
  function colourRoute(kind,ids,b,variant=''){
   const crystal=ids.some(i=>CRYSTAL.has(i));
-  const names=ids.map(i=>get(i).name).join(' + '),lead=get(ids[0]),lowPh=lead.ph&&lead.ph[1]<=5,alk=['annatto_norbixin','cu_chlorophyllin'].includes(ids[0]),chalk=ids[0]==='calcium_carbonate';
-  const sour=ids.every(i=>get(i).ph&&get(i).ph[1]<=5),pure=variant==='clean';
+  const pure=variant==='clean',made=D.matrix(kind,ids,b,pure),has=id=>!!made?.some(r=>r.id===id);
+  const names=ids.map(i=>get(i).name).join(' + '),lead=get(ids[0]),lowPh=has('citric')&&(lead.code==='E163'||lead.ph&&lead.ph[1]<=5),alk=['annatto_norbixin','cu_chlorophyllin','carmine'].includes(ids[0]),chalk=ids[0]==='calcium_carbonate';
+  const neutral=!alk&&!chalk&&ids.some(i=>get(i).ph?.[0]>=5),blue=ids.some(i=>/^spirulina/.test(i)),base=['cocoa_butter','palm_olein','ho_sunflower','mct'].map(get).find(m=>made?.some(r=>r.id===m.id))?.name||'Yağ';
   let rows,steps,title,risks=[],checks=[],feed=null,equipment;
   if(kind==='water'&&pure){
-   const powder=lead.phase==='dispersion',cold=lead.maxC<=70||ids.includes('spirulina'),p=powder?25:45,acid=sour?1.5:0,syrup=powder?50:38;
-   rows=[...split(ids,p,b.tone),{id:'invert_syrup',pct:syrup},{id:'glucose_syrup',pct:10},...acid?[{id:'lemon_juice',pct:acid}]:[],{id:'water',pct:round(100-p-syrup-10-acid)}];
-   title='E-kodsuz sıvı (renklendirici gıda)';equipment='Karıştırıcılı tank, °Bx ve pH metre, '+(cold?'steril filtre veya soğuk dolum':'plakalı pastörizatör');
-   steps=[weigh,STEP('Şurupları birleştir','İnvert ve glukoz şurubunu 35–40 °C’de suyla karıştırın.','Şeker suyu bağlar. Koruyucu kullanılmadığı için dayanımın yarısı buradan gelir.','Toplam çözünür katıyı ölçün, 60 °Bx üstünü hedefleyin.'),
-    STEP('Rengi ekle',names+' ilavesini 30 °C altında yapın, 15 dakika karıştırın.'+(powder?' Tozu önce biraz şurupla ezin.':''),'Renklendirici gıda kendi şekeri ve tadıyla gelir, yavaş çözünür.',powder?'Tane kalırsa kolloid değirmenden geçirin.':'Dipte tortu varsa süzün.'),
-    ...acid?[STEP('pH ayarla','Konsantre limon suyuyla pH 3–3,5 yapın.','Hem rengi kararlı tutar hem mikrobu zorlar.','Az az ekleyip ölçün.')]:[STEP('pH ölç','Yalnız ölçün, '+f(lead.ph?.[0]??4)+'–'+f(lead.ph?.[1]??7)+' arasında olmalı.','Bu renk asit sevmez.','Aralık dışındaysa farklı lot veya pigment kullanın.')],
-    STEP(cold?'Soğuk koru':'Pastörize et',cold?'0,2–0,45 µm filtre veya temiz dolumdan sonra 4 °C’ye indirin, küçük ambalaj kullanın.':'85 °C’de 30 saniye denemesiyle başlayın, hemen soğutun.','E kodlu koruyucu yerine ısı, şeker, asit ve soğuk birlikte çalışır.','Raf ömrünü yalnız mikrobiyoloji testiyle yazın.')];
-   risks=[['Maya, gaz veya şişme','Su aktivitesi yüksek kaldı','Partiyi ayırın, °Bx ve pH’ı düzeltin, soğuk zincire alın'],['Tat baskın','Renklendirici gıda dozu yüksek','Renk gücü yüksek lot isteyin veya dozu azaltın'],['Renk kahverengiye dönüyor','Isı ve şeker birlikte','Isıl işlemi kısaltın, 4 °C’de saklayın']];
+   const powder=lead.phase==='dispersion',cold=ids.some(i=>get(i).maxC<=70),syrups=made.filter(r=>['invert_syrup','glucose_syrup','sucrose'].includes(r.id)).map(r=>get(r.id).name.toLocaleLowerCase('tr')).join(' ve '),juice=/_juice$/.test(ids[0]),low=Math.max(...ids.map(i=>get(i).ph?.[0]??3)),high=Math.min(...ids.map(i=>get(i).ph?.[1]??7));
+   rows=made;
+   title='E-kodsuz sıvı (renklendirici gıda)';equipment='Karıştırıcılı tank, °Bx ve pH metre, '+(cold?'temiz dolum ve soğuk depo':'plakalı pastörizatör');
+   steps=[weigh,STEP(blue?'Şekeri çöz':'Şurubu hazırla',blue?'Şekeri 50 °C suda berraklaşana kadar çözün, sonra 25 °C’ye soğutun.':(syrups?syrups[0].toLocaleUpperCase('tr')+syrups.slice(1)+' ile suyu':'Suyu')+' 35–40 °C’de karıştırın.',blue?'Yoğun şeker çözeltisi mavi proteini ısıya karşı destekler. Karşılaştırmalı çalışmalarda sükroz trehalozdan daha iyi sonuç vermiştir.':juice?'Meyve-sebze konsantresi zaten yoğundur. Şurup yalnız kıvamı ve kristalleşmeyi dengeler, rengi gereksiz seyreltmez.':'Şeker suyu bağlar. Koruyucu kullanılmadığı için dayanımın yarısı buradan gelir.','Toplam çözünür katıyı ölçün, tahmin ≈ '+f(D.solids(made),0)+' °Bx.'+(D.solids(made)<60?' 60 altında kalırsa yalnız soğukta ve kısa süre saklayın.':'')),
+    STEP('Rengi ekle',names+' ilavesini '+(blue?'25':'30')+' °C altında yapın, 15 dakika karıştırın.'+(powder?' Tozu önce biraz şurupla ezin.':''),'Renklendirici gıda kendi şekeri ve tadıyla gelir, yavaş çözünür.',powder?'Tane kalırsa kolloid değirmenden geçirin.':'Dipte tortu varsa süzün.'),
+    ...has('lemon_juice')?[STEP('pH ayarla','Konsantre limon suyuyla pH '+(ids[0].startsWith('beet')?'4,5–5':high<=5?'3–3,5':'3,8–4,2')+' yapın. Tablodaki miktar başlangıçtır.',ids[0].startsWith('beet')?'Pancar rengi pH 5 civarında en kararlıdır, daha asitli yapmak rengi yıpratır.':'Hem rengi kararlı tutar hem mikrobu zorlar.','Az az ekleyip ölçün.')]:[STEP('pH ölç','Yalnız ölçün, '+f(low)+'–'+f(high)+' arasında olmalı.','Bu karışım asit sevmez.','Aralık dışındaysa farklı lot veya pigment kullanın.')],
+    STEP(cold?'Soğuk koru':'Pastörize et',cold?'Renk hammaddesini pastörize veya aseptik alın. Kazanı ve kabı 85 °C suyla sıhhileştirin, temiz doldurun, 4 °C’ye indirin. Küçük ambalaj kullanın.':'85 °C’de 30 saniye denemesiyle başlayın, hemen soğutun.',cold?'Bu renk ısıtılamaz, yoğun şurup da steril filtreden geçmez. Güvenlik temiz hammadde, yüksek şeker ve soğuktan gelir.':'E kodlu koruyucu yerine ısı, şeker, asit ve soğuk birlikte çalışır.','Raf ömrünü yalnız mikrobiyoloji testiyle yazın.')];
+   risks=[['Maya, gaz veya şişme','Su aktivitesi yüksek kaldı','Partiyi ayırın, °Bx ve pH’ı düzeltin, soğuk zincire alın'],['Tat baskın','Renklendirici gıda dozu yüksek','Renk gücü yüksek lot isteyin veya dozu azaltın'],blue?['Mavi griye dönüyor','Isı veya asit proteini bozdu','30 °C altında kalın, pH’ı 5,5 üstünde tutun']:['Renk kahverengiye dönüyor','Isı ve şeker birlikte','Isıl işlemi kısaltın, 4 °C’de saklayın']];
   }else if(kind==='susp'){
-   rows=[...split(ids,25,b.tone),{id:'ho_sunflower',pct:pure?75:74.3},...pure?[]:[{id:'lecithin_sf',pct:.5},{id:'toco_mix',pct:.2}]];
-   title=pure?'E-kodsuz yağda toz süspansiyonu':'Yağda toz süspansiyonu';equipment='Kuru tank, bilyalı veya kolloid değirmen, ezme ölçeri';
+   rows=made;
+   title=b.choco?'Kakao yağında renk':pure?'E-kodsuz yağda toz süspansiyonu':'Yağda toz süspansiyonu';equipment='Kuru tank, bilyalı veya kolloid değirmen, ezme ölçeri'+(b.choco?', temperleme kabı':'');
    steps=[weigh,STEP('Kuruluğu doğrula',names+' tozunun nemini ölçün, %5 altında olsun. Kaplar tamamen kuru olmalı.','Su, yağ içindeki tozu yapıştırır ve dibe indirir.','Islak kap kullanmayın.'),
-    STEP('Tozu ıslat','Yağın yarısını '+(pure?'':'lesitin ve tokoferolle ')+'35–40 °C yapın, tozu ağır ağır yedirin.','Her tane yağla sarılınca topak açılır.','45 °C üstüne çıkmayın.'),
+    STEP('Tozu ıslat',base+' yarısını '+(pure?'':'lesitin ve tokoferolle ')+(b.choco?'45 °C’de eritin':'35–40 °C yapın')+', tozu ağır ağır yedirin.','Her tane yağla sarılınca topak açılır.','45 °C üstüne çıkmayın.'),
     STEP('Öğüt','Değirmende tane boyunu 20 µm altına indirin. Kalan yağı ekleyin.','Dil 25–30 µm üstündeki taneyi kum gibi hisseder. İnce tane daha güçlü renk verir.','Ezme ölçeriyle her geçişte bakın, sıcaklığı izleyin.'),
-    STEP('Dinlendir ve doldur','Havasını alın, kapalı ve ışıksız kaba doldurun. Kullanmadan önce karıştırın.','Toz zamanla çöker, bu doğaldır.','Çökme yüksekliğini 24 saat ve 7 günde ölçün.')];
+    b.choco?STEP('Temperle ve kullan','Kalıba veya yüzeye sürecekseniz 28–30 °C’ye indirin. Çikolatanın kendisini boyayacaksanız temperlemeden önce, 40–45 °C eriyikte verin.','Kakao yağı doğru kristalle donarsa parlak ve sert kalır.','Beyazlama görürseniz yeniden eritip temperleyin.'):STEP('Dinlendir ve doldur','Havasını alın, kapalı ve ışıksız kaba doldurun. Kullanmadan önce karıştırın.','Toz zamanla çöker, bu doğaldır.','Çökme yüksekliğini 24 saat ve 7 günde ölçün.')];
    risks=[['Kumlu his','Tane iri','Yeniden öğütün'],['Dipte sert tortu','Nem veya iri tane','Nemi düşürün, lesitinli seçeneği deneyin'],['Sulu üründe benek','Yağ suya karışmaz','Su bazlı seçeneği kullanın']];
   }else if(kind==='ow'&&pure){
-   rows=[...split(ids,18,b.tone),{id:'pea_protein',pct:4},{id:'md10',pct:10},{id:'water',pct:68}];
+   rows=[...split(ids,18,b),{id:'pea_protein',pct:4},{id:'md10',pct:10},{id:'water',pct:68}];
    title='E-kodsuz O/W emülsiyon';equipment='Hidrasyon tankı, rotor-stator, yüksek basınçlı homojenizatör';
    steps=[weigh,STEP('Proteini ıslat','Bezelye proteinini 50 °C suda 45 dakika karıştırın, pH’ın 6,8–7,5 olduğunu ölçün.','Protein tam açılınca yağı sarar.','Köpürtmeyin.'),STEP('Yağı ısıt',names+' 50 °C’de tamamen eriyene kadar ısıtın.','Yarı katı yağ iyi parçalanmaz.','Aşırı ısıtmayın.'),
     STEP('Emülsiyon yap','Yağı sulu faza ince akışla verin. Sonra 250 bar, iki geçiş.','Damlacık küçüldükçe halka azalır.','50 °C’yi geçerse soğutun.'),STEP('Koru','85 °C 30 saniye, hızlı soğutma, 4 °C.','Koruyucu yoktur, protein bozulmaya açıktır.','Açılınca kısa sürede tüketin.')];
    risks=[['Kesilme','Ürün pH 6 altında','Asitli ürün için gam arabikli O/W seçeneğini kullanın'],['Üstte yağ halkası','Damlacık büyük','Basınç ve geçişi artırın'],['Bozulma','Koruyucu yok','Soğuk zincir ve mikrobiyoloji']];
   }else if(kind==='water'){
-   const tail=chalk?[]:lowPh?[['citric',.4],['na_citrate',.2],['k_sorbate',.1]]:alk?[['k_carbonate',.3]]:ids.includes('spirulina')?[['na_citrate',.3],['citric',.03],['k_sorbate',.1]]:[['na_citrate',.2],['citric',.05],['k_sorbate',.1]];
-   const p=lead.phase==='dispersion'?20:30,thick=lead.phase==='dispersion'?[['xanthan',.25]]:[],used=p+25+[...tail,...thick].reduce((a,x)=>a+x[1],0);
-   rows=[...split(ids,p,b.tone),{id:'glycerin',pct:25},...thick.map(([id,pct])=>({id,pct})),...tail.map(([id,pct])=>({id,pct})),{id:'water',pct:round(100-used)}];
-   title='Su bazlı sıvı';equipment='Karıştırıcılı tank, pH metre, 5–10 µm filtre';
-   steps=[weigh,STEP('Suyu ve gliserini karıştır','Suyu 30–35 °C yapın, gliserini ekleyin, 5 dakika karıştırın.','Gliserin suyu bağlar, akışı ve raf ömrünü iyileştirir.','Köpürtmeyin.'),
-    ...(thick.length?[STEP('Kıvam vericiyi dağıt','Ksantanı gliserinin bir kısmıyla ıslatıp hızlı karıştırmaya verin, 20 dakika bekleyin.','Pigment tanecikleri dibe çökmesin diye.','Balık gözü gibi topak kalmasın.')]:[]),
-    chalk?STEP('pH’ı kontrol et','Yalnız ölçün, 7,5–9 arası beklenir. Asit eklemeyin.','Kalsiyum karbonat asitte çözünür ve gaz çıkarır.','Köpürme görürseniz durun, ortamda asit vardır.'):STEP('pH ayarla',(lowPh?'Sitrik asit ve sitratla pH 3–3,5':alk?'Potasyum karbonatla pH 8–9':ids.includes('spirulina')?'Sitrat ve çok az sitrik asitle pH 5,5–6':'pH 5 civarına')+' getirin. Küçük küçük ekleyip her seferinde ölçün.','Her pigmentin sevdiği pH farklıdır. Yanlış pH rengi değiştirir.','pH metreyi iki tampon çözeltiyle ayarlamadan ölçmeyin.'),
-    STEP('Rengi ekle',names+' ilavesini yavaş yapın, 15 dakika karıştırın. '+(lead.maxC<=50?'Karışım 30 °C altında olsun.':'Karışım 40 °C altında olsun.'),'Isı pigmenti gereksiz yıpratır.','Dipte çözünmeyen parça kalırsa süzün.'),
-    STEP('Süz, doldur, sakla','Filtreleyin, koyu renkli ve tam dolu şişeye alın, 4 °C’de saklayın.','Işık ve hava rengi en hızlı solduran iki etkendir.','Açılış tarihini yazın.')];
+   rows=made;const thick=has('xanthan'),glyc=has('glycerin'),caramel=/^caramel/.test(ids[0]),syrup=made.find(r=>['glucose_syrup','sucrose'].includes(r.id)),sorb=has('k_sorbate');
+   title='Su bazlı sıvı';equipment='Karıştırıcılı tank, pH metre, '+(thick?'kolloid değirmen':'5–10 µm filtre');
+   steps=[weigh,STEP('Sulu fazı hazırla',blue?'Şekeri 50 °C suda çözün, sitratı ekleyin ve 25 °C’ye soğutun.':caramel?'Suyu 50 °C yapın.':'Suyu 30–35 °C yapın, '+[glyc&&(thick?'gliserinin yarısını':'gliserini'),syrup&&get(syrup.id).name.toLocaleLowerCase('tr')+'nu'].filter(Boolean).join(' ve ')+' ekleyin, 5 dakika karıştırın.',blue?'Yoğun şeker çözeltisi mavi proteini ısıya karşı destekler.':caramel?'Karamel koyu kıvamlıdır, ılık suda tortusuz açılır.':'Su bağlanınca akış ve raf ömrü iyileşir.','Köpürtmeyin.'),
+    ...(thick?[STEP('Kıvam vericiyi dağıt','Ksantanı kalan gliserinle ıslatıp hızlı karıştırmaya verin, 20 dakika bekleyin.','Pigment tanecikleri dibe çökmesin diye.','Balık gözü gibi topak kalmasın.')]:[]),
+    chalk?STEP('pH’ı kontrol et','Yalnız ölçün, 7,5–9 arası beklenir. Asit eklemeyin.','Kalsiyum karbonat asitte çözünür ve gaz çıkarır.','Köpürme görürseniz durun, ortamda asit vardır.'):caramel?STEP('pH’ı ölç','Yalnız ölçün ve kaydedin.','Karamelin elektrik yükü sınıfına göre değişir. Ürünle birleşince çökme olup olmadığını pH ile birlikte izleyeceksiniz.','Asitli içecekte önce küçük şişede 24 saat bekletin.'):STEP('pH ayarla',(alk?'Potasyum karbonatla pH '+(ids[0]==='carmine'?'7–7,5':'8–9'):neutral?'Sitratla pH 6–7':lowPh?'Sitrik asit ve sitratla pH 3–3,5':blue?'Sitrat ve çok az sitrik asitle pH 5,5–6':ids[0]==='beet'?'Sitrat ve sitrik asitle pH 4,8–5,2':'Sitrik asit ve sitratla pH 4–4,5')+' aralığına getirin. Küçük küçük ekleyip her seferinde ölçün.',ids[0]==='beet'?'Pancar rengi pH 5 civarında en kararlıdır, hem asitte hem bazda hızlanan kayıp olur.':'Her pigmentin sevdiği pH farklıdır. Yanlış pH rengi değiştirir.','pH metreyi iki tampon çözeltiyle ayarlamadan ölçmeyin.'),
+    STEP('Rengi ekle',names+' ilavesini yavaş yapın, 15 dakika karıştırın. '+(blue?'Karışım 30 °C altında olsun.':lead.maxC<=50?'Karışım 30 °C altında olsun.':'Karışım 40 °C altında olsun.')+(has('ascorbic')?' Askorbik asidi en son verin.':''),has('ascorbic')?'Askorbik asit oksijeni tutar. Yüksek miktarı ters etki yapabildiği için az kullanılır.':'Isı pigmenti gereksiz yıpratır.',thick?'Bu pigment çözünmez, asılı kalır. Topak görürseniz karıştırmayı sürdürün.':'Dipte çözünmeyen parça kalırsa süzün.'),
+    STEP(thick?'Öğüt, doldur, sakla':'Süz, doldur, sakla',(thick?'Kolloid değirmenden geçirin':'Filtreleyin')+', koyu renkli ve tam dolu şişeye alın, 4 °C’de saklayın.','Işık ve hava rengi en hızlı solduran iki etkendir.','Açılış tarihini yazın.')];
    risks=[['Dipte tortu','pH kayması veya sert su','Arıtılmış su kullanın, pH’ı düzeltip yeniden süzün'],['Renk solması','Isı, ışık, oksijen','Soğutun, koyu ambalaj ve tam dolum'],['Ekşi koku veya küf','Yetersiz koruma','Partiyi imha edin, pH ve su aktivitesini düzeltin']];
-   if(alk||chalk||ids.includes('spirulina'))risks.push(['Bozulma, koku veya gaz',alk||chalk?'Bu pH’ta sorbat ve benzoat çalışmaz':'Sorbat pH 5,5 üstünde zayıftır','Küçük parti yapın, 4 °C’de tutun, raf ömrünü mikrobiyoloji ile belirleyin']);
-   if(alk)risks.push(['Asitli üründe çökme','Bu pigment pH 5 altında çözünmez','Asitli ürün için başka pigment seçin']);
+   if(!sorb||blue)risks.push(['Bozulma, koku veya gaz',sorb?'Sorbat pH 5,5 üstünde zayıftır':caramel?'Koruyucu yoktur, kuru madde düşerse maya üreyebilir':'Bu pH’ta sorbat ve benzoat çalışmaz','Küçük parti yapın, 4 °C’de tutun, raf ömrünü mikrobiyoloji ile belirleyin']);
+   if(alk)risks.push(['Asitli üründe çökme','Bu pigment düşük pH’ta çözünmez','Asitli ürün için başka pigment veya aside dayanıklı ticari form seçin']);
   }else if(kind==='wo'){
-   rows=[...split(ids,30,b.tone),{id:'glycerin',pct:5},{id:'pgpr',pct:4},{id:'toco_mix',pct:.2},{id:'ho_sunflower',pct:60.8}];
+   rows=made;
    title='Yağda dağılan W/O emülsiyon';equipment='Isıtmalı tank, yüksek devirli karıştırıcı (rotor-stator)';
    steps=[weigh,STEP('Yağ fazını hazırla','Yağı 45 °C yapın, PGPR ve tokoferolü ekleyip tam çözün.','PGPR suyu yağ içinde küçük damla halinde tutar.','PGPR çözünmeden renge geçmeyin.'),
-    STEP('Sulu rengi hazırla',names+' ile gliserini 30 °C altında karıştırın. Kum ve parça olmamalı.','Pürüzsüz sulu faz, küçük damlacık demektir.','Yoğun tozu kullanıyorsanız önce suda çözün ve suyu tabloya ekleyin.'),
-    STEP('Sulu fazı yağa ver','Yağ dönerken sulu rengi çok ince akışla 10 dakikada verin.','Ters sırada eklerseniz emülsiyon ters döner.','Hep rengi yağa ekleyin, yağı renge değil.'),
-    STEP('Homojenize et','5–10 dakika yüksek devir. '+(lead.maxC<=50?'Sıcaklığı 35 °C altında tutmak için soğutun.':'50 °C’yi geçmeyin.'),'Küçük damlacık daha parlak ve kararlı renk verir.','Üstte su veya altta renk halkası olmamalı.')];
+    STEP('Sulu rengi hazırla',names+' ile '+[has('glycerin')&&'gliserini',has('sucrose')&&'şekeri',has('water')&&'suyu'].filter(Boolean).join(' ve ')+' 30 °C altında karıştırın. Kum ve parça olmamalı.','Pürüzsüz sulu faz, küçük damlacık demektir.','Bütün sulu faz %35’i geçmesin, fazlası emülsiyonu ters çevirir.'),
+    STEP('Sulu fazı yağa ver','Yağ '+(blue?'30 °C’ye soğumuş ve ':'')+'dönerken sulu rengi çok ince akışla 10 dakikada verin.','Ters sırada eklerseniz emülsiyon ters döner.','Hep rengi yağa ekleyin, yağı renge değil.'),
+    STEP('Homojenize et','5–10 dakika yüksek devir. '+(lead.maxC<=50||blue?'Sıcaklığı 35 °C altında tutmak için soğutun.':'50 °C’yi geçmeyin.'),'Küçük damlacık daha parlak ve kararlı renk verir.','Üstte su veya altta renk halkası olmamalı.')];
    risks=[['Altta renkli su toplanması','PGPR az veya karıştırma zayıf','Devri ve süreyi artırın, sonra PGPR’yi izinli sınır içinde deneyin'],['Beneklenme','Damlacık büyük','İkinci homojenizasyon'],['Üründe akma','Su aktivitesi farkı','Sulu fazı azaltın']];
   }else if(kind==='oil'){
-   rows=[...split(ids,15,b.tone),{id:'toco_mix',pct:.3},{id:'mct',pct:84.7}];title=crystal?'Yağ bazlı süspansiyon (öğütülmüş)':'Yağ bazlı çözelti';equipment=(crystal?'Bilyalı veya kolloid değirmen, ':'')+'Isıtmalı tank, azot hattı, kapaklı dolum';
-   steps=[weigh,STEP('Yağı ısıt','MCT yağını 45–50 °C yapın. Tokoferolü ekleyin.','Ilık yağ rengi daha kolay çözer.','Su damlası girmesin. Kaplar kuru olmalı.'),
+   rows=made;title=(crystal?'Yağ bazlı süspansiyon (öğütülmüş)':'Yağ bazlı çözelti');equipment=(crystal?'Bilyalı veya kolloid değirmen, ':'')+'Isıtmalı tank, azot hattı, kapaklı dolum';
+   steps=[weigh,STEP('Yağı ısıt',base+' 45–50 °C olsun. Tokoferolü'+(has('rosemary')?' ve biberiye ekstraktını':'')+(has('lecithin_sf')?' ve lesitini':'')+' ekleyin.',has('rosemary')?'Kırmızı biber rengi oksijene çok duyarlıdır, biberiye ekstraktı tokoferolü destekler.':'Ilık yağ rengi daha kolay çözer.','Su damlası girmesin. Kaplar kuru olmalı.'),
     crystal?STEP('Rengi öğüt ve dağıt',names+' ile yağın yarısını bilyalı veya kolloid değirmenden, tanecik 5 µm altına inene kadar geçirin. Kalan yağı ekleyip 20 dakika karıştırın. Ürünü soğutun, 50 °C’yi geçmesin.','Bu renk kristaldir, soğuk yağda çok az çözünür. Renk gücü ince tanecikten gelir.','Tane boyunu ezme ölçeriyle (grindometre) veya mikroskopla ölçün. Her dolumdan önce karıştırın.'):
     STEP('Rengi yedir',names+' ilavesini az yağla ezip ana tanka alın, 20–30 dakika karıştırın.','Ön ezme, kristal ve topak kalmasını önler.','Beyaz kâğıda bir damla damlatın. Tane görünüyorsa sürdürün.'),
-    STEP('Azotla doldur','Üst boşluğa azot verin, koyu kaba doldurun.','Yağda çözünen renkler oksijenle solar.','Soğukta kristal oluşuyor mu diye 4 °C’de bir şişe bekletin.')];
+    STEP('Azotla doldur','Üst boşluğa azot verin, koyu kaba doldurun.'+(b.choco?' Çikolatayı boyarken rengi temperlemeden önce, 40–45 °C eriyikte verin.':''),'Yağda çözünen renkler oksijenle solar.',b.choco?'Kakao yağı oda sıcaklığında donar. Kullanmadan önce 45 °C’de eritip karıştırın.':'Soğukta kristal oluşuyor mu diye 4 °C’de bir şişe bekletin.')];
    risks=[crystal?['Dipte çökme','Tanecik iri veya yağ çok akışkan','Yeniden öğütün, kullanmadan karıştırın']:['Dipte kristal','Renk yağda tam çözünmedi','Isıtıp karıştırın, oranı düşürün'],['Boya veya balık kokusu','Oksidasyon','Taze yağ, antioksidan ve azot'],['Sulu üründe yüzmesi','Yağ suya karışmaz','O/W emülsiyon seçeneğini kullanın']];
   }else if(kind==='ow'){
-   rows=[...split(ids,8,b.tone),{id:'mct',pct:12},{id:'gum_arabic',pct:20},{id:'toco_mix',pct:.1},{id:'citric',pct:.2},{id:'k_sorbate',pct:.1},{id:'water',pct:59.6}];
-   title='Suda dağılan O/W emülsiyon';equipment='Hidrasyon tankı, rotor-stator, yüksek basınçlı homojenizatör';
-   steps=[weigh,STEP('Gam arabiği ıslat','Suyu 40 °C yapın, gamı serpin, 30 dakika karıştırın ve köpüğü inene kadar dinlendirin.','Gam tam ıslanmazsa damlacığı saramaz.','Topak kalmasın.'),
-    STEP('Yağ fazını hazırla',names+', MCT ve tokoferolü 50 °C’de '+(crystal?'pürüzsüz olana kadar karıştırın. Önceden yağda öğütülmüş (mikronize) formu kullanın.':'tam çözün.'),'Kristal kalan renk emülsiyonda benek yapar.','Gerekirse süzün.'),
+   rows=made;const gum=has('osa_starch')?'Modifiye nişastayı':'Gam arabiği',oilName=has('coconut')?'hindistan cevizi yağı':'MCT';
+   title=b.cloud?'Bulanıklık veren O/W emülsiyon':'Suda dağılan O/W emülsiyon';equipment='Hidrasyon tankı, rotor-stator, yüksek basınçlı homojenizatör';
+   steps=[weigh,STEP(gum+' ıslat','Suyu '+(has('osa_starch')?'50':'40')+' °C yapın, tozu serpin, 30 dakika karıştırın ve köpüğü inene kadar dinlendirin.','Tam ıslanmazsa damlacığı saramaz.','Topak kalmasın.'),
+    STEP('Yağ fazını hazırla',(has('ester_gum')?'Ester gamı '+oilName+' içinde 80 °C’de tam çözün, 55 °C’ye soğutun. Sonra ':'')+names+(has('ester_gum')?' ve':', '+oilName+' ve')+' tokoferolü 50 °C’de '+(crystal?'pürüzsüz olana kadar karıştırın. Önceden yağda öğütülmüş (mikronize) formu kullanın.':'tam çözün.'),has('ester_gum')?'Ester gam yağı ağırlaştırır, damlalar şişe boynuna daha yavaş çıkar.':'Kristal kalan renk emülsiyonda benek yapar.','Gerekirse süzün.'),
     STEP('Ön emülsiyon','Yağ fazını sulu faza ince akışla verin, 5 dakika yüksek devir.','Homojenizatöre eşit karışım gider.','Üstte yağ halkası kalmamalı.'),
-    STEP('Homojenize et','200–300 bar, iki geçiş. Asit ve sorbatı sonra ekleyin.','Damlacık küçülünce halka ve çökme azalır.','Ürün 50 °C’yi geçerse soğutun.')];
-   risks=[['Şişe boynunda renk halkası','Damlacık büyük veya yoğunluk farkı','Basınç ve geçiş sayısını artırın'],['Kıvamın aşırı artması','Gam fazlası','Gamı %2 basamakla azaltın'],['Bulanıklık','Emülsiyon doğal olarak bulanıktır','Berrak ürün için çözündürülmüş seçeneği kullanın']];
+    STEP('Homojenize et','200–300 bar, iki geçiş. Asit ve sorbatı sonra ekleyin.',b.cloud?'0,5–1 µm damlacık ışığı en çok dağıtır. Daha küçüğü emülsiyonu saydamlaştırır, daha büyüğü halka yapar.':'Damlacık küçülünce halka ve çökme azalır.','Ürün 50 °C’yi geçerse soğutun.')];
+   risks=[['Şişe boynunda renk halkası','Damlacık büyük veya yoğunluk farkı','Basınç ve geçiş sayısını artırın'],['Kıvamın aşırı artması','Emülgatör fazlası','Emülgatörü %2 basamakla azaltın'],b.cloud?['Bulanıklık zayıf','Damlacık çok küçük veya doz az','Basıncı düşürün, dozu %20 artırın']:['Bulanıklık','Emülsiyon doğal olarak bulanıktır','Berrak ürün için çözündürülmüş seçeneği kullanın']];
+   if(has('ester_gum'))risks.push(['Mevzuat sınırı','Ester gam yalnız belirli içeceklerde ve sınırlı miktarda kullanılır','Son içecekteki miktarı doz × oran ile hesaplayıp resmî sınırla karşılaştırın']);
   }else if(kind==='solubil'){
-   rows=[...split(ids,6,b.tone),{id:'ps80',pct:34},{id:'mct',pct:4},{id:'glycerin',pct:20},{id:'water',pct:36}];
+   rows=made;
    title='Suda berrak çözündürülmüş renk';equipment='Isıtmalı tank, yavaş karıştırıcı';
    steps=[weigh,STEP('Rengi emülgatörde çöz',names+', MCT ve polisorbat 80’i 60 °C’de karıştırıp berraklaşana kadar bekleyin.','Emülgatör rengi göz görmeyecek kadar küçük kürelere hapseder.','Berraklaşmadan su eklemeyin.'),
     STEP('Gliserini ekle','50 °C’de yavaş karıştırın.','Su eklenirken oluşan jeli yumuşatır.','Hava kaptırmayın.'),
     STEP('Suyu damla damla ver','50 °C suyu 20 dakikada ekleyin. Önce koyulaşır, sonra incelir.','Ani su, bulanık ve kararsız karışım yapar.','Koyulaşınca durmayın, yavaşlayın.')];
    risks=[['Seyreltince bulanma','Emülgatör az','Polisorbat/renk oranını artırın, taşınan miktarı sınırla karşılaştırın'],['Sabunsu tat','Emülgatör fazla','Doz düşürün veya gam arabik emülsiyonuna geçin']];
   }else if(kind==='dry'){
-   rows=[...split(ids,40,b.tone),...pure?[{id:'md10',pct:57},{id:'rice_flour',pct:3}]:[{id:'md10',pct:59},{id:'silica',pct:1}]];title=(pure?'E-kodsuz toz':'Toz')+' paçal (kuru karışım)';equipment='Elek, V veya şerit karıştırıcı, toz emiş';
-   steps=[weigh,STEP('Ön karışım yap','Renk tozunu eşit ağırlıkta maltodekstrinle karıştırıp 500 µm elekten geçirin.','Güçlü renk az miktardadır, tek seferde eşit dağılmaz.','Toz maskesi ve emiş kullanın.'),
-    STEP('Basamaklı karıştır','Kalan maltodekstrini iki katına çıkararak ekleyin, her seferinde 5 dakika karıştırın.','Geometrik seyreltme homojenliği garanti etmeye en yakın basit yöntemdir.','Karıştırıcıyı %50–70 doldurun.'),
+   const carrier=has('sucrose')?'toz şeker':'maltodekstrin';
+   rows=made;title=(pure?'E-kodsuz toz':'Toz')+' paçal (kuru karışım)';equipment='Elek, V veya şerit karıştırıcı, toz emiş';
+   steps=[weigh,STEP('Ön karışım yap','Renk tozunu eşit ağırlıkta '+carrier+' ile karıştırıp 500 µm elekten geçirin.','Güçlü renk az miktardadır, tek seferde eşit dağılmaz.','Toz maskesi ve emiş kullanın.'),
+    STEP('Basamaklı karıştır','Kalan '+carrier+' miktarını iki katına çıkararak ekleyin, her seferinde 5 dakika karıştırın.',has('sucrose')?'Tatlı üründe şeker taşıyıcı hem çabuk çözünür hem etikete yeni madde eklemez.':'Geometrik seyreltme homojenliği garanti etmeye en yakın basit yöntemdir.','Karıştırıcıyı %50–70 doldurun.'),
     STEP(pure?'Pirinç ununu ekle ve kontrol et':'Silikayı ekle ve kontrol et','Son 3 dakikada '+(pure?'pirinç unu':'silika')+'. Üst, orta ve alttan numune alın.',(pure?'Pirinç unu silikadan zayıf akış yardımcısıdır, ambalaj nemi kesmelidir.':'Silika topaklanmayı önler, fazla karıştırmak etkisini düşürür.'),'Üç numunenin rengi aynı olmalı.')];
    risks=[['Benekli renk','Ön karışım yapılmadı','Eleyip yeniden basamaklı karıştırın'],['Topaklanma','Nem','Ortam nemini %50 altına indirin'],['Suda geç çözünme','Topak veya soğuk su','Önce şekerle karıştırıp suya verin']];
   }else{
    const oilPig=lead.phase==='oil';
    if(oilPig){
-    rows=[...split(ids,8,b.tone),{id:'osa_starch',pct:10},{id:'md10',pct:17},{id:'toco_mix',pct:.2},{id:'water',pct:64.8}];
+    rows=[...split(ids,8,b),{id:'osa_starch',pct:10},{id:'md10',pct:17},{id:'toco_mix',pct:.2},{id:'water',pct:64.8}];
     const dry=8+10*.95+17*.95+.2;feed={solids:dry,theoretical:dry/.96,evaporated:100-dry/.96};
    }else{
     const cold=ids.some(i=>/^spirulina/.test(i)),carrier=cold?'trehalose':'md10',strong=ids.length===1&&lead.pilot&&lead.pilot[1]<=25;
-    if(strong){const dye=lead.pilot[1],dry=round(dye*.92+(30-dye)*.95);rows=[...split(ids,dye,b.tone),{id:carrier,pct:round(30-dye)},{id:'water',pct:70}];feed={solids:dry,theoretical:dry/.96,evaporated:100-dry/.96}}
+    if(strong){const dye=lead.pilot[1],dry=round(dye*.92+(30-dye)*.95);rows=[...split(ids,dye,b),{id:carrier,pct:round(30-dye)},{id:'water',pct:70}];feed={solids:dry,theoretical:dry/.96,evaporated:100-dry/.96}}
     else{const s=L.sprayFeed({concentrateKg:35,solids:40,ratio:/^beet/.test(lead.id)?1.5:1.2,feed:cold?22:32,moisture:4,recovery:85});
     const k=100/s.feedKg,p=round(35*k,1),c=round(s.carrierKg*k,1);
-    rows=[...split(ids,p,b.tone),{id:carrier,pct:c}];rows.push({id:'water',pct:round(100-rows.reduce((a,r)=>a+r.pct,0))});
+    rows=[...split(ids,p,b),{id:carrier,pct:c}];rows.push({id:'water',pct:round(100-rows.reduce((a,r)=>a+r.pct,0))});
     feed={solids:s.feedSolids,theoretical:s.theoretical*k,evaporated:s.evaporated*k}}
    }
    const cold=lead.maxC<=50;title=(pure?'E-kodsuz sprey':'Sprey')+' kurutma besleme çözeltisi';equipment='Çözme tankı, '+(oilPig?'homojenizatör, ':'')+'120 µm elek, sprey kurutucu, siklon';
@@ -242,18 +245,18 @@
  function spec(kind,rows,feed,b){
   const sum=t=>rows.filter(r=>t(get(r.id),r)).reduce((a,r)=>a+r.pct,0),oil=sum(m=>m.phase==='oil'&&['liquid','colour'].includes(m.group)),colour=sum(m=>m.group==='colour'),em=rows.find(r=>['gum_arabic','osa_starch','pea_protein','pgpr','ps80'].includes(r.id)),out=[];
   const rise=d=>2*(d/2e6)**2*95*9.81/(9*.0012)*86400*1000;
-  if(kind==='ow')out.push(['Tip','O/W: su içinde yağ damlası'],['Yağ fazı','%'+f(oil)],['Emülgatör / yağ',f(em.pct/oil)+' ('+get(em.id).name+')'],['Hedef damlacık','0,3–0,8 µm (D50), 2 µm üstü yok'],['Homojenizatör','200–300 bar, iki geçiş'],['İçecekte yükselme','0,5 µm ≈ '+f(rise(.5),1)+' mm/gün, 2 µm ≈ '+f(rise(2),0)+' mm/gün'],['Kontrol','3000 g 10 dakika, üstte halka olmamalı']);
+  if(kind==='ow')out.push(['Tip','O/W: su içinde yağ damlası'],['Yağ fazı','%'+f(oil)],['Emülgatör / yağ',em?f(em.pct/oil)+' ('+get(em.id).name+')':'Reçetedeki emülgatörü tedarikçiyle doğrulayın'],['Hedef damlacık',b.cloud?'0,5–1 µm (D50), 2 µm üstü yok':'0,3–0,8 µm (D50), 2 µm üstü yok'],['Homojenizatör','200–300 bar, iki geçiş'],['İçecekte yükselme','0,5 µm ≈ '+f(rise(.5),1)+' mm/gün, 2 µm ≈ '+f(rise(2),0)+' mm/gün'],['Kontrol','3000 g 10 dakika, üstte halka olmamalı']);
   if(kind==='wo')out.push(['Tip','W/O: yağ içinde su damlası'],['Sulu faz','%'+f(100-oil-(em?.pct||0))],['PGPR / sulu faz',f((em?.pct||0)/(100-oil-(em?.pct||0)))],['HLB bölgesi','1,5–4'],['Hedef damlacık','1–3 µm'],['Ekleme sırası','Sulu faz yağa, tersi değil'],['Kontrol','Bir damla suya bırakın. Dağılmıyorsa W/O doğrudur']);
-  if(kind==='solubil')out.push(['Tip','Misel: berrak çözündürme'],['Emülgatör / renk ve yağ',f(em.pct/oil)],['HLB bölgesi','13–16'],['Hedef tanecik','0,1 µm altı, göz berrak görür'],['Kontrol','%0,1 suda bulanıklık ölçümü']);
-  if(kind==='oil')out.push(['Yağ fazı','%'+f(oil)],['Renk yükü','%'+f(colour)],['Su','Yok, kaplar kuru olmalı'],['Kontrol','4 °C’de 48 saat kristal gözlemi']);
+  if(kind==='solubil')out.push(['Tip','Misel: berrak çözündürme'],['Emülgatör / renk ve yağ',em?f(em.pct/oil):'Ölçün'],['HLB bölgesi','13–16'],['Hedef tanecik','0,1 µm altı, göz berrak görür'],['Kontrol','%0,1 suda bulanıklık ölçümü']);
+  if(kind==='oil')out.push(['Yağ fazı','%'+f(oil)],['Renk yükü','%'+f(colour)],['Su','Yok, kaplar kuru olmalı'],['Kontrol',b.choco?'Kalıpta matlık, çizgi ve benek gözlemi':'4 °C’de 48 saat kristal gözlemi']);
   if(kind==='susp')out.push(['Katı yükü','%'+f(colour)],['Hedef tane','20 µm altı'],['En fazla nem','%5 toz nemi'],['Kontrol','Ezme ölçeri ve 7 günlük çökme']);
-  if(kind==='water')out.push(['Renk yükü','%'+f(colour)],['Su','%'+f(sum((m,r)=>r.id==='water'))],['Filtre',rows.some(r=>get(r.id).phase==='dispersion')?'Yalnız iri tane eleği':'5–10 µm'],['Saklama','4 °C, ışıksız, tam dolu']);
+  if(kind==='water')out.push(['Renk yükü','%'+f(colour)],['Su','%'+f(sum((m,r)=>r.id==='water'))],['Filtre',rows.some(r=>get(r.id).phase==='dispersion')?'Yalnız iri tane eleği':D.solids(rows)>58?'100 µm elek, yoğun şurup ince filtreden geçmez':'5–10 µm'],['Saklama','4 °C, ışıksız, tam dolu']);
   if(kind==='dry')out.push(['Renk yükü','%'+f(colour)],['Elek','500 µm'],['Karıştırıcı doluluğu','%50–70'],['Ortam nemi','%50 altı']);
   if(kind==='spray'&&feed)out.push(['Besleme kuru maddesi','%'+f(feed.solids)],['100 kg beslemeden teorik toz',f(feed.theoretical)+' kg'],['Uçacak su',f(feed.evaporated)+' kg'],['%85 toplama ile beklenen',f(feed.theoretical*.85)+' kg'],['Toz nemi','%3–5']);
   return out;
  }
  function colourDesign(b){
-  const set=PIGMENTS[b.colour],out=[],phase=APPS.find(a=>a[0]===b.app)?.[4],oilApp=phase==='oil';
+  const set=D.palette(b,PIGMENTS[b.colour]),out=[],phase=APPS.find(a=>a[0]===b.app)?.[4],oilApp=phase==='oil';
   let chosen=b.pigment&&{anthocyanin:'black_carrot',betanin:'beet',phycocyanin:'spirulina',curcumin:'curcumin',paprika:'paprika',lutein:'lutein',annatto:b.form==='oil'?'annatto_bixin':'annatto_norbixin',chlorophyll:b.form==='oil'?'cu_chlorophyll':'cu_chlorophyllin',carmine:'carmine',safflower:'safflower',lycopene:'lycopene'}[b.pigment];
   const water=set.water.slice(),oil=set.oil.slice(),clean=(set.clean||[]).slice(),susp=(set.susp||[]).slice();
   if(chosen&&![...water,...oil,...clean].some(x=>x.includes(chosen))){b.assumed.push(get(chosen).name+' tek başına '+b.colourName+' vermez. Uygun pigmentler önerildi.');chosen=null}
@@ -268,7 +271,7 @@
    out.push(colourRoute(kind,ids,b));
   }
   const solid=id=>get(id).phase==='dispersion';
-  for(const ids of clean)for(const kind of ['water','spray','dry']){if(kind==='spray'&&solid(ids[0]))continue;out.push(colourRoute(kind,ids,b,'clean'))}
+  for(const ids of clean)for(const kind of ['water','spray','dry']){if(kind==='spray'&&ids.some(solid)||kind==='dry'&&b.app==='drink'&&ids.some(solid))continue;out.push(colourRoute(kind,ids,b,'clean'))}
   for(const ids of susp)for(const v of ids.some(id=>get(id).code)?['']:['clean',''])out.push(colourRoute('susp',ids,b,v));
   for(const ids of set.cleanOil||[])out.push(colourRoute('ow',ids,b,'clean'));
   // Without an oil soluble dye there is no oil phase to emulsify. Say so instead of inventing one.
@@ -318,11 +321,11 @@
   return routes.sort((a,z)=>z.score-a.score);
  }
  function glazeDesign(b){
-  const pastry=/pasta|meyve|tart|jole/.test(b.text),bake=/ekmek|firin|pogaca|borek|hamur/.test(b.text);
+  const choco=b.choco,pastry=/pasta|meyve|tart|jole/.test(b.text),bake=/ekmek|firin|pogaca|borek|hamur/.test(b.text);
   if(!pastry&&!bake&&!/draje|jelibon|seker|cikolata|kuruyemis/.test(b.text))b.assumed.push('Parlatılacak ürün yazılmadı. Draje ve şekerleme varsayıldı.');
   return Object.entries(GLAZES).map(([id,[title,use,base,text,temp,fire]])=>{
    const rows=rowsFrom(text),animal=rows.filter(r=>C.animal.has(r.id));let score=80;const good=[use+'.'],bad=[];
-   if(id==='pastry'){score=pastry?98:45;bad.push('NH tipi (ısıyla geri eriyen) pektin seçin. Başka pektin tipi bu kuru maddede jelleşmeyebilir.')}else if(id==='bakery')score=bake?98:40;else if(pastry||bake)score=50;else score={vegan:94,classic:92,seal:85,sugar:b.clean?99:82,aqueous:80,shellac:70}[id];
+   if(id==='pastry'){score=pastry?98:45;bad.push('NH tipi (ısıyla geri eriyen) pektin seçin. Başka pektin tipi bu kuru maddede jelleşmeyebilir.')}else if(id==='bakery')score=bake?98:40;else if(pastry||bake)score=50;else if(choco){score={choco:98,sugar:b.clean?100:88,shellac:84,seal:80,aqueous:62,vegan:36,classic:34}[id];if(base==='oil')bad.push('MCT gibi sıvı yağ kakao yağını yumuşatır. Çikolatada matlaşma ve yağ beyazlaması yapar.');if(id==='shellac')good.push('Genellikle sulu parlatmanın üstüne son kat olarak uygulanır.')}else score={choco:60,vegan:94,classic:92,seal:85,sugar:b.clean?99:82,aqueous:80,shellac:70}[id];
    if(id==='sugar'){if(pastry)score=90;bad.push('Mum kadar nem bariyeri vermez ve nemli ortamda yapışabilir.')}
    if(b.clean&&!E.clean(rows))score-=30;
    if(animal.length&&b.vegan){score-=60;bad.push('Hayvansal bileşen: '+animal.map(r=>get(r.id).name).join(', ')+'.')}
@@ -339,7 +342,7 @@
      STEP('Ayrı alanda uygula','İnce püskürtün, katlar arasında kurutun.','Kalın kat yapışır.','Kalıntı çözücüyü ve havalandırmayı doğrulayın.'));
    else steps.push(STEP('Katıları çöz','Toz bileşenleri birbirine karıştırıp '+(id==='bakery'?'soğuk':'45–50 °C')+' suya serpin, 30 dakika karıştırın.','Kuru ön karışım topaklanmayı önler.','Köpürtmeyin.'),
      STEP('Isıl işlem',id==='bakery'?'Sürme günü hazırlayın, 4 °C’de tutun ve aynı gün tüketin.':temp+' °C’de tutup asidi en sonda ekleyin.','Mikrobiyal güvenlik ve doğru jel için.','Süreyi mikrobiyoloji ile doğrulayın.'),
-     STEP('Uygula',id==='pastry'?'40–50 °C’de fırça veya sprey ile ince sürün.':id==='bakery'?'Pişirmeden hemen önce fırçayla ince sürün.':'Dönen kazanda az az verip her katta kurutun.','İnce kat hem parlak hem berraktır.','Akma varsa sıcaklığı düşürün.'));
+     STEP('Uygula',id==='pastry'?'40–50 °C’de fırça veya sprey ile ince sürün.':id==='bakery'?'Pişirmeden hemen önce fırçayla ince sürün.':choco?'Dönen kazanda ürün 16–18 °C, hava %45 nem altındayken 2–3 ince kat verin. Her katı tam kurutun.':'Dönen kazanda az az verip her katta kurutun.',choco?'Sıcak veya nemli ortam kakao yağını yumuşatır ve parlaklığı bozar.':'İnce kat hem parlak hem berraktır.','Akma varsa sıcaklığı düşürün.'));
    return {id,kind:base==='oil'?'glaze-oil':'glaze-'+base,title,pigments:[],score:Math.max(0,score),good,bad,rows:finish(rows,b.batchKg),steps,equipment:wax?'Isıtmalı karıştırıcılı kap, draje kazanı':'Isıtmalı tank, karıştırıcı, sprey veya fırça',
     risks:[['Beyazlaşma','Mum kristalleri veya nem','Uygulama sıcaklığını ve ortam nemini düşürün'],['Matlık','Fazla parlatıcı veya tozlu yüzey','Yüzeyi tozdan arındırın, dozu azaltın'],['Yapışma','Nem çekme','Ortam nemi %50 altı, tam kuruma']].map(([sign,cause,fix])=>({sign,cause,fix})),
     checks:['Aynı ışıkta şahitle parlaklık (varsa 60° parlaklık ölçer)','Yapışma: 25 °C / %65 nemde 24 saat','Tat ve koku','Mum ve reçinenin gıda kategorisindeki sınırı'],
@@ -427,7 +430,7 @@
  }
  // Best first, then one of every useful kind, so the comparison never rests on one answer.
  function shortlist(routes,b){
-  const list=routes.map(r=>({r,s:r.score*.6+r.evaluation.total*.4})).sort((a,z)=>z.s-a.s).map(x=>x.r);
+  const list=routes.map(r=>({r,s:(r.rank??r.score)*.6+r.evaluation.total*.4})).sort((a,z)=>z.s-a.s).map(x=>x.r);
   if(b.family!=='colour'||!list.length)return list.slice(0,8);
   const pick=[],add=r=>{if(r&&!pick.includes(r)&&pick.length<10)pick.push(r)},first=t=>list.find(r=>!pick.includes(r)&&t(r)),lead=r=>r.pigments.join('+');
   add(b.clean&&first(r=>r.clean)||list[0]);add(first(r=>r.clean));if(!b.clean)add(first(r=>!r.clean&&r.kind===(r.pigments.length&&get(r.pigments[0]).phase==='oil'?'ow':'water')&&r.score>=50)||first(r=>!r.clean&&r.score>=50));
@@ -438,15 +441,33 @@
   for(const r of list){if(pick.length>=4)break;add(r)}
   return [pick[0],...pick.slice(1).sort((a,z)=>list.indexOf(a)-list.indexOf(z))];
  }
+ // Fit to the real product is judged on the repaired recipe, so the dose and taste notes match what is shown.
+ function tune(routes,b){
+  // With no E-free route left the E number is not a fault of one option against another.
+  const none=b.family==='colour'&&b.clean&&!routes.some(r=>E.clean(r.rows));
+  if(b.family==='colour')for(const r of routes){if(none)r.score=Math.min(100,r.score+20);const x=D.fit(r,b);r.rank=r.score+x.delta;r.score=Math.max(0,Math.min(100,r.rank));r.good=[...x.good,...r.good];r.bad=[...x.bad,...r.bad];r.dose=D.doseText(r,b)||r.dose;r.need=D.dose(r,b);r.product=D.product(r,b)}
+  return routes;
+ }
  function design(input){
   const brief=parse(input);
   const routes=brief.family==='extraction'?extractionDesign(brief):brief.family==='seasoning'?seasoningDesign(brief):brief.family==='glaze'?glazeDesign(brief):colourDesign(brief);
-  const checked=E.gate(routes,brief,{audit,options:{pigments:choices,rebuild:(r,ids,x)=>x.family==='colour'&&(r.kind!=='susp'||(PIGMENTS[x.colour].susp||[]).some(y=>y.join()===ids.join()))?colourRoute(r.kind,ids,x,r.id.startsWith('clean-')&&ids.every(id=>!get(id).code)?'clean':''):null}}),chosen=shortlist(checked.routes,brief);
+  const checked=E.gate(routes,brief,{audit,options:{pigments:choices,rebuild:(r,ids,x)=>x.family==='colour'&&(r.kind!=='susp'||(PIGMENTS[x.colour].susp||[]).some(y=>y.join()===ids.join()))?colourRoute(r.kind,ids,x,r.id.startsWith('clean-')&&ids.every(id=>!get(id).code)?'clean':''):null}}),chosen=shortlist(tune(checked.routes,brief),brief);
   if(!chosen.length)throw Error('Bu koşulda kurallardan geçen reçete yok, bu yüzden gösterilmedi. '+[...new Set(checked.rejected.flatMap(x=>x.why))].slice(0,3).join(' ')+' pH’ı, rengi veya ürün biçimini değiştirip yeniden deneyin.');
   for(const r of chosen){r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(brief,r);r.teach=N.teach(r,brief)}
   const {text,...publicBrief}=brief;
-  return {brief:publicBrief,assumed:brief.assumed,routes:chosen,rejected:checked.rejected,lessons:LESSONS,
+  return {brief:publicBrief,assumed:brief.assumed,routes:chosen,ideas:D.ideas(brief,chosen),rejected:checked.rejected,lessons:LESSONS,
    next:['Belirsiz varsayımları düzeltin','1 kg deneme yapın','Ölçümleri kaydedin','Kırmızı notlar kapanmadan büyütmeyin']};
+ }
+
+ // Recipes written by a model pass the same gate, repairs, dose and product steps as the built-in ones.
+ function external(list,brief){
+  const b={text:'',...brief,batchKg:brief.batchKg>0?brief.batchKg:1},routes=list.map(x=>{
+   const rows=finish(x.rows,b.batchKg),pigments=rows.filter(r=>r.group==='colour').map(r=>r.id),s=suitability(pigments,b);
+   return {...x,title:x.title,pigments,rows,score:b.family==='colour'?s.score:80,good:s.good,bad:s.bad,equipment:x.equipment||'Adımlarda yazılı',dose:'Küçük ölçekte üç farklı miktar deneyin. Bunlar izin verilen sınır değildir.'};
+  });
+  const out=E.gate(routes,b,{audit,options:{pigments:()=>[],rebuild:()=>null}});tune(out.routes,b);
+  for(const r of out.routes){r.spec=b.family==='colour'?spec(r.kind,r.rows,null,b):[];r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(b,r);r.teach=N.teach(r,b)}
+  return out;
  }
 
  /* ---------- the user's own recipe, checked on the device ---------- */
@@ -522,8 +543,8 @@
   if(b.family==='seasoning')out.food={profile:'mentorDry',batchKg:String(b.batchKg),unit:'%',rows:r.rows.map(x=>({name:x.name,function:x.role.slice(0,300),value:String(x.pct)}))};
   if(b.family==='colour'){
    const em=r.rows.find(x=>x.group==='emulsifier'),map={pgpr:'pgpr_e476',ps80:'poly60',lecithin_sf:'lecithin_e322'};
-   const dye={black_carrot_juice:'anthocyanin',radish_juice:'anthocyanin',purple_potato_juice:'anthocyanin',beet_juice:'betalain',beet_powder:'betalain',turmeric_root:'curcumin',pepper_ground:'paprika',spirulina_acid:'phycocyanin',spinach:'chlorophyll',black_carrot:'anthocyanin',red_radish:'anthocyanin',purple_potato:'anthocyanin',red_cabbage:'anthocyanin',beet:'betalain',curcumin:'curcumin',paprika:'paprika',safflower:'safflower',spirulina:'phycocyanin',chlorophyll:'chlorophyll',cu_chlorophyll:'chlorophyll',cu_chlorophyllin:'chlorophyll',caramel_a:'caramel',caramel_d:'caramel',lutein:'lutein',annatto_bixin:'annatto',annatto_norbixin:'annatto'},one=dye[r.pigments[0]],two=dye[r.pigments[1]],share=SHARES[r.pigments.join('+')];
-   out.rnd={...one?{rndPrimaryDye:one,rndSecondaryDye:two&&two!==one?two:'none',rndBlendPct:two&&two!==one?share[0]:100}:{},rndBatchKg:Math.max(1,Math.round(b.batchKg)),rndTargetPh:b.ph!==null?Math.min(9,Math.max(2,b.ph)):'',rndProcessTemp:b.temp!==null?Math.min(145,Math.max(20,b.temp)):'',rndEmulsifier:em?(em.id==='ps80'?null:map[em.id]):r.rows.some(x=>x.id==='gum_arabic')?'gum_arabic':r.rows.some(x=>x.id==='osa_starch')?'osa_e1450':'none',rndEmulsifierPct:em?.pct??r.rows.find(x=>['gum_arabic','osa_starch'].includes(x.id))?.pct??0};
+   const dye={black_carrot_juice:'anthocyanin',radish_juice:'anthocyanin',purple_potato_juice:'anthocyanin',beet_juice:'betalain',beet_powder:'betalain',turmeric_root:'curcumin',pepper_ground:'paprika',spirulina_acid:'phycocyanin',spinach:'chlorophyll',black_carrot:'anthocyanin',red_radish:'anthocyanin',purple_potato:'anthocyanin',red_cabbage:'anthocyanin',beet:'betalain',curcumin:'curcumin',paprika:'paprika',safflower:'safflower',spirulina:'phycocyanin',chlorophyll:'chlorophyll',cu_chlorophyll:'chlorophyll',cu_chlorophyllin:'chlorophyll',caramel_a:'caramel',caramel_d:'caramel',lutein:'lutein',annatto_bixin:'annatto',annatto_norbixin:'annatto'},one=dye[r.pigments[0]],two=dye[r.pigments[1]],share=D.shares(r.pigments,b);
+   out.rnd={...one?{rndPrimaryDye:one,rndSecondaryDye:two&&two!==one?two:'none',rndBlendPct:two&&two!==one?Math.round(share[0]):100}:{},rndBatchKg:Math.max(1,Math.round(b.batchKg)),rndTargetPh:b.ph!==null?Math.min(9,Math.max(2,b.ph)):'',rndProcessTemp:b.temp!==null?Math.min(145,Math.max(20,b.temp)):'',rndEmulsifier:em?(em.id==='ps80'?null:map[em.id]):r.rows.some(x=>x.id==='gum_arabic')?'gum_arabic':r.rows.some(x=>x.id==='osa_starch')?'osa_e1450':'none',rndEmulsifierPct:em?.pct??r.rows.find(x=>['gum_arabic','osa_starch'].includes(x.id))?.pct??0};
    if(out.rnd.rndEmulsifier===null){delete out.rnd.rndEmulsifier;delete out.rnd.rndEmulsifierPct}
   }
   return out;
@@ -601,7 +622,7 @@
   if(seen.stable==='bad')add(({wo:'Reçeteyi değiştirmeden yağa ekleme hızını yarıya indirin ve karıştırma süresini iki katına çıkarın.',ow:'Reçeteyi değiştirmeden homojenizatörden bir geçiş daha yapın.',oil:'Yeniden öğütün veya ısıtıp karıştırın, kullanmadan önce çalkalayın.',dry:'Tozları yeniden eleyin, oda nemini %50 altına indirin ve daha küçük kapta deneyin.',spray:'Çıkış sıcaklığını 5 °C düşürüp torbaya soğuduktan sonra alın.',extraction:'Debiyi yarıya indirin, yatağı alttan yıkayıp yeniden doldurun, ince tozu eleyin.'})[kind]||(family==='glaze'?'Oda nemini düşürün, bir kat az uygulayıp tam kurutun.':'pH’ı ölçüp düzeltin, 5–10 µm filtreden yeniden geçirin.'),'Önce prosesi düzeltmek, hammaddeyi değiştirmekten ucuz ve hızlıdır.');
   if(seen.heat==='faded')add(family==='extraction'?'Ürün sıcaklığını 5–10 °C düşürün, vakumu derinleştirin ve süreyi kısaltın.':'Rengi ısıl işlemden sonra, soğuyunca ekleyip aynı numuneyi yineleyin.','Isı ve süre rengi en çok azaltan etkendir.');
   if(seen.hue==='off')add('Son üründe pH’ı ölçün ve aynı oranı üç pH noktasında (hedef, 0,3 altı, 0,3 üstü) deneyin.','Ton kaymasının pH’tan mı pigmentten mi geldiği böyle ayrılır.');
-  if(family==='colour'&&colours.length&&seen.colour==='weak')add('Yalnız renk miktarını %20 artırın.','Tek değişken değişirse sonucu renge bağlayabilirsiniz.',adjust(rows,colours,1.2));
+  if(family==='colour'&&colours.length&&seen.colour==='weak'){const more=adjust(rows,colours,1.2);more?add('Yalnız renk miktarını %20 artırın.','Tek değişken değişirse sonucu renge bağlayabilirsiniz.',more):add('Reçeteyi değiştirmeden üründeki dozu %20 artırın.','Bu karışım zaten yoğundur, içinde renge ayrılacak yer yoktur.')}
   if(family==='colour'&&colours.length&&seen.colour==='strong')add('Yalnız renk miktarını %20 azaltın.','Maliyet de düşer.',adjust(rows,colours,.8));
   if(family==='extraction'&&(seen.residue==='bad'||seen.colour==='weak'))add(seen.residue==='bad'?'Bir ters akım kademesi ekleyin veya parça boyunu küçültün. İkisini aynı anda yapmayın.':'Ham maddede pigmenti ölçtürün, sonra çözücü pH ve sıcaklığını denetleyin.',seen.residue==='bad'?'Renk posada kaldıysa sorun çekme adımındadır.':'Posa renksizken zayıf çıkış, ham maddenin zayıf olduğunu veya rengin bozulduğunu gösterir.');
   if(seen.taste==='salty')add('Tuzu %15 azaltın.','Önce uygulama dozunu da denetleyin, doz yüksekse reçete doğru olabilir.',adjust(rows,['salt'],.85));
@@ -632,6 +653,6 @@
   const c=E.card(route,brief,x);if(unknown.length)c.clean=false;
   return {ok:true,...c,...E.explain(route,brief,c,x),unknown,covered:round(covered/total*100,0),teach:N.teach(route,brief)};
  }
- const api={assess,score,choices,HALAL,pigmentsFor,substitutes,cost,adjust,nextTrial,OBSERVE,text,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
+ const api={assess,external,score,choices,HALAL,pigmentsFor,substitutes,cost,adjust,nextTrial,OBSERVE,text,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
  if(node)module.exports=api;else root.CLMentor=api;
 })(globalThis);

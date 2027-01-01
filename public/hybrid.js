@@ -96,7 +96,7 @@
 
  /* ---------- verification by calculation ---------- */
  // Fillers in order of preference; the first with enough room absorbs the difference.
- const FILL=['water','md10','md18','resistant_dextrin','trehalose','mct','ho_sunflower','sunflower','rapeseed','ethanol','corn_starch','sucrose','glucose_syrup'];
+ const FILL=['water','md10','md18','resistant_dextrin','trehalose','mct','ho_sunflower','sunflower','rapeseed','cocoa_butter','palm_olein','ethanol','corn_starch','sucrose','glucose_syrup'];
  const ACID=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const nice=v=>Number(v.toFixed(4));
  const named=id=>{const m=C.get(id);return m.name+(m.code?' ('+m.code+')':'')};

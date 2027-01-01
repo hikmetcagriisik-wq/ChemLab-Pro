@@ -50,6 +50,10 @@ Bu motorlar sabit kurallardır (`public/evaluation.js`). Adları görev dağıl�
 
 Aynı kart Ar-Ge, Tasarım, Çeşni, Ekstraksiyon ve Üretim sekmelerinde, çevrimdışı pilotta, AI raporundaki reçetelerde ve kendi reçetenizin denetiminde çalışır. Dışarıdan gelen reçetenin en az %90’ı katalogda tanınmazsa puan verilmez. Dışarıdan gelen reçete kendiliğinden değiştirilmez, kırmızıysa “uygulamayın” uyarısı açılır.
 
+## Tasarım motoru ve sıfırdan tasarım · v183
+
+`public/designer.js` ton, pigment matrisi, uygunluk, doz ve ürün denemesini; `public/evidence.js` bulguları; `public/studio.js` modele giden soruyu ve dönen reçetenin denetimini yürütür. `GET /api/mentor/evidence` iki sabit kod alır, 24 saat önbellekler. `POST /api/mentor/design` önce ücretsiz kaynak araması, sonra tek OpenAI çağrısı yapar, otomatik tekrar yoktur. Anahtarsız yolda aynı soru Claude ve ChatGPT uygulamalarına elle taşınır.
+
 ## Canlı masa · v182
 
 `POST /api/room` tek kullanımlık, rastgele kodlu bir masa açar. Claude ve ChatGPT `masa_oku` ve `masa_yaz` araçlarıyla aynı masaya yazar. Masa yalnız doğrulanmış anonim paketi, temizlenmiş görüşleri ve kural sonuçlarını bellekte tutar, iki saatte silinir. En çok üçer tur vardır. Sunucu hiçbir model çağırmaz. Okuma ve yazma istek sınırına tabidir.

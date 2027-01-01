@@ -1,4 +1,4 @@
-# ChemLab Pro v182 kullanım kılavuzu
+# ChemLab Pro v183 kullanım kılavuzu
 
 ## Menü
 
@@ -23,6 +23,23 @@ Altında dört departman grubu, ayrıntılı sekmeleri doğrudan açar. **Tüm b
 4. Kırmızı sonuç veren taslak gösterilmez. Elenenler nedeniyle birlikte ayrı listededir. Sarı sonuçta **Risk ve çözüm notu** vardır.
 
 Puan, kural sonuçlarının özetidir. Reçetenin başarılı olma olasılığı değildir. Önce 1 kg deneyin.
+
+## Yapay zekâya sıfırdan tasarlatma
+
+Danışmanın reçeteleri cihazdaki kurallarla kurulur. Claude ve ChatGPT’nin kendi reçetesini görmek için sonuç ekranında **Yapay zekâya sıfırdan tasarlat** düğmesine basın.
+
+1. **1. Claude’u aç, soruyu gönder** düğmesine basın. Soruda hedef, izinli madde listesi ve yayımlanmış bulgular bulunur. Yazdığınız cümle, parti miktarı ve fiyat bulunmaz.
+2. Yanıtın tamamını kopyalayın, ChemLab’e dönün ve **2. Kopyaladığım yanıtı oku ve denetle** düğmesine basın.
+3. Uygun tasarımlar seçeneklere eklenir. Kurala aykırı olanlar nedeniyle birlikte ayrı listelenir.
+4. Sıra ChatGPT’ye geçer. Claude’un tasarımını görür, hatasını arar ve daha iyisini önerir.
+
+API ile tek düğmeyle çalıştırma aynı bölümde kapalı durur. Her basış bir ücretli OpenAI çağrısıdır ve uygulama erişim anahtarı ister.
+
+## Alternatif ürünler, doz ve bilimsel dayanak
+
+- **Alternatif ürünler:** Aynı hedef için üç farklı ürün fikri ve %100 toplamlı deneme reçetesi verir. **Bunun rengini tasarla** düğmesi o ürüne geçer.
+- **Üründe deneme reçetesi:** Renk hazırlığını ürüne yerleştirir. Doz üç numune olarak yazılır, yasal sınır değildir.
+- **Bilimsel dayanak:** Seçilen renkle ilgili yayımlanmış bulguları bağlantılarıyla gösterir. Bulgular makale özetlerinden alınmıştır. **Güncel makaleleri ara** düğmesi açık dizinlerde ücretsiz arama yapar.
 
 ## Canlı masa
 

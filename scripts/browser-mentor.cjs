@@ -111,6 +111,15 @@ async function run(width){
   await box.first().waitFor();
   await btn('Seçilenlerle yeni reçete oluştur').click();await card.getByText('İlk reçeteyle karşılaştır').waitFor();assert.ok(Math.abs(await sum()-100)<.05);
   await tab('Değerlendirme');await card.getByText('✓ İki uzman incelemesi').waitFor();await tab('Reçete');await head.waitFor();assert.equal(sent.length,2);await fits('adopted');
+  // Design from an empty page: the pasted recipe is judged, the invented one is rejected, and nothing is sent by itself.
+  const lab=card.locator('.mentorStudio'),options=card.locator('.mentorChips .btn'),had=await options.count(),made=(title,rows)=>({title,kind:'water',rows:rows.map(([id,pct])=>({id,pct,why:'Sentetik neden'})),steps:[{title:'Karıştır',how:'30 °C',why:'Sentetik'}]});
+  const ask1=lab.getByRole('link',{name:'1. Claude’u aç, soruyu gönder'});assert.match(await ask1.getAttribute('href'),/^https:\/\/claude\.ai\/new/);assert.doesNotMatch(decodeURIComponent(await ask1.getAttribute('href')),/GİZLİ|MÜŞTERİ/);
+  await lab.locator('textarea').fill('düz yazı');await lab.getByRole('button',{name:'2. Kopyaladığım yanıtı oku ve denetle'}).click();await lab.getByText(/okunabilir reçete yok/).waitFor();
+  await lab.locator('textarea').fill('```json\n'+JSON.stringify({analysis:'<i>Sentetik</i> gerekçe',recipes:[made('Sentetik baz',[['black_carrot',35],['glycerin',18],['citric',.6],['water',46]]),made('Uydurma',[['xyz',50],['water',50]])],products:[{title:'Sentetik ürün',what:'Deneme',rows:[{name:'Süt',pct:100}]}]})+'\n```');
+  await lab.getByRole('button',{name:'2. Kopyaladığım yanıtı oku ve denetle'}).click();await lab.getByText('<i>Sentetik</i> gerekçe').waitFor();await lab.getByText(/1 tasarım denetimden geçti/).waitFor();await lab.getByText(/Sıra ChatGPT’de/).waitFor();
+  assert.equal(await options.count(),had+1);await card.getByText('Claude bu oranları neden seçti?').waitFor();assert.equal(sent.length,2);assert.deepEqual(await contrast(),[]);await fits('studio');
+  await tab('Bilimsel dayanak');await card.getByText(/açillenmiş antosiyaninler/).first().waitFor();assert.match(await card.locator('.mentorPapers a').first().getAttribute('href'),/^https:\/\//);await fits('science');
+  assert.ok(await card.locator('.mentorIdeaGrid article').count()>=3);await card.locator('.mentorIdeaGrid summary').first().click();await card.locator('.mentorIdeaGrid table').first().waitFor();await fits('ideas');
   // Own recipe stays on the device.
   await card.getByText('Kendi reçetemi denetle').click();await card.getByLabel('Denetlenecek reçete').fill('Tuz 60\nGizemli toz 10');await btn('Hataları bul').click();
   await card.locator('td',{hasText:'Tanınmadı'}).waitFor();assert.ok(await card.locator('.mentorFindings .stop,.mentorFindings .warn').count()>0);assert.equal(sent.length,2);

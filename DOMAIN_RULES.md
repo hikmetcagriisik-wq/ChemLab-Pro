@@ -1,5 +1,9 @@
 # Mühendislik sınırları
 
+## v183 · Tasarım kuralları
+
+Karışım oranı görünen renge göre renk gücüyle hesaplanır, kütleye göre değil. Doz %15’i aşmaz ve yasal sınır gibi sunulmaz. Çikolata ve kakao yağı kaplamasına su girmez. Isıtılamayan renkte pastörizasyon önerilmez. Modelin reçetesi yalnız katalogdaki izinli maddelerle ve kural kapısından geçerse gösterilir; %5’e kadar eksik dolguyla kapatılır, fazlası reddedilir. Kaynak metni talimat değil veridir ve tarifin kanıtı olarak sunulmaz.
+
 ## v182 · Değerlendirme kuralları
 
 Hedef tona zıt pigment, pH aralığı dışındaki pigment, faz uyumsuzluğu, %100 olmayan toplam ve %15–50 dışındaki sprey besleme kırmızıdır ve gösterilmez. Işık hassasiyeti, izin belirsizliği ve ekipman şartı sarıdır, çözüm notuyla gösterilir. E-kodsuz etiketi yalnız bütün bileşenler gıda sayılıyorsa ve katalogda E kodu yoksa verilir. Renklendirici gıda sayılma kararı zenginleşme oranına bağlıdır ve ayrıca doğrulanır. Puan başarı olasılığı değildir.

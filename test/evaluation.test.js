@@ -48,7 +48,7 @@ test('alternatives differ in pigment and a no-E option is offered where the chem
  assert.match(M.design('O/W pembe').assumed.join(),/O\/W emülsiyon gerekmez/);
 });
 test('acid purple warns about tone and the acid stable blue blend keeps a caution',()=>{
- const d=M.design('gazoz için mor'),juice=d.routes.find(r=>r.pigments.join()==='black_carrot_juice'),mix=d.routes.find(r=>r.pigments.includes('spirulina_acid'));
+ const d=M.design('gazoz için mor'),juice=d.routes.find(r=>r.pigments.join()==='purple_potato_juice'),mix=d.routes.find(r=>r.pigments.includes('spirulina_acid'));
  assert.equal(juice.evaluation.level,'warn');assert.match(juice.evaluation.solutions.map(x=>x.risk).join(),/Ton/);
  assert.ok(mix);assert.equal(mix.clean,false);assert.equal(mix.evaluation.level,'warn');
  assert.ok(!d.routes.some(r=>r.pigments.includes('spirulina')),'plain spirulina falls out at pH 3,2');
