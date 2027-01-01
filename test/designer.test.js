@@ -109,5 +109,8 @@ test('one refusing index never hides the other open indexes',async()=>{
  assert.equal(seen.length,3);assert.deepEqual(some.map(x=>x.url),['https://doi.org/10.1234/a']);assert.match(some[0].abstract,/pH 5/);
  const same=await articles(['betanin'],async u=>String(u).includes('crossref')?json({message:{items:[{type:'journal-article',DOI:'10.1234/A',title:['Betanin colour']}]}}):String(u).includes('doaj')?json(doaj):json({resultList:{result:[]}}));assert.equal(same.length,1);
  await assert.rejects(articles(['betanin'],async()=>new Response('',{status:403})),e=>e.states.doaj===403&&e.states.epmc===403);
+ const rows=[['Anthocyanin genes in ornamental kale leaves','Transcriptome colour.'],['Anthocyanin stability in beverages','Loss was lower at low pH.'],['Anthocyanin notes','Color.']].map(([title,abstractText],i)=>({title,abstractText,doi:'10.1234/z'+i,pubYear:'2020'}));
+ const clean=await articles(['anthocyanin','food','low pH'],async u=>String(u).includes('europepmc')?json({resultList:{result:rows}}):new Response('',{status:500}));assert.deepEqual(clean.map(x=>x.title),['Anthocyanin stability in beverages']);
+ assert.equal(V.key('Thermal degradation at 80 °C showed that the highest protecti'),'','a cut sentence is not a finding');
  const {createEvidence}=require('../mentor-evidence');let n=0;const e=createEvidence({search:async()=>{n++;throw Error('x')}});await assert.rejects(e.look('betalain','acid'));await assert.rejects(e.look('betalain','acid'));assert.equal(n,2,'a failure is not cached');
 });

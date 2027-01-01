@@ -49,7 +49,7 @@
  // Most useful sentence of an abstract: it must name a condition and a result.
  const COND=/\bpH\b|°\s?C|temperature|storage|light|emulsi|spray|acid|heat/i,RES=/stab|degrad|retention|half-?life|loss|increas|decreas|improv|protect|higher|lower/i;
  function key(abstract){
-  const s=String(abstract||'').replace(/^abstract\s*/i,'').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(x=>x.length>40&&x.length<420);
+  const s=String(abstract||'').replace(/^abstract\s*/i,'').split(/(?<=[.!?])\s+(?=[A-Z])/).filter(x=>x.length>40&&x.length<420&&/[.!?]$/.test(x.trim())).map(x=>x.replace(/^(?:Results?|Conclusions?|Methods?|Background)\s+(?=[A-Z])/,''));
   const rank=s.map((x,i)=>({x,i,n:(COND.test(x)?2:0)+(RES.test(x)?2:0)+(/\d/.test(x)?1:0)+(/conclu|result|show|found/i.test(x)?1:0)})).sort((a,z)=>z.n-a.n||a.i-z.i)[0];
   return rank&&rank.n>=4?rank.x:'';
  }
