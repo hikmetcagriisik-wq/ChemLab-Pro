@@ -26,14 +26,17 @@ Puan, kural sonuçlarının özetidir. Reçetenin başarılı olma olasılığı
 
 ## Canlı masa
 
-Claude ve ChatGPT uygulamalarınıza önce ChemLab bağlayıcısını ekleyin (Ayarlar ve bağlantılar). Sonra:
+Reçetede **Uzman masası** sekmesini açıp **Canlı masayı aç** düğmesine basın.
 
-1. Reçetede **Uzman masası** sekmesini açıp **Canlı masayı aç** düğmesine basın.
-2. **Claude’u masaya çağır** ve **ChatGPT’yi masaya çağır** bağlantılarını açın, hazır metni gönderin.
-3. İki uygulama birbirinin görüşünü okur, yanıtlar ve en çok üçer tur yazar. ChemLab her öneriyi hesapla sınar.
-4. Ekranda ortak karar çıkar. Seçtiğiniz öneriler yeni reçete sürümü olur, ilk reçete kalır.
+**Bağlayıcı olmadan, her hesapta:** Ekran sıranın kimde olduğunu yazar.
 
-Her uygulamayı bir kez siz başlatırsınız. Masa iki saat açık kalır ve sunucu yeniden başlarsa kapanır. ChatGPT bağlayıcısı geliştirici modu ister ve her hesapta bulunmayabilir. O zaman yanıtı elle masaya koyabilirsiniz.
+1. **1. Claude’u aç, soruyu gönder** düğmesine basın. Soru hazır gelir ve ayrıca kopyalanır. Kutu boşsa yapıştırıp gönderin.
+2. Claude’un yanıtını kopyalayın, ChemLab’e dönüp **2. Kopyaladığım yanıtı masaya koy** düğmesine basın.
+3. Sıra ChatGPT’ye geçer. Aynı iki adımı yapın. ChatGPT sorusu Claude’un görüşünü de içerir.
+
+**Otomatik yol, bağlayıcı varsa:** Claude ve ChatGPT uygulamalarınıza ChemLab bağlayıcısını ekleyin (Ayarlar ve bağlantılar). Daha önce eklediyseniz yeni araçlar için kaldırıp yeniden ekleyin. **Claude’u masaya çağır** ve **ChatGPT’yi masaya çağır** ile hazır metni gönderin. İki uygulama en çok üçer tur kendisi yazışır. ChatGPT geliştirici modu ister ve her hesapta bulunmayabilir.
+
+ChemLab her öneriyi hesapla sınar. Seçtiğiniz öneriler yeni reçete sürümü olur, ilk reçete kalır. Masa iki saat açık kalır ve sunucu yeniden başlarsa kapanır.
 
 ## Hesap ve deneme ayrıntıları
 

@@ -1773,6 +1773,8 @@ require('./expert').mount(app,{
 require('./mentor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code,safe:'Sunucu istek sınırına ulaşıldı.'});},openai:callCompatibleProvider.bind(null,'openai'),claude:require('./claude-client').createClaude()});
 require('./colour-advisor-api').mount(app,{auth:requireAiAccessToken,limit:aiRateLimit,status:getProviderStatus,available:name=>!stopped(name)&&!budget.check([name]),admit,record:name=>{providerReady(name);const refusal=budget.check([name],true);if(refusal)throw Object.assign(Error('Sağlayıcı istek sınırı.'),{status:refusal.code});},providers:{gemini:callGemini,openai:callCompatibleProvider.bind(null,'openai')}});
 app.use('/api',(_req,res)=>res.status(404).json({ok:false,error:'İşlem bulunamadı.'}));
+// Connector sign-in discovery: this server has none, and a web page here reads as a broken one.
+app.use(['/.well-known','/authorize','/token','/register'],(_req,res)=>res.status(404).json({error:'not_found'}));
 app.get('*', (req, res) => {
   if(path.extname(req.path))return res.status(404).type('text/plain').send('Dosya bulunamadı.');
   res.set('Cache-Control','no-cache');
