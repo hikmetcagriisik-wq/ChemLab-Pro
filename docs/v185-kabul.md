@@ -46,3 +46,9 @@ Renk talebinde son ürün reçetesi ve gıda fikirleri kaldırıldı. Her renkle
 - Mavinin %30'u solduğunda ton kayması gösterilir.
 - Isıya hassas renkte fabrika adımı pastörizasyon yazmaz, müşteriye sıcak dolum uyarısı verir.
 - Mavi içeren E kodlu sıvıda taşıyıcı sorbitol şurubudur. Glikoz şurubu ve kristal şeker, renk maddeleri aynı kalarak seçenek verilir. Pudra şekeri yalnız kuru karışımda yazılır.
+
+## Öğretici uzman notları
+
+- Her renk reçetesinde “Uzman notları” açık görünür: kullanılmaması gereken biçim, satın alırken istenecek belge, müşteriye sorulacak soru, biçime özel deneme, AB ve ABD durumu.
+- “Her madde ne işe yarar?” bölümü maddenin görevlerini, oranın nedenini, az veya çok olursa ne olacağını anlatır.
+- Notlar sabit genel teknik bilgidir. Yazdırılan föyde ve Claude bağlayıcısında da bulunur.

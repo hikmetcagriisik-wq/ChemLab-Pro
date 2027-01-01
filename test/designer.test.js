@@ -160,3 +160,15 @@ test('liquid blue sits in a real syrup, and the syrup choices keep the colour an
  assert.equal(M.design('gazoz için kırmızı').routes[0].carriers,null);
  for(const r of M.design('İçecek için mor renklendirici').routes)for(const x of r.rows)assert.doesNotMatch(x.name,/Şeker \/ pudra/);
 });
+test('every colour recipe teaches: what each material does, what to avoid and one decisive test',()=>{
+ const N=require('../public/ingredient-notes.js'),C=require('../public/ingredient-catalog.js');
+ for(const id of N.DUTY.keys())assert.ok(C.get(id),id);
+ for(const where of ['gazoz için','yoğurt için','jelibon için','çikolata için','kek için','yağ bazlı'])for(const colour of ['kırmızı','mor','mavi','yeşil','sarı','turuncu','beyaz'])for(const r of M.design(where+' '+colour).routes){
+  assert.ok(r.advice.some(x=>x.tag==='Deneyin'),r.title);assert.ok(r.advice.length>=2,where+colour+r.title);assert.ok(r.teach.every(x=>x.duties.length&&N.NOTE.has(x.id)&&x.why),r.title);
+  for(const x of r.advice)if(x.source)assert.match(x.source[1],/^https:/);
+ }
+ const d=M.design('İçecek için mor renklendirici'),t=d.routes[0].advice.map(x=>x.text).join(' ');
+ assert.match(t,/Düz spirulina kullanmayın/);assert.match(t,/patent/);assert.match(t,/24 saat ve 7 gün/);assert.match(d.routes[0].teach.find(x=>x.id==='sorbitol').duties.join(),/ısıya karşı/);
+ assert.match(M.design('dondurma için e-kodsuz mavi').routes.find(r=>r.kind==='water').advice.map(x=>x.text).join(),/Pudra şekeri kullanmayın/);
+ assert.deepEqual(M.design('köfte çeşnisi').routes[0].advice,[]);
+});

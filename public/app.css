@@ -182,3 +182,10 @@ body.rd-modern:not(.appClassic) main.container{padding:14px 12px 28px!important}
 }
 @media print{.rdSide,#appStatus{display:none!important}}
 @media screen{.desk:empty{display:none}}
+.desk .deskNotes{list-style:none;padding:0;display:grid;gap:0}
+.deskNotes li{padding:11px 0;border-top:1px solid var(--rd-line);display:grid;gap:3px}
+.deskNotes li:first-child{border-top:0}
+.deskNotes b{font-size:13.5px;color:var(--rd-key)}
+.deskNotes li[data-tag="Kullanmayın"] b{color:#b42318}
+.deskNotes a{font-size:14px}
+.deskTeach ul{margin:0}
