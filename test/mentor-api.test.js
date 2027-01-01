@@ -68,10 +68,10 @@ test('a token-size refusal is not reported as a connection fault',()=>{
  const {failure}=require('../expert');
  assert.equal(failure({code:'TOKEN_LIMIT'},'openai').code,'tokens');assert.equal(failure(Error('x'),'openai').code,'internal');assert.equal(failure(new TypeError('fetch failed'),'openai').code,'connection');
 });
-test('MCP endpoint lists read-only tools and validates every call',async t=>{
+test('MCP endpoint lists its tools and validates every call',async t=>{
  const s=await serve(t),rpc=(method,params,headers={})=>fetch(s.base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
  assert.equal((await (await rpc('initialize',{protocolVersion:'2025-06-18'})).json()).result.protocolVersion,'2025-06-18');
- const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,8);assert.ok(tools.every(x=>x.annotations.readOnlyHint&&x.inputSchema.additionalProperties===false));
+ const {tools}=(await (await rpc('tools/list')).json()).result;assert.equal(tools.length,10);assert.ok(tools.every(x=>x.annotations.readOnlyHint===(x.name!=='masa_yaz')&&x.inputSchema.additionalProperties===false));
  // Claude drops a whole tool when any input name leaves this character set.
  for(const x of tools)for(const k of [x.name,...Object.keys(x.inputSchema.properties),...Object.values(x.inputSchema.properties).flatMap(p=>Object.keys(p.items?.properties||{}))])assert.match(k,/^[a-zA-Z0-9_.-]{1,64}$/);
  const call=async(name,args)=>(await (await rpc('tools/call',{name,arguments:args})).json());

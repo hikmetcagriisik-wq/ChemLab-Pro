@@ -31,6 +31,8 @@ function mount(app,{auth,limit,status,admit,record,openai,claude}){
   const context=clean(req.body?.packet),topic=Object.hasOwn(TOPICS,req.body?.topic||'')?req.body.topic:null,mode=oneOf(req.body?.mode,['openai','claude','both']);
   if(!context||!topic||!mode)return res.status(400).json({ok:false,error:'Danışman özeti geçersiz. Kartı yeniden oluşturun.'});
   if(busy)return res.status(409).json({ok:false,error:'Başka danışman sorusu sürüyor.'});
+  // An opinion already on the shared desk may be handed over for challenge; it is sanitised like any model text.
+  const given=mode!=='both'&&req.body?.first&&typeof req.body.first==='object'?H.opinion(req.body.first):null;
   const names=mode==='both'?['claude','openai']:[mode];
   if(names.includes('claude')){const no=claude.refusal();if(no)return res.status(no.status).json({ok:false,error:no.error,retryAt:no.retryAt})}
   if(names.includes('openai')){
@@ -44,7 +46,7 @@ function mount(app,{auth,limit,status,admit,record,openai,claude}){
    for(const name of names){
     current=name;
     // The second reader receives the first opinion as data and must challenge it.
-    const {system,user:body}=H.request(name,context,topic,answers[0]);
+    const {system,user:body}=H.request(name,context,topic,answers[0]||given);
     const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(85000)]);
     let d;
     if(name==='openai'){record('openai');d=await openai(system,body,{draft:true,compact:true,outputLimit:3000,signal})}

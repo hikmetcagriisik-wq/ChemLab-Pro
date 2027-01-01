@@ -450,7 +450,8 @@
  }
 
  /* ---------- the user's own recipe, checked on the device ---------- */
- const ALIAS={'siyah havuc suyu konsantresi':'black_carrot_juice','pancar suyu konsantresi':'beet_juice','kirmizi pancar suyu konsantresi':'beet_juice','turp suyu konsantresi':'radish_juice','havuc suyu konsantresi':'carrot_juice','mor patates suyu konsantresi':'purple_potato_juice','limon suyu konsantresi':'lemon_juice','limon suyu':'lemon_juice',kakao:'cocoa','kakao tozu':'cocoa',amonyak:'ammonia','bakir klorofil':'cu_chlorophyll','sukroz ester':'sucrose_ester','seker esteri':'sucrose_ester',hvp:'hvp','kopuk kesici':'antifoam','paprika oleoresin':'paprika','paprika oleoresini':'paprika',tuz:'salt',seker:'sucrose','pudra sekeri':'sucrose','toz seker':'sucrose',su:'water','saf su':'water',msg:'msg',maltodekstrin:'md10','sitrik asit':'citric','sitrik':'citric','kirmizi biber':'paprika_sweet','toz biber':'paprika_sweet',peg:null,pgpr:'pgpr','polisorbat 80':'ps80','polysorbate 80':'ps80','tween 80':'ps80',lesitin:'lecithin_sf','gam arabik':'gum_arabic','arap zamki':'gum_arabic',mct:'mct','aycicek yagi':'sunflower','propilen glikol':'mpg',mpg:'mpg',gliserin:'glycerin',titanyum:'titanium_dioxide','titanyum dioksit':'titanium_dioxide',silika:'silica','silikon dioksit':'silica',sorbat:'k_sorbate',benzoat:'na_benzoate','askorbik asit':'ascorbic',karmin:'carmine',spirulina:'spirulina','siyah havuc':'black_carrot',pancar:'beet',zerdecal:'curcumin',kurkumin:'curcumin',aspir:'safflower',karamel:'caramel_a',tokoferol:'toco_mix',alkol:'ethanol',etanol:'ethanol',karnauba:'carnauba',balmumu:'beeswax',sellak:'shellac','potasyum hidroksit':'koh',koh:'koh'};
+ const ALIAS={'ro su':'water','ters osmoz su':'water','domates salcasi':'tomato_col',salca:'tomato_col','aci biber tozu':'chili','tatli paprika tozu':'paprika_sweet','tatli paprika':'paprika_sweet','paprika tozu':'paprika_sweet','siyah havuc suyu konsantresi':'black_carrot_juice','pancar suyu konsantresi':'beet_juice','kirmizi pancar suyu konsantresi':'beet_juice','turp suyu konsantresi':'radish_juice','havuc suyu konsantresi':'carrot_juice','mor patates suyu konsantresi':'purple_potato_juice','limon suyu konsantresi':'lemon_juice','limon suyu':'lemon_juice',kakao:'cocoa','kakao tozu':'cocoa',amonyak:'ammonia','bakir klorofil':'cu_chlorophyll','sukroz ester':'sucrose_ester','seker esteri':'sucrose_ester',hvp:'hvp','kopuk kesici':'antifoam','paprika oleoresin':'paprika','paprika oleoresini':'paprika',tuz:'salt',seker:'sucrose','pudra sekeri':'sucrose','toz seker':'sucrose',su:'water','saf su':'water',msg:'msg',maltodekstrin:'md10','sitrik asit':'citric','sitrik':'citric','kirmizi biber':'paprika_sweet','toz biber':'paprika_sweet',peg:null,pgpr:'pgpr','polisorbat 80':'ps80','polysorbate 80':'ps80','tween 80':'ps80',lesitin:'lecithin_sf','gam arabik':'gum_arabic','arap zamki':'gum_arabic',mct:'mct','aycicek yagi':'sunflower','propilen glikol':'mpg',mpg:'mpg',gliserin:'glycerin',titanyum:'titanium_dioxide','titanyum dioksit':'titanium_dioxide',silika:'silica','silikon dioksit':'silica',sorbat:'k_sorbate',benzoat:'na_benzoate','askorbik asit':'ascorbic',karmin:'carmine',spirulina:'spirulina','siyah havuc':'black_carrot',pancar:'beet',zerdecal:'curcumin',kurkumin:'curcumin',aspir:'safflower',karamel:'caramel_a',tokoferol:'toco_mix',alkol:'ethanol',etanol:'ethanol',karnauba:'carnauba',balmumu:'beeswax',sellak:'shellac','potasyum hidroksit':'koh',koh:'koh'};
+ const PLANT=[[/kirmizi turp.*antosiyan/,'red_radish'],[/kirmizi lahana.*antosiyan/,'red_cabbage'],[/mor (tatli )?patates.*antosiyan/,'purple_potato'],[/\bbiksin/,'annatto_bixin'],[/\bnorbiksin/,'annatto_norbixin'],[/kapsantin|kapsorubin/,'paprika']];
  function identify(name){
   const n=fold(name).replace(/[^a-z0-9% ]/g,' ').replace(/\s+/g,' ').trim();if(!n)return null;
   if(Object.hasOwn(ALIAS,n))return ALIAS[n];
@@ -462,6 +463,8 @@
   // The longest catalogue name inside the text wins on whole words. A shortened name counts only when a single entry starts with it.
   const hit=C.items.filter(x=>{const m=base(x);return m.length>3&&new RegExp('\\b'+m+'\\b').test(n)}).sort((a,z)=>base(z).length-base(a).length)[0];
   if(hit)return hit.id;
+  // Plant named together with its pigment, as the pilot engine writes it.
+  for(const [re,id] of PLANT)if(re.test(n))return id;
   const short=n.length>4?C.items.filter(x=>base(x).startsWith(n)):[];if(short.length===1)return short[0].id;
   const key=Object.keys(ALIAS).filter(k=>k.length>4&&new RegExp('\\b'+k).test(n)).sort((a,z)=>z.length-a.length)[0];
   return key?ALIAS[key]:null;
@@ -493,7 +496,7 @@
  // Only catalogue ids and generic numbers. The typed sentence and private recipes never enter it.
  function packet(result,index=0,observed=null){
   const r=result.routes[index],b=result.brief;if(!r)throw Error('Seçenek bulunamadı.');
-  return {v:1,family:b.family,...r.line?.variant?{variant:r.line.variant}:{},colour:b.colour,app:b.app,form:b.form,ph:b.ph,temp:b.temp,vegan:b.vegan,halal:b.halal,route:r.id,kind:r.kind,...observed?{observed}:{},
+  return {v:1,family:b.family,...r.line?.variant?{variant:r.line.variant}:{},colour:b.colour,...b.tone?{tone:b.tone.name}:{},app:b.app,form:b.form,ph:b.ph,temp:b.temp,vegan:b.vegan,halal:b.halal,route:r.id,kind:r.kind,...observed?{observed}:{},
    rows:r.rows.map(x=>[x.id,x.pct]),pigment:b.family==='extraction'?r.line.id:null};
  }
  function fills(result,index=0){
@@ -511,6 +514,11 @@
   out.design={designBrief:b.appName+' için '+label+'. Yerel danışman seçeneği: '+r.title+'. '+(b.ph!==null?'pH '+f(b.ph)+'. ':'')+(b.temp!==null?'En yüksek '+f(b.temp)+' °C.':''),
    designFamily:b.family==='seasoning'?'seasoning':b.family==='glaze'?'other':r.kind==='spray'||r.kind==='dry'?'colorant_powder':'colorant_liquid',
    designForm:{water:'liquid',solubil:'liquid',ow:'oil_emulsion',wo:'oil_from_water',oil:'anhydrous',susp:'anhydrous',dry:'dry_blend',spray:'powder_sd'}[r.kind]||'auto',designPh:b.ph??'',designTemp:b.temp??'',designColor:b.colourName||'',designBatch:Math.max(1,Math.round(b.batchKg))};
+  if(r.kind==='spray'){
+   // Weighed streams for the dryer balance. Solids follow the assumptions of the feed calculation: concentrate 40 %, strong dry pigment 92 %, oil pigment 100 %.
+   const sum=q=>round(r.rows.filter(q).reduce((a,x)=>a+x.pct,0)*b.batchKg/100,4),carrier=r.rows.filter(x=>/^(md|gum|osa|trehalose|corn_starch)/.test(x.id)),isC=x=>carrier.includes(x),colour=x=>x.group==='colour',extra=sum(x=>!isC(x)&&!colour(x)&&x.id!=='water'),lead=r.rows.find(colour),dye=lead&&get(lead.id),wet=!(dye?.phase==='oil'||dye?.pilot?.[1]<=25&&r.rows.filter(colour).length===1);
+   out.prod={sdMode:'streams',sdExtractMass:sum(colour),sdExtractPct:wet?40:dye.phase==='oil'?100:92,sdAddedWater:sum(x=>x.id==='water'),...extra>0?{sdOtherMass:extra,sdOtherPct:100}:{},sdCarrierMass:sum(isC),sdCarrierPct:95,sdKind:!carrier.length?'none':carrier.every(x=>/^md/.test(x.id))?'maltodextrin':carrier.every(x=>x.id==='gum_arabic')?'gum':'other',sdTargetMoisture:4};
+  }
   if(b.family==='seasoning')out.food={profile:'mentorDry',batchKg:String(b.batchKg),unit:'%',rows:r.rows.map(x=>({name:x.name,function:x.role.slice(0,300),value:String(x.pct)}))};
   if(b.family==='colour'){
    const em=r.rows.find(x=>x.group==='emulsifier'),map={pgpr:'pgpr_e476',ps80:'poly60',lecithin_sf:'lecithin_e322'};
@@ -606,7 +614,24 @@
  }
  const pigmentsFor=colour=>{const p=Object.hasOwn(PIGMENTS,colour||'')?PIGMENTS[colour]:null;return p?[...new Set([...p.water,...p.oil,...p.clean||[]].flat())].filter(id=>get(id).eu!=='no'&&get(id).eu!=='check'):[]};
  // Re-evaluates a changed recipe with the same gate.
- function assess(brief,r){const b={...brief},x=E.findings(r,b,audit),c=E.card(r,b,x);r.clean=c.clean;r.form=E.FORM[r.kind]||r.kind;r.evaluation={...c,...E.explain(r,b,c,x),dialogue:E.dialogue(r,b,c,[],x),log:[]};r.review=review(b,r);r.teach=N.teach(r,b);return r}
- const api={assess,choices,HALAL,pigmentsFor,substitutes,cost,adjust,nextTrial,OBSERVE,text,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
+ function assess(brief,r){const b={...brief},x=E.findings(r,b,audit),c=E.card(r,b,x);r.clean=c.clean;if(!c.clean)r.title=r.title.replace(/^E-kodsuz (.)/,(_,x)=>x.toLocaleUpperCase('tr'));r.form=E.FORM[r.kind]||r.kind;r.evaluation={...c,...E.explain(r,b,c,x),dialogue:E.dialogue(r,b,c,[],x),log:[]};r.review=review(b,r);r.teach=N.teach(r,b);return r}
+ // Scores a recipe that another module or model wrote. Names are matched to the catalogue; too many unknowns means no score, never a guess.
+ const PILOT_KIND={dry_seasoning:'dry',spray_feed:'spray',glaze:'',sauce:'',finished_food:''};
+ const PILOT_PHASE={oil:'oil',water:'water',o_w:'ow',w_o:'wo',dry_blend:'dry',powder:'dry'};
+ function score(rows,{kind='',phase='',text:ask='',colour=false}={}){
+  const known=[],unknown=[];let total=0;
+  for(const x of rows||[]){const pct=Number(x.pct);if(!(pct>0))continue;total+=pct;const id=identify(x.name);if(id)known.push({id,name:get(id).name,pct,role:x.role||''});else unknown.push(String(x.name||'').slice(0,100))}
+  const covered=known.reduce((a,x)=>a+x.pct,0);
+  if(!known.length||total<=0||covered<total*.9)return {ok:false,unknown,covered:total>0?round(covered/total*100,0):0};
+  const merged=[...known.reduce((m,x)=>m.set(x.id,m.has(x.id)?{...m.get(x.id),pct:round(m.get(x.id).pct+x.pct)}:x),new Map()).values()];
+  const k=Object.hasOwn(PILOT_KIND,kind)&&PILOT_KIND[kind]?PILOT_KIND[kind]:PILOT_PHASE[phase]||PILOT_KIND[kind]||'';
+  let brief={family:'other',ph:null,temp:null,vegan:false,halal:false};
+  if(ask)try{const b=parse({text:ask,...colour?{family:'colour'}:{}});brief={...b,family:colour&&b.colour?'colour':'other',ph:/\bph\b/i.test(ask)?b.ph:null,temp:/°\s*c|derece/i.test(ask)?b.temp:null}}catch{}
+  const route={id:'external',kind:k,title:'',rows:merged,steps:[],risks:[]},balanced=Math.abs(total-100)<=.05,x=E.findings(route,brief,audit).filter(n=>!(balanced&&/^Toplam /.test(n.text)));
+  if(unknown.length)x.push({crit:'form',level:'warn',text:'Katalogda tanınmayan: '+unknown.join(', ')+'.',fix:'Bu maddeleri spesifikasyonundan elle denetleyin.'});
+  const c=E.card(route,brief,x);if(unknown.length)c.clean=false;
+  return {ok:true,...c,...E.explain(route,brief,c,x),unknown,covered:round(covered/total*100,0),teach:N.teach(route,brief)};
+ }
+ const api={assess,score,choices,HALAL,pigmentsFor,substitutes,cost,adjust,nextTrial,OBSERVE,text,kg,parse,design,audit,review,readRecipe,checkRecipe,identify,dilution,packet,fills,AGENTS,LESSONS,COLOURS:COLOURS.map(([id,name])=>({id,name})),APPS:APPS.map(([id,name])=>({id,name}))};
  if(node)module.exports=api;else root.CLMentor=api;
 })(globalThis);

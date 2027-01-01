@@ -51,7 +51,7 @@
   const pigment=Object.hasOwn(L.PIGMENTS,raw.pigment||'')?L.design({pigment:raw.pigment,variant:Object.hasOwn(L.VARIANTS[raw.pigment]||{},raw.variant||'')?raw.variant:null}).profile:null;
   if(family==='extraction'?!pigment:!rows.length)return null;
   const kind=oneOf(raw.kind,[...Object.keys(GROUPS),'extraction']),seen=observed(family,raw.observed);
-  const out={ürünAilesi:family,renk:M.COLOURS.find(x=>x.id===raw.colour)?.name||null,uygulama:M.APPS.find(x=>x.id===raw.app)?.name||null,
+  const out={ürünAilesi:family,renk:M.COLOURS.find(x=>x.id===raw.colour)?.name||null,...typeof raw.tone==='string'&&E.tone(C.fold(raw.tone))?{ton:E.tone(C.fold(raw.tone)).name}:{},uygulama:M.APPS.find(x=>x.id===raw.app)?.name||null,
    biçim:kind,pH:amount(raw.ph,1,13),enYüksekSıcaklıkC:amount(raw.temp,0,250),vegan:raw.vegan===true,helal:raw.halal===true,bileşenler:rows,...seen?{denemeSonucu:seen}:{}};
   if(rows.length)out.seçilebilirMaddeler=Object.fromEntries(menu(family,kind,raw.colour,rows.map(r=>r.id)).map(id=>[id,C.get(id).name]));
   if(pigment)Object.assign(out,{hammadde:pigment.raw,çözücü:pigment.solvent,oranLkg:pigment.ratio,kademe:pigment.stages,sıcaklıkC:pigment.temp,evaporasyonC:pigment.evapC,spreyKurutma:pigment.spray&&{taşıyıcı:C.get(pigment.spray.carrier).name,oran:pigment.spray.ratio,beslemeKM:pigment.spray.feed}});

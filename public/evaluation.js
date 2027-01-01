@@ -193,7 +193,7 @@
   if(route.line)why.push('Sıvı oranı '+f(route.line.ratio)+' L/kg, '+route.line.profile.stages+' kademe, '+route.line.profile.temp+' °C. Besleme %'+f(route.line.feed.feedSolids)+' kuru madde. Hepsi tarama sınırları içinde.');
   if(c.clean)why.push('Bütün bileşenler gıda sınıfında, katalogda E kodu yok.');
   const guards=ids.filter(id=>GUARD[id]).slice(0,6).map(id=>get(id).name+': '+GUARD[id]+'.');
-  return {why,guards,better:BETTER[route.kind]||'',solutions:list.filter(x=>x.level!=='ok').map(x=>({level:x.level,risk:x.text,fix:x.fix||(x.level==='gate'?'Uygun ekipman ve yetkili onay olmadan başlamayın.':'Küçük denemeyle doğrulayın, sonucu günlüğe yazın.')}))};
+  return {why,guards,better:route.line&&route.good?.[0]||BETTER[route.kind]||'',solutions:list.filter(x=>x.level!=='ok').map(x=>({level:x.level,risk:x.text,fix:x.fix||(x.level==='gate'?'Uygun ekipman ve yetkili onay olmadan başlamayın.':'Küçük denemeyle doğrulayın, sonucu günlüğe yazın.')}))};
  }
  function dialogue(route,b,c,log,list){
   const risks=list.filter(x=>x.crit==='proc'),lead=route.rows.filter(r=>get(r.id)?.group==='colour').map(r=>get(r.id).name+' %'+f(r.pct)),tests=list.filter(x=>x.level==='warn').length;
