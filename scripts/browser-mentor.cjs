@@ -97,11 +97,17 @@ async function run(width){
   assert.deepEqual(await box.evaluateAll(n=>n.map(x=>[x.checked,x.disabled])),[[true,false],[false,true]]);assert.deepEqual(await contrast(),[]);await fits('desk');
   // Live desk: both sides speak through the same room and the page shows it without a key.
   await btn('Canlı masayı aç').click();const code=await card.locator('.mentorCode strong').innerText();assert.match(code,/^[A-Z0-9]{4}(-[A-Z0-9]{4}){2}$/);
+  // Without a connector: the page names the turn, hands over the question and takes the pasted answer.
+  const hand=card.locator('.mentorHand');await hand.getByText('Sıra Claude’da · bağlayıcı gerekmez').waitFor();
+  const openLink=hand.getByRole('link',{name:'1. Claude’u aç, soruyu gönder'});assert.match(await openLink.getAttribute('href'),/^https:\/\/claude\.ai\/new/);assert.doesNotMatch(decodeURIComponent(await openLink.getAttribute('href')),/GİZLİ|MÜŞTERİ/);
+  await hand.locator('textarea').fill('boş yanıt');await hand.getByRole('button',{name:'2. Kopyaladığım yanıtı masaya koy'}).click();await card.locator('.mentorLive .mentorNote[role=status]').filter({hasText:/\S/}).waitFor();assert.equal(await card.locator('.mentorTalk section').count(),0);
+  await card.getByText('Otomatik yol · ChemLab bağlayıcısı ekliyse').click();
   assert.match(await card.getByRole('link',{name:/Claude’u masaya çağır/}).getAttribute('href'),new RegExp('^https://claude\\.ai/new\\?q=.*'+code));
   const put=(who,text,verdict)=>fetch(base+'/api/room/'+code,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({who,text,verdict})}).then(r=>r.json());
-  assert.equal((await put('claude',say([{op:'set',id:first[0],to:'',pct:next,why:'n'}]),'revizyon')).ok,true);assert.equal((await put('chatgpt',say([{op:'set',id:first[0],to:'',pct:next,why:'evet'}]),'revizyon')).ok,true);
+  await hand.locator('textarea').fill(say([{op:'set',id:first[0],to:'',pct:next,why:'n'}]));await hand.getByRole('button',{name:'2. Kopyaladığım yanıtı masaya koy'}).click();
+  await hand.getByText('Sıra ChatGPT’de · bağlayıcı gerekmez').waitFor();assert.match(await hand.getByRole('link').getAttribute('href'),/^https:\/\/chatgpt\.com\//);assert.equal((await put('chatgpt',say([{op:'set',id:first[0],to:'',pct:next,why:'evet'}]),'revizyon')).ok,true);
   await card.locator('.mentorLive .mentorTalk section').nth(1).waitFor();assert.deepEqual(await contrast(),[]);await fits('live');
-  assert.equal(rooms.length,1);assert.deepEqual(JSON.parse(rooms[0]).packet,preview);
+  const opened=rooms.map(x=>JSON.parse(x)).filter(x=>x.packet);assert.equal(opened.length,1);assert.deepEqual(opened[0].packet,preview);assert.doesNotMatch(rooms.join(),/GİZLİ|MÜŞTERİ/);
   await box.first().waitFor();
   await btn('Seçilenlerle yeni reçete oluştur').click();await card.getByText('İlk reçeteyle karşılaştır').waitFor();assert.ok(Math.abs(await sum()-100)<.05);
   await tab('Değerlendirme');await card.getByText('✓ İki uzman incelemesi').waitFor();await tab('Reçete');await head.waitFor();assert.equal(sent.length,2);await fits('adopted');

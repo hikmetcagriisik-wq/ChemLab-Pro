@@ -1279,6 +1279,7 @@ body.rd-modern .rdSide .rdSideGroup>summary{font-size:12px!important;font-weight
 .mentorCode{flex:1 1 100%;font-size:15px}.mentorCode strong{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .mentorLive a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .mentorLive .mentorFold{flex:1 1 100%}
+.mentorHand{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.mentorHand[hidden]{display:none}
 @media(max-width:620px){.mentorTalk section{max-width:100%}}
 @media screen and (min-width:1160px){body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .rdHeaderTools{margin-left:0!important}body.rd-modern:not(.rd-legacy)[data-section=dashboard] .topbar .rdHeaderSettings{margin-left:auto!important}}
 .mentorAttach{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0}.mentorAttach:empty{display:none}

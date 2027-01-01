@@ -106,19 +106,20 @@
   out.append(make('p','Yapay zekâ görüşü kanıt değildir. Ölçüm ve resmî kaynakla doğrulayın.','muted'));
  }
  /* ---- live desk: both apps join one room through the ChemLab connector, no key ---- */
- const GUEST={claude:{name:'Claude',open:q=>'https://claude.ai/new?q='+encodeURIComponent(q)},chatgpt:{name:'ChatGPT',open:q=>'https://chatgpt.com/?q='+encodeURIComponent(q)}};
- const invite=(code,who)=>'ChemLab bağlayıcısındaki ortak masaya katıl. Masa kodu: '+code+'. Sen '+GUEST[who].name+' uzmanısın, araçlarda uzman değeri "'+who+'".\n1. masa_oku aracını bu kod ve uzman değeriyle çağır, taslağı ve karşı görüşü oku.\n2. Önemli iddialar için güvenilir makale ve resmî kaynak ara.\n3. Görüşünü masa_yaz ile yaz. Dönen kural motoru sonucunu dikkate al.\n4. masa_oku aracını bekle_sn 40 ile çağırıp karşı uzmanı bekle, yanıtını denetle ve yeniden yaz. Durum "uzlaştı" veya "tur sınırı" olana kadar sürdür.\nSonunda ortak kararı Türkçe ve kısa özetle.';
+ const GUEST={claude:{name:'Claude',home:'https://claude.ai/new',open:q=>'https://claude.ai/new?q='+encodeURIComponent(q)},chatgpt:{name:'ChatGPT',home:'https://chatgpt.com/',open:q=>'https://chatgpt.com/?q='+encodeURIComponent(q)}};
+ const invite=(code,who)=>'ChemLab bağlayıcısındaki ortak masaya katıl. Masa kodu: '+code+'. Sen '+GUEST[who].name+' uzmanısın, araçlarda uzman değeri "'+who+'".\n1. masa_oku aracını bu kod ve uzman değeriyle çağır, taslağı ve karşı görüşü oku.\n2. Önemli iddialar için güvenilir makale ve resmî kaynak ara.\n3. Görüşünü masa_yaz ile yaz. Dönen kural motoru sonucunu dikkate al.\n4. masa_oku aracını bekle_sn 40 ile çağırıp karşı uzmanı bekle, yanıtını denetle ve yeniden yaz. Durum "uzlaştı" veya "tur sınırı" olana kadar sürdür.\nSonunda ortak kararı Türkçe ve kısa özetle. masa_oku aracı sende yoksa tahmin yürütme, bana ChemLab ekranındaki “Sıra” kutusunu kullanmamı söyle.';
  function liveDesk(box,result,index,adopt,out,topic){
   const r=result.routes[index],host=make('section',null,'mentorLive'),said=make('p',null,'mentorNote'),talk=make('div',null,'mentorTalk'),acts=make('div',null,'mentorActions'),turn=make('p',null,'mentorNote');said.setAttribute('role','status');talk.setAttribute('aria-live','polite');
-  host.append(make('h5','Canlı masa · API anahtarı yok'),make('p','Kendi Claude ve ChatGPT uygulamanız aynı masaya oturur, birbirini okur ve yanıtlar. Hesap motoru her öneriyi sınar. Her uygulamada bir kez başlatmanız yeterli.','muted'),acts,said,turn,talk);box.append(host);
-  let timer=null,last=0,all=[];
+  host.append(make('h5','Canlı masa · API anahtarı yok'),make('p','Kendi Claude ve ChatGPT uygulamanız aynı masaya oturur, birbirini okur ve yanıtlar. Hesap motoru her öneriyi sınar. Bağlayıcı eklemeden de çalışır, ekran sıradaki adımı söyler.','muted'),acts,said,turn,talk);box.append(host);
+  let timer=null,last=0,all=[],turnOf='claude',hands=()=>{};
   const call=async(path,body)=>{const x=await fetch('/api/room'+path,{...body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{},cache:'no-store',signal:AbortSignal.timeout(20000)}),d=await x.json().catch(()=>null);if(!x.ok||!d?.ok)throw Object.assign(Error(d?.error||'Masaya ulaşılamadı.'),{gone:x.status===404});return d};
   const paint=d=>{
    for(const m of d.messages)if(m.n>last){last=m.n;all.push(m);
     const s=make('section',null,m.who),h=make('div');h.append(make('strong',m.n+'. '+m.provider),badge(m.verdict==='onay'?'ok':'warn'));h.lastChild.textContent=m.verdict==='onay'?'Onaylıyor':'Değişiklik istiyor';s.append(h,make('p',m.opinion.summary));
     if(m.opinion.objections.length)s.append(make('small','İtiraz'),list(m.opinion.objections));
     for(const c of m.checks){const p=make('p');p.append(badge(c.level),' '+c.label+(c.notes.length?' · '+c.notes.join(' '):''));s.append(p)}talk.append(s)}
-   const done=d.state!=='sürüyor';turn.textContent=done?(d.state==='uzlaştı'?'İki uzman uzlaştı. Ortak karar aşağıda.':'Görüşme tamamlandı, tam uzlaşma yok. Farkları aşağıda görün.'):'Sıra: '+(GUEST[d.turn]?.name||'')+(all.length?'':'. Uygulamayı açıp başlatın.');
+   const done=d.state!=='sürüyor',was=turnOf;turnOf=done?'':d.turn;if(turnOf!==was)hands();
+   turn.textContent=done?(d.state==='uzlaştı'?'İki uzman uzlaştı. Ortak karar aşağıda.':'Görüşme tamamlandı, tam uzlaşma yok. Farkları aşağıda görün.'):'Sıra: '+(GUEST[d.turn]?.name||'')+(all.length?'':'. Uygulamayı açıp başlatın.');
    const latest=['claude','chatgpt'].map(w=>all.filter(m=>m.who===w).at(-1)).filter(Boolean);
    if(d.messages.length&&latest.length===2)board(out,result,index,latest.map(m=>({...m.opinion,provider:m.provider})),adopt);
    return done;
@@ -128,16 +129,25 @@
    timer=setTimeout(poll,4000)};
   function draw(){
    acts.replaceChildren();
-   if(!r.room){acts.append(button('Canlı masayı aç',async()=>{said.textContent='Masa hazırlanıyor.';try{r.room=(await call('',{packet:summary(result,index)})).code;last=0;all=[];talk.replaceChildren();said.textContent='';draw();void poll()}catch(e){said.textContent=e.message}},'btn btn-primary'));return}
+   if(!r.room){acts.append(button('Canlı masayı aç',async()=>{said.textContent='Masa hazırlanıyor.';try{r.room=(await call('',{packet:summary(result,index)})).code;last=0;all=[];turnOf='claude';talk.replaceChildren();said.textContent='';draw();void poll()}catch(e){said.textContent=e.message}},'btn btn-primary'));return}
    const code=make('p',null,'mentorCode');code.append('Masa kodu ',make('strong',r.room));acts.append(code);
-   for(const who of ['claude','chatgpt']){const a=make('a',GUEST[who].name+(who==='claude'?'’u masaya çağır':'’yi masaya çağır'),'btn btn-primary');a.href=GUEST[who].open(invite(r.room,who));a.target='_blank';a.rel='noopener noreferrer';acts.append(a,button(GUEST[who].name+' metnini kopyala',()=>copy(invite(r.room,who),said)))}
-   fold(acts,'Uygulama bağlayıcıyı görmüyorsa',b=>{
-    b.append(make('p','Bağlayıcı eski kaldıysa kaldırıp yeniden ekleyin: '+location.origin+'/mcp. ChatGPT’de geliştirici modu gerekir ve hesap türünüzde olmayabilir. O zaman yanıtı elle masaya koyun, karşı uzman yine okur.'));
-    const who=select([['claude','Claude yanıtı'],['chatgpt','ChatGPT yanıtı']],'Yanıt kimin?'),t=make('textarea');t.className='input';t.rows=3;t.maxLength=60000;t.setAttribute('aria-label','Masaya konacak yanıt');
-    b.append(who,button('Bu uzmanın sorusunu kopyala',()=>{const other=all.filter(m=>m.who!==who.value).at(-1);void copy(H.relay(who.value==='claude'?'claude':'openai',summary(result,index),topic.value,other?.opinion||null),said)}),t,button('Yanıtı masaya koy',async()=>{try{const d=await call('/'+r.room,{who:who.value,text:t.value});t.value='';said.textContent='Yanıt masaya kondu.';paint(d)}catch(e){said.textContent=e.message}}));
-   });
+   // Works on any account: the question travels by link or clipboard, the answer comes back by paste.
+   const hand=make('section',null,'mentorHand');acts.append(hand);
+   const t=make('textarea');t.className='input';t.rows=4;t.maxLength=60000;t.placeholder='Yanıtın tamamını buraya yapıştırın';
+   const put=async text=>{if(!text.trim()){said.textContent='Önce yanıtı kopyalayın.';return}try{const d=await call('/'+r.room,{who:turnOf,text});t.value='';said.textContent='Yanıt masaya kondu ve hesapla sınandı.';if(paint(d))clearTimeout(timer)}catch(e){said.textContent=e.message}};
+   hands=()=>{
+    const g=GUEST[turnOf];if(!g){hand.hidden=true;return}hand.hidden=false;
+    const other=all.filter(m=>m.who!==turnOf).at(-1),q=H.relay(turnOf==='claude'?'claude':'openai',summary(result,index),topic.value,other?.opinion||null),link=g.open(q),typed=t.value,a=make('a','1. '+g.name+'’'+(turnOf==='claude'?'u':'yi')+' aç, soruyu gönder','btn btn-primary');
+    a.href=link.length<7500?link:g.home;a.target='_blank';a.rel='noopener noreferrer';a.onclick=()=>{void copy(q,said).then(()=>{if(said.textContent==='Kopyalandı.')said.textContent='Soru kopyalandı. '+g.name+' kutusu boş açılırsa yapıştırıp gönderin.'})};
+    t.setAttribute('aria-label',g.name+' yanıtı');t.value=typed;
+    const row=make('div',null,'mentorActions');row.append(a,button('2. Kopyaladığım yanıtı masaya koy',async()=>{let x=t.value;if(!x.trim())try{x=await navigator.clipboard.readText()}catch{said.textContent='Yanıtı aşağıdaki kutuya yapıştırıp düğmeye yeniden basın.';t.focus();return}if(x.trim()===q.trim()){said.textContent='Panoda hâlâ soru var. '+g.name+' yanıtını kopyalayın.';return}await put(x)}));
+    hand.replaceChildren(make('strong','Sıra '+g.name+'’'+(turnOf==='claude'?'da':'de')+' · bağlayıcı gerekmez'),row,t)};
+   hands();
+   fold(acts,'Otomatik yol · ChemLab bağlayıcısı ekliyse',b=>{
+    b.append(make('p','İki uygulama masaya kendisi bağlanır, siz kopyalamazsınız. “Araç bulunamadı” derse bağlayıcıyı kaldırıp yeniden ekleyin: '+location.origin+'/mcp. ChatGPT’de geliştirici modu gerekir ve hesap türünüzde olmayabilir.'));
+    const row=make('div',null,'mentorActions');for(const who of ['claude','chatgpt']){const a=make('a',GUEST[who].name+(who==='claude'?'’u masaya çağır':'’yi masaya çağır'),'btn');a.href=GUEST[who].open(invite(r.room,who));a.target='_blank';a.rel='noopener noreferrer';row.append(a,button(GUEST[who].name+' metnini kopyala',()=>copy(invite(r.room,who),said)))}b.append(row)});
   }
-  draw();if(r.room){last=0;void poll()}
+  topic.addEventListener('change',()=>hands());draw();if(r.room){last=0;void poll()}
   return {first:()=>all.filter(m=>m.who==='claude').at(-1)?.opinion||null};
  }
  function consult(box,result,index,adopt){

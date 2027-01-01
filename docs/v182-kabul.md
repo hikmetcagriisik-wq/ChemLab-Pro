@@ -4,11 +4,16 @@ Tarih: 1.1.2027. Kapsam: çift motor, değerlendirme kartı, otomatik düzeltme,
 
 | Denetim | Sonuç |
 |---|---|
-| node --test | 946 test: 945 geçti, 1 atlandı (Windows’a özel) |
+| node --test | 947 test: 946 geçti, 1 atlandı (Windows’a özel) |
 | npm run check:release | Geçti |
 | Tarayıcı senaryoları | 43 senaryo geçti |
 | Sentetik tarama | 3.780 talep: çökme yok, toplam %100, kırmızı sonuç gösterilmedi, her talepte en az üç seçenek |
 | Pilot reçeteleri | 278 yerel pilot reçetesi puanlandı, kırmızı sonuç yok |
+
+## Düzeltme: masaya bağlanamama
+
+- Masa artık bağlayıcı olmadan da sıra sıra ilerliyor.
+- Oturum açma keşif adresleri (`/.well-known/*`) web sayfası yerine 404 JSON döndürüyor.
 
 ## Kapsam sınırları
 

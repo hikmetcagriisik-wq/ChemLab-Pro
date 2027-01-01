@@ -45,3 +45,9 @@ test('the page opens a room, adds a pasted answer and polls new messages',async 
  assert.equal((await post('/'+code,{who:'chatgpt',text:'merhaba'})).status,400);assert.equal((await fetch(url+'/YOK')).status,404);assert.equal((await post('',{packet:{}})).status,400);
  assert.equal((await (await fetch(url+'/'+code+'?after=1')).json()).messages.length,0);
 });
+test('connector sign-in discovery answers 404 JSON, never the web page',async t=>{
+ const server=require('../server').app.listen(0,'127.0.0.1');t.after(()=>server.close());await new Promise(r=>server.listening?r():server.once('listening',r));
+ for(const p of ['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/.well-known/oauth-authorization-server','/.well-known/openid-configuration','/authorize','/token','/register']){
+  const r=await fetch('http://127.0.0.1:'+server.address().port+p);assert.equal(r.status,404,p);assert.match(r.headers.get('content-type'),/json/,p);await r.json();
+ }
+});
