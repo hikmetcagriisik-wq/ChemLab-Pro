@@ -82,6 +82,12 @@ async function run(width){
    for(const t of ['extract','prod','qc','food','sales','design','rnd','catalog','knowledge','projects','report']){await p.evaluate(v=>ChemExpert.openTool(v),t);assert.deepEqual(await contrast('#tab-'+t+' :is(p,li,td,th,span,small,strong,h2,h3,h4,summary,button,label,div,option)'),[],theme+' '+t)}
    await p.evaluate(()=>document.querySelector('[data-rd-go=danisman]').click());
   }
+  // A slow server is not called a missing one, and the person's own Claude is shown as having worked.
+  const q=await c.newPage();q.setDefaultTimeout(8000);q.on('pageerror',e=>errors.push(e.message));let open=null;const held=new Promise(r=>open=r);
+  await q.route('**/api/mentor/status',async r=>{await held;await r.fulfill({json:{ok:true,openai:true,claude:false,models:{}}})});await q.goto(base,{waitUntil:'domcontentloaded'});
+  const line=q.locator('#deskTeam li[data-id=ai]');await q.locator('#deskAsk').fill('Gazoz için koyu mor');await q.locator('.deskGo').click();await line.getByText('Sunucu bağlantısı denetleniyor.').waitFor();open();await line.getByText('Erişim anahtarı girilmedi.').waitFor();
+  const own=q.locator('.deskClaude');await own.getByText('Claude’da ChemLab bağlayıcısı yoksa').click();await own.locator('textarea').fill(JSON.stringify(design));await own.getByRole('button',{name:'Claude’un yanıtını oku'}).click();
+  await line.getByText(/Claude kendi uygulamanızda çalıştı/).waitFor();assert.equal(await line.getAttribute('data-s'),'done');await q.locator('#deskMain').getByText('Claude tasarladı, ikinci yapay zekâ denetlemedi').waitFor();await q.close();
   assert.deepEqual(errors,[]);
   if(process.env.CHEMLAB_SHOTS)await p.screenshot({path:process.env.CHEMLAB_SHOTS+'/desk-'+width+'.png'});
  }finally{await browser?.close();srv.close()}

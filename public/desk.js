@@ -24,10 +24,10 @@
  const post=async(path,body)=>{const key=token(),r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...key?{Authorization:'Bearer '+key}:{}},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)}),x=await r.json().catch(()=>null);if(!r.ok||!x?.ok)throw Object.assign(Error(r.status===401?'Uygulama erişim anahtarı gerekli. Bağlantılar bölümünden bir kez girin.':x?.error||'Sunucu yanıt vermedi.'),{status:r.status});return x};
 
  /* ---------- team card ---------- */
- const agent=(id,name,role,state,note,by)=>({id,name,role,state,note,by});
+ const WAIT='Sunucu bağlantısı denetleniyor.',agent=(id,name,role,state,note,by)=>({id,name,role,state,note,by});
  function drawTeam(host,agents,foot){
   const u=make('ul',null,'team');
-  for(const a of agents){const li=make('li');li.dataset.s=a.state;li.append(make('i',MARK[a.state]),make('strong',a.name+(a.by?' · '+a.by:'')),make('em',STATE[a.state]),make('small',a.note||a.role));u.append(li)}
+  for(const a of agents){const li=make('li');li.dataset.s=a.state;li.dataset.id=a.id;li.append(make('i',MARK[a.state]),make('strong',a.name+(a.by?' · '+a.by:'')),make('em',STATE[a.state]),make('small',a.note||a.role));u.append(li)}
   host.replaceChildren(make('h3','Ekip'),u);if(foot)host.append(make('p',foot,'deskNote'));
   const jump=button('Sonuca geç',()=>document.getElementById('deskMain')?.scrollIntoView({block:'start'}));host.append(jump);
  }
@@ -189,7 +189,10 @@
   }
   const understood=text=>agent('read','Talep çözümleyici','Cümlenizi okur','done',text);
   const memory=u=>{const n=past(u);return agent('memory','Hafıza','Bu cihazdaki kayıtlar','done',n?n+' benzer talebiniz kayıtlı.':'Benzer kayıt yok, ilk çalışma.')};
-  const aiOff=()=>agent('ai','Claude ve ChatGPT','Bağımsız yapay zekâ','off',ai.checked?'Başlatılamadı.':aiReady()?'Anahtarı kapalı tuttunuz.':live()?'Erişim anahtarı girilmedi.':'Sunucuda bağlantı yok.');
+  const aiOff=()=>agent('ai','Claude ve ChatGPT','Bağımsız yapay zekâ','off',ai.checked?'Başlatılamadı.':aiReady()?'Anahtarı kapalı tuttunuz.':live()?'Erişim anahtarı girilmedi.':link.known?'Sunucuda bağlantı yok.':WAIT);
+  // The team card was drawn before the server answered, or Claude answered from the person's own app.
+  const aiLine=(state,note)=>{const li=team.querySelector('li[data-id="ai"]');if(!li)return;li.dataset.s=state;li.children[0].textContent=MARK[state];li.children[2].textContent=STATE[state];li.children[3].textContent=note};
+  watchers.push(()=>{if(link.known&&team.querySelector('li[data-id="ai"] small')?.textContent===WAIT)aiLine('off',aiOff().note)});
 
   /* ---- runs the server team and keeps the card honest ---- */
   function launch(body,local,turnId,done,job){
@@ -256,7 +259,7 @@
    let code=null,poll=null,used=false;
    const text=()=>code?'ChemLab bağlayıcısındaki tasarim_oku aracını '+code+' koduyla çağır, görevi yap ve sonucu aynı kodla tasarim_yaz aracıyla gönder. Bu araçlar sende yoksa bana yalnız “Görevi yapıştır” yaz, görev metni panomda hazır.':full;
    const point=()=>{const u='https://claude.ai/new?q='+encodeURIComponent(text());a.href=u.length<7500?u:'https://claude.ai/new'};
-   const accept=first=>{used=true;clearTimeout(poll);card.remove();if(aiReady()&&ai.checked&&link.openai)review(first);else show(first)};
+   const accept=first=>{used=true;clearTimeout(poll);card.remove();if(aiReady()&&ai.checked&&link.openai)review(first);else{aiLine('done','Claude kendi uygulamanızda çalıştı, ek API ücreti oluşmadı. ChatGPT denetlemedi.');show(first)}};
    const look=async()=>{if(!current()||used||!card.isConnected||!code)return;try{const r=await fetch('/api/mentor/desk/'+code,{cache:'no-store'}),x=await r.json();if(x.design){accept(x.design);return}if(x.seen)note.textContent='Claude görevi okudu, tasarlıyor.'}catch{}poll=setTimeout(look,4000)};
    a.target='_blank';a.rel='noopener noreferrer';a.onclick=async()=>{
     void copy(full,note,'Görev metni kopyalandı. Claude’da soruyu gönderin, sonra buraya dönün.');
