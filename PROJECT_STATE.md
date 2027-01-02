@@ -1,3 +1,7 @@
+# Stüdyo v196 · Sıfırdan karamel reçetesi ve E koduyla istek
+
+“E150d reçetesi” gibi istekler artık değerlendirme formu değil, şarj reçetesi, proses, AB sınırları ve güvenlik getirir (public/factory.js caramelRecipe). E150a: ABD 2,784,118; E150c: ABD 4,614,662 oran ve sıcaklık, kesikli uyarlama tahmin; E150d: ABD 9,565,866; E150b yayımlanmış örnek okunamadığı için tahmin. Hiçbiri laboratuvarda denenmedi. Renk ve parlatıcı E kodları tasarıma gider, sentetik boyalarda doğal karşılık önerilir (public/solver.js). Birim testi test/caramel-recipe.test.js. Geri dönüş: ana dal 80b34a3.
+
 # Stüdyo v195 · Fabrika rolleriyle ürün taraması
 
 610 talep ve yedi kullanıcı rolüyle denendi. Düzeltilenler: kolon hattında “%NaN toplama”, boş aroma adı, W/O’da PGPR yerine gam arabik konması, tartımda olmayan su/MCT’nin adımlarda geçmesi, adımlarda hiç anılmayan madde, parti kilosunda yanlış deneme sütunu. Eklenenler: renk veya ürün yazılmayınca seçim düğmeleri, et ürününde satış uyarısı, şekerleme yapışması sorunu. Birim testi test/steps.test.js. Sucukta renk izni resmî metinden doğrulanamadı (mevzuat siteleri oturumdan erişilemedi). Geri dönüş: ana dal 2ad2bef.

@@ -219,7 +219,7 @@
    if(u.intent==='empty'){warn.textContent=u.say;q.focus();return}
    const id=begin();if(!resume)save(LAST,{text:u.text,at:Date.now(),opts:{clean:o.clean,vegan:o.vegan,halal:o.halal}});
    if(!resume)setTimeout(()=>team.scrollIntoView({block:'start',behavior:'auto'}),0);
-   ({design:design,product:product,trouble:trouble,lab:lab,ingredient:ingredient,stock:stock,improve:improve,match:toMatch,market:toMarket,factory:factory,unclear:unclear})[u.intent](u,o,id,resume);
+   ({design:design,product:product,trouble:trouble,lab:lab,ingredient:ingredient,stock:stock,improve:improve,match:toMatch,market:toMarket,factory:factory,caramel:caramel,unclear:unclear})[u.intent](u,o,id,resume);
   }
   const understood=text=>agent('read','Talep çözümleyici','Cümlenizi okur','done',text);
   const memory=u=>{const n=past(u);return agent('memory','Hafıza','Bu cihazdaki kayıtlar','done',n?n+' benzer talebiniz kayıtlı.':'Benzer kayıt yok, ilk çalışma.')};
@@ -248,7 +248,8 @@
 
   /* ---- colour, seasoning, glaze, extraction ---- */
   function design(u,o,id,resume){
-   let d;try{d=M.design({text:u.text,...window.ChemOwn?.forDesign(),...o})}catch(e){drawTeam(team,[understood(e.message)]);main.append(verdict('Talep işlenemedi',[e.message],'warn'));return}
+   if(u.ecode){const note=verdict('E kodu: '+u.ecode.map(x=>x.code).join(', '),u.ecode.map(x=>x.note+(x.eu?' AB durumu: '+x.eu+'.':'')),u.ecode.some(x=>x.synthetic)?'warn':'');note.classList.add('deskEcode');out.insertBefore(note,main)}
+   let d;try{d=M.design({text:u.design||u.text,...window.ChemOwn?.forDesign(),...o,coded:!!u.ecode})}catch(e){drawTeam(team,[understood(e.message)]);main.append(verdict('Talep işlenemedi',[e.message],'warn'));return}
    const b=d.brief;for(const g of ['cheap','stable'])if(u.goals.includes(g))b[g]=true;
    const subject=b.family==='extraction'?(d.routes[0].line?.profile.name||'Ekstraksiyon')+' ekstraksiyonu':b.family==='aroma'?[b.app&&b.appName,b.flavour+' aroması'].filter(Boolean).join(' · '):[b.appName,b.shade?.name||b.colourName,({seasoning:'çeşni',glaze:'parlatıcı'})[b.family]].filter(Boolean).join(' · ');
    let index=0;const names={main:()=>recommended(main,d,index)};
@@ -351,6 +352,25 @@
   function ingredient(u){const x=u.item;plain(u,x.name+(x.code&&x.code!=='—'?' · '+x.code:''),[make('p',x.role+'. '+x.watch),list([x.ph?'Çalıştığı pH: '+x.ph.map(v=>f(v,1)).join(' – '):null,x.maxC?'Dayandığı en yüksek sıcaklık: '+x.maxC+' °C':null,x.pilot?'Deneme aralığı: %'+x.pilot.map(v=>f(v,2)).join(' – '):null,'AB durumu: '+x.eu].filter(Boolean)),...x.near.length?[make('h4','Yerine denenebilecekler'),list(x.near.map(y=>y.name+': '+y.role)),make('p','Bire bir değiştirmeyin. Oranı 1 kg denemeyle yeniden bulun.','deskNote')]:[]],agent('engine','Hammadde rehberi','Yerel bilgi','done',C.items.length+' madde içinde buldu.'))}
   // A factory job opens its own small form right here, already filled from the sentence.
   function factory(u){const W=window.ChemFactory,name=W.title(u.tool);remember(u.text,name,'factory');drawTeam(team,[understood(name),memory(u),agent('engine','Fabrika uzmanı','Yerel hesap','done','Aşağıdaki form cümlenizden dolduruldu, eksikleri siz yazın.'),agent('ai','Claude ve ChatGPT','','off','İsterseniz sonucun altından iki uzmana danışın.')]);main.append(make('h3',name));W.draw(u.tool,main,u.pre)}
+  // An order for caramel gets the recipe and the process first. Checking a finished lot is one button further.
+  function caramel(u,o,id,resume){
+   const F=window.CLFactory,r=F.caramelRecipe(u.cls),big=o.batchKg||u.batchKg||0;delete main.dataset.kg;if(!resume)remember(u.text,r.code+' reçetesi','design');
+   main.append(make('h3',r.code+' reçetesi · '+r.name));
+   main.append(make('p',u.chosen?'Aşağıda sıfırdan üretim için başlangıç reçetesi ve prosesi var.':'Hangi sınıfı istediğinizi yazmadınız. Reaktansız ve en basit olanı (E150a) açtım. Müşterinizin ürününe göre aşağıdan seçin.','deskNote'));
+   const pick=make('div',null,'deskAlts');for(const k of 'abcd'){const c=F.CARAMEL[k],x=button('',()=>run(c.code+' reçetesi'));x.append(make('span',c.code+' · '+c.name+(k===r.type?' (açık olan)':'')),make('small',c.use));if(k===r.type)x.setAttribute('aria-current','true');pick.append(x)}main.append(pick);
+   main.append(make('p',[r.made,'Kullanıldığı yer: '+r.use,'Dikkat: '+r.caution].map(x=>x.replace(/\.$/,'')).join('. ')+'.'));
+   if(r.estimate)main.append(verdict('Bu sınıfın reçetesi tahmindir',[r.source,'Üç küçük deneme yapıp analiz etmeden parti üretmeyin.'],'warn'));
+   main.append(make('h4','Şarj reçetesi'),recipeTable(r.rows,1,true,big&&big!==1?big:0));
+   main.append(make('h4','Proses, adım adım'),steps(r.steps));
+   main.append(make('h4','Lotun tutması gereken değerler (AB 231/2012)'),list(r.limits));
+   main.append(verdict('Güvenlik: başlamadan önce',r.safety,'stop'));
+   main.append(make('h4',r.alt.title),list(r.alt.lines));
+   if(!r.estimate){const p=make('p','Dayanak: '+r.source+' '+r.result+' ','deskNote'),a=make('a','Kaynağı aç');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);main.append(p)}
+   else main.append(make('p',r.result,'deskNote'));
+   main.append(make('p','Reçete laboratuvarda denenmedi. Önce 1 kg ile, proses güvenliğini bilen biriyle deneyin; renk ve analiz sonuçlarına göre oranı düzeltin.','deskNote'));
+   const row=make('div',null,'deskRow');row.append(button('Lotumu kontrol et ve reaktör hesabı',()=>run(r.code+' karamel kontrolü'),'btn btn-primary'));main.append(row);
+   matterRun(u,id,{kind:'caramelmake',type:r.type,kg:big||1},[understood(r.code+' üretim reçetesi'+(big?' · '+M.kg(big):'')),memory(u),agent('engine','Reçete uzmanı','Yerel bilgi','done','Reçete, proses, sınırlar ve güvenlik aşağıda.')],resume);
+  }
   // Numbers from a factory form go to the two models; the form itself stays where it is.
   function consult({title,matter,lines=[]},resume){go('danisman');const id=begin();q.value='';save(LAST,{text:'',consult:{title,matter,lines},at:Date.now()});delete main.dataset.kg;main.append(make('h3',title),...lines.length?[verdict('Uygulamanın hesabı',lines)]:[]);
    remember(title,'İki uzmana danışıldı','consult');matterRun({text:title,intent:'consult',goals:[]},id,matter,[understood(title),agent('engine','Fabrika uzmanı','Yerel hesap','done','Ölçüm ve hesaplar hazır.')],resume);if(!resume)setTimeout(()=>team.scrollIntoView({block:'start'}),0)}

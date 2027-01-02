@@ -118,12 +118,12 @@
  }
 
  /* ---------- other questions: a production problem, a finished product, an extraction line ---------- */
- const MATTER={trouble:'üretim sorunu',product:'hazır ürün reçetesi',extraction:'ekstraksiyon hattı',measure:'renk ölçümü',dossier:'ürün dosyası',caramel:'karamel üretimi',customer:'müşteriye öneri'};
+ const MATTER={trouble:'üretim sorunu',product:'hazır ürün reçetesi',extraction:'ekstraksiyon hattı',measure:'renk ölçümü',dossier:'ürün dosyası',caramel:'karamel üretimi',caramelmake:'karamel reçetesi',customer:'müşteriye öneri'};
  // Everything here comes from fixed ids and numbers; the person's sentence never leaves the page.
  function matter(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||!Object.hasOwn(MATTER,raw.kind||''))return null;
   if(raw.kind==='dossier'){const data=X.facts(raw.file);return data&&{kind:raw.kind,id:raw.kind,topics:[],data}}
-  if(['measure','caramel','customer'].includes(raw.kind)){let data=null;try{data=F.facts(raw)}catch{}return data&&{kind:raw.kind,id:raw.kind,topics:[],data}}
+  if(['measure','caramel','caramelmake','customer'].includes(raw.kind)){let data=null;try{data=F.facts(raw)}catch{}return data&&{kind:raw.kind,id:raw.kind,topics:[],data}}
   const ph=num(raw.ph,1,13),goals=Z.GOALS.filter(g=>arr(raw.goals,6).includes(g[0])).map(g=>g[1]),base={konu:MATTER[raw.kind],istekler:goals};
   if(raw.kind==='trouble'){const t=Z.TROUBLES.find(x=>x.id===raw.id);if(!t)return null;const app=M.APPS.find(x=>x.id===raw.app);
    return {kind:raw.kind,id:t.id,topics:[],data:{...base,sorun:t.name,sistem:({ow:'O/W emülsiyon',wo:'W/O emülsiyon'})[raw.system]||null,ürün:app?.name||null,pH:ph,bilinenNedenler:t.causes.map(c=>c.cause)}}}
@@ -138,11 +138,12 @@
   dossier:' Görev: bir renklendiriciyi laboratuvardan satışa götüren dosyayı denetle. Önce durdurulması gereken bir tehlike var mı bak. Ölçümler birbirini tutuyor mu, hangi sonuç şüpheli, söyle. points içinde yalnız sıradaki işi küçük adımlara böl: miktar, sıcaklık, süre, kabul değeri. Girilmemiş ölçümü varmış gibi yazma, eksik aşamayı geçmiş sayma, üretim veya satış izni verme. Kararı uygulama ölçümlerle verir. recipe boş kalsın.',
   measure:' Görev: spektrofotometre ve Hunter Lab sonucunu kalite kontrol uzmanı gibi yorumla. Renk gücü, esmerleşme, ton ve bulanıklığı ayrı ayrı değerlendir, birbirini doğrulayıp doğrulamadığını söyle. uygulamaKararı alanını denetle, yanlışsa nedenini yaz. points en olası nedenden başlayarak bugün yapılacak işlerdir. Verilmeyen ölçümü varmış gibi kullanma. recipe boş kalsın.',
   caramel:' Görev: karamel üretimini ve analizleri kıdemli proses ve kalite mühendisi gibi değerlendir. Sınıra yakın veya dışında kalan değerin proses nedenini, sonraki partide neyin değişeceğini yaz. Reaktan oranı verilmediyse uydurma, hangi denemeyle bulunacağını anlat. Basınç, amonyak ve sülfit güvenliğini risks içinde yaz. recipe boş kalsın.',
+  caramelmake:' Görev: kıdemli karamel üretim mühendisi olarak bu başlangıç reçetesini geliştir ve sıfırdan üretilebilir hale getir. recipe alanında eksiksiz şarj reçetesini ver, yüzdelerin toplamı tam 100 olsun. points sıralı proses adımlarıdır: miktar, sıcaklık, basınç, süre, kabul değeri. Verilen sayıdan ayrılıyorsan why içinde nedenini yaz ve tahmin olduğunu söyle. Yasal sınır uydurma, hedefSınırlar alanını kullan. Basınç, amonyak, sülfit ve sıcak şurup güvenliğini risks içinde yaz.',
   customer:' Görev: satış mühendisi gibi düşün. uygulamaÖnerileri listesini müşterinin ürünü için denetle, en uygununu seç, neden diğerlerinden iyi olduğunu ve müşteriye gösterilecek denemeyi yaz. Listede olmayan daha iyi bir seçenek varsa söyle. Mevzuat izni uydurma. recipe boş kalsın.'};
  function matterRequest(who,m,first=null){return {system:ROLE[who]+MATTER_TASK[m.kind]+ANSWER+(first?' ilkGörüş alanını başka bir uzman yazdı. Hatalarını bul, analysis içinde açıkça söyle ve düzeltilmiş son hali ver.':''),user:JSON.stringify({...m.data,...first?{ilkGörüş:first}:{}})}}
  function solution(x,kind){
   const points=arr(x?.points,10).map(s=>({title:str(s?.title,140),how:str(s?.how,600),why:str(s?.why,400)})).filter(s=>s.how),analysis=str(x?.analysis,1400);if(!points.length||!analysis)return null;
-  const rows=kind==='product'?arr(x?.recipe,24).map(r=>({name:str(r?.name,90),pct:pct(r?.pct),why:str(r?.why,240)})).filter(r=>r.name&&r.pct>0):[],total=rows.reduce((a,r)=>a+r.pct,0);
+  const rows=['product','caramelmake'].includes(kind)?arr(x?.recipe,24).map(r=>({name:str(r?.name,90),pct:pct(r?.pct),why:str(r?.why,240)})).filter(r=>r.name&&r.pct>0):[],total=rows.reduce((a,r)=>a+r.pct,0);
   return {analysis,points,recipe:rows,total,balanced:!rows.length||Math.abs(total-100)<=.05,risks:arr(x?.risks,6).map(s=>({sign:str(s?.sign,200),fix:str(s?.fix,300)})).filter(s=>s.sign&&s.fix),tests:arr(x?.tests,8).map(s=>str(s,180)).filter(Boolean)};
  }
  function unwrap(text,take){

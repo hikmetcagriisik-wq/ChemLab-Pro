@@ -312,7 +312,7 @@ Kırmızı palm yağı|kirmizi palm(?: yag\\w*)?|red_palm|orange`.split('\n').ma
   if(want?.unit==='CU'&&want.value>=60&&plant.named.includes('safflower')&&!powder&&form==='water'&&!stock.safflower&&G.plausible('safflower',want.value)){
    stock.safflower=want.value;assumed.push('Aspirde '+f(want.value)+' CU, içindeki ekstrakt tozunun gücü sayıldı, çünkü sıvı bu güce çıkmaz. Sıvı '+f(want.value/10)+' CU hazırlandı. Müşteriniz başka güç istiyorsa “'+f(want.value/10)+' CU aspir” gibi yazın.');want={...want,value:want.value/10}}
   if(power.own?.cwd)plant.named.sort((a,z)=>/_cwd$/.test(z)-/_cwd$/.test(a));
-  return {fruit:family==='aroma'&&!o.flavour?A.fruit(t):null,build:o.build||null,assay:Object.keys(stock).length?stock:null,want,ws:!!code.ws,plated:!!code.plated,fatForm:form==='oil'&&formAsked&&FAT_OK.has(app?.[0]),family,colour:family==='aroma'?null:colour?.[0]||null,colourName:family==='aroma'?null:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,choco,spread,natural,base,cloud,clear,sweet,shade,shares:null,system,pigment,like:app?D.like({app:app[0]}):null,named:plant.named,wish:plant.wish,other:plant.other,avoid:plant.avoid,asked:formAsked||!!system,powder,gluten:/gluten(siz|suz| icermeyen| olmadan| olmasin)/.test(t),lowsalt:/(tuz|sodyum)\w* (azalt|dusuk)|(az|dusuk) (tuz|sodyum)/.test(t),line:o.line||{},mine:Object.keys(o.assay||{}),plant:o.plant||null,drawn:!!plantAroma,text:t,assumed};
+  return {fruit:family==='aroma'&&!o.flavour?A.fruit(t):null,build:o.build||null,coded:!!o.coded,assay:Object.keys(stock).length?stock:null,want,ws:!!code.ws,plated:!!code.plated,fatForm:form==='oil'&&formAsked&&FAT_OK.has(app?.[0]),family,colour:family==='aroma'?null:colour?.[0]||null,colourName:family==='aroma'?null:colour?.[1]||null,app:app?.[0]||null,appName:app?.[1]||'Genel gıda',form,ph,temp,batchKg:batch,vegan,halal,clean,tone:family==='colour'&&tone&&tone.colour===colour?.[0]?tone:null,strong,pale,light,choco,spread,natural,base,cloud,clear,sweet,shade,shares:null,system,pigment,like:app?D.like({app:app[0]}):null,named:plant.named,wish:plant.wish,other:plant.other,avoid:plant.avoid,asked:formAsked||!!system,powder,gluten:/gluten(siz|suz| icermeyen| olmadan| olmasin)/.test(t),lowsalt:/(tuz|sodyum)\w* (azalt|dusuk)|(az|dusuk) (tuz|sodyum)/.test(t),line:o.line||{},mine:Object.keys(o.assay||{}),plant:o.plant||null,drawn:!!plantAroma,text:t,assumed};
  }
  function PIGMENTS_OK(k){return Object.hasOwn(L.PIGMENTS,k||'')?k:null}
 
@@ -818,7 +818,9 @@ Kırmızı palm yağı|kirmizi palm(?: yag\\w*)?|red_palm|orange`.split('\n').ma
   const stock=r=>r.pigments.length===1&&b.assay?.[r.pigments[0]]>0;
   const exact=(strong&&power(strong)>=1.2*power(near[0])?strong:null)||(b.assay&&b.asked&&first(r=>stock(r)&&said(r)&&r.hit&&fine(r)&&r.score>=45))||(b.asked&&first(r=>said(r)&&r.hit&&fine(r)&&r.score>=(b.wish?.length?25:50)))||close||(b.wish?.length?first(r=>said(r)&&fine(r)&&r.score>=45):null);
   if(exact&&exact!==usual&&!(exact===strong&&usual.pigments.join()===strong.pigments.join()))b.instead=usual;
-  add(exact||usual);if(b.instead)add(usual);
+  // An order by E number wants the additive that carries that number ahead of the colouring food made from the same plant.
+  const coded=b.coded&&!b.clean?list.find(r=>!r.clean&&said(r)&&fine(r)&&r.score>=25):null;if(coded)b.instead=null;
+  add(coded||exact||usual);if(b.instead)add(usual);
   // The same plant in the same form from another raw material is the first alternative.
   if(b.asked&&b.wish?.length)for(const r of list)if(pick.length<4&&said(r)&&r.hit&&fine(r)&&r.score>=45)add(r);
   add(first(r=>r.clean));if(!b.clean)add(first(r=>!r.clean&&r.kind===(r.pigments.length&&get(r.pigments[0]).phase==='oil'?'ow':'water')&&r.score>=50)||first(r=>!r.clean&&r.score>=50));

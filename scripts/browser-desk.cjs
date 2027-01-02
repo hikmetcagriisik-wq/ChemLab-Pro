@@ -51,6 +51,9 @@ async function run(width){
   assert.deepEqual(await sheet.locator('thead th').allInnerTexts().then(x=>x.slice(2).map(v=>v.toLocaleLowerCase('tr'))),['1 kg','250 kg']);assert.deepEqual(await sheet.locator('tfoot td').allInnerTexts().then(x=>x.slice(2)),['1 kg','250 kg']);await p.locator('#deskKg').fill('');
   // A sentence without a colour or a use asks with buttons instead of silently guessing.
   await tell('boya lazım');await main.locator('.deskMissing').waitFor();await main.locator('.deskMissing button',{hasText:/^mor$/}).click();await main.locator('.deskMissing button',{hasText:/^gazoz$/}).click();await main.locator('.deskMissing').waitFor({state:'detached'});assert.equal(await ask.inputValue(),'boya lazım mor gazoz için');await fits('missing');
+  // An order for caramel or an E number gets a recipe, not a form asking for lab results.
+  await tell('100 kg E150d reçetesi');await main.getByText('Şarj reçetesi').waitFor();await main.getByText('Proses, adım adım').waitFor();assert.ok(Math.abs(await total()-100)<.05);assert.match(await main.locator('.deskRecipe thead').innerText(),/100 kg/);await fits('caramel');
+  await tell('E162 reçetesi');await p.locator('.deskEcode').waitFor();assert.match(await main.locator('h3').first().innerText(),/pancar/i);
   await tell('merhaba');await team.locator('li[data-s=ask]').waitFor();
   await tell('pH 4,5 çıktı yorumla');await main.getByText('Ölçüm yorumu').waitFor();await fits('answers');
   // The key goes in once on the connections page; the team then runs with honest states.

@@ -624,6 +624,10 @@ node --test test/windows-api.test.js ile yerel sunucu, yanlış Origin, eksik ç
 - test/standins.test.js: her yardımcı maddenin uyarısı ve katalogda var olan karşılıkları, reçetedeki listeleme, bire bir olmayanda tartım gösterilmemesi, yağda toz emülgatör açıklaması.
 - scripts/browser-desk.cjs: lesitinli formül ve karşılık satırı telefonda açılır, yana kayma yok.
 
+## v196
+
+- test/caramel-recipe.test.js: dört sınıfta şarj toplamı 100, proses ve sınırlar tam; reçete isteği reçeteye, lot kontrolü araca gider; E kodu doğru pigmenti E kodlu biçimde öne alır; yapay zekâ reçeteyi alır ve reçetesi korunur.
+
 ## v195
 
 - test/steps.test.js: adım cümleleri tam, NaN yok; adımlar tartımda olmayan su veya MCT eklemiyor; W/O reçetesi PGPR’sini koruyor ve yağ sudan fazla; KOH, ksantan ve sorbat adımlarda anılıyor.
