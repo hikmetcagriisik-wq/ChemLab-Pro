@@ -851,10 +851,12 @@ Kırmızı palm yağı|kirmizi palm(?: yag\\w*)?|red_palm|orange`.split('\n').ma
  function external(list,brief){
   const b={text:'',...brief,batchKg:brief.batchKg>0?brief.batchKg:1},routes=list.map(x=>{
    const rows=finish(x.rows,b.batchKg),pigments=rows.filter(r=>r.group==='colour').map(r=>r.id),s=suitability(pigments,b);
-   return {...x,title:x.title,pigments,rows,score:b.family==='colour'?s.score:80,good:s.good,bad:s.bad,equipment:x.equipment||'Adımlarda yazılı',dose:'Küçük ölçekte üç farklı miktar deneyin. Bunlar izin verilen sınır değildir.'};
+   // A dryer feed is judged by the dry powder it leaves, not by the wet feed.
+   const dried=x.kind==='spray'?powder(rows):0,feed=dried>0&&dried<100?{solids:round(dried*.96,2),theoretical:dried,evaporated:100-dried}:null;
+   return {...x,...feed?{feed}:{},title:x.title,pigments,rows,score:b.family==='colour'?s.score:80,good:s.good,bad:s.bad,equipment:x.equipment||'Adımlarda yazılı',dose:'Küçük ölçekte üç farklı miktar deneyin. Bunlar izin verilen sınır değildir.'};
   });
   const out=E.gate(routes,b,{audit,options:{pigments:()=>[],rebuild:()=>null}});tune(out.routes,b);
-  for(const r of out.routes){r.spec=b.family==='colour'?spec(r.kind,r.rows,null,b):[];r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(b,r);r.teach=N.teach(r,b);r.advice=N.advice(r,b)}
+  for(const r of out.routes){r.spec=b.family==='colour'?spec(r.kind,r.rows,r.feed||null,b):[];r.fit=r.score>=80?'yüksek':r.score>=50?'orta':'düşük';r.review=review(b,r);r.teach=N.teach(r,b);r.advice=N.advice(r,b)}
   return out;
  }
 
@@ -1027,7 +1029,8 @@ Kırmızı palm yağı|kirmizi palm(?: yag\\w*)?|red_palm|orange`.split('\n').ma
   if(!steps.length)add('Aynı reçeteyi iki kez daha yapın. Sonra 7 gün ışıkta ve karanlıkta bekletin.','Bir iyi sonuç tesadüf olabilir. Üç tekrar ve dayanım denemesi olmadan büyütmeyin.');
   return {stop:false,steps};
  }
- const pigmentsFor=colour=>{const p=Object.hasOwn(PIGMENTS,colour||'')?PIGMENTS[colour]:null;return p?[...new Set([...p.water,...p.oil,...p.clean||[]].flat())].filter(id=>get(id).eu!=='no'&&get(id).eu!=='check'):[]};
+ // Every pigment this engine may propose itself is also open to the models, one that needs a supplier's paper included.
+ const pigmentsFor=(colour,powders=false)=>{const p=Object.hasOwn(PIGMENTS,colour||'')?PIGMENTS[colour]:null;return p?[...new Set([...p.water,...p.oil,...p.clean||[],...powders?[...p.susp||[],...p.cleanOil||[]]:[]].flat())].filter(id=>get(id).eu!=='no'):[]};
  // Re-evaluates a changed recipe with the same gate.
  function assess(brief,r){const b={...brief},x=E.findings(r,b,audit),c=E.card(r,b,x);r.clean=c.clean;if(!c.clean)r.title=r.title.replace(/^E-kodsuz (.)/,(_,x)=>x.toLocaleUpperCase('tr'));r.form=r.label||E.FORM[r.kind]||r.kind;r.evaluation={...c,...E.explain(r,b,c,x),dialogue:E.dialogue(r,b,c,[],x),log:[]};r.review=review(b,r);r.teach=N.teach(r,b);return r}
  // Scores a recipe that another module or model wrote. Names are matched to the catalogue; too many unknowns means no score, never a guess.

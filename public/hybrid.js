@@ -27,7 +27,7 @@
   wo:['liquid','emulsifier','antioxidant','acid'],solubil:['liquid','emulsifier','antioxidant','acid','preservative'],dry:['carrier','acid','aid'],spray:['carrier','acid','emulsifier','antioxidant'],
   'glaze-oil':['glaze','liquid','emulsifier','antioxidant'],'glaze-water':['glaze','liquid','thickener','acid','preservative'],'glaze-emulsion':['glaze','liquid','emulsifier','thickener','acid','preservative'],'glaze-alcohol':['glaze','liquid'],'glaze-dry':['carrier','glaze','acid']};
  function menu(family,kind,colour,used=[]){
-  const groups=family==='seasoning'?['seasoning','acid','aid','carrier']:GROUPS[kind]||[],hues=family==='colour'?M.pigmentsFor(colour):[];
+  const groups=family==='seasoning'?['seasoning','acid','aid','carrier']:GROUPS[kind]||[],hues=family==='colour'?M.pigmentsFor(colour).filter(id=>C.get(id).eu!=='check'):[];
   if(family==='aroma')return C.items.filter(x=>!used.includes(x.id)&&!['no','check'].includes(x.eu)&&(x.group==='aroma'||groups.includes(x.group))).map(x=>x.id);
   const fits=x=>groups.includes(x.group)&&!['no','check'].includes(x.eu)&&!(kind==='water'&&x.phase==='oil')&&!(['oil','susp','glaze-oil'].includes(kind)&&x.phase==='water')&&!((kind==='dry')&&x.phase==='water'&&!['gum_arabic'].includes(x.id)&&x.group!=='acid');
   return C.items.filter(x=>!used.includes(x.id)&&(fits(x)||hues.includes(x.id))).map(x=>x.id);
