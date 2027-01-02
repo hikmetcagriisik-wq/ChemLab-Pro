@@ -40,6 +40,9 @@ async function run(width){
   await tell('GİZLİMARKA gazoz için koyu mor');await main.locator('.deskRecipe').first().waitFor();assert.ok(Math.abs(await total()-100)<.1);await main.getByText('Fabrikada üretim prosesi').waitFor();assert.ok(await main.locator('.deskLine tbody tr').count()>=5);await main.getByText('Müşterinize vereceğiniz kullanım bilgisi').waitFor();assert.equal(await main.getByText(/Renkli ürünün reçetesi|deneme reçetesi/).count(),0);
   assert.equal(await team.locator('li[data-s=off]').count(),1);assert.equal(sent.length,0);await fits('design');
   await p.locator('.deskAlts button').first().click();await main.locator('.deskRecipe').first().waitFor();
+  // What can replace each helping material stays under the recipe; a powder in oil explains its emulsifier.
+  await tell('Yağ bazlı E-kodsuz yeşil renklendirici');await main.getByText('Bu formülde emülgatör yok').waitFor();await main.getByText('Lesitinli formül · %1 ayçiçek lesitini').click();
+  const rows=main.locator('.deskSwap details');await rows.first().waitFor();await rows.first().locator('summary').click();await rows.first().getByRole('button',{name:'Bu maddeyle tartımı göster'}).first().click();await rows.first().locator('.deskRecipe').waitFor();await fits('standins');
   await tell('Emülsiyon ayrışıyor, neden?');await main.locator('.causes li').nth(2).waitFor();
   await tell('Mayonez küflendi');await main.getByText('Önce partiyi ayırın').waitFor();
   await tell('Ketçap reçetesi 20 kg');await main.getByText('20 kg',{exact:true}).waitFor();assert.ok(Math.abs(await total()-100)<.1);

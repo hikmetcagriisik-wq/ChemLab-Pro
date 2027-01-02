@@ -1,3 +1,7 @@
+# Stüdyo v194 · Yardımcı madde karşılıkları ve yağda toz için emülgatör
+
+Her reçetenin altında “Elinizde yoksa” listesi: emülgatör, asit, taşıyıcı, stabilizör, koruyucu, antioksidan, çözücü ve parlatıcı karşılıkları (public/ingredient-notes.js ALT). Bire bir olanlarda değişmiş tartım gösterilir. Yağda toz süspansiyonunda emülgatör durumu açıkça yazılır, E-kodsuz halde %1 ayçiçek lesitinli ikinci formül verilir. Oran ve karşılıklar genel teknik bilgidir, laboratuvarda sınanmadı. Geri dönüş: ana dal 10e27ce.
+
 # Stüdyo v193 · İki antosiyaninde toplam güç
 
 Birden çok antosiyanin içeren reçetede güçler aynı dalga boyunda okunduğu için toplam CU da yazılır. Birim testi test/team.test.js. Geri dönüş: ana dal 98a7684.

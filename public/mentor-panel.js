@@ -367,6 +367,8 @@
   s.append(make('h1','Üretim föyü · '+r.title),make('p','DENEME TASLAĞI · onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'));
   if(result.answers?.length)s.append(make('h2','İstek ve cevabı'),list(result.answers.map(a=>a.ask+': '+a.text)));
   if(r.rows.length)s.append(table(['Hammadde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg),'','','☐'])));
+  const dis=M.dispersant(r),stand=M.standIns(result,index);if(dis)s.append(make('p',dis.title+'. '+dis.lines.join(' ')));if(dis?.rows)s.append(make('h2','Lesitinli formül'),table(['Hammadde','%','Tartılacak'],dis.rows.map(x=>[x.name,f(x.pct),x.kg?M.kg(x.kg):''])));
+  if(stand.length)s.append(make('h2','Elinizde yoksa'),table(['Madde','Yerine','Dikkat'],stand.map(x=>[x.name,x.options.filter(o=>o.level!=='stop').map(o=>o.name+(o.direct?'':' (oranı farklı)')).join(', ')||'—',x.care])));
   const g=r.sheet;if(g?.strengthText)s.append(make('h2','Renk gücü: '+g.strengthText),make('p','Hesabı: '+g.math+(g.read?'. Kontrol: '+g.read.text:'')),table(['Güç','Müşteri dozu (g/kg)'],(g.grades||[]).map(x=>[x.name+' · '+x.strength,x.dose?f(x.dose):'—'])));
   if(g?.keeping)s.append(make('p','Dayanım: tahmini su aktivitesi '+f(g.keeping.aw)+'. '+g.keeping.text+' Ölçülen: ______'));
   if(!r.pigments?.length&&r.spec?.length)s.append(make('h2','Hedef değerler'),table(['Değer','Hedef','Ölçülen'],r.spec.map(x=>[...x,''])));

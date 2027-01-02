@@ -618,3 +618,8 @@ node --test test/lot-reference.test.js ile lot ve sürüm ayrımı, belirsizlik,
 ## v157 · Windows API oturumu
 
 node --test test/windows-api.test.js ile yerel sunucu, yanlış Origin, eksik çerez, eski pencere, genel istek reddi, onaysız ve değişen önizleme, aynı iş, üretim denetimi, fikir aktarımı, 429 ve çağrı sınırı. Windows formu gösterilmeden maskeli alan, kapalı onay ve boş değerler kontrol edilir. node scripts/browser-windows-api.cjs ile 320, 390, 1440 pikselde yerel uygulama, aynı Responses bağdaştırıcısı ve sentetik HTTP uçları. Gerçek anahtar veya kullanıcı eylemi kullanılmaz.
+
+## v194
+
+- test/standins.test.js: her yardımcı maddenin uyarısı ve katalogda var olan karşılıkları, reçetedeki listeleme, bire bir olmayanda tartım gösterilmemesi, yağda toz emülgatör açıklaması.
+- scripts/browser-desk.cjs: lesitinli formül ve karşılık satırı telefonda açılır, yana kayma yok.
