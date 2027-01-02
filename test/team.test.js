@@ -101,3 +101,10 @@ test('every product recipe totals 100 and every problem has a check and a fix',(
  for(const [id,p] of Object.entries(Z.PRODUCTS)){assert.ok(Math.abs(p.rows.reduce((a,r)=>a+r.pct,0)-100)<1e-6,id);assert.ok(p.steps.length>=3&&p.risks.length>=2&&p.variants.length>=2&&p.tests.length>=3,id);assert.ok(Math.abs(Z.scale(p,20).reduce((a,r)=>a+r.kg,0)-20)<1e-6)}
  for(const t of Z.TROUBLES)for(const c of t.causes)assert.ok(c.cause&&c.check&&c.fix&&c.keep,t.id);
 });
+test('two anthocyanins show one total strength, unlike pigments do not',()=>{
+ const G=require('../public/grades');
+ const two=G.sheet({id:'x',kind:'water',pigments:['red_radish','black_carrot'],rows:[{id:'red_radish',pct:35},{id:'black_carrot',pct:15},{id:'water',pct:50}]});
+ assert.equal(two.total,G.amount(20,'CU'));
+ const mixed=G.sheet({id:'y',kind:'water',pigments:['red_radish','beet'],rows:[{id:'red_radish',pct:20},{id:'beet',pct:10},{id:'water',pct:70}]});
+ assert.equal(mixed.total,undefined);
+});

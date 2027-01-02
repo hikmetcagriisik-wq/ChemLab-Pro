@@ -98,7 +98,7 @@
     own.id='powerOwn';want.id='powerWant';const num=(i,name)=>{const v=Number(i.value.trim().replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));if(!(v>0))throw Error(name+' sıfırdan büyük bir sayı olmalı.');return v};
     b.append(make('p','Ham maddenin gücü tedarikçinin analiz belgesinde yazar. Tipik değer: '+s.raw+'.','deskNote'),button('Yeniden hesapla',()=>{try{change({assay:num(own,'Ham madde gücü'),target:num(want,'Ürün gücü')})}catch(e){note.textContent=e.message}},'btn btn-primary'));
     if(window.ChemOwn)b.append(button('Bu gücü hatırla, hep bununla hesapla',()=>{try{const x=window.ChemOwn.remember(s.id,num(own,'Ham madde gücü'));note.textContent=x?x+' kaydedildi. Bundan sonraki reçetelerde kendiliğinden kullanılır.':'Bu cihazda yer kalmadı.'}catch(e){note.textContent=e.message}}))});
-  }else if(s.parts?.length)box.append(make('h4','Renk gücü'),list(s.parts.map(p=>p.name+': '+p.strength+' ('+p.raw+')')));
+  }else if(s.parts?.length)box.append(make('h4',s.total?'Renk gücü: toplam '+s.total:'Renk gücü'),list(s.parts.map(p=>p.name+': '+p.strength+' ('+p.raw+')')));
   const tail=[];if(s.keeping)tail.push('Dayanım: tahmini su aktivitesi '+f(s.keeping.aw)+'. '+s.keeping.text+' Gerçek değeri ölçün.');
   for(const c of s.carry||[])tail.push('Müşteriye taşınan '+c.name+': önerilen dozda ürünün 1 kilosunda ≈ '+f(c.mg,0)+' mg. '+(c.over?'SINIR AŞILIYOR. ':'')+c.text);
   if(tail.length)box.append(list(tail));
