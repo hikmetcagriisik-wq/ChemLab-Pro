@@ -313,7 +313,7 @@
   psOil:{title:'Suda açılan berrağa yakın renk',equipment:'Ceketli tank, çapa karıştırıcı, azot',steps:[
     ['Polisorbatı ılıt','Polisorbat 80’i 40–45 °C yapın. Güçlü kademede 60 °C.','Yağlı ekstrakt ılıkta akışkanlaşır.','Kuru kap kullanın.'],
     ['Rengi ver','{c} ekstraktını önceden 40 °C’ye ısıtıp karıştırın, polisorbata ince akışla verin, 25 dakika karıştırın.','Yağ, polisorbatın içinde çözünür.','Karışım tek faz ve parlak olmalı.'],
-    ['Seyrelt ve koru','Tokoferolü ekleyin, <glycerin:gliserini><mpg:propilen glikolü> verin, 15 dakika karıştırın.','Kıvamı düşürür, dozlamayı kolaylaştırır.','Faz ayrılırsa polisorbatı %5 artırın.'],
+    ['Seyrelt ve koru','Tokoferolü ekleyin<glycerin:, gliserini verin><mpg:, propilen glikolü verin>, 15 dakika karıştırın.','<glycerin|mpg:Kıvamı düşürür, dozlamayı kolaylaştırır.><!glycerin|mpg:Tokoferol rengin yağla birlikte acımasını geciktirir.>','Faz ayrılırsa polisorbatı %5 artırın.'],
     ['Kontrol et','1 g ürünü 1 litre suya damlatın. 1 saatte yağ halkası olmamalı.','Halka, polisorbatın az olduğunu gösterir.','Tam berraklık gerekiyorsa bulanıklığı ölçün.']],
    risks:[['Üstte yağ halkası','Polisorbat/ekstrakt oranı düşük','Oranı artırın'],['Renk solması','Oksijen','Azot ve tokoferol, koyu kap'],['Tat','Polisorbat fazla','Dozu düşürün, gam arabikli emülsiyonu deneyin']]},
   oil:{fill:null,title:'Yağ bazlı çözelti',equipment:'Azotlu ceketli tank, karıştırıcı, 100 µm süzgeç',steps:[

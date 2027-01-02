@@ -129,7 +129,7 @@
   // A negative value means the concentrate is too dilute for the requested feed solids.
   const dilute=water<-1e-9,feedKg=dilute?concentrateKg+carrierKg:total,actual=dry/feedKg*100;
   const theoretical=dry/(1-moisture/100),powder=theoretical*recovery/100;
-  return {extractDry,carrierKg,carrierDry,waterKg:dilute?0:Math.max(0,water),feedKg,feedSolids:actual,dilute,
+  return {recovery,extractDry,carrierKg,carrierDry,waterKg:dilute?0:Math.max(0,water),feedKg,feedSolids:actual,dilute,
    missingRemoval:dilute?-water:0,theoretical,powder,evaporated:feedKg-theoretical,carrierShare:carrierDry/dry*100};
  }
  function design(input={}){
