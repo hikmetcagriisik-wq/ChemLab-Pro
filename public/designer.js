@@ -143,7 +143,7 @@
   if(b.app==='halva'&&r.pigments[0]==='cocoa')plus(14,'Helvada rengi ve tadı birlikte verir.');
   if((b.choco||like(b)==='cream')&&r.pigments.some(id=>/black_carrot|radish|purple_potato|red_cabbage|grape_skin|elderberry|hibiscus/.test(id)))hit(10,'Bu bitkinin tonu asitliğe bağlıdır. Süt tozu veya kakao içeren yağlı kütle nötre yakındır, renk mora veya griye kayabilir. Sitrik asitli toz isteyin, numuneyi 7 gün izleyin.');
   if(b.cloud){if(r.kind==='ow')plus(45,'Yağ damlacıkları ışığı dağıtır, istenen kalıcı bulanıklığı verir.');else if(r.pigments.includes('carrot_juice'))plus(14,'Havuç suyundaki doğal karoten parçacıkları hafif bulanıklık verir.');else if(['water','solubil'].includes(r.kind)&&!grit.length)hit(10,'Yalnız rengi verir. Bulanıklığı ürüne renksiz bir O/W emülsiyon veya meyve suyuyla ayrıca ekleyin.')}
-  if(b.clear){if(r.kind==='ow'||r.pigments.includes('carrot_juice'))hit(40,'Ürünü bulandırır, berrak istediniz.');if(grit.length)hit(50,'Berrak üründe görünür tanecik bırakır.');if(r.kind==='solubil')plus(20,'Yağda çözünen rengi berrak dağıtır.')}
+  if(b.clear){if(r.kind==='ow'||r.pigments.includes('carrot_juice'))hit(40,'Ürünü bulandırır, berrak istediniz.');if(grit.length)hit(50,'Berrak üründe görünür tanecik bırakır.');if(r.kind==='solubil')plus(b.cloud?20:30,'Yağda çözünen rengi halka ve tortu bırakmadan berrak dağıtır.')}
   if(b.system&&b.system===r.kind)plus(40,'İstediğiniz emülsiyon tipi budur.');
   if(b.choco){
    const oils=r.rows.filter(x=>['mct','ho_sunflower','sunflower','rapeseed','palm_olein','coconut'].includes(x.id)).reduce((a,x)=>a+x.pct,0);
@@ -160,7 +160,7 @@
   if(r.kind==='solubil'){
    const see=['drink','gummy','candy'].includes(like(b))||['pickle','vinegar'].includes(b.app);
    if(!see&&!b.clear)hit(b.asked&&b.form==='water'?6:18,'Polisorbatlı berrak form opak üründe gereksiz emülgatör ekler.');
-   else if(!b.cloud)plus(10,'Yağda çözünen rengi halka ve tortu bırakmadan berrak dağıtır.');
+   else if(!b.cloud&&!b.clear)plus(10,'Yağda çözünen rengi halka ve tortu bırakmadan berrak dağıtır.');
   }
   if(r.clean&&r.kind==='ow'&&r.rows.some(x=>x.id==='pea_protein')&&b.ph!==null&&b.ph<6)hit(50,'Bezelye proteini asitli üründe çöker.');
   if(like(b)==='meat'&&r.rows.some(x=>get(x.id).code&&get(x.id).group==='colour'))hit(4,'Et ürünlerinde renklendirici izni ürün türüne göre değişir. Önce kategoriyi doğrulayın.');

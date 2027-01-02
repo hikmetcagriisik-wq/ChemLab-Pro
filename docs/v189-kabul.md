@@ -6,7 +6,7 @@ Eklenenler: renk gücü kutusu, üç güç seçeneği, kendi ham maddeyle hesap,
 
 Düzeltilenler: gardenya mavisi aspire, yeşil çay klorofile, vanilya ve nane ekstraksiyonu antosiyanine gidiyordu. Artık ya doğru hat ya da nedeni yazılmış en yakın hat verilir.
 
-- Birim testleri: 1056 test, 1055 geçti, 1 Windows testi atlandı.
+- Birim testleri: 1057 test, 1056 geçti, 1 Windows testi atlandı.
 - Tarayıcı senaryoları: 46 senaryonun tamamı çalıştırılır.
 - Aroma taraması: 5400 istek, yanlış aile, hata veya sınır aşan reçete yok. Helal istekte etanollü seçenek bilinçli olarak elenir.
 - Sınanmadı: laboratuvar sonucu, duyusal panel, gerçek model yanıtı, gerçek iPhone, resmî mevzuatın tam metni.

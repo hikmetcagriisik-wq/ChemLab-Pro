@@ -56,3 +56,8 @@ test('Claude aracı renk gücünü, dereceleri ve kendi ham madde gücünü işl
  const a=TOOLS.tasarla.run({talep:'yoğurt için pembe'}).seçenekler[0],b=TOOLS.tasarla.run({talep:'yoğurt için pembe',hammadde_gucu:.5}).seçenekler[0];
  assert.match(a.renkGücü.güç,/betanin/);assert.ok(a.renkGücü.dereceler.length>1);assert.match(b.renkGücü.hamMadde,/sizin lotunuz/);assert.ok(b.reçete[0].yüzde<a.reçete[0].yüzde);
 });
+test('a seasoning names only the spices it holds and no reason is said twice',()=>{
+ const D=require('../public/mentor.js');
+ assert.doesNotMatch(D.design('Peynir çeşnisi').routes[0].good.join(' '),/karabiber/i);assert.match(D.design('Barbekü çeşnisi').routes[0].good.join(' '),/karabiber/);
+ for(const q of ['Berrak içecek için zerdeçal sarı','Peynir çeşnisi','Çilek aroması'])for(const r of D.design(q).routes)assert.equal(new Set(r.good).size,r.good.length,r.title);
+});
