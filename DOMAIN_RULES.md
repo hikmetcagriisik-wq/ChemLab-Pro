@@ -332,3 +332,9 @@ Renk gücü E1% 1 cm’dir: 1 g ürünün 100 mL’deki absorbansı. Ticarette C
 ## Aroma verici
 
 Tat adı geçen istekte aroma verici hazırlanır, müşterinin gıdasının reçetesi verilmez. Renk istenen aromalı ürün renklendirici isteğidir. Biçimi ürün belirler: çikolata, hamur ve sakızda yağ bazlı, berrak içecekte suda çözünen. Polisorbat aroma vericide en çok %1, propilen glikol içecekte 1 g/L, diğer gıdada 3 g/kg sayılır ve bütün kaynakları kapsar. Diasetil önerilmez. Duman aroması AB’de süreli izinli olduğu için önce füme baharat ve füme tuz verilir. Bilinmeyen tatta başka tat yerine belgeli konsantre yolu gösterilir. Oranlar ve dozlar deneme başlangıcıdır.
+
+## Kendi verisi
+
+Tipik değer yalnız ölçüm yokken kullanılır. Kullanıcının yazdığı ham madde gücü ve son beş partinin orta değeri varsayımın önüne geçer, cevapta bunun kendi verisi olduğu yazılır. %100’ü ölçüm hatasından çok aşan kazanım kaydedilmez. Kendi güçleri, lot numaraları ve müşteri kodu cihazda kalır, modele ve bağlayıcıya gönderilmez. Yedek dosyasına erişim anahtarı girmez, geri yükleme var olan kaydı sormadan değiştirmez.
+
+İstenen biçim ürüne uymasa da ilk sırada verilir, zayıf yanı ve daha uygunu yanında yazılır. Çeşnideki toplam tuz, hidrolize protein ve tuzlu aromaların taşıdığı tuzu da kapsar. Tuz kristali az yağ tuttuğu için emdirilmiş renkte maltodekstrin ve en az %2,5 silika bulunur. E-kodsuz çeşnide aroma tozunun taşıyıcısı belgeyle doğrulanır.

@@ -154,6 +154,7 @@ annatto_bixin|Annatto tohumunun yağda çözünen turuncusu|Sarı kalır|Kızıl
 annatto_norbixin|Annattonun alkalide çözünen turuncusu|Sarı kalır|Asitte çökme büyür
 lycopene|Domatesin kırmızı karotenoidi|Turuncu kalır|Kristal ve çökme
 beta_carotene_cwd|Nişasta veya gamla sarılmış, suda açılan beta-karoten tozu|Sarı ve soluk kalır|Ürün bulanır, boyunda halka oluşabilir
+lutein_cwd|Nişasta veya gamla sarılmış, suda açılan lutein tozu|Sarı ve soluk kalır|Ürün bulanır, boyunda halka oluşabilir
 lycopene_cwd|Emülgatörle sarılmış, suda açılan likopen|Pembe ve soluk kalır|Ürün bulanır, dipte kırmızı tortu oluşabilir
 tomato_col|Domates konsantresi, renk ve tat birlikte gelir|Renk açık kalır|Domates tadı ve parçacık
 chlorophyll|Yeşil bitkinin doğal klorofili|Yeşil zayıf kalır|Ot tadı gelir
@@ -176,6 +177,7 @@ invert_syrup|Glukoz ve fruktoza ayrılmış şeker şurubu|Su serbest kalır, bo
 sorbitol|Glikozdan yapılan, şekerden az tatlı, kristalleşmeyen şurup|Su serbest kalır, mavi daha çabuk solar, ürün çabuk bozulur|Kıvam ve tatlılık artar, laksatif etki riski doğar
 elderberry|Mürver meyvesinden gelen kırmızı-mor antosiyanin|Renk pembe kalır|Meyvemsi-buruk tat gelir
 grape_skin|Şarap üretiminden kalan üzüm kabuğunun kırmızı-mor rengi|Renk soluk kalır|Buruk tat, tortu ve sülfit kalıntısı
+black_carrot_powder|Siyah havuç konsantresinin maltodekstrinle sprey kurutulmuş hâli|Renk soluk kalır|Kumluluk, asitsiz üründe mor-gri ton
 beet_powder|Kurutulup ince öğütülmüş kırmızı pancar|Renk soluk kalır|Toprak tadı ve kumluluk
 rosemary|Biberiyeden alınan, yağı koruyan antioksidan ekstrakt|Yağ daha çabuk acır|Biberiye tadı gelir
 ascorbic|C vitamini, oksijeni tüketen antioksidan|Renk daha çabuk solar|Ekşilik artar, antosiyanini soldurabilir
@@ -344,7 +346,7 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
   [['curcumin','turmeric_root'],'Kullanmayın','Saydam ambalajlı ürüne önermeyin. Zerdeçal rengi ışıkta hızla solar.'],
   [['curcumin','turmeric_root'],'Satın alırken','Kurşun ve boya hilesi analizi isteyin. Zerdeçal bu konuda riskli bir hammaddedir.'],
   [['paprika','pepper_ground'],'Satın alırken','Yasaklı Sudan boyaları ve pestisit analizi isteyin.'],
-  [['beta_carotene','beta_carotene_cwd','lutein','lycopene','lycopene_cwd','paprika'],'Kullanmayın','Açık ve havalı tankta uzun süre karıştırmayın. Oksijen karotenoidi soldurur, azot örtüsü kullanın.'],
+  [['beta_carotene','beta_carotene_cwd','lutein','lutein_cwd','lycopene','lycopene_cwd','paprika'],'Kullanmayın','Açık ve havalı tankta uzun süre karıştırmayın. Oksijen karotenoidi soldurur, azot örtüsü kullanın.'],
   [['annatto_norbixin'],'Kullanmayın','Asitli veya sert suda düz norbiksin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
   [['chlorophyll','spinach'],'Bilin','Asit ve ısı yeşili zeytin tonuna çevirir. Bakırlı forma geçerseniz etiket E141 olur.'],
   [['spinach'],'Satın alırken','Nitrat ve pestisit analizini isteyin.'],

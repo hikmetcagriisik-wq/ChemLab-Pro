@@ -92,6 +92,8 @@
    if(r.lots.say)b.append(verdict('Eğilim',[r.lots.say],r.lots.alert?'warn':''));
    for(const x of d.lots.slice().reverse().slice(0,60)){const z=X.lot(d,x),v=verdict(x.no+' · '+(x.type==='pilot'?'pilot':'üretim')+' · '+z.name,[...z.say,...z.todo,x.version!==d.version?'Eski formül sürümü '+x.version+'.':''],z.state==='ok'?'':z.state==='stop'?'stop':'warn');
     if(z.state==='hold'&&x.micro==='')v.append(row(...[['ok','Mikrobiyoloji uygun geldi'],['bad','Mikrobiyoloji uygun değil']].map(([m,t])=>button(t,()=>{const e=JSON.parse(JSON.stringify(d));e.lots.find(y=>y.no===x.no).micro=m;keep(e)}))));
+    if(x.raw)v.append(make('div','Ham madde lotları: '+x.raw));if(x.to)v.append(make('div','Kime gitti: '+x.to));
+    fold(v,x.to||x.raw?'İz bilgisini değiştir':'İz bilgisi ekle',c=>{const two=X.lotFields(d).filter(a=>a.opt).map(a=>box(a,x[a.key]||''));c.append(row2(...two.map(a=>a.node)),button('İz bilgisini kaydet',()=>{const e=JSON.parse(JSON.stringify(d)),y=e.lots.find(z=>z.no===x.no);for(const a of two)y[a.key]=a.read();keep(e)}))});
     v.append(button('Lotu sil',()=>{if(confirm(x.no+' silinsin mi?')){const e=JSON.parse(JSON.stringify(d));e.lots=e.lots.filter(y=>y.no!==x.no);keep(e)}}));b.append(v)}
    if(r.production.ok)fold(b,'Yeni üretim lotu yaz',c=>lotForm(c,d,'lot',keep));else b.append(make('p','Üretim lotu, üretim kararı çıkınca yazılır. Pilot partileri “Üç pilot parti” aşamasında kaydedin.','deskNote'));
   });

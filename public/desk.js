@@ -93,8 +93,11 @@
    if(s.systems?.length>1)fold(box,'Başka taşıyıcıyla aynı güç · '+(s.systems.length-1)+' seçenek',b=>{for(const x of s.systems.filter(x=>!x.now))b.append(make('h4',x.name),make('p',x.when),recipeTable(x.rows,1,true,100),button('Bu taşıyıcıyı kullan',()=>change({system:x.key})))});
    if(s.grades)fold(box,'Kendi ham maddemin gücüyle hesapla',b=>{
     const own=make('input'),want=make('input'),unit=s.unit==='CU'?'CU':'%';for(const [i,v,l] of [[own,s.assay,'Ham maddenin gücü ('+unit+')'],[want,s.strength,'İstediğim ürün gücü ('+unit+')']]){i.inputMode='decimal';i.value=String(Number(Number(v).toPrecision(3))).replace('.',',');const w=make('label',l);w.append(i);b.append(w)}
+    const forms=[[G.RAW[s.id]?.[1],G.RAW[s.id]?.[0]],...(G.FORMS[s.id]||[])].filter(x=>x[0]),pickForm=make('div',null,'deskRow');
+    if(forms.length>1)b.append(make('h4','Elinizdeki form hangisi?'),pickForm);for(const [v,t] of forms){const now=Math.abs(v-s.assay)<1e-9,x=button(t,()=>change({assay:v}));x.setAttribute('aria-pressed',String(now));pickForm.append(x)}
     own.id='powerOwn';want.id='powerWant';const num=(i,name)=>{const v=Number(i.value.trim().replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));if(!(v>0))throw Error(name+' sıfırdan büyük bir sayı olmalı.');return v};
-    b.append(make('p','Ham maddenin gücü tedarikçinin analiz belgesinde yazar. Tipik değer: '+s.raw+'.','deskNote'),button('Yeniden hesapla',()=>{try{change({assay:num(own,'Ham madde gücü'),target:num(want,'Ürün gücü')})}catch(e){note.textContent=e.message}},'btn btn-primary'))});
+    b.append(make('p','Ham maddenin gücü tedarikçinin analiz belgesinde yazar. Tipik değer: '+s.raw+'.','deskNote'),button('Yeniden hesapla',()=>{try{change({assay:num(own,'Ham madde gücü'),target:num(want,'Ürün gücü')})}catch(e){note.textContent=e.message}},'btn btn-primary'));
+    if(window.ChemOwn)b.append(button('Bu gücü hatırla, hep bununla hesapla',()=>{try{const x=window.ChemOwn.remember(s.id,num(own,'Ham madde gücü'));note.textContent=x?x+' kaydedildi. Bundan sonraki reçetelerde kendiliğinden kullanılır.':'Bu cihazda yer kalmadı.'}catch(e){note.textContent=e.message}}))});
   }else if(s.parts?.length)box.append(make('h4','Renk gücü'),list(s.parts.map(p=>p.name+': '+p.strength+' ('+p.raw+')')));
   const tail=[];if(s.keeping)tail.push('Dayanım: tahmini su aktivitesi '+f(s.keeping.aw)+'. '+s.keeping.text+' Gerçek değeri ölçün.');
   for(const c of s.carry||[])tail.push('Müşteriye taşınan '+c.name+': önerilen dozda ürünün 1 kilosunda ≈ '+f(c.mg,0)+' mg. '+(c.over?'SINIR AŞILIYOR. ':'')+c.text);
@@ -150,8 +153,9 @@
   const profile=load(PROFILE,{}),[lc,clean]=check('E-kodsuz'),[lv,vegan]=check('Vegan'),[lh,halal]=check('Helal'),[la,ai]=check('Yapay zekâ ekibi de çalışsın','deskAi'),kg=make('input');kg.inputMode='decimal';kg.placeholder='kg';kg.id='deskKg';kg.setAttribute('aria-label','Kaç kg');
   clean.checked=profile.clean===true;vegan.checked=profile.vegan===true;halal.checked=profile.halal===true;if(profile.kg>0)kg.value=String(profile.kg).replace('.',',');
   const opts=make('div',null,'deskOpts'),cost=make('p',null,'deskCost'),warn=make('p',null,'deskNote'),start=button('Başla',()=>run(),'btn btn-primary deskGo');warn.setAttribute('role','status');opts.append(lc,lv,lh,kg);
-  const row=make('div',null,'deskOpts');row.append(la);
+  const SAMPLES=window.CLSamples||[],row=make('div',null,'deskOpts');row.append(la);
   ask.append(make('h2','Ne yapmak istiyorsunuz?'),make('p','Bir cümle yazın. Eksikleri ben tamamlar, reçeteyi ve yapılışı veririm.','deskNote'),q,start,warn,row,cost,ex,opts);
+  if(SAMPLES.length)fold(ask,'Örnek müşteri talepleri · '+SAMPLES.length+' ürün ailesi',b=>{b.append(make('p','Birine dokunun, sıfırdan formül, proses, doz ve alternatifleri hazırlayayım.','deskNote'));for(const [name,list] of SAMPLES){const d=make('div',null,'deskEx');for(const t of list)d.append(button(t,()=>{q.value=t;run();out.scrollIntoView({block:'start'})}));b.append(make('h4',name),d)}});
   const nextJob=make('section',null,'deskCard');nextJob.id='deskNext';const openFile=id=>{go('fabrika');window.ChemFactory?.open?.('dossier',{id});document.querySelector('.factory[data-tool=dossier]')?.scrollIntoView({block:'start'})};
   const showNext=()=>{const x=window.ChemDossier?.next();nextJob.hidden=!x;if(x)nextJob.replaceChildren(make('h3',x.title),make('p',x.text),button('Devam et',()=>openFile(x.id),'btn btn-primary'))};
   document.addEventListener('chemlab-dossier',showNext);box.addEventListener('chemlab-dossier-open',e=>openFile(e.detail));showNext();
@@ -207,7 +211,7 @@
 
   /* ---- colour, seasoning, glaze, extraction ---- */
   function design(u,o,id,resume){
-   let d;try{d=M.design({text:u.text,...o})}catch(e){drawTeam(team,[understood(e.message)]);main.append(verdict('Talep işlenemedi',[e.message],'warn'));return}
+   let d;try{d=M.design({text:u.text,...window.ChemOwn?.forDesign(),...o})}catch(e){drawTeam(team,[understood(e.message)]);main.append(verdict('Talep işlenemedi',[e.message],'warn'));return}
    const b=d.brief;for(const g of ['cheap','stable'])if(u.goals.includes(g))b[g]=true;
    const subject=b.family==='extraction'?(d.routes[0].line?.profile.name||'Ekstraksiyon')+' ekstraksiyonu':b.family==='aroma'?[b.app&&b.appName,b.flavour+' aroması'].filter(Boolean).join(' · '):[b.appName,b.shade?.name||b.colourName,({seasoning:'çeşni',glaze:'parlatıcı'})[b.family]].filter(Boolean).join(' · ');
    let index=0;const names={main:()=>recommended(main,d,index)};

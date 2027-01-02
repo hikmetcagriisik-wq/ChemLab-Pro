@@ -325,7 +325,7 @@
  const GROUPS=[['','Hepsi',()=>true],['clean','E-kodsuz',r=>r.clean],['water','Su bazlı',r=>['water','solubil'].includes(r.kind)],['ow','O/W emülsiyon',r=>r.kind==='ow'],['wo','W/O emülsiyon',r=>r.kind==='wo'],['oil','Yağ bazlı',r=>['oil','susp'].includes(r.kind)],['dry','Toz',r=>['dry','spray'].includes(r.kind)]];
  function results(host,input,line){
   let d;host.replaceChildren();
-  try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
+  input={...window.ChemOwn?.forDesign(),...input};try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
   const reply=d.answers?.length?list(d.answers.map(a=>a.ask+': '+a.text)):null,colour=d.brief.family==='colour',n=d.routes.length,clean=d.routes.filter(r=>r.clean).length,sum=make('div',null,'mentorSummary');
   sum.append(make('h3',n+' seçenek hazır'),make('p',(clean?clean+' seçenek E-kodsuz. ':colour?'Bu koşulda kurallardan geçen E-kodsuz seçenek yok. ':'')+(d.rejected.length?d.rejected.length+' taslak denetimde elendi. ':'')+'Bir karta dokunun, ayrıntısı altında açılsın.','muted'));if(reply){reply.className='mentorReply';sum.append(reply)}
   const go=(text,cls)=>button(text,()=>host.querySelector(cls)?.scrollIntoView({block:'start'}));if(d.brief.family!=='extraction'){const a=make('div',null,'mentorActions');a.append(go('Yapay zekâya sıfırdan tasarlat','.mentorStudio'));if(d.ideas.length)a.append(go('Alternatif ürünleri gör','.mentorIdeas'));sum.append(a)}host.append(sum);
@@ -521,7 +521,7 @@
    };
    const run=()=>{
     let d;opts.replaceChildren();seen.replaceChildren();
-    try{d=M.design(family==='spray'?{text:q.value,family:'colour',form:'spray'}:{text:q.value,...family?{family}:{}})}catch(e){said.textContent=e.message;return}
+    try{d=M.design({...window.ChemOwn?.forDesign(),...family==='spray'?{text:q.value,family:'colour',form:'spray'}:{text:q.value,...family?{family}:{}}})}catch(e){said.textContent=e.message;return}
     const fit=d.routes.map((r,i)=>i).filter(i=>M.fills(d,i)[tab]&&(family!=='spray'||d.routes[i].kind==='spray'));
     if(!fit.length){said.textContent='Bu talep başka bir sekmeye ait. Stüdyodaki danışmanı kullanın.';return}
     if(fit.length>1){const pick=select(fit.map(i=>[String(i),d.routes[i].title+(d.routes[i].clean?' · E-kodsuz':'')+' · '+d.routes[i].evaluation.total]),'Seçenek');pick.onchange=()=>use(d,Number(pick.value));opts.append(labelled(fit.length+' seçenek var, değiştirince alanlar yeniden dolar',pick))}

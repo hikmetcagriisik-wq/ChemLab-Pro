@@ -49,19 +49,19 @@
  const PURE={ // colouring foods, no E code: the juice itself is the syrup, it only needs a finish
   black_carrot_juice:'load:78 glucose_syrup:14 lemon_juice:4',purple_potato_juice:'load:76 glucose_syrup:15 lemon_juice:4.5',red_cabbage_juice:'load:76 glucose_syrup:15 lemon_juice:4.5',radish_juice:'load:74 glucose_syrup:18 lemon_juice:5',beet_juice:'load:78 glucose_syrup:15 lemon_juice:1',carrot_juice:'load:80 glucose_syrup:13 lemon_juice:2',
   safflower:'load:10 invert_syrup:68 lemon_juice:2',spirulina:'load:12 sucrose:48',spinach:'load:38 invert_syrup:46',burnt_sugar:'load:78 glucose_syrup:12',malt_extract:'load:82 glucose_syrup:8',cocoa:'load:22 invert_syrup:48',tomato_col:'load:68 invert_syrup:20 lemon_juice:2',
-  turmeric_root:'load:14 invert_syrup:56 lemon_juice:2',pepper_ground:'load:16 invert_syrup:54 lemon_juice:2',rice_starch:'load:32 invert_syrup:28',beet_powder:'load:25 invert_syrup:50 lemon_juice:1'};
+  turmeric_root:'load:14 invert_syrup:56 lemon_juice:2',black_carrot_powder:'load:30 invert_syrup:46 lemon_juice:2',pepper_ground:'load:16 invert_syrup:54 lemon_juice:2',rice_starch:'load:32 invert_syrup:28',beet_powder:'load:25 invert_syrup:50 lemon_juice:1'};
  const ACIDIC='glycerin:40 citric:1.2 na_citrate:0.2';
  // Liquid blue: sorbitol syrup holds more water than sugar, does not crystallise and protects the protein. Sugar stays for E-free labels.
  const WATER={black_carrot:'load:20 '+ACIDIC,red_radish:'load:20 '+ACIDIC,purple_potato:'load:30 '+ACIDIC,red_cabbage:'load:25 '+ACIDIC,grape_skin:'load:40 '+ACIDIC,hibiscus:'load:40 '+ACIDIC,elderberry:'load:25 '+ACIDIC,
   beet:'load:50 glycerin:30 ascorbic:0.3 citric:0.15 na_citrate:0.3 k_sorbate:0.1',carmine:'load:6 glycerin:40 koh:0.8',spirulina:'load:12 sorbitol:60 na_citrate:0.5 citric:0.05 k_sorbate:0.1',spirulina_acid:'load:12 sorbitol:60 na_citrate:0.3 citric:0.05 k_sorbate:0.1',
-  safflower:'load:10 glycerin:62 citric:0.3 na_citrate:0.1',cu_chlorophyllin:'load:6 glycerin:18 koh:0.6',annatto_norbixin:'load:12 glycerin:12 koh:1.2',beta_carotene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lycopene_cwd:'load:20 citric:0.25 k_sorbate:0.1',caramel_a:'load:76',caramel_c:'load:70',caramel_d:'load:70',burnt_sugar:'load:78',
+  safflower:'load:10 glycerin:62 citric:0.3 na_citrate:0.1',cu_chlorophyllin:'load:6 glycerin:18 koh:0.6',annatto_norbixin:'load:12 glycerin:12 koh:1.2',beta_carotene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lycopene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lutein_cwd:'load:20 citric:0.25 k_sorbate:0.1',caramel_a:'load:76',caramel_c:'load:70',caramel_d:'load:70',burnt_sugar:'load:78',
   vegetable_carbon:'load:18 glycerin:35 xanthan:0.3 na_citrate:0.2 citric:0.05 k_sorbate:0.1',calcium_carbonate:'load:35 glycerin:15 xanthan:0.3'};
  const WO={carmine:5,spirulina:12,spirulina_acid:12,cu_chlorophyllin:7,annatto_norbixin:6,safflower:10,beet:26,caramel_a:30,caramel_c:28,caramel_d:28};
  const OIL={curcumin:['ho_sunflower',6],lutein:['ho_sunflower',10],beta_carotene:['ho_sunflower',10],lycopene:['ho_sunflower',6],annatto_bixin:['ho_sunflower',5],paprika:['ho_sunflower',30],cu_chlorophyll:['ho_sunflower',20],chlorophyll:['ho_sunflower',20]};
  const OW={curcumin:1.5,lutein:4,beta_carotene:3,lycopene:3,annatto_bixin:3,paprika:8,cu_chlorophyll:5,chlorophyll:6};
  // Parts of polysorbate 80 that keep one part of the raw material clear in water. Crystalline carotenoids are not listed: they need the cold-water-dispersible form.
  const SOLUBIL={curcumin:11,paprika:1.8,cu_chlorophyll:3.5,chlorophyll:3.5};
- const SUSP={beet_powder:30,pepper_ground:30,spirulina:12,safflower:25,turmeric_root:20,spinach:26,cocoa:36,vegetable_carbon:15,rice_starch:40,carmine:10};
+ const SUSP={beet_powder:30,black_carrot_powder:30,pepper_ground:30,spirulina:12,safflower:25,turmeric_root:20,spinach:26,cocoa:36,vegetable_carbon:15,rice_starch:40,carmine:10};
  const DRY={carmine:8,cu_chlorophyllin:12,annatto_norbixin:10,vegetable_carbon:20,spirulina:30,spirulina_acid:30,caramel_a:70,caramel_c:60,caramel_d:60,burnt_sugar:60,cocoa:70,malt_extract:60,pepper_ground:60,tomato_col:50,calcium_carbonate:50,rice_starch:60};
  // Carmine and norbixin stay dissolved only in alkaline water; chlorophyll keeps its green only without acid.
  const ALKALI={annatto_norbixin:'koh',carmine:'koh',cu_chlorophyllin:'koh'};
@@ -69,7 +69,7 @@
  // Too weak for a water-in-oil emulsion: the dose would carry more PGPR than the 500 mg/kg allowed in the food.
  const WEAK_WO=new Set(['carrot_juice','caramel_a','burnt_sugar','malt_extract']);
  // Forms one pigment can really take, in the order a beginner should think of them.
- const forms=id=>{const m=get(id);if(!m||m.group!=='colour')return [];const solid=m.phase==='dispersion',oil=m.phase==='oil';return [PURE[id]&&'clean',!oil&&WATER[id]&&'water',oil&&(OIL[id]||id==='red_palm')&&'oil',SUSP[id]&&'susp',oil&&(OW[id]||id==='red_palm')&&'ow',oil&&SOLUBIL[id]&&'solubil',!oil&&!solid&&!CWD(id)&&!WEAK_WO.has(id)&&'wo',!solid&&!CWD(id)&&(oil?OW[id]:true)&&'spray',(!oil&&!CWD(id)||G.PLAN.dry[id])&&'dry'].filter(Boolean)};
+ const forms=id=>{const m=get(id);if(!m||m.group!=='colour')return [];const solid=m.phase==='dispersion',oil=m.phase==='oil';return [PURE[id]&&'clean',!oil&&WATER[id]&&'water',oil&&(OIL[id]||id==='red_palm')&&'oil',SUSP[id]&&'susp',oil&&(OW[id]||id==='red_palm')&&'ow',oil&&SOLUBIL[id]&&'solubil',!oil&&!solid&&!CWD(id)&&!WEAK_WO.has(id)&&'wo',!solid&&(!CWD(id)||G.PLAN.spray[id])&&(oil?OW[id]:true)&&'spray',(!oil&&!CWD(id)||G.PLAN.dry[id])&&'dry'].filter(Boolean)};
  // Named products share the look, taste and dosing rules of their nearest general kind; pH, heat and phase stay their own.
  const LIKE={cola:'drink',beer:'drink',spirit:'drink',mineral:'drink',butter:'cream',halva:'cream',whip:'icecream',pudding:'milk',jam:'gummy',jelly:'gummy',marsh:'gummy',pickle:'sauce',mustard:'sauce',soy:'sauce',vinegar:'sauce',soup:'sauce',pasta:'bakery',cereal:'bakery',fish:'meat',vmeat:'meat',pan:'candy',gum:'candy',floss:'candy',sorbet:'icecream',mix:'snack'},like=b=>LIKE[b.app]||b.app;
  const sugary=b=>['gummy','candy','bakery','icecream','yogurt','milk','drink','cream'].includes(like(b));
@@ -125,7 +125,7 @@
  }
 
  /* ---------- does it fit the real product? ---------- */
- const GRIT=new Set(['pepper_ground','turmeric_root','beet_powder','cocoa','spinach','rice_starch','calcium_carbonate','tomato_col','vegetable_carbon']);
+ const GRIT=new Set(['pepper_ground','turmeric_root','beet_powder','black_carrot_powder','cocoa','spinach','rice_starch','calcium_carbonate','tomato_col','vegetable_carbon']);
  const TASTE={pepper_ground:[35,'biber tadı'],tomato_col:[35,'domates tadı'],turmeric_root:[22,'topraksı zerdeçal tadı'],spinach:[14,'ıspanak tadı'],radish_juice:[7,'turp kokusu'],red_radish:[3,'hafif turp kokusu'],beet_powder:[8,'pancar tadı']};
  const SWEET=new Set(['drink','yogurt','icecream','candy','gummy','cream','bakery','milk']);
  const SAVOURY=new Set(['meat','snack','mayo','cheese']);
@@ -159,7 +159,7 @@
   if(r.pigments.includes('lycopene_cwd')&&!(b.named||[]).includes('lycopene_cwd'))hit(['meat','sauce','fish'].includes(like(b))||b.app==='fish'?6:14,'Likopen tonu turuncuya çalar ve pahalıdır. Kırmızı istenen ton tutmuyorsa antosiyanin veya karmin seçin.');
   if(r.kind==='solubil'){
    const see=['drink','gummy','candy'].includes(like(b))||['pickle','vinegar'].includes(b.app);
-   if(!see&&!b.clear)hit(b.asked&&b.form==='water'?6:18,'Polisorbatlı berrak form opak üründe gereksiz emülgatör ekler.');
+   if(!see&&!b.clear&&!b.ws)hit(b.asked&&b.form==='water'?6:18,'Polisorbatlı berrak form opak üründe gereksiz emülgatör ekler.');
    else if(!b.cloud&&!b.clear)plus(10,'Yağda çözünen rengi halka ve tortu bırakmadan berrak dağıtır.');
   }
   if(r.clean&&r.kind==='ow'&&r.rows.some(x=>x.id==='pea_protein')&&b.ph!==null&&b.ph<6)hit(50,'Bezelye proteini asitli üründe çöker.');

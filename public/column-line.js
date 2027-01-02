@@ -150,7 +150,7 @@
    resin.height=4*resin.diameter;dry=pigmentKg/(r.purity/100);entering=ethanolL*.79+(eluate-ethanolL)+dry;
   }
   const concentrate=dry/(p.solids/100),evaporate=Math.max(0,entering-concentrate),hours=evaporate/evapRate;
-  const feed=sprayFeed({concentrateKg:concentrate,solids:p.solids,ratio:p.spray.ratio,feed:p.spray.feed,moisture:p.spray.moisture,recovery:85});
+  const feed=sprayFeed({concentrateKg:concentrate,solids:p.solids,ratio:p.spray.ratio,feed:p.spray.feed,moisture:p.spray.moisture,recovery:input.collect>0&&input.collect<=100?input.collect:85});
   const flammable=!!p.flammable||!!p.resin,out={id:input.pigment,variant:input.variant||null,profile:p,raw,rawDM:dm,pigmentG:pigment,ratio,recovery,liquidL,liquidKg,held,miscellaKg,pigmentKg,
    bed:spec,resin,dry,concentrate,evaporate,evapRate,hours,feed,strength:pigmentKg/concentrate*100,powderStrength:pigmentKg/feed.theoretical*100,flammable,caustic:!!p.caustic};
   out.steps=steps(out);out.warnings=warnings(out);return out;
@@ -194,7 +194,7 @@
    s.emulsion?{title:'Emülsiyon yap',how:'Yağlı rengi sulu faza ince akışla verin. Yüksek devirli karıştırıcı, sonra 200–400 bar homojenizatör, iki geçiş.',why:'Damlacık ne kadar küçükse duvar maddesi onu o kadar iyi sarar.',watch:'Üstte yağ halkası varsa kurutmayın.'}
     :{title:'Rengi ekle',how:'Konsantreyi 25–35 °C’ye soğuyan karışıma ekleyin. pH’ı pigmentin aralığında doğrulayın.',why:'Sıcak karışıma eklenen pigment daha kurutucuya girmeden zarar görür.',watch:'pH kaymasını küçük asit ilaveleriyle düzeltin, yazın.'},
    {title:'Süz ve kurut',how:'100–150 µm elek. Hava girişi '+s.inlet+' °C, çıkışı '+s.outlet+' °C. Çıkış sıcaklığını besleme debisiyle ayarlayın.',why:'Çıkış sıcaklığı tozun nemini ve renk kaybını belirler.',watch:'Duvara yapışma varsa çıkışı düşürüp taşıyıcıyı artırın. Islak toz varsa beslemeyi azaltın.'},
-   {title:'Topla ve ölç',how:'Teorik toz ≈'+f(b.theoretical)+' kg, %85 toplama varsayımıyla ≈'+f(b.powder)+' kg. Nem hedefi %'+s.moisture+'.',why:'Toplanan toz ile teorik toz arasındaki fark kayıptır.',watch:'Renk gücünü kuru maddeye göre besleme ile karşılaştırın. Bu, renk tutunma oranıdır.'}];
+   {title:'Topla ve ölç',how:'Teorik toz ≈'+f(b.theoretical)+' kg, %'+f(b.recovery,0)+' toplamayla ≈'+f(b.powder)+' kg. Nem hedefi %'+s.moisture+'.',why:'Toplanan toz ile teorik toz arasındaki fark kayıptır.',watch:'Renk gücünü kuru maddeye göre besleme ile karşılaştırın. Bu, renk tutunma oranıdır.'}];
  }
  function warnings(o){
   const w=[];

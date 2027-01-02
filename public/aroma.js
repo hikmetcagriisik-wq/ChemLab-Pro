@@ -225,20 +225,23 @@
  const FIT={water:{tincture:66,ws:92,compound:84,fruit:78,extract:74,ow:80,spray:70,dry:62,sugar:56,clean:44,cleandry:60,os:34},oil:{tincture:14,os:94,clean:90,compound:30,ws:26,spray:58,dry:52,sugar:54,ow:12,fruit:14,extract:22,cleandry:52},dry:{tincture:14,spray:94,dry:90,cleandry:88,sugar:84,clean:52,os:50,ws:38,compound:36,ow:15,fruit:12,extract:22},baked:{tincture:38,os:94,clean:86,spray:84,dry:80,sugar:80,compound:58,ws:66,ow:44,extract:42,cleandry:76,fruit:20},gum:{tincture:4,neat:98,spray:90,clean:50,os:46,dry:36,compound:22,ws:18,ow:16,sugar:30,extract:10,fruit:6},
   any:{tincture:58,ws:90,ow:86,os:84,dry:82,spray:80,clean:78,cleandry:74,compound:76,extract:72,sugar:70,fruit:68}};
  // Baked dough, gum and boiled sugar follow the flavour's volatility, not the food's water.
- const PHASE={bakery:'baked',cereal:'baked',gum:'gum',candy:'baked'};
+ const PHASE={bakery:'baked',cereal:'baked',gum:'gum',candy:'baked',snack:'snack'};
+ // Chips and crackers take oil-soluble flavour with the spray oil on the hot surface.
+ FIT.snack={...FIT.dry,os:84,clean:82,dry:92};
  const WANT={water:['water'],oil:['oil'],emulsion:['ow'],ow:['ow'],dry:['dry'],spray:['spray','dry']};
  function design(b,h){
   let p=profile(b.text);if(!p){p={id:'vanilla',name:'Vanilya',kind:'synth',core:PROFILES[0][4]};b.assumed.push('Hangi tat istediğinizi yazmadınız. Örnek olarak vanilya hazırladım. “Çilek aroması” veya “sarımsak aroması, toz” gibi yazın.')}
   const phase=PHASE[b.app]||(h.phase==='both'?'oil':h.phase||'any'),drink=DRINK.has(b.app),need=NEEDS[b.app]||[1,''],more=p.kind==='oil'&&need[2]||need[0],because=need[1],savoury=['garlic','onion','oregano','smoke','meat','clove'].includes(p.id),answers=[];
   if(!b.app)b.assumed.push('Aromanın gireceği ürünü yazmadınız. Doz genel gıdaya göre verildi.');
-  const kinds=WANT[b.system==='ow'?'ow':b.form]||null;
+  const kinds=WANT[b.system==='ow'||/emulsiyon/.test(b.text)?'ow':b.form]||null;
   const routes=forms(p,b.app).map(x=>{
    let score=(FIT[phase]||FIT.any)[x.id]??60;const good=[x.use+'.',x.why],bad=[],coded=x.rows.filter(r=>get(r.id).code);
-   if(savoury&&phase==='any'&&x.kind==='dry')score+=12;score+=x.late||0;
+   if(savoury&&['any','snack'].includes(phase)&&x.kind==='dry')score+=12;score+=x.late||0;
    if(phase==='water'&&x.kind==='oil')bad.push('Yağ bazlı aroma '+(b.appName||'sulu ürün').toLocaleLowerCase('tr')+' içinde yüzeye çıkar.');
    if(phase==='oil'&&['water','ow'].includes(x.kind))bad.push('Su veya propilen glikol çikolatayı ve yağlı kremayı kalınlaştırır.');
    if(phase==='baked'&&['water','ow'].includes(x.kind)&&x.id!=='extract')bad.push('Yüksek ısıda propilen glikollü ve sulu aroma daha çok uçar.');
    if(phase==='gum'&&['water','ow'].includes(x.kind))bad.push('Su ve propilen glikol sakız mayasını yumuşatır.');
+   if(phase==='snack')x.kind==='oil'?good.push('Püskürtme yağına karışır, fırın veya fritöz çıkışında sıcak yüzeye verilir.'):['water','ow'].includes(x.kind)&&bad.push('Sulu aroma çıtırlığı bozar.');
    if(phase==='dry'&&!['dry','spray'].includes(x.kind))bad.push('Sıvı aroma toz ürünü topaklar.');
    if(x.kind==='ow'&&b.clear){score-=45;bad.push('Emülsiyon berrak içeceği bulandırır.')}
    if(x.kind==='ow'&&b.cloud)score+=15;
@@ -260,14 +263,15 @@
    const botanic=['extract','tincture'].includes(x.id),spec=[[botanic?'Bitki oranı':'Aroma yükü',x.feed?'tozda %'+f(x.active,1)+' (besleme %40 kuru madde)':'%'+f(x.active)],['Görünüm',x.look],...x.density?[['Yoğunluk, 20 °C',x.density+' g/mL (ilk partide kendi değerinizi yazın)']]:[],['Müşteri dozu',doses.map(v=>f(v)).join(' – ')+' '+unit],...carry.map(([id,cap,top])=>[id==='mpg'?'Propilen glikol payı':'Triasetin payı','orta dozda '+f(x.doseMid*x.rows.find(r=>r.id===id).pct*10,0)+' '+(drink?'mg/L':'mg/kg')+', sınır '+f(cap,0)+'; en çok doz '+f(top)+' '+unit]),
     ...x.kind==='spray'?[['Toz','nem en çok %4, su aktivitesi en çok 0,30'],['100 kg beslemeden',f(share,1)+' kg kuramsal toz']]:x.kind==='dry'?[['Toz','nem en çok %5, elek altı 1 mm']]:x.kind==='ow'?[['Damla','ortalama 0,3–0,5 µm, en çok 1 µm'],['pH','4,0 ± 0,2']]:[['Berraklık','20 °C ve 4 °C’de kristal veya ayrılma yok']],['Raf ömrü denemesi',x.kind==='spray'?'12 ay hedefiyle':x.id==='fruit'?'soğukta 3 ay hedefiyle':'6–12 ay hedefiyle']];
    const rows=h.finish(x.rows.map(r=>({...r,role:TEACH[r.id]?.[1][0],...r.id==='sucrose'?{label:'Toz şeker (ince, sakkaroz)'}:r.id==='herb_dry'?{label:'Kurutulmuş '+x.herb+' (kesilmiş)'}:{}})),b.batchKg);
-   return {id:'aroma-'+x.id,gram:x.doseMid,kind:x.kind,label:x.label,flavour:p.id,title:x.title,pigments:[],score:Math.max(0,Math.min(150,score)),good,bad,rows,spec,steps:x.steps.map(s=>h.STEP(...s)),...x.feed?{feed:{solids:40,theoretical:40/.96}}:{},
+   return {id:'aroma-'+x.id,gram:x.doseMid,kind:x.kind,lead:x.kind===kinds?.[0],label:x.label,flavour:p.id,title:x.title,pigments:[],score:Math.max(0,Math.min(150,score)),good,bad,rows,spec,steps:x.steps.map(s=>h.STEP(...s)),...x.feed?{feed:{solids:40,theoretical:40/.96}}:{},
     whys:Object.fromEntries(x.rows.map(r=>[r.id,reason(r,x)]).filter(y=>y[1])),notes:advice(p,x,b),guards:x.rows.filter(r=>GUARD[r.id]).map(r=>get(r.id).name+': '+GUARD[r.id]+'.'),better:BETTER[x.kind],
     equipment:{water:'Kapaklı paslanmaz tank, yavaş karıştırıcı, 5 µm filtre, çeker ocak',oil:'Kapaklı paslanmaz tank, yavaş karıştırıcı, 5 µm filtre, çeker ocak',ow:'Ceketli tank, rotor-stator, iki kademeli homojenizatör, pH metre, mikroskop',dry:'Püskürtme ağızlı şerit veya pulluk karıştırıcı, elek',spray:'Karıştırma tankı, homojenizatör, sprey kurutucu, elek, nem ölçer'}[x.kind],
     risks:RISK[x.kind].map(([sign,cause,fix])=>({sign,cause,fix})),checks:CHECK[x.kind],sources:[...x.src?[x.src]:[],...advice(p,x,b).filter(n=>n.source).map(n=>n.source)].filter((s,i,a)=>a.findIndex(y=>y.url===s.url)===i),
     dose:(drink?'Litreye ':'1 kg ürüne ')+doses.map(v=>f(v)).join(' – ')+' g ile üç numune yapın.'+(because?' '+(b.appName||'Bu ürün')+' için doz yükseltildi, çünkü '+because+'.':'')+' Bunlar deneme noktasıdır, izin verilen sınır değildir.'};
-  }).sort((a,z)=>z.score-a.score).filter((r,i,a)=>r.gram<=(r.kind==='dry'?30:40)||a.filter(x=>x.gram<=30).length<3);
+  }).sort((a,z)=>kinds?(z.kind===kinds[0])-(a.kind===kinds[0])||z.score-a.score:z.score-a.score).filter((r,i,a)=>r.gram<=(r.kind==='dry'?30:40)||a.filter(x=>x.gram<=30).length<3);
   if(p.name===OTHER)b.assumed.push('Yazdığınız tat için ayrı profilim yok. Başka bir tat vermek yerine, tedarikçiden alınacak belgeli konsantreyle ürün yapımını gösterdim.');
-  const top=routes[0];answers.push({ok:true,ask:p.name+' aroması',text:'İlk sırada: '+top.label.toLocaleLowerCase('tr')+'. Toplam '+routes.length+' farklı biçim hazırladım.'});
+  const top=routes[0],weak=top.lead&&phase!=='any'&&top.bad.find(x=>/yüzeye çıkar|kalınlaştırır|topaklar|yumuşatır|bozar|daha çok uçar/.test(x)),fit=weak&&routes.find(r=>!r.lead);
+  answers.push({ok:!weak,ask:p.name+' aroması',text:(top.lead?'İstediğiniz biçim ilk sırada: ':'İlk sırada: ')+top.label.replace(/^(\S)(?=[a-zçğıöşü])/,c=>c.toLocaleLowerCase('tr'))+'. '+(weak?'Dikkat: '+weak+(fit?' Bu ürüne daha uygunu: '+fit.label.replace(/^(\S)(?=[a-zçğıöşü])/,c=>c.toLocaleLowerCase('tr'))+'.':''):'Toplam '+routes.length+' farklı biçim hazırladım.')});
   if(b.drawn)answers.push({ok:true,ask:'Ekstraksiyon',text:(p.id==='vanilla'?'Vanilya':p.name)+' renk değil koku için çekilir. Bu yüzden renk kolonunu değil, alkollü aroma kolonunu verdim.'+(herbOf(p)?' Saf uçucu yağ istiyorsanız yöntem buhar damıtmadır.':'')});
   if(p.id==='smoke')answers.push({ok:false,ask:'Duman aroması',text:'AB duman aromalarının iznini yenilemedi. Bu yüzden ilk sıraya füme biber ve füme tuzla kurulan, duman aroması içermeyen seçeneği koydum.'});
   if(p.kind==='blend')answers.push({ok:true,ask:'Neden hazır konsantre?',text:p.name+' tadı onlarca maddenin dengesidir. Uydurma bileşim vermek yerine belgeli aroma konsantresinden ürün yapımını gösterdim.'});

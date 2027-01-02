@@ -1,3 +1,7 @@
+# Stüdyo v190 · Kendi fabrikanıza göre hesap
+
+İstekteki renk gücü ve ticari kısa ad okunur, ilk reçete bu gücü verir. Ham madde kataloğu sektörde satılan formlarla (kristal, oleorezin, suda dağılan, kapsüllü) genişledi. Çeşnide on iki yeni tat profili var, profilde olmayan tat ayrıca eklenir. “Ham maddelerim ve fabrikam” bölümü kendi ham madde gücünü, son beş partinin verimini, lot izini ve tam yedeği tutar, kayıtlar cihazdan çıkmaz. Her ürün ailesinden iki müşteri talebi kalıcı kabul testidir. Son doğrulama [kabul kaydında](docs/v190-kabul.md). Önceki ana dal 1ca48e5.
+
 # Stüdyo v189 · Güç hedefli reçeteler, aroma verici ve renk laboratuvarı
 
 Reçeteler artık sabit yüzdeyle değil, istenen renk gücüyle (E1%, CU) kuruluyor: ham maddenin gücü, ürünün gücü, taşıyıcı, koruma, doz ve spektrofotometre kontrolü birlikte hesaplanır, düşük, standart ve yüksek güç arasında geçilir. Çeşni ve parlatıcı şartnameyle, sprey kurutma toz gücüyle verilir. Yeni aroma verici ailesi suda, yağda, emülsiyon, toz, kapsül ve bitki ekstraktı biçimlerinde çalışır. Fabrika bölümündeki Renk laboratuvarı ton ile güç farkını ayırır, lotları hedefe eşitler, teorik toz rengini ve Hunter Lab farkını yorumlar. Son doğrulama [kabul kaydında](docs/v189-kabul.md). Önceki ana dal d0142c6.

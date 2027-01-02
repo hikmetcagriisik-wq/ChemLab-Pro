@@ -12,7 +12,7 @@
  const load=(k,e)=>{try{return JSON.parse(localStorage.getItem(k))??e}catch{return e}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
  const LAST='chemlab_factory_measure',DONE='chemlab_lessons';
  let uid=0;
- const TOOLS=[['dossier','Ürün dosyası','Sıradaki işinizi söyler, üretim ve satış kararını verir.'],['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk laboratuvarı','Güç, ton, indeks, toz rengi, Hunter Lab ve eşitleme.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['guide','Renk ve hammadde rehberi','Nedir, nerede çalışır, nerede çalışmaz, yerine ne konur?'],['learn','Öğren',F.LESSONS.length+' kısa ders ve alıştırma.']];
+ const TOOLS=[['own','Ham maddelerim ve fabrikam','Kendi gücünüz, kendi veriminiz, lot izi ve tam yedek.'],['dossier','Ürün dosyası','Sıradaki işinizi söyler, üretim ve satış kararını verir.'],['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk laboratuvarı','Güç, ton, indeks, toz rengi, Hunter Lab ve eşitleme.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['guide','Renk ve hammadde rehberi','Nedir, nerede çalışır, nerede çalışmaz, yerine ne konur?'],['learn','Öğren',F.LESSONS.length+' kısa ders ve alıştırma.']];
 
  /* ---------- form parts ---------- */
  function field(label,{value='',hint,text=false,placeholder=''}={}){const l=make('label',null,'fld'),n=make('input');n.type='text';if(!text)n.inputMode='decimal';n.maxLength=text?120:16;n.value=value;n.placeholder=placeholder;n.autocomplete='off';n.setAttribute('aria-label',label);l.append(make('span',label),n);if(hint){const h=make('small',hint);h.id='fh'+(++uid);n.setAttribute('aria-describedby',h.id);l.append(h)}l.input=n;l.label=label;return l}
@@ -77,7 +77,7 @@
    if(k==='strength'&&x.factor)c.append(make('span','Referansın %'+f(100/x.factor,0)+' kadarı'));if(k==='tone')for(const s of x.shifts)c.append(make('span',s.name+' %'+f(Math.abs(s.change),0)+(s.change>=0?' fazla':' az')));g.append(c)}
   return g;
  }
- const JOBS=[['read','1 · Lotu ölç','Güç, pigment yüzdesi, indeks'],['even','2 · Farkı eşitle','Hangi lottan kaç kilo'],['dry','3 · Toz rengi','Teorik güç ve kurutma kaybı'],['look','4 · Hunter Lab','Rengi göster ve yorumla']];
+ const JOBS=[['read','1 · Lotu ölç','Güç, pigment yüzdesi, indeks'],['even','2 · Farkı eşitle','Hangi lottan kaç kilo'],['dry','3 · Toz rengi','Teorik güç ve kurutma kaybı'],['look','4 · Hunter Lab','Rengi göster ve yorumla'],['sums','5 · Küçük hesaplar','Brix, kayıp, seyreltme, tartım, tuz']];
  function measure(host,pre={}){
   const bar=make('div',null,'labJobs'),body=make('div',null,'desk'),made={},shared={};bar.setAttribute('role','group');bar.setAttribute('aria-label','Renk laboratuvarı işleri');
   const open=(id,data)=>{for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.job===id));for(const k in made)made[k].box.hidden=k!==id;if(!made[id]){const box=make('div',null,'desk');body.append(box);made[id]={box,fill:DRAWJOB[id](box,pre,{open,shared})}}if(data)made[id].fill?.(data);if(data)bar.scrollIntoView?.({block:'start'})};
@@ -86,7 +86,7 @@
  }
  function evenJob(host,pre){
   const kind=choose('Hangi renk?',[['red','Kırmızı-mor (antosiyanin)'],['beet','Pancar'],['other','Başka renk, yalnız güç']],'red'),out=make('div',null,'desk'),cards=make('div',null,'desk'),kg=field('Yapılacak parti, kg',{value:'100'}),tol=field('Kabul payı, ±%',{value:'5'}),aim=make('div');let lots=[],target={};
-  const IDX={red:[['brown','Kahve indeksi','A420 ÷ A520'],['blue','Mavi indeks','A580 ÷ A520']],beet:[['tone','Ton oranı','A480 ÷ A535'],['brown','Kahve indeksi','A420 ÷ A535']],other:[]},idx=()=>IDX[kind.input.value];
+  const IDX={red:[['brown','Kahve indeksi','A420 ÷ tepe (A520 veya A525)'],['blue','Mavi indeks','A580 ÷ tepe (A520 veya A525)']],beet:[['tone','Ton oranı','A480 ÷ A535'],['brown','Kahve indeksi','A420 ÷ A535']],other:[]},idx=()=>IDX[kind.input.value];
   const parts=(hint={})=>({e1:field('Renk gücü, E1%',{value:plain(hint.e1),hint:'CU olarak da yazılır'}),...Object.fromEntries(idx().map(([k,n,t])=>[k,field(n,{value:plain(hint[k]),hint:t})]))});
   const values=p=>Object.fromEntries(Object.entries(p).map(([k,x])=>[k,x.input.type==='text'&&k==='name'?x.input.value.trim():read(x)]));
   const drawAim=v=>{target=parts(v);aim.replaceChildren(make('h4','Hedef: referans lot'),grid(...Object.values(target)))};
@@ -131,15 +131,28 @@
   host.append(make('p','Hunter cihazındaki üç sayıyı yazın. Rengi ekranda gösterir, referanstan ne yöne saptığını ve nedenini söylerim.'),space,...rows.map(r=>grid(...r)),lim,row(button('Rengi göster',run,'btn btn-primary'),button('Örnek sayılarla dene',()=>{space.input.value='cielab';[[46,42],[31,38],[-4,-9]].forEach((v,i)=>{put(rows[i][0],v[0]);put(rows[i][1],v[1])});run()})),out);
   fold(host,'L, a, b ne demek?',b=>b.append(list(['L: 0 siyah, 100 beyaz. Numunede yüksekse renk daha zayıf veya daha az kullanılmış.','a: artı kırmızı, eksi yeşil.','b: artı sarı, eksi mavi.','Güç farkı L ve canlılığı birlikte değiştirir. Ton farkı a ile b arasındaki dengeyi değiştirir.','İki numuneyi hep aynı dozda, aynı üründe ve aynı kapta okuyun.'])));
  }
- const DRAWJOB={read:readJob,even:evenJob,dry:dryJob,look:lookJob};
+ function sumsJob(host){
+  const one=(title,say,parts,run)=>fold(host,title,b=>{const out=make('div',null,'desk');b.append(make('p',say,'deskNote'),grid(...Object.values(parts)),button('Hesapla',()=>guard(out,()=>out.append(verdict(...run(Object.fromEntries(Object.entries(parts).map(([k,x])=>[k,read(x)])))))),'btn btn-primary'),out)});
+  host.append(make('p','Kalite masasında her gün yapılan kısa hesaplar.'));
+  one('Seyreltme: partiye kaç kg renk koyayım?','Güçlü lotu istenen güce indirir. İki gücü aynı birimle yazın.',{power:field('Elinizdeki renk gücü'),target:field('İstenen renk gücü'),kg:field('Parti, kg',{value:'100'})},v=>{const r=K.need4(v);return [f(r.colour,2)+' kg renk, '+f(r.rest,2)+' kg taşıyıcı',['Hesap: '+f(v.kg)+' × '+f(v.target,3)+' ÷ '+f(v.power,3)+'.','Karışımı ölçün, sonuç %2’den çok saparsa düzeltin.'],'ok']});
+  one('Brix çevirme: renk gücü başka Brix’te kaç olur?','Konsantreyi koyulaştırınca veya seyreltince renk gücü kuru maddeyle aynı oranda değişir.',{value:field('Ölçülen renk gücü'),from:field('Ölçtüğünüz Brix'),to:field('İstenen Brix')},v=>[f(v.to,1)+' °Bx’te ≈ '+f(K.brix(v),2),['Hesap: '+f(v.value,3)+' × '+f(v.to,1)+' ÷ '+f(v.from,1)+'.','Evaporatörde renk yanarsa gerçek sonuç daha düşük çıkar. Koyulaştırdıktan sonra yeniden ölçün.'],'ok']);
+  one('Renk kaybı veya nem kaybı, %','Isı, ışık, raf ömrü veya kurutma denemesinde başlangıç ile son ölçümü karşılaştırır.',{start:field('Başlangıç değeri'),end:field('Son değer')},v=>{const r=K.loss(v);return [r<0?'Değer %'+f(-r,1)+' arttı':'Kayıp %'+f(r,1),[r<0?'Renk artmaz. Buharlaşma, farklı seyreltme veya ölçüm hatası arayın.':r<=5?'Küçük kayıp. Ölçüm tekrar hatasını da denetleyin.':r<=20?'Belirgin kayıp. Oksijeni, ışığı, pH’ı ve sıcaklığı sırayla deneyin.':'Büyük kayıp. Bu koşulda başka pigment veya koruma gerekir.'],r<0||r>20?'warn':'ok']});
+  one('Numune tartımı: kaç gram alayım?','Spektrofotometrede 0,5 okuyacak tartımı verir.',{e1:field('Beklenen renk gücü, E1%'),volMl:field('Balon joje, mL',{value:'100'}),df:field('Ek seyreltme (yoksa 1)',{value:'1'})},v=>{const r=K.weigh(v);return ['≈ '+f(r.grams,4)+' g tartın',['Kabul aralığı '+f(r.range[0],4)+' – '+f(r.range[1],4)+' g (absorbans 0,2–0,8).',r.grams<.05?'Çok az. Tartım hatası büyür: daha çok tartıp ek seyreltme yapın.':''],r.grams<.05?'warn':'ok']});
+  const line=(n,p,s)=>[field(n+', karışımdaki payı %',{value:p}),field(n+', tuz oranı %',{value:s})],rows=[...[['Tuz','','100'],['Hidrolize protein','','55'],['Maya ekstraktı','','10'],['Diğer','','0']].map(x=>line(...x))];
+  fold(host,'Çeşnideki toplam tuz',b=>{const dose=field('Ürüne verilen çeşni, %',{value:'6'}),out=make('div',null,'desk');b.append(make('p','Tuz yalnız tuz satırından gelmez. Hidrolize protein, maya ekstraktı ve et aromaları da tuz taşır. Oranı tedarikçi belgesinden alın.','deskNote'),...rows.map(r=>grid(...r)),dose,button('Tuzu hesapla',()=>guard(out,()=>{const t=K.salt(rows.map(([p,s])=>({pct:read(p),salt:read(s)}))),d=read(dose);out.append(verdict('Karışımda toplam tuz %'+f(t,1),[d?'Ürüne %'+f(d,1)+' verilirse üründe %'+f(t*d/100,2)+' tuz olur (ürünün kendi tuzu hariç).':''],t>60?'warn':'ok'))}),'btn btn-primary'),out)});
+  return ()=>{};
+ }
+ const DRAWJOB={read:readJob,even:evenJob,dry:dryJob,look:lookJob,sums:sumsJob};
  function readJob(host,pre={},{open,shared}={}){
   let scan=null;
   const pig=choose('Hangi pigment?',Object.entries(F.PIGMENTS).map(([k,p])=>[k,p.name]),pre.pigment||'anthocyanin'),how=make('p',null,'deskNote'),reads=make('div',null,'reads'),out=make('div',null,'desk'),file=make('input'),said=make('p',null,'deskNote');said.setAttribute('role','status');
   const mass=field('Tartım, g',{hint:'Çözdüğünüz numune'}),vol=field('Hacim, mL',{value:'100',hint:'Balon jojenin hacmi'}),df=field('Seyreltme katı',{value:'1',hint:'1 mL’yi 10 mL yaptıysanız 10'}),path=field('Küvet, cm',{value:'1'}),km=field('Kuru madde, %',{hint:'Bilmiyorsanız boş bırakın'}),rmass=field('Referans tartımı, g',{hint:'Boşsa numuneyle aynı sayılır'}),rdf=field('Referans seyreltmesi',{hint:'Boşsa numuneyle aynı sayılır'}),tol=field('Kabul payı, ±%',{value:'5'});
   let cells=[];
-  const nms=()=>{const p=F.PIGMENTS[pig.input.value];return [p.nm,...p.extra]};
-  function draw(){const p=F.PIGMENTS[pig.input.value];how.textContent='Tepe '+p.nm+' nm · çözücü: '+p.medium+'. Aynı çözücüyle sıfırlayın.';reads.replaceChildren(make('b','Dalga boyu'),make('b','Numune'),make('b','Referans lot'));cells=nms().map((n,i)=>{const a=make('input'),b=make('input');for(const [x,t] of [[a,'numune'],[b,'referans']]){x.inputMode='decimal';x.maxLength=12;x.setAttribute('aria-label','A'+n+' '+t);x.placeholder=!i&&t==='numune'?'gerekli':'varsa'}reads.append(make('span',n+' nm'+(i?'':' · asıl renk')),a,b);return {n,a,b}})}
-  pig.input.onchange=draw;draw();
+  const top=choose('Tepe rengi hangi dalga boyunda okudunuz?',[['520','520 nm (tedarikçi belgelerinin çoğu)'],['525','525 nm']],'520');
+  const peakNm=()=>{const p=F.PIGMENTS[pig.input.value];return p.peaks?Number(top.input.value):p.nm};
+  const nms=()=>{const p=F.PIGMENTS[pig.input.value];return [peakNm(),...p.extra]};
+  function draw(){const p=F.PIGMENTS[pig.input.value];top.hidden=!p.peaks;how.textContent='Tepe '+peakNm()+' nm · çözücü: '+p.medium+'. Aynı çözücüyle sıfırlayın.';reads.replaceChildren(make('b','Dalga boyu'),make('b','Numune'),make('b','Referans lot'));cells=nms().map((n,i)=>{const a=make('input'),b=make('input');for(const [x,t] of [[a,'numune'],[b,'referans']]){x.inputMode='decimal';x.maxLength=12;x.setAttribute('aria-label','A'+n+' '+t);x.placeholder=!i&&t==='numune'?'gerekli':'varsa'}reads.append(make('span',n+' nm'+(i?'':' · asıl renk')),a,b);return {n,a,b}})}
+  pig.input.onchange=top.input.onchange=draw;draw();
   const val=(n,name)=>{const t=n.value.trim();if(!t)return undefined;const v=Number(t.replace(',','.'));if(!Number.isFinite(v)){n.focus();throw Error(name+' sayı olmalı.')}return v};
   const space=choose('Ölçek',[['cielab','CIELAB (L*a*b*)'],['hunter','Hunter Lab']],'cielab'),lim=field('En çok renk farkı',{value:'2',hint:'Müşteriyle yazdığınız sınır'}),lab=['L','a','b'].map(k=>[field('Numune '+k),field('Referans '+k)]);for(const x of lab.slice(1).flat())x.input.inputMode='text';// the phone number pad has no minus sign
  
@@ -147,7 +160,7 @@
    const sm={a:val(cells[0].a,cells[0].n+' nm'),massG:read(mass),volMl:read(vol),df:read(df)??1,path:read(path)??1,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.a,c.n+' nm')]).filter(x=>x[1]!==undefined))},ra=val(cells[0].b,'Referans '+cells[0].n+' nm');
    const ref=ra===undefined?undefined:{...sm,a:ra,massG:read(rmass)??sm.massG,df:read(rdf)??sm.df,extra:Object.fromEntries(cells.slice(1).map(c=>[c.n,val(c.b,'Referans '+c.n+' nm')]).filter(x=>x[1]!==undefined))};
    const L=lab.map(x=>x.map(read)),some=L.flat().some(v=>v!==undefined),q={kind:'measure',tolerance:read(tol)??5};
-   if(sm.a!==undefined||!some)q.measure={pigment:pig.input.value,sample:sm,...ref?{reference:ref}:{},...read(km)!==undefined?{solids:read(km)}:{}};
+   if(sm.a!==undefined||!some)q.measure={pigment:pig.input.value,...F.PIGMENTS[pig.input.value].peaks?{nm:peakNm()}:{},sample:sm,...ref?{reference:ref}:{},...read(km)!==undefined?{solids:read(km)}:{}};
    if(some)q.hunter={sample:L.map(x=>x[0]),reference:L.map(x=>x[1]),space:space.input.value,limit:read(lim)??2};return q;
   }
   function show(){guard(out,()=>{
@@ -171,7 +184,7 @@
   file.type='file';file.accept='.csv,.txt,.tsv,.dx,text/plain,text/csv';file.setAttribute('aria-label','Cihaz dosyası');
   file.onchange=async()=>{const x=file.files[0];if(!x)return;try{if(x.size>1e6)throw Error('Dosya 1 MB’den büyük. Tek numuneyi dışa aktarın.');const pts=F.spectrum(await x.text());scan=pts;let n=0;for(const c of cells){const v=F.at(pts,c.n);if(v!==null){c.a.value=f(v,4).replaceAll('.','');n++}}const top=F.peak(pts);said.textContent=pts.length+' nokta okundu, '+n+' değer dolduruldu. Görünür bölgede tepe '+f(top,0)+' nm.'+(Math.abs(top-cells[0].n)>12?' Beklenen tepe '+cells[0].n+' nm. Pigmenti, pH’ı ve çözücüyü denetleyin.':'')}catch(e){said.textContent=e.message}file.value=''};
   const up=make('div',null,'deskNote');up.append(make('p','Cihazın CSV veya TXT dosyasını da okuyabilirim:'),file,said);
-  host.append(pig,how,reads,grid(mass,vol,df,path,km,tol));const extra=fold(host,'Referansı farklı tarttıysanız',b=>b.append(grid(rmass,rdf)));
+  host.append(pig,top,how,reads,grid(mass,vol,df,path,km,tol));const extra=fold(host,'Referansı farklı tarttıysanız',b=>b.append(grid(rmass,rdf)));
   const labBox=make('details'),lb=make('div');labBox.append(make('summary','Hunter Lab değerlerini ekle'),lb);lb.append(grid(space,lim),grid(...lab.flat()));extra.after(labBox);
   host.append(up,button('Sonucu göster',show,'btn btn-primary deskGo'),button('Örnek sayılarla dene',example),out);
   fold(host,'Nasıl ölçülür? Adım adım',b=>b.append(list(['Cihazı 20 dakika ısıtın.','Numuneyi 0,001 g hassasiyetle tartın ve sayıyı yazın.','Yukarıdaki çözücüde çözün, balon jojeyi çizgisine tamamlayın.','Bulanıksa 0,45 µm filtreden süzün.','Küveti yalnız çözücüyle doldurup sıfırlayın.','Numuneyi okuyun. Absorbans 0,8’i geçerse seyreltin, katını yazın.','Referans lotu aynı gün, aynı şekilde ölçün.','Her ölçümü iki kez yapın. Sonuçlar %2’den çok ayrılırsa tekrarlayın.'],'ol')));
@@ -258,7 +271,7 @@
   };
   n.onchange=show;if(pre.id&&G.material(pre.id))n.value=pre.id;else n.value=G.COLOURS[0].ids[0];show();
  }
- const DRAW={dossier:(h,p)=>window.ChemDossier?window.ChemDossier.draw(h,p):h.append(make('p','Ürün dosyası yüklenemedi.')),customer,measure,caramel,quality,export:exporting,guide,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
+ const DRAW={own:(h,p)=>window.ChemOwn?window.ChemOwn.draw(h,p):h.append(make('p','Bu bölüm yüklenemedi.')),dossier:(h,p)=>window.ChemDossier?window.ChemDossier.draw(h,p):h.append(make('p','Ürün dosyası yüklenemedi.')),customer,measure,caramel,quality,export:exporting,guide,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
  function draw(id,host,pre){const c=make('section',null,'factory');c.dataset.tool=id;host.append(c);DRAW[id](c,pre||{})}
  function mount(host){
   const g=make('div',null,'factoryTiles'),box=make('div',null,'desk');
