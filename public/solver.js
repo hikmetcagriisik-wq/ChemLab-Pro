@@ -230,6 +230,13 @@
  }
 
  // The single entry point. Nothing is asked unless the sentence truly has no subject.
+ // An order that names the dye with its strength or trade form wants a formula of that ingredient. The food in it is
+ // only where the customer uses it, so neither its recipe nor the offer list may open instead.
+ function order(t,text){
+  if(/neden|niye|nasil|nedir|sorun|problem|ayris|cokuy|coktu|kontrol|analiz|olcum|olcul|indeks|sertifika|kalite|haccp|satabilir|ihracat|maliyet|yorumla|esitle|reaktor|pisir|\bfark/.test(t))return false;
+  const b=M.parse(text);if(b.family==='seasoning')return /sos\w* toz|toz sos/.test(t);if(b.family!=='colour')return false;
+  return b.named.length>0&&(b.asked&&(!!b.want||/\bicin\b|bazli|cozunen|dagilan|ogutulmus|emulsiyon|sprey|\btoz/.test(t))||!!b.want&&!!b.app&&/\bicin\b/.test(t)||/(?:^|[^0-9])150 ?[abcd]\b/.test(t)&&!!b.app&&!/uret/.test(t));
+ }
  function understand(input,opts={}){
   const text=String(input||'').trim().slice(0,1000),t=C.stem(text).replace(/\s+/g,' '),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
   if(!text)return {...base,intent:'empty',say:'Ne yapmak istediğinizi bir cümleyle yazın.'};
@@ -238,11 +245,12 @@
   if(/elimde|elimizde|stok(ta|um)|elimdeki/.test(t)&&/ne yap|ne uret|hangi|neler|yapabil|urete/.test(t))return {...base,intent:'stock'};
   if(/referans|lab degeri|l\* ?a\*|renk esit|renge yaklas|rengine yaklas|renk eslestir/.test(t))return {...base,intent:'match'};
   if(/rakip|pazar|trend|sektor|haber|geri cagir|mevzuat degis|musteri bul/.test(t)&&!/\brenk|recete|tasarla/.test(t))return {...base,intent:'market'};
+  if(order(t,text))return {...base,intent:'design'};
   const tool=F?.guess(text);if(tool)return {...base,intent:'factory',...tool};
   const bad=trouble(t);if(bad)return {...base,intent:'trouble',trouble:bad,ph:n(t,LAB[0][1]),system:/\bo ?\/? ?w\b/.test(t)?'ow':/\bw ?\/? ?o\b/.test(t)?'wo':null,app:M.parse(text).app||null};
   const p=product(t);if(p)return {...base,intent:'product',product:p,batchKg:opts.batchKg||batch(t)||1};
   if(goals.length&&/\b(bu|recete|formul|urun)|dusur|azalt|artir|uzat/.test(t)&&!/icin|tasarla|uret/.test(t))return {...base,intent:'improve'};
-  const colour=/renk|boya|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|klorofil|antosiyanin|kurkumin|lutein|likopen/;
+  const colour=/renk|boya|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|karoten|biksin|gardenya|murver|hibiskus|ispanak|klorofil|antosiyanin|kurkumin|lutein|likopen/;
   if(!colour.test(t)&&!opts.family)return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
   return {...base,intent:'design'};
  }

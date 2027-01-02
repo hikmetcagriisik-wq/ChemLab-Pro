@@ -14,6 +14,13 @@ for(const [name,list] of SAMPLES)test('customer request: '+name,()=>{
   for(const x of d.routes){if(x.rows.length)near(sum(x),100,1e-6);assert.notEqual(x.evaluation.level,'stop',q+' → '+x.title);assert.ok(x.steps.length>=3,q+' steps');assert.ok(x.dose,q+' dose')}});
 });
 
+test('every sample and every exact order reaches the designer on the front desk, never the food recipe',()=>{
+ const Z=require('../public/solver.js'),at=q=>Z.understand(q).intent;
+ for(const q of SAMPLES.flatMap(x=>x[1]))assert.equal(at(q),'design',q);
+ for(const d of ['pancar','zerdeçal','paprika','siyah havuç','spirulina','beta karoten','lutein','bakırlı klorofil','karmin','aspir','annatto biksin'])for(const a of ['mayonez','ketçap','hazır çorba','dondurma','çikolata','gazoz','reçel','kek','sucuk','hardal'])for(const f of ['su bazlı','yağ bazlı','O/W emülsiyon','sprey toz'])assert.equal(at(a+' için '+d+' '+f+' renklendirici'),'design',a+d+f);
+ for(const a of ['mayonez','ketçap','hazır çorba','hardal','dondurma','puding'])for(const d of ['%4 paprika WS','%5 beta-karoten OS','%8 kurkumin WS'])assert.equal(at(a+' için '+d),'design',a+d);
+ assert.equal(at('Yeni ketçap yapmak istiyorum'),'product');assert.equal(at('mayonez reçetesi 20 kg'),'product');assert.equal(Z.understand('E150d karamel kontrolü').tool,'caramel');assert.equal(Z.understand('Müşterim jelibon için kırmızı istiyor').tool,'customer');assert.equal(at('pancarlı emülsiyon neden ayrışıyor'),'trouble');
+});
 test('asked strength is met by the first recipe',()=>{
  near(row(top('Berrak limonata için %8 kurkumin WS'),'curcumin')*.95,8,.01);near(row(top('Hardallı sos için %4 paprika WS'),'paprika')*1000,40000,20);
  near(row(top('Margarin için %5 beta-karoten OS'),'beta_carotene')*.3,5,.01);

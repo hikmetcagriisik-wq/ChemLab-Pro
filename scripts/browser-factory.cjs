@@ -18,7 +18,7 @@ async function run(width){
   const fits=async at=>{const x=await p.evaluate(()=>({w:document.documentElement.scrollWidth,out:[...document.querySelectorAll('.factory *')].filter(n=>n.offsetParent&&!n.closest('pre')&&n.getBoundingClientRect().right>innerWidth+1).slice(0,3).map(n=>n.tagName+'.'+n.className)}));assert.ok(x.w<=width,at+' '+x.w);assert.deepEqual(x.out,[],at)};
   const shot=async(name,full)=>{if(shots)await p.screenshot({path:shots+'/'+name+'-'+width+'.png',fullPage:!!full})};
   const item=side.locator('[data-rd-go=fabrika]');const lab=await side.locator('.rdSideMain:visible span').evaluateAll(n=>n.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent));assert.deepEqual(lab,[],'menu labels are cut');
-  await item.click();assert.equal(await p.locator('.factoryTiles button').count(),8);await fits('tiles');await shot('fabrika');
+  await item.click();assert.equal(await p.locator('.factoryTiles button').count(),9);await fits('tiles');await shot('fabrika');
   // Without an access key nothing may leave; with one the later steps do exactly one request.
   await p.locator('#appStatus').click();await p.locator('#linkKey').fill('synthetic-access-key-000000000000');await p.getByRole('button',{name:'Anahtarı kaydet'}).click();await p.getByText('Girildi',{exact:true}).waitFor();await item.click();
   // Customer

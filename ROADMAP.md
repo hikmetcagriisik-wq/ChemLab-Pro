@@ -11,6 +11,11 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v190 · Kendi verisi
+
+- Kuruldu: kendi ham madde gücü, son beş partiden verim, lot izi, tam yedek, müşteri talebi örnekleri, küçük kalite hesapları.
+- Sırada: gerçek laboratuvar partileriyle doz düzeltmesi, yetkili hesapla cihazlar arası eşitleme, kapalı uygulamada günlük bildirim.
+
 ## v189 · Güç, aroma ve renk laboratuvarı
 
 Tamamlandı: renk gücüne göre reçete, üç güç seçeneği, kendi ham maddeyle hesap, çeşni ve parlatıcı şartnamesi, aroma verici ailesi, lot eşitleme, teorik toz rengi, Hunter yorumu, yeni bitki adları. Açık: ham madde güçleri tipik değerdir, tedarikçi analiziyle değiştirilmelidir. Aroma dozları duyusal panelle, lot eşitleme gerçek karışımla doğrulanmalıdır.

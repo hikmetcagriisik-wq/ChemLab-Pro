@@ -1,5 +1,9 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
+## ChemLab Pro v190 · Kendi fabrikanıza göre hesap ve müşteri talebi denemeleri
+
+Cümledeki renk gücü (“%8 kurkumin WS”, “6 CWD”, “12 CU”) ilk reçetede tutturulur. Kendi ham maddenizin gücü, kurutucunuzun toplaması ve kolonunuzun kazanımı bir kez yazılınca bütün hesaplar onlara göre yapılır. On dört ürün ailesinden ikişer müşteri talebi hazır gelir. [Kabul kaydı](docs/v190-kabul.md)
+
 ## ChemLab Pro v189 · Güç hedefli reçeteler, aroma ve renk laboratuvarı
 
 [Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v189-kabul.md)

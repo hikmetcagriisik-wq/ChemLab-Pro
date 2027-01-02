@@ -1,5 +1,14 @@
 # Kabul matrisi
 
+## Stüdyo v190 · Kendi verisi ve müşteri talepleri
+
+| Alan | Kanıt |
+| --- | --- |
+| On dört ürün ailesinde ikişer müşteri talebi: biçim, %100 toplam, alternatif, adım, doz, durdurma uyarısı olmaması | test/v190.test.js |
+| İstenen güç, aroma biçimi, E-kodsuz çeşni, eklenen tat, biksin, likopen, lutein ve bakırlı klorofil değerleri, küçük hesaplar | test/v190.test.js |
+| Kendi ham madde gücü, son beş parti, lot izi, tam yedek, müşteri kodunun modele ve bağlayıcıya gitmemesi | test/own-data.test.js |
+| Yeni ekranlar, 390 ve 1280 piksel | scripts/browser-own.cjs |
+
 ## Stüdyo v189 · Güç, aroma, renk laboratuvarı
 
 | Alan | Kanıt |

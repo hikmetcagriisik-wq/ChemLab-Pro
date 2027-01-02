@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
-export const FILES=['sw.js','mentor.js','designer.js','grades.js','colour-lab.js','aroma.js'];
+export const FILES=['sw.js','mentor.js','designer.js','grades.js','colour-lab.js','aroma.js','own-data.js','samples.js'];
 const hash=x=>createHash('sha256').update(x).digest('hex');
 
 // Every reading must name the commit and serve the same files; a single old answer fails the run.
