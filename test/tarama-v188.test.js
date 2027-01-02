@@ -102,3 +102,6 @@ test('vegan ve helal istek çeşnide de yanıtlanır, seçenek tek kalmaz, umami
 test('yağlı ürüne önerilen antosiyanin ton kayması notunu taşır',()=>{
  for(const q of ['beyaz çikolata için kırmızı','margarin için kırmızı','çikolata kreması için mor'])for(const r of M.design(q).routes)if(r.pigments.some(p=>/black_carrot|radish|purple_potato|red_cabbage|hibiscus|elderberry|grape_skin/.test(p)))assert.ok(r.bad.some(x=>/mora veya griye/.test(x)),q+' '+r.title);
 });
+test('sulu reçetede pudra şekeri yazmaz',()=>{
+ for(const q of ['pasta için parlatıcı','toz parlatıcı','fırın parlatıcısı','çikolata draje için parlatıcı','yoğurt için mavi','draje kaplaması için mavi','yanık şeker sıvı','tuz sirke çeşnisi'])for(const r of M.design(q).routes)if(r.pigments?.length?r.kind!=='dry':true)for(const x of r.rows)assert.ok(!/pudra/i.test(x.name),q+' '+r.title);
+});

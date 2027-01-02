@@ -6,7 +6,7 @@ Düzeltilenler: süt içeceğinin asitli içecek sayılması; krem, mint, menek�
 
 Eklenenler: 25 yeni müşteri ürünü (kendi pH, sıcaklık, doz ve ekleme anıyla), ürüne göre karamel sınıfı, peynir sütünde norbiksin kuralı, ranch, tuz-sirke ve ballı hardal çeşnileri, rehber, isteğinizin cevabı, form dersi, toz parlatıcı, çeşni türleri, 122 madde açıklaması, 8 ders, `tasarla` ve `hammadde_ara` araçlarında aynı bilgiler.
 
-- Birim testleri: 1026 test, 1025 geçti, 1 Windows testi atlandı.
+- Birim testleri: 1027 test, 1026 geçti, 1 Windows testi atlandı.
 - Tarayıcı senaryoları: 46 senaryonun tamamı çalıştırılır.
 - Uzman beklentisi: 54 bilinen ürün ve renk isteğinde sektörün alışılmış pigmenti ilk dört seçenektedir.
 - Sınanmadı: laboratuvar sonucu, gerçek model yanıtı, gerçek iPhone, resmî mevzuat metni.
