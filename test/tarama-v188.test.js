@@ -17,6 +17,7 @@ test('rehberdeki her form düğmesi tam o rengi ve formu ilk sırada verir',()=>
 test('bütün hammaddeler ve formlar öğretici biçimde anlatılır',()=>{
  for(const m of C.items){const g=G.material(m.id);for(const k of ['what','low','high','watch'])assert.ok(g[k]?.length>3,m.id+' '+k)}
  for(const k of ['water','oil','susp','ow','wo','solubil','dry','spray','glaze-oil','glaze-water','glaze-emulsion','glaze-alcohol','glaze-dry','extraction'])assert.ok(G.lesson(k,k==='dry'?'colour':'').mistake);
+ for(const k of ['spray','water','dry'])assert.ok(G.lesson(k,'fruit').mistake);
  assert.ok(F.LESSONS.length>=16);for(const l of F.LESSONS)assert.ok(l.choices[l.answer]&&l.why);
 });
 test('renk × ürün: istenen bitki ilk sırada değilse nedeni yazar',()=>{

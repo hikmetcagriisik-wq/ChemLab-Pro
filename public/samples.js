@@ -14,7 +14,9 @@
   ['Karamel renk',['Kola için E150d karamel rengi','Ekmek için E150a karamel rengi']],
   ['Cips ve sos çeşnisi',['MSG içermeyen mango ve acı biberli cips çeşnisi','Cheddar peynir sosu tozu']],
   ['Et ve tavuk çeşnisi',['Soya ve gluten içermeyen köfte çeşnisi','Limonlu ve kekikli tavuk çeşnisi']],
+  ['Çerez kaplama ve özel tat',['Ayçekirdeği kaplama sosu tozu','Cips için acılı taco çeşnisi']],
   ['Parlatıcı',['Çikolata draje için parlatıcı','Jelibon için yapışma önleyen yağ bazlı parlatıcı']],
+  ['Meyve tozu ve biber püresi',['Toz içecek için vişne tozu, sprey kurutma','Biber konsantresi ile tuzlu biber püresi']],
   ['Aroma verici',['Gazoz için suda çözünen limon aroması','Kraker için yağda çözünen soğan aroması']],
   ['Kolon ekstraksiyonu',['100 kg siyah havuç kolon ekstraksiyonu','50 kg aspir çiçeği ekstraksiyonu']]
  ];

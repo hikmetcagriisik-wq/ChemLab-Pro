@@ -234,7 +234,10 @@
  // only where the customer uses it, so neither its recipe nor the offer list may open instead.
  function order(t,text){
   if(/neden|niye|nasil|nedir|sorun|problem|ayris|cokuy|coktu|kontrol|analiz|olcum|olcul|indeks|sertifika|kalite|haccp|satabilir|ihracat|maliyet|yorumla|esitle|reaktor|pisir|\bfark/.test(t))return false;
-  const b=M.parse(text);if(b.family==='seasoning')return /sos\w* toz|toz sos/.test(t);if(b.family!=='colour')return false;
+  // “Müşterim cips üretiyor, barbekü çeşnisi istiyor” already says what to make. “Ne önerirsin” does not.
+  const ask=/hangi|oner|teklif|numune|ne sat|musteri bul/.test(t),b=M.parse(text);
+  if(['seasoning','glaze','aroma'].includes(b.family))return (b.family==='glaze'||b.fruit||/musteri/.test(t))&&!ask||/sos\w* toz|toz sos/.test(t);if(b.family!=='colour')return false;
+  if(b.asked&&!ask&&/musteri|\bicin\b/.test(t))return true;
   return b.named.length>0&&(b.asked&&(!!b.want||/\bicin\b|bazli|cozunen|dagilan|ogutulmus|emulsiyon|sprey|\btoz/.test(t))||!!b.want&&!!b.app&&/\bicin\b/.test(t)||/(?:^|[^0-9])150 ?[abcd]\b/.test(t)&&!!b.app&&!/uret/.test(t));
  }
  function understand(input,opts={}){
@@ -250,7 +253,7 @@
   const bad=trouble(t);if(bad)return {...base,intent:'trouble',trouble:bad,ph:n(t,LAB[0][1]),system:/\bo ?\/? ?w\b/.test(t)?'ow':/\bw ?\/? ?o\b/.test(t)?'wo':null,app:M.parse(text).app||null};
   const p=product(t);if(p)return {...base,intent:'product',product:p,batchKg:opts.batchKg||batch(t)||1};
   if(goals.length&&/\b(bu|recete|formul|urun)|dusur|azalt|artir|uzat/.test(t)&&!/icin|tasarla|uret/.test(t))return {...base,intent:'improve'};
-  const colour=/renk|boya|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|karoten|biksin|gardenya|murver|hibiskus|ispanak|klorofil|antosiyanin|kurkumin|lutein|likopen/;
+  const colour=/reng|renk|boya|sarisi|mavisi|yesili|kirmizisi|turkuaz|gam arabik|gomalak|sellak|kaplama|muhurleme|yapismay?a? onle|meyve (?:tozu|suyu tozu)|puresi|posasi|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|karoten|biksin|gardenya|murver|hibiskus|ispanak|klorofil|antosiyanin|kurkumin|lutein|likopen/;
   if(!colour.test(t)&&!opts.family)return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
   return {...base,intent:'design'};
  }

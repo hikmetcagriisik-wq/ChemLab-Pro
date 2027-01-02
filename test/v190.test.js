@@ -6,7 +6,7 @@ const near=(a,b,t=1e-6)=>assert.ok(Math.abs(a-b)<=t,a+' ≠ '+b),top=q=>M.design
 // Every product family of the factory, two customer requests each.
 const EXPECT={
  'Su bazlı renklendirici':['water','water'],'Berrak, suda çözünen (WS)':['solubil','solubil'],'Yağ bazlı (OS)':['oil','oil'],'Yağda öğütülmüş':['susp','susp'],'Emülsiyon O/W':['ow','ow'],'Emülsiyon W/O':['wo','wo'],
- 'Sprey kurutma: besleme ve toz':['spray','spray'],'Kuru karışım':['dry','dry'],'Karamel renk':['water','water'],'Cips ve sos çeşnisi':['dry','dry'],'Et ve tavuk çeşnisi':['dry','dry'],'Parlatıcı':['glaze-water','glaze-oil'],'Aroma verici':['water','oil'],'Kolon ekstraksiyonu':['extraction','extraction']};
+ 'Sprey kurutma: besleme ve toz':['spray','spray'],'Kuru karışım':['dry','dry'],'Karamel renk':['water','water'],'Cips ve sos çeşnisi':['dry','dry'],'Et ve tavuk çeşnisi':['dry','dry'],'Çerez kaplama ve özel tat':['dry','dry'],'Parlatıcı':['glaze-water','glaze-oil'],'Meyve tozu ve biber püresi':['spray','water'],'Aroma verici':['water','oil'],'Kolon ekstraksiyonu':['extraction','extraction']};
 test('sample requests cover every product family twice',()=>{assert.deepEqual(SAMPLES.map(x=>x[0]),Object.keys(EXPECT));assert.ok(SAMPLES.every(x=>x[1].length===2))});
 for(const [name,list] of SAMPLES)test('customer request: '+name,()=>{
  list.forEach((q,i)=>{const d=M.design(q),r=d.routes[0];

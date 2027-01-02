@@ -51,7 +51,7 @@ async function run(width){
   await side.locator('[data-rd-go=danisman]').click();
   const agents=(a,b,d,e,f)=>[['research','Araştırmacı',a],['design','Baş formülatör',b],['calc','Hesap denetçisi',d],['review','Proses denetçisi',e],['chief','Koordinatör',f]].map(([id,name,state])=>({id,name,role:'',state,note:'sentetik',by:id==='design'?'Claude':undefined}));
   view={state:'run',agents:agents('done','run','wait','wait','wait'),calls:1,models:[]};
-  await tell('GİZLİMARKA yoğurt için pembe');await team.locator('li[data-s=run]').waitFor();assert.equal(await team.locator('li').count(),8);
+  await tell('GİZLİMARKA yoğurt için pembe');await team.locator('li[data-id=design][data-s=run]').waitFor();assert.equal(await team.locator('li').count(),8);
   assert.equal(sent.length,1);assert.doesNotMatch(sent[0],/GİZLİ|MARKA/i);await fits('running');
   const made=await p.evaluate(()=>{const r=CLMentor.design('yoğurt için pembe').routes.find(x=>CLStudio.KINDS.colour[x.kind]);return {title:'Sentetik tasarım',kind:r.kind,rows:r.rows.map(x=>({id:x.id,pct:x.pct,why:'Sentetik neden'})),steps:[{title:'Karıştır',how:'25 °C, 10 dakika',why:'Sentetik'}],better:'',risks:[],tests:[],sources:[]}});
   design={analysis:'<b>Sentetik</b> gerekçe',recipes:[made],products:[]};

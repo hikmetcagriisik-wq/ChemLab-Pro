@@ -17,7 +17,7 @@
   lutein_cwd:['%10 suda dağılan toz (CWS)',10,'% lutein'],
   lycopene:['%10 yağda öğütülmüş form',10,'% likopen'],lycopene_cwd:['%10 suda dağılan form (CWD)',10,'% likopen'],
   annatto_bixin:['%10 yağda öğütülmüş form',10,'% biksin'],annatto_norbixin:['%20 toz',20,'% norbiksin'],
-  cu_chlorophyll:['%15 yağda çözünen ekstrakt',15,'% bakır klorofil'],chlorophyll:['%10 yağda çözünen ekstrakt',10,'% klorofil'],cu_chlorophyllin:['%95 toz (sodyum tuzu)',95,'% bakır klorofilin'],
+  cu_chlorophyll:['%15 yağda çözünen ekstrakt',15,'% bakır klorofil'],chlorophyll:['%10 yağda çözünen ekstrakt',10,'% klorofil'],cu_chlorophyllin:['%95 toz (sodyum tuzu)',95,'% bakır klorofilin'],chlorophyllin:['%95 toz (potasyum tuzu)',95,'% klorofilin'],
   carmine:['%50 karminik asitli toz',50,'% karminik asit'],beet:['yüksek renkli sıvı konsantre, %0,7 betanin',.7,'% betanin'],beet_juice:['konsantre pancar suyu, %0,3 betanin',.3,'% betanin'],beet_powder:['konsantreden kurutulmuş toz, %0,8 betanin',.8,'% betanin'],black_carrot_powder:['sprey kurutulmuş toz, 12 CU',12,'CU'],
   black_carrot:['reçineyle saflaştırılmış konsantre, 40 CU',40,'CU'],purple_potato:['reçineyle saflaştırılmış konsantre, 20 CU',20,'CU'],red_cabbage:['reçineyle saflaştırılmış konsantre, 25 CU',25,'CU'],red_radish:['reçineyle saflaştırılmış konsantre, 40 CU',40,'CU'],grape_skin:['antosiyanin konsantresi, 10 CU',10,'CU'],elderberry:['antosiyanin konsantresi, 25 CU',25,'CU'],hibiscus:['antosiyanin konsantresi, 5 CU',5,'CU'],
   black_carrot_juice:['65 °Bx konsantre su, 10 CU',10,'CU'],purple_potato_juice:['65 °Bx konsantre su, 6 CU',6,'CU'],red_cabbage_juice:['65 °Bx konsantre su, 6 CU',6,'CU'],radish_juice:['65 °Bx konsantre su, 7 CU',7,'CU'],
@@ -27,13 +27,13 @@
  const FORMS={
   paprika:[[40000,'oleorezin, 40.000 CU'],[60000,'oleorezin, 60.000 CU'],[150000,'oleorezin, 150.000 CU']],
   lutein:[[10,'%10 yağda öğütülmüş form'],[21,'%40 lutein esteri, yağda (≈ %21 lutein)'],[30,'%30 yağda öğütülmüş form']],lutein_cwd:[[5,'%5 suda dağılan toz'],[20,'%20 suda dağılan toz']],
-  beta_carotene:[[20,'%20 yağda öğütülmüş form'],[10,'%10 yağda öğütülmüş form']],beta_carotene_cwd:[[1,'%1 suda dağılan toz'],[20,'%20 suda dağılan toz (CWD)']],
+  beta_carotene:[[96,'%96 kristal toz'],[20,'%20 yağda öğütülmüş form'],[10,'%10 yağda öğütülmüş form']],beta_carotene_cwd:[[1,'%1 suda dağılan toz'],[20,'%20 suda dağılan toz (CWD)']],
   lycopene:[[6,'%6 domates oleorezini'],[20,'%20 yağda öğütülmüş form']],lycopene_cwd:[[5,'%5 suda dağılan form'],[20,'%20 suda dağılan toz']],
   annatto_bixin:[[5,'%5 yağda öğütülmüş form'],[20,'%20 yağda öğütülmüş form']],annatto_norbixin:[[5,'%5 sıvı'],[40,'%40 toz']],
   cu_chlorophyll:[[10,'%10 yağda çözünen macun'],[17,'%17 yağda çözünen macun']],carmine:[[20,'%20 toz'],[52,'%52 suda çözünen toz'],[60,'%60 toz']],curcumin:[[90,'%90 toz'],[8,'%8 polisorbatta çözülmüş hazır sıvı']],
   black_carrot:[[10,'sıvı konsantre, 10 CU'],[25,'sıvı konsantre, 25 CU'],[90,'saflaştırılmış toz (E163), 90 CU']],black_carrot_juice:[[6,'65 °Bx konsantre su, 6 CU'],[9,'65 °Bx konsantre su, 9 CU'],[12,'65 °Bx konsantre su, 12 CU']],black_carrot_powder:[[6,'sprey kurutulmuş toz, 6 CU'],[9,'sprey kurutulmuş toz, 9 CU']],
   red_radish:[[20,'sıvı konsantre, 20 CU'],[90,'saflaştırılmış toz, 90 CU']],purple_potato:[[60,'saflaştırılmış toz, 60 CU']],red_cabbage:[[60,'saflaştırılmış toz, 60 CU']],elderberry:[[60,'saflaştırılmış toz, 60 CU']],hibiscus:[[12,'ekstrakt tozu, 12 CU'],[25,'yüksek güçlü ekstrakt tozu, 25 CU']],grape_skin:[[30,'ekstrakt tozu, 30 CU']],
-  beet:[[.5,'sıvı konsantre, %0,5 betanin'],[1,'yüksek renkli konsantre, %1 betanin']],beet_juice:[[.5,'konsantre pancar suyu, %0,5 betanin']],beet_powder:[[.33,'sprey kurutulmuş toz, %0,33 betanin'],[.6,'sprey kurutulmuş toz, %0,6 betanin']],
+  beet:[[.5,'sıvı konsantre, %0,5 betanin'],[1,'yüksek renkli konsantre, %1 betanin']],beet_juice:[[.5,'konsantre pancar suyu, %0,5 betanin']],beet_powder:[[.33,'sprey kurutulmuş toz, %0,33 betanin'],[.6,'sprey kurutulmuş toz, %0,6 betanin'],[2,'yüksek renkli toz, %2 betanin (≈ 22 CU)']],
   spirulina:[[6,'E6 sınıfı toz, 6 CU'],[25,'E25 sınıfı toz, 25 CU'],[40,'E40 sınıfı toz, 40 CU']],safflower:[[40,'sıvı ekstrakt, 40 CU'],[160,'yüksek güçlü toz, 160 CU']]};
  // Dissolved and suspended solids of the raw material, needed for spray feeds and powder yield.
  const SOLID={black_carrot:.4,purple_potato:.4,red_cabbage:.4,red_radish:.4,grape_skin:.4,elderberry:.4,hibiscus:.4,beet:.6,caramel_a:.7,caramel_c:.65,caramel_d:.62,burnt_sugar:.72,malt_extract:.78,tomato_col:.3};
@@ -41,7 +41,7 @@
  const solid=(id,assay)=>{const m=get(id);if(assay>=50&&SOLID[id]===.4)return .95;return SOLID[id]??(/_juice$/.test(id)?.65:m.phase==='oil'?1:RAW[id]||m.phase==='dispersion'||m.pilot?.[1]<=25?.95:.4)};
  // Peak used to check the strength of the finished colour: [nm, E1%1cm of the pure pigment or null, solvent].
  const READ={curcumin:[426,1607,'etanol'],paprika:[462,2100,'aseton'],beta_carotene:[455,2500,'siklohekzan'],beta_carotene_cwd:[455,2500,'siklohekzan (önce sıcak suda açın, sonra çekin)'],annatto_norbixin:[482,2870,'%0,5 potasyum hidroksit'],beet:[535,1120,'pH 5,0 tampon'],beet_juice:[535,1120,'pH 5,0 tampon'],beet_powder:[535,1120,'pH 5,0 tampon'],carmine:[494,139,'seyreltik hidroklorik asit'],
-  lutein:[445,2550,'kloroform ve etanol (1:9) veya hekzan, etanol, aseton (80:10:10)'],lutein_cwd:[445,2550,'kloroform ve etanol (1:9), önce sıcak suda açın, sonra çekin'],lycopene:[472,null,'yönteminizdeki çözücü'],lycopene_cwd:[472,null,'yönteminizdeki çözücü'],annatto_bixin:[487,3090,'aseton (önce az tetrahidrofuranda çözün)'],cu_chlorophyll:[422,540,'kloroform (çeker ocakta) veya yönteminizdeki çözücü'],chlorophyll:[409,null,'yönteminizdeki çözücü'],cu_chlorophyllin:[405,565,'pH 7,5 tampon'],turmeric_root:[426,1607,'etanol'],
+  lutein:[445,2550,'kloroform ve etanol (1:9) veya hekzan, etanol, aseton (80:10:10)'],lutein_cwd:[445,2550,'kloroform ve etanol (1:9), önce sıcak suda açın, sonra çekin'],lycopene:[472,null,'yönteminizdeki çözücü'],lycopene_cwd:[472,null,'yönteminizdeki çözücü'],annatto_bixin:[487,3090,'aseton (önce az tetrahidrofuranda çözün)'],cu_chlorophyll:[422,540,'kloroform (çeker ocakta) veya yönteminizdeki çözücü'],chlorophyll:[409,null,'yönteminizdeki çözücü'],cu_chlorophyllin:[405,565,'pH 7,5 tampon'],chlorophyllin:[405,null,'pH 9,0 tampon'],turmeric_root:[426,1607,'etanol'],
   black_carrot:[520,null,'pH 3,0 tampon'],spirulina:[618,null,'pH 6,0 tampon'],spirulina_acid:[618,null,'pH 6,0 tampon'],safflower:[403,null,'pH 5,0 tampon']};
  for(const id of ['purple_potato','red_cabbage','red_radish','grape_skin','elderberry','hibiscus','black_carrot_juice','black_carrot_powder','purple_potato_juice','red_cabbage_juice','radish_juice'])READ[id]=READ.black_carrot;
 
@@ -66,6 +66,8 @@
   lyeGly:{fam:'lye',name:'Gliserinli',e:'koh:.1x glycerin:12 water:=',when:'Propilen glikol istenmiyorsa.'},
   greenLye:{fam:'greenLye',name:'Propilen glikollü',e:'koh:.1x mpg:12 water:=',when:'Parlak yeşil, soğukta akışkan.'},
   greenGly:{fam:'greenLye',name:'Gliserinli',e:'koh:.1x glycerin:18 water:=',when:'Propilen glikol istenmiyorsa.'},
+  mgLye:{fam:'greenLye',name:'Propilen glikollü',e:'koh:.2x mpg:12 water:=',when:'Bakırsız yeşil, soğukta akışkan. Alkali kalmalıdır.'},
+  mgPs:{fam:'greenLye',name:'Polisorbatlı, yüksek güç',e:'koh:.2x ps80:30 mpg:18 water:=',when:'Ürüne girince dibe çökmeyi azaltır. İlk saatlerde jelleşir, sonra açılır.'},
   greenPs:{fam:'greenLye',name:'Polisorbatlı, hafif asit denemesi',e:'koh:.1x ps80:20 mpg:10 water:=',when:'pH 4–5 ürününde çökmeyi geciktirmek için denenir. 7 gün çökme testi şarttır.'},
   carmineLye:{fam:'carmineLye',name:'Gliserinli',e:'koh:.13x glycerin:45 water:=',when:'Nötr üründe berrak, ısıya dayanıklı kırmızı.'},
   carmineMpg:{fam:'carmineLye',name:'Propilen glikollü',e:'koh:.13x mpg:30 glycerin:10 water:=',when:'Soğuk depoda daha akışkan.'},
@@ -78,6 +80,7 @@
   psGly:{fam:'psGly',name:'Gliserin ve suyla seyreltilmiş',e:'ps80:7x toco_mix:.1 glycerin:=.62 water:=.38',when:'Daha az polisorbat taşır, düşük güçte ekonomik.'},
   psOil:{fam:'psOil',name:'Polisorbat 80 ve gliserin',e:'ps80:1.8x toco_mix:.2 glycerin:=',when:'Yağlı renk suda berrağa yakın açılır.'},
   psOilMpg:{fam:'psOil',name:'Polisorbat 80 ve propilen glikol',e:'ps80:1.5x toco_mix:.2 mpg:=',when:'Daha akışkan, salamura ve marinat için.'},
+  psOilMax:{fam:'psOil',name:'Az polisorbatlı, en yüksek güç',e:'toco_mix:.2 ps80:=',when:'%8 ve üstü güç için. Suda berrak değil, ince bulutlu açılır.'},
   psOilNeat:{fam:'psOil',name:'Yalnız polisorbat 80',e:'toco_mix:.2 ps80:=',when:'En güçlü form. Kıvamlıdır, sıcakken doldurulur.'},
   psChl:{fam:'psOil',name:'Polisorbat 80 ve gliserin',e:'ps80:3.5x toco_mix:.1 glycerin:=',when:'Yağlı yeşili berrağa yakın açar.'},
   // oil phase
@@ -121,24 +124,24 @@
  const PLAN={
   water:{black_carrot:plan('4 8 14|acid acidSyrup acidLean'),purple_potato:plan('3 6 10|acid acidSyrup acidLean'),red_cabbage:plan('3 6 10|acid acidSyrup acidLean'),red_radish:plan('4 8 13|acid acidSyrup acidLean'),elderberry:plan('3 6 10|acid acidSyrup acidLean'),grape_skin:plan('2 4 6|acid acidSyrup acidLean'),hibiscus:plan('1 2 3|acid acidSyrup acidLean'),
    beet:plan('.25 .35 .45|beet beetSyrup'),carmine:plan('2 3 4|carmineLye carmineMpg carmineWs'),spirulina:plan('2 3 4|blue blueGlucose blueTre'),spirulina_acid:plan('1.2 1.7 2.2|blue blueGlucose'),safflower:plan('6 10 15|saff saffSyrup'),
-   cu_chlorophyllin:plan('3 5 8|greenLye greenGly greenPs'),annatto_norbixin:plan('1 2.5 4|lye lyeGly'),beta_carotene_cwd:plan('1 2 3|cwd cwdGly'),lycopene_cwd:plan('1 2 3|cwd cwdGly'),lutein_cwd:plan('.5 1 2|cwd cwdGly')},
+   cu_chlorophyllin:plan('3 5 8|greenLye greenGly greenPs'),chlorophyllin:plan('3 5 10|mgLye mgPs'),annatto_norbixin:plan('1 2.5 4|lye lyeGly'),beta_carotene_cwd:plan('1 2 3|cwd cwdGly'),lycopene_cwd:plan('1 2 3|cwd cwdGly'),lutein_cwd:plan('.5 1 2|cwd cwdGly')},
   clean:{black_carrot_juice:plan('2.5 4 7|juice juiceGly'),purple_potato_juice:plan('1.5 3 4.5|juice juiceGly'),red_cabbage_juice:plan('1.5 3 4.5|juice juiceGly'),radish_juice:plan('2 3.5 5.5|juice juiceGly'),beet_juice:plan('.15 .21 .25|beetJuice'),safflower:plan('6 10 15|saffSyrup saff')},
-  solubil:{curcumin:plan('3 5 7.5|psMpg psGly psNeat'),paprika:plan('15000 25000 33000|psOil psOilMpg psOilNeat'),cu_chlorophyll:plan('1 2 3|psChl'),chlorophyll:plan('.5 1 1.8|psChl')},
-  oil:{curcumin:plan('4 6 9|mill millLec'),lutein:plan('1 2 4|oil'),beta_carotene:plan('1 3 6|oil'),lycopene:plan('.5 1 2|oil'),annatto_bixin:plan('1 2.5 4|oil'),paprika:plan('20000 40000 60000|oilRose oil'),cu_chlorophyll:plan('2 4 6|oil'),chlorophyll:plan('1 2 4|oil')},
+  solubil:{curcumin:plan('3 5 7.5|psMpg psGly psNeat'),paprika:plan('15000 25000 33000|psOil psOilMpg psOilNeat psOilMax'),cu_chlorophyll:plan('1 2 3|psChl'),chlorophyll:plan('.5 1 1.8|psChl')},
+  oil:{curcumin:plan('4 6 9|mill millLec'),lutein:plan('1 2 4|oil'),beta_carotene:plan('1 3 6|oil mill'),lycopene:plan('.5 1 2|oil'),annatto_bixin:plan('1 2.5 4|oil'),paprika:plan('20000 40000 60000|oilRose oil'),cu_chlorophyll:plan('2 4 6|oil'),chlorophyll:plan('1 2 4|oil')},
   susp:{spirulina:plan('2.5 4 6|mill millLec'),safflower:plan('10 20 30|mill millLec'),carmine:plan('5 8 10|mill millLec'),beet_powder:plan('.12 .2 .27|mill millLec'),black_carrot_powder:plan('1.5 3 4|mill millLec'),vegetable_carbon:plan('8 12 18|mill millLec')},
   wo:{black_carrot:plan('5 9 14|wo woLec'),purple_potato:plan('3 5.5 7.5|wo woLec'),red_cabbage:plan('3.5 7 9.5|wo woLec'),red_radish:plan('5 9 14|wo woLec'),elderberry:plan('3.5 7 9.5|wo woLec'),grape_skin:plan('1.5 3 3.8|wo woLec'),hibiscus:plan('.8 1.4 1.9|wo woLec'),beet:plan('.12 .2 .27|woBeet'),
-   spirulina:plan('1.2 2 2.6|woBlue'),spirulina_acid:plan('.7 1.1 1.4|woBlue'),safflower:plan('5 10 18|woPowder'),carmine:plan('1.5 3 4|woLye'),cu_chlorophyllin:plan('2 5 7.5|woLye'),annatto_norbixin:plan('.6 1.3 1.7|woLye')},
+   spirulina:plan('1.2 2 2.6|woBlue'),spirulina_acid:plan('.7 1.1 1.4|woBlue'),safflower:plan('5 10 18|woPowder'),carmine:plan('1.5 3 4|woLye'),cu_chlorophyllin:plan('2 5 7.5|woLye'),chlorophyllin:plan('2 4 7|woLye'),annatto_norbixin:plan('.6 1.3 1.7|woLye')},
   ow:{paprika:plan('5000 8000 12000|gum osa'),lutein:plan('.5 1 1.5|gum osa'),beta_carotene:plan('.5 1 1.8|gum osa'),lycopene:plan('.3 .6 1|gum osa'),annatto_bixin:plan('.3 .6 1|gum osa'),curcumin:plan('.7 1.4 1.9|gum osa'),cu_chlorophyll:plan('.5 1 1.5|gum osa'),chlorophyll:plan('.5 .9 1.3|glyOil osaMild')}
  };
  // Spray dried: grades are carrier solids per part of colour solids, from the weakest powder to the strongest.
  const spr=(ids,g,s)=>all(ids,g+'|'+s);
  PLAN.spray={...spr('black_carrot purple_potato red_cabbage red_radish elderberry grape_skin hibiscus','4 1.3 .3','sprMd sprGum sprLow'),...spr('beet','2.6 1.7 1.2','sprMd sprLow sprGum'),...spr('safflower','8 3 1','sprMd sprGum'),...spr('spirulina spirulina_acid','3 1.6 .9','sprBlue sprBlueMd'),
-  ...spr('carmine','14 8 4','sprLye'),...spr('cu_chlorophyllin','16 8 4','sprLye'),...spr('annatto_norbixin','9 5 3','sprLye'),...spr('paprika lutein beta_carotene lycopene annatto_bixin cu_chlorophyll chlorophyll','4.5 3 2.2','sprOsa sprGumOil'),...spr('curcumin','24 14 9','sprOsa sprGumOil'),...spr('beta_carotene_cwd lycopene_cwd lutein_cwd','19 9 4','sprMd sprLow')};
+  ...spr('carmine','14 8 4','sprLye'),...spr('cu_chlorophyllin chlorophyllin','16 8 4','sprLye'),...spr('annatto_norbixin','9 5 3','sprLye'),...spr('paprika lutein beta_carotene lycopene annatto_bixin cu_chlorophyll chlorophyll','4.5 3 2.2','sprOsa sprGumOil'),...spr('curcumin','24 14 9','sprOsa sprGumOil'),...spr('beta_carotene_cwd lycopene_cwd lutein_cwd','19 9 4','sprMd sprLow')};
  PLAN.sprayClean={...spr('black_carrot_juice purple_potato_juice red_cabbage_juice radish_juice beet_juice','2.4 1.6 1.1','sprMd sprLow'),...spr('safflower','8 3 1','sprMd sprLow')};
  // Solids the feed can carry and still atomise.
  const FEED={spray:35,sprayCold:22,sprayLye:28,sprayOil:35};
  const dry=text=>Object.fromEntries(text.split(';').map(x=>{const [ids,g,s]=x.trim().split('|');return ids.split(' ').map(id=>[id,plan(g+'|'+(s||'dryMd drySugar drySalt'))])}).flat());
- PLAN.dry=dry('black_carrot red_radish|6 12 20;purple_potato|3 6 10;red_cabbage elderberry|4 8 13;grape_skin|2 4 6;hibiscus|1 2 3;beet|.1 .2 .35;spirulina|3 6 10;spirulina_acid|2 3.5 6;safflower|10 25 50;carmine|2 4 8;cu_chlorophyllin|6 11 24;annatto_norbixin|1 2 4;curcumin|.5 1 3;paprika|4000 6500 9000|plateSalt plateMd;beta_carotene|.5 1 2|plateSalt plateMd;lutein|.4 .8 1.6|plateSalt plateMd;lycopene|.2 .5 .9|plateSalt plateMd;annatto_bixin|.2 .5 .8|plateSalt plateMd;cu_chlorophyll|.3 .7 1.2|plateSalt plateMd;chlorophyll|.2 .5 .8|plateSalt plateMd');
+ PLAN.dry=dry('black_carrot red_radish|6 12 20;purple_potato|3 6 10;red_cabbage elderberry|4 8 13;grape_skin|2 4 6;hibiscus|1 2 3;beet|.1 .2 .35;spirulina|3 6 10;spirulina_acid|2 3.5 6;safflower|10 25 50;carmine|2 4 8;cu_chlorophyllin chlorophyllin|6 11 24;annatto_norbixin|1 2 4;curcumin|.5 1 3;paprika|4000 6500 9000|plateSalt plateMd;beta_carotene|.5 1 2|plateSalt plateMd;lutein|.4 .8 1.6|plateSalt plateMd;lycopene|.2 .5 .9|plateSalt plateMd;annatto_bixin|.2 .5 .8|plateSalt plateMd;cu_chlorophyll|.3 .7 1.2|plateSalt plateMd;chlorophyll|.2 .5 .8|plateSalt plateMd');
  PLAN.dryClean=dry('black_carrot_juice|3 5 7.5|dryClean dryCleanSugar;purple_potato_juice red_cabbage_juice|1.8 3 4.5|dryClean dryCleanSugar;radish_juice|2 3.5 5|dryClean dryCleanSugar;beet_juice|.08 .14 .22|dryClean dryCleanSugar;safflower|10 25 50|dryClean dryCleanSugar');
  PLAN.suspClean={spirulina:plan('2.5 4 6|millBare'),safflower:plan('10 20 30|millBare'),beet_powder:plan('.12 .2 .27|millBare'),black_carrot_powder:plan('1.5 3 4|millBare')};
  const SALTY=new Set(['meat','snack','sauce','mayo','cheese','fish','vmeat','soup','mustard','pickle','soy']),SUGARY=new Set(['gummy','candy','bakery','icecream','yogurt','milk','drink','cream','jam','jelly','marsh','pan','gum','floss','sorbet','pudding','whip','cola','halva','cereal']);
@@ -147,10 +150,12 @@
  // In a product above pH 4.5 the glycerol emulsion is stronger and keeps without a preservative.
  const GLY={paprika:plan('10000 20000 24000|gly gum osa'),lutein:plan('1 2 3|glyOil gum osa'),beta_carotene:plan('1 3 5|glyOil gum osa'),lycopene:plan('.5 1 1.8|glyOil gum osa'),annatto_bixin:plan('.5 1 1.8|glyOil gum osa')};
  // Largest share of the raw material that the system still carries, used when the drum is weak.
- const ROOM={acid:80,acidSyrup:80,acidLean:60,juice:90,juiceGly:88,beet:82,beetSyrup:82,beetJuice:90,blue:26,blueGlucose:30,blueTre:24,saff:45,saffSyrup:40,lye:30,lyeGly:30,greenLye:12,greenGly:12,greenPs:8,carmineLye:14,carmineMpg:14,carmineWs:26,dryMd:85,drySugar:85,drySalt:85,dryClean:90,dryCleanSugar:90,plateSalt:10,plateMd:12,cwd:40,cwdGly:40,psMpg:8.2,psNeat:10.5,psGly:5,psOil:35.5,psOilMpg:39,psOilNeat:46,psChl:22,oil:85,oilRose:85,mill:36,millLec:36,millBare:35,wo:40,woLec:40,woBeet:40,woBlue:15,woPowder:19,woLye:10,gly:24,glyOil:20,gum:14,osa:12,osaMild:13};
+ const ROOM={acid:80,acidSyrup:80,acidLean:60,juice:90,juiceGly:88,beet:82,beetSyrup:82,beetJuice:90,blue:26,blueGlucose:30,blueTre:24,saff:45,saffSyrup:40,lye:30,lyeGly:30,greenLye:12,greenGly:12,mgLye:12,mgPs:12,greenPs:8,carmineLye:14,carmineMpg:14,carmineWs:26,dryMd:85,drySugar:85,drySalt:85,dryClean:90,dryCleanSugar:90,plateSalt:10,plateMd:12,cwd:40,cwdGly:40,psMpg:8.2,psNeat:10.55,psGly:5,psOil:35.5,psOilMpg:39,psOilNeat:46,psOilMax:68,psChl:22,oil:88.5,oilRose:85,mill:36,millLec:36,millBare:35,wo:40,woLec:40,woBeet:40,woBlue:15,woPowder:19,woLye:10,gly:24,glyOil:20,gum:14,osa:12,osaMild:13};
 
  const pick=(p,b)=>p?{g:p.g,s:order(p.s,b)}:null;
  const planFor=(kind,id,b={},pure=false)=>kind==='dry'?pick((pure?PLAN.dryClean:PLAN.dry)[id],b):kind==='spray'&&pure?PLAN.sprayClean[id]||null:kind==='water'&&pure?PLAN.clean[id]||null:pure?(kind==='susp'?PLAN.suspClean[id]||null:null):kind==='ow'&&GLY[id]&&!b.cloud&&(b.ph==null||b.ph>=4.5)?GLY[id]:PLAN[kind]?.[id]||null;
+ // Pure crystals go through the mill; the milled commercial form is only diluted.
+ const carriersOf=(p,id,power)=>id==='beta_carotene'&&p.s.includes('mill')?p.s.filter(k=>(k==='mill')===(power>=90)):p.s;
  const baseOil=b=>b.spread?'ho_sunflower':b.choco?'cocoa_butter':'ho_sunflower';
  // A spray feed: colour solids, carrier solids and water that leaves, with the powder it gives at 4 % moisture.
  function solveSpray({id,target,assay,system,b={},pure=false}){
@@ -172,7 +177,7 @@
   const p=planFor(kind,id,b,pure),raw=RAW[id];if(!p||!raw)return null;
   const power=assay>0?assay:raw[1],want=target>0?target:p.g[1],load=want/power*100;
   // A wanted strength decides the carrier: the first system that can hold it, otherwise the roomiest one.
-  const key=system&&p.s.includes(system)?system:p.s.find(k=>load<=ROOM[k]+1e-9&&!(k==='carmineWs'&&!(target>0)))||p.s.reduce((a,k)=>ROOM[k]>ROOM[a]?k:a),sys=SYS[key];
+  const can=carriersOf(p,id,power),key=system&&can.includes(system)?system:can.find(k=>load<=ROOM[k]+1e-9&&!(k==='carmineWs'&&!(target>0)))||can.reduce((a,k)=>ROOM[k]>ROOM[a]?k:a),sys=SYS[key];
   let pct=want/power*100;const ceiling=ROOM[key],limited=pct>ceiling+1e-9;if(limited)pct=ceiling;
   pct=round(pct,2);
   const rows=[{id,pct}],rest=[];
@@ -185,11 +190,11 @@
   const last=rows.at(-1);last.pct=round(100-rows.slice(0,-1).reduce((a,r)=>a+r.pct,0),3);
   // A strong grade leaves less room for the humectant. Where the estimate says the water is free again, sorbate goes in.
   if(!pure&&sys.fam==='acid'&&keeping(rows)?.level==='warn'){const w=rows.find(r=>r.id==='water');if(w?.pct>1){w.pct=round(w.pct-.1,3);rows.splice(-1,0,{id:'k_sorbate',pct:.1})}}
-  return {rows:rows.filter(r=>r.pct>0),key,system:sys,assay:power,unit:raw[2],strength:round(pct*power/100,4),limited,target:want,raw:raw[0],grades:p.g,systems:p.s};
+  return {rows:rows.filter(r=>r.pct>0),key,system:sys,assay:power,unit:raw[2],strength:round(pct*power/100,4),limited,target:want,raw:raw[0],grades:p.g,systems:can};
  }
  // Blends and pigments without a strength table: the same mass balance with one middle carrier ratio.
  function sprayBlend(ids,share,b={}){
-  const s=ids.reduce((a,id,i)=>a+solid(id)*share[i]/100,0),blue=ids.some(id=>/^spirulina/.test(id)),oil=ids.every(id=>get(id).phase==='oil'),lye=ids.some(id=>['carmine','cu_chlorophyllin','annatto_norbixin'].includes(id)),key=blue?'sprBlue':oil?'sprOsa':lye?'sprLye':'sprMd',sys=SYS[key],total=FEED[sys.fam],ratio=oil?3:blue?1.6:lye&&ids.length===1?8:1.5,colour=total/(1+ratio)/s,rows=ids.map((id,i)=>({id,pct:round(colour*share[i]/100,2)})),carrier=total-total/(1+ratio);
+  const s=ids.reduce((a,id,i)=>a+solid(id)*share[i]/100,0),blue=ids.some(id=>/^spirulina/.test(id)),oil=ids.every(id=>get(id).phase==='oil'),lye=ids.some(id=>['carmine','cu_chlorophyllin','chlorophyllin','annatto_norbixin'].includes(id)),key=blue?'sprBlue':oil?'sprOsa':lye?'sprLye':'sprMd',sys=SYS[key],total=FEED[sys.fam],ratio=oil?3:blue?1.6:lye&&ids.length===1?8:1.5,colour=total/(1+ratio)/s,rows=ids.map((id,i)=>({id,pct:round(colour*share[i]/100,2)})),carrier=total-total/(1+ratio);
   for(const part of sys.dry.split(' ')){const [name,w]=part.split(':=');rows.push({id:name,pct:round(carrier*(Number(w)||1)/.95,2)})}
   if(lye&&!blue)rows.push({id:'koh',pct:round(colour*.1,2)});if(ids.some(id=>get(id).phase==='oil'))rows.push({id:'toco_mix',pct:.2});
   const water=round(100-rows.reduce((a,r)=>a+r.pct,0),3);rows.push({id:'water',pct:water});
@@ -409,6 +414,8 @@
   const raw=RAW[id];if(!raw||!w||!(w.value>0))return null;const cu=raw[2]==='CU';
   if(id==='paprika')return w.unit!=='CU'?{value:w.value*PAPRIKA_CU,note:'%1 paprika, ticari adlandırmayla 10.000 CU sayıldı.'}:w.value>=1000?{value:w.value}:null;
   if(w.value>=1000)return null;
+  // No beet liquid holds 1 % betanin. The number on the label of a beet colour is its CU.
+  if(/^beet/.test(id)&&w.value>=1){const v=round(w.value/READ.beet[1]*100,4);return {value:v,note:'Pancarda “'+f(w.value)+'” ticari adlandırmadır. '+f(w.value)+' CU, yani yaklaşık %'+f(v,2)+' betanin olarak okudum.'}}
   if(cu)return {value:w.value,note:w.unit==='%'?'Bu renkte güç yüzdeyle değil CU ile satılır, '+f(w.value)+' CU olarak okudum.':''};
   if(w.unit!=='CU')return {value:w.value};
   const pure=READ[id]?.[1];return pure?{value:round(w.value/pure*100,4),note:f(w.value)+' CU, %'+f(w.value/pure*100,2)+' '+raw[2].slice(2)+' eder.'}:null;
@@ -460,7 +467,7 @@
   out.system=key;out.pure=pure;
   const doseOf=s=>g&&strength?nice(g*strength/s):null;
   const levels=r.kind==='spray'?solveSpray({id:one,b,pure,system:key,assay}).grades:p.g;out.grades=levels.map((t,i)=>{const y=solve({kind:r.kind,id:one,b,pure,system:key,assay,target:t});return y?{name:['Düşük güç','Standart','Yüksek güç'][i],target:t,strength:amount(y.strength,raw[2]),limited:y.limited,dose:doseOf(y.strength),now:Math.abs(y.strength-strength)<1e-6*Math.max(1,strength)||Math.abs(y.strength/strength-1)<.004,rows:y.rows.map(q=>({...q,name:get(q.id).name}))}:null}).filter(Boolean);
-  const fits=x=>x&&!(b.clean&&x.rows.some(q=>q.id!==one&&get(q.id).code));out.systems=p.s.map(k=>{const y=solve({kind:r.kind,id:one,b,pure,system:k,assay,target:strength});return fits(y)?{key:k,name:SYS[k].name,when:SYS[k].when,now:k===key,strength:amount(y.strength,raw[2]),limited:y.limited,coded:y.rows.some(q=>q.id!==one&&get(q.id).code),rows:y.rows.map(q=>({...q,name:get(q.id).name}))}:null}).filter(Boolean);
+  const fits=x=>x&&!(b.clean&&x.rows.some(q=>q.id!==one&&get(q.id).code));out.systems=(r.kind==='spray'?p.s:carriersOf(p,one,power)).map(k=>{const y=solve({kind:r.kind,id:one,b,pure,system:k,assay,target:strength});return fits(y)?{key:k,name:SYS[k].name,when:SYS[k].when,now:k===key,strength:amount(y.strength,raw[2]),limited:y.limited,coded:y.rows.some(q=>q.id!==one&&get(q.id).code),rows:y.rows.map(q=>({...q,name:get(q.id).name}))}:null}).filter(Boolean);
   return out;
  }
  const api={FORMS,wanted,plausible,strongerForm,aw,keeping,RAW,SOLID,solid,dryShare,sprayBlend,solveSpray,FEED,SYS,PLAN,GLY,FAM,ROOM,LIMIT,READ,planFor,solve,build,sheet,carry,reading,amount,rawLabel,relative,e1};

@@ -36,7 +36,8 @@ test('natural, clean, halal and vegan wishes are answered honestly',()=>{
  assert.ok(M.design('tereyağı aroması').routes[0].advice.some(a=>/Diasetil/.test(a.text)));
 });
 test('an unknown flavour is never replaced by another taste',()=>{
- const d=M.design('ejder meyvesi aroması');assert.ok(d.routes.every(r=>!ids(r).includes('vanillin')));assert.match(d.assumed.join(' '),/ayrı profilim yok/);
+ const named=M.design('ejder meyvesi aroması');assert.match(named.routes[0].title,/Ejder meyvesi/);assert.ok(named.routes.every(r=>!ids(r).includes('vanillin')));
+ const d=M.design('rambutan aroması');assert.ok(d.routes.every(r=>!ids(r).includes('vanillin')));assert.match(d.assumed.join(' '),/ayrı profilim yok/);
  assert.match(M.design('aroma verici tasarla').assumed.join(' '),/vanilya/);
 });
 test('a flavour plant goes to an alcohol column, a colour plant to the pigment line, a stand-in says so',()=>{

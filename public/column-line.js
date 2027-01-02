@@ -24,7 +24,7 @@
   evapC:'≤35, ultrafiltrasyon',vac:'buharlaştırma yerine membran',solids:18,brix:'Brix kullanılmaz, protein ve KM ölçülür',id:'spirulina',
   spray:{carrier:'trehalose',ratio:1,feed:20,inlet:'120–140',outlet:'55–65',moisture:5,why:'Trehaloz protein yapılı pigmenti kururken korur.'},
   why:'Protein yapılı bir pigmenttir. Sıcaklık ve asit proteini bozar, mavi kaybolur.',
-  stop:'45 °C üstü ürün, pH 4,5 altı veya mor-gri dönüş.',note:'İnce toz sabit yatağı tıkar. Karıştırmalı tank + santrifüj kullanın, kolon yalnız saflaştırma içindir.'},
+  stop:'45 °C üstü ürün, pH 4,5 altı veya mor-gri dönüş.',note:'İnce toz sabit yatağı tıkar. Karıştırmalı tank + santrifüj kullanın, kolon yalnız saflaştırma içindir.',tank:true},
  curcumin:{name:'Kurkumin (zerdeçal)',raw:'Kuru zerdeçal · 0,5–1 mm',dry:true,rawDM:90,pigment:35,rec:85,sol:110,
   route:'solvent',solvent:'Gıda sınıfı etanol %95',alt:'Aseton veya etil asetat, yalnız mevzuata uygun lisanslı hat.',ratio:6,stages:4,temp:45,hours:5,ph:'uygulanmaz',density:.80,flammable:true,
   evapC:'45–60',vac:'100–200 mbar',solids:85,brix:'Brix kullanılmaz, kalıntı çözücü ve KM ölçülür',id:'curcumin',
@@ -90,7 +90,9 @@
    sulu:{label:'sulu, reçinesiz (E-kodsuz aday)',food:true,resin:null,route:'aqueous',rec:72,solids:65,brix:'≈65 °Bx',evapC:'45–50',spray:{ratio:.8,feed:35},good:'Alkol ve reçine yok. Şeker ve tat birlikte kaldığı için renklendirici gıda adayıdır.',bad:'Renk gücü düşük, şeker yüksek. Toz daha yapışkan olur.'},
    etanollu:{label:'%40 asitli etanollü',resin:null,route:'solvent',solvent:'Gıda sınıfı etanol %40 (h/h) + sitrik asit',density:.94,flammable:true,ratio:4,rec:90,temp:40,solids:55,brix:'≈50–55 °Bx, alkol uçurulduktan sonra',good:'Renk kazanımı yüksektir, reçine gerekmez.',bad:'Yanıcı çözücü ve geri kazanım sistemi ister.'}},
   betanin:{pres:{label:'pres suyu (E-kodsuz aday)',food:true,press:true,raw:'Kırmızı pancar · ince kıyım, pres',solvent:'Arıtılmış su ile tek durulama + limon suyu',ratio:.5,stages:1,rec:62,temp:20,hours:.75,good:'En yalın yol. Az su uçurulur, enerji düşer.',bad:'Renk kazanımı daha düşük, toprak tadı ve şeker kalır.'}},
-  phycocyanin:{dondur:{label:'dondur-çöz hücre açmalı',solvent:'Soğuk su + sitrat tampon, iki dondur-çöz çevrimi',ratio:10,rec:75,hours:16,temp:10,good:'Hücre daha iyi açılır, daha az su kullanılır.',bad:'Süre ve dondurma enerjisi artar. Uzun bekleme mikrobiyoloji ister.'}},
+  phycocyanin:{dondur:{label:'dondur-çöz hücre açmalı',solvent:'Soğuk su + sitrat tampon, iki dondur-çöz çevrimi',ratio:10,rec:75,hours:16,temp:10,good:'Hücre daha iyi açılır, daha az su kullanılır.',bad:'Süre ve dondurma enerjisi artar. Uzun bekleme mikrobiyoloji ister.'},
+   yalin:{label:'yalnız suyla (E-kodsuz aday)',food:true,solvent:'Soğuk arıtılmış su',ratio:12,rec:55,hours:3,temp:20,good:'Tampon tuzu eklenmez, renklendirici gıda adayıdır.',bad:'Renk kazanımı düşer, yosun kokusu daha belirgin kalır.'}},
+  lycopene:{aseton:{label:'asetonlu',solvent:'Gıda sınıfı aseton (lisanslı kapalı tesis)',density:.79,rec:75,temp:45,good:'Suya da karıştığı için az nemli posada bile rengi çeker.',bad:'Çok yanıcıdır, konsantreye şeker ve su da taşır.'}},
   curcumin:{asetat:{label:'etil asetatlı',solvent:'Gıda sınıfı etil asetat (lisanslı kapalı tesis)',density:.90,rec:88,temp:50,good:'Şeker ve reçineyi daha az alır, kristalleştirme kolaylaşır.',bad:'Yanıcıdır, kalıntı sınırı ve koku denetimi ister.'}},
   paprika:{etanol:{label:'etanollü',solvent:'Gıda sınıfı etanol %96',density:.79,ratio:8,rec:72,temp:50,solids:85,good:'Hekzan kullanılmaz, belge talebi olan müşteriye daha uygundur.',bad:'Renk kazanımı düşer, şeker de gelir. Fazla ham madde gerekir.'}},
   lutein:{asetat:{label:'etil asetatlı',solvent:'Gıda sınıfı etil asetat (lisanslı kapalı tesis)',density:.90,rec:85,good:'Hekzan kullanılmaz.',bad:'Yanıcıdır, kazanım biraz düşer.'}},
@@ -105,7 +107,13 @@
    radish:{name:'Kırmızı turp antosiyanini',raw:'Kırmızı turp · 3–5 mm dilim',rawDM:6,pigment:.3,sol:40,range:[.11,.6],tip:'Renk kabuktadır. Turp kokusu reçine yıkaması ve vakumla azalır.'},
    elderberry:{name:'Mürver antosiyanini',raw:'Mürver meyvesi · sapsız, ezilmiş',rawDM:20,pigment:5,sol:120,range:[2,15.6],tip:'Yalnız olgun meyve kullanın. Ham meyve, sap ve çekirdek siyanojenik bileşik taşır, ısıl işlem şarttır.'},
    grape:{name:'Üzüm kabuğu antosiyanini (E163)',raw:'Kurutulmuş siyah üzüm posası · çekirdeksiz',dry:true,rawDM:90,pigment:8,sol:150,ratio:10,range:[.8,18.5],tip:'Şarap ve üzüm suyu posası sülfit taşıyabilir. Sülfiti ölçün, alerjen beyanı gerekebilir.'},
-   hibiscus:{name:'Hibiskus antosiyanini',raw:'Kurutulmuş hibiskus çanak yaprağı · 2–4 mm',dry:true,rawDM:90,pigment:25,sol:400,ratio:15,range:[25,33],tip:'Yaprağın kendi asidi pH’ı 2,5 dolayına indirir. Sitrik asidi pH ölçmeden eklemeyin.'}},
+   hibiscus:{name:'Hibiskus antosiyanini',raw:'Kurutulmuş hibiskus çanak yaprağı · 2–4 mm',dry:true,rawDM:90,pigment:25,sol:400,ratio:15,range:[25,33],tip:'Yaprağın kendi asidi pH’ı 2,5 dolayına indirir. Sitrik asidi pH ölçmeden eklemeyin.'},
+   butterfly:{name:'Kelebek sarmaşığı antosiyanini',raw:'Kurutulmuş kelebek sarmaşığı çiçeği · bütün veya iri kırık',dry:true,rawDM:90,pigment:5,sol:350,ratio:15,temp:55,ph:'5,5–6,5 (mavi), 3,0–3,5 (mor)',why:'Rengi ternatin adlı antosiyanindir. pH 6 dolayında mavi, asitte mordur.',stop:'pH 7’nin üstünde yeşile döner, 60 °C üstünde uzun beklerse solar.',tip:'Mavi istiyorsanız asit eklemeyin. Asit eklerseniz ürün mor olur.',law:'Kelebek sarmaşığı AB ve Türkiye’de izinli gıda rengi değildir, ABD’de bazı ürünlerde onaylıdır. Kilodaki 5 g pigment benim varsayımımdır, doğrulanmış bir değer bulamadım. İlk iş çiçeği ölçtürün.'}},
+  // Gardenia: 8.6 g crocins per kg is one open figure (PMC9333430, fruit after geniposide removal). Butterfly pea: no verified figure found, 5 g/kg is an assumption.
+  safflower:{gardenia:{name:'Gardenya sarısı (krosin)',raw:'Kurutulmuş gardenya meyvesi · kabuğu kırılmış, 2–4 mm',pigment:8.6,sol:320,ratio:12,temp:50,ph:'5–6',range:[8.6,8.6],
+    resin:{type:'Gıda sınıfı makro gözenekli polimerik reçine',capacity:25,wash:3,eluent:'Önce %20 etanolle renksiz genipositi atın, sonra sarıyı etanol %70 (h/h) ile alın',ethanol:70,elute:3,purity:30,loadBVh:2,eluteBVh:1},
+    why:'Krosin, suda çözünen ender karotenoitlerdendir. Meyvedeki geniposit renksizdir ama enzimle maviye döner ve sarıyı yeşertir, bu yüzden ayrılır.',stop:'Renk yeşile dönerse, ürün 60 °C’yi geçerse veya ışıkta beklerse.',tip:'Genipositi son üründe ölçün. Kalırsa sarı renk zamanla yeşile kayar.',
+    law:'Gardenya sarısı AB ve Türkiye’de izinli gıda rengi değildir. Bu hattı yalnız izin veren ülkeye ihracat için kurun, alıcıdan o ülkenin izin metnini isteyin.'}},
   chlorophyll:{spinach:{name:'Ispanak klorofili',raw:'Kurutulmuş ıspanak yaprağı · 1–3 mm'},nettle:{name:'Isırgan klorofili',raw:'Kurutulmuş ısırgan yaprağı · 1–3 mm'},alfalfa:{name:'Yonca klorofili',raw:'Kurutulmuş yonca yaprağı · 1–3 mm'}}};
  const profileOf=(id,v)=>{const p=PIGMENTS[id],x=v&&Object.hasOwn(VARIANTS,id)&&Object.hasOwn(VARIANTS[id],v)?VARIANTS[id][v]:null;return x?{...p,...x,name:p.name+' · '+x.label,spray:{...p.spray,...x.spray||{}}}:p};
  const num=(v,d)=>v===undefined||v===null||v===''?d:typeof v==='number'?v:/^\s*\d+(?:[.,]\d+)?\s*$/.test(String(v))?Number(String(v).replace(',','.')):NaN;
@@ -127,7 +135,7 @@
  function design(input={}){
   let p=Object.hasOwn(PIGMENTS,input.pigment)?profileOf(input.pigment,input.variant):null;need(p,'Pigment türünü seçin.');
   need(!input.variant||p!==PIGMENTS[input.pigment],'Bu yöntem bu pigment için tanımlı değil.');
-  const plant=Object.hasOwn(PLANT,input.pigment)&&Object.hasOwn(PLANT[input.pigment],input.plant||'')?PLANT[input.pigment][input.plant]:null;if(plant){const {name,range,tip,...rest}=plant;p={...p,...rest,name:p.name.replace(PIGMENTS[input.pigment].name,name),range,tip}}
+  const plant=Object.hasOwn(PLANT,input.pigment)&&Object.hasOwn(PLANT[input.pigment],input.plant||'')?PLANT[input.pigment][input.plant]:null;if(plant){const {name,range,tip,law,...rest}=plant;if(p.resin===null)delete rest.resin;p={...p,...rest,name:p.name.replace(PIGMENTS[input.pigment].name,name),range,tip}}
   const raw=within(num(input.rawKg,100),.01,1e6,'Ham madde (kg)'),dm=within(num(input.rawDM,p.rawDM),1,100,'Ham madde kuru maddesi (%)'),
    pigment=within(num(input.pigment_g,p.pigment),.001,900,'Pigment (g/kg)'),ratio=within(num(input.ratio,p.ratio),.5,60,'Sıvı oranı (L/kg)'),
    recovery=within(num(input.recovery,p.rec),1,100,'Kazanım (%)'),evapRate=within(num(input.evapRate,50),.1,1e6,'Evaporatör kapasitesi (kg/saat)'),
@@ -159,10 +167,13 @@
  function steps(o){
   const p=o.profile,r=o.resin,s=[];
   const add=(title,how,why,watch)=>s.push({title,how,why,watch});
-  add('Ham maddeyi hazırla',f(o.raw)+' kg '+p.raw+'. '+(p.cloud?'Yıkayın, soyun, 90 °C suda 5 dakika haşlayın, sonra kıyın.':p.dry?'Kuru, küfsüz ve yabancı maddesiz olmalı. İnce tozu eleyin.':'Yıkayın, sapını alın, eşit parçalayın.'),
-   'Eşit parça, sıvının yatağın her yerinden aynı hızda geçmesini sağlar.','İnce toz kolonu tıkar. İri parça rengi içinde tutar.');
+  add('Ham maddeyi hazırla',f(o.raw)+' kg '+p.raw+'. '+(p.cloud?'Yıkayın, soyun, 90 °C suda 5 dakika haşlayın, sonra kıyın.':p.tank?'Kuru, küfsüz ve kokusuz olmalı. Topakları 500 µm elekten geçirin.':p.dry?'Kuru, küfsüz ve yabancı maddesiz olmalı. İnce tozu eleyin.':'Yıkayın, sapını alın, eşit parçalayın.'),
+   p.tank?'Topaksız toz suda eşit ıslanır.':'Eşit parça, sıvının yatağın her yerinden aynı hızda geçmesini sağlar.',p.tank?'Bu ham madde toz olduğu için kolona doldurulmaz, tankta çekilir.':'İnce toz kolonu tıkar. İri parça rengi içinde tutar.');
   if(p.press)add('Presle','Kıyımı bez veya vidalı presle sıkın, posayı '+f(o.liquidL)+' L suyla bir kez durulayıp yeniden sıkın. Limon suyuyla pH '+p.ph+' yapın.','Su az eklendiği için sonra az su uçurulur.','Kıyımı bekletmeyin, hava rengi soldurur.');
-  else{
+  else if(p.tank){
+  add('Çözücüyü hazırla',p.solvent+': '+f(o.liquidL)+' L ('+f(o.ratio)+' L / kg ham madde). pH '+p.ph+'. Sıcaklık '+p.temp+' °C.',p.why,p.stop);
+  add('Tankta çek ve santrifüjle','Tozu karıştırırken sıvıya yavaşça verin, yavaş devirde ≈'+f(p.hours)+' saat tutun. Sonra soğutmalı santrifüjle mavi sıvıyı yeşil çamurdan ayırın.','İnce toz kolonda sıkışıp akışı durdurur. Tank ve santrifüj aynı işi tıkanmadan yapar.','Köpürtmeyin, köpük proteini bozar. Sıvının rengini 30 dakikada bir ölçün, artış durunca bitirin.');
+  }else{
   add('Kolonu doldur','Her biri yaklaşık '+f(o.bed.bedL)+' L yatak alan '+o.bed.columns+' kolon. İç çap ≈'+f(o.bed.diameter*100)+' cm, yatak boyu ≈'+f(o.bed.height*100)+' cm. Alt ve üstte paslanmaz elek.',
    'Boy/çap oranı 4 seçildi. Sıvı böylece kanal açmadan ilerler.','Doldururken bastırmayın. Üstte %25 şişme payı bırakın.');
   add('Çözücüyü hazırla',p.solvent+': '+f(o.liquidL)+' L ('+f(o.ratio)+' L / kg ham madde). '+(p.ph==='uygulanmaz'?'pH ayarı yok.':'pH '+p.ph+'.')+' Sıcaklık '+p.temp+' °C.',p.why,p.stop);

@@ -107,7 +107,7 @@
   box.append(note);if(box.childElementCount>1)host.append(box);
  }
  // What this form is, for someone who meets it for the first time.
- function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
+ function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.fruit?'fruit':d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
  function recommended(host,d,index,{crew,papers,said:notice}={}){
   const r=d.routes[index],why=new Map((r.reasons||[]).map(x=>[x.name,x.why])),kg=d.brief.batchKg||1;host.replaceChildren();
   host.append(make('h3',(crew?'Ortak reçete: ':'Önerim: ')+r.title));

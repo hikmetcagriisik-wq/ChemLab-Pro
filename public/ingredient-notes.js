@@ -17,6 +17,7 @@ riboflavin|B2 vitamini, yeşile çalan sarı kristal|Sarı soluk kalır|Çözün
 monascus|Kırmızı mayayla fermente edilmiş pirinç rengi|Kırmızı soluk kalır|Sitrinin toksini riski artar
 tartrazine|Sentetik limon sarısı boya|Sarı soluk kalır|Sınır aşımı riski
 sunset_yellow|Sentetik turuncu-sarı boya|Turuncu soluk kalır|Sınır aşımı riski
+allura_lake|Sentetik kırmızının yağda dağılan, suda çözünmeyen toz hâli|Kırmızı soluk kalır|Renk ve alüminyum sınırı aşımı riski
 allura_red|Sentetik kırmızı boya|Kırmızı soluk kalır|Sınır aşımı riski
 ponceau|Sentetik çilek kırmızısı boya|Kırmızı soluk kalır|Sınır aşımı riski
 carmoisine|Sentetik mor-kırmızı boya|Kırmızı soluk kalır|Sınır aşımı riski
@@ -159,6 +160,7 @@ lycopene_cwd|Emülgatörle sarılmış, suda açılan likopen|Pembe ve soluk kal
 tomato_col|Domates konsantresi, renk ve tat birlikte gelir|Renk açık kalır|Domates tadı ve parçacık
 chlorophyll|Yeşil bitkinin doğal klorofili|Yeşil zayıf kalır|Ot tadı gelir
 cu_chlorophyll|Bakırla kararlı hâle getirilmiş yağda çözünen yeşil|Yeşil zayıf kalır|Doz sınırı sorun olur
+chlorophyllin|Klorofilin suda çözünen bakırsız tuzu|Yeşil zayıf kalır|Ot tadı ve asitli üründe çökme
 cu_chlorophyllin|Bakır klorofilin suda çözünen tuzu|Yeşil zayıf kalır|Mavimsi ton ve doz sınırı
 spinach|Ispanaktan gelen yeşil gıda|Yeşil zayıf kalır|Ot tadı ve nitrat yükü
 caramel_a|Yalnız şekerin ısıtılmasıyla yapılan kahverengi|Kahverengi zayıf kalır|Yanık şeker tadı
@@ -263,6 +265,10 @@ aroma_ws|Aroma üreticisinin hazırladığı, suda çözünen yoğun karışım|
 aroma_os|Aroma üreticisinin hazırladığı, yağda çözünen yoğun karışım|Tat hissedilmez|Yapay ve yakıcı tat
 aroma_nat|Tek bitkiden alınmış doğal koku karışımı|Tat hissedilmez|Acılık ve yüksek maliyet
 fruit_essence|Meyve suyu koyulaştırılırken buhardan toplanan koku|Meyve taze kokmaz|Alkolsü, pişmiş koku
+peanut|Yağı alınıp öğütülmüş kavrulmuş yer fıstığı|Fıstık tadı ve gövdesi zayıf kalır|Toz yağlanır, topaklanır ve acıma hızlanır
+fruit_puree|Ezilip koyulaştırılmış, lifi içinde kalan meyve|Gövde ve lif eksik kalır|Kurutucu memesini tıkar
+pepper_conc|Suyu uçurulmuş kırmızı biber ezmesi|Renk ve tat zayıf kalır|Maliyet artar, ürün fazla koyulaşır
+pepper_pulp|Biberden geriye kalan öğütülmüş kabuk ve lif|Püre suludur, su salar|Ağızda lifli his, renk soluklaşır
 fruit_conc|Suyu uçurulmuş meyve suyu|Gövde ve ekşilik eksik|Şeker ve renk artar
 herb_dry|Kurutulup kesilmiş yaprak, kabuk, tohum veya çiçek|Koku zayıf kalır|Acı, otsu tat ve koyu renk
 vanilla_bean|Vanilya orkidesinin olgunlaştırılmış meyvesi|Vanilya zayıf|Odunsu tat ve maliyet
@@ -351,6 +357,10 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
   [['chlorophyll','spinach'],'Bilin','Asit ve ısı yeşili zeytin tonuna çevirir. Bakırlı forma geçerseniz etiket E141 olur.'],
   [['spinach'],'Satın alırken','Nitrat ve pestisit analizini isteyin.'],
   [['cu_chlorophyllin'],'Kullanmayın','Asitli içecekte düz bakır klorofilin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
+  [['chlorophyllin'],'Kullanmayın','pH 6 altındaki üründe kullanmayın, çöker ve kahverengiye döner. Ayran, yoğurt ve asitli sosta aspir ile aside dayanıklı spirulina daha doğrudur.'],
+  [['allura_lake','allura_red'],'Bilin','Sentetiktir, doğal renk sayılmaz. AB etiketinde çocukların dikkati ve davranışıyla ilgili uyarı cümlesi gerekir.'],
+  [['monascus'],'Satın alırken','Sitrinin analizi olmayan lotu almayın. AB ve Türkiye’de gıda rengi olarak izinli değildir.'],
+  [['titanium_dioxide'],'Kullanmayın','AB ve Türkiye’ye satılan gıdada kullanmayın, yasaktır.'],
   [['cu_chlorophyll','cu_chlorophyllin'],'Satın alırken','Serbest bakır miktarını gösteren analiz belgesi isteyin.'],
   [['caramel_a','caramel_c','caramel_d'],'Kullanmayın','Karamel tipini ürüne sormadan değiştirmeyin. Yanlış elektrik yükü içecekte bulanma yapar. Gazlı asitli içecekte genelde E150d, birada E150c seçilir.'],
   [['malt_extract'],'Müşteriye sorun','Malt arpadan gelir ve gluten içerebilir. Etikette alerjen olarak yazılır.'],
@@ -378,8 +388,8 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
  }
  const duties=(m,id)=>DUTY.get(id)||(m.group==='colour'?[m.role,'pH '+f(m.ph[0])+'–'+f(m.ph[1])+' arasında ve yaklaşık '+f(m.maxC)+' °C’ye kadar dayanır']:[m.role]);
  function teach(route,b={}){
-  const season=b?.family==='seasoning',SPICE={sucrose:['Tuzu ve ekşiyi dengeler','Karışıma hacim verir'],md10:['Karışıma hacim verir, güçlü tatları seyreltir','Tozun akmasına yardım eder'],glucose_syrup:['Tatlılık verir']};
-  return route.rows.map(r=>{const m=get(r.id),own=b?.family==='aroma'&&A.TEACH[r.id],n=own?{what:own[0],low:own[2],high:own[3]}:NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:own?own[1]:season&&SPICE[r.id]||duties(m,r.id),why:route.whys?.[r.id]||reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+  const season=b?.family==='seasoning',SPICE={sucrose:['Tuzu ve ekşiyi dengeler','Karışıma hacim verir'],salt:['Diğer tatları öne çıkarır','Ağırlığıyla karışımı taşır, yağlı baharat özütlerini yüzeyinde tutar'],md18:['Güçlü tatları seyreltir, karışıma hacim verir','Suda hızlı çözünür, ağızda kum gibi kalmaz'],corn_starch:['Nemi tutar, karışıma hacim verir','Suyla açılan sos ve kaplamada kıvam kurar'],tapioca_dextrin:['Kuruyunca ince film yapar, tuzu ve tadı yüzeye yapıştırır'],sunflower:['Yağlı baharat özütlerini taşır','Tozumayı azaltır'],md10:['Karışıma hacim verir, güçlü tatları seyreltir','Tozun akmasına yardım eder'],glucose_syrup:['Tatlılık verir']};
+  return route.rows.map(r=>{const m=get(r.id),own=b?.family==='aroma'&&(b.fruit?A.fruitTeach(r.id,route.kind):A.TEACH[r.id]),n=own?{what:own[0],low:own[2],high:own[3]}:NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:own&&b.fruit?own[1][0]:season&&SPICE[r.id]?.[0]||m.role,duties:own?own[1]:season&&SPICE[r.id]||duties(m,r.id),why:route.whys?.[r.id]||reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
  }
  const api={teach,advice,NOTE,DUTY};
  if(node)module.exports=api;else root.CLNotes=api;
