@@ -7,12 +7,13 @@ const local=M.design('yoğurt için pembe'),good=local.routes.find(r=>S.KINDS.co
 const recipe=(title,r=rows)=>({title,kind:good.kind,rows:r,steps:[{title:'Karıştır',how:'25 °C’de 10 dakika',why:'Eşit dağılım'}],better:'Deneme',risks:[],tests:['pH'],sources:[]});
 const DESIGN={analysis:'Sentetik analiz.',recipes:[recipe('Bir'),recipe('Bozuk',[{id:'water',pct:40,why:''}])],products:[]};
 const REVIEW={pick:1,verdict:'düzeltildi',summary:'Sentetik denetim.',objections:[{issue:'Oran',fix:'Aynı kaldı'}],final:recipe('Son hal')};
-async function app({claude=true,openai=true,openaiFail=null}={}){
+const JOINT={summary:'Sentetik ortak karar.',answers:[{issue:'Oran',accepted:false,reason:'Sentetik gerekçe'}],final:recipe('Ortak hal')};
+async function app({claude=true,openai=true,openaiFail=null,review=REVIEW,jointFail=null,spent=false}={}){
  const calls=[],a=express();a.use(express.json());const pass=(_q,_s,n)=>n();
  const say=(who,user,ans)=>{calls.push({who,user});return {answer:JSON.stringify(ans),model:who+'-test',usage:{input:10,output:5}}};
  T.mount(a,{auth:(q,s,n)=>q.get('x-chemlab-token')==='ok'?n():s.status(401).json({ok:false}),limit:pass,readLimit:pass,deskLimit:pass,status:()=>({openai}),admit:()=>true,record:()=>{},evidence:null,
-  openai:async(sys,user)=>{if(openaiFail)throw openaiFail;return say('openai',user,/bağımsız denetçi/.test(sys)?REVIEW:/boş sayfadan/.test(sys)?DESIGN:{analysis:'a',points:[{title:'t',how:'h',why:'w'}],recipe:[],risks:[],tests:[]})},
-  claude:{refusal:()=>claude?null:{status:409},ask:async(sys,user,o)=>{assert.equal(o.schema.type,'object');return say('claude',user,/boş sayfadan/.test(sys)?DESIGN:{analysis:'a',points:[{title:'t',how:'h',why:'w'}],recipe:[],risks:[],tests:[]})}}});
+  openai:async(sys,user)=>{if(openaiFail)throw openaiFail;return say('openai',user,/bağımsız denetçi/.test(sys)?review:/boş sayfadan/.test(sys)?DESIGN:{analysis:'a',points:[{title:'t',how:'h',why:'w'}],recipe:[],risks:[],tests:[]})},
+  claude:{refusal:()=>!claude?{status:409,error:'kapalı'}:spent&&calls.some(c=>c.who==='claude')?{status:429,error:'Günlük Claude çağrı sınırı doldu.'}:null,ask:async(sys,user,o)=>{assert.equal(o.schema.type,'object');if(/ortak son reçeteyi/.test(sys)){if(jointFail)throw jointFail;return say('claude',user,JOINT)}return say('claude',user,/boş sayfadan/.test(sys)?DESIGN:{analysis:'a',points:[{title:'t',how:'h',why:'w'}],recipe:[],risks:[],tests:[]})}}});
  const s=await new Promise(r=>{const x=a.listen(0,()=>r(x))}),base='http://127.0.0.1:'+s.address().port;
  const post=(p,b,t='ok')=>fetch(base+p,{method:'POST',headers:{'content-type':'application/json','x-chemlab-token':t},body:JSON.stringify(b)}).then(async r=>({status:r.status,...await r.json()}));
  const get=p=>fetch(base+p).then(async r=>({status:r.status,...await r.json()}));
@@ -20,16 +21,28 @@ async function app({claude=true,openai=true,openaiFail=null}={}){
  return {calls,post,get,finish,end:()=>new Promise(r=>s.close(r))};
 }
 const state=(x,id)=>x.agents.find(a=>a.id===id);
-test('Claude designs, OpenAI reviews, rules decide, one call each',async()=>{
+test('Claude designs, OpenAI objects, Claude answers once, rules decide',async()=>{
  const a=await app();try{
   const r=await a.post('/api/mentor/team',{packet});assert.equal(r.status,202);const x=await a.finish(r.id);
-  assert.equal(x.state,'done');assert.equal(x.calls,2);assert.deepEqual(a.calls.map(c=>c.who),['claude','openai']);
+  assert.equal(x.state,'done');assert.equal(x.calls,3);assert.deepEqual(a.calls.map(c=>c.who),['claude','openai','claude']);
+  // The answer back gets the objections and the reviewer's recipe, never the person's sentence.
+  const back=JSON.parse(a.calls[2].user);assert.deepEqual(back.denetçi.itirazlar,REVIEW.objections);assert.equal(back.denetçi.sonHali.title,'Son hal');assert.equal(back.tasarım.title,'Bir');assert.equal(back.kuralMotoru,'bilinen kural ihlali yok');
+  assert.equal(x.joint.final.recipes[0].title,'Ortak hal');assert.equal(x.joint.answers[0].accepted,false);assert.equal(state(x,'joint').by,'Claude');assert.match(state(x,'joint').note,/1 itiraza yanıt verdi, 0/);assert.equal(state(x,'chief').note,'Ortak son reçete kurallardan geçti.');
   assert.equal(x.designer,'Claude');assert.equal(x.agreed,true);assert.equal(state(x,'design').by,'Claude');assert.equal(state(x,'review').by,'ChatGPT');
   assert.match(state(x,'calc').note,/1 reçete kurallardan geçti, 1 reçete elendi/);
   // The reviewer sees what the rule engine refused.
   assert.match(JSON.parse(a.calls[1].user).tasarımlar[1].kuralMotoru,/^reddetti/);
   assert.doesNotMatch(a.calls.map(c=>c.user).join(),/yoğurt için pembe/);
  }finally{await a.end()}
+});
+test('an approval ends the round and a lost answer keeps the reviewed recipe',async()=>{
+ const run=async o=>{const a=await app(o);try{return {x:await a.finish((await a.post('/api/mentor/team',{packet})).id),a}}finally{await a.end()}};
+ const yes=await run({review:{...REVIEW,verdict:'onay',objections:[]}});
+ assert.equal(yes.x.calls,2);assert.equal(yes.x.joint,null);assert.match(state(yes.x,'joint').note,/gerek kalmadı/);
+ const lost=await run({jointFail:Object.assign(Error('x'),{status:504,safe:'Claude yanıt süresi doldu.'})});
+ assert.equal(lost.x.state,'done');assert.equal(lost.x.calls,3);assert.equal(lost.x.joint,null);assert.equal(lost.x.agreed,true);assert.equal(state(lost.x,'joint').state,'bad');assert.match(lost.x.warning,/tekrar yapılmadı/);
+ const cap=await run({spent:true});
+ assert.equal(cap.x.calls,2);assert.match(state(cap.x,'joint').note,/sınırı doldu.*ChatGPT yazdı/);
 });
 test('a missing Claude is said openly and never shown as a review',async()=>{
  const a=await app({claude:false});try{

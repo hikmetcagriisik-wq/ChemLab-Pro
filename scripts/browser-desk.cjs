@@ -59,6 +59,10 @@ async function run(width){
   await p.reload({waitUntil:'domcontentloaded'});await team.locator('li[data-s=run]').waitFor();assert.equal(sent.length,1);
   view={state:'done',agents:agents('done','done','done','done','done'),calls:2,models:[{who:'Claude',model:'m',input:10,output:5}],designer:'Claude',design,review:{pick:1,verdict:'düzeltildi',summary:'Sentetik denetim',objections:[{issue:'İtiraz',fix:'Çözüm'}],final:{analysis:'',recipes:[{...made,title:'Ortak son hal'}],products:[]}},agreed:true,papers:[]};
   await main.getByText('Claude tasarladı, ChatGPT düzeltti').waitFor();await main.getByText('Ortak reçete: ',{exact:false}).first().waitFor();await main.getByText('<b>Sentetik</b> gerekçe').waitFor();assert.ok(Math.abs(await total()-100)<.1);await fits('joint');
+  // When the reviewer objects and Claude answers, the shared recipe leads and both voices are shown.
+  view={...view,calls:3,joint:{summary:'Sentetik ortak karar',answers:[{issue:'İtiraz',accepted:false,reason:'Sentetik ret'}],final:{analysis:'',recipes:[{...made,title:'İkinci tur hali'}],products:[]}}};
+  await p.reload({waitUntil:'domcontentloaded'});await main.getByText('Claude tasarladı, ChatGPT itiraz etti, Claude son hali yazdı').waitFor();await main.getByText('Ortak reçete: İkinci tur hali').first().waitFor();await main.getByText('Claude’un itirazlara yanıtı · 1').click();await main.getByText('Kabul etmedi: İtiraz → Sentetik ret').waitFor();assert.ok(Math.abs(await total()-100)<.1);await fits('answered');
+  view={...view,joint:null,calls:1};
   // One provider only: never presented as a double check.
   view={...view,designer:'ChatGPT',review:null,calls:1,agents:agents('done','done','done','off','done')};
   await p.reload({waitUntil:'domcontentloaded'});await main.getByText('ChatGPT tasarladı, ikinci yapay zekâ denetlemedi').waitFor();
