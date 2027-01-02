@@ -29,6 +29,7 @@ curcumin|Kurkumin / zerdeçal|E100|oil|2.5-7|120|1-10|ok|Floresan parlak sarı|I
 lutein|Lutein|E161b|oil|2-8|90|1-40|ok|Sıcak altın sarısı|Oksijen ve ışık. Antioksidan ve kapalı ambalaj kullanın.
 beta_carotene|Beta-karoten|E160a|oil|2-9|100|1-40|ok|Sarıdan turuncuya|Oksidasyon ve kristallenme. Emülsiyonda damlacık boyutu tonu değiştirir.
 beta_carotene_cwd|Beta-karoten, suda dağılan form (CWD)|E160a|water|2.5-8|90|5-40|ok|Suya hafif bulutlu sarı-turuncu verir|Tozun taşıyıcısını (nişasta, gam, şeker) ve alerjenini belgeden okuyun. Klorlu su soldurur.
+lutein_cwd|Lutein, suda dağılan form (CWS)|E161b|water|2.5-8|90|5-40|ok|Suya hafif bulutlu sıcak sarı verir|Serbest lutein mi ester mi olduğunu ve taşıyıcısını belgeden okuyun.
 lycopene_cwd|Likopen, suda dağılan form (CWD)|E160d|water|2.5-8|90|5-40|ok|Suya bulutlu kırmızı verir|Yüksek basınç ve ısı tonu turuncuya kaydırır. Emülgatörünü belgeden okuyun.
 paprika|Paprika ekstraktı (kapsantin)|E160c|oil|2-9|110|1-85|ok|Turuncu-kırmızı|Işık ve oksijen. Baharat notasını denetleyin.
 annatto_bixin|Annatto biksin|E160b(i)|oil|2-9|110|1-60|ok|Yağda turuncu-sarı|Biksin ve norbiksin ayrı katkılardır, sınırları ayrıdır.
@@ -59,6 +60,7 @@ brilliant_blue|Parlak mavi|E133|water|2-9|150|1-100|ok|Sentetik mavi|Kategori s�
 indigotine|İndigotin|E132|water|3-7|100|1-100|ok|Sentetik lacivert|Işık ve oksidana duyarlı.
 lake|Alüminyum lak pigment|—|dispersion|4-9|150|5-40|check|Yağda ve kuru üründe renk|Alüminyum alımı ve ana boyanın sınırı birlikte denetlenir.
 spinach|Ispanak ekstraktı|—|dispersion|5-8|70|5-50|food|Yeşil, renklendirici gıda|Nitrat ve ton kaybı.
+black_carrot_powder|Siyah havuç tozu|—|water|2-5|95|5-100|food|Renklendirici gıda, asitte kırmızı, nötrde mor|Maltodekstrin taşıyıcıyı ve renk gücünü belgeden okuyun. Nem çeker.
 beet_powder|Pancar tozu|—|water|3-7|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
 tomato_col|Domates konsantresi|—|dispersion|3-5|100|5-100|food|Kırmızı-turuncu|Tat ve partikül etkisi.
 black_carrot_juice|Konsantre siyah havuç suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pH 3 civarında kırmızı, 4–5 arasında mor-pembe|Seçici saflaştırılmışsa katkı sayılır. Üretim yöntemini yazılı isteyin.

@@ -13,19 +13,19 @@
  /* ---------- colour logic ---------- */
  // Approximate hue angle of each pigment. Blends use the share-weighted circular mean: a screening rule, not a colour measurement.
  const TARGET={red:15,orange:50,yellow:90,green:140,blue:245,purple:310,pink:350};
- const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:338,red_cabbage_juice:338,grape_skin:355,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,carmine:355,monascus:5,
+ const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:338,red_cabbage_juice:338,grape_skin:355,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,black_carrot_powder:355,carmine:355,monascus:5,
   spirulina:235,spirulina_acid:235,jagua:250,gardenia_blue:250,butterfly_pea:265,brilliant_blue:220,indigotine:255,safflower:95,gardenia_yellow:92,curcumin:95,turmeric_root:90,lutein:80,riboflavin:95,tartrazine:95,
-  beta_carotene:65,beta_carotene_cwd:65,lycopene_cwd:30,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
+  beta_carotene:65,beta_carotene_cwd:65,lycopene_cwd:30,lutein_cwd:80,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
  // Colour strength:
  // Grams of the commercial colour form per kg of a clear drink for a medium shade. Red, purple and blue: the amount that
  // gives an absorbance of 0.5 in 1 cm at the strength in grades.js (5 ÷ E1%). Yellow looks weak at that absorbance, so it
  // counts about six times more. Starting points, to be replaced by the strength of the lot.
- const NEED={black_carrot:.125,black_carrot_juice:.5,red_radish:.125,radish_juice:.714,purple_potato:.25,purple_potato_juice:.833,red_cabbage:.2,red_cabbage_juice:.833,grape_skin:.5,hibiscus:1,elderberry:.2,beet:.638,beet_juice:1.49,beet_powder:.558,carmine:.1,spirulina:.278,spirulina_acid:.5,safflower:.3,
-  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.1,lycopene_cwd:.1,beta_carotene_cwd:.15,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
+ const NEED={black_carrot:.125,black_carrot_juice:.5,red_radish:.125,radish_juice:.714,purple_potato:.25,purple_potato_juice:.833,red_cabbage:.2,red_cabbage_juice:.833,grape_skin:.5,hibiscus:1,elderberry:.2,beet:.638,beet_juice:1.49,beet_powder:.558,black_carrot_powder:.417,carmine:.1,spirulina:.278,spirulina_acid:.5,safflower:.3,
+  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.1,lycopene_cwd:.1,beta_carotene_cwd:.15,lutein_cwd:.16,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
  // Hue arc a component may come from. Outside it, the pigment dirties the target (red in green gives brown).
  const ARC={red:[315,75],orange:[335,105],yellow:[35,130],green:[62,265],blue:[195,305],purple:[215,40],pink:[295,75]};
  const inside=(a,[from,to])=>from<=to?a>=from&&a<=to:a>=from||a<=to;
- const PH_SHIFT=new Set(['black_carrot','black_carrot_juice','purple_potato','purple_potato_juice','red_cabbage','red_cabbage_juice','grape_skin','elderberry']);
+ const PH_SHIFT=new Set(['black_carrot','black_carrot_juice','black_carrot_powder','purple_potato','purple_potato_juice','red_cabbage','red_cabbage_juice','grape_skin','elderberry']);
  const NEUTRAL={brown:['caramel_a','caramel_c','caramel_d','burnt_sugar','malt_extract','cocoa'],black:['vegetable_carbon','iron_oxide'],white:['rice_starch','calcium_carbonate','titanium_dioxide']};
  const LABEL={red:'kırmızı',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',pink:'pembe',brown:'kahverengi',black:'siyah',white:'beyaz'};
  const TONES=[['fıstık yeşili','green',/fistik/,118,'sarı alt tonlu'],['nane yeşili','green',/\bnane/,160,'mavi alt tonlu'],['zeytin yeşili','green',/zeytin/,105,'sarı-kahve alt tonlu'],['çimen yeşili','green',/cimen/,132,'canlı, hafif sarı'],
@@ -65,7 +65,7 @@
  }
 
  /* ---------- formulation and stability ---------- */
- const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,lycopene_cwd:1,beta_carotene:1,beta_carotene_cwd:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
+ const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,lycopene_cwd:1,beta_carotene:1,beta_carotene_cwd:1,lutein_cwd:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
  const WET=new Set(['water','ow','wo','solubil','glaze-water','glaze-emulsion','']);
  const ACIDS=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const EMUL=['gum_arabic','osa_starch','caseinate','whey_protein','pea_protein','soy_protein','skim_milk'];
