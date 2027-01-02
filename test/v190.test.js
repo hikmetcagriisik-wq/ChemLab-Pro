@@ -21,6 +21,18 @@ test('every sample and every exact order reaches the designer on the front desk,
  for(const a of ['mayonez','ketçap','hazır çorba','hardal','dondurma','puding'])for(const d of ['%4 paprika WS','%5 beta-karoten OS','%8 kurkumin WS'])assert.equal(at(a+' için '+d),'design',a+d);
  assert.equal(at('Yeni ketçap yapmak istiyorum'),'product');assert.equal(at('mayonez reçetesi 20 kg'),'product');assert.equal(Z.understand('E150d karamel kontrolü').tool,'caramel');assert.equal(Z.understand('Müşterim jelibon için kırmızı istiyor').tool,'customer');assert.equal(at('pancarlı emülsiyon neden ayrışıyor'),'trouble');
 });
+test('a model gets the whole order and its recipe is counted like the engine’s own',()=>{
+ const C=require('../public/ingredient-catalog.js'),ctx=q=>{const d=M.design(q);return [d,S.context(S.packet(d.brief))]},put=(rows,kind,brief)=>S.judge(S.proposal({analysis:'',recipes:[{title:'t',kind,rows}],products:[]}),brief);
+ for(const q of SAMPLES.flatMap(x=>x[1])){
+  const [d,c]=ctx(q);if(d.brief.family!=='colour')continue;const r=d.routes[0];if(r.kind==='extraction')continue;
+  for(const x of d.routes.filter(y=>y.kind!=='extraction').flatMap(y=>y.rows))assert.ok(c.data.maddeler[x.id],q+': '+x.id);
+  const j=put(r.rows.map(x=>({id:x.id,pct:x.pct})),r.kind,c.brief);assert.equal(j.rejected.length,0,q);assert.equal(j.routes[0].sheet?.strengthText,r.sheet?.strengthText,q);assert.equal(j.routes[0].dose,r.dose,q);
+ }
+ const h=ctx('Toz içecek için siyah havuç 6 CWD sprey toz')[1].data.hedef;assert.match(h.istenenRenkGücü,/6 CU/);assert.match(h.istenenBiçim,/sprey/);assert.match(h.istenenBoya.join(),/siyah havuç/i);
+ const [,p]=ctx('İçecek için mor renklendirici');assert.match(p.data.maddeler.spirulina_acid,/10 CU.*tedarikçi/);assert.ok(!p.data.hedef.istenenBiçim);
+ for(const x of C.items.filter(y=>y.eu==='no'))for(const colour of ['red','blue','yellow','white'])assert.ok(!S.context({family:'colour',colour,named:[x.id]}).data.maddeler[x.id],x.id);
+ assert.equal(S.context({family:'colour',colour:'red',named:['SIR',{}, '__proto__'],form:'SIR',asked:true}).data.hedef.istenenBoya,undefined);
+});
 test('asked strength is met by the first recipe',()=>{
  near(row(top('Berrak limonata için %8 kurkumin WS'),'curcumin')*.95,8,.01);near(row(top('Hardallı sos için %4 paprika WS'),'paprika')*1000,40000,20);
  near(row(top('Margarin için %5 beta-karoten OS'),'beta_carotene')*.3,5,.01);
