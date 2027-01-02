@@ -79,9 +79,33 @@
   for(const a of d.answers){const li=make('li');li.dataset.tone=a.tone;li.append(make('b',(a.tone==='ok'?'✓ ':'! ')+a.ask),make('span',a.text));u.append(li)}
   box.append(make('h4','İstediğinizin cevabı'),u);host.append(box);
  }
+ // Strength of the colour: how it was computed, the three grades, other carriers and a field for the person's own lot.
+ function strengthView(host,d,index,again){
+  const r=d.routes[index],s=r.sheet;if(!s)return;const box=make('section',null,'deskPower'),note=make('p',null,'deskNote');note.setAttribute('role','status');
+  const change=q=>{try{const keep=d.routes[index];const next=M.rework(d,index,{assay:s.assay!==s.standard?s.assay:undefined,target:s.strength,system:s.system,...q});d.routes[index]=Object.assign(next,{author:keep.author,reasons:keep.reasons});again(next.limited?'Elinizdeki ham maddeyle bu güce çıkılamaz. En güçlü çalışan reçete gösteriliyor: '+next.sheet.strengthText+'.':'Reçete, doz ve kontrol tarifi yeniden hesaplandı.')}catch(e){note.textContent=e.message}};
+  if(s.strengthText){
+   box.append(make('h4','Renk gücü: '+s.strengthText),make('p','Hesabı: '+s.math+'.'));
+   if(s.grades?.length>1){
+    const t=make('table',null,'deskRecipe deskGrades'),h=make('tr'),head=make('thead'),b=make('tbody');for(const [x,c] of [['Aynı renk, üç güç'],['Müşteri dozu','num'],['']])h.append(make('th',x,c));head.append(h);
+    for(const g of s.grades){const tr=make('tr'),n=make('td',g.name),act=make('td',null,'num');n.append(make('small',g.strength+(g.limited?' (ham maddeyle çıkılabilen en yüksek güç)':'')));g.now?act.append(make('b','Bu reçete')):act.append(button('Seç',()=>change({target:g.target}),'btn deskPick'));act.lastChild.setAttribute?.('aria-label',g.now?'Bu reçete':g.name+' seç');tr.append(n,make('td',g.dose?f(g.dose)+' g/kg':'—','num'),act);b.append(tr)}
+    t.append(head,b);box.append(t);
+   }
+   if(s.systems?.length>1)fold(box,'Başka taşıyıcıyla aynı güç · '+(s.systems.length-1)+' seçenek',b=>{for(const x of s.systems.filter(x=>!x.now))b.append(make('h4',x.name),make('p',x.when),recipeTable(x.rows,1,true,100),button('Bu taşıyıcıyı kullan',()=>change({system:x.key})))});
+   if(s.grades)fold(box,'Kendi ham maddemin gücüyle hesapla',b=>{
+    const own=make('input'),want=make('input'),unit=s.unit==='CU'?'CU':'%';for(const [i,v,l] of [[own,s.assay,'Ham maddenin gücü ('+unit+')'],[want,s.strength,'İstediğim ürün gücü ('+unit+')']]){i.inputMode='decimal';i.value=String(Number(Number(v).toPrecision(3))).replace('.',',');const w=make('label',l);w.append(i);b.append(w)}
+    own.id='powerOwn';want.id='powerWant';const num=(i,name)=>{const v=Number(i.value.trim().replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));if(!(v>0))throw Error(name+' sıfırdan büyük bir sayı olmalı.');return v};
+    b.append(make('p','Ham maddenin gücü tedarikçinin analiz belgesinde yazar. Tipik değer: '+s.raw+'.','deskNote'),button('Yeniden hesapla',()=>{try{change({assay:num(own,'Ham madde gücü'),target:num(want,'Ürün gücü')})}catch(e){note.textContent=e.message}},'btn btn-primary'))});
+  }else if(s.parts?.length)box.append(make('h4','Renk gücü'),list(s.parts.map(p=>p.name+': '+p.strength+' ('+p.raw+')')));
+  const tail=[];if(s.keeping)tail.push('Dayanım: tahmini su aktivitesi '+f(s.keeping.aw)+'. '+s.keeping.text+' Gerçek değeri ölçün.');
+  for(const c of s.carry||[])tail.push('Müşteriye taşınan '+c.name+': önerilen dozda ürünün 1 kilosunda ≈ '+f(c.mg,0)+' mg. '+(c.over?'SINIR AŞILIYOR. ':'')+c.text);
+  if(tail.length)box.append(list(tail));
+  const reads=s.read?[s.read]:(s.parts||[]).map(p=>p.read&&{...p.read,text:p.name+': '+p.read.text}).filter(Boolean);
+  if(reads.length)fold(box,'Spektrofotometrede nasıl kontrol edeceksiniz?',b=>b.append(list(reads.map(x=>x.text)),make('p','Absorbans 0,3–0,7 arasında okunmalı. Dışındaysa seyreltmeyi değiştirin.','deskNote')));
+  box.append(note);if(box.childElementCount>1)host.append(box);
+ }
  // What this form is, for someone who meets it for the first time.
  function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
- function recommended(host,d,index,{crew,papers}={}){
+ function recommended(host,d,index,{crew,papers,said:notice}={}){
   const r=d.routes[index],why=new Map((r.reasons||[]).map(x=>[x.name,x.why])),kg=d.brief.batchKg||1;host.replaceChildren();
   host.append(make('h3',(crew?'Ortak reçete: ':'Önerim: ')+r.title));
   if(crew)host.append(crew);
@@ -89,8 +113,11 @@
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...new Set([...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)])],stop?'stop':r.evaluation.level==='warn'?'warn':''));
   if(index===0)answers(host,d);
   const colour=d.brief.family==='colour'&&r.use;
-  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
+  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));if(!colour&&r.spec?.length)host.append(make('h4','Hedef değerler'),list(r.spec.map(([k,v])=>k+': '+v)))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
+  if(r.own){const o=r.own;host.append(make('h4','Bu konsantreden satılacak ürün'),make('p',o.title+', '+o.strength+'. '+(o.makes?'Hattan çıkan konsantre yaklaşık '+f(o.makes,1)+' kg standart ürün yapar.':'')),recipeTable(o.rows,1,true,100),make('p',o.note,'deskNote'));if(o.steps.length)fold(host,'Standart ürünün yapılışı',b=>b.append(list(o.steps,'ol')))}
+  if(notice){const n=make('p',notice,'deskDone');n.setAttribute('role','status');host.append(n)}
+  if(colour)strengthView(host,d,index,text=>{recommended(host,d,index,{crew,papers,said:text});host.querySelector('.deskDone')?.scrollIntoView({block:'center'})});
   formLesson(host,d,r);
   if(r.glass)host.append(glassView(r.glass));
   expert(host,r);
@@ -101,7 +128,7 @@
   if(colour&&r.spec?.length)fold(host,'Renklendiricinin teknik şartnamesi',b=>b.append(list(r.spec.map(([k,v])=>k+': '+v)),list(r.checks||[])));
   if(colour&&r.sources?.length)fold(host,'Pigmenti kendiniz üretmek isterseniz',b=>{const a=make('div',null,'deskRow');for(const x of r.sources)a.append(button(x,()=>api.run(x)));b.append(make('p','Kolon, çözücü, koyulaştırma ve sprey kurutma hesabını açar.','deskNote'),a)});
   const kit=missingKit(r);if(kit.length)host.append(verdict('Ekipmanınıza göre',kit,'warn'));
-  host.append(make('h4','Bugün yapılacak deneme'),list([kg>1?'Önce 1 kg deneyin. '+f(kg,1)+' kg tartımı deneme tutunca yapın.':'1 kg deneyin, renksiz bir şahit ayırın.',...(r.checks||[]).slice(0,3)]));
+  host.append(make('h4','Bugün yapılacak deneme'),list([kg>1?'Önce 1 kg deneyin. '+f(kg,1)+' kg tartımı deneme tutunca yapın.':'1 kg deneyin, '+({colour:'renksiz',aroma:'aromasız'}[d.brief.family]||'katkısız')+' bir şahit ayırın.',...(r.checks||[]).slice(0,3)]));
   if(colour&&r.evaluation.level!=='stop'&&window.ChemDossier){const note=make('p',null,'deskNote'),k=window.ChemDossier.learned(d,r);note.setAttribute('role','status');if(k)host.append(verdict('Kendi denemelerinizden öğrendim',['Önceki '+k.n+' dosyanızda gereken doz, hesabın '+f(k.factor,2)+' katı çıktı. Yeni dosyada denenecek dozlar buna göre ayarlanır.']));
    host.append(button('Bu rengi üretime ve satışa götür',()=>{try{const id=window.ChemDossier.start(d,index);host.dispatchEvent(new CustomEvent('chemlab-dossier-open',{bubbles:true,detail:id}))}catch(e){note.textContent=e.message}},'btn btn-primary dossierGo'),make('p','Ürün dosyası açar. Sıradaki işi söyler, ölçümünüzü alır, formülü düzeltir, üretim ve satış kararını verir.','deskNote'),note)}
   const act=make('div',null,'deskRow'),said=make('p',null,'deskNote');said.setAttribute('role','status');
@@ -182,7 +209,7 @@
   function design(u,o,id,resume){
    let d;try{d=M.design({text:u.text,...o})}catch(e){drawTeam(team,[understood(e.message)]);main.append(verdict('Talep işlenemedi',[e.message],'warn'));return}
    const b=d.brief;for(const g of ['cheap','stable'])if(u.goals.includes(g))b[g]=true;
-   const subject=b.family==='extraction'?(d.routes[0].line?.profile.name||'Ekstraksiyon')+' ekstraksiyonu':[b.appName,b.shade?.name||b.colourName,({seasoning:'çeşni',glaze:'parlatıcı'})[b.family]].filter(Boolean).join(' · ');
+   const subject=b.family==='extraction'?(d.routes[0].line?.profile.name||'Ekstraksiyon')+' ekstraksiyonu':b.family==='aroma'?[b.app&&b.appName,b.flavour+' aroması'].filter(Boolean).join(' · '):[b.appName,b.shade?.name||b.colourName,({seasoning:'çeşni',glaze:'parlatıcı'})[b.family]].filter(Boolean).join(' · ');
    let index=0;const names={main:()=>recommended(main,d,index)};
    const local=[understood(subject+(b.family==='colour'?(b.ph==null?' · yağlı ortam':' · pH '+f(b.ph,1))+' · en çok '+f(b.temp,0)+' °C':'')+(d.assumed.length?'. '+d.assumed.length+' eksik bilgiyi ben tamamladım.':'')),memory(u),agent('engine','Kural motoru','Yerel formülatör','done',d.routes.length+' reçete kurdu'+(d.rejected.length?', '+d.rejected.length+' taslağı hatalı bulup eledi.':'.'))];
    names.main();const notes=window.MentorPanel.fillTabs(d,0,null,true);
@@ -283,7 +310,7 @@
   // Numbers from a factory form go to the two models; the form itself stays where it is.
   function consult({title,matter,lines=[]},resume){go('danisman');const id=begin();q.value='';save(LAST,{text:'',consult:{title,matter,lines},at:Date.now()});delete main.dataset.kg;main.append(make('h3',title),...lines.length?[verdict('Uygulamanın hesabı',lines)]:[]);
    remember(title,'İki uzmana danışıldı','consult');matterRun({text:title,intent:'consult',goals:[]},id,matter,[understood(title),agent('engine','Fabrika uzmanı','Yerel hesap','done','Ölçüm ve hesaplar hazır.')],resume);if(!resume)setTimeout(()=>team.scrollIntoView({block:'start'}),0)}
-  function unclear(u){plain(u,'Bir bilgi daha gerekli',[make('p','Hangisi size yakın?'),(()=>{const d=make('div',null,'deskAlts');for(const [t,a] of [['Renklendirici','Yoğurt için pembe renk'],['Çeşni','Barbekü çeşnisi'],['Parlatıcı','Draje parlatıcısı'],['Ekstraksiyon','Siyah havuç ekstraksiyonu'],['Hazır ürün','Ketçap reçetesi'],['Üretim sorunu','Ürünüm ayrışıyor, neden?']]){const b=button('',()=>{q.value=a;q.focus();q.scrollIntoView({block:'center'})});b.append(make('span',t),make('small','Örnek: '+a));d.append(b)}return d})()],agent('engine','Koordinatör','','ask','Hangi ürün veya sorun olduğunu söylemeniz yeterli.'))}
+  function unclear(u){plain(u,'Bir bilgi daha gerekli',[make('p','Hangisi size yakın?'),(()=>{const d=make('div',null,'deskAlts');for(const [t,a] of [['Renklendirici','Yoğurt için pembe renk'],['Çeşni','Barbekü çeşnisi'],['Aroma verici','Kek için vanilya aroması'],['Parlatıcı','Draje parlatıcısı'],['Ekstraksiyon','Siyah havuç ekstraksiyonu'],['Hazır ürün','Ketçap reçetesi'],['Üretim sorunu','Ürünüm ayrışıyor, neden?']]){const b=button('',()=>{q.value=a;q.focus();q.scrollIntoView({block:'center'})});b.append(make('span',t),make('small','Örnek: '+a));d.append(b)}return d})()],agent('engine','Koordinatör','','ask','Hangi ürün veya sorun olduğunu söylemeniz yeterli.'))}
   function toMatch(u){const r=make('div',null,'deskRow');r.append(button('Renk eşitleme aracını aç',()=>match?.(),'btn btn-primary'));plain(u,'Referans renge yaklaşma',[make('p','Referansın ve numunenizin L*, a*, b* değerlerini girince araç hangi yöne düzelteceğinizi hesaplar.'),list(['İki numuneyi aynı kapta, aynı ışıkta ve aynı seyreltmede ölçün.','Önce ton yönünü (a*, b*), sonra koyuluğu (L*) düzeltin.','Her denemede dozu en çok %10 değiştirin.']),r],agent('engine','Renk uzmanı','','ask','Ölçüm değerlerinizi bekliyor.'))}
   function toMarket(u){const r=make('div',null,'deskRow');r.append(button('Sektör bölümünü aç',()=>go('takip'),'btn btn-primary'));plain(u,'Pazar ve sektör takibi',[make('p','Resmî duyurular, geri çağırmalar ve rakip haberleri Sektör bölümünde günlük toplanır.'),r],agent('engine','Sektör izleyicisi','','done','Kaynaklar Sektör bölümünde.'))}
   function improve(u,o,id){

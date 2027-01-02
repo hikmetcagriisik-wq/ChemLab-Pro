@@ -1,3 +1,7 @@
+# Stüdyo v189 · Güç hedefli reçeteler, aroma verici ve renk laboratuvarı
+
+Reçeteler artık sabit yüzdeyle değil, istenen renk gücüyle (E1%, CU) kuruluyor: ham maddenin gücü, ürünün gücü, taşıyıcı, koruma, doz ve spektrofotometre kontrolü birlikte hesaplanır, düşük, standart ve yüksek güç arasında geçilir. Çeşni ve parlatıcı şartnameyle, sprey kurutma toz gücüyle verilir. Yeni aroma verici ailesi suda, yağda, emülsiyon, toz, kapsül ve bitki ekstraktı biçimlerinde çalışır. Fabrika bölümündeki Renk laboratuvarı ton ile güç farkını ayırır, lotları hedefe eşitler, teorik toz rengini ve Hunter Lab farkını yorumlar. Son doğrulama [kabul kaydında](docs/v189-kabul.md). Önceki ana dal d0142c6.
+
 # Stüdyo v188 · Tam tarama ve rehber
 
 Bütün pigmentler bütün formlarda ve ürünlerde, çeşniler, parlatıcılar ve bitki hatları bağımsız bir tabloyla tarandı. Her isteğin karşılığı reçetenin başında yazar: verilen, verilmeyen, nedeni ve daha dayanıklı seçenek. Yeni Renk ve hammadde rehberi 212 maddeyi ve 15 form ile yöntemi anlatır, her uygun formdan doğrudan reçeteyi açar. Son doğrulama [kabul kaydında](docs/v188-kabul.md). Önceki canlı sürüm 7bfc716.

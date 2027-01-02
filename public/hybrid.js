@@ -28,6 +28,7 @@
   'glaze-oil':['glaze','liquid','emulsifier','antioxidant'],'glaze-water':['glaze','liquid','thickener','acid','preservative'],'glaze-emulsion':['glaze','liquid','emulsifier','thickener','acid','preservative'],'glaze-alcohol':['glaze','liquid'],'glaze-dry':['carrier','glaze','acid']};
  function menu(family,kind,colour,used=[]){
   const groups=family==='seasoning'?['seasoning','acid','aid','carrier']:GROUPS[kind]||[],hues=family==='colour'?M.pigmentsFor(colour):[];
+  if(family==='aroma')return C.items.filter(x=>!used.includes(x.id)&&!['no','check'].includes(x.eu)&&(x.group==='aroma'||groups.includes(x.group))).map(x=>x.id);
   const fits=x=>groups.includes(x.group)&&!['no','check'].includes(x.eu)&&!(kind==='water'&&x.phase==='oil')&&!(['oil','susp','glaze-oil'].includes(kind)&&x.phase==='water')&&!((kind==='dry')&&x.phase==='water'&&!['gum_arabic'].includes(x.id)&&x.group!=='acid');
   return C.items.filter(x=>!used.includes(x.id)&&(fits(x)||hues.includes(x.id))).map(x=>x.id);
  }
@@ -41,7 +42,7 @@
  }
  function context(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
-  const family=oneOf(raw.family,['colour','seasoning','glaze','extraction']);if(!family)return null;
+  const family=oneOf(raw.family,['colour','seasoning','glaze','extraction','aroma']);if(!family)return null;
   const rows=[];
   for(const x of Array.isArray(raw.rows)?raw.rows.slice(0,40):[]){
    const m=Array.isArray(x)&&typeof x[0]==='string'?C.get(x[0]):null,p=Array.isArray(x)?amount(x[1],0,100):null;
@@ -178,7 +179,7 @@
  const good=s=>Object.keys(s).length>0&&s.smell!=='bad'&&Object.entries(s).every(([k,v])=>['ph','smell'].includes(k)||['ok','none'].includes(v));
  function evidence(route,trials=[]){
   const mine=trials.filter(t=>same(route,t)&&t.seen&&Object.keys(t.seen).length),passed=mine.filter(t=>good(t.seen)),failed=mine.length-passed.length;
-  const stops=route.review.flatMap(a=>a.notes).filter(n=>n.level==='stop').length,heat=(M.OBSERVE[route.kind==='extraction'?'extraction':route.kind.startsWith('glaze')?'glaze':route.rows.some(r=>r.group==='colour')?'colour':'seasoning']||[]).some(x=>x[0]==='heat');
+  const stops=route.review.flatMap(a=>a.notes).filter(n=>n.level==='stop').length,heat=(M.OBSERVE[route.kind==='extraction'?'extraction':route.kind.startsWith('glaze')?'glaze':route.rows.some(r=>r.group==='colour')?'colour':route.rows.some(r=>r.group==='aroma')?'aroma':'seasoning']||[]).some(x=>x[0]==='heat');
   const steps=[['Kural denetimi',!stops,'Kırmızı DUR uyarılarını giderin.'],['İki uzman incelemesi',(route.reviewers||[]).length>1,'Ortak masada Claude ve ChatGPT görüşünü alıp doğrulayın.'],
    ['İlk başarılı deneme',passed.length>0,'1 kg üretip sonucu Deneme günlüğüne kaydedin.'],['Üç başarılı tekrar',passed.length>2,'Aynı reçeteyi '+Math.max(1,3-passed.length)+' kez daha üretip kaydedin.'],
    ...heat?[['Isı ve ışık dayanımı',passed.some(t=>t.seen.heat==='ok'),'Numuneyi ısı ve ışıkta bekletip sonucu kaydedin.']]:[]].map(([title,done,next])=>({title,done,next}));

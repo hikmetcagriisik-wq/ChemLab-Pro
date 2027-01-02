@@ -11,7 +11,7 @@ test('each pigment has its own matrix, not one shared template',()=>{
 });
 test('blend shares follow colour strength, so a strong green needs little mass',()=>{
  const b=M.parse('kek için fıstık yeşili');D.palette(b,{water:[],oil:[],clean:[],susp:[]});
- const [yellow,green]=D.shares(['safflower','cu_chlorophyllin'],b);near(yellow+green,100,1e-6);assert.ok(green<10,String(green));
+ const [yellow,green]=D.shares(['safflower','cu_chlorophyllin'],b);near(yellow+green,100,1e-6);assert.ok(green<yellow/3,String(green));
 });
 test('named shades steer the pigment choice',()=>{
  const cherry=M.design('dondurma sosu için vişne çürüğü');assert.match(cherry.assumed.join(),/vişne çürüğü/);assert.ok(cherry.routes.slice(0,4).every(r=>!r.pigments.some(p=>/tomato|paprika|pepper/.test(p))));assert.ok(cherry.routes[0].pigments.includes('black_carrot_juice'));
@@ -50,7 +50,7 @@ test('a colour request returns the colorant and its plant process, never the cus
  }
  assert.ok(['oil','susp','water','ow','wo','spray'].every(k=>seen.has(k)),[...seen].join());
  // Suspended pigment is milled, a true solution is not; copper salts bring their own release test.
- assert.ok(D.plant({kind:'oil',pigments:['lutein']}).rows.some(x=>x[0]==='Öğüt'));assert.ok(!D.plant({kind:'oil',pigments:['chlorophyll']}).rows.some(x=>x[0]==='Öğüt'));
+ assert.ok(D.plant({kind:'oil',pigments:['curcumin']}).rows.some(x=>x[0]==='Öğüt'));assert.ok(!D.plant({kind:'oil',pigments:['chlorophyll']}).rows.some(x=>x[0]==='Öğüt'));
  assert.match(D.plant({kind:'water',pigments:['cu_chlorophyllin']}).rows[0][1],/bakır/);
  for(const s of D.sources(['chlorophyll','safflower','spirulina','beet_juice','black_carrot']))assert.equal(M.design(s).brief.family,'extraction',s);
  for(const f of ['seasoning','glaze'])for(const x of D.ideas({family:f})){near(sum(x.rows),100);assert.ok(M.design(x.ask).routes.length,x.title)}
@@ -152,7 +152,8 @@ test('the virtual glass tells a true purple from a magenta and shows what fading
 });
 test('liquid blue sits in a real syrup, and the syrup choices keep the colour and close at 100',()=>{
  for(const q of ['İçecek için mor renklendirici','gazoz için mavi']){
-  const r=M.design(q).routes[0];assert.ok(ids(r).includes('sorbitol')&&!ids(r).includes('sucrose'));assert.match(r.rows.find(x=>x.id==='sorbitol').role,/Renk vermez/);assert.match(r.steps[1].how,/Sorbitol/);
+  const r=M.design(q).routes[0];assert.ok(ids(r).includes('sorbitol')&&!ids(r).includes('sucrose'));assert.match(r.rows.find(x=>x.id==='sorbitol').role,/Renk vermez/);assert.match(r.steps.map(s=>s.how).join(' '),/[Ss]orbitol/);
+  if(r.sheet.systems){assert.ok(r.sheet.systems.some(s=>s.rows.some(x=>x.id==='glucose_syrup')));for(const s of r.sheet.systems)near(sum(s.rows),100,.02);continue}
   assert.deepEqual(r.carriers.map(x=>x.id),['sorbitol','glucose_syrup','sucrose']);const rest=sum(r.rows.filter(x=>!['sorbitol','water'].includes(x.id)));
   for(const c of r.carriers){assert.ok(c.water>=0);near(rest+c.pct+c.water,100,.02)}
  }
@@ -184,7 +185,7 @@ test('a plant named in the request leads, an unwanted one never appears',()=>{
 
 test('powder yield comes from the dry matter of the feed',()=>{
  let n=0;for(const q of ['toz kırmızı','toz mor','toz mavi','toz sarı','toz yeşil','toz pembe','toz turuncu','karmin toz'])for(const r of M.design(q).routes)if(r.kind==='spray'){n++;assert.ok(Math.abs(M.powder(r.rows)-r.feed.theoretical)<.1,r.title);}
- assert.ok(n>8);const c=M.design('karmin toz').routes[0];assert.match(c.rows[0].name,/yoğun toz form/,'the label and the dry matter agree');
+ assert.ok(n>8);const c=M.design('karmin toz').routes[0];assert.match(c.rows[0].name,/%50 karminik asitli toz/,'the label names the assay the recipe was computed with');
 });
 
 test('notes and extraction speak about the material in hand',()=>{

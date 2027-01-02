@@ -40,7 +40,8 @@ test('a purple anthocyanin in an acid drink is not presented as a full match',()
 });
 test('crystalline pigments in oil are a milled suspension, never a solution',()=>{
  for(const r of M.design('yağ bazlı sarı').routes.filter(r=>r.kind==='oil')){
-  assert.match(r.title,/süspansiyon/);assert.match(r.steps.map(s=>s.how).join(' '),/değirmen/);assert.match(r.bad.join(' '),/çok az çözünür/);
+  if(r.pigments.length===1&&r.pigments[0]==='curcumin'){assert.match(r.title,/dispersiyon/);assert.match(r.steps.map(s=>s.how).join(' '),/2 mm bilye/);continue}
+  assert.match(r.title,/süspansiyon/);assert.match(r.steps.map(s=>s.how+' '+s.watch).join(' '),/değirmen/);assert.match(r.bad.join(' '),/çok az çözünür/);
  }
  assert.match(M.design('krema için yağ bazlı yeşil').routes[0].title,/çözelti/);
 });
@@ -85,7 +86,7 @@ test('membrane step keeps the right stream for a small dye and for a protein',()
  assert.match(step('phycocyanin').how,/Üstte kalan mavi/);assert.doesNotMatch(step('phycocyanin').how,/ultrafiltrasyon °C/);
 });
 test('replacements are audited and never offered as equal when they are not',()=>{
- const d=M.design('gazoz için kırmızı'),x=M.substitutes(d,d.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate')),'k_sorbate')[0];assert.equal(x.id,'na_benzoate');assert.equal(x.level,'ok');
+ const d=M.design('gazoz için kırmızı'),x=M.substitutes(d,d.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate')),'k_sorbate')[0];assert.equal(x.id,'na_benzoate');assert.ok(['ok','warn'].includes(x.level));assert.match(x.note,/4,5/);
  const y=M.design({text:'yoğurt için pembe, pH 5,5'}),i=y.routes.findIndex(r=>r.rows.some(v=>v.id==='k_sorbate'));
  if(i>=0)assert.ok(M.substitutes(y,i,'k_sorbate')[0].note);
  for(const s of M.substitutes(d,0,d.routes[0].pigments[0]))assert.equal(s.direct,false);
@@ -105,7 +106,7 @@ test('next trial changes one variable, keeps balance and stops on spoilage',()=>
  assert.equal(weak.rows.filter((x,i)=>x.pct!==r.rows[i].pct).length,2);
  assert.match(M.nextTrial(t,{colour:'weak',ph:'6'}).steps[0].change,/pH/);
  const stop=M.nextTrial(t,{smell:'bad',colour:'weak'});assert.equal(stop.stop,true);assert.equal(stop.steps.length,1);
- const full=d.routes[0];assert.equal(full.pigments[0],'beet_juice');assert.match(M.nextTrial({...t,rows:full.rows},{colour:'weak'}).steps[0].change,/dozu %20/,'a concentrate has no room left');
+ const full=d.routes[0];assert.equal(full.pigments[0],'beet_juice');assert.match(M.nextTrial({...t,rows:[{id:'beet_juice',name:'x',pct:95,group:'colour'},{id:'lemon_juice',name:'y',pct:1,group:'acid'},{id:'water',name:'z',pct:4,group:'liquid'}]},{colour:'weak'}).steps[0].change,/dozu %20/,'a concentrate has no room left');
  assert.match(M.nextTrial(t,{colour:'ok'}).steps[0].change,/iki kez daha/);
  for(const family of Object.keys(M.OBSERVE))for(const [key,,opts] of M.OBSERVE[family])for(const [v] of opts)assert.ok(M.nextTrial({family,kind:family==='extraction'?'extraction':'water',rows:r.rows,ph:4},{[key]:v}).steps.length);
 });

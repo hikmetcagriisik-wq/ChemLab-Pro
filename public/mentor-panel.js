@@ -12,7 +12,7 @@
  const badge=level=>make('span',LEVEL[level],'mentorBadge '+level);
  const labelled=(text,node)=>{const l=make('label',text);l.append(node);return l};
  const select=(options,label)=>{const s=make('select');s.className='input';s.setAttribute('aria-label',label);for(const [v,t] of options)s.add(new Option(t,v));return s};
- const FAMILY=[['colour','Renklendirici'],['seasoning','Çeşni'],['glaze','Parlatıcı'],['extraction','Ekstraksiyon']];
+ const FAMILY=[['colour','Renklendirici'],['seasoning','Çeşni'],['aroma','Aroma verici'],['glaze','Parlatıcı'],['extraction','Ekstraksiyon']];
  const token=()=>{try{return window.StudioJobs?.token?.()||sessionStorage.getItem('chemlab_access_token')||document.getElementById('apiAccessToken')?.value?.trim()||''}catch{return ''}};
  const STOCK='chemlab_mentor_stock';
  const stock=()=>{try{const x=JSON.parse(localStorage.getItem(STOCK)||'[]');return new Set(Array.isArray(x)?x.filter(id=>C.get(id)):[])}catch{return new Set()}};
@@ -367,6 +367,10 @@
   s.append(make('h1','Üretim föyü · '+r.title),make('p','DENEME TASLAĞI · onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'));
   if(result.answers?.length)s.append(make('h2','İstek ve cevabı'),list(result.answers.map(a=>a.ask+': '+a.text)));
   if(r.rows.length)s.append(table(['Hammadde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg),'','','☐'])));
+  const g=r.sheet;if(g?.strengthText)s.append(make('h2','Renk gücü: '+g.strengthText),make('p','Hesabı: '+g.math+(g.read?'. Kontrol: '+g.read.text:'')),table(['Güç','Müşteri dozu (g/kg)'],(g.grades||[]).map(x=>[x.name+' · '+x.strength,x.dose?f(x.dose):'—'])));
+  if(g?.keeping)s.append(make('p','Dayanım: tahmini su aktivitesi '+f(g.keeping.aw)+'. '+g.keeping.text+' Ölçülen: ______'));
+  if(!r.pigments?.length&&r.spec?.length)s.append(make('h2','Hedef değerler'),table(['Değer','Hedef','Ölçülen'],r.spec.map(x=>[...x,''])));
+  if(r.own)s.append(make('h2','Bu konsantreden satılacak ürün: '+r.own.title+', '+r.own.strength),table(['Madde','100 kg için','Tartılan'],r.own.rows.map(x=>[x.name,f(x.pct)+' kg',''])),make('p',r.own.note));
   s.append(make('h2','Adımlar'));const o=make('ol');for(const x of [...r.steps,...r.feedSteps||[]]){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+' ',make('em','Dikkat: '+x.watch),make('p','Saat: ______   Sıcaklık: ______   pH: ______   Not: ______________________'));o.append(li)}s.append(o);
   if(r.plant)s.append(make('h2','Üretim prosesi ve ara kontroller'),table(['Aşama','Ayar','Kabul değeri','Ölçülen','✓'],r.plant.rows.map(x=>[...x,'','☐'])));
   const alerts=r.review.flatMap(a=>a.notes.filter(n=>n.level!=='ok').map(n=>n.text));if(alerts.length)s.append(make('h2','Uyarılar'),list(alerts));
@@ -461,8 +465,8 @@
   body.append(make('p','Bir cümle yeter. Eksik bilgileri kendisi tamamlar, reçeteyi, prosesi ve riskleri anlatır.','mentorLead'));
   const kinds=make('div',null,'mentorKinds');kinds.setAttribute('role','group');kinds.setAttribute('aria-label','Ne yapmak istiyorsunuz?');let family='colour';
   const ask=make('textarea');ask.id='mentorAsk';ask.className='input';ask.rows=2;ask.maxLength=1000;ask.setAttribute('aria-label','Danışmana yazın');
-  const HINT={colour:'Örn. Gazoz için koyu mor',seasoning:'Örn. 100 kg peynir çeşnisi',glaze:'Örn. Vegan draje parlatıcısı',extraction:'Örn. 200 kg siyah havuç'};
-  const EX={colour:['Gazoz için koyu mor','Krema için yağ bazlı yeşil','Sprey kurutma için kırmızı','İçecek için O/W turuncu','Mayonez için W/O pembe','Toz paçal sarı'],seasoning:['Barbekü çeşnisi','Vegan peynir çeşnisi','Köfte çeşnisi','Acı limonlu çeşni','Ketçap çeşnisi'],glaze:['Vegan draje parlatıcısı','Pasta ve meyve parlatıcısı','Fırın ürünü parlatıcısı','Jelibon parlatıcısı'],extraction:['Siyah havuç','Kırmızı pancar','Spirulina','Zerdeçal','Paprika','Aspir','Annatto','Karmin']};
+  const HINT={colour:'Örn. Gazoz için koyu mor',seasoning:'Örn. 100 kg peynir çeşnisi',aroma:'Örn. Kek için vanilya aroması',glaze:'Örn. Vegan draje parlatıcısı',extraction:'Örn. 200 kg siyah havuç'};
+  const EX={colour:['Gazoz için koyu mor','Krema için yağ bazlı yeşil','Sprey kurutma için kırmızı','İçecek için O/W turuncu','Mayonez için W/O pembe','Toz paçal sarı'],seasoning:['Barbekü çeşnisi','Vegan peynir çeşnisi','Köfte çeşnisi','Acı limonlu çeşni','Ketçap çeşnisi'],aroma:['Çilek aroması','Berrak içecek için portakal aroması','Kek için vanilya aroması','Sarımsak aroması, tuzda toz','Çikolata için fındık aroması','Nane ekstraktı üret'],glaze:['Vegan draje parlatıcısı','Pasta ve meyve parlatıcısı','Fırın ürünü parlatıcısı','Jelibon parlatıcısı'],extraction:['Siyah havuç','Kırmızı pancar','Spirulina','Zerdeçal','Paprika','Aspir','Annatto','Karmin']};
   const ex=make('div',null,'mentorExamples'),out=make('div',null,'mentorOut');out.id='mentorOut';out.setAttribute('aria-live','polite');
   const vegan=make('input');vegan.type='checkbox';const halal=make('input');halal.type='checkbox';const pure=make('input');pure.type='checkbox';
   const run=()=>{const kg=Number(amount.value.trim().replace(',','.'));if(amount.value.trim()&&!(kg>0&&kg<=100000)){out.textContent='Kilogramı 0 ile 100.000 arasında yazın.';return}

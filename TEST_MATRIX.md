@@ -1,5 +1,15 @@
 # Kabul matrisi
 
+## Stüdyo v189 · Güç, aroma, renk laboratuvarı
+
+| Alan | Kanıt |
+| --- | --- |
+| Güç hedefi, üç güç, kendi ham madde, taşıyıcı değişimi, şartname | test/grades.test.js |
+| Ton ve güç ayrımı, lot eşitleme, teorik toz, besleme, Hunter ve CIELAB çevrimi | test/colour-lab.test.js |
+| Aroma ailesi, biçim ve doz, taşıyıcı sınırı, doğal ve helal istek, bilinmeyen tat, bitki ekstraktı, modele giden kodlar | test/aroma.test.js |
+| Canlı sürümün commit ve dosya özetleriyle denetimi | test/check-live.test.js, scripts/check-live.mjs |
+| Renk laboratuvarının dört işi, 320, 390 ve 1280 piksel | scripts/browser-factory.cjs |
+
 ## Stüdyo v188 · Tam tarama
 
 | Alan | Kanıt |

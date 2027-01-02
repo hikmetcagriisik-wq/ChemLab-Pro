@@ -3,7 +3,7 @@
 // too low or too high. General technical knowledge only, no supplier data and no permitted limits.
 (function(root){
  const node=typeof module!=='undefined'&&module.exports;
- const C=node?require('./ingredient-catalog'):root.CLCatalog,get=C.get,f=v=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
+ const C=node?require('./ingredient-catalog'):root.CLCatalog,A=node?require('./aroma'):root.CLAroma,get=C.get,f=v=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
  // id|what it is|too little|too much
  const TEXT=`
 jagua|Genipap meyvesinden gelen koyu mavi sıvı|Mavi soluk kalır|Ton griye kayar
@@ -153,6 +153,8 @@ pepper_ground|Çok ince öğütülmüş tatlı kırmızı biber|Renk soluk kalı
 annatto_bixin|Annatto tohumunun yağda çözünen turuncusu|Sarı kalır|Kızıla kayar
 annatto_norbixin|Annattonun alkalide çözünen turuncusu|Sarı kalır|Asitte çökme büyür
 lycopene|Domatesin kırmızı karotenoidi|Turuncu kalır|Kristal ve çökme
+beta_carotene_cwd|Nişasta veya gamla sarılmış, suda açılan beta-karoten tozu|Sarı ve soluk kalır|Ürün bulanır, boyunda halka oluşabilir
+lycopene_cwd|Emülgatörle sarılmış, suda açılan likopen|Pembe ve soluk kalır|Ürün bulanır, dipte kırmızı tortu oluşabilir
 tomato_col|Domates konsantresi, renk ve tat birlikte gelir|Renk açık kalır|Domates tadı ve parçacık
 chlorophyll|Yeşil bitkinin doğal klorofili|Yeşil zayıf kalır|Ot tadı gelir
 cu_chlorophyll|Bakırla kararlı hâle getirilmiş yağda çözünen yeşil|Yeşil zayıf kalır|Doz sınırı sorun olur
@@ -217,9 +219,56 @@ msg|Umami veren glutamat tuzu|Gövde zayıf kalır|Yapay, baskın tat
 yeast_extract|Mayanın parçalanmasıyla gelen doğal umami|Gövde zayıf kalır|Maya kokusu
 cocoa_butter|Kakao çekirdeğinin doğal yağı, oda sıcaklığında katıdır|Renk eşit dağılmaz|Kütle fazla akar, parlaklık düşer
 vinegar_powder|Taşıyıcıya emdirilmiş kuru sirke|Ekşilik eksik|Keskin koku ve nem çekme
-lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma`;
+lemon_powder|Kurutulmuş limon suyu|Ekşilik eksik|Topaklanma
+vanillin|Vanilya kokusunu veren beyaz kristal|Vanilya hissedilmez|Ağızda acılık ve kimyasal tat
+ethyl_vanillin|Vanilinin daha güçlü, sentetik akrabası|Gövde zayıf kalır|Yapay, yakıcı vanilya tadı
+ethyl_maltol|Pamuk şekeri kokan beyaz kristal|Tatlılık hissi azalır|Ağır, yapışkan tatlılık
+furaneol|Çilek ve ananasta doğal olarak bulunan karamelsi madde|Meyve ham ve ekşi kalır|Yanık şeker tadı öne çıkar
+raspberry_ketone|Ahududuya kokusunu veren katı madde|Ahududu tanınmaz|Reçelimsi, ağır tat
+methyl_cinnamate|Çilekte bulunan tatlı baharatlı madde|Çilek düz kalır|Parfüm gibi kokar
+acetoin|Tereyağı ve yoğurtta doğal bulunan madde|Tereyağı hissi zayıf|Ekşi, bayat süt tadı
+ethyl_butyrate|Olgun meyve kokan uçucu sıvı|Meyve sulu hissedilmez|Çözücü gibi keskin koku
+ethyl_hexanoate|Ananas ve çilek kokan uçucu sıvı|Meyve kokusu kısa kalır|Mayamsı, ağır koku
+isoamyl_acetate|Muz kokan uçucu sıvı|Muz tanınmaz|Oje gibi keskin koku
+ethyl_2mb|Yeşil elma kokan uçucu sıvı|Elma tazeliği kaybolur|Keskin, çözücü gibi koku
+hexyl_acetate|Elma kabuğu kokan sıvı|Elma kabuğu hissi eksik|Sabunsu, yeşil tat
+allyl_hexanoate|Ananas kokan sıvı|Ananas tanınmaz|Ağır, yağlı tat
+cis3_hexenol|Kesilmiş çim kokan sıvı|Tazelik eksik kalır|Ham, otsu tat
+g_decalactone|Şeftalide doğal bulunan yağımsı madde|Meyve gövdesiz kalır|Sabunsu, yağlı tat
+g_undecalactone|Şeftali kabuğu kokan yağımsı madde|Şeftali düz kalır|Sabunsu tat
+g_nonalactone|Hindistan cevizi kokan yağımsı madde|Hindistan cevizi tanınmaz|Güneş kremi gibi koku
+d_decalactone|Süt yağında doğal bulunan madde|Kremalılık azalır|Yağlı, ağır tat
+linalool|Çiçek kokan, lavanta ve kişnişte bulunan madde|Üst nota düz kalır|Çiçeksi, sabunsu tat
+eugenol|Karanfilin ana maddesi|Sıcaklık eksik|Diş hekimi kokusu, uyuşma
+benzaldehyde|Acı badem ve vişne çekirdeği kokan sıvı|Vişne tanınmaz|Badem ezmesi gibi acı tat
+b_ionone|Menekşe ve ahududu kokan güçlü madde|Ahududu düz kalır|Sabun ve parfüm tadı
+methyl_anthranilate|Mor üzüm kokan madde|Üzüm tanınmaz|İlaç gibi, yapay tat
+orange_oil|Portakal kabuğundan soğuk sıkılan yağ|Portakal zayıf|Acı, kabuk tadı
+orange_tf|Terpenleri alınmış, yoğun portakal yağı|Portakal zayıf|Ağır, pişmiş portakal tadı
+mandarin_oil|Mandalina kabuğundan soğuk sıkılan yağ|Mandalina zayıf|Acı, kabuk tadı
+mandarin_tf|Terpenleri alınmış, yoğun mandalina yağı|Mandalina zayıf|Ağır, pişmiş narenciye tadı
+lemon_oil|Limon kabuğundan soğuk sıkılan yağ|Limon zayıf|Acı, temizlik ürünü kokusu
+lemon_tf|Terpenleri alınmış, yoğun limon yağı|Limon zayıf|Şekerleme gibi ağır limon
+bergamot_oil|Bergamot kabuğunun yağı|Çiçeksi nota eksik|Parfüm tadı
+mint_oil|Nane yaprağından buharla alınan yağ|Serinlik hissedilmez|Yakıcı serinlik ve acılık
+cinnamon_oil|Tarçın kabuğundan buharla alınan yağ|Tarçın zayıf|Ağzı yakar
+clove_oil|Karanfil tomurcuğunun yağı|Karanfil zayıf|Ağzı uyuşturur
+oregano_oil|Kekikten buharla alınan yağ|Kekik zayıf|İlaç gibi, yakıcı tat
+garlic_oil|Sarımsaktan buharla alınan çok güçlü yağ|Sarımsak zayıf|Kükürtlü, kalıcı koku
+onion_oil|Soğandan buharla alınan çok güçlü yağ|Soğan zayıf|Kükürtlü, yanık koku
+anise_oil|Anason tohumunun yağı|Anason zayıf|Ağır, şuruplu tat
+aroma_ws|Aroma üreticisinin hazırladığı, suda çözünen yoğun karışım|Tat hissedilmez|Yapay ve yakıcı tat
+aroma_os|Aroma üreticisinin hazırladığı, yağda çözünen yoğun karışım|Tat hissedilmez|Yapay ve yakıcı tat
+aroma_nat|Tek bitkiden alınmış doğal koku karışımı|Tat hissedilmez|Acılık ve yüksek maliyet
+fruit_essence|Meyve suyu koyulaştırılırken buhardan toplanan koku|Meyve taze kokmaz|Alkolsü, pişmiş koku
+fruit_conc|Suyu uçurulmuş meyve suyu|Gövde ve ekşilik eksik|Şeker ve renk artar
+herb_dry|Kurutulup kesilmiş yaprak, kabuk, tohum veya çiçek|Koku zayıf kalır|Acı, otsu tat ve koyu renk
+vanilla_bean|Vanilya orkidesinin olgunlaştırılmış meyvesi|Vanilya zayıf|Odunsu tat ve maliyet
+process_flavour|Amino asit ve şekerin kontrollü pişirilmesiyle elde edilen toz|Et karakteri eksik|Yanık, acı tat
+paprika_smoked|Odun dumanında kurutulup öğütülmüş kırmızı biber|Tütsü zayıf|Acı, isli tat
+salt_smoked|Odun dumanında tütsülenmiş tuz|Tütsü zayıf|Tuz ve is tadı baskın`;
  const NOTE=new Map(TEXT.trim().split('\n').map(x=>{const [id,what,low,high]=x.split('|');return [id,{what,low,high}]}));
- const GROUP={colour:['Renk veren madde','Renk soluk kalır','Tat, maliyet ve doz sınırı sorun olur'],carrier:['Kuru dolgu ve taşıyıcı','Toz yapışır veya eşit dağılmaz','Renk gücü düşer'],liquid:['Sıvı taşıyıcı','Karışım akmaz','Aktif maddeler seyrelir'],acid:['pH ayarlayan madde','pH hedefe gelmez','Tat ve renk kayar'],emulsifier:['Su ile yağı bir arada tutan madde','Fazlar ayrılır','Tat ve yasal sınır sorun olur'],thickener:['Kıvam verici','Çökme olur','Akış zorlaşır'],antioxidant:['Oksijenin zararını geciktiren madde','Solma ve acıma hızlanır','Ters etki veya tat oluşabilir'],preservative:['Mikrobu baskılayan madde','Koruma yetmez','Tat ve sınır sorun olur'],glaze:['Yüzeyi kaplayan madde','Parlaklık zayıf kalır','Leke ve mumsu his'],seasoning:['Tat ve aroma veren madde','Profil eksik kalır','Diğer tatları bastırır'],aid:['Akış ve proses yardımcısı','Topaklanma olur','Tozuma ve sınır sorun olur']};
+ const GROUP={aroma:['Tat ve koku veren madde','Tat zayıf kalır','Yapay ve yakıcı tat'],colour:['Renk veren madde','Renk soluk kalır','Tat, maliyet ve doz sınırı sorun olur'],carrier:['Kuru dolgu ve taşıyıcı','Toz yapışır veya eşit dağılmaz','Renk gücü düşer'],liquid:['Sıvı taşıyıcı','Karışım akmaz','Aktif maddeler seyrelir'],acid:['pH ayarlayan madde','pH hedefe gelmez','Tat ve renk kayar'],emulsifier:['Su ile yağı bir arada tutan madde','Fazlar ayrılır','Tat ve yasal sınır sorun olur'],thickener:['Kıvam verici','Çökme olur','Akış zorlaşır'],antioxidant:['Oksijenin zararını geciktiren madde','Solma ve acıma hızlanır','Ters etki veya tat oluşabilir'],preservative:['Mikrobu baskılayan madde','Koruma yetmez','Tat ve sınır sorun olur'],glaze:['Yüzeyi kaplayan madde','Parlaklık zayıf kalır','Leke ve mumsu his'],seasoning:['Tat ve aroma veren madde','Profil eksik kalır','Diğer tatları bastırır'],aid:['Akış ve proses yardımcısı','Topaklanma olur','Tozuma ve sınır sorun olur']};
  const FILLER=new Set(['water','md10','md18','mct','ho_sunflower','cocoa_butter','palm_olein','sucrose','corn_starch']);
  function reason(r,route,b){
   const m=get(r.id),rows=route.rows,sum=t=>rows.filter(t).reduce((a,x)=>a+x.pct,0),p=f(r.pct),max=Math.max(...rows.map(x=>x.pct));
@@ -270,7 +319,11 @@ gum_arabic|Yağ damlasını sarar, suda dağılmasını sağlar|Yağın yüzeyde
 osa_starch|Yağ damlasını sarar, emülsiyonu ayakta tutar|Kurutmada yağı tozun içinde tutar
 pea_protein|Yağ damlasını E kodu olmadan sarar
 pgpr|Su damlalarını yağın içinde tutar|Suda çözünen rengin yağlı üründe dağılmasını sağlar
-ps80|Yağda çözünen rengi suda berrak hâle getirir
+ps80|Yağda çözünen rengi suda berrak hâle getirir|Kristal rengi sıcakken çözer, soğuyunca çözünmüş tutar|Susuz olduğu için ürün koruyucu istemez
+mpg|Yoğun polisorbatı akışkan yapar, dozlamayı kolaylaştırır|Suyu bağlar, soğukta donmayı ve çökmeyi önler
+sucrose_ester|Gliserin içinde çok küçük yağ damlası kurar|Gam kullanmadan akışkan ve güçlü emülsiyon verir
+mdg|Renk tanesinin yüzeyini sarar, yağda topaklanmayı önler|Çökmeyi yavaşlatır, öğütmeyi kolaylaştırır
+salt|Renkli yağı yüzeyinde tutar, çeşnide eşit dağıtır|Müşterinin reçetesindeki tuzun bir kısmının yerine geçer
 lecithin_sf|Tozun yağda topaksız dağılmasını sağlar|Karışımın akışını kolaylaştırır
 xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n').map(x=>{const [id,...d]=x.split('|');return [id,d]}));
  // Mistakes an expert warns about. Group of ids, label, sentence, optional source.
@@ -291,7 +344,7 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
   [['curcumin','turmeric_root'],'Kullanmayın','Saydam ambalajlı ürüne önermeyin. Zerdeçal rengi ışıkta hızla solar.'],
   [['curcumin','turmeric_root'],'Satın alırken','Kurşun ve boya hilesi analizi isteyin. Zerdeçal bu konuda riskli bir hammaddedir.'],
   [['paprika','pepper_ground'],'Satın alırken','Yasaklı Sudan boyaları ve pestisit analizi isteyin.'],
-  [['beta_carotene','lutein','lycopene','paprika'],'Kullanmayın','Açık ve havalı tankta uzun süre karıştırmayın. Oksijen karotenoidi soldurur, azot örtüsü kullanın.'],
+  [['beta_carotene','beta_carotene_cwd','lutein','lycopene','lycopene_cwd','paprika'],'Kullanmayın','Açık ve havalı tankta uzun süre karıştırmayın. Oksijen karotenoidi soldurur, azot örtüsü kullanın.'],
   [['annatto_norbixin'],'Kullanmayın','Asitli veya sert suda düz norbiksin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
   [['chlorophyll','spinach'],'Bilin','Asit ve ısı yeşili zeytin tonuna çevirir. Bakırlı forma geçerseniz etiket E141 olur.'],
   [['spinach'],'Satın alırken','Nitrat ve pestisit analizini isteyin.'],
@@ -310,6 +363,7 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
  // One decisive test per form, with what to look for.
  const TRIAL={water:'Bulanma olabilir. %0,1 çözeltiyi 24 saat ve 7 gün izleyin. Tortu varsa pH’ı düzeltip yeniden süzün.',solubil:'%0,1 çözeltiyi 24 saat ve 7 gün, hem 4 °C’de hem 30 °C’de izleyin. Bulanırsa emülgatör azdır veya yağ fazladır.',ow:'%0,1 sulandırıp 48 saat bekletin. Üstte renkli halka oluşursa damla iridir, yeniden homojenize edin.',wo:'Bir damlayı suya, bir damlayı yağa bırakın. Yağda dağılmalı, suda dağılmamalı. 7 gün sonra altta su toplanmamalı.',oil:'4 °C’de 48 saat bekletin. Kristal görürseniz ılıtıp çözün ve daha seyreltik hazırlayın.',susp:'Saydam kapta 7 gün bekletin. Dipteki toz hafif karıştırmayla dağılmalı, sert tabaka olmamalı.',spray:'1 g tozu 99 g suya katın. 2 dakikada topaksız çözünmeli. Toz nemini her partide ölçün.',dry:'Karıştırıcının üstünden, ortasından ve altından numune alın. Aynı seyreltmede renk farkı ΔE 2’yi geçmemeli.'};
  function advice(route,b={}){
+  if(b.family==='aroma')return route.notes||A.limits(route.rows);
   if(b.family!=='colour'||!TRIAL[route.kind])return [];
   const has=id=>route.rows.some(x=>x.id===id),out=[];
   for(const [ids,tag,text,source] of TRAPS)if(ids.some(has))out.push({tag,text,...source?{source}:{}});
@@ -323,7 +377,7 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
  const duties=(m,id)=>DUTY.get(id)||(m.group==='colour'?[m.role,'pH '+f(m.ph[0])+'–'+f(m.ph[1])+' arasında ve yaklaşık '+f(m.maxC)+' °C’ye kadar dayanır']:[m.role]);
  function teach(route,b={}){
   const season=b?.family==='seasoning',SPICE={sucrose:['Tuzu ve ekşiyi dengeler','Karışıma hacim verir'],md10:['Karışıma hacim verir, güçlü tatları seyreltir','Tozun akmasına yardım eder'],glucose_syrup:['Tatlılık verir']};
-  return route.rows.map(r=>{const m=get(r.id),n=NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:season&&SPICE[r.id]||duties(m,r.id),why:reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
+  return route.rows.map(r=>{const m=get(r.id),own=b?.family==='aroma'&&A.TEACH[r.id],n=own?{what:own[0],low:own[2],high:own[3]}:NOTE.get(r.id),g=GROUP[m.group];return {id:r.id,name:r.name,pct:r.pct,code:m.code,what:n?.what||g[0],job:m.role,duties:own?own[1]:season&&SPICE[r.id]||duties(m,r.id),why:route.whys?.[r.id]||reason(r,route,b),low:n?.low||g[1],high:n?.high||g[2],watch:m.watch}});
  }
  const api={teach,advice,NOTE,DUTY};
  if(node)module.exports=api;else root.CLNotes=api;
