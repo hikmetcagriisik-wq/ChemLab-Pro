@@ -92,7 +92,7 @@
     }
     wrap.append(card);
    }
-   wrap.append(make('p','Kaynak: Avrupa Komisyonu gıda katkısı veri tabanı (AB 1333/2008 Ek II), '+data.retrieved.split('-').reverse().join('.')+' tarihinde alındı; son işlenen mevzuat '+data.latestAct.split('-').reverse().join('.')+'. Renk veya aroma preparatının içindeki taşıyıcı ve koruyucu için Ek III’e de bakılır. Türk Gıda Kodeksi’ni ayrıca kontrol edin.','deskNote'),linkRow([['Resmî veri tabanını aç','https://ec.europa.eu/food/food-feed-portal/screen/food-additives/search']]));
+   wrap.append(make('p','Kaynak: Avrupa Komisyonu gıda katkısı veri tabanı (AB 1333/2008 Ek II), '+data.retrieved.split('-').reverse().join('.')+' tarihinde alındı; son işlenen mevzuat '+data.latestAct.split('-').reverse().join('.')+'. Sık geçen koşullar Türkçedir, kalanlar resmî İngilizce metindir. Renk veya aroma preparatının içindeki taşıyıcı ve koruyucu için Ek III’e de bakılır. Türk Gıda Kodeksi’ni ayrıca kontrol edin.','deskNote'),linkRow([['Resmî veri tabanını aç','https://ec.europa.eu/food/food-feed-portal/screen/food-additives/search']]));
   }).catch(()=>wrap.replaceChildren(make('p','E numarası listesi açılamadı. İnternet bağlantısını kontrol edip yeniden deneyin.','deskNote')));
  }
  root.ChemDevelop={render,additive,search,load};

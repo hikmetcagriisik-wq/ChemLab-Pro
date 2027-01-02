@@ -1,3 +1,7 @@
+# Stüdyo v199 · Canlı denemeden iki düzeltme
+
+Sık geçen AB koşulları Türkçe gösterilir; bağlantı durumu gelmeden Claude bağlayıcısı kartı çizilmez. Geri dönüş: ana dal c37b570 (v198).
+
 # Stüdyo v198 · Geliştirme kütüphanesi, açık makale araması ve E numarası sözlüğü
 
 Danış artık yeni yöntem, cihaz, proses ve ürün sorularını ayrı tanır: 42 fikirlik yerel kütüphane (public/innovation.js, her kayıt 1 kg deneme, ölçüm ve risk ile), düğmeyle açık makale ve patent araması (library-api.js, Europe PMC, DOAJ, Crossref; dışarı yalnız sabit İngilizce sözcükler gider), AB katkı listesinden E numarası kartı (public/additives.js, public/eu-additives.json, scripts/build-eu-additives.mjs), Claude+ChatGPT ekibi için “develop” görevi (makale özetleri veri olarak verilir) ve üç MCP aracı. Makaleler özet düzeyindedir; fikirler laboratuvar sonucu değildir; Türk Gıda Kodeksi ayrıca kontrol edilmelidir. Geri dönüş: ana dal 89bd6b8 (v197).
