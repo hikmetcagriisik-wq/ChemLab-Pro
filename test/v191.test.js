@@ -52,6 +52,13 @@ test('fruit products teach the duty of each material in that product',()=>{
  const d=M.design('Toz içecek için vişne tozu, sprey kurutma'),role=id=>d.routes[0].rows.find(x=>x.id===id).role;assert.match(role('md10'),/yapışma/);assert.match(role('water'),/meme/);
  for(const q of ['Toz içecek için vişne tozu, sprey kurutma','Biber konsantresi ile tuzlu biber püresi'])for(const r of M.design(q).routes)for(const t of N.teach(r,M.design(q).brief))assert.doesNotMatch([t.job,...[].concat(t.duties),t.low,t.high].join(' '),/uçucu yağ|[Aa]roma(yı| zayıf)|yağ damla/,q+' '+t.name);
 });
+test('every plant line ends in a standard product that adds up and explains its steps',()=>{
+ for(const p of ['siyah havuç','kırmızı pancar','mor patates','kırmızı lahana','kırmızı turp','aspir çiçeği','zerdeçal','kırmızı biber','annatto tohumu','ıspanak','kadife çiçeği','domates','spirulina','üzüm kabuğu','hibiskus','mürver','gardenya','havuç','kelebek sarmaşığı'])for(const r of M.design('100 kg '+p+' kolon ekstraksiyonu').routes){
+  const o=r.own;assert.ok(o,p+' · '+r.title);assert.ok(Math.abs(o.rows.reduce((a,x)=>a+x.pct,0)-100)<1e-6,p);assert.ok(o.steps.length>=4,p);for(const s of o.steps)assert.doesNotMatch(s,/undefined|NaN|[Tt]ozunu/,p);assert.doesNotMatch(o.rows.map(x=>x.name).join(),/pudra/,p);
+  if(/E-kodsuz/.test(r.title))assert.deepEqual(o.rows.filter(x=>/\(E\d/.test(x.name)).map(x=>x.name),[],p+' · '+r.title);
+  for(const s of o.steps)for(const m of s.matchAll(/\(%([\d,]+)\)/g))assert.ok(o.rows.some(x=>Math.abs(x.pct-Number(m[1].replace(',','.')))<.011),p+' · '+r.title+' · '+s);
+ }
+});
 test('flavours asked twice: two tastes, blossom and an unknown one',()=>{
  for(const q of ['Gazoz için limonlu nane aroması WS','Dondurma için suda çözünen nane limon aroması']){const d=whole(q);for(const r of d.routes){assert.ok(row(r,'mint_oil')>0&&row(r,'lemon_oil')+row(r,'lemon_tf')>row(r,'mint_oil'),q+' → '+r.title);assert.ok(r.steps.every(s=>!/limon uçucu yağı(?! )/i.test(s.how)||/nane/.test(s.how)),r.title)}}
  const o=whole('Gazoz için portakal çiçeği aroması WS').routes;assert.match(o[0].title,/Portakal çiçeği/);assert.ok(o.every(r=>!row(r,'orange_oil')&&!row(r,'orange_tf')));

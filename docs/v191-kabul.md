@@ -10,9 +10,11 @@ Eklenenler: meyve tozu (25 meyve, beş yöntem), tuzlu biber püresi, çekirdek 
 
 Düzeltilenler: tatlı ve sade barbekü aynı reçeteydi. Acı biber çeşnisine istenmeden limon giriyordu. Acılı taco sade tacoyla aynıydı. Çekirdek kaplaması tavuk çeşnisi olarak çıkıyordu. Yağda yanık şeker şurupla kuruluyordu, artık kurutulmuş toz yazıyor. Ulaşılamayan güçte en güçlü reçete öne gelmiyordu. “Draje kaplama için titanyum dioksit” parlatıcıya gidiyor ve AB yasağı görünmüyordu.
 
-- Birim testleri: 1112 test, 1111 geçti, 1 Windows testi atlandı.
-- Tarayıcı senaryoları: 47 senaryonun tamamı geçti. Danış senaryosunda bir zamanlama yarışı giderildi, örnek aile sayısı 16 oldu.
-- Ekran denemesi: 610 istek telefon boyutundaki Danış ekranına tek tek yazıldı. Hepsinde öneri başlığı motorun reçetesiyle aynı, taşma ve sayfa hatası yok.
+Ekran denemesinin yakaladığı, canlı v190’da da bulunan iki hata: “Kendi ham maddemin gücüyle hesapla” bölümü açılınca sayfa hatası veriyor ve düğmeleri çıkmıyordu. Ekstraksiyonda “Standart ürünün yapılışı” adımları boş yazılıyordu. Birim testleri bu bölümleri açmadığı için görmemişti. Gardenya, havuç ve kelebek sarmaşığı hatlarına eksik olan satılacak ürün reçetesi eklendi. E-kodsuz aday hatların satılacak ürünü artık E kodu taşımıyor.
+
+- Birim testleri: 1113 test, 1112 geçti, 1 Windows testi atlandı.
+- Tarayıcı senaryoları: 48 senaryonun tamamı geçti. Yeni browser-katalog.cjs her aileden isteği, bütün alternatifleri ve açılır bölümleri açar. Danış senaryosunda bir zamanlama yarışı giderildi, örnek aile sayısı 16 oldu.
+- Ekran denemesi: 610 istek telefon boyutundaki Danış ekranına tek tek yazıldı, bütün açılır bölümler açıldı. Ardından 610 isteğin bütün alternatifleri ayrı ayrı açıldı (3991 reçete ekranı). Öneri başlığı motorun reçetesiyle aynı, toplamlar %100, boş metin, taşma ve sayfa hatası yok.
 - Öğretme metni: meyve tozu ve biber püresinde maddelerin görevi artık o ürüne göre yazıyor
 - Sınanmadı: laboratuvar sonucu, duyusal panel, gerçek OpenAI yanıtı, gerçek iPhone, resmî mevzuatın tam metni.
 - Et karışımlarında glutamat izni resmî metinden doğrulanamadı. Uygulama glutamatsız reçeteyi öne alır ve listeyi kontrol ettirir.

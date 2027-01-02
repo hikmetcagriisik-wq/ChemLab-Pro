@@ -93,7 +93,7 @@
    if(s.systems?.length>1)fold(box,'Başka taşıyıcıyla aynı güç · '+(s.systems.length-1)+' seçenek',b=>{for(const x of s.systems.filter(x=>!x.now))b.append(make('h4',x.name),make('p',x.when),recipeTable(x.rows,1,true,100),button('Bu taşıyıcıyı kullan',()=>change({system:x.key})))});
    if(s.grades)fold(box,'Kendi ham maddemin gücüyle hesapla',b=>{
     const own=make('input'),want=make('input'),unit=s.unit==='CU'?'CU':'%';for(const [i,v,l] of [[own,s.assay,'Ham maddenin gücü ('+unit+')'],[want,s.strength,'İstediğim ürün gücü ('+unit+')']]){i.inputMode='decimal';i.value=String(Number(Number(v).toPrecision(3))).replace('.',',');const w=make('label',l);w.append(i);b.append(w)}
-    const forms=[[G.RAW[s.id]?.[1],G.RAW[s.id]?.[0]],...(G.FORMS[s.id]||[])].filter(x=>x[0]),pickForm=make('div',null,'deskRow');
+    const G=window.CLGrades,forms=[[G.RAW[s.id]?.[1],G.RAW[s.id]?.[0]],...(G.FORMS[s.id]||[])].filter(x=>x[0]),pickForm=make('div',null,'deskRow');
     if(forms.length>1)b.append(make('h4','Elinizdeki form hangisi?'),pickForm);for(const [v,t] of forms){const now=Math.abs(v-s.assay)<1e-9,x=button(t,()=>change({assay:v}));x.setAttribute('aria-pressed',String(now));pickForm.append(x)}
     own.id='powerOwn';want.id='powerWant';const num=(i,name)=>{const v=Number(i.value.trim().replace(/\.(?=\d{3}\b)/g,'').replace(',','.'));if(!(v>0))throw Error(name+' sıfırdan büyük bir sayı olmalı.');return v};
     b.append(make('p','Ham maddenin gücü tedarikçinin analiz belgesinde yazar. Tipik değer: '+s.raw+'.','deskNote'),button('Yeniden hesapla',()=>{try{change({assay:num(own,'Ham madde gücü'),target:num(want,'Ürün gücü')})}catch(e){note.textContent=e.message}},'btn btn-primary'));

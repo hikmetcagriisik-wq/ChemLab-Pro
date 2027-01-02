@@ -6,6 +6,8 @@
 | --- | --- |
 | Renk, çeşni, meyve tozu, aroma ve bitki hatlarında ikişer istek: ekran, biçim, boya, %100 toplam, en az üç seçenek | test/v191.test.js |
 | İstenmeyen tat girmez, istenen tat artar, birbirine benzeyen iki ürün aynı reçeteyi almaz | test/v191.test.js |
+| Her aileden istek, bütün alternatifler, bütün açılır bölümler ve kendi ham madde gücü gerçek ekranda | scripts/browser-katalog.cjs |
+| Her bitki hattı %100 toplamlı satılacak ürünle ve dolu adımlarla biter | test/v191.test.js |
 | Et çeşnisinde glutamatsız öncelik, koşullu ve yalnız ihracatlık boya, ulaşılamayan güçte en güçlü reçete | test/v191.test.js |
 
 ## Stüdyo v190 · Kendi verisi ve müşteri talepleri

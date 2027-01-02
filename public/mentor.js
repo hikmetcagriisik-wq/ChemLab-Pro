@@ -687,21 +687,41 @@ Kırmızı palm yağı|kirmizi palm(?: yag\\w*)?|red_palm|orange`.split('\n').ma
  // Colour units (E1%) expected from one percent of pigment, from public values of the pure pigment. Anthocyanin counts half, the rest is colourless at pH 3.
  const PER_PERCENT={anthocyanin:[3,'%1 antosiyanin ≈ 3 CU (pH 3’te E1% 300 sayıldı)'],phycocyanin:[.73,'%1 fikosiyanin ≈ 0,73 CU'],paprika:[12800,'%1 karotenoit ≈ 12.800 CU']};
  const PLANT_DYE={potato:'purple_potato',cabbage:'red_cabbage',radish:'red_radish',elderberry:'elderberry',grape:'grape_skin',hibiscus:'hibiscus',butterfly:'butterfly_pea',gardenia:'gardenia_yellow'};
+ // Three plants have no row in the strength table. Their standard product is set on the pigment percentage of the line itself.
+ const PLAIN={
+  carrot_juice:{title:'E-kodsuz sıvı (renklendirici gıda)',unit:'% beta-karoten',dye:()=>85,rest:()=>({glucose_syrup:10,lemon_juice:2}),note:'Havuç suyunun rengi zayıftır. Daha güçlü turuncu için hazır beta-karoten formu alınır.',
+   steps:['Karıştır: Glukoz şurubunu 40–45 °C’de suyla açın, havuç konsantresini yavaş karıştırarak verin.','pH’ı ayarla: Konsantre limon suyuyla 4,2–4,5 yapın.','Homojenize et: 150 barda bir geçiş yapın. Karoten küçük parçacıkta durur, iri kalırsa dibe çöker.','Pastörize et: 90 °C’de 30 saniye, hemen 10 °C’ye soğutun.','Doldur: İnce filtre kullanmayın, rengi tutar. Tam dolu koyu kaba alın, 0–4 °C’de saklayın.']},
+  gardenia_yellow:{title:'Su bazlı sıvı konsantre',unit:'% krosin',dye:s=>200/s,rest:()=>({sorbitol:65,na_citrate:.3,citric:.1,k_sorbate:.1}),note:'Genipositi bu üründe de ölçün, kalırsa sarı renk zamanla yeşile döner.',
+   steps:['Taşıyıcıyı hazırla: Sorbitol şurubunu suyla 30–35 °C’de karıştırın, sitratı ve potasyum sorbatı çözün.','Rengi ver: Krosin konsantresini 40 °C altında ince akışla ekleyin, 20 dakika karıştırın.','pH’ı ayarla: Sitrik asidi azar azar vererek 5,0–5,5 yapın. Sorbat bu aralıkta tam güçte değildir, şurubun suyu bağlaması da gerekir.','Ölç: °Bx, su aktivitesi (en çok 0,85) ve 440 nm’de renk gücünü yazın.','Süz ve doldur: 10 µm süzün, ışık geçirmeyen tam dolu kaba alın, serin yerde saklayın.']},
+  butterfly_pea:{title:'Su bazlı sıvı konsantre',unit:'% antosiyanin',dye:s=>Math.min(70,50/s),rest:dye=>({sorbitol:dye>30?25:62,citric:.3,k_sorbate:.1}),note:'Şişede mor durur. pH’ı 6 dolayındaki üründe mavi, asitli içecekte mor verir.',
+   steps:['Taşıyıcıyı hazırla: Sorbitol şurubunu suyla 30–35 °C’de karıştırın, potasyum sorbatı çözün.','Rengi ver: Konsantreyi 40 °C altında ince akışla ekleyin, 20 dakika karıştırın.','pH’ı ayarla: Sitrik asitle 3,2–3,5 yapın. Antosiyanin bu aralıkta en uzun dayanır, sorbat da burada çalışır.','Ölç: °Bx, su aktivitesi ve renk gücünü pH 3’te okuyun. Müşterinin pH’ındaki rengi ayrı kaba bakarak yazın.','Süz ve doldur: 50 µm süzün, tam dolu koyu kaba alın, 4 °C’de saklayın.']}};
+ // These two leave the line as a resin and a dilute liquid, not as the powder the general recipe starts from.
+ const LINE_STEPS={
+  curcumin:['Polisorbatı ısıt: Polisorbat 80’i azot altında 75–80 °C yapın.','Reçineyi çöz: Hattan çıkan kurkumin reçinesini 50–60 °C’de yumuşatıp iki parçada verin. Toplam 25–30 dakika karıştırın, çözünmeyen kristal kalmasın.','Seyrelt ve koru: 50 °C’ye soğutun, propilen glikolü ve tokoferolü ekleyin, 15 dakika karıştırın.','Kontrol et: 1 g ürünü 1 litre suya damlatın. Hemen ve 24 saat sonra berrak kalmalı. Çözücü kalıntısını da ölçtürün.','Süz ve doldur: 100 µm süzgeçten geçirin, koyu ve tam dolu kaba alın, serin ve karanlık depoda tutun.'],
+  spirulina:['Şurubu hazırla: Sorbitol şurubunu en çok 30 °C’de karıştırın, sitratı ve potasyum sorbatı çözün, 20–25 °C’ye getirin.','Mavi sıvıyı ver: Membrandan çıkan sıvıyı 25 °C altında, köpürtmeden 15 dakikada ekleyin.','pH’ı ayarla: 5,5–6,2 olmalı. Sitrik asidi seyreltip damla damla verin, pH 5’in altında mavi çöker.','Dinlendir ve ölç: 30 dakika yavaş karıştırın. Renk gücünü 620 nm’de ve su aktivitesini okuyun.','Süz ve doldur: 100 µm süzün, tam dolu koyu kaba alın, 4 °C’de saklayın. Isıtmayın.'],
+  blueFood:['Şekeri çöz: Membrandan çıkan mavi sıvıyı 20–25 °C’de tutun, kristal şekeri üç parçada verip tamamen çözün.','pH’ı ölç: 5,8–6,5 olmalı. Asit eklemeyin, mavi çöker.','Ölç: Su aktivitesini, renk gücünü ve toplam canlı sayımını yazın. Koruyucu yoktur.','Süz ve doldur: 100 µm süzün, tam dolu koyu kaba alın. 0–4 °C’de kısa süre, uzun süre için –18 °C’de saklayın.']};
+ function plainProduct(id,o){
+  const x=PLAIN[id],dye=round(x.dye(o.strength),2),rest=x.rest(dye),water=round(100-dye-Object.values(rest).reduce((a,v)=>a+v,0),2);if(!(dye>0&&water>=0))return null;
+  return {title:x.title,strength:G.amount(Number((dye*o.strength/100).toPrecision(2)),x.unit),makes:round(o.concentrate/dye*100,1),
+   rows:finish([{id,pct:dye,label:'Hattınızdan çıkan konsantre',role:'Renk kaynağı'},...Object.entries(rest).map(([i,pct])=>({id:i,pct})),{id:'water',pct:water}].filter(r=>r.pct>0),100),
+   note:'Konsantrenin gücü hattın hesabından alındı: '+G.amount(Number(o.strength.toPrecision(2)),x.unit)+'. Kendi analiziniz farklıysa oranı değiştirin. '+x.note,steps:x.steps};
+ }
  function ownProduct(p,o,b,key){
-  const plant=PLANT_DYE[key],base=p.id==='black_carrot'&&G.RAW[plant]?plant:p.id,id=PLANT_DYE[key]&&!G.RAW[PLANT_DYE[key]]?null:p.food&&p.id==='black_carrot'?JUICE[base]||'black_carrot_juice':p.food&&JUICE[p.id]&&G.RAW[JUICE[p.id]]?JUICE[p.id]:base,raw=G.RAW[id];if(!raw)return null;
+  const plant=PLANT_DYE[key],base=p.id==='black_carrot'&&G.RAW[plant]?plant:p.id,id=PLANT_DYE[key]&&!G.RAW[PLANT_DYE[key]]?null:p.food&&p.id==='black_carrot'?JUICE[base]||'black_carrot_juice':p.food&&JUICE[p.id]&&G.RAW[JUICE[p.id]]?JUICE[p.id]:base,raw=G.RAW[id],plain=p.id==='carrot_juice'?p.id:PLANT_DYE[key];if(!raw)return PLAIN[plain]?plainProduct(plain,o):null;
   const known=/^%/.test(raw[2]),per=PER_PERCENT[o.id],assay=known?round(o.strength,2):per?Number((o.strength*per[0]).toPrecision(2)):raw[1],kind=id==='curcumin'?'solubil':D.forms(id).includes('water')||/_juice$/.test(id)?'water':'oil',x={text:'',colour:b.colour,family:'colour',batchKg:100,ph:null,temp:null,assay:{[id]:assay}};
-  let plan;try{plan=G.build(kind,[id],id==='curcumin'?{...x,assay:{}}:x,/_juice$/.test(id),null)}catch{return null}
+  let plan;try{plan=G.build(kind,[id],id==='curcumin'?{...x,assay:{}}:x,/_juice$/.test(id)||p.food&&id==='safflower',null)}catch{return null}
   // A 25–40 % resin needs its polysorbate counted on the curcumin, not on the whole resin.
   if(id==='curcumin'&&plan){const dye=round(400/assay,2);plan={...plan,rows:[{id,pct:dye},{id:'ps80',pct:55},{id:'toco_mix',pct:.1},{id:'mpg',pct:round(44.9-dye,2)}]}}
   // The blue leaves the membrane as a dilute liquid, its own water replaces the water of the recipe.
   if(id==='spirulina'&&plan){const dye=round(Math.min(41.35,300/assay),2);plan={...plan,rows:[{id,pct:dye},{id:'sorbitol',pct:58},{id:'na_citrate',pct:.5},{id:'citric',pct:.05},{id:'k_sorbate',pct:.1},{id:'water',pct:round(41.35-dye,2)}].filter(r=>r.pct>0)}}
+  const blueFood=id==='spirulina'&&p.food;if(blueFood&&plan)plan={...plan,title:'E-kodsuz sıvı (renklendirici gıda)',rows:[{id,pct:41.5},{id:'sucrose',pct:58.5}]};
   if(!plan?.rows?.length||plan.rows.some(r=>!(r.pct>0)))return null;
   const dye=plan.rows.find(r=>r.id===id);if(!dye)return null;
   const measured=known||per;
   return {title:plan.title,strength:G.amount(Number((dye.pct*assay/100).toPrecision(3)),raw[2]),makes:measured?round(o.concentrate/dye.pct*100,1):null,
-   rows:finish(plan.rows.map(r=>({id:r.id,pct:r.pct,...r.id===id?{label:'Hattınızdan çıkan konsantre',role:'Renk kaynağı'}:{}})),100),
+   rows:finish(plan.rows.map(r=>({id:r.id,pct:r.pct,...r.id===id?{label:'Hattınızdan çıkan konsantre',role:'Renk kaynağı'}:r.id==='sucrose'?{label:'Kristal toz şeker',role:'Suyu bağlar, maviyi korur'}:{}})),100),
    note:known?'Konsantrenin gücü hattın hesabından alındı: %'+f(assay)+'. Kendi analiziniz farklıysa oranı ona göre değiştirin.':per?'Konsantre ≈ '+f(assay,1)+' CU sayıldı ('+per[1]+'). Tahmindir, renk birimini ölçüp oranı düzeltin.':'Konsantre '+f(assay,0)+' CU sayıldı. Gerçek gücü ölçmeden tartmayın.',
-   steps:(plan.steps||[]).map(s=>s.title+': '+s.how)};
+   steps:LINE_STEPS[blueFood?'blueFood':id]||(plan.steps||[]).map(s=>s[0]+': '+s[1].replace(/(?:Aspir ekstraktı|Annatto norbiksin|Karmin \/ karminik asit) tozunu/,'Hattan çıkan rengi'))};
  }
  function extractionDesign(b){
   if(/karamel|e ?150/.test(b.text||'')&&!SOURCES.some(x=>new RegExp(x[0]).test(b.text)))throw Error('Karamel bitkiden çekilmez, şekerin reaktörde ısıtılmasıyla yapılır. Fabrika bölümündeki “Karamel reaktörü” aracını açın, E150a, c ve d için adımları orada bulursunuz.');
