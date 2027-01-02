@@ -235,36 +235,92 @@
  const eNote=(code,name)=>SYNTHETIC[code]?'E'+code+' sentetik bir boyadır. Bitkiden veya şekerden üretilmez, hazır satın alınır. Aşağıdaki reçeteler aynı tonun doğal karşılığıdır.':
   code==='101'?'E101 (riboflavin) hazır satın alınır; uygulamada ondan reçete yok. Aşağıda aynı sarı tonun doğal seçenekleri var.':
   'E'+code+' = '+name+'.'+(['153','170'].includes(code)?' Ham maddeyi satın alırsınız; aşağıdaki reçete ondan renklendirici hazırlar.':' Aşağıdaki reçeteler bunun için kuruldu.');
- const EWORD=/(^|[^a-z0-9])e ?-? ?((?:1\d{3}|[1-9]\d{2})(?:[a-f](?![a-z])| [a-d](?![a-z]))?)(?:\((?:i|ii|iii|iv)\))?(?![0-9a-z])/g;
- const ASKS=/neden|niye|sorun|problem|ayris|coktu|kontrol|analiz|olcum|olcul|sertifika|haccp|ihracat|maliyet|yorumla|reaktor|\bizin|yasak|mevzuat|musteri|yerine|icermeyen|olmadan|kullanmadan|istemiyor/;
- const MAKE=/recete|uret|proses|formul|yap(il|im|abil|acag|i?sini|\b)|tasarla|nasil|hazirla/;
+ const EWORD=/(^|[^a-z0-9])e ?-? ?((?:1\d{3}|[1-9]\d{2})(?:[a-j](?![a-z])| [a-d](?![a-z]))?)(?:\((?:i|ii|iii|iv)\))?(?![0-9a-z])/g;
+ // These words always mean something that already exists is being asked about, not ordered.
+ const ASKS=/neden|niye|sorun|problem|ayris|cokuyor|coktu|kontrol|analiz|olcum|olcul|sertifika|haccp|ihracat|yorumla|\bizin|yasak|mevzuat|yogunlu|indeks|\bebc\b/;
+ // These stop a recipe only when nothing in the sentence says “make it”.
+ const SOFT=/maliyet|musteri|reaktor|yerine|icermeyen|olmadan|kullanmadan|istemiyor/;
+ const MAKE=/recete|uret|proses|formul|yap(il|im|abil|acag|acak|mak|i?sini|\b)|tasarla|nasil|hazirla|pisirece|pisirme/;
+ const WANTS=/istiyor|lazim|gerek|\bver(in|ir misin)?\b/;
+ const QTY=/(\d+(?:[.,]\d+)?) ?(ton|kg|kilo|litre|lt|gram|gr|g)\b/g;
+ const NO_AMMONIA=/amonya\w*?s[iu]z\b|amonyu?m?s[iu]z\b|amonya\w*( ve sulfit\w*)? (icermeyen|olmayan|olmadan|kullanmadan|istemiyor|yok)|amonyum( ve sulfit\w*)? (icermeyen|olmayan|olmadan|yok)/;
+ const NO_SULPHITE=/sulfit ?siz|alerjen ?siz|(sulfit|alerjen)\w* (icermeyen|olmayan|olmadan|kullanmadan|istemiyor|yok)/;
  const codesIn=t=>[...t.matchAll(EWORD)].map(m=>m[2].replace(' ',''));
- function caramelClass(t,codes){
-  const c=codes.find(x=>/^150[a-d]$/.test(x))||/(?:^|[^0-9])150 ?([abcd])\b/.exec(t)?.[1];if(c)return c.slice(-1);
-  if(/amonyum sulfit|amonyak sulfit|sulfit amonyu?m|sinif ?(4|iv)\b/.test(t))return 'd';
-  if(/kostik sulfit|sulfit karamel|sinif ?(2|ii)\b/.test(t))return 'b';
-  if(/amonyak|amonyum|sinif ?(3|iii)\b/.test(t))return 'c';
-  if(/sade karamel|duz karamel|plain|kostik karamel|sinif ?(1|i)\b/.test(t))return 'a';
-  if(/kola|gazoz|asitli|mesrubat/.test(t))return 'd';
-  if(/bira|soya|sirke/.test(t))return 'c';
-  if(/viski|likor|rom\b|alkol/.test(t))return 'a';
+ function caramelClass(t,codes,app){
+  const c=codes.find(x=>/^150[a-d]$/.test(x))||/(?:^|[^0-9])150 ?([abcd])\b/.exec(t)?.[1];if(c)return {cls:c.slice(-1)};
+  const noN=NO_AMMONIA.test(t),noS=NO_SULPHITE.test(t);
+  if(noN||noS){
+   // Only a class that can be made without the refused reactant may open.
+   const ok={a:true,b:!noS,c:!noN,d:!noN&&!noS},asked=noN&&/sulfit/.test(t.replace(NO_SULPHITE,''))?['b','a']:noS&&/amonyak|amonyum/.test(t.replace(NO_AMMONIA,''))?['c','a']:null;
+   const order=asked||(app==='cola'||app==='drink'?['d','c','b','a']:app==='beer'?['c','a']:['a']);
+   return {cls:order.find(x=>ok[x])||'a',without:[noN&&'amonyak',noS&&'sülfit'].filter(Boolean).join(' ve ')};
+  }
+  if(/amonyum sulfit|amonyak sulfit|sulfit amonyu?m|sinif ?(4|iv)\b/.test(t))return {cls:'d'};
+  if(/kostik sulfit|sulfit karamel|sinif ?(2|ii)\b/.test(t))return {cls:'b'};
+  if(/amonyak|amonyum|sinif ?(3|iii)\b/.test(t))return {cls:'c'};
+  if(/sade karamel|duz karamel|plain|kostik karamel|sinif ?(1|i)\b/.test(t))return {cls:'a'};
+  if(app==='cola'||/gazoz|asitli|mesrubat/.test(t))return {cls:'d'};
+  if(app==='beer'||/soya|sirke/.test(t))return {cls:'c'};
+  if(app==='spirit'||/alkol/.test(t))return {cls:'a'};
+  return {cls:null};
+ }
+ const isCaramel=(t,codes)=>codes.some(x=>/^150[a-d]?$/.test(x))||/(?:^|[^0-9])150 ?[abcd]\b/.test(t);
+ // “Karamel üret” means the colour made in the reactor, unless the words say it is a flavour, a food or a fat-based preparation.
+ function caramelOrder(text,t,codes){
+  // “karamel renkli kaplama” only describes the shade of something else.
+  const byCode=isCaramel(t,codes),app=M.parse(text).app;
+  const byWord=/karamel/.test(t)&&!/arom|esans|lezzet|\btat\b|sos|dolgu|krema|toffee|jelibon|cikolata|dondurma|yanik seker|kaplama|parlat|draje|renkli/.test(t);
+  if(!byCode&&!byWord||ASKS.test(t)||/\d ?cu\b|bazli|cozunen|dagilan|emulsiyon|renklendirici formul|yagda|\bos\b/.test(t))return null;
+  const make=MAKE.test(t)||/(glikoz|sakaroz|seker|surub)\w*(dan|den|tan|ten)\b/.test(t)||/\btoz karamel|karamel tozu/.test(t)||byCode&&(WANTS.test(t)||/\btoz\b|sprey|spray|kurut/.test(t));
+  // A code with nothing but an amount (“1 ton E150d”, “karamel”) is an order too.
+  const bare=!t.replace(EWORD,' ').replace(QTY,' ').replace(/\b(karamel\w*|150 ?[abcd]?|sinif \w+|toz|sivi)\b/g,' ').replace(/[^a-z0-9]/g,'');
+  if(!make&&!bare)return null;
+  const use=app&&M.APPS.find(x=>x[0]===app);
+  // A fat-based food needs a dispersion, which the colour designer builds.
+  if(!byCode&&use&&use[4]==='oil')return null;
+  const pick=caramelClass(t,codes,app),unit=/\d ?(litre|lt)\b/.test(t);
+  return {intent:'caramel',cls:pick.cls||'a',chosen:!!pick.cls,...pick.without?{without:pick.without}:{},...!byCode&&pick.cls&&app?{forApp:use?.[1]}:{},...unit?{litre:true}:{},...(/\btoz|sprey|spray|kurut|puskurt/.test(t)?{powder:true}:{})};
+ }
+ // “E150a ile E150d farkı”, “kola için hangi karamel” and “E150d 4-MEI sınırı” are answered on the same screen.
+ function caramelAsk(text,t,codes){
+  if(!isCaramel(t,codes)&&!/karamel/.test(t)||/arom|esans|lezzet|toffee/.test(t)||/\blot|parti|olcum|renk fark|sorun|neden|analiz|kontrol/.test(t))return null;
+  const app=M.parse(text).app,pick=caramelClass(t,codes,app);
+  if(/\bfark|\bhangi|arasinda|karsilastir/.test(t))return {intent:'caramel',cls:pick.cls||'a',chosen:!!pick.cls,compare:true};
+  if(isCaramel(t,codes)&&/sinir|limit|\bmei\b|sartname/.test(t)&&pick.cls)return {intent:'caramel',cls:pick.cls,chosen:true,limits:true};
   return null;
  }
- // “Karamel üret” means the colour made in the reactor, unless the words say it is a flavour or a food.
- function caramelOrder(t,codes){
-  const byCode=codes.some(x=>/^150[a-d]?$/.test(x))||/(?:^|[^0-9])150 ?[abcd]\b/.test(t),byWord=/karamel/.test(t)&&!/arom|esans|lezzet|\btat\b|sos|dolgu|krema|toffee|jelibon|cikolata|dondurma|yanik seker/.test(t);
-  if(!byCode&&!byWord||ASKS.test(t)||/\d ?cu\b|bazli|cozunen|dagilan|emulsiyon|renklendirici formul/.test(t))return null;
-  if(!MAKE.test(t)&&!/^[\s.,]*(e ?-? ?)?150 ?[abcd]?[\s.,]*$/.test(t))return null;
-  const cls=caramelClass(t,codes);return {intent:'caramel',cls:cls||'a',chosen:!!cls};
+ // What the caramel screen adds to the recipe for this particular sentence: why this class opened, the four classes
+ // side by side, and the drying stage when powder was ordered.
+ function caramelExtras(u,batchKg){
+  const k=u.cls,r=F.CARAMEL[k],notes=[];
+  if(u.without)notes.push('“'+(u.without[0].toLocaleUpperCase('tr')+u.without.slice(1))+' olmasın” dediğiniz için '+r.code+' açtım. E150a reaktansızdır, E150b yalnız sülfit, E150c yalnız amonyak kullanır, E150d ikisini birden kullanır.');
+  if(u.forApp)notes.push(u.forApp+' için '+r.code+' açtım. Bu sınıfın kullanıldığı yer: '+r.use+'.');
+  if(u.litre)notes.push('Litre yazdınız, tartımı kg olarak yaptım. Sıvı karamel sudan ağırdır; bitmiş ürünün litresini ölçtüğünüz yoğunlukla hesaplayın.');
+  if(u.limits){const rec=F.caramelRecipe(k);notes.push('Sorduğunuz '+r.code+' sınırları (AB 231/2012): '+rec.limits.join('; ')+'. Satıştan önce güncel resmî metinden doğrulayın.')}
+  const compare=u.compare?[...'abcd'].map(x=>{const c=F.CARAMEL[x],ci=c.limits.find(l=>l.key==='ci');return {code:c.code,name:c.name,made:c.made,charge:c.charge,use:c.use,caution:c.not,colour:ci?String(ci.min).replace('.',',')+'–'+String(ci.max).replace('.',','):''}}):null;
+  let powder=null;
+  if(u.powder){
+   const code=F.CARAMEL[k==='b'?'a':k].code,order=code+' karamel sprey kurutma besleme çözeltisi',one=M.design({text:order,batchKg:100}).routes[0].feed,
+    // An amount in a powder order means finished powder, so the feed is worked back from the theoretical yield.
+    feedKg=batchKg&&one?.theoretical?Math.ceil(batchKg*100/one.theoretical):100,d=M.design({text:order,batchKg:feedKg}),route=d.routes.find(x=>/^(spray|Sprey)/.test(x.form)&&x.rows.some(y=>/^caramel_/.test(y.id)));
+   if(route)powder={feedKg,title:'Toz karamel: sprey kurutma aşaması ('+M.kg(feedKg)+' besleme)',note:(batchKg?M.kg(batchKg)+' toz için teorik en az '+M.kg(feedKg)+' besleme gerekir; kurutucu kaybını ayrıca ekleyin. ':'')+'Önce yukarıdaki sıvı karameli üretin ve kuru maddesini (Brix) ölçün. Aşağıdaki oran %62 kuru maddeli sıvıya göredir; sizinki farklıysa karameli aynı kuru madde gelecek kadar değiştirip farkı sudan düşün.',
+    rows:route.rows.map(x=>({name:/^caramel_/.test(x.id)?'Ürettiğiniz sıvı '+r.code+' karamel (%62 kuru madde)':x.name,pct:x.pct,kg:Math.round(x.kg*10)/10})),
+    steps:route.steps.map(x=>({title:x.title,how:x.how.replace(/[^.]*karamel konsantresini/i,'Ürettiğiniz sıvı karameli'),why:x.why,watch:x.watch}))};
+  }
+  // The dose in the customer’s food comes from the ready preparation the designer builds for the same sentence.
+  let use=null,ready=null;try{ready=u.text&&M.parse(u.text).app?M.design({text:u.text}).routes.find(x=>x.rows.some(y=>y.id==='caramel_'+k)):null}catch{}
+  if(ready?.dose){const pct=ready.rows.find(y=>y.id==='caramel_'+k).pct;use={title:'Müşterinizin ürününde doz',lines:[ready.dose,'Bu doz %'+f(pct,0)+' karamel içeren hazır renklendiriciye göredir. Ürettiğiniz lotun renk yoğunluğunu ölçüp dozu orantılayın.']}}
+  return {notes,compare,powder,use};
  }
+
  // Any other E number: colours and glazes are designed, helpers are explained, unknown numbers are said to be unknown.
  function eOrder(text,t,all){
   const codes=all.filter(c=>!/^150/.test(c));if(!codes.length)return null;
-  const known=codes.map(code=>{const items=C.items.filter(x=>String(x.code||'').toLowerCase().replace(/\(.*?\)/g,'')==='e'+code);return {code,name:SYNTHETIC[code]||ENAME[code],item:items.find(x=>x.group==='colour')||items[0]||null}});
+  const known=codes.map(code=>{const items=C.items.filter(x=>String(x.code||'').toLowerCase().replace(/\(.*?\)/g,'')==='e'+code);return {code,name:SYNTHETIC[code]||ENAME[code],item:items.find(x=>x.group==='colour')||items[0]||null,glaze:items.find(x=>x.group==='glaze')}});
   const colours=known.filter(x=>x.name);
   const strip=x=>new RegExp('(^|[^A-Za-z0-9])[Ee] ?-? ?'+x.code.replace(/([a-z])$/,' ?$1')+'(?:\\((?:i|ii|iii|iv)\\))?(?![0-9A-Za-z])','i');
   if(colours.length){
-   if(/neden|sorun|problem|kontrol|analiz|olcum|sertifika|ihracat|mevzuat|yasak|\bizin|maliyet|yerine|icermeyen|olmadan|kullanmadan|istemiyor/.test(t))return null;
+   if(/neden|sorun|problem|kontrol|analiz|olcum|sertifika|ihracat|mevzuat|yasak|\bizin|yerine|icermeyen|olmadan|kullanmadan|istemiyor/.test(t))return null;
    // When the sentence already names the source (“E163 kırmızı lahana”), that name decides.
    const named=M.parse(colours.reduce((s,x)=>s.replace(strip(x),'$1 '),text)).named.length>0;
    const design=colours.reduce((s,x)=>s.replace(strip(x),'$1'+(named?' ':x.name)),text);
@@ -272,10 +328,10 @@
   }
   const one=known[0];
   if(one.code==='171')return {intent:'unclear',say:'E171 (titanyum dioksit) AB’de gıdada yasak. Beyaz için kalsiyum karbonat (E170) veya pirinç nişastası kullanın.',choices:['Renklendirici']};
-  if(one.item?.group==='glaze')return {intent:'design',design:text+' parlatıcı '+one.item.name,ecode:[{code:'E'+one.code,name:one.item.name,note:'E'+one.code+' = '+one.item.name+'. Aşağıdaki parlatıcı reçeteleri bunun için kuruldu.'}]};
-  // A helper's code inside a longer order (“E415 ile ketçap”) is not a question about the helper.
-  const rest=t.replace(EWORD,' ').replace(/\b(recete\w*|nedir|uret\w*|proses\w*|formul\w*|ile|ve|icin|nasil|yap\w*|hazirla\w*|katki\w*|madde\w*|kodlu|kodu?|mineral)\b/g,' ').replace(/[^a-z]/g,'');
-  if(rest)return null;
+  // A helper’s code inside a longer order (“E415 ile ketçap”) is not a question about the helper.
+  const rest=t.replace(EWORD,' ').replace(QTY,' ').replace(/\b(recete\w*|nedir|uret\w*|proses\w*|formul\w*|ile|ve|icin|nasil|yap\w*|hazirla\w*|katki\w*|madde\w*|kodlu|kodu?|mineral|musteri\w*|istiyor|lazim|gerek|ver|verin|satin|al\w*)\b/g,' ').replace(/[^a-z]/g,'');
+  if(one.glaze&&!/nedir|ne ise yarar/.test(t)&&(one.item?.group==='glaze'||!rest||/parlat|kaplama|muhur|draje/.test(t)))return {intent:'design',design:text+' parlatıcı '+one.glaze.name,ecode:[{code:'E'+one.code,name:one.glaze.name,note:'E'+one.code+' = '+one.glaze.name+'. Aşağıdaki parlatıcı reçeteleri bunun için kuruldu.'}]};
+  if(rest&&one.item?.group!=='colour')return null;
   if(one.item)return {intent:'ingredient',item:lookup(one.item)};
   return {intent:'unclear',say:'E'+one.code+' kodunu katalogumda bulamadım. Renk, parlatıcı veya yardımcı maddenin adını yazın.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı']};
  }
@@ -290,7 +346,7 @@
  // An order that names the dye with its strength or trade form wants a formula of that ingredient. The food in it is
  // only where the customer uses it, so neither its recipe nor the offer list may open instead.
  function order(t,text){
-  if(/neden|niye|nasil|nedir|sorun|problem|ayris|cokuy|coktu|kontrol|analiz|olcum|olcul|indeks|sertifika|kalite|haccp|satabilir|ihracat|maliyet|yorumla|esitle|reaktor|pisir|\bfark/.test(t))return false;
+  if(/neden|niye|nasil|nedir|sorun|problem|ayris|cokuy|coktu|kontrol|analiz|olcum|olcul|indeks|yogunlu|\bebc\b|sertifika|kalite|haccp|satabilir|ihracat|maliyet|yorumla|esitle|reaktor|pisir|\bfark/.test(t))return false;
   // “Müşterim cips üretiyor, barbekü çeşnisi istiyor” already says what to make. “Ne önerirsin” does not.
   const ask=/hangi|oner|teklif|numune|ne sat|musteri bul/.test(t),b=M.parse(text);
   if(['seasoning','glaze','aroma'].includes(b.family))return (b.family==='glaze'||b.fruit||/musteri/.test(t))&&!ask||/sos\w* toz|toz sos/.test(t);if(b.family!=='colour')return false;
@@ -298,11 +354,12 @@
   return b.named.length>0&&(b.asked&&(!!b.want||/\bicin\b|bazli|cozunen|dagilan|ogutulmus|emulsiyon|sprey|\btoz/.test(t))||!!b.want&&!!b.app&&/\bicin\b/.test(t)||/(?:^|[^0-9])150 ?[abcd]\b/.test(t)&&!!b.app&&!/uret/.test(t));
  }
  function understand(input,opts={}){
-  const text=String(input||'').trim().slice(0,1000),t=C.stem(text).replace(/\s+/g,' '),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
+  const text=String(input||'').trim().slice(0,1000),t=C.stem(text).replace(/\s+/g,' ').replace(/\bk[ae]r[ae]?m[ae]l/g,'karamel'),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
   if(!text)return {...base,intent:'empty',say:'Ne yapmak istediğinizi bir cümleyle yazın.'};
   const numbers=lab(t);if(numbers)return {...base,intent:'lab',rows:numbers};
+  const codes=codesIn(t),about=caramelAsk(text,t,codes);if(about)return {...base,...about};
   const ing=ingredient(t);if(ing)return {...base,intent:'ingredient',item:ing};
-  const codes=codesIn(t),cara=caramelOrder(t,codes);if(cara)return {...base,...cara,batchKg:opts.batchKg||batch(t)||null};
+  const cara=caramelOrder(text,t,codes);if(cara)return {...base,...cara,batchKg:opts.batchKg||batch(t)||null};
   if(/elimde|elimizde|stok(ta|um)|elimdeki/.test(t)&&/ne yap|ne uret|hangi|neler|yapabil|urete/.test(t))return {...base,intent:'stock'};
   if(/referans|lab degeri|l\* ?a\*|renk esit|renge yaklas|rengine yaklas|renk eslestir/.test(t))return {...base,intent:'match'};
   if(/rakip|pazar|trend|sektor|haber|geri cagir|mevzuat degis|musteri bul/.test(t)&&!/\brenk|recete|tasarla/.test(t))return {...base,intent:'market'};
@@ -312,12 +369,18 @@
   const bad=trouble(t);if(bad)return {...base,intent:'trouble',trouble:bad,ph:n(t,LAB[0][1]),system:/\bo ?\/? ?w\b/.test(t)?'ow':/\bw ?\/? ?o\b/.test(t)?'wo':null,app:M.parse(text).app||null};
   const p=product(t);if(p)return {...base,intent:'product',product:p,batchKg:opts.batchKg||batch(t)||1};
   if(goals.length&&/\b(bu|recete|formul|urun)|dusur|azalt|artir|uzat/.test(t)&&!/icin|tasarla|uret/.test(t))return {...base,intent:'improve'};
-  const colour=/reng|renk|boya|sarisi|mavisi|yesili|kirmizisi|turkuaz|gam arabik|gomalak|sellak|kaplama|muhurleme|yapismay?a? onle|meyve (?:tozu|suyu tozu)|puresi|posasi|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|karoten|biksin|gardenya|murver|hibiskus|ispanak|klorofil|antosiyanin|kurkumin|lutein|likopen/;
-  if(!colour.test(t)&&!opts.family)return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
+  const colour=/reng|renk|boya|sarisi|mavisi|yesili|kirmizisi|turkuaz|gam arabik|gomalak|sellak|kaplama|muhurleme|yapismay?a? onle|meyve (?:tozu|suyu tozu)|puresi|posasi|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|karoten|biksin|gardenya|murver|hibiskus|ispanak|klorofil|antosiyanin|kurkumin|lutein|likopen|monas[ck]us|monaskus/;
+  if(!colour.test(t)&&!opts.family&&!named(text)){
+   // A known code with nothing else to go on shows what that material is.
+   const known=codes.length&&C.items.find(x=>codes.includes(String(x.code||'').toLowerCase().replace(/\(.*?\)/g,'').slice(1)));if(known)return {...base,intent:'ingredient',item:lookup(known)};
+  }
+  if(!colour.test(t)&&!opts.family&&!named(text))return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
   return {...base,intent:'design'};
  }
+ // A pigment, a fruit or a shade the formulator knows is subject enough (“monascus OS”, “şeftali WS”).
+ function named(text){const b=M.parse(text);return b.named.length>0||!!b.fruit||!!b.shade}
  function batch(t){const m=/(\d+(?:[.,]\d+)?) ?(ton|kg|kilo|litre|lt|gram|gr|g)\b/.exec(t);if(!m)return null;const v=Number(m[1].replace(',','.'));return m[2]==='ton'?v*1000:/^g/.test(m[2])?v/1000:v}
  const scale=(p,kg)=>p.rows.map(r=>({...r,kg:kg*r.pct/100}));
- const api={TROUBLES,PRODUCTS,PRODUCT_LIST,GOALS,understand,trouble:x=>trouble(fold(x)),lab:x=>lab(fold(x)),scale,format:f,LINE:L.LINE};
+ const api={TROUBLES,PRODUCTS,PRODUCT_LIST,GOALS,understand,caramelExtras,trouble:x=>trouble(fold(x)),lab:x=>lab(fold(x)),scale,format:f,LINE:L.LINE};
  if(node)module.exports=api;else root.CLSolver=api;
 })(globalThis);

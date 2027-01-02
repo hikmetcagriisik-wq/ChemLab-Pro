@@ -149,7 +149,9 @@
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...new Set([...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)])],stop?'stop':r.evaluation.level==='warn'?'warn':''));
   if(index===0){answers(host,d);missing(host,d)}
   const colour=d.brief.family==='colour'&&r.use;
-  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),1,true,batchOf(d)));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));if(!colour&&r.spec?.length)host.append(make('h4','Hedef değerler'),list(r.spec.map(([k,v])=>k+': '+v)))}
+  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),1,true,batchOf(d)));
+   // A producer can make this caramel too, so the reactor recipe is one tap away from the ready preparation.
+   const made=colour&&r.rows.map(x=>/^caramel_([acd])$/.exec(x.id)).find(Boolean);if(made){const code='E150'+made[1],row=make('div',null,'deskRow');row.append(button(code+' karameli kendiniz üretin: reaktör reçetesi',()=>window.ChemDesk.run(code+' reçetesi'),'btn btn-secondary'));host.append(row)}if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));if(!colour&&r.spec?.length)host.append(make('h4','Hedef değerler'),list(r.spec.map(([k,v])=>k+': '+v)))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
   if(r.own){const o=r.own;host.append(make('h4','Bu konsantreden satılacak ürün'),make('p',o.title+', '+o.strength+'. '+(o.makes?'Hattan çıkan konsantre yaklaşık '+f(o.makes,1)+' kg standart ürün yapar.':'')),recipeTable(o.rows,1,true,100),make('p',o.note,'deskNote'));if(o.steps.length)fold(host,'Standart ürünün yapılışı',b=>b.append(list(o.steps,'ol')))}
   if(notice){const n=make('p',notice,'deskDone');n.setAttribute('role','status');host.append(n)}
@@ -352,23 +354,43 @@
   function ingredient(u){const x=u.item;plain(u,x.name+(x.code&&x.code!=='—'?' · '+x.code:''),[make('p',x.role+'. '+x.watch),list([x.ph?'Çalıştığı pH: '+x.ph.map(v=>f(v,1)).join(' – '):null,x.maxC?'Dayandığı en yüksek sıcaklık: '+x.maxC+' °C':null,x.pilot?'Deneme aralığı: %'+x.pilot.map(v=>f(v,2)).join(' – '):null,'AB durumu: '+x.eu].filter(Boolean)),...x.near.length?[make('h4','Yerine denenebilecekler'),list(x.near.map(y=>y.name+': '+y.role)),make('p','Bire bir değiştirmeyin. Oranı 1 kg denemeyle yeniden bulun.','deskNote')]:[]],agent('engine','Hammadde rehberi','Yerel bilgi','done',C.items.length+' madde içinde buldu.'))}
   // A factory job opens its own small form right here, already filled from the sentence.
   function factory(u){const W=window.ChemFactory,name=W.title(u.tool);remember(u.text,name,'factory');drawTeam(team,[understood(name),memory(u),agent('engine','Fabrika uzmanı','Yerel hesap','done','Aşağıdaki form cümlenizden dolduruldu, eksikleri siz yazın.'),agent('ai','Claude ve ChatGPT','','off','İsterseniz sonucun altından iki uzmana danışın.')]);main.append(make('h3',name));W.draw(u.tool,main,u.pre)}
+  // A paper sheet for the operator: charge, process with blank fields, limits, safety and stand-ins.
+  function caramelSheet(r,big,extra){
+   document.querySelector('.mentorSheet')?.remove();const s=make('section',null,'mentorSheet'),blank='Saat: ______   Sıcaklık: ______   Basınç: ______   pH: ______   A610: ______';
+   const grid=(head,rows)=>{const t=make('table'),h=make('tr'),b=make('tbody'),top=make('thead');for(const x of head)h.append(make('th',x));top.append(h);for(const row of rows){const tr=make('tr');for(const x of row)tr.append(make('td',x));b.append(tr)}t.append(top,b);return t};
+   const work=(items)=>{const o=make('ol');for(const x of items){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+(x.why?' Neden: '+x.why:'')+(x.watch?' Dikkat: '+x.watch:''),make('p',blank));o.append(li)}return o};
+   const amount=pct=>big?M.kg(big*pct/100):'______';
+   s.append(make('h1',r.code+' üretim föyü · '+r.name),make('p','DENEME TASLAĞI · laboratuvarda denenmedi, onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'),
+    make('h2','Güvenlik: başlamadan önce'),list(r.safety),make('h2','Şarj reçetesi'),grid(['Madde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct,1),amount(x.pct),'','','☐'])),
+    make('h2','Proses'),work(r.steps));
+   if(extra.powder)s.append(make('h2',extra.powder.title),make('p',extra.powder.note),grid(['Madde','%','Tartılacak','Tartılan'],extra.powder.rows.map(x=>[x.name,f(x.pct,2),big?M.kg(x.kg):'______',''])),work(extra.powder.steps));
+   s.append(make('h2','Lot analizleri (AB 231/2012)'),grid(['Sınır','Ölçülen','Uygun mu?'],r.limits.map(x=>[x,'','☐ Evet  ☐ Hayır'])),make('h2','Elinizde yoksa'),grid(['Madde','Yerine','Dikkat'],r.swaps.map(x=>[x.name,x.instead,x.note])),make('p','Dayanak: '+r.source));
+   document.body.append(s);document.body.classList.add('mentorPrinting');
+   const done=()=>{document.body.classList.remove('mentorPrinting');s.remove();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);window.print();
+  }
   // An order for caramel gets the recipe and the process first. Checking a finished lot is one button further.
   function caramel(u,o,id,resume){
    const F=window.CLFactory,r=F.caramelRecipe(u.cls),big=o.batchKg||u.batchKg||0;delete main.dataset.kg;if(!resume)remember(u.text,r.code+' reçetesi','design');
-   main.append(make('h3',r.code+' reçetesi · '+r.name));
+   const extra=Z.caramelExtras(u,big);
+   main.append(make('h3',(u.powder?r.code+' toz karamel reçetesi · ':r.code+' reçetesi · ')+r.name));
+   if(extra.notes.length)main.append(verdict('Sorunuzun cevabı',extra.notes,u.without?'warn':'ok'));
+   if(extra.compare){const g=make('div',null,'deskAlts');for(const c of extra.compare){const b=button('',()=>run(c.code+' reçetesi'));b.append(make('span',c.code+' · '+c.name),make('small',c.made),make('small','Yük: '+c.charge+'. Renk yoğunluğu: '+c.colour+'.'),make('small','Kullanım: '+c.use+'.'),make('small','Dikkat: '+c.caution));g.append(b)}main.append(make('h4','Dört sınıfın farkı (dokununca reçetesi açılır)'),g)}
    main.append(make('p',u.chosen?'Aşağıda sıfırdan üretim için başlangıç reçetesi ve prosesi var.':'Hangi sınıfı istediğinizi yazmadınız. Reaktansız ve en basit olanı (E150a) açtım. Müşterinizin ürününe göre aşağıdan seçin.','deskNote'));
    const pick=make('div',null,'deskAlts');for(const k of 'abcd'){const c=F.CARAMEL[k],x=button('',()=>run(c.code+' reçetesi'));x.append(make('span',c.code+' · '+c.name+(k===r.type?' (açık olan)':'')),make('small',c.use));if(k===r.type)x.setAttribute('aria-current','true');pick.append(x)}main.append(pick);
    main.append(make('p',[r.made,'Kullanıldığı yer: '+r.use,'Dikkat: '+r.caution].map(x=>x.replace(/\.$/,'')).join('. ')+'.'));
    if(r.estimate)main.append(verdict('Bu sınıfın reçetesi tahmindir',[r.source,'Üç küçük deneme yapıp analiz etmeden parti üretmeyin.'],'warn'));
    main.append(make('h4','Şarj reçetesi'),recipeTable(r.rows,1,true,big&&big!==1?big:0));
+   const swap=make('section',null,'deskSwap');swap.append(make('h4','Elinizde yoksa'),make('p','Şarj maddelerinin karşılıkları. Ayrıntı için satıra dokunun. Tek maddeyi değiştirip 1 kg deneyin.','deskNote'));for(const x of r.swaps){const d=make('details'),h=make('summary'),b=make('div');h.append(make('b',x.name),make('span','Yerine: '+x.instead));b.append(make('p',x.note));d.append(h,b);swap.append(d)}main.append(swap);
    main.append(make('h4','Proses, adım adım'),steps(r.steps));
+   if(extra.powder)main.append(make('h4',extra.powder.title),make('p',extra.powder.note,'deskNote'),recipeTable(extra.powder.rows.map(x=>({name:x.name,pct:x.pct})),1,true,big?extra.powder.feedKg:0),steps(extra.powder.steps));
+   if(extra.use)main.append(make('h4',extra.use.title),list(extra.use.lines));
    main.append(make('h4','Lotun tutması gereken değerler (AB 231/2012)'),list(r.limits));
    main.append(verdict('Güvenlik: başlamadan önce',r.safety,'stop'));
    main.append(make('h4',r.alt.title),list(r.alt.lines));
    if(!r.estimate){const p=make('p','Dayanak: '+r.source+' '+r.result+' ','deskNote'),a=make('a','Kaynağı aç');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';p.append(a);main.append(p)}
    else main.append(make('p',r.result,'deskNote'));
    main.append(make('p','Reçete laboratuvarda denenmedi. Önce 1 kg ile, proses güvenliğini bilen biriyle deneyin; renk ve analiz sonuçlarına göre oranı düzeltin.','deskNote'));
-   const row=make('div',null,'deskRow');row.append(button('Lotumu kontrol et ve reaktör hesabı',()=>run(r.code+' karamel kontrolü'),'btn btn-primary'));main.append(row);
+   const row=make('div',null,'deskRow');row.append(button('Lotumu kontrol et ve reaktör hesabı',()=>run(r.code+' karamel kontrolü'),'btn btn-primary'),button('Yazdır veya PDF',()=>caramelSheet(r,big,extra),'btn'));main.append(row);
    matterRun(u,id,{kind:'caramelmake',type:r.type,kg:big||1},[understood(r.code+' üretim reçetesi'+(big?' · '+M.kg(big):'')),memory(u),agent('engine','Reçete uzmanı','Yerel bilgi','done','Reçete, proses, sınırlar ve güvenlik aşağıda.')],resume);
   }
   // Numbers from a factory form go to the two models; the form itself stays where it is.

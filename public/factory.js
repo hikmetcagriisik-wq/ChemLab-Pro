@@ -192,11 +192,21 @@
    steps:[['Karışımı hazırlayın','Şurup, su, fosforik asit ve amonyum bisülfiti yaklaşık 65 °C’de kapalı kazana alın. pH yaklaşık 3,8.','Asit bisülfitten SO₂ çıkarır, kapak ve gaz yıkama hazır olmalı.'],['Kapatıp ısıtın','82 °C’de havalandırmayı kapatın ve ısıtmaya devam edin.','Gaz kazanda kalır.'],['121 °C’de amonyak verin','Amonyum hidroksiti 30 dakikada basınç altında dozlayın.','Renk oluşum hızını ve pH’ı dizginler.'],['138 °C’de tutun','En çok 138 °C, yaklaşık 4 bar. Toplam süre yaklaşık 2 saat, 10–15 dakikada bir renk izleyin.','138 °C üstünde renk ve katılaşma kontrolden çıkabilir.'],['Ani soğutun','Basıncı gaz yıkama üzerinden düşürün.','Tepkime durur.'],['Ayarlayın','NaOH ve suyla pH 2,4–3,4 ve yoğunluk 1,26’ya ayarlayın, süzün.','Asitli içecek müşterisi bu aralığı ister.']],
    alt:{title:'Daha sade ikinci yol (ABD 11,058,127, yürürlükte olabilir)',lines:['100 kg glikoz şurubuna 24 kg amonyum bisülfit çözeltisi (%68).','Fosforik asitle pH 5,1–5,5.','Kapalı reaktörde yaklaşık 3 saatte 133 °C’ye çıkın, A610 0,22–0,25 olunca ani soğutun.','pH 3,0 ve yoğunluk 1,27’ye ayarlayın. Patentte 4-MEI 7–12 ppm.']}}
  };
+ // Stand-ins for the materials of each charge. Ratios are by mole (same acid, base, SO₂ or NH₃), then confirmed by trial.
+ const KOH=['Sodyum hidroksit çözeltisi (%30)','Potasyum hidroksit çözeltisi (%30)','Yaklaşık 1,4 katı gerekir. pH metreyle ayarlayın.'];
+ const SYRUP=[S,'İnvert şeker şurubu veya sakaroz çözeltisi','Renk oluşum süresi değişir. Sakaroz önce asitle parçalanmalıdır. Aynı kuru maddeyle deneyin.'];
+ const SWAPS={
+  a:[SYRUP,KOH,['Sülfürik asit çözeltisi (%50, gıda saflığında)','Fosforik asit veya sitrik asit çözeltisi','Miktarı pH 3,0 olana kadar pH metreyle belirleyin. Bu asitler kükürt eklemez.']],
+  b:[SYRUP,['Sodyum metabisülfit (E223)','Potasyum metabisülfit (E224)','1 kg yerine 1,17 kg. Sülfit alerjen beyanı aynen sürer.'],['Sodyum metabisülfit (E223)','Sodyum sülfit (E221)','1 kg yerine 1,33 kg. Daha alkalidir, NaOH’ı azaltıp pH’ı ölçün.'],KOH],
+  c:[SYRUP,['Amonyak çözeltisi (%25)','Amonyum hidrojen karbonat','1 kg çözelti yerine 1,16 kg. Isınınca CO₂ çıkar: köpürür ve basınç hızlı yükselir. Küçük deneme yapmadan kullanmayın.']],
+  d:[SYRUP,['Amonyum bisülfit çözeltisi (%70)','Sodyum metabisülfit + amonyak çözeltisi (%25)','1 kg yerine 0,67 kg metabisülfit ve 0,48 kg amonyak. Sodyum ve kül artar; üç küçük deneme yapın.'],['Fosforik asit (%85)','Sülfürik asit (gıda saflığında)','Miktarı pH 3,8 olana kadar pH metreyle belirleyin. Sulandırırken asidi suya ekleyin.'],['Amonyum hidroksit (%29)','Amonyak çözeltisi (%25)','1 kg yerine 1,16 kg.'],['Sodyum hidroksit çözeltisi (%50)','Potasyum hidroksit çözeltisi (%50)','Yaklaşık 1,4 katı gerekir. pH metreyle ayarlayın.']]
+ };
+
  function caramelRecipe(type){
   const k=cls(type),c=CARAMEL[k],r=RECIPES[k],total=r.rows.reduce((a,x)=>a+x[1],0);
   const rows=r.rows.map(([name,kg,why])=>({name,parts:kg,pct:Math.round(kg/total*1000)/10,why}));rows[0].pct=Math.round((rows[0].pct+100-rows.reduce((a,x)=>a+x.pct,0))*10)/10;
   const limits=c.limits.map(l=>l.name+' '+(l.min!=null&&l.max!=null?f(l.min,2)+'–'+f(l.max,2):l.max!=null?'en çok '+f(l.max,2):'en az '+f(l.min,2))+(l.unit?' '+l.unit:'')+(l.eq?' (renk yoğunluğu 0,1 bazında)':''));
-  return {type:k,code:c.code,name:c.name,made:c.made,use:c.use,caution:c.not,rows,steps:r.steps.map(([title,how,why])=>({title,how,why})),limits,safety:k==='a'?['177 °C’lik şeker şurubu ağır yanık yapar. Yüz siperi, ısıya dayanıklı eldiven ve kapalı kazan kenarı kullanın.','Sıcak kütleye su ani kaynama yapar, ince akışla ve uzaktan verin.','Köpük taşabilir. Kazanda yer bırakın, ısıtmayı kesebilecek birini başında tutun.']:SAFE,source:r.source,url:r.url||null,result:r.result,estimate:!!r.estimate,alt:r.alt};
+  return {type:k,code:c.code,name:c.name,made:c.made,use:c.use,caution:c.not,rows,steps:r.steps.map(([title,how,why])=>({title,how,why})),limits,safety:k==='a'?['177 °C’lik şeker şurubu ağır yanık yapar. Yüz siperi, ısıya dayanıklı eldiven ve kapalı kazan kenarı kullanın.','Sıcak kütleye su ani kaynama yapar, ince akışla ve uzaktan verin.','Köpük taşabilir. Kazanda yer bırakın, ısıtmayı kesebilecek birini başında tutun.']:SAFE,source:r.source,url:r.url||null,result:r.result,estimate:!!r.estimate,alt:r.alt,swaps:SWAPS[k].map(([name,instead,note])=>({name,instead,note}))};
  }
 
  /* ---------- 3. what to offer a customer ---------- */
@@ -324,7 +334,7 @@
   if(problem)return null;
   if(app&&/karamel reng|karamel renk/.test(t))return {tool:'customer',pre:{app,colour:'brown',market}};
   if(/kalite (plan|kontrol|guvence)|kontrol plan|haccp|\bkkn\b|analiz sertifika|\bcoa\b|sartname/.test(t))return {tool:'quality',pre:{family:type||/karamel/.test(t)?'caramel':/cesni|baharat/.test(t)?'seasoning':/parlat/.test(t)?'glaze':/kolon|ekstra/.test(t)?'extract':/emulsiyon|sivi/.test(t)?'liquid':'powder'}};
-  if(type||/karamel.{0,30}(uret|reaktor|pisir|kontrol|analiz|parti|\blot|standart)|4 ?-? ?mei\b|\bebc\b/.test(t))return {tool:'caramel',pre:{type}};
+  if(type||/karamel.{0,30}(uret|reaktor|pisir|kontrol|analiz|parti|\blot|standart|yogunlu|ton indeks)|4 ?-? ?mei\b|\bebc\b/.test(t))return {tool:'caramel',pre:{type}};
   const job=/teorik toz|toz reng\w* (hesap|guc|olc)|kurutma(da)? kay|besleme.{0,20}(guc|renk)/.test(t)?'dry':/esitle|lot.{0,12}(karistir|pacal|fark)|fark.{0,20}(esit|kapat|gider)/.test(t)?'even':/hunter|\blab\b|l ?a ?b /.test(t)?'look':null;
   if(job&&!/recete|tasarla|hazirla/.test(t))return {tool:'measure',pre:{job,pigment:pick(PIG_RE,t)}};
   if(/spektro|absorbans|\be ?1 ?%|hunter|renk guc\w* (olc|hesap)|(mavi|kahve|blue|brown)\w*[ /]+(\w+ )?ind|pigment (yuzde|miktar)|yuzde pigment|\ba ?(420|520|580|610|618)\b/.test(t))return {tool:'measure',pre:{pigment:pick(PIG_RE,t)}};

@@ -632,3 +632,9 @@ node --test test/windows-api.test.js ile yerel sunucu, yanlış Origin, eksik ç
 
 - test/steps.test.js: adım cümleleri tam, NaN yok; adımlar tartımda olmayan su veya MCT eklemiyor; W/O reçetesi PGPR’sini koruyor ve yağ sudan fazla; KOH, ksantan ve sorbat adımlarda anılıyor.
 - scripts/browser-desk.cjs: parti kilosunda iki tartım sütunu doğru toplanıyor; renk ve ürün yazılmayınca düğmeler reçeteyi yeniden kuruyor.
+
+## v197
+
+- test/v197.test.js: karamel reçetesi isteği çevredeki sözcüklerle kaybolmaz; reddedilen reaktanlı sınıf açılmaz; toz aşaması, karşılaştırma, sınır ve doz gelir; bağlayıcı aynı parçaları verir; ikinci taramada okunamayan adlar okunur.
+- Rol yolculukları (telefon ve masaüstü, dokuz kullanıcı): bozuk metin, yana kayma, tablo toplamı ve sayfa hatası denetlendi. Yapay zekâ çağrısı yok.
+

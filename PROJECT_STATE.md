@@ -1,3 +1,7 @@
+# Stüdyo v197 · İkinci ürün taraması ve fabrika rolleri
+
+305 ürün tipi ikişer yeni cümleyle (610) ve önceki 610 cümleyle yeniden tarandı. Düzeltilenler: “müşteri, maliyet, reaktör” geçen karamel reçetesi isteği forma düşüyordu; amonyaksız veya sülfitsiz istek yasak reaktanlı sınıfı açabiliyordu; karemel, monascus, allura, ascii meyve tozu, şeftali, kremsi kahve, renkli kaplama, E161g okunmuyordu. Karamel ekranına eklenenler: toz karamel sprey aşaması (istenen toz miktarından besleme), dört sınıf karşılaştırması, sorulan sınırlar, müşteri ürününde doz, şarj maddesi karşılıkları (mol oranıyla, denenmedi), yazdırılabilir üretim föyü; tasarım ekranından reaktör reçetesine geçiş. Ücretli model çağrısı yapılmadı. Geri dönüş: b03007d.
+
 # Stüdyo v196 · Sıfırdan karamel reçetesi ve E koduyla istek
 
 “E150d reçetesi” gibi istekler artık değerlendirme formu değil, şarj reçetesi, proses, AB sınırları ve güvenlik getirir (public/factory.js caramelRecipe). E150a: ABD 2,784,118; E150c: ABD 4,614,662 oran ve sıcaklık, kesikli uyarlama tahmin; E150d: ABD 9,565,866; E150b yayımlanmış örnek okunamadığı için tahmin. Hiçbiri laboratuvarda denenmedi. Renk ve parlatıcı E kodları tasarıma gider, sentetik boyalarda doğal karşılık önerilir (public/solver.js). Birim testi test/caramel-recipe.test.js. Geri dönüş: ana dal 80b34a3.
