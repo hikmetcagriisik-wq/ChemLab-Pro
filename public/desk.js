@@ -168,7 +168,7 @@
    if(!link.known)cost.textContent='Yapay zekâ bağlantısı denetleniyor. Uygulamanın kendi reçetesi her zaman çalışır.';
    else if(!live())cost.append('Sunucuda yapay zekâ anahtarı yok. ',button('Bağlantılar',()=>go('ayar')));
    else if(!token())cost.append('Yapay zekâ ekibi için erişim anahtarınızı bir kez girin. ',button('Anahtarı gir',()=>{go('ayar');document.getElementById('linkKey')?.focus()}));
-   else cost.textContent=ai.checked?(link.claude&&link.openai?'Claude tasarlar, ChatGPT denetler. En çok 2 ücretli çağrı.':link.claude?'Claude tasarlar. 1 ücretli çağrı, ikinci denetçi yok.':'Claude bağlı değil. ChatGPT tasarlar, 1 ücretli çağrı.'):'Kapalı. Yalnız uygulamanın ücretsiz kural motoru çalışır.';
+   else cost.textContent=ai.checked?(link.claude&&link.openai?'Claude tasarlar, ChatGPT denetler. İtiraz ederse Claude yanıtlayıp son reçeteyi yazar. En çok 3 ücretli çağrı.':link.claude?'Claude tasarlar. 1 ücretli çağrı, ikinci denetçi yok.':'Claude bağlı değil. ChatGPT tasarlar, 1 ücretli çağrı.'):'Kapalı. Yalnız uygulamanın ücretsiz kural motoru çalışır.';
   }
   ai.onchange=()=>{chosenAi=ai.checked;save(PROFILE,{...load(PROFILE,{}),ai:ai.checked});refresh()};
   watchers.push(refresh);document.getElementById('apiAccessToken')?.addEventListener('input',refresh);document.addEventListener('chemlab-key',refresh);
@@ -226,10 +226,13 @@
     const names=[x.designer,x.review?'ChatGPT':null].filter(Boolean);
     if(b.family==='extraction')return opinion(x,names);
     const by=x.designer,papers=(x.papers||[]).filter(p=>/^https:\/\//.test(p?.url||'')),p=S.proposal(x.design);if(!p)return;
-    const j=S.judge(p,b,{by,papers}),fin=x.review?.final?S.proposal(x.review.final):null,last=fin?S.judge(fin,b,{by:by+' + ChatGPT',papers}).routes[0]:null,pick=j.routes.find(r=>r.id.endsWith('-'+((x.review?.pick||1)-1)))||j.routes[0],best=last||pick;
-    for(const r of [...last?[last]:[],...j.routes])d.routes.push(r);
-    const crew=verdict(x.review?(x.review.verdict==='onay'?by+' tasarladı, ChatGPT onayladı':by+' tasarladı, ChatGPT düzeltti'):by+' tasarladı, ikinci yapay zekâ denetlemedi',[p.analysis,x.review?.summary,...!best?['Yapay zekâ reçeteleri kurallardan geçmedi. Aşağıdaki reçete uygulamanın kendi hesabıdır.']:last||!x.review?[]:['Denetçinin son hali kurala takıldı, tasarımcının kurallardan geçen reçetesi gösteriliyor.']],x.review?'':'warn');
+    const j=S.judge(p,b,{by,papers}),fin=x.review?.final?S.proposal(x.review.final):null,last=fin?S.judge(fin,b,{by:by+' + ChatGPT',papers}).routes[0]:null,pick=j.routes.find(r=>r.id.endsWith('-'+((x.review?.pick||1)-1)))||j.routes[0];
+    // The recipe both stand behind wins over the reviewer's own; each must still pass the rules.
+    const back=x.joint?.final?S.proposal(x.joint.final):null,both=back?S.judge(back,b,{by:by+' + ChatGPT',papers}).routes[0]:null,top=both||last,best=top||pick;
+    for(const r of [...top?[top]:[],...j.routes])d.routes.push(r);
+    const crew=verdict(x.review?(both?by+' tasarladı, ChatGPT itiraz etti, Claude son hali yazdı':x.review.verdict==='onay'?by+' tasarladı, ChatGPT onayladı':by+' tasarladı, ChatGPT düzeltti'):by+' tasarladı, ikinci yapay zekâ denetlemedi',[p.analysis,x.review?.summary,x.joint?.summary,...!best?['Yapay zekâ reçeteleri kurallardan geçmedi. Aşağıdaki reçete uygulamanın kendi hesabıdır.']:x.joint&&!both?['Claude’un son hali kurala takıldı, '+(last?'ChatGPT’nin':'ilk tasarımın')+' kurallardan geçen reçetesi gösteriliyor.']:top||!x.review?[]:['Denetçinin son hali kurala takıldı, tasarımcının kurallardan geçen reçetesi gösteriliyor.']],x.review?'':'warn');
     if(x.review?.objections.length)fold(crew,'ChatGPT’nin itirazları · '+x.review.objections.length,h=>h.append(list(x.review.objections.map(y=>y.issue+(y.fix?' → '+y.fix:'')))));
+    if(x.joint?.answers.length)fold(crew,'Claude’un itirazlara yanıtı · '+x.joint.answers.length,h=>h.append(list(x.joint.answers.map(y=>(y.accepted?'Kabul etti: ':'Kabul etmedi: ')+y.issue+(y.reason?' → '+y.reason:'')))));
     index=best?d.routes.indexOf(best):0;recommended(main,d,index,{crew,papers});alternatives(d,i=>{index=i;recommended(main,d,i,i===d.routes.indexOf(best)?{crew,papers}:{});main.scrollIntoView({block:'start'})},index,j.products);
     if(best)remember(u.text,best.title,'design');
    };
@@ -368,7 +371,7 @@
   const draw=()=>{
    key.replaceChildren(make('h3','1. Erişim anahtarınız'),state(!!token(),token()?'Girildi':'Girilmedi'),make('p','Render’daki CHEMLAB_ACCESS_TOKEN değeridir. Ücretli çağrıları sizden başkası başlatamasın diye sorulur.'),form,said);
    claude.replaceChildren(make('h3','2. Claude · baş formülatör'),state(link.known?link.claude:null,!link.known?'Denetleniyor':link.claude?'Anahtar tanımlı · '+(link.models.claude||'Claude'):'Sunucuda anahtar yok'));
-   if(link.claude)claude.append(make('p','Danış ekranında reçeteyi Claude tasarlar, ChatGPT denetler.'));
+   if(link.claude)claude.append(make('p','Danış ekranında reçeteyi Claude tasarlar, ChatGPT denetler. ChatGPT itiraz ederse Claude yanıtlar ve son reçeteyi yazar.'));
    else{claude.append(make('p','Şimdilik Claude kendi uygulamanızla çalışır: Danış ekranındaki “Claude’a tasarlat” düğmesi. Tamamen kendiliğinden çalışması için Claude API anahtarı gerekir. Claude üyeliği bunun yerine geçmez, API ayrı ücretlidir.'));
     fold(claude,'API anahtarını bir kez ekleyin',b=>{b.append(list(['platform.claude.com adresinde hesap açın ve bakiye yükleyin.','API Keys bölümünden yeni anahtar oluşturup kopyalayın.','dashboard.render.com adresinde chemlab-pro hizmetini açın.','Environment bölümünde ANTHROPIC_API_KEY adıyla anahtarı ekleyin.','CHEMLAB_CLAUDE_ENABLED satırı varsa true yapın.','Save Changes deyin. Yeniden başlayınca bu ekranda yeşil ışık yanar.'],'ol'),make('p','Anahtarı sohbete veya bu uygulamaya yazmayın. Günde en çok 20 Claude çağrısı yapılır. Claude hesabınıza aylık harcama sınırı da koyun.'))})}
    gpt.replaceChildren(make('h3','3. ChatGPT · proses denetçisi'),state(link.known?link.openai:null,!link.known?'Denetleniyor':link.openai?'Anahtar tanımlı · '+(link.models.openai||'OpenAI'):'Sunucuda anahtar yok'));

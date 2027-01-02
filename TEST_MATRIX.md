@@ -1,5 +1,14 @@
 # Kabul matrisi
 
+## Stüdyo v192 · Ortak tur
+
+| Alan | Kanıt |
+| --- | --- |
+| ChatGPT itirazında Claude'a tek yanıt turu; itiraz ve denetçi reçetesi gider, kullanıcı cümlesi gitmez | test/team.test.js |
+| Onayda ikinci tur yok; kayıp yanıt veya dolu günlük sınırda denetlenmiş reçete kalır, tekrar yok | test/team.test.js |
+| Ortak reçete, Claude'un yanıtları ve %100 toplam ekranda | scripts/browser-desk.cjs |
+| Gerçek Claude ve OpenAI yanıtı | sınanmadı |
+
 ## Stüdyo v191 · Ürün kataloğu
 
 | Alan | Kanıt |

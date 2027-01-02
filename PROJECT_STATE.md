@@ -1,3 +1,7 @@
+# Stüdyo v192 · Claude ile ChatGPT ortak tur
+
+Sunucuda iki anahtar da varsa reçeteyi Claude tasarlar, ChatGPT denetler. ChatGPT itiraz eder veya son hali kurallardan geçmezse Claude her itirazı kabul ya da gerekçeyle ret eder ve son reçeteyi yazar. Tek tur, döngü ve otomatik tekrar yok; tasarımda en çok üç ücretli çağrı. Son reçete yine kural motorundan geçer. Yalnız sentetik yanıtlarla sınandı, gerçek sağlayıcı çağrısı yapılmadı. Son doğrulama [kabul kaydında](docs/v192-kabul.md). Geri dönüş: ana dal 6966dcd.
+
 # Stüdyo v191 · Ürün kataloğu denemesi
 
 Bir hammadde fabrikasının 305 ürün tipi ikişer müşteri cümlesiyle (610 istek) tarandı. Her istek doğru bölüme gidiyor, istenen biçim ve boyayla başlıyor, toplamlar %100 ve en az üç seçenek var. Yeni: meyve tozu ve biber püresi, çekirdek kaplaması, tatlı barbekü, cheddar, yoğurtlu ve bahçe otlu çeşniler, limon ve nane aroması. Et çeşnilerinde glutamatsız reçete önce gelir. İzin verilmeyen boya yalnız ihracat notuyla görünür. Son doğrulama [kabul kaydında](docs/v191-kabul.md). Önceki ana dal fc1ba60.
