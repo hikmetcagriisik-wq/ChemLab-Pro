@@ -106,6 +106,26 @@
   if(reads.length)fold(box,'Spektrofotometrede nasıl kontrol edeceksiniz?',b=>b.append(list(reads.map(x=>x.text)),make('p','Absorbans 0,3–0,7 arasında okunmalı. Dışındaysa seyreltmeyi değiştirin.','deskNote')));
   box.append(note);if(box.childElementCount>1)host.append(box);
  }
+ // A powder in oil has no emulsifier unless one is added; what can replace each helping material stays in sight.
+ function standInView(host,d,index){
+  const r=d.routes[index],kg=d.brief.batchKg||1,table=rows=>recipeTable(rows,kg,true,kg===100?0:100),x=M.dispersant(r);
+  if(x){host.append(verdict(x.title,x.lines,x.rows?'warn':''));if(x.rows)fold(host,'Lesitinli formül · %1 ayçiçek lesitini',b=>b.append(table(x.rows)))}
+  const all=M.standIns(d,index);if(!all.length)return;
+  const box=make('section',null,'deskSwap');box.append(make('h4','Elinizde yoksa'),make('p','Yardımcı maddelerin karşılıkları. Ayrıntı için satıra dokunun. Tek maddeyi değiştirip 1 kg deneyin, etiket ve alerjen bilgisi de değişir.','deskNote'));
+  for(const m of all){
+   const n=make('details'),head=make('summary'),b=make('div'),usable=m.options.filter(o=>o.level!=='stop');
+   head.append(make('b',m.name),make('span',usable.length?'Yerine: '+usable.map(o=>o.name).join(', '):'Yerine geçen güvenli madde yok'));
+   b.append(make('p',('Görevi: '+m.role).replace(/\.?$/,'.')),make('p','Dikkat: '+m.care));
+   for(const o of m.options){
+    const c=make('div',null,'deskOption');c.dataset.level=o.level;
+    c.append(make('strong',o.name),make('small',[o.level==='stop'?'Bu reçetede kullanmayın.':o.direct?'Aynı oranla denenebilir.':'Oranı farklıdır.',o.change,r.clean&&o.coded?'E numarası vardır, reçete E-kodsuz olmaktan çıkar.':'',...o.findings.map(y=>y.text)].filter(Boolean).join(' ')));
+    if(o.rows&&o.level!=='stop'){const show=button('Bu maddeyle tartımı göster',()=>{c.append(table(o.rows));show.remove()},'btn deskPick');c.append(show)}
+    b.append(c);
+   }
+   n.append(head,b);box.append(n);
+  }
+  host.append(box);
+ }
  // What this form is, for someone who meets it for the first time.
  function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.fruit?'fruit':d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
  function recommended(host,d,index,{crew,papers,said:notice}={}){
@@ -120,6 +140,7 @@
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
   if(r.own){const o=r.own;host.append(make('h4','Bu konsantreden satılacak ürün'),make('p',o.title+', '+o.strength+'. '+(o.makes?'Hattan çıkan konsantre yaklaşık '+f(o.makes,1)+' kg standart ürün yapar.':'')),recipeTable(o.rows,1,true,100),make('p',o.note,'deskNote'));if(o.steps.length)fold(host,'Standart ürünün yapılışı',b=>b.append(list(o.steps,'ol')))}
   if(notice){const n=make('p',notice,'deskDone');n.setAttribute('role','status');host.append(n)}
+  if(r.rows.length)standInView(host,d,index);
   if(colour)strengthView(host,d,index,text=>{recommended(host,d,index,{crew,papers,said:text});host.querySelector('.deskDone')?.scrollIntoView({block:'center'})});
   formLesson(host,d,r);
   if(r.glass)host.append(glassView(r.glass));
