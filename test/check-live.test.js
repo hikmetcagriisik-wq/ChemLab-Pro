@@ -12,5 +12,5 @@ test('canlı sürüm denetimi geçiş sırasındaki tek doğru yanıta kanmaz',a
 test('the guide names this release and every scenario is in its contents',()=>{
  const {readFileSync}=require('node:fs'),page=readFileSync(require('node:path').join(__dirname,'../public/kilavuz.html'),'utf8'),cache=readFileSync(require('node:path').join(__dirname,'../public/sw.js'),'utf8');
  assert.equal(/Sürüm (\d+)/.exec(page)[1],/shell-v(\d+)/.exec(cache)[1]);
- const ids=[...page.matchAll(/<article class="sc[^"]*" id="(s\d+)"/g)].map(x=>x[1]);assert.equal(ids.length,21);assert.match(page,/yirmi bir iş/);for(const id of ids)assert.ok(page.includes('href="#'+id+'"'),id);
+ const ids=[...page.matchAll(/<article class="sc[^"]*" id="(s\d+)"/g)].map(x=>x[1]);assert.equal(ids.length,22);assert.match(page,/yirmi iki iş/);for(const id of ids)assert.ok(page.includes('href="#'+id+'"'),id);
 });

@@ -1,3 +1,7 @@
+# Stüdyo v198 · Geliştirme kütüphanesi, açık makale araması ve E numarası sözlüğü
+
+Danış artık yeni yöntem, cihaz, proses ve ürün sorularını ayrı tanır: 42 fikirlik yerel kütüphane (public/innovation.js, her kayıt 1 kg deneme, ölçüm ve risk ile), düğmeyle açık makale ve patent araması (library-api.js, Europe PMC, DOAJ, Crossref; dışarı yalnız sabit İngilizce sözcükler gider), AB katkı listesinden E numarası kartı (public/additives.js, public/eu-additives.json, scripts/build-eu-additives.mjs), Claude+ChatGPT ekibi için “develop” görevi (makale özetleri veri olarak verilir) ve üç MCP aracı. Makaleler özet düzeyindedir; fikirler laboratuvar sonucu değildir; Türk Gıda Kodeksi ayrıca kontrol edilmelidir. Geri dönüş: ana dal 89bd6b8 (v197).
+
 # Stüdyo v197 · İkinci ürün taraması ve fabrika rolleri
 
 305 ürün tipi ikişer yeni cümleyle (610) ve önceki 610 cümleyle yeniden tarandı. Düzeltilenler: “müşteri, maliyet, reaktör” geçen karamel reçetesi isteği forma düşüyordu; amonyaksız veya sülfitsiz istek yasak reaktanlı sınıfı açabiliyordu; karemel, monascus, allura, ascii meyve tozu, şeftali, kremsi kahve, renkli kaplama, E161g okunmuyordu. Karamel ekranına eklenenler: toz karamel sprey aşaması (istenen toz miktarından besleme), dört sınıf karşılaştırması, sorulan sınırlar, müşteri ürününde doz, şarj maddesi karşılıkları (mol oranıyla, denenmedi), yazdırılabilir üretim föyü; tasarım ekranından reaktör reçetesine geçiş. Ücretli model çağrısı yapılmadı. Geri dönüş: b03007d.

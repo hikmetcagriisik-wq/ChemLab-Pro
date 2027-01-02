@@ -1,3 +1,7 @@
+# Stüdyo v198 · Açık veri ve arama kaynakları
+
+AB gıda katkısı veri tabanı (Avrupa Komisyonu API, “food-additives/download”, CC BY 4.0), alınma 2027-01-02, son işlenen mevzuat 2026-01-29; yeniden üretim: `node scripts/build-eu-additives.mjs`. Geliştirme aramaları: Europe PMC (makale ve SRC:PAT patent), DOAJ, Crossref; DOAB, Espacenet, Google Akademik ve EFSA yalnız bağlantıdır (DOAB API bu ortamdan 403 verdi). Kütüphane fikirlerindeki sayılar genel başlangıç değeridir, kaynak özetlerinden doğrulanmış değildir.
+
 # Kaynak dizini
 
 ## v185 · Karamel, renk ölçümü ve pazar kaynakları

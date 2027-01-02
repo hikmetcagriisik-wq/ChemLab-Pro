@@ -333,13 +333,31 @@
   if(one.glaze&&!/nedir|ne ise yarar/.test(t)&&(one.item?.group==='glaze'||!rest||/parlat|kaplama|muhur|draje/.test(t)))return {intent:'design',design:text+' parlatıcı '+one.glaze.name,ecode:[{code:'E'+one.code,name:one.glaze.name,note:'E'+one.code+' = '+one.glaze.name+'. Aşağıdaki parlatıcı reçeteleri bunun için kuruldu.'}]};
   if(rest&&one.item?.group!=='colour')return null;
   if(one.item)return {intent:'ingredient',item:lookup(one.item)};
-  return {intent:'unclear',say:'E'+one.code+' kodunu katalogumda bulamadım. Renk, parlatıcı veya yardımcı maddenin adını yazın.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı']};
+  // Not something this app makes or stocks: the additive dictionary still says what it is and where it is allowed.
+  return {intent:'additive',codes:[one.code],app:M.parse(text).app||null};
  }
 
  const lookup=x=>{const near=C.items.filter(y=>y.id!==x.id&&y.group===x.group&&y.phase===x.phase&&y.eu!=='no'&&y.eu!=='check').slice(0,5);return {id:x.id,name:x.name,code:x.code,role:x.role,watch:x.watch,ph:x.ph,maxC:x.maxC,pilot:x.pilot,eu:C.EU[x.eu],near:near.map(y=>({id:y.id,name:y.name,role:y.role}))}};
  function ingredient(t){
   const m=/^(.{2,60}?)(?:[’' ]?(?:in|ın|nin|nın|un|ün))? ?(nedir|ne ise yarar|ne yapar|yerine ne|yerine hangi|alternatifi)/.exec(t);if(!m)return null;
   const q=m[1].replace(/\b(nedir|bir|bu)\b/g,'').trim(),id=M.identify(q)||C.search(q,{limit:1})[0]?.id;const x=id&&C.get(id);return x?lookup(x):null;
+ }
+
+ // A question about new methods, equipment, product ideas or the literature, not an order for a recipe.
+ function development(t){
+  if(/\btasarla|recete(?:si)? (?:ver|yaz|istiyor)|haber|rakip/.test(t))return false;
+  if(/yenilik/.test(t)&&!/sektor|mevzuat/.test(t))return true;
+  if(/\bmakale|literatur|bilimsel (?:yayin|kaynak|arastirma|calisma)|\bpatent|inovasyon|yeni (?:bir )?(?:uretim )?(?:yontem|cihaz|teknik|teknoloji|makine|makina|ekipman|metot|metod|proses|urun fikr|yol)|hangi (?:yeni )?(?:cihaz|makine|makina|ekipman)|arastirma (?:yap|bul|var mi)|bilimsel (?:kanit|veri|bulgu|dayanak)|icin kaynak (?:bul|ara|goster)|nasil daha (?:iyi|verimli)|yeni (?:urun|urunler) (?:oner|gelistir|neler|ne olabilir|cikar|fikr)|gelistirme (?:fikri|fikirleri|onerisi|onerileri)|(?:yontem|cihaz|ekipman|teknoloji|makine)(?:ler)? (?:oner|neler|nelerdir)|ar ?-?ge (?:fikri|fikirleri|onerisi|projesi)|urun gelistir|proses gelistir/.test(t))return true;
+  // “Nasıl geliştiririm” about a fault is a fault question first.
+  return /nasil (?:gelistir|iyilestir)|(?:gelistirmek|iyilestirmek) istiyorum|(?:gelistirebilir|iyilestirebilir) ?(?:miyim|miyiz)|daha (?:iyi|verimli) nasil (?:uretir|uretilir|yapar)/.test(t)&&!trouble(t);
+ }
+ // “E202 içecekte izinli mi”: a question about the number itself.
+ function additiveAsk(t,codes){
+  if(!codes.length||/recete|formul|tasarla|\buret|proses|istiyorum|\blazim|yapil|yerine|alternatif/.test(t))return null;
+  const where=/\bizin|yasak|serbest|nerede|nerelerde|kullanilir mi|katilir mi|kullanabilir|katabilir|ekleyebilir|koyabilir|eklenir mi|hangi (?:urun|gida)|kullanim (?:yeri|alani|kosul|sinir)|mevzuat/.test(t),what=/\bnedir|ne ise yarar|ne yapar|sinir|limit|ne kadar|doz(?:u|aji)? (?:ne|kac)/.test(t);
+  // Caramel limits and comparisons have their own screen with the factory specification.
+  if(codes.some(c=>/^150/.test(c)))return where&&!/4 ?-?mei|\bthi\b|so2|azot|sartname|spesifikasyon/.test(t)?codes:null;
+  return where||what?codes:null;
  }
 
  // The single entry point. Nothing is asked unless the sentence truly has no subject.
@@ -357,7 +375,9 @@
   const text=String(input||'').trim().slice(0,1000),t=C.stem(text).replace(/\s+/g,' ').replace(/\bk[ae]r[ae]?m[ae]l/g,'karamel'),goals=GOALS.filter(g=>g[2].test(t)).map(g=>g[0]),base={text,goals};
   if(!text)return {...base,intent:'empty',say:'Ne yapmak istediğinizi bir cümleyle yazın.'};
   const numbers=lab(t);if(numbers)return {...base,intent:'lab',rows:numbers};
-  const codes=codesIn(t),about=caramelAsk(text,t,codes);if(about)return {...base,...about};
+  const codes=codesIn(t),idea=development(t);if(idea)return {...base,intent:'develop'};
+  const asked=additiveAsk(t,codes);if(asked)return {...base,intent:'additive',codes:asked,app:M.parse(text).app||null};
+  const about=caramelAsk(text,t,codes);if(about)return {...base,...about};
   const ing=ingredient(t);if(ing)return {...base,intent:'ingredient',item:ing};
   const cara=caramelOrder(text,t,codes);if(cara)return {...base,...cara,batchKg:opts.batchKg||batch(t)||null};
   if(/elimde|elimizde|stok(ta|um)|elimdeki/.test(t)&&/ne yap|ne uret|hangi|neler|yapabil|urete/.test(t))return {...base,intent:'stock'};

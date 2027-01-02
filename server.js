@@ -1374,8 +1374,9 @@ app.post('/api/research',requireAiAccessToken,researchRateLimit,async(req,res)=>
 
 // Public sector feeds. Fixed topics, approved company names, no model call.
 require('./sector-watch').mount(app,{auth:requireAiAccessToken,limit:researchRateLimit});
+const library=require('./library-api').mount(app,{limit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:60})});
 require('./room').mount(app,{limit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:60}),readLimit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:600})});
-require('./mcp').mount(app,{limit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:300}),base:()=>String(process.env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')});
+require('./mcp').mount(app,{library,limit:createFixedWindowRateLimiter({windowMs:15*60*1000,max:300}),base:()=>String(process.env.RENDER_EXTERNAL_URL||'').replace(/\/+$/,'')});
 
 app.post('/api/ai', requireAiAccessToken, aiRateLimit, async (req, res) => {
   const validated = validateAiRequestBody(req.body);

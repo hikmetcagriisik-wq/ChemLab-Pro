@@ -11,6 +11,11 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v198 · Geliştirme ve kaynak
+
+- Kuruldu: 42 fikirlik geliştirme kütüphanesi, açık makale ve patent araması, AB E numarası sözlüğü, yapay zekâ ekibine geliştirme görevi, üç bağlayıcı aracı.
+- Sırada: Türk Gıda Kodeksi katkı listesinin resmî kaynaktan eklenmesi, tam metin (açık lisanslı) yöntem ayrıntıları, fikirlerin fabrika denemesi sonuçlarıyla güncellenmesi.
+
 ## v191 · Ürün kataloğu
 
 - Kuruldu: 305 ürün tipi için ikişer müşteri isteği, meyve tozu ve biber püresi, çekirdek kaplaması, yeni çeşni ve aroma profilleri, et çeşnisinde glutamatsız öncelik.

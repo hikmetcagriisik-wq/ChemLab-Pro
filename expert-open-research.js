@@ -175,4 +175,12 @@ async function articles(terms,fetchImpl=fetch){
  return got.flatMap(x=>x.rows||[]).filter(x=>{const body=x.title+' '+x.excerpt;return body.toLowerCase().includes(root)&&FIELD.test(body)&&!OTHER.test(x.title)&&!seen.has(key(x.url))&&seen.add(key(x.url))}).map(x=>{const body=(x.title+' '+x.excerpt).toLowerCase();return {x,n:(x.title.toLowerCase().includes(root)?2:0)+(FOOD.test(x.title)?2:0)+t.slice(1).filter(w=>body.includes(w.toLowerCase())).length*2+(x.excerpt?1:0)}})
   .filter(r=>r.n>=4).sort((a,z)=>z.n-a.n||(z.x.year||0)-(a.x.year||0)).map(({x})=>({title:x.title,year:x.year,url:x.url,abstract:x.excerpt}));
 }
-module.exports={articles,collectOpenResearch,publicTopics,crossrefRecords,doajRecords,epmcRows,methodPassages,ccLicense};
+// Europe PMC also indexes older life-science patent documents; useful for equipment and method ideas.
+async function patents(terms,fetchImpl=fetch){
+ const t=terms.slice(0,2).map(x=>String(x).replace(/[^a-zA-Z0-9 -]/g,'').trim()).filter(Boolean);if(!t.length)return [];
+ const e=new URL(HOSTS.epmc+'search');e.searchParams.set('query','SRC:PAT AND '+t.map(x=>'"'+x+'"').join(' AND '));e.searchParams.set('format','json');e.searchParams.set('resultType','core');e.searchParams.set('pageSize','12');
+ const data=await pull(fetchImpl,e,null,true,9000),rows=data?.resultList?.result;if(!Array.isArray(rows))return [];
+ return rows.filter(x=>x.source==='PAT'&&/^[A-Z]{2}[A-Z0-9]{4,20}$/.test(x.id||'')&&clean(x.title)&&!OTHER.test(x.title)&&FOOD.test(x.title+' '+(x.abstractText||'')))
+  .map(x=>({title:clean(x.title,200),year:Number(x.pubYear)||null,number:x.id,url:'https://europepmc.org/article/PAT/'+x.id,abstract:clean(x.abstractText,500)})).sort((a,z)=>(z.year||0)-(a.year||0)).slice(0,5);
+}
+module.exports={patents,articles,collectOpenResearch,publicTopics,crossrefRecords,doajRecords,epmcRows,methodPassages,ccLicense};
