@@ -204,7 +204,9 @@
   for(const r of pool){if(items.length>=5)break;take(r)}
   for(const i of items){const same=pool.find(r=>['spray','dry'].includes(r.kind)&&r.kind!==i.kind&&r.rows.filter(x=>C.get(x.id)?.group==='colour').map(x=>x.id).sort().join('+')===i.ids.slice().sort().join('+'));if(same&&!['spray','dry'].includes(i.kind))i.powder={title:same.title,dose:same.dose}}
   const first=items[0],short=clean&&!items.every(i=>i.clean)?'Bu üründe E-kodsuz seçenek bulamadım. Aşağıdakiler E kodludur.':!items.length&&colour==='black'?'Siyaha en yakın yol koyu kahverengidir. Rengi kahverengi seçip alkalize kakao veya karamel seçeneklerine bakın.':null;
-  return {customer:c[1],colour:col.name,market:marketName(market),marketId:market,items,dropped,short,ask:ASK,cross:CROSS[app]||[],assumed:d.assumed,docs:market==='TR'?DOCS.slice(0,4).concat(DOCS[6]):DOCS,
+  // A colour being on the additive list says nothing about one meat product, where permissions are narrow.
+  const meat=app==='meat'?'Et ürünlerinde renk izni çok dardır ve ürün türüne göre değişir: sucuk, sosis, köfte ve döner ayrı ayrı bakılır. “Listede” yazması bu üründe kullanılabileceği anlamına gelmez. Numune vermeden önce Gıda Katkı Maddeleri Yönetmeliği ekinde müşterinin ürün satırını okuyun.':null;
+  return {customer:c[1],colour:col.name,market:marketName(market),marketId:market,items,dropped,short:[meat,short].filter(Boolean).join(' ')||null,ask:ASK,cross:CROSS[app]||[],assumed:d.assumed,docs:market==='TR'?DOCS.slice(0,4).concat(DOCS[6]):DOCS,
    kit:['Her öneriden düşük, orta ve yüksek dozla üç numune','Renksiz şahit','Ölçülmüş L*a*b* ve renk gücü etiketi','Işıkta ve karanlıkta 7 günlük karşılaştırma'],
    message:first?'Merhaba, '+c[1].toLocaleLowerCase('tr-TR')+' ürününüz için '+col.name+' renkte '+items.length+' doğal renk seçeneği hazırladık. İlk önerimiz: '+first.title+'. Düşük, orta ve yüksek dozlu numuneleri gönderebiliriz. Uygun formu kesinleştirmek için ürününüzün pH’ını, en yüksek işlem sıcaklığını ve satıldığı ülkeleri paylaşır mısınız?':null};
  }

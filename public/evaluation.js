@@ -161,6 +161,15 @@
    const oily=pct(rows,r=>get(r.id)?.phase==='oil')>50,id=oily?'pgpr':'gum_arabic',amount=oily?3:Math.min(20,Math.max(4,pct(rows,r=>get(r.id)?.phase==='oil')));
    if(has(id))return null;rows.push(entry(id,nice(amount)));const r=rebalance(rows,[id]);return r&&{rows:r,log:get(id).name+' %'+f(amount)+' eklendi. Su ve yağın ayrılmasını önler.'};
   }
+  // A W/O route keeps PGPR: oil-in-water gums would turn it into another product. Water moves to the oil instead.
+  if(/PGPR suyu yağ içinde/.test(x.text)&&route.kind==='wo'){
+   const water=rows.find(r=>r.id==='water'),oil=rows.filter(r=>get(r.id)?.phase==='oil'&&get(r.id).group==='liquid').sort((a,z)=>z.pct-a.pct)[0];
+   if(!water||!oil)return null;
+   const wet=pct(rows,r=>!(get(r.id)?.phase==='oil'||['pgpr','toco_mix','lecithin_sf','mdg'].includes(r.id))),move=Math.round(Math.min(water.pct-1,wet-40)*100)/100;
+   if(!(move>0))return null;
+   water.pct=Math.round((water.pct-move)*1000)/1000;oil.pct=Math.round((oil.pct+move)*1000)/1000;
+   return {rows,log:'Sudan %'+f(move)+' alınıp yağa verildi. PGPR’li emülsiyonda yağ sudan fazla olmalı.'};
+  }
   if(/PGPR suyu yağ içinde/.test(x.text)){const p=rows.find(r=>r.id==='pgpr').pct;drop(['pgpr']);if(!has('gum_arabic'))rows.push(entry('gum_arabic',Math.max(8,p)));const r=rebalance(rows,['gum_arabic']);return r&&{rows:r,log:'PGPR yerine gam arabik kondu. Suyun çok olduğu sistem O/W emülgatör ister.'}}
   if(/benzen/.test(x.text)){drop(['ascorbic','na_ascorbate']);const r=rebalance(rows);return r&&{rows:r,log:'Askorbik asit çıkarıldı. Benzoatla birlikte benzen riski vardı.'}}
   if(x.code==='chalk'){drop(ACIDS);const r=rebalance(rows);return r&&{rows:r,log:'Asit çıkarıldı. Kalsiyum karbonatı çözüyordu.'}}
