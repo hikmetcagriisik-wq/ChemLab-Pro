@@ -295,7 +295,9 @@
   }
 
   /* ---- Claude through the person's own app, when the server has no Claude key ---- */
-  function guest(d,body,review,current,show){
+  function guest(d,body,review,current,show,asked){
+   // Bağlantı durumu henüz gelmediyse beklenir; Claude bağlıyken “Claude bağlayıcısı” kartı gösterilmez.
+   if(!link.known&&!asked&&navigator.onLine){void status().then(()=>{if(current())guest(d,body,review,current,show,true)});return}
    if(link.claude||!link.known&&!navigator.onLine)return;
    const card=make('section',null,'deskCard deskClaude'),note=make('p',null,'deskNote'),t=make('textarea'),asks=['measure','caramel','customer','dossier'].includes(body.matter?.kind),a=make('a',asks?'Claude’a yorumlat':'Claude’a tasarlat','btn btn-primary');note.setAttribute('role','status');
    const matter=!!body.matter,pack=body.packet,facts=matter?[]:window.CLEvidence.facts(window.CLEvidence.topics(d.routes[0],d.brief)).slice(0,6);
