@@ -190,6 +190,6 @@ test('powder yield comes from the dry matter of the feed',()=>{
 test('notes and extraction speak about the material in hand',()=>{
  const sugar=M.design('cips için barbekü çeşnisi').routes[0].teach.find(x=>x.id==='sucrose');assert.doesNotMatch(sugar.duties.join(),/[Ss]pirulina|[Rr]engi/);
  assert.match(M.design('Siyah havuç tozu, kuru karışım').routes[0].rows[0].name,/^Siyah havuç suyu tozu/);
- const p=M.design('mor patates ekstraksiyonu');assert.match(p.routes[0].title,/^Mor patates/);assert.match(p.routes[0].steps[0].how,/Mor patates/);assert.match(p.assumed.join(),/Kendi ham maddenizin analizini/);
+ const p=M.design('mor patates ekstraksiyonu');assert.match(p.routes[0].title,/^Mor patates/);assert.match(p.routes[0].steps[0].how,/Mor patates/);assert.match(p.answers[0].text,/1 g pigment varsayar.*Kendi analizinizi/);
  const c=M.design('siyah havuç ekstraksiyonu').routes[0].line;assert.ok(c.held>20&&c.held<35,'pressed fresh pulp still holds juice');
 });

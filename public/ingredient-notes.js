@@ -6,6 +6,128 @@
  const C=node?require('./ingredient-catalog'):root.CLCatalog,get=C.get,f=v=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
  // id|what it is|too little|too much
  const TEXT=`
+jagua|Genipap meyvesinden gelen koyu mavi sıvı|Mavi soluk kalır|Ton griye kayar
+gardenia_blue|Gardenya meyvesinden enzimle yapılan, aside dayanıklı mavi|Mavi soluk kalır|Koyu lacivert ve hafif yabancı tat
+gardenia_yellow|Gardenya meyvesinin krosin sarısı, suda çözünür|Sarı soluk kalır|Turuncuya kayar
+butterfly_pea|Kelebek sarmaşığı çiçeğinin suda çözünen mavisi|Mavi soluk kalır|Bitkisel tat gelir
+astax_none|Turuncu-kırmızı karotenoid, çoğu üretim sentezle yapılır|Turuncu soluk kalır|Sınır aşımı, izinli kullanım çok dar
+titanium_dioxide|Çok örtücü beyaz mineral tozu|Örtücülük düşer|Tebeşirsi görünüm
+iron_oxide|Demirin kırmızı, sarı veya siyah mineral tozu|Renk zayıf kalır|Kumlu his ve metal yükü artar
+riboflavin|B2 vitamini, yeşile çalan sarı kristal|Sarı soluk kalır|Çözünmeden dipte kalır
+monascus|Kırmızı mayayla fermente edilmiş pirinç rengi|Kırmızı soluk kalır|Sitrinin toksini riski artar
+tartrazine|Sentetik limon sarısı boya|Sarı soluk kalır|Sınır aşımı riski
+sunset_yellow|Sentetik turuncu-sarı boya|Turuncu soluk kalır|Sınır aşımı riski
+allura_red|Sentetik kırmızı boya|Kırmızı soluk kalır|Sınır aşımı riski
+ponceau|Sentetik çilek kırmızısı boya|Kırmızı soluk kalır|Sınır aşımı riski
+carmoisine|Sentetik mor-kırmızı boya|Kırmızı soluk kalır|Sınır aşımı riski
+brilliant_blue|Sentetik parlak mavi boya|Mavi soluk kalır|Sınır aşımı riski
+indigotine|Sentetik lacivert boya|Mavi soluk kalır|Sınır aşımı riski
+lake|Boyanın alüminyuma bağlanmış, suda çözünmeyen tozu|Renk soluk kalır|Alüminyum yükü artar
+glucose_powder|Nişastadan gelen, az tatlı kuru şurup|Hacim ve kıvam azalır|Nem çeker, yapışır
+inulin|Hindiba kökünden gelen lifli toz|Dolgunluk azalır|Gaz ve şişkinlik yapabilir
+resistant_dextrin|Sindirilmeyen, suda berrak çözünen lif|Lif katkısı azalır|Tatlılık ve mide rahatsızlığı artabilir
+lactose|Süt şekeri, az tatlı ve az nem çeker|Dolgu ve esmerleşme azalır|Kumlu kristal yapar, laktoz beyanı ister
+skim_milk|Yağı alınmış süt tozu, protein ve laktoz taşır|Sütlü dolgunluk azalır|Topaklanır, süt alerjeni yükü artar
+whey_protein|Peynir suyu proteini, yağ damlasını sarar|Emülsiyon ayrılabilir|Isıda jelleşir ve çöker
+caseinate|Süt proteininin suda çözünen tuzu, güçlü emülgatör|Yağ ayrılır|Asitte çöker, süt alerjeni yükü artar
+soy_protein|Soya proteini, yağ ve su tutar|Su ve yağ salar|Fasulyemsi tat, koyu kıvam
+beta_cd|Halka biçimli şeker, koku ve rengi içine alır|Koku ve ışık koruması azalır|Çözünmeden çöker
+dextrose|Üzüm şekeri, hızlı esmerleşir|Tatlılık ve esmerleşme azalır|Nem çeker, yapışır
+isomalt|Nem çekmeyen, az tatlı şeker alkolü|Tatlılık azalır|Laksatif etki, kristalleşme
+corn_starch|Mısır nişastası, hacim verir ve akışı kolaylaştırır|Karışım yapışkan kalır|Tadı seyreltir, unsu his verir
+polydextrose|Az kalorili, lif gibi davranan dolgu|Gövde azalır|Laksatif etki
+mpg|Renk ve aromayı çözen sıvı taşıyıcı|Renk tam çözünmez|Acımsı tat ve sınır aşımı
+ipa|Hızlı uçan, yanıcı çözücü|Reçine çözünmez|Kalıntı ve yangın riski
+rapeseed|Kolza yağı, nötr sıvı yağ|Karışım koyu kalır|Renk seyrelir, acıma hızlanır
+coconut|Hindistan cevizi yağı, 24–26 °C’de donar|Dolgunluk azalır|Soğukta sertleşir
+triacetin|Filmi yumuşatan sıvı plastikleştirici|Film çatlar|Film yapışır, acımsı tat
+lactic|Yoğurttaki yumuşak ekşilik asidi|pH yüksek kalır|Ekşi süt tadı
+malic|Elma asidi, uzun süren ekşilik|Ekşilik kısa kalır|Buruk ve keskin ekşilik
+tartaric|Üzüm asidi, keskin ekşilik|Ekşilik zayıf kalır|Kristal tortu, sert ekşilik
+acetic|Sirkenin asidi|Ekşilik ve küf koruması zayıf kalır|Keskin sirke kokusu
+na_diacetate|Sirke tadı veren kuru tuz|Sirke notası kaybolur|Keskin koku ve sodyum artar
+phosphoric|Kolada kullanılan güçlü asit|pH yüksek kalır|pH aşırı düşer, metal aşınır
+fumaric|Az çözünen, nem çekmeyen kuru asit|Ekşilik zayıf kalır|Çözünmeden kum gibi kalır
+adipic|Yumuşak, uzun süren ekşilik veren kuru asit|Ekşilik zayıf kalır|Kalıcı ekşi tat
+gdl|Suda yavaşça asit veren toz|pH yeterince düşmez|Zamanla fazla ekşir
+naoh|Çok güçlü alkali, saf hâli yakıcıdır|pH düşük kalır|Renk bozulur, sabunsu tat
+na_bicarbonate|Karbonat, zayıf alkali|pH yükselmez|Sabunsu tat, gaz çıkışı
+ca_hydroxide|Sönmüş kireç, güçlü alkali|pH düşük kalır|Rengi çöktürür, bulanıklık
+ammonia|Karamel üretiminde tepkimeye giren keskin gaz veya çözelti|Renk gelişmez|4-MEI artar, zehirli buhar
+na_phosphate|pH’ı sabit tutan fosfat tuzu|pH oynar|Sabunsu tat ve fosfat yükü
+k_citrate|Sitrik asidin potasyum tuzu, sodyumsuz tampon|pH oynar|Acımsı, tuzlu tat
+ca_lactate|Süt asidinin kalsiyum tuzu, jeli sertleştirir|Jel gevşek kalır|Acımsı tat, proteini çöktürür
+lecithin_soy|Soyadan gelen yağ-su bağlayıcı|Ayrışma ve topak|Soya tadı, koyu renk
+ps60|Suya yatkın sentetik emülgatör|Yağ ayrılır|Acı tat ve sınır aşımı
+ps20|Suya en yatkın polisorbat, berrak çözelti verir|Bulanıklık kalır|Acı tat ve köpük
+quillaja|Sabun ağacı özü, doğal ve güçlü emülgatör|Yağ halkası oluşur|Köpük ve burukluk
+mdg|Yağdan yapılan yaygın emülgatör|Yağ ayrılır|Mumsu his
+citrem|Sitrik asitli emülgatör, asitte dayanır|Emülsiyon zayıf kalır|Ekşimsi, mumsu tat
+datem|Hamuru güçlendiren emülgatör|Hamur gevşek kalır|Asitli yan tat
+lactem|Köpüğü destekleyen süt asidi esteri|Köpük tez söner|Yağlı his
+pge|Mum ve yağı suda dağıtan emülgatör|Film lekeli olur|Yağlı, acımsı tat
+sorbitan60|Yağa yatkın emülgatör, filmi yumuşatır|Film çatlar|Mumsu his
+ssl|Hamuru yumuşak tutan sodyum tuzu|Bayatlama hızlanır|Yapışkan hamur
+ap442|Çikolatayı akıcı yapan emülgatör|Çikolata koyu kalır|Kaplama ince kalır
+saib|Aromalı yağı ağırlaştıran ester|Yağ halkası yüzeye çıkar|Sınır aşımı ve dibe çökme
+ester_gum|Çam reçinesinden, yağı ağırlaştıran madde|Yağ halkası yüzeye çıkar|Sınır aşımı ve reçinemsi tat
+guar|Soğuk suda açılan kıvam verici|Parçacıklar çöker|Sümüksü kıvam
+lbg|Keçiboynuzu zamkı, ısıtınca açılır|Kıvam zayıf kalır|Zamksı, ağır kıvam
+cmc|Selülozdan yapılan kıvam verici|Kıvam zayıf kalır|Yapışkan ağız hissi
+gellan|Çok az miktarda jel kuran zamk|Parçacıklar çöker|Sert, kırılgan jel
+carrageenan|Kırmızı yosun zamkı, süt proteiniyle jel kurar|Ayrışma olur|Lastiksi jel
+alginate|Kahverengi yosun zamkı, kalsiyumla jel olur|Jel kurulmaz|Sert boncuk ve topak
+hpmc|Isınınca koyulaşan selüloz film maddesi|Film zayıf kalır|Kalın, mat film
+hpc|Alkolde de çözünen selüloz film maddesi|Film çatlar|Yapışkan film
+mod_starch|Isı ve aside dayanıklı hâle getirilmiş nişasta|Sos sulu kalır|Jölemsi, unsu his
+gelatin|Hayvan kemiği ve derisinden gelen jel maddesi|Jel gevşek kalır|Lastiksi doku
+mcc|Selüloz tozu, tableti bir arada tutar|Tablet dağılır|Kuru, kağıtsı his
+na_ascorbate|C vitamininin tuzu, oksijeni tutar|Renk çabuk solar|Antosiyanini soldurabilir
+asc_palmitate|C vitamininin yağda çözünen formu|Yağ çabuk acır|Çözünmeden nokta bırakır
+edta|Demir ve bakırı bağlayan madde|Metal rengi soldurur|Sınır aşımı
+na_benzoate|Asitli üründe maya ve küfü durduran koruyucu|Bozulma riski artar|Yakıcı tat, C vitaminiyle benzen riski
+nisin|Sütten gelen, bazı bakterileri durduran protein|Koruma yetersiz kalır|Gereksiz maliyet ve sınır aşımı
+mc_wax|Petrolden gelen çok ince kristalli mum|Kaplama çatlar|Mumsu his ve sınır aşımı
+pullulan|Mikrop yapımı, çok berrak film veren zamk|Film yırtılır|Yapışkan kat
+hard_fat|Oda sıcaklığında katı, sertleştirilmiş yağ|Kaplama yumuşak kalır|Mumsu ağız hissi
+gum_solution|Gam arabiğin hazır sulu çözeltisi|Mum tutunmaz|Kalın, yapışan kat
+ig|Umamiyi katlayan nükleotid tuzu|Et tadı zayıf kalır|Baskın, metalik umami
+hvp|Parçalanmış bitki proteini, et suyu tadı verir|Et tadı zayıf kalır|Fazla tuz, 3-MCPD ve alerjen yükü
+garlic|Kurutulmuş sarımsak tozu|Koku zayıf kalır|Acı ve keskin ağız kokusu
+onion|Kurutulmuş soğan tozu, tatlımsı gövde verir|Tat boş kalır|Nem çeker, topaklanır
+tomato|Domates tozu, renk ve umami verir|Domates tadı kaybolur|Ekşir ve topaklanır
+paprika_sweet|Acısız kırmızı biber tozu|Renk ve biber tadı azalır|Topraksı tat, ışıkta solma
+chili|Acı kırmızı biber tozu|Acılık hissedilmez|Yakıcı, dengesiz tat
+black_pepper|Öğütülmüş karabiber|Baharat hissi zayıf kalır|Keskin, öksürten acılık
+cumin|Kimyon, köfte ve sucuğun ana kokusu|Karakter kaybolur|Ter kokusunu andıran ağır koku
+coriander|Kişniş tohumu, limonsu ve hafif tatlı|Koku yuvarlanmaz|Sabunsu, parfümsü tat
+turmeric_sp|Zerdeçal baharatı, sarı renk ve toprak kokusu|Köri rengi soluk kalır|Acı, tozlu tat ve lekeleme
+oregano|Kekik, pizza ve et kokusu|Otsu koku kaybolur|İlaçsı, acı tat
+parsley|Kurutulmuş maydanoz, yeşil görünüm verir|Yeşil benek azalır|Saman tadı
+mustard|Öğütülmüş hardal tohumu|Keskinlik azalır|Acı tat, hardal alerjeni yükü
+celery|Kereviz tohumu veya tozu, çorba kokusu verir|Et suyu notası azalır|Baskın otsu tat, kereviz alerjeni yükü
+ginger|Zencefil tozu, sıcak ve limonsu|Canlılık azalır|Yakıcı, sabunsu tat
+cinnamon|Tarçın tozu|Tatlı baharat notası kaybolur|Baskın tat, kumarin yükü
+clove|Karanfil, çok güçlü baharat|Derinlik azalır|Diş ilacını andıran baskın tat
+allspice|Yenibahar, köfte ve sucuk baharatı|Sıcak koku azalır|Karanfilsi baskın tat
+fenugreek|Çemen otu tohumu, köri ve pastırma kokusu|Köri kokusu zayıf kalır|Acı tat, vücutta kalan koku
+sumac|Sumak, ekşi kırmızı baharat|Ekşilik azalır|Buruk ve tuzlu tat
+cheese|Kurutulmuş peynir tozu|Peynir tadı zayıf kalır|Topaklanır, süt alerjeni ve maliyet artar
+whey|Peynir altı suyu tozu, tatlımsı dolgu|Sütlü gövde azalır|Nem çeker, süt alerjeni yükü artar
+sour_cream|Ekşi krema tozu|Kremamsı ekşilik azalır|Topaklanır, acıma riski artar
+soy_powder|Kurutulmuş soya sosu|Umami ve renk azalır|Çok tuzlu, soya ve gluten yükü artar
+mushroom|Mantar tozu, doğal umami|Umami azalır|Topraksı, koyu tat
+honey_powder|Taşıyıcıyla kurutulmuş bal|Bal notası kaybolur|Nem çeker, yapışır
+smoke|Duman aroması|İs kokusu duyulmaz|Acı, yanık tat ve izin sınırı
+flavour|Yoğun aroma karışımı|Koku zayıf kalır|Kimyasal, baskın koku
+capsicum_or|Acı biberin yoğun yağlı özü|Acılık hissedilmez|Yakıcı acılık, eşit dağılmazsa tehlikeli
+pepper_or|Karabiberin yoğun yağlı özü|Acılık zayıf kalır|Keskin, dengesiz acılık
+tcp|Kalsiyum fosfat, akışı kolaylaştıran mineral toz|Topaklanma artar|Kumlu his
+mg_stearate|Yağlı, kaygan mineral toz|Toz makineye yapışır|Karışım su almaz, tablet gevşer
+pectinase|Meyve jelini parçalayan enzim|Posa suyu tutar, verim düşer|Maliyet artar, bulutsu yapı bozulabilir
+antifoam|Köpüğü söndüren silikon emülsiyonu|Köpük taşar|Yüzeyde yağ gözü ve sınır aşımı
+diatomite|Süzmeyi kolaylaştıran ince fosil toprağı|Filtre tıkanır|Rengi tutar, kayıp artar
+activated_carbon|Koku ve rengi tutan gözenekli kömür|Koku kalır|Pigmenti de tutar, renk kaybolur
 black_carrot|Siyah havuçtan elde edilen, suda çözünen antosiyanin rengi|Renk soluk kalır|Maliyet ve hafif havuç notası artar
 black_carrot_juice|Siyah havuç suyunun suyu uçurulmuş hâli, rengi yanında şekeri ve tadı da taşır|Renk soluk kalır|Tatlılık ve sebze tadı hissedilir
 red_radish|Kırmızı turptan gelen parlak kırmızı antosiyanin|Renk pembe kalır|Kükürtlü koku çıkabilir
@@ -37,6 +159,8 @@ cu_chlorophyll|Bakırla kararlı hâle getirilmiş yağda çözünen yeşil|Yeş
 cu_chlorophyllin|Bakır klorofilin suda çözünen tuzu|Yeşil zayıf kalır|Mavimsi ton ve doz sınırı
 spinach|Ispanaktan gelen yeşil gıda|Yeşil zayıf kalır|Ot tadı ve nitrat yükü
 caramel_a|Yalnız şekerin ısıtılmasıyla yapılan kahverengi|Kahverengi zayıf kalır|Yanık şeker tadı
+caramel_c|Amonyakla yapılmış, pozitif yüklü kahverengi|Kahverengi zayıf kalır|4-MEI yükü artar, asitli veya tanenli üründe tortu yapabilir
+hibiscus|Hibiskus çiçeğinin kırmızı antosiyanin rengi|Renk soluk kalır|Ürün ekşir, buruk çay tadı gelir
 caramel_d|Koyu, aside dayanıklı karamel rengi|Kahverengi zayıf kalır|Sülfit ve 4-MEI yükü artar
 burnt_sugar|Şekerin kavrulmasıyla elde edilen şurup|Renk açık kalır|Acı-yanık tat
 malt_extract|Kavrulmuş arpadan gelen kahverengi ekstrakt|Renk açık kalır|Malt tadı ve gluten
@@ -64,6 +188,7 @@ citric|Limondaki asidin toz hâli|pH yüksek kalır, renk kayar|Ekşi tat, bazı
 na_citrate|Sitrik asidin sodyum tuzu, pH’ı sabit tutan tampon|pH oynar|Sodyum ve tuzlu tat
 lemon_juice|Suyu azaltılmış limon suyu, doğal sitrik asit kaynağı|pH yüksek kalır|Limon tadı ve ekşilik
 k_carbonate|Hafif alkali mineral tuzu|Pigment çözünmez|Sabunsu tat, pH fazla yükselir
+koh|Kuvvetli alkali, saf hâli yakıcıdır|Renk çözünmez, dipte tortu kalır|pH 12’yi geçer, renk ve kap yıpranır
 k_sorbate|Küf ve mayayı durduran tuz|Koruma yetmez|Tat bozulur, sınır aşılır
 toco_mix|E vitamini karışımı, yağın antioksidanı|Yağ daha çabuk acır|Tersine oksidasyonu hızlandırabilir
 gum_arabic|Akasya ağacının zamkı, hem kıvam hem emülgatör|Yağ halkası oluşur|Köpük ve kıvam artar
@@ -131,6 +256,7 @@ silica|Nemi emer, topaklanmayı önler|Tozun dozajlama makinesinde akmasını sa
 citric|pH’ı düşürür, antosiyanini canlı renkte tutar|Demir ve bakırı bağlar, solmayı yavaşlatır
 na_citrate|pH’ın oynamasını önler, ton her partide aynı kalır|Sudaki metali bağlar
 lemon_juice|pH’ı E kodu olmadan düşürür|Rengin tonunu canlı tutar
+koh|pH’ı 10 üstüne çıkarır, karmin veya norbiksini suda çözünen tuza çevirir|Bu pH’ta maya ve küf çoğalamaz, koruyucu gerekmez
 k_carbonate|pH’ı yükseltir, asitte çöken pigmenti suda çözülmüş tutar
 k_sorbate|Küf ve mayanın çoğalmasını durdurur|En iyi pH 5,5 altında çalışır
 toco_mix|Yağın acımasını geciktirir|Karotenoidlerin solmasını yavaşlatır
@@ -171,7 +297,7 @@ xanthan|Kıvam verir, taneciğin dibe çökmesini yavaşlatır`.trim().split('\n
   [['spinach'],'Satın alırken','Nitrat ve pestisit analizini isteyin.'],
   [['cu_chlorophyllin'],'Kullanmayın','Asitli içecekte düz bakır klorofilin kullanmayın, çöker. Aside dayanıklı form isteyin.'],
   [['cu_chlorophyll','cu_chlorophyllin'],'Satın alırken','Serbest bakır miktarını gösteren analiz belgesi isteyin.'],
-  [['caramel_a','caramel_d'],'Kullanmayın','Karamel tipini ürüne sormadan değiştirmeyin. Yanlış elektrik yükü içecekte bulanma yapar. Gazlı asitli içecekte genelde E150d, birada E150c seçilir.'],
+  [['caramel_a','caramel_c','caramel_d'],'Kullanmayın','Karamel tipini ürüne sormadan değiştirmeyin. Yanlış elektrik yükü içecekte bulanma yapar. Gazlı asitli içecekte genelde E150d, birada E150c seçilir.'],
   [['malt_extract'],'Müşteriye sorun','Malt arpadan gelir ve gluten içerebilir. Etikette alerjen olarak yazılır.'],
   [['vegetable_carbon'],'Satın alırken','PAH (yanma kalıntısı) analizini isteyin. Tozu kapalı sistemde tartın.'],
   [['calcium_carbonate'],'Kullanmayın','Asitli ürüne koymayın. Çözünür, gaz çıkarır ve beyazlık kaybolur.'],

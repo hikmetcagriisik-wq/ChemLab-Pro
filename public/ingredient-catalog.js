@@ -17,7 +17,7 @@ red_cabbage|Kırmızı lahana antosiyanini|E163|water|2-8|85|5-60|ok|Asitte pemb
 grape_skin|Üzüm kabuğu ekstraktı|E163|water|2-4.5|85|5-60|ok|Bordo-mor ton|Sülfit alerjen beyanını ve proteinle çökelmeyi denetleyin.
 hibiscus|Hibiskus ekstraktı|E163|water|2-4|80|5-60|ok|Canlı kırmızı ve ekşi tat|Tat etkisi ve ısı kaybı yüksektir.
 elderberry|Mürver antosiyanini|E163|water|2-4.5|80|5-60|ok|Koyu kırmızı-mor|Isı ve askorbik asitle solma.
-beet|Kırmızı pancar / betanin|E162|water|3.5-7|70|5-70|ok|Pembe-kırmızı, pH 4–6 aralığında tonu sabit|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
+beet|Kırmızı pancar / betanin|E162|water|3-7|70|5-70|ok|Pembe-kırmızı, en dayanıklı olduğu yer pH 5 çevresi|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
 carmine|Karmin / karminik asit|E120|water|4-8|120|1-10|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Karmin pH 4 altında çökebilir, karminik asit asitte turuncuya döner. Asitli ürün için aside dayanıklı form isteyin. Hayvansaldır, alerji beyanını doğrulayın.
 spirulina|Spirulina / fikosiyanin|—|water|4.5-7.5|45|2-40|food|Doğal mavi|45 °C üstünde ve pH 4,5 altında çöker veya solar. En son ve soğuk ekleyin.
 jagua|Jagua mavisi (genipin-glisin)|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi|EFSA 2025 görüşü olumlu, ancak AB yetki kararı bulunamadı. Karar yayımlanmadan kullanmayın.
@@ -57,13 +57,13 @@ brilliant_blue|Parlak mavi|E133|water|2-9|150|1-100|ok|Sentetik mavi|Kategori s�
 indigotine|İndigotin|E132|water|3-7|100|1-100|ok|Sentetik lacivert|Işık ve oksidana duyarlı.
 lake|Alüminyum lak pigment|—|dispersion|4-9|150|5-40|check|Yağda ve kuru üründe renk|Alüminyum alımı ve ana boyanın sınırı birlikte denetlenir.
 spinach|Ispanak ekstraktı|—|dispersion|5-8|70|5-50|food|Yeşil, renklendirici gıda|Nitrat ve ton kaybı.
-beet_powder|Pancar tozu|—|water|3.5-7|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
+beet_powder|Pancar tozu|—|water|3-7|70|5-100|food|Pembe, renklendirici gıda|Nem çeker, topaklanır.
 tomato_col|Domates konsantresi|—|dispersion|3-5|100|5-100|food|Kırmızı-turuncu|Tat ve partikül etkisi.
 black_carrot_juice|Konsantre siyah havuç suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pH 3 civarında kırmızı, 4–5 arasında mor-pembe|Seçici saflaştırılmışsa katkı sayılır. Üretim yöntemini yazılı isteyin.
 red_cabbage_juice|Konsantre kırmızı lahana suyu|—|water|2-5|85|5-80|food|Renklendirici gıda, asitte morumsu pembe|Lahana kokusunu ve sülfür notasını duyusal denetleyin. Seçici saflaştırılmışsa katkı sayılır.
 purple_potato_juice|Konsantre mor patates suyu|—|water|2-5|90|5-80|food|Renklendirici gıda, pembe-mor|Nişasta bulanıklığı ve sınıf beyanı.
 radish_juice|Konsantre kırmızı turp suyu|—|water|2-4.5|85|5-80|food|Renklendirici gıda, parlak kırmızı|Kükürtlü koku ve sınıf beyanı.
-beet_juice|Konsantre kırmızı pancar suyu|—|water|3.5-7|70|5-80|food|Renklendirici gıda, pembe-kırmızı|Isı ve ışıkta solar. Toprak tadını denetleyin.
+beet_juice|Konsantre kırmızı pancar suyu|—|water|3-7|70|5-80|food|Renklendirici gıda, pembe-kırmızı|Isı ve ışıkta solar. Toprak tadını denetleyin.
 carrot_juice|Konsantre turuncu havuç suyu|—|water|3-7.5|95|5-80|food|Renklendirici gıda, sarı-turuncu ve hafif bulanık|Karoten parçacıkları çökebilir, tadı hissedilir.
 turmeric_root|Öğütülmüş zerdeçal kökü|—|dispersion|2.5-7|110|5-60|food|Renklendirici gıda, sıcak sarı|Işıkta solar. Kurşun ve tağşiş analizi isteyin.
 pepper_ground|Öğütülmüş kırmızı biber|—|dispersion|2-9|100|5-60|food|Renklendirici gıda, turuncu-kırmızı|Aflatoksin/okratoksin ve mikrobiyal yük.
@@ -248,7 +248,9 @@ activated_carbon|Aktif karbon|—|dispersion|2-10|100|0.1-2|check|Koku ve istenm
   no:'AB’de izinli gıda katkısı değil · Türkiye için resmî eki doğrulayın',check:'Kimlik ve izin durumu ayrıca doğrulanmalı'};
  const fold=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
  // Turkish softens a final consonant before a suffix: fıstık → fıstığı, yoğurt → yoğurdu. Word patterns look for the stem.
- const SOFT=[[/fistig/g,'fistik'],[/yogurd/g,'yogurt'],[/sucug/g,'sucuk'],[/tavug/g,'tavuk'],[/ekmeg/g,'ekmek'],[/cileg/g,'cilek'],[/ketcab/g,'ketcap'],[/bulanig/g,'bulanik'],[/\bsut(?:u|un|um|ume|umu|umun|e)\b/g,'sut']];
+ const SOFT=[[/fistig/g,'fistik'],[/yogurd/g,'yogurt'],[/sucug/g,'sucuk'],[/tavug/g,'tavuk'],[/ekmeg/g,'ekmek'],[/cileg/g,'cilek'],[/ketcab/g,'ketcap'],[/bulanig/g,'bulanik'],[/\bsut(?:u|un|um|ume|umu|umun|e)\b/g,'sut'],
+  // What phone dictation and quick typing make of trade words.
+  [/ekstra ?(?:aksiyon|ksiyon|siyon)|ekstrasyon|ekstraksyon|extraction|ekstrakson/g,'ekstraksiyon'],[/\b(?:sprey|spray|spre) ?(?:drive|draye?r|dray|dry|drayir|dryer)\b/g,'sprey dryer'],[/\bcesme(?=si\b|ler|leri|lik|$| )/g,'cesni'],[/renkle(?:n)?(?:brici|drici|dirci|dirici)/g,'renklendirici'],[/emilsiyon|emulsyon|emulsiyan|emulgasyon/g,'emulsiyon'],[/parlatici?ci/g,'parlatici'],[/\bantep ?fistik/g,'antepfistik'],[/spurilina|spirilina|spiralina/g,'spirulina'],[/zerdacal|zerdecel/g,'zerdecal']];
  const stem=s=>SOFT.reduce((t,[re,to])=>t.replace(re,to),fold(s));
  function search(query='',{group='',phase='',limit=200}={}){
   const words=fold(query).split(/\s+/).filter(Boolean).slice(0,8);

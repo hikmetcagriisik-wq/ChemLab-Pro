@@ -12,7 +12,7 @@
  const load=(k,e)=>{try{return JSON.parse(localStorage.getItem(k))??e}catch{return e}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
  const LAST='chemlab_factory_measure',DONE='chemlab_lessons';
  let uid=0;
- const TOOLS=[['dossier','Ürün dosyası','Sıradaki işinizi söyler, üretim ve satış kararını verir.'],['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk ölç, karar ver','Spektrofotometre ve Hunter sonucunu yazın.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['learn','Öğren','Sekiz kısa ders ve alıştırma.']];
+ const TOOLS=[['dossier','Ürün dosyası','Sıradaki işinizi söyler, üretim ve satış kararını verir.'],['customer','Müşteriye ürün öner','Ürününü seçin, uygun renkleri, dozu ve mesajı alın.'],['measure','Renk ölç, karar ver','Spektrofotometre ve Hunter sonucunu yazın.'],['caramel','Karamel E150 a, b, c, d','Üretim adımı, reaktör süresi, 4-MEI ve şartname.'],['quality','Kalite planı ve sertifika','Hangi testi, ne zaman yapacağınızı gösterir.'],['export','İhracat kontrolü','Bir rengin hangi ülkede kabul edildiğine bakın.'],['guide','Renk ve hammadde rehberi','Nedir, nerede çalışır, nerede çalışmaz, yerine ne konur?'],['learn','Öğren',F.LESSONS.length+' kısa ders ve alıştırma.']];
 
  /* ---------- form parts ---------- */
  function field(label,{value='',hint,text=false,placeholder=''}={}){const l=make('label',null,'fld'),n=make('input');n.type='text';if(!text)n.inputMode='decimal';n.maxLength=text?120:16;n.value=value;n.placeholder=placeholder;n.autocomplete='off';n.setAttribute('aria-label',label);l.append(make('span',label),n);if(hint){const h=make('small',hint);h.id='fh'+(++uid);n.setAttribute('aria-describedby',h.id);l.append(h)}l.input=n;l.label=label;return l}
@@ -48,7 +48,7 @@
   const run=()=>guard(out,()=>{
    const q={app:app.input.value,colour:colour.input.value,market:market.input.value,clean:clean.input.checked,vegan:vegan.input.checked,halal:halal.input.checked},o=F.offer(q);
    if(o.short)out.append(verdict('Bilmeniz gereken',[o.short],'warn'));if(!o.items.length)out.append(verdict('Uygun ürün bulamadım',[...o.dropped,'Rengi, pazarı veya koşulları değiştirin.'],'warn'));else if(o.dropped.length)out.append(make('p','Bu pazar için elediklerim: '+o.dropped.join(' '),'deskNote'));
-   const brief=t=>t.split(/(?<=\.)\s/)[0];
+   const brief=t=>(/^.*?\.(?=\s)/.exec(t)||[t])[0];
    o.items.forEach((x,i)=>{const c=make('section',null,'offer');c.append(make('h4',(i?(i+1)+'. seçenek: ':'Önce bunu önerin: ')+x.title));if(x.why.length)c.append(list(x.why));c.append(make('p',brief(x.dose)));
     if(x.powder)c.append(make('p','Toz olarak da verebilirsiniz. '+brief(x.powder.dose)));
     const m=make('p',null,'chips');for(const s of x.market){const t=make('span',o.market+' · '+(x.market.length>1?s.name+': ':'')+F.STATUS[s.state]);t.dataset.s=s.state;t.title=s.text;m.append(t)}if(x.clean)m.append(make('span','E-kodsuz'));c.append(m,make('small',[...x.market.map(s=>s.text),...x.label].join(' ')));
@@ -160,7 +160,31 @@
   F.LESSONS.forEach((l,i)=>{const d=fold(host,(i+1)+'. '+l.title,b=>{const g=make('div',null,'deskAlts'),o=make('div');b.append(make('p',l.text),make('h4',l.question),g,o);l.choices.forEach((c,n)=>g.append(button(c,()=>{const right=n===l.answer;o.replaceChildren(verdict(right?'Doğru':'Olmadı, doğrusu: '+l.choices[l.answer],[l.why],right?'':'warn'));if(right){got.add(i);save(DONE,[...got]);say()}})))});});
   const a=make('a','Senaryolu kullanım kılavuzu','btn');a.href='/kilavuz';a.target='_blank';a.rel='noopener';host.append(a);
  }
- const DRAW={dossier:(h,p)=>window.ChemDossier?window.ChemDossier.draw(h,p):h.append(make('p','Ürün dosyası yüklenemedi.')),customer,measure,caramel,quality,export:exporting,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
+ /* ---------- guide: one colour or raw material, explained ---------- */
+ function guide(host,pre={}){
+  const G=window.CLGuide;if(!G){host.append(make('p','Rehber yüklenemedi.'));return}
+  const l=make('label',null,'fld'),n=make('select'),out=make('div',null,'desk');n.setAttribute('aria-label','Neyi öğrenmek istiyorsunuz?');out.setAttribute('aria-live','polite');
+  const group=(name,items)=>{const g=make('optgroup');g.label=name;for(const [v,t] of items)g.append(new Option(t,v));n.append(g)};
+  group('Formlar ve prosesler',Object.entries(G.FORM).map(([k,x])=>['form:'+k,x[0]]));group('Doğal renkler',G.COLOURS.flatMap(c=>c.ids.map(id=>[id,C.get(id).name])).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i));
+  for(const [g,name] of Object.entries(C.GROUPS)){const own=C.items.filter(x=>x.group===g&&!(g==='colour'&&G.labelOf(x.id)));if(own.length)group(g==='colour'?'Diğer boyalar':name,own.map(x=>[x.id,x.name]))}
+  l.append(make('span','Neyi öğrenmek istiyorsunuz?'),n);host.append(l,out);
+  const tell=(title,lines,tone)=>out.append(verdict(title,lines.filter(Boolean),tone)),run=t=>window.ChemDesk?.run(t);
+  const show=()=>{out.replaceChildren();const g=G.material(n.value);if(!g)return;
+   if(g.type==='form'){tell(g.name,[g.what]);out.append(list(['Ne zaman seçilir? '+g.when,'İyisi nasıl olur? '+g.good,'En sık hata: '+g.mistake]));const ask={water:'Jelibon için su bazlı kırmızı renklendirici',oil:'Margarin için yağ bazlı sarı renklendirici',susp:'Çikolata için yağ bazlı pembe renklendirici',ow:'İçecek için O/W emülsiyon turuncu renklendirici',wo:'Yağlı krema için W/O emülsiyon pembe renklendirici',solubil:'Berrak içecek için solubilize sarı renklendirici',dry:'Kuru karışım toz kırmızı renklendirici',spray:'Pancar sprey kurutma besleme çözeltisi',extraction:'Siyah havuç ekstraksiyonu',seasoning:'Cips için barbekü çeşnisi','glaze-dry':'Toz parlatıcı','glaze-water':'Pasta için sulu parlatıcı','glaze-oil':'Jelibon için parlatıcı','glaze-emulsion':'Alkolsüz mum emülsiyonu parlatıcı','glaze-alcohol':'Draje için şellak parlatıcı'}[n.value.slice(5)];if(ask)out.append(row(button('Örnek reçete: '+ask,()=>run(ask))));return}
+   tell(g.name+(g.code?' ('+g.code+')':''),[g.what+'.',g.dissolves+(g.ph?'. pH '+f(g.ph[0])+'–'+f(g.ph[1])+' arasında':'')+'. En çok '+f(g.maxC)+' °C.',g.type==='colour'?g.lightText+'.':g.use,g.eu+'.',g.animal?'Hayvansal kaynaklıdır, vegan ürüne uymaz.':null,g.allergen?'Alerjen: '+g.allergen+'.':null,g.flammable?'Yanıcıdır. Ex-proof alan gerekir.':null],g.blocked?'stop':'');
+   if(g.type==='colour'){
+    if(g.forms.length){out.append(make('h4','Hangi formda olur?'));const u=make('ul',null,'guideForms');for(const x of g.forms){const li=make('li');li.dataset.ok=x.ok;li.append(make('b',(x.ok?'✓ ':'✕ ')+x.name),make('span',x.why));if(x.ok)li.append(button('Reçetesini aç',()=>run(x.ask)));u.append(li)}out.append(u)}
+    const p=g.products;out.append(make('h4','Hangi üründe çalışır?'));
+    if(p.ok.length)out.append(make('p','Uygun: '+p.ok.map(x=>x.name).join(', ')+'.'));if(p.late.length)out.append(make('p','Soğuyunca eklenir: '+p.late.map(x=>x.name).join(', ')+'. Bu ürünlerin en yüksek sıcaklığı renge fazladır.'));if(p.no.length)fold(out,'Uygun olmayan '+p.no.length+' ürün ve nedeni',b=>b.append(list(p.no.map(x=>x.name+': '+x.why))));
+    if(g.tips.length){out.append(make('h4','Dikkat'));const u=make('ul',null,'deskNotes');for(const t of g.tips){const li=make('li');li.dataset.tag=t.tag;li.append(make('b',t.tag),make('span',t.text));if(t.source){const a=make('a',t.source[0]);a.href=t.source[1];a.target='_blank';a.rel='noopener noreferrer';li.append(a)}u.append(li)}out.append(u)}
+    if(g.same.length){out.append(make('h4','Yakın renk veren başka maddeler'));out.append(row(...g.same.slice(0,8).map(x=>button(x.label,()=>{n.value=x.id;show()}))))}
+    if(g.make.length){out.append(make('h4','Kendiniz üretmek isterseniz'));out.append(row(...g.make.map(x=>button(x,()=>run(x)))))}
+   }else{out.append(make('h4','Ne işe yarar?'),list(g.duties));if(g.swap)out.append(make('h4','Elinizde yoksa'),make('p',g.swap.names.join(', ')+'. '+g.swap.note))}
+   out.append(make('h4','Az veya çok olursa'),list([g.low&&'Az: '+g.low+'.',g.high&&'Çok: '+g.high+'.',g.watch].filter(Boolean)));
+  };
+  n.onchange=show;if(pre.id&&G.material(pre.id))n.value=pre.id;else n.value=G.COLOURS[0].ids[0];show();
+ }
+ const DRAW={dossier:(h,p)=>window.ChemDossier?window.ChemDossier.draw(h,p):h.append(make('p','Ürün dosyası yüklenemedi.')),customer,measure,caramel,quality,export:exporting,guide,learn},title=id=>TOOLS.find(t=>t[0]===id)[1];
  function draw(id,host,pre){const c=make('section',null,'factory');c.dataset.tool=id;host.append(c);DRAW[id](c,pre||{})}
  function mount(host){
   const g=make('div',null,'factoryTiles'),box=make('div',null,'desk');

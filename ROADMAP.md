@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v188 · Tam tarama ve rehber
+
+Tamamlandı: pigment × form × ürün taraması, 21 çeşni, 10 parlatıcı, bitkiye göre ekstraksiyon, rehber, isteğe cevap, 16 ders. Açık: tarama kuralları tutarlılığı kanıtlar, doğruluğu değil. Her pigment için en az bir gerçek parti ölçümü gerekir.
+
 ## v187 · Sekiz sistem denetimi
 
 Tamamlandı: adı yazılan veya istenmeyen pigment, kuru toz üzerinden verim, maliyet ve sınır, köri çeşnisi, ekstraksiyonda bitki adı ve yaş posada kalan sıvı. Açık: her sistemin gerçek laboratuvar partisiyle karşılaştırılması.

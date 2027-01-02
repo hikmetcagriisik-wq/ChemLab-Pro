@@ -1,5 +1,12 @@
 # Kabul matrisi
 
+## Stüdyo v188 · Tam tarama
+
+| Alan | Kanıt |
+| --- | --- |
+| Rehberdeki her form düğmesi, 212 madde açıklaması, pigment × ürün, çeşni, parlatıcı, ekstraksiyon, ton ve ürün adları, istek cevapları | test/tarama-v188.test.js |
+| Rehber ekranı ve ders sayısı, 320, 390 ve 1280 piksel | scripts/browser-factory.cjs |
+
 ## Stüdyo v187 · Sekiz sistem
 
 | Alan | Kanıt |

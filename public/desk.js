@@ -73,15 +73,25 @@
    host.append(make('h4','Her madde ne işe yarar?'),g);
   }
  }
+ // A plain reply to every wish in the sentence: done, done differently, or not possible and why.
+ function answers(host,d){
+  if(!d.answers?.length)return;const warn=d.answers.some(a=>a.tone==='warn'),box=make('section',null,'deskAnswers'),u=make('ul');box.dataset.tone=warn?'warn':'ok';
+  for(const a of d.answers){const li=make('li');li.dataset.tone=a.tone;li.append(make('b',(a.tone==='ok'?'✓ ':'! ')+a.ask),make('span',a.text));u.append(li)}
+  box.append(make('h4','İstediğinizin cevabı'),u);host.append(box);
+ }
+ // What this form is, for someone who meets it for the first time.
+ function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
  function recommended(host,d,index,{crew,papers}={}){
   const r=d.routes[index],why=new Map((r.reasons||[]).map(x=>[x.name,x.why])),kg=d.brief.batchKg||1;host.replaceChildren();
   host.append(make('h3',(crew?'Ortak reçete: ':'Önerim: ')+r.title));
   if(crew)host.append(crew);
   const stop=r.evaluation.level==='stop';
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...new Set([...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)])],stop?'stop':r.evaluation.level==='warn'?'warn':''));
+  if(index===0)answers(host,d);
   const colour=d.brief.family==='colour'&&r.use;
   if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
+  formLesson(host,d,r);
   if(r.glass)host.append(glassView(r.glass));
   expert(host,r);
   if(r.carriers)fold(host,'Şurup seçenekleri: sorbitol, glikoz veya şeker',b=>{b.append(make('p','Renk maddeleri aynı kalır, yalnız şurup ve su değişir.'),list(r.carriers.map(x=>x.name+': %'+f(x.pct,1)+', su %'+f(x.water,1)+(x.now?' (bu reçete)':'')+'. '+x.good+' '+x.watch)))});

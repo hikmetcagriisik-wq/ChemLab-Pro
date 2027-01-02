@@ -1,3 +1,7 @@
+# Stüdyo v188 · Tam tarama ve rehber
+
+Bütün pigmentler bütün formlarda ve ürünlerde, çeşniler, parlatıcılar ve bitki hatları bağımsız bir tabloyla tarandı. Her isteğin karşılığı reçetenin başında yazar: verilen, verilmeyen, nedeni ve daha dayanıklı seçenek. Yeni Renk ve hammadde rehberi 212 maddeyi ve 15 form ile yöntemi anlatır, her uygun formdan doğrudan reçeteyi açar. Son doğrulama [kabul kaydında](docs/v188-kabul.md). Önceki canlı sürüm 7bfc716.
+
 # Stüdyo v187 · Sekiz sistem denetimi
 
 Su bazlı, yağ bazlı, O/W, W/O, toz çeşni, kuru karışım, sprey kurutma beslemesi ve ekstraksiyon ayrı ayrı denendi. Cümlede adı geçen bitki artık önce gelir, istenmeyen pigment hiç çıkmaz. Ürün dosyası sprey kurutmada verimi, maliyeti ve yasal sınırı kuru toz üzerinden hesaplar. Son doğrulama [kabul kaydında](docs/v187-kabul.md). Önceki canlı sürüm 26210ca.

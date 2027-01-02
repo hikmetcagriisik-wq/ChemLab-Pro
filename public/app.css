@@ -186,6 +186,15 @@ body.rd-modern:not(.appClassic) main.container{padding:14px 12px 28px!important}
 .deskNotes li{padding:11px 0;border-top:1px solid var(--rd-line);display:grid;gap:3px}
 .deskNotes li:first-child{border-top:0}
 .deskNotes b{font-size:13.5px;color:var(--rd-key)}
+.deskAnswers{border:1px solid var(--rd-line);border-radius:12px;padding:12px 16px}
+.deskAnswers h4{margin:0 0 4px}
+.desk .deskAnswers ul,.desk .guideForms{list-style:none;padding:0;margin:0;display:grid}
+.deskAnswers li,.guideForms li{padding:10px 0;border-top:1px solid var(--rd-line);display:grid;gap:3px;justify-items:start}
+.deskAnswers li:first-child,.guideForms li:first-child{border-top:0}
+.deskAnswers b,.guideForms b{font-size:14.5px;color:#1c6b3a}
+.deskAnswers li[data-tone=warn] b{color:#9a4f00}
+.guideForms li[data-ok=false] b{color:#a82a2a}
+.mentorReply{margin:8px 0 0;padding-left:18px}
 .deskNotes li[data-tag="Kullanmayın"] b{color:#b42318}
 .deskNotes a{font-size:14px}
 .deskTeach ul{margin:0}

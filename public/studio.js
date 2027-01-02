@@ -5,7 +5,7 @@
  const node=typeof module!=='undefined'&&module.exports;
  const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,E=node?require('./evaluation.js'):root.CLEval,D=node?require('./designer.js'):root.CLDesigner,V=node?require('./evidence.js'):root.CLEvidence,Z=node?require('./solver.js'):root.CLSolver,L=node?require('./column-line.js'):root.CLColumn,F=node?require('./factory.js'):root.CLFactory,X=node?require('./dossier.js'):root.CLDossier;
  const KINDS={colour:{water:'suda çözünen sıvı',ow:'suda dağılan O/W emülsiyon',solubil:'suda berrak çözündürülmüş yağlı renk',wo:'yağda dağılan W/O emülsiyon',oil:'yağ çözeltisi',susp:'yağda öğütülmüş toz',dry:'toz karışım'},
-  seasoning:{dry:'toz karışım'},glaze:{'glaze-water':'sulu parlatıcı','glaze-oil':'yağlı parlatıcı','glaze-emulsion':'mum emülsiyonu'}};
+  seasoning:{dry:'toz karışım'},glaze:{'glaze-water':'sulu parlatıcı','glaze-oil':'yağlı parlatıcı','glaze-emulsion':'mum emülsiyonu','glaze-dry':'suyla açılan toz parlatıcı'}};
  const ROLE={claude:'Gıda kimyası, pigment kararlılığı ve formülasyon literatüründe uzman bir baş formülatörsün.',openai:'Formülasyon kimyasını bilen kıdemli gıda proses mühendisi ve ürün geliştiricisin.'};
  const FLAGS=['vegan','halal','clean','strong','pale','light','choco','spread','natural','cloud','clear','sweet','cheap','stable'];
  const FLAG={vegan:'vegan',halal:'helal',clean:'E kodlu madde istemiyor',strong:'koyu ton',pale:'açık ton',light:'ürün ışık görür',choco:'çikolata',spread:'sürülebilir yumuşak krema',natural:'doğal renk istiyor, E141 ve amonyaklı karamel istemiyor',cloud:'kalıcı bulanıklık',clear:'berrak ürün',sweet:'tatlı ürün',cheap:'düşük ham madde maliyeti öncelikli',stable:'uzun raf ömrü öncelikli'};
@@ -59,7 +59,7 @@
  }
 
  /* ---------- the engine decides ---------- */
- const FILL={water:['water'],ow:['water'],solubil:['water'],wo:['ho_sunflower','sunflower','mct','rapeseed'],oil:['ho_sunflower','mct','sunflower','cocoa_butter','rapeseed'],susp:['ho_sunflower','cocoa_butter','mct','sunflower'],dry:['md10','sucrose','md18','corn_starch','salt'],'glaze-water':['water'],'glaze-emulsion':['water'],'glaze-oil':['mct','ho_sunflower','sunflower']};
+ const FILL={water:['water'],ow:['water'],solubil:['water'],wo:['ho_sunflower','sunflower','mct','rapeseed'],oil:['ho_sunflower','mct','sunflower','cocoa_butter','rapeseed'],susp:['ho_sunflower','cocoa_butter','mct','sunflower'],dry:['md10','sucrose','md18','corn_starch','salt'],'glaze-water':['water'],'glaze-emulsion':['water'],'glaze-oil':['mct','ho_sunflower','sunflower'],'glaze-dry':['md18','md10','sucrose']};
  // Returns options that passed every rule, and the rest with the reason in plain words.
  function judge(p,brief,{by='Yapay zekâ',papers=[]}={}){
   const raw=[],rejected=[],no=(r,why)=>rejected.push({title:by+' · '+(r.title||'Adsız reçete'),why:[].concat(why)}),allowed=new Set(menu(brief).map(x=>x.id));

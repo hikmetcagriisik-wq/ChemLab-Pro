@@ -326,8 +326,8 @@
  function results(host,input,line){
   let d;host.replaceChildren();
   try{d=M.design(line?{...input,line}:input)}catch(e){host.append(make('p',e.message,'mentorWatch'));return}
-  const colour=d.brief.family==='colour',n=d.routes.length,clean=d.routes.filter(r=>r.clean).length,sum=make('div',null,'mentorSummary');
-  sum.append(make('h3',n+' seçenek hazır'),make('p',(clean?clean+' seçenek E-kodsuz. ':colour?'Bu koşulda kurallardan geçen E-kodsuz seçenek yok. ':'')+(d.rejected.length?d.rejected.length+' taslak denetimde elendi. ':'')+'Bir karta dokunun, ayrıntısı altında açılsın.','muted'));
+  const reply=d.answers?.length?list(d.answers.map(a=>a.ask+': '+a.text)):null,colour=d.brief.family==='colour',n=d.routes.length,clean=d.routes.filter(r=>r.clean).length,sum=make('div',null,'mentorSummary');
+  sum.append(make('h3',n+' seçenek hazır'),make('p',(clean?clean+' seçenek E-kodsuz. ':colour?'Bu koşulda kurallardan geçen E-kodsuz seçenek yok. ':'')+(d.rejected.length?d.rejected.length+' taslak denetimde elendi. ':'')+'Bir karta dokunun, ayrıntısı altında açılsın.','muted'));if(reply){reply.className='mentorReply';sum.append(reply)}
   const go=(text,cls)=>button(text,()=>host.querySelector(cls)?.scrollIntoView({block:'start'}));if(d.brief.family!=='extraction'){const a=make('div',null,'mentorActions');a.append(go('Yapay zekâya sıfırdan tasarlat','.mentorStudio'));if(d.ideas.length)a.append(go('Alternatif ürünleri gör','.mentorIdeas'));sum.append(a)}host.append(sum);
   const filters=make('div',null,'mentorFilters'),chips=make('div',null,'mentorChips'),view=make('div',null,'mentorRoute');filters.setAttribute('role','group');filters.setAttribute('aria-label','Seçenek türü');chips.setAttribute('role','group');chips.setAttribute('aria-label','Seçenekler');
   const pick=i=>{[...chips.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));route(d,i,view,next=>results(host,input,next),next=>{d.routes.push(next);chip(next,d.routes.length-1);pick(d.routes.length-1);view.scrollIntoView({block:'start'})})};
@@ -365,6 +365,7 @@
   document.querySelector('.mentorSheet')?.remove();
   const r=result.routes[index],s=make('section',null,'mentorSheet');
   s.append(make('h1','Üretim föyü · '+r.title),make('p','DENEME TASLAĞI · onaylı üretim talimatı değildir'),make('p','Tarih: ____________   Parti no: ____________   Hazırlayan: ____________   Kontrol: ____________'));
+  if(result.answers?.length)s.append(make('h2','İstek ve cevabı'),list(result.answers.map(a=>a.ask+': '+a.text)));
   if(r.rows.length)s.append(table(['Hammadde','%','Tartılacak','Tartılan','Lot no','✓'],r.rows.map(x=>[x.name,f(x.pct),M.kg(x.kg),'','','☐'])));
   s.append(make('h2','Adımlar'));const o=make('ol');for(const x of [...r.steps,...r.feedSteps||[]]){const li=make('li');li.append(make('strong','☐ '+x.title+'. '),x.how+' ',make('em','Dikkat: '+x.watch),make('p','Saat: ______   Sıcaklık: ______   pH: ______   Not: ______________________'));o.append(li)}s.append(o);
   if(r.plant)s.append(make('h2','Üretim prosesi ve ara kontroller'),table(['Aşama','Ayar','Kabul değeri','Ölçülen','✓'],r.plant.rows.map(x=>[...x,'','☐'])));
