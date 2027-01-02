@@ -73,6 +73,11 @@
   evapC:'40–55',vac:'100–200 mbar',solids:95,brix:'Likopen % ve kalıntı çözücü ölçülür',id:'lycopene',
   spray:{carrier:'osa_starch',ratio:5,feed:33,inlet:'160–175',outlet:'80–88',moisture:4,why:'Kristal likopen yağda dağıtılır, sonra kapsüllenir.',emulsion:true},
   why:'Yağda çözünür ve kabukta yoğunlaşır.',stop:'Işık, oksijen ve 60 °C üstü.'},
+ carrot:{name:'Turuncu havuç suyu (beta-karoten)',raw:'Turuncu havuç · haşlanmış, ince kıyım',dry:false,rawDM:12,pigment:.08,rec:60,sol:75,
+  route:'aqueous',press:true,cloud:true,solvent:'Arıtılmış su ile tek durulama + limon suyu',alt:'Kalsiyum tuzuyla karoteni çöktürüp santrifüjlemek rengi yoğunlaştırır, ayrı deneme ister.',ratio:.5,stages:1,temp:25,hours:.75,ph:'4,2–4,5',
+  evapC:'50–60',vac:'100–150 mbar',solids:65,brix:'≈65–68 °Bx',id:'carrot_juice',
+  spray:{carrier:'md10',ratio:1.2,feed:35,inlet:'150–170',outlet:'75–85',moisture:4,why:'Havucun şekeri yapışkandır. Maltodekstrin tozu kuru ve akıcı tutar.'},
+  good:'En yalın turuncu. Çözücü yok, renklendirici gıda adayıdır.',bad:'Renk gücü düşüktür, şeker ve havuç tadı gelir.',why:'Karoten suda çözünmez, havuç suyunda asılı küçük parçacıklarda durur.',stop:'Işık ve hava. Renk parçacıkta olduğu için ince filtre rengi atar.',note:'Saf beta-karoten (E160a) bu hatla elde edilmez. O ürün sentez, fermantasyon veya özel çözücü tesisi ister, hazır süspansiyon olarak alınır.'},
  polyphenol:{name:'Diğer suda çözünen pigment (genel deneme)',raw:'Kurutulmuş bitki · 1–3 mm',dry:true,rawDM:90,pigment:20,rec:75,sol:220,
   route:'aqueous',solvent:'Arıtılmış su, gerekirse %20–40 etanol',alt:'pH taraması ile su.',ratio:10,stages:3,temp:50,hours:3,ph:'3–6 taranır',
   evapC:'45–55',vac:'80–120 mbar',solids:40,brix:'≈40 °Bx',id:null,
@@ -93,8 +98,15 @@
   annatto:{dusuk:{label:'düşük alkali',solvent:'%0,5 potasyum hidroksit çözeltisi',ratio:6,stages:3,temp:55,hours:3,rec:75,good:'Aşındırıcı daha az, renk daha az yıpranır.',bad:'Daha çok sıvı uçurulur, kazanım düşer.'}},
   safflower:{sulu:{label:'sulu, reçinesiz (E-kodsuz aday)',food:true,resin:null,route:'aqueous',ratio:10,rec:78,solids:55,brix:'≈55 °Bx',spray:{ratio:1,feed:35},good:'Alkolsüz hat. Renklendirici gıda adayıdır.',bad:'Renk gücü düşük, çiçeksi tat kalır.'}},
   polyphenol:{etanollu:{label:'%40 etanollü',route:'solvent',solvent:'Gıda sınıfı etanol %40 (h/h)',density:.94,flammable:true,rec:85,good:'Hem su hem alkol seven pigmenti alır.',bad:'Yanıcı çözücü hattı gerekir.'}}};
- // Fresh plants that share one line. Only the name changes; the pigment content stays a generic value the person should replace.
- const PLANT={anthocyanin:{carrot:['Siyah havuç antosiyanini','Siyah havuç · 3–5 mm dilim'],potato:['Mor patates antosiyanini','Mor patates · 3–5 mm dilim'],cabbage:['Kırmızı lahana antosiyanini','Kırmızı lahana · 3–5 mm kıyım'],radish:['Kırmızı turp antosiyanini','Kırmızı turp · 3–5 mm dilim']}};
+ // Plants that share one line. range: g pigment per kg raw material reported in open papers; `pigment` is the working middle value.
+ const PLANT={anthocyanin:{carrot:{name:'Siyah havuç antosiyanini',raw:'Siyah havuç · 3–5 mm dilim',range:[1.5,1.8]},
+   potato:{name:'Mor patates antosiyanini',raw:'Mor patates · 3–5 mm dilim',rawDM:25,pigment:1,sol:60,range:[.9,1.8],tip:'Nişasta 60 °C üstünde jelleşir ve kolonu tıkar, sıcaklığı 50 °C’de tutun.'},
+   cabbage:{name:'Kırmızı lahana antosiyanini',raw:'Kırmızı lahana · 3–5 mm kıyım',rawDM:9,pigment:.25,sol:55,range:[.25,.25],tip:'Çeşide göre çok değişir, tek bir yayın değeri bulundu. Kükürtlü koku kalırsa reçine yıkamasını uzatın.'},
+   radish:{name:'Kırmızı turp antosiyanini',raw:'Kırmızı turp · 3–5 mm dilim',rawDM:6,pigment:.3,sol:40,range:[.11,.6],tip:'Renk kabuktadır. Turp kokusu reçine yıkaması ve vakumla azalır.'},
+   elderberry:{name:'Mürver antosiyanini',raw:'Mürver meyvesi · sapsız, ezilmiş',rawDM:20,pigment:5,sol:120,range:[2,15.6],tip:'Yalnız olgun meyve kullanın. Ham meyve, sap ve çekirdek siyanojenik bileşik taşır, ısıl işlem şarttır.'},
+   grape:{name:'Üzüm kabuğu antosiyanini (E163)',raw:'Kurutulmuş siyah üzüm posası · çekirdeksiz',dry:true,rawDM:90,pigment:8,sol:150,ratio:10,range:[.8,18.5],tip:'Şarap ve üzüm suyu posası sülfit taşıyabilir. Sülfiti ölçün, alerjen beyanı gerekebilir.'},
+   hibiscus:{name:'Hibiskus antosiyanini',raw:'Kurutulmuş hibiskus çanak yaprağı · 2–4 mm',dry:true,rawDM:90,pigment:25,sol:400,ratio:15,range:[25,33],tip:'Yaprağın kendi asidi pH’ı 2,5 dolayına indirir. Sitrik asidi pH ölçmeden eklemeyin.'}},
+  chlorophyll:{spinach:{name:'Ispanak klorofili',raw:'Kurutulmuş ıspanak yaprağı · 1–3 mm'},nettle:{name:'Isırgan klorofili',raw:'Kurutulmuş ısırgan yaprağı · 1–3 mm'},alfalfa:{name:'Yonca klorofili',raw:'Kurutulmuş yonca yaprağı · 1–3 mm'}}};
  const profileOf=(id,v)=>{const p=PIGMENTS[id],x=v&&Object.hasOwn(VARIANTS,id)&&Object.hasOwn(VARIANTS[id],v)?VARIANTS[id][v]:null;return x?{...p,...x,name:p.name+' · '+x.label,spray:{...p.spray,...x.spray||{}}}:p};
  const num=(v,d)=>v===undefined||v===null||v===''?d:typeof v==='number'?v:/^\s*\d+(?:[.,]\d+)?\s*$/.test(String(v))?Number(String(v).replace(',','.')):NaN;
  const need=(ok,msg)=>{if(!ok)throw Error(msg)};
@@ -115,7 +127,7 @@
  function design(input={}){
   let p=Object.hasOwn(PIGMENTS,input.pigment)?profileOf(input.pigment,input.variant):null;need(p,'Pigment türünü seçin.');
   need(!input.variant||p!==PIGMENTS[input.pigment],'Bu yöntem bu pigment için tanımlı değil.');
-  const plant=Object.hasOwn(PLANT,input.pigment)&&Object.hasOwn(PLANT[input.pigment],input.plant||'')?PLANT[input.pigment][input.plant]:null;if(plant)p={...p,raw:plant[1],name:p.name.replace(PIGMENTS[input.pigment].name,plant[0])};
+  const plant=Object.hasOwn(PLANT,input.pigment)&&Object.hasOwn(PLANT[input.pigment],input.plant||'')?PLANT[input.pigment][input.plant]:null;if(plant){const {name,range,tip,...rest}=plant;p={...p,...rest,name:p.name.replace(PIGMENTS[input.pigment].name,name),range,tip}}
   const raw=within(num(input.rawKg,100),.01,1e6,'Ham madde (kg)'),dm=within(num(input.rawDM,p.rawDM),1,100,'Ham madde kuru maddesi (%)'),
    pigment=within(num(input.pigment_g,p.pigment),.001,900,'Pigment (g/kg)'),ratio=within(num(input.ratio,p.ratio),.5,60,'Sıvı oranı (L/kg)'),
    recovery=within(num(input.recovery,p.rec),1,100,'Kazanım (%)'),evapRate=within(num(input.evapRate,50),.1,1e6,'Evaporatör kapasitesi (kg/saat)'),
@@ -130,7 +142,8 @@
   const spec={bedL,diameter,height,columns,freeboard:25};
   let resin=null,entering=miscellaKg,dry=Math.max(solutes*.9,pigmentKg);
   if(p.resin){
-   const r=p.resin,volume=pigmentKg*1000/r.capacity/.7,eluate=volume*r.elute,ethanolL=eluate*r.ethanol/100;
+   // Bed must hold the pigment and also pass the whole extract within 12 hours; weak plants are limited by the second.
+   const r=p.resin,volume=Math.max(pigmentKg*1000/r.capacity/.7,miscellaKg/(r.loadBVh*12)),eluate=volume*r.elute,ethanolL=eluate*r.ethanol/100;
    // Two alternating columns. Load time uses miscella volume over one resin bed.
    resin={volume,type:r.type,wash:volume*r.wash,eluate,ethanolKg:ethanolL*.79,eluent:r.eluent,loadHours:miscellaKg/(volume*r.loadBVh),
     eluteHours:r.elute/r.eluteBVh,loadBV:miscellaKg/volume,loadBVh:r.loadBVh,eluteBVh:r.eluteBVh,washBV:r.wash,eluteBV:r.elute,diameter:Math.cbrt(volume/1000/Math.PI)};
@@ -146,7 +159,7 @@
  function steps(o){
   const p=o.profile,r=o.resin,s=[];
   const add=(title,how,why,watch)=>s.push({title,how,why,watch});
-  add('Ham maddeyi hazırla',f(o.raw)+' kg '+p.raw+'. '+(p.dry?'Kuru, küfsüz ve yabancı maddesiz olmalı. İnce tozu eleyin.':'Yıkayın, sapını alın, eşit parçalayın.'),
+  add('Ham maddeyi hazırla',f(o.raw)+' kg '+p.raw+'. '+(p.cloud?'Yıkayın, soyun, 90 °C suda 5 dakika haşlayın, sonra kıyın.':p.dry?'Kuru, küfsüz ve yabancı maddesiz olmalı. İnce tozu eleyin.':'Yıkayın, sapını alın, eşit parçalayın.'),
    'Eşit parça, sıvının yatağın her yerinden aynı hızda geçmesini sağlar.','İnce toz kolonu tıkar. İri parça rengi içinde tutar.');
   if(p.press)add('Presle','Kıyımı bez veya vidalı presle sıkın, posayı '+f(o.liquidL)+' L suyla bir kez durulayıp yeniden sıkın. Limon suyuyla pH '+p.ph+' yapın.','Su az eklendiği için sonra az su uçurulur.','Kıyımı bekletmeyin, hava rengi soldurur.');
   else{
@@ -156,7 +169,8 @@
   add('Kolonu ters akımla çalıştır','Taze çözücü en fakir kolona, zengin sıvı en taze kolona girer. '+p.stages+' kademe, toplam ≈'+f(p.hours)+' saat. Aşağıdan yukarı yavaş ıslatın, sonra yukarıdan aşağı süzün.',
    'Ters akım aynı rengi daha az çözücüyle alır.','Çıkışın rengini 30 dakikada bir aynı seyreltmeyle ölçün. Artış durunca bitirin.');
   }
-  add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır'+(p.dry?'':' (presledikten sonra)')+', süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':p.dry?' veya presleyin.':' ve presleyin.'),
+  if(p.cloud)add('Kaba elekten geçir','150–200 µm elek. Daha ince filtre kullanmayın.','Renk suda çözünmüş değildir, asılı parçacıklardadır.','Süzülen sıvı berraklaştıysa renk elekte kalmıştır, geri katın.');
+  else add('Süz ve posayı boşalt','Kaba elek, sonra 25–50 µm ve 5–10 µm filtre. Yatakta ≈'+f(o.held)+' L sıvı kalır'+(p.dry?'':' (presledikten sonra)')+', süzdürün'+(o.profile.flammable?' ve posadaki çözücüyü kapalı sistemde geri kazanın.':p.dry?' veya presleyin.':' ve presleyin.'),
    'Bulanık sıvı evaporatörü ve reçineyi kirletir.',o.profile.flammable?'Çözücülü posayı açık alana çıkarmayın.':'Posayı bekletmeyin, küflenir.');
   // Phycocyanin is a protein and stays above an ultrafilter. Betanin (about 550 g/mol) passes it, so the clear permeate is kept.
   if(o.id==='phycocyanin')add('Ultrafiltrasyonla arındır ve koyulaştır','Önce mikrofiltrasyon, sonra 30–50 kDa ultrafiltrasyon. Üstte kalan mavi sıvıyı alın. Ürünü 35 °C altında tutun.','Fikosiyanin büyük bir proteindir, membranın üstünde kalır. Su, tuz ve küçük şekerler geçer.','Geçen sıvı maviyse membran yırtık veya gözeneği büyüktür. Durun.');
@@ -169,6 +183,7 @@
   add('Bitiş noktasını belirle','≈'+f(o.evaporate)+' kg sıvı uzaklaşınca ≈'+f(o.concentrate)+' kg konsantre kalır. Hedef %'+p.solids+' kuru madde ('+p.brix+'). '+f(o.evapRate)+' kg/saat '+(o.id==='phycocyanin'?'membranda':'evaporatörde')+' ≈'+f(o.hours)+' saat.',
    'Kuru madde ve renk gücü ayrı ölçülür. Brix tek başına rengi göstermez.','Ölçülen değer hesaptan %10’dan fazla saparsa durup kayıp noktasını arayın.');
   add('Standartlaştır ve sakla','Renk gücünü ölçün, hedefe seyreltin. pH, mikrobiyoloji ve ağır metal analizini alın. 4 °C, ışıksız, havasız ambalaj.','Her hasat farklıdır. Standartlaştırma müşteriye hep aynı rengi verir.','Parti numarası olmadan depoya almayın.');
+  if(p.tip)s[0].watch+=' '+p.tip;
   return s;
  }
  function sprayLesson(o){
@@ -188,12 +203,12 @@
   if(o.caustic)w.push('Kuvvetli alkali cildi ve gözü yakar. Gözlük, eldiven ve yavaş ilave zorunlu. Alkaliyi suya ekleyin, suyu alkaliye değil.');
   if(o.feed.dilute)w.push('Konsantre, istenen besleme kuru maddesi için fazla sulu.');
   if(o.profile.spray.emulsion)w.push('Bu pigment suda çözünmez. Tozdan önce emülsiyon adımı şarttır.');
-  if(o.resin&&o.resin.loadHours>12)w.push('Yükleme 12 saati aşıyor. İkinci reçine kolonu ekleyin veya ekstraktı önce koyulaştırın.');
+  if(o.resin&&o.resin.loadHours>12.01)w.push('Yükleme 12 saati aşıyor. İkinci reçine kolonu ekleyin veya ekstraktı önce koyulaştırın.');
   if(o.profile.note)w.push(o.profile.note);
   w.push('Sayılar başlangıç varsayımıdır. Lot analizi ve küçük kolon denemesi olmadan hat siparişi vermeyin.');
   return w;
  }
  const LINE=T('Yıkama ve parçalama','Ekstraksiyon kolonları (ters akım)','Kaba ve ince filtre','Reçine kolonu veya membran','Vakum evaporatörü + yoğuşturucu','Standartlaştırma tankı','Homojenizatör (yağlı pigment)','Sprey kurutucu + siklon + filtre','Elek, metal dedektörü, dolum');
- const api={PIGMENTS,VARIANTS,LINE,design,sprayFeed,sprayLesson,format:f};
+ const api={PIGMENTS,VARIANTS,PLANT,LINE,design,sprayFeed,sprayLesson,format:f};
  if(typeof module!=='undefined')module.exports=api;else root.CLColumn=api;
 })(globalThis);

@@ -36,7 +36,7 @@
  const buy=d=>N.advice(route(d),brief(d)).filter(x=>x.tag==='Satın alırken').map(x=>x.text);
  const F1=(key,label,type,extra={})=>({key,label,type,...extra});
  function fields(d,stage){
-  const clear=d.ask.app==='drink'||d.ask.app==='cola';
+  const clear=['drink','cola','beer','spirit','mineral'].includes(d.ask.app);
   if(stage==='docs')return [F1('coa','Her hammadde için analiz belgesi geldi mi?','pick',{options:YES}),F1('same','Belgedeki ad, lot ve kod gelen malla aynı mı?','pick',{options:YES}),F1('allergen','Alerjen ve GDO beyanı var mı?','pick',{options:YES}),...buy(d).length?[F1('special','Bu reçeteye özel belgeler geldi mi?','pick',{options:YES})]:[]];
   if(stage==='lab')return [F1('out','Elde ettiğiniz miktar (g)','num',{hint:d.kind==='spray'?'1000 g beslemeden en çok ≈'+f(base(d)*10,0)+' g toz çıkar':'1000 g tarttınız'}),...WET.includes(d.kind)?[F1('ph','Ölçülen pH','num',{hint:d.acid?'Hedef '+f(d.acid[0],1)+'–'+f(d.acid[1],1):''})]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('look','Görünüş','pick',{options:[['','Seçin'],['good','Düzgün, ayrılma yok'],['bad','Tortu, topak veya ayrılma var']]}),F1('smell','Koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Bozuk, ekşi veya yabancı']]}),F1('e1','Renk gücü: standart seyreltmede absorbans veya E1%','num',{hint:'Sonraki partiler buna göre ölçülür'}),F1('std','Aynı seyreltmede L* a* b*','lab',{hint:'Örnek: 62 12 -20'})];
   if(stage==='colour')return [F1('target','Hedef rengin L* a* b* değeri, varsa','lab',{opt:true,hint:'Müşteri numunesi veya rakip ürün'}),...d.doses.map((g,i)=>F1('s'+(i+1),f(g)+' g/kg numunesi L* a* b*','lab')),F1('eye','Hedef değer yoksa: gözünüz hangisini seçti?','pick',{opt:true,options:[['','Seçin'],...d.doses.map((g,i)=>[String(i+1),f(g)+' g/kg']),['none','Hiçbiri, ton yanlış'],['weak','Hepsi açık'],['strong','Hepsi koyu']]})];
@@ -149,7 +149,7 @@
   const next=new Map([[ids[to],round(s*sum*E.NEED[ids[to]])],[ids[1-to],round((1-s)*sum*E.NEED[ids[1-to]])]]),delta=[...next].reduce((a,[id,v])=>a+v-pct(id),0),fill=d.rows.find(r=>r.id==='water')||d.rows.filter(r=>!ids.includes(r.id)).sort((a,z)=>z.pct-a.pct)[0];
   if(!fill||fill.pct-delta<1||[...next.values()].some(v=>v<=0))return null;
   const rows=d.rows.map(r=>({id:r.id,pct:next.has(r.id)?next.get(r.id):r===fill?round(r.pct-delta):r.pct})),total=rows.reduce((a,r)=>a+r.pct,0);rows.find(r=>r.id===fill.id).pct=round(rows.find(r=>r.id===fill.id).pct+100-total,4);
-  const found=M.audit(rows.map(r=>({...r,name:get(r.id).name})),{kind:d.kind,ph:d.ask.ph,temp:null,vegan:d.ask.vegan});if(found.some(x=>x.level==='stop'))return null;
+  const found=M.audit(rows.map(r=>({...r,name:get(r.id).name})),{kind:d.kind,ph:d.ask.ph,temp:null,vegan:d.ask.vegan,app:d.ask.app});if(found.some(x=>x.level==='stop'))return null;
   return {rows,why:get(ids[to]).name+' %'+f(pct(ids[to]))+' yerine %'+f(next.get(ids[to]))+', '+get(ids[1-to]).name+' %'+f(pct(ids[1-to]))+' yerine %'+f(next.get(ids[1-to]))+' yapıldı. Toplam renk gücü aynı kaldı.'};
  }
 
@@ -204,7 +204,7 @@
    docs:['Reçetedeki her hammadde için tedarikçiden analiz belgesi, şartname ve alerjen beyanı isteyin. Hazır yazı aşağıda.',...buy(d)],
    lab:['1 kg için tartın: '+d.rows.map(r=>get(r.id).name+' '+g(r.pct/100)).join(', ')+'.','Reçetedeki laboratuvar adımlarını sırayla uygulayın.','Oda sıcaklığına inince miktarı'+(WET.includes(d.kind)?', pH’ı':DRY.includes(d.kind)?', nemi':'')+' ve rengi ölçün. Seyreltmeyi yazın, bütün lotlarda aynısını kullanın.','100 g şahit numuneyi kapalı ve karanlık saklayın.'],
    colour:[app+' içinde üç numune yapın. 500 g ürüne sırayla '+three+' renklendirici koyun.','Ürünün normal işlemini uygulayın, sonra üçünü aynı kapta ve aynı ışıkta ölçün.','Hedef numuneyi de aynı cihazla ölçün. Yoksa gözünüzle seçin.'],
-   hold:['Seçilen dozla ürün hazırlayın. Müşterinin sıcaklık ve süresini uygulayıp önce ve sonra ölçün.',d.ask.app==='drink'?'%0,1 çözeltiyi 24 saat ve 7 gün izleyin.':'Ürünü 7 gün izleyin, ayrılma ve renk akması arayın.','Renkli ürünü kapalı kapta saklayın. 0, 7, 14 ve 28. günde ölçüp yazın.'],
+   hold:['Seçilen dozla ürün hazırlayın. Müşterinin sıcaklık ve süresini uygulayıp önce ve sonra ölçün.',['drink','cola','beer','spirit','mineral'].includes(d.ask.app)?'%0,1 çözeltiyi 24 saat ve 7 gün izleyin.':'Ürünü 7 gün izleyin, ayrılma ve renk akması arayın.','Renkli ürünü kapalı kapta saklayın. 0, 7, 14 ve 28. günde ölçüp yazın.'],
    safe:['Laboratuvar partisinden 200 g’ı steril kapta akredite laboratuvara gönderin.','İstenecek analizler: toplam canlı, maya-küf, E. coli, Salmonella, kurşun, arsenik, kadmiyum, cıva'+(special(d).length?', '+special(d).join(', '):'')+'.','Raporu beklerken bekleme denemesini sürdürün.'],
    pilot:['Gerçek ekipmanda arka arkaya üç küçük parti yapın, örneğin 10 kg'+(d.kind==='spray'?' besleme':'')+'. 10 kg için: '+d.rows.map(r=>get(r.id).name+' '+g(r.pct/10)).join(', ')+'.','Her partide farklı hammadde lotu kullanabiliyorsanız kullanın.','Her partiyi laboratuvardaki yöntemle ölçüp aşağıya yazın.'],
    rule:['Resmî metinde müşterinin ürün kategorisini bulun. Her pigment için sınırı yazın.','Hammaddenin saf pigment yüzdesi analiz belgesinde yazar.','Etikette renklendiricinin adını veya E kodunu, alerjenleri ve saklama koşulunu yazın.'],

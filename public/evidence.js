@@ -45,7 +45,7 @@
   if(brief.family==='glaze')out.push('panning');if(brief.family==='seasoning')out.push('seasoning');
   return [...new Set(out)].slice(0,3);
  }
- const stress=(route,b)=>route.kind==='spray'?'spray':['ow','solubil','wo'].includes(route.kind)?'emulsion':b.light?'light':['yogurt','milk','icecream'].includes(b.app)?'protein':b.ph!==null&&b.ph<4?'acid':b.temp>80?'heat':'storage';
+ const stress=(route,b)=>route.kind==='spray'?'spray':['ow','solubil','wo'].includes(route.kind)?'emulsion':b.light?'light':['yogurt','milk','icecream'].includes(b.like||b.app)?'protein':b.ph!==null&&b.ph<4?'acid':b.temp>80?'heat':'storage';
  const facts=ids=>ids.flatMap(id=>(TOPICS[id]?.facts||[]).map(([text,title,year,url,use])=>({topic:id,text,title,year,url,use})));
  // Fixed words only: two codes in, one query out.
  function query(topic,why){if(!Object.hasOwn(TOPICS,topic||''))return null;return [...TOPICS[topic].terms.slice(0,2),Object.hasOwn(STRESS,why||'')?STRESS[why]:TOPICS[topic].terms[2]]}

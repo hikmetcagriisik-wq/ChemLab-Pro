@@ -25,7 +25,7 @@
  /* ---------- what a model may see ---------- */
  const GROUPS={water:['liquid','acid','thickener','preservative','antioxidant'],susp:['liquid','antioxidant','emulsifier'],oil:['liquid','antioxidant','emulsifier'],ow:['liquid','emulsifier','thickener','acid','antioxidant','preservative'],
   wo:['liquid','emulsifier','antioxidant','acid'],solubil:['liquid','emulsifier','antioxidant','acid','preservative'],dry:['carrier','acid','aid'],spray:['carrier','acid','emulsifier','antioxidant'],
-  'glaze-oil':['glaze','liquid','emulsifier','antioxidant'],'glaze-water':['glaze','liquid','thickener','acid','preservative'],'glaze-emulsion':['glaze','liquid','emulsifier','thickener','acid','preservative'],'glaze-alcohol':['glaze','liquid']};
+  'glaze-oil':['glaze','liquid','emulsifier','antioxidant'],'glaze-water':['glaze','liquid','thickener','acid','preservative'],'glaze-emulsion':['glaze','liquid','emulsifier','thickener','acid','preservative'],'glaze-alcohol':['glaze','liquid'],'glaze-dry':['carrier','glaze','acid']};
  function menu(family,kind,colour,used=[]){
   const groups=family==='seasoning'?['seasoning','acid','aid','carrier']:GROUPS[kind]||[],hues=family==='colour'?M.pigmentsFor(colour):[];
   const fits=x=>groups.includes(x.group)&&!['no','check'].includes(x.eu)&&!(kind==='water'&&x.phase==='oil')&&!(['oil','susp','glaze-oil'].includes(kind)&&x.phase==='water')&&!((kind==='dry')&&x.phase==='water'&&!['gum_arabic'].includes(x.id)&&x.group!=='acid');

@@ -1,8 +1,10 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-## ChemLab Pro v187 · Sekiz sistem denetimi
+## ChemLab Pro v188 · Tam tarama ve rehber
 
-[Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v187-kabul.md)
+[Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v188-kabul.md)
+
+Renk ve hammadde rehberi: her pigment hangi formda ve üründe çalışır, neden çalışmaz, yerine ne konur. Reçetenin başında isteğinizin cevabı yazar.
 
 Renklendirici reçetesini laboratuvardan satışa götüren tek akış: sıradaki iş, ölçüm değerlendirmesi, formül düzeltme, üretim ve satış kararı, lot defteri. Aynı akış Claude sohbetinde `urun_dosyasi` aracıyla yürür.
 

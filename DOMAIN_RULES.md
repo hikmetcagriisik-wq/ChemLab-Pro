@@ -1,5 +1,14 @@
 # Mühendislik sınırları
 
+## v188 · İstek ve sınır kuralları
+
+Yağ ağırlıklı ürüne sulu form, sulu ürüne yağ çözeltisi ilk öneri olmaz; neden cevapta yazar. Norbiksin, bakır klorofilin ve karmin alkali suda çözünür, asitli sıvı reçetesi kurulmaz. Pancar pH 3–7 aralığında kullanılır, en kararlı yeri pH 5 çevresidir; pH 4 altında uyarı ve daha dayanıklı seçenek zorunludur. Turuncu havuç rengi suda çözünmez, pres ve ayırma hattı kullanır. E-kodsuz seçenek yoksa istenmeden de yazılır. AB ürün grubu sınırları tam metin okunmadan sayı olarak yazılmaz.
+- “… için …” cümlesinde renk sağ taraftan okunur. “Beyaz çikolata”, “kırmızı et”, “siyah zeytin” gibi adlardaki renk istek sayılmaz.
+- Müşteri ürünleri `APPS` tablosundadır: tipik pH, en sıcak adım, faz. Değerler varsayımdır ve ekranda varsayım diye yazar. Görünüm ve doz en yakın genel türden gelir (`designer.like`).
+- Kahverengide karamel sınıfı ürüne göre seçilir: kola ve asitli içecek E150d, bira, soya sosu ve sirke E150c, yüksek alkol E150a. Doğal veya E-kodsuz istekte yanık şeker öne geçer.
+- Norbiksin peynirde kabul edilir, çünkü mayalamadan önce süte (pH ≈6,6) verilir. Diğer asitli ürünlerde kural değişmez.
+- “Güçlü umami” çeşidinde eklenen glutamat %5’i, maya ekstraktı artışı %4’ü geçmez.
+
 ## v187 · Ad, toz ve posa kuralları
 
 Cümlede adı geçen pigment, üründe çalışabiliyorsa ilk sıradadır. “-siz” veya “içermeyen” ile yazılan pigment hiçbir seçenekte yer almaz. Sprey kurutmada 1 kg toz = besleme kuru maddesi / 0,96. Maliyet, mg/kg sınırı ve verim bu toza göre hesaplanır, beslemeye göre değil. Kuru bitki posası çözünmeyen katının 1,2 katı, preslenmiş yaş posa 5 katı sıvı tutar (varsayım).
