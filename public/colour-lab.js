@@ -158,6 +158,12 @@
  // How many grams to weigh so that the reading lands in the reliable range.
  function weigh({e1,volMl=100,df=1,aim=.5}){need(pos(e1)&&pos(volMl)&&pos(df)&&pos(aim),'Beklenen renk gücünü girin.');return {grams:aim*df*volMl/(100*e1),range:[.2,.8].map(a=>a*df*volMl/(100*e1))}}
 
- const api={colour,seen,words,diagnose,equalise,powder,feed,weigh,TONES,FIX,labOf,xyzOf,hunterOf,xyzHunter};
+ // Small bench sums that the quality desk does all day.
+ const brix=({value,from,to})=>{need(pos(value)&&pos(from)&&pos(to)&&from<=100&&to<=100,'Değeri ve iki Brix’i yazın.');return value*to/from};
+ const loss=({start,end})=>{need(pos(start)&&typeof end==='number'&&end>=0,'Başlangıç ve son değeri yazın.');return (start-end)/start*100};
+ // kg of colour for a batch: wanted strength × batch ÷ strength in stock.
+ const need4=({target,power,kg})=>{need(pos(target)&&pos(power)&&pos(kg),'İstenen gücü, elinizdeki gücü ve parti miktarını yazın.');need(target<=power,'İstenen güç elinizdekinden yüksek, seyreltmeyle ulaşılamaz. Daha güçlü ham madde gerekir.');return {colour:kg*target/power,rest:kg-kg*target/power}};
+ const salt=rows=>{const v=rows.filter(r=>pos(r.pct)&&typeof r.salt==='number'&&r.salt>=0);need(v.length,'En az bir satır yazın.');return v.reduce((a,r)=>a+r.pct*r.salt/100,0)};
+ const api={brix,loss,need4,salt,colour,seen,words,diagnose,equalise,powder,feed,weigh,TONES,FIX,labOf,xyzOf,hunterOf,xyzHunter};
  if(node)module.exports=api;else root.CLColourLab=api;
 })(globalThis);

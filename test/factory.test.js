@@ -11,7 +11,7 @@ test('E1%, pigment content and strength follow Beer–Lambert by hand',()=>{
  // Same solution, other cell and dilution: the result may not move.
  near(F.measure({pigment:'betanin',sample:s({a:.25,path:.5})}).e1,F.measure({pigment:'betanin',sample:s()}).e1);
  near(F.measure({pigment:'paprika',sample:s({extra:{460:.5}})}).asta,5*16.4,1e-9);
- assert.equal(F.measure({pigment:'lutein',sample:s()}).active,null,'no invented pure value');
+ assert.equal(F.measure({pigment:'safflower',sample:s()}).active,null,'no invented pure value');
 });
 test('phycocyanin percentage uses concentration in the cuvette',()=>{
  const m=F.measure({pigment:'phycocyanin',sample:s({a:.6,df:5,extra:{620:.6,652:.1,280:1}})});

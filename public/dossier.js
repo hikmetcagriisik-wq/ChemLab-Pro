@@ -154,9 +154,9 @@
  }
 
  /* ---------- lots ---------- */
- const LOTF=d=>[F1('no','Lot numarası','text'),F1('kg',d.kind==='spray'?'Kurutucuya verilen besleme (kg)':'Tartılan toplam (kg)','num'),F1('out',d.kind==='spray'?'Toplanan kuru toz (kg)':'Çıkan ürün (kg)','num'),...WET.includes(d.kind)?[F1('ph','pH','num')]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('e1','Renk gücü, referansla aynı yöntem','num'),F1('lab','Aynı seyreltmede L* a* b*','lab'),F1('look','Görünüş ve koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Ayrılma, topak veya bozuk koku']]}),F1('micro','Bu lotun mikrobiyolojisi','pick',{options:[['','Sonuç bekleniyor'],['ok','Uygun'],['bad','Uygun değil']]})];
+ const LOTF=d=>[F1('no','Lot numarası','text'),F1('raw','Kullanılan ham madde lotları','text',{opt:true,hint:'Örnek: konsantre K-12, sitrik asit S-4'}),F1('to','Kime gitti (müşteri kodu)','text',{opt:true,hint:'Sevkiyatta da yazabilirsiniz'}),F1('kg',d.kind==='spray'?'Kurutucuya verilen besleme (kg)':'Tartılan toplam (kg)','num'),F1('out',d.kind==='spray'?'Toplanan kuru toz (kg)':'Çıkan ürün (kg)','num'),...WET.includes(d.kind)?[F1('ph','pH','num')]:[],...DRY.includes(d.kind)?[F1('moist','Nem (%)','num')]:[],F1('e1','Renk gücü, referansla aynı yöntem','num'),F1('lab','Aynı seyreltmede L* a* b*','lab'),F1('look','Görünüş ve koku','pick',{options:[['','Seçin'],['good','Normal'],['bad','Ayrılma, topak veya bozuk koku']]}),F1('micro','Bu lotun mikrobiyolojisi','pick',{options:[['','Sonuç bekleniyor'],['ok','Uygun'],['bad','Uygun değil']]})];
  function lot(d,x){
-  const q=LOTF(d).filter(k=>k.key!=='micro'&&(k.type==='num'?num(x[k.key])===null:k.type==='lab'?!lab(x[k.key]):!String(x[k.key]??'').trim()));
+  const q=LOTF(d).filter(k=>k.key!=='micro'&&!k.opt&&(k.type==='num'?num(x[k.key])===null:k.type==='lab'?!lab(x[k.key]):!String(x[k.key]??'').trim()));
   if(q.length)return {state:'part',name:'Eksik ölçüm',say:['Eksik: '+q.map(k=>k.label).join(', ')+'.'],todo:[]};
   const ref=d.data.lab||{},e=num(ref.e1),std=lab(ref.std);if(!pos(e)||!std)return {state:'part',name:'Referans yok',say:['Önce laboratuvar partisinin renk gücü ve L* a* b* değeri gerekli.'],todo:[]};
   const S=num(x.e1)/e*100,diff=dE(lab(x.lab),std),out=num(x.out),kg=num(x.kg),y=out/kg/base(d)*1e4,say=['Renk gücü referansın %'+f(S,1)+'’i, renk farkı ΔE00 '+f(diff,1)+', verim %'+f(y,1)+'.'],todo=[];
@@ -246,7 +246,7 @@
   if(!valid(d))return null;
   for(const s of ['docs','lab','colour','hold','safe','rule']){const x=raw.data?.[s];if(x&&typeof x==='object'){d.data[s]={};for(const q of fields(d,s)){const v=cut(x[q.key]);if(v===undefined)continue;if(q.type==='pick'&&!q.options.some(o=>o[0]===v))continue;d.data[s][q.key]=v}}}
   if(Object.keys(d.data.rule||{}).length)d.data.rule.ref='yazıldı';
-  for(const [i,x] of (Array.isArray(raw.lots)?raw.lots:[]).slice(0,12).entries())if(x&&typeof x==='object'){const o={type:x.type==='pilot'?'pilot':'lot',version:x.version===raw.version?1:0,no:String(i+1)};for(const q of LOTF(d))if(q.key!=='no'){const v=cut(x[q.key]);if(v!==undefined&&(q.type!=='pick'||q.options.some(p=>p[0]===v)))o[q.key]=v}d.lots.push(o)}
+  for(const [i,x] of (Array.isArray(raw.lots)?raw.lots:[]).slice(0,12).entries())if(x&&typeof x==='object'){const o={type:x.type==='pilot'?'pilot':'lot',version:x.version===raw.version?1:0,no:String(i+1)};for(const q of LOTF(d))if(q.type!=='text'){const v=cut(x[q.key]);if(v!==undefined&&(q.type!=='pick'||q.options.some(p=>p[0]===v)))o[q.key]=v}d.lots.push(o)}
   return d;
  }
  // What came back from a chat: measurements are taken over, names, prices and lot numbers stay as they are here.

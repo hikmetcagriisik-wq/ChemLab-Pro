@@ -126,7 +126,7 @@
  /* ---------- score card ---------- */
  const EFFORT={water:5,dry:6,oil:12,susp:16,ow:22,wo:22,solubil:16,spray:26,extraction:28,'glaze-oil':14,'glaze-water':8,'glaze-emulsion':22,'glaze-alcohol':20,'glaze-dry':6};
  const codes=rows=>rows.filter(r=>get(r.id)?.code).map(r=>({id:r.id,name:get(r.id).name,code:get(r.id).code,colour:get(r.id).group==='colour'}));
- const clean=rows=>rows.length>0&&rows.every(r=>get(r.id)&&!get(r.id).code&&['food','aroma'].includes(get(r.id).eu));
+ const clean=rows=>rows.length>0&&rows.every(r=>get(r.id)&&!get(r.id).code&&(r.doc||['food','aroma'].includes(get(r.id).eu)));
  const tier=(score,list)=>list.some(x=>x.level==='stop')?'stop':score>=75&&!list.some(x=>x.level==='gate'||['tone','permit'].includes(x.code))?'ok':'warn';
  function card(route,b,list){
   const e=codes(route.rows),base={form:0,stab:0,law:Math.min(45,e.filter(x=>!x.colour).length*7+e.filter(x=>x.colour).length*5),proc:EFFORT[route.kind]??10};
