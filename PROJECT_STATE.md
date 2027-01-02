@@ -1,3 +1,7 @@
+# Stüdyo v193 · İki antosiyaninde toplam güç
+
+Birden çok antosiyanin içeren reçetede güçler aynı dalga boyunda okunduğu için toplam CU da yazılır. Birim testi test/team.test.js. Geri dönüş: ana dal 98a7684.
+
 # Stüdyo v192 · Claude ile ChatGPT ortak tur
 
 Sunucuda iki anahtar da varsa reçeteyi Claude tasarlar, ChatGPT denetler. ChatGPT itiraz eder veya son hali kurallardan geçmezse Claude her itirazı kabul ya da gerekçeyle ret eder ve son reçeteyi yazar. Tek tur, döngü ve otomatik tekrar yok; tasarımda en çok üç ücretli çağrı. Son reçete yine kural motorundan geçer. Yalnız sentetik yanıtlarla sınandı, gerçek sağlayıcı çağrısı yapılmadı. Son doğrulama [kabul kaydında](docs/v192-kabul.md). Geri dönüş: ana dal 6966dcd.
