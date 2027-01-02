@@ -9,3 +9,8 @@ test('canlı sürüm denetimi geçiş sırasındaki tek doğru yanıta kanmaz',a
  const r=await read('https://example.test',async u=>u.pathname==='/api/health'?{json:async()=>({gitCommit:now})}:{arrayBuffer:async()=>new TextEncoder().encode(u.pathname)});
  assert.equal(r.commit,now);assert.deepEqual(Object.keys(r.files),FILES);
 });
+test('the guide names this release and every scenario is in its contents',()=>{
+ const {readFileSync}=require('node:fs'),page=readFileSync(require('node:path').join(__dirname,'../public/kilavuz.html'),'utf8'),cache=readFileSync(require('node:path').join(__dirname,'../public/sw.js'),'utf8');
+ assert.equal(/Sürüm (\d+)/.exec(page)[1],/shell-v(\d+)/.exec(cache)[1]);
+ const ids=[...page.matchAll(/<article class="sc[^"]*" id="(s\d+)"/g)].map(x=>x[1]);assert.equal(ids.length,19);assert.match(page,/on dokuz iş/);for(const id of ids)assert.ok(page.includes('href="#'+id+'"'),id);
+});
