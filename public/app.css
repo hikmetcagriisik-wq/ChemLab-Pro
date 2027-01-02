@@ -195,6 +195,20 @@ body.rd-modern:not(.appClassic) main.container{padding:14px 12px 28px!important}
 }
 @media print{.rdSide,#appStatus{display:none!important}}
 @media screen{.desk:empty{display:none}}
+@media screen{
+.deskIdea,.deskAdditive{border:1px solid var(--line,#dfe6e4);border-radius:13px;margin:8px 0;padding:0 14px}
+.deskIdea summary{cursor:pointer;min-height:52px;padding:11px 0;display:list-item}
+.deskIdea summary b{display:inline}
+.deskIdea summary span{display:block;font-size:.86em;opacity:.75}
+.deskIdea.deskTop{border-width:2px}
+.deskIdea>div{padding-bottom:12px}
+.deskAdditive{padding:6px 14px 12px}
+.deskAdditive select{display:block;width:100%;min-height:44px;margin:6px 0;font-size:16px}
+.deskLinks{display:flex;flex-wrap:wrap;gap:6px 16px}
+.deskLinks a,.deskPapers a{display:inline-block;padding:6px 0;overflow-wrap:anywhere}
+.deskPapers li{margin-bottom:8px}
+.deskFound h5,.deskAdditive h5{margin:12px 0 4px;font-size:15px}
+}
 .desk .deskNotes{list-style:none;padding:0;display:grid;gap:0}
 .deskNotes li{padding:11px 0;border-top:1px solid var(--rd-line);display:grid;gap:3px}
 .deskNotes li:first-child{border-top:0}

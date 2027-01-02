@@ -33,7 +33,7 @@ function deskWrite(code,raw){
  return {kabulEdilen:j.routes.map(r=>({ad:r.title,puan:r.evaluation.total,düzeltilenler:r.corrected||[]})),reddedilen:j.rejected,sonraki:j.routes.length?'Tasarım ChemLab’e ulaştı. Kullanıcıya ChemLab ekranına dönmesini söyleyin, ChatGPT denetimi orada başlar.':'Hiçbir reçete kurallardan geçmedi. Nedenleri düzeltip yeniden yazın.'};
 }
 
-async function work(job,{openai,claude,record,status,evidence}){
+async function work(job,{openai,claude,record,status,evidence,articles=require('./library-api').find}){
  const {signal}=job.cancel,step=(id,state,note,by)=>{const a=job.agents.find(x=>x.id===id);Object.assign(a,{state},note!==undefined?{note}:{},by?{by}:{});job.at=Date.now()};
  const call=async(who,req,schema,limit)=>{
   const s=AbortSignal.any([signal,AbortSignal.timeout(175000)]);let d;
@@ -50,6 +50,12 @@ async function work(job,{openai,claude,record,status,evidence}){
    current='research';step('research','run');
    job.papers=await gather(job.ctx.brief,evidence).catch(()=>[]);
    step('research',job.papers.length?'done':'off',job.papers.length?job.papers.length+' açık kaynak özeti tasarımcıya verildi.':'Açık dizinlerden kaynak alınamadı. Tasarım kaynaksız sürüyor.');
+  }else if(job.matter.kind==='develop'){
+   current='research';step('research','run');
+   const found=await articles(job.matter.terms).catch(()=>[]);
+   job.papers=found.slice(0,6).map(x=>({title:x.title+(x.general?' (yöntemle ilgili genel)':''),year:x.year,url:x.url,abstract:String(x.abstract||'').slice(0,500)}));
+   if(job.papers.length)job.matter.data.kaynaklar=job.papers.map((x,i)=>({no:i+1,başlık:x.title,yıl:x.year,özet:x.abstract}));
+   step('research',job.papers.length?'done':'off',job.papers.length?job.papers.length+' açık makale özeti uzmanlara verildi.':'Açık dizinlerden kaynak alınamadı. Değerlendirme kaynaksız sürüyor.');
   }else step('research','off','Bu konu için ayrı makale araması yapılmadı.');
   if(signal.aborted)return;
   current='design';

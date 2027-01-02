@@ -638,3 +638,8 @@ node --test test/windows-api.test.js ile yerel sunucu, yanlış Origin, eksik ç
 - test/v197.test.js: karamel reçetesi isteği çevredeki sözcüklerle kaybolmaz; reddedilen reaktanlı sınıf açılmaz; toz aşaması, karşılaştırma, sınır ve doz gelir; bağlayıcı aynı parçaları verir; ikinci taramada okunamayan adlar okunur.
 - Rol yolculukları (telefon ve masaüstü, dokuz kullanıcı): bozuk metin, yana kayma, tablo toplamı ve sayfa hatası denetlendi. Yapay zekâ çağrısı yok.
 
+## v198
+
+- test/development.test.js: kütüphane kayıtlarının bütünlüğü; isteğe göre sıralama; dışarı yalnız sabit sözcük gitmesi; sahte fetch ile makale ve patent araması, önbellek ve kesinti; geliştirme / katkı / reçete / sorun yönlendirmesi; AB listesi okuması; sentetik ekip akışında “develop” görevi; yeni MCP araçları.
+- scripts/browser-development.cjs: telefon ve masaüstünde fikir kartı, sentetik makale yanıtı, başlığın metin olarak basılması, E202 kartı ve ürün seçimi, reçeteden geliştirmeye geçiş, yana kayma ve sayfa hatası.
+
