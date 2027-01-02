@@ -53,6 +53,12 @@ async function run(width){
   await tell('boya lazım');await main.locator('.deskMissing').waitFor();await main.locator('.deskMissing button',{hasText:/^mor$/}).click();await main.locator('.deskMissing button',{hasText:/^gazoz$/}).click();await main.locator('.deskMissing').waitFor({state:'detached'});assert.equal(await ask.inputValue(),'boya lazım mor gazoz için');await fits('missing');
   // An order for caramel or an E number gets a recipe, not a form asking for lab results.
   await tell('100 kg E150d reçetesi');await main.getByText('Şarj reçetesi').waitFor();await main.getByText('Proses, adım adım').waitFor();assert.ok(Math.abs(await total()-100)<.05);assert.match(await main.locator('.deskRecipe thead').innerText(),/100 kg/);await fits('caramel');
+  // Powder caramel adds the drying stage and stand-ins; the sheet prints; the ready preparation leads to the reactor recipe.
+  await p.evaluate(()=>{window.__sheet='';window.print=()=>{window.__sheet=document.querySelector('.mentorSheet').innerText;window.dispatchEvent(new Event('afterprint'))}});
+  await tell('1 ton E150d toz karamel üretimi');await main.getByRole('heading',{name:/sprey kurutma aşaması/}).waitFor();await main.getByRole('heading',{name:'Elinizde yoksa'}).waitFor();await main.locator('.deskSwap summary').nth(1).click();await fits('powder caramel');
+  await main.getByRole('button',{name:'Yazdır veya PDF'}).click();const paper=await p.evaluate(()=>window.__sheet);assert.match(paper,/üretim föyü/i);assert.match(paper,/Toz karamel/);assert.doesNotMatch(paper,/undefined|NaN|\[object/);
+  await tell('E150a ve E150d farkı nedir');await main.getByRole('heading',{name:/Dört sınıfın farkı/}).waitFor();
+  await tell('Kola için E150d karamel rengi');await main.getByRole('button',{name:/kendiniz üretin/}).first().click();await main.getByText('Şarj reçetesi').waitFor();
   await tell('E162 reçetesi');await p.locator('.deskEcode').waitFor();assert.match(await main.locator('h3').first().innerText(),/pancar/i);
   await tell('merhaba');await team.locator('li[data-s=ask]').waitFor();
   await tell('pH 4,5 çıktı yorumla');await main.getByText('Ölçüm yorumu').waitFor();await fits('answers');
