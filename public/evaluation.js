@@ -15,21 +15,21 @@
  const TARGET={red:15,orange:50,yellow:90,green:140,blue:245,purple:310,pink:350};
  const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:338,red_cabbage_juice:338,grape_skin:355,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,black_carrot_powder:355,carmine:355,monascus:5,
   spirulina:235,spirulina_acid:235,jagua:250,gardenia_blue:250,butterfly_pea:265,brilliant_blue:220,indigotine:255,safflower:95,gardenia_yellow:92,curcumin:95,turmeric_root:90,lutein:80,riboflavin:95,tartrazine:95,
-  beta_carotene:65,beta_carotene_cwd:65,lycopene_cwd:30,lutein_cwd:80,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
+  beta_carotene:65,beta_carotene_cwd:65,lycopene_cwd:30,lutein_cwd:80,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150,chlorophyllin:130,allura_lake:15};
  // Colour strength:
  // Grams of the commercial colour form per kg of a clear drink for a medium shade. Red, purple and blue: the amount that
  // gives an absorbance of 0.5 in 1 cm at the strength in grades.js (5 ÷ E1%). Yellow looks weak at that absorbance, so it
  // counts about six times more. Starting points, to be replaced by the strength of the lot.
  const NEED={black_carrot:.125,black_carrot_juice:.5,red_radish:.125,radish_juice:.714,purple_potato:.25,purple_potato_juice:.833,red_cabbage:.2,red_cabbage_juice:.833,grape_skin:.5,hibiscus:1,elderberry:.2,beet:.638,beet_juice:1.49,beet_powder:.558,black_carrot_powder:.417,carmine:.1,spirulina:.278,spirulina_acid:.5,safflower:.3,
-  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.1,lycopene_cwd:.1,beta_carotene_cwd:.15,lutein_cwd:.16,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
+  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.1,lycopene_cwd:.1,beta_carotene_cwd:.15,lutein_cwd:.16,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,chlorophyllin:.12,allura_lake:.15,allura_red:.03,monascus:.3,titanium_dioxide:2,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
  // Hue arc a component may come from. Outside it, the pigment dirties the target (red in green gives brown).
  const ARC={red:[315,75],orange:[335,105],yellow:[35,130],green:[62,265],blue:[195,305],purple:[215,40],pink:[295,75]};
  const inside=(a,[from,to])=>from<=to?a>=from&&a<=to:a>=from||a<=to;
  const PH_SHIFT=new Set(['black_carrot','black_carrot_juice','black_carrot_powder','purple_potato','purple_potato_juice','red_cabbage','red_cabbage_juice','grape_skin','elderberry']);
  const NEUTRAL={brown:['caramel_a','caramel_c','caramel_d','burnt_sugar','malt_extract','cocoa'],black:['vegetable_carbon','iron_oxide'],white:['rice_starch','calcium_carbonate','titanium_dioxide']};
  const LABEL={red:'kırmızı',orange:'turuncu',yellow:'sarı',green:'yeşil',blue:'mavi',purple:'mor',pink:'pembe',brown:'kahverengi',black:'siyah',white:'beyaz'};
- const TONES=[['fıstık yeşili','green',/fistik/,118,'sarı alt tonlu'],['nane yeşili','green',/\bnane/,160,'mavi alt tonlu'],['zeytin yeşili','green',/zeytin/,105,'sarı-kahve alt tonlu'],['çimen yeşili','green',/cimen/,132,'canlı, hafif sarı'],
-  ['turkuaz','blue',/turkuaz/,205,'yeşil alt tonlu'],['gökyüzü mavisi','blue',/gokyuzu|bebek mavi/,235,'açık'],['lacivert','blue',/lacivert/,255,'mor alt tonlu'],['bal rengi','yellow',/\bbal reng|kehribar/,82,'kahveye dönük'],['limon sarısı','yellow',/limon sari/,97,'yeşile yakın, parlak'],['altın sarısı','yellow',/altin sari|hardal sari/,75,'turuncu alt tonlu'],
+ const TONES=[['fıstık yeşili','green',/fistik/,118,'sarı alt tonlu'],['sarımsı yeşil','green',/sarimsi yesil|sari ?-? ?yesil|kivi/,120,'sarı alt tonlu'],['yeşilimsi sarı','yellow',/yesilimsi sari/,104,'yeşil alt tonlu'],['nane yeşili','green',/\bnane/,160,'mavi alt tonlu'],['zeytin yeşili','green',/zeytin/,105,'sarı-kahve alt tonlu'],['çimen yeşili','green',/cimen/,132,'canlı, hafif sarı'],
+  ['turkuaz','blue',/turkuaz|mavi ?-? ?yesil/,205,'yeşil alt tonlu'],['gökyüzü mavisi','blue',/gokyuzu|bebek mavi/,235,'açık'],['lacivert','blue',/lacivert/,255,'mor alt tonlu'],['bal rengi','yellow',/\bbal reng|kehribar/,82,'kahveye dönük'],['limon sarısı','yellow',/limon sari/,97,'yeşile yakın, parlak'],['altın sarısı','yellow',/altin sari|hardal sari/,75,'turuncu alt tonlu'],
   ['somon','pink',/somon/,20,'turuncu alt tonlu'],['fuşya','pink',/fusya/,335,'mor alt tonlu'],['bordo','red',/bordo|visne|koyu kirmizi/,358,'mavi alt tonlu koyu'],['domates kırmızısı','red',/domates|ketcap/,28,'turuncu alt tonlu'],['şeftali','orange',/seftali|kayisi/,55,'açık, sarıya yakın'],['lila','purple',/lila|eflatun/,305,'açık']];
  const tone=text=>{const x=TONES.find(t=>t[2].test(text||''));return x?{name:x[0],colour:x[1],hue:x[3],under:x[4]}:null};
  const gap=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
@@ -43,7 +43,7 @@
    if(!colours.some(r=>NEUTRAL[b.colour].includes(r.id)))out.push({level:'stop',code:'hue',ids:colours.map(r=>r.id),text:'Hedef '+name+', ama reçetede bu rengi veren pigment yok.'});
    return out;
   }
-  const goal=wanted(b),arc=b.tone?.name==='turkuaz'&&b.colour==='blue'?[120,305]:ARC[b.colour];let x=0,y=0,total=0;const wrong=[];
+  const goal=wanted(b),arc=b.tone?.name==='turkuaz'&&b.colour==='blue'?[120,305]:b.tone?.name==='yeşilimsi sarı'&&b.colour==='yellow'?[35,240]:ARC[b.colour];let x=0,y=0,total=0;const wrong=[];
   for(const r of colours){
    const a=angle(r.id,b.ph);if(a===null)continue;const w=r.pct/(NEED[r.id]||1);total+=w;x+=Math.cos(a*Math.PI/180)*w;y+=Math.sin(a*Math.PI/180)*w;
    if(!inside(a,arc))wrong.push(r.id);
@@ -65,7 +65,7 @@
  }
 
  /* ---------- formulation and stability ---------- */
- const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,lycopene_cwd:1,beta_carotene:1,beta_carotene_cwd:1,lutein_cwd:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
+ const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,lycopene_cwd:1,beta_carotene:1,beta_carotene_cwd:1,lutein_cwd:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1,chlorophyllin:2,monascus:2};
  const WET=new Set(['water','ow','wo','solubil','glaze-water','glaze-emulsion','']);
  const ACIDS=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const EMUL=['gum_arabic','osa_starch','caseinate','whey_protein','pea_protein','soy_protein','skim_milk'];
@@ -170,7 +170,7 @@
    if(rest.length){const freed=pct(rows,r=>x.ids.includes(r.id)),sum=rest.reduce((a,r)=>a+r.pct,0);drop(x.ids);for(const r of rest)r.pct=nice(r.pct+freed*r.pct/sum);const r=rebalance(rows,rest.map(y=>y.id));return r&&{rows:r,log:names(x.ids)+' çıkarıldı. Hedef tona zıttı.'}}
   }
   // A pigment that fails on hue, pH, permission, vegan or halal is swapped for one that passes the same request.
-  const bad=rows.filter(r=>get(r.id)?.group==='colour'&&(x.ids?x.ids.includes(r.id):x.text.startsWith(get(r.id).name)||/^Bu pigment asitte/.test(x.text)&&['cu_chlorophyllin','annatto_norbixin'].includes(r.id)));
+  const bad=rows.filter(r=>get(r.id)?.group==='colour'&&(x.ids?x.ids.includes(r.id):x.text.startsWith(get(r.id).name)||/^Bu pigment asitte/.test(x.text)&&['cu_chlorophyllin','chlorophyllin','annatto_norbixin'].includes(r.id)));
   if(bad.length&&options){
    const phase=get(bad[0].id).phase,to=options.pigments(b,phase).find(ids=>ids.length===1&&!has(ids[0])&&get(ids[0]).phase===phase),made=to&&options.rebuild(route,to,b);
    if(made)return {route:made,log:route.pigments.map(id=>get(id).name).join(' + ')+' yerine '+get(to[0]).name+' ile yeniden kuruldu. '+x.text};

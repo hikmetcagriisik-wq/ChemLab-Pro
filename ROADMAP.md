@@ -11,6 +11,11 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v191 · Ürün kataloğu
+
+- Kuruldu: 305 ürün tipi için ikişer müşteri isteği, meyve tozu ve biber püresi, çekirdek kaplaması, yeni çeşni ve aroma profilleri, et çeşnisinde glutamatsız öncelik.
+- Sırada: katalogdaki en çok satılan ürünlerin laboratuvar sonucu, et ürünlerinde glutamat izninin resmî metinden doğrulanması.
+
 ## v190 · Kendi verisi
 
 - Kuruldu: kendi ham madde gücü, son beş partiden verim, lot izi, tam yedek, müşteri talebi örnekleri, küçük kalite hesapları.

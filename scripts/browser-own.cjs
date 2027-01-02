@@ -15,7 +15,7 @@ async function run(width){
   const fits=async at=>{const x=await p.evaluate(()=>({w:document.documentElement.scrollWidth,out:[...document.querySelectorAll('.factory *,.desk *')].filter(n=>n.offsetParent&&!n.closest('pre,.tableWrap,table')&&n.getBoundingClientRect().right>innerWidth+1).slice(0,3).map(n=>n.tagName+'.'+n.className)}));assert.ok(x.w<=width,at+' '+x.w);assert.deepEqual(x.out,[],at)};
   const shot=async(name,full)=>{if(shots)await p.screenshot({path:shots+'/'+name+'-'+width+'.png',fullPage:!!full})};
   // Ready customer requests: every family, one tap each
-  await p.getByText('Örnek müşteri talepleri',{exact:false}).click();await p.getByText('Kolon ekstraksiyonu',{exact:true}).waitFor();assert.equal(await p.locator('.deskAsk details[open] h4').count(),14);await fits('samples');await shot('talepler');
+  await p.getByText('Örnek müşteri talepleri',{exact:false}).click();await p.getByText('Kolon ekstraksiyonu',{exact:true}).waitFor();assert.equal(await p.locator('.deskAsk details[open] h4').count(),16);await fits('samples');await shot('talepler');
   await p.getByRole('button',{name:'Berrak limonata için %8 kurkumin WS',exact:true}).click();await p.getByText('Hesap: 8,42 kg',{exact:false}).first().waitFor();await fits('recipe');
   // Own strength is saved once and the same request is recalculated
   await go();await tile('own').click();await fld('Ham madde').selectOption('curcumin');await f.getByLabel('Renk gücü',{exact:false}).first().fill('80');await f.getByLabel('Tedarikçi lotu (isteğe bağlı)').fill('SENTETİK-K1');await btn('Ham maddemi kaydet').click();

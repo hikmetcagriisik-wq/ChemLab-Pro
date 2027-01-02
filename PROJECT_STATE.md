@@ -1,3 +1,7 @@
+# Stüdyo v191 · Ürün kataloğu denemesi
+
+Bir hammadde fabrikasının 305 ürün tipi ikişer müşteri cümlesiyle (610 istek) tarandı. Her istek doğru bölüme gidiyor, istenen biçim ve boyayla başlıyor, toplamlar %100 ve en az üç seçenek var. Yeni: meyve tozu ve biber püresi, çekirdek kaplaması, tatlı barbekü, cheddar, yoğurtlu ve bahçe otlu çeşniler, limon ve nane aroması. Et çeşnilerinde glutamatsız reçete önce gelir. İzin verilmeyen boya yalnız ihracat notuyla görünür. Son doğrulama [kabul kaydında](docs/v191-kabul.md). Önceki ana dal fc1ba60.
+
 # Stüdyo v190 · Kendi fabrikanıza göre hesap
 
 İstekteki renk gücü ve ticari kısa ad okunur, ilk reçete bu gücü verir. Ham madde kataloğu sektörde satılan formlarla (kristal, oleorezin, suda dağılan, kapsüllü) genişledi. Çeşnide on iki yeni tat profili var, profilde olmayan tat ayrıca eklenir. “Ham maddelerim ve fabrikam” bölümü kendi ham madde gücünü, son beş partinin verimini, lot izini ve tam yedeği tutar, kayıtlar cihazdan çıkmaz. Her ürün ailesinden iki müşteri talebi kalıcı kabul testidir. Son doğrulama [kabul kaydında](docs/v190-kabul.md). Önceki ana dal 1ca48e5.

@@ -22,9 +22,13 @@
   ['altın sarısı','yellow',/altin (sari|reng)|hardal/,'Sıcak, turuncuya dönük sarı.','safflower:80+red_radish:20','safflower:50+carrot_juice:50|turmeric_root:70+pepper_ground:30','curcumin:65+paprika:35|lutein','turmeric_root:70+pepper_ground:30'],
   ['domates kırmızısı','red',/domates|ketcap/,'Turuncu alt tonlu kırmızı.','red_radish:85+safflower:15|carmine','tomato_col|radish_juice:85+safflower:15','paprika|lycopene','pepper_ground'],
   ['fıstık yeşili','green',/fistik/,'Sarısı baskın açık yeşil. Mavi payı az tutulur.','safflower:72+spirulina:28|safflower:50+cu_chlorophyllin:50','safflower:72+spirulina:28|safflower:30+spinach:70','lutein:45+cu_chlorophyll:55|curcumin:50+cu_chlorophyll:50|lutein:15+chlorophyll:85','safflower:72+spirulina:28|spinach:70+safflower:30'],
+  ['sarımsı yeşil','green',/sarimsi yesil|sari ?-? ?yesil|kivi/,'Sarısı belirgin, canlı yeşil. Mavi payı yavaş artırılır.','safflower:66+spirulina:34|safflower:45+cu_chlorophyllin:55','safflower:66+spirulina:34|safflower:25+spinach:75','curcumin:40+cu_chlorophyll:60|lutein:35+cu_chlorophyll:65','safflower:66+spirulina:34'],
+  ['yeşilimsi sarı','yellow',/yesilimsi sari/,'Sarıya çok az yeşil eklenir. Fazlası limon tonunu yeşile çevirir.','safflower:90+spirulina:10','safflower:90+spirulina:10','curcumin:85+cu_chlorophyll:15','safflower:90+spirulina:10'],
+  ['ten rengi','brown',/\bten reng/,'Açık bej-pembe. Sade karamele az kırmızı eklenir ve doz düşük tutulur.','caramel_a:85+carmine:15|caramel_a:75+red_radish:25|caramel_a:80+beet:20','burnt_sugar:80+radish_juice:20|burnt_sugar:80+beet_juice:20','','cocoa:80+beet_powder:20'],
+  ['koyu kahve','brown',/koyu kahve/,'Siyaha yakın kahverengi. Koyu karamele çok az bitkisel karbon eklenir.','caramel_d:92+vegetable_carbon:8|caramel_d|caramel_c','burnt_sugar|malt_extract','','cocoa'],
   ['nane yeşili','green',/\bnane|\bmint\b/,'Mavisi baskın serin yeşil.','safflower:45+spirulina:55','safflower:45+spirulina:55','cu_chlorophyll','safflower:45+spirulina:55'],
   ['zeytin yeşili','green',/zeytin/,'Sarı-kahve alt tonlu donuk yeşil.','safflower:45+cu_chlorophyllin:35+caramel_d:20|safflower:85+spirulina:15','spinach:85+burnt_sugar:15|safflower:85+spirulina:15','chlorophyll|cu_chlorophyll','spinach:85+cocoa:15'],
-  ['turkuaz','blue',/turkuaz/,'Yeşile dönük mavi. Maviye çok az sarı eklenir.','spirulina:82+safflower:18','spirulina:82+safflower:18','','spirulina:82+safflower:18'],
+  ['turkuaz','blue',/turkuaz|mavi ?-? ?yesil/,'Yeşile dönük mavi. Maviye çok az sarı eklenir.','spirulina:82+safflower:18','spirulina:82+safflower:18','','spirulina:82+safflower:18'],
   ['mürdüm','purple',/murdum|patlican/,'Çok koyu, kahveye dönük mor.','purple_potato:88+caramel_d:12|black_carrot:88+caramel_d:12','black_carrot_juice:90+burnt_sugar:10|purple_potato_juice:90+burnt_sugar:10','','']
  ];
  const blends=text=>text?text.split('|').map(x=>{const p=x.split('+').map(y=>y.split(':'));return {ids:p.map(y=>y[0]),shares:p.length>1?p.map(y=>Number(y[1])):null}}):[];
@@ -54,17 +58,17 @@
  // Liquid blue: sorbitol syrup holds more water than sugar, does not crystallise and protects the protein. Sugar stays for E-free labels.
  const WATER={black_carrot:'load:20 '+ACIDIC,red_radish:'load:20 '+ACIDIC,purple_potato:'load:30 '+ACIDIC,red_cabbage:'load:25 '+ACIDIC,grape_skin:'load:40 '+ACIDIC,hibiscus:'load:40 '+ACIDIC,elderberry:'load:25 '+ACIDIC,
   beet:'load:50 glycerin:30 ascorbic:0.3 citric:0.15 na_citrate:0.3 k_sorbate:0.1',carmine:'load:6 glycerin:40 koh:0.8',spirulina:'load:12 sorbitol:60 na_citrate:0.5 citric:0.05 k_sorbate:0.1',spirulina_acid:'load:12 sorbitol:60 na_citrate:0.3 citric:0.05 k_sorbate:0.1',
-  safflower:'load:10 glycerin:62 citric:0.3 na_citrate:0.1',cu_chlorophyllin:'load:6 glycerin:18 koh:0.6',annatto_norbixin:'load:12 glycerin:12 koh:1.2',beta_carotene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lycopene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lutein_cwd:'load:20 citric:0.25 k_sorbate:0.1',caramel_a:'load:76',caramel_c:'load:70',caramel_d:'load:70',burnt_sugar:'load:78',
+  safflower:'load:10 glycerin:62 citric:0.3 na_citrate:0.1',cu_chlorophyllin:'load:6 glycerin:18 koh:0.6',chlorophyllin:'load:6 glycerin:18 koh:1',monascus:'load:18 glycerin:58 ascorbic:0.2',titanium_dioxide:'load:35 glucose_syrup:52 k_sorbate:0.1 citric:0.1',allura_red:'load:10 glycerin:45',annatto_norbixin:'load:12 glycerin:12 koh:1.2',beta_carotene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lycopene_cwd:'load:20 citric:0.25 k_sorbate:0.1',lutein_cwd:'load:20 citric:0.25 k_sorbate:0.1',caramel_a:'load:76',caramel_c:'load:70',caramel_d:'load:70',burnt_sugar:'load:78',
   vegetable_carbon:'load:18 glycerin:35 xanthan:0.3 na_citrate:0.2 citric:0.05 k_sorbate:0.1',calcium_carbonate:'load:35 glycerin:15 xanthan:0.3'};
- const WO={carmine:5,spirulina:12,spirulina_acid:12,cu_chlorophyllin:7,annatto_norbixin:6,safflower:10,beet:26,caramel_a:30,caramel_c:28,caramel_d:28};
+ const WO={carmine:5,spirulina:12,spirulina_acid:12,cu_chlorophyllin:7,chlorophyllin:6,monascus:18,annatto_norbixin:6,safflower:10,beet:26,caramel_a:30,caramel_c:28,caramel_d:28};
  const OIL={curcumin:['ho_sunflower',6],lutein:['ho_sunflower',10],beta_carotene:['ho_sunflower',10],lycopene:['ho_sunflower',6],annatto_bixin:['ho_sunflower',5],paprika:['ho_sunflower',30],cu_chlorophyll:['ho_sunflower',20],chlorophyll:['ho_sunflower',20]};
  const OW={curcumin:1.5,lutein:4,beta_carotene:3,lycopene:3,annatto_bixin:3,paprika:8,cu_chlorophyll:5,chlorophyll:6};
  // Parts of polysorbate 80 that keep one part of the raw material clear in water. Crystalline carotenoids are not listed: they need the cold-water-dispersible form.
  const SOLUBIL={curcumin:11,paprika:1.8,cu_chlorophyll:3.5,chlorophyll:3.5};
- const SUSP={beet_powder:30,black_carrot_powder:30,pepper_ground:30,spirulina:12,safflower:25,turmeric_root:20,spinach:26,cocoa:36,vegetable_carbon:15,rice_starch:40,carmine:10};
- const DRY={carmine:8,cu_chlorophyllin:12,annatto_norbixin:10,vegetable_carbon:20,spirulina:30,spirulina_acid:30,caramel_a:70,caramel_c:60,caramel_d:60,burnt_sugar:60,cocoa:70,malt_extract:60,pepper_ground:60,tomato_col:50,calcium_carbonate:50,rice_starch:60};
+ const SUSP={beet_powder:30,black_carrot_powder:30,pepper_ground:30,spirulina:12,safflower:25,turmeric_root:20,spinach:26,cocoa:36,vegetable_carbon:15,rice_starch:40,carmine:10,burnt_sugar:30,allura_lake:25,titanium_dioxide:40};
+ const DRY={allura_lake:20,carmine:8,cu_chlorophyllin:12,chlorophyllin:12,allura_red:10,titanium_dioxide:50,monascus:25,annatto_norbixin:10,vegetable_carbon:20,spirulina:30,spirulina_acid:30,caramel_a:70,caramel_c:60,caramel_d:60,burnt_sugar:60,cocoa:70,malt_extract:60,pepper_ground:60,tomato_col:50,calcium_carbonate:50,rice_starch:60};
  // Carmine and norbixin stay dissolved only in alkaline water; chlorophyll keeps its green only without acid.
- const ALKALI={annatto_norbixin:'koh',carmine:'koh',cu_chlorophyllin:'koh'};
+ const ALKALI={annatto_norbixin:'koh',carmine:'koh',cu_chlorophyllin:'koh',chlorophyllin:'koh'};
  const CWD=id=>/_cwd$/.test(id),gentle=ids=>ids.includes('chlorophyll');
  // Too weak for a water-in-oil emulsion: the dose would carry more PGPR than the 500 mg/kg allowed in the food.
  const WEAK_WO=new Set(['carrot_juice','caramel_a','burnt_sugar','malt_extract']);
@@ -134,7 +138,7 @@
   const wet=['water','ow','solubil','wo','dry','spray'].includes(r.kind),grit=r.pigments.filter(id=>GRIT.has(id));
   if(like(b)==='drink'&&grit.length&&!b.cloud)hit(45,grit.map(id=>get(id).name).join(', ')+' içecekte çözünmez. Dipte tortu ve kumlu his yapar.');
   else if(like(b)==='drink'&&grit.length)hit(grit.some(id=>['pepper_ground','turmeric_root','tomato_col'].includes(id))?45:20,'Tanecik dibe çöker, bulanıklık kalıcı olmaz.');
-  else if(['gummy','candy'].includes(like(b))&&grit.length&&wet)hit(15,'Tanecik berrak şekerde benek yapar.');
+  else if(['gummy','candy'].includes(like(b))&&grit.some(id=>id!=='vegetable_carbon')&&wet)hit(15,'Tanecik berrak şekerde benek yapar.');
   if(SWEET.has(like(b))||b.sweet)for(const id of r.pigments)if(TASTE[id])hit(TASTE[id][0],'Tatlı üründe '+TASTE[id][1]+' belli olur.');
   if(SAVOURY.has(like(b))&&r.pigments.some(id=>['cocoa','burnt_sugar','malt_extract'].includes(id)))hit(8,'Kavruk tat tuzlu üründe öne çıkabilir.');
   if(b.app==='cheese'&&r.kind==='water'&&r.pigments[0]==='annatto_norbixin')plus(14,'Turuncu peynirin alışılmış rengi budur, süt proteinine bağlandığı için dilimde akmaz.');

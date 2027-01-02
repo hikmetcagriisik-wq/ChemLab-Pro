@@ -38,6 +38,7 @@ lycopene|Likopen|E160d|oil|2-8|100|1-30|ok|Domates kırmızısı|Kristal yapıs�
 astax_none|Kantaksantin|E161g|oil|2-8|100|0-1|check|Kırmızı-turuncu|AB'de gıdada çok dar kapsamda izinlidir. Yeni üründe seçmeyin.
 chlorophyll|Klorofil|E140|oil|5-8|70|1-60|ok|Zeytin yeşili|Asit ve ısıda kahverengileşir.
 cu_chlorophyll|Bakır klorofil|E141(i)|oil|3-9|110|1-60|ok|Dayanıklı yeşil, yağ fazı|Bakır kompleksini ve serbest bakırı CoA ile doğrulayın.
+chlorophyllin|Klorofilin (magnezyumlu, bakırsız)|E140(ii)|water|6-9|80|1-20|ok|Zeytine yakın yeşil, su fazı|pH 6 altında çöker ve kahverengileşir. Alkali çözeltide taşınır.
 cu_chlorophyllin|Bakır klorofilin|E141(ii)|water|5-9|110|1-20|ok|Parlak mavimsi yeşil, su fazı|pH 5 altında çöker. Asitte dayanıklı özel form gerekir.
 caramel_a|Sade karamel|E150a|water|2-9|150|10-100|ok|Açık kahverengi|Renk gücü düşüktür, doz yükselir.
 caramel_c|Amonyak karamel|E150c|water|2-8|150|10-100|ok|Kırmızımsı kahve, bira ve sos|4-MEI ve THI şartnamesini denetleyin. Yük tipini ürünle eşleştirin.
@@ -53,6 +54,7 @@ riboflavin|Riboflavin|E101|dispersion|3-7|100|0.5-10|ok|Yeşilimsi sarı|Işıkt
 monascus|Kırmızı pirinç / Monascus|—|water|3-9|110|1-20|no|Kırmızı-mor|AB'de izinli renklendirici değildir. Sitrinin analizi ister.
 tartrazine|Tartrazin|E102|water|2-9|150|1-100|ok|Sentetik limon sarısı|AB'de çocuklarda dikkat uyarısı gerektiren gruptadır.
 sunset_yellow|Gün batımı sarısı|E110|water|2-9|150|1-100|ok|Sentetik turuncu|Uyarı ifadesi ve kategori sınırı.
+allura_lake|Allura kırmızısı alüminyum lakı|E129|dispersion|3.5-9|150|1-40|ok|Yağda dağılan sentetik kırmızı|Uyarı ifadesi, kategori sınırı ve alüminyum sınırı.
 allura_red|Allura kırmızısı|E129|water|2-9|150|1-100|ok|Sentetik kırmızı|Uyarı ifadesi ve kategori sınırı.
 ponceau|Ponceau 4R|E124|water|2-9|150|1-100|ok|Sentetik kırmızı|Uyarı ifadesi. ABD'de izinli değildir.
 carmoisine|Karmoisin|E122|water|2-9|150|1-100|ok|Sentetik bordo|Uyarı ifadesi. ABD'de izinli değildir.
@@ -223,6 +225,7 @@ vinegar_powder|Sirke tozu|—|dry|—|110|1-15|food|Kuru ekşilik|Taşıyıcıs�
 lemon_powder|Limon tozu|—|dry|—|100|0.5-15|food|Narenciye ekşiliği|Taşıyıcı oranı.
 soy_powder|Soya sosu tozu|—|dry|—|120|1-20|food|Fermente umami|Soya ve buğday alerjeni.
 mushroom|Mantar tozu|—|dry|—|120|0.5-10|food|Doğal umami|Mikrobiyal yük.
+peanut|Yağı azaltılmış yer fıstığı unu|—|dry|—|150|2-40|food|Kavrulmuş fıstık gövdesi|Yer fıstığı alerjeni ve aflatoksin analizi.
 honey_powder|Bal tozu|—|dry|—|100|1-15|food|Tatlı yuvarlaklık|Taşıyıcı ve nem.
 smoke|Duman aroması|—|dry|—|120|0.05-3|check|Izgara notası|AB'de birçok birincil duman ürünü yetkisini yitirdi. Kaynağın güncel iznini isteyin.
 flavour|Aroma verici (belgeli)|—|dry|—|120|0.1-5|check|Hedef profili tamamlar|Aroma bildirimi, alerjen ve taşıyıcı.
@@ -272,6 +275,9 @@ aroma_ws|Aroma konsantresi (suda çözünen, belgeli)|—|water|3-8|50|1-60|subs
 aroma_os|Aroma konsantresi (yağda çözünen, belgeli)|—|oil|3-8|60|0.5-60|substance|İstenen tadın hazır, yoğun bileşimi|Taşıyıcısını, alerjenini ve önerilen dozunu belgeyle alın.
 aroma_nat|Doğal aroma preparatı (aynı kaynaktan, yağda)|—|oil|3-8|60|0.5-60|aroma|Adı geçen bitkiden elde edilmiş doğal koku|Kaynak ve %95 kuralı için belge isteyin.
 fruit_essence|Meyve suyu aroması (buhardan kazanılmış)|—|water|2.5-5|30|1-70|aroma|Meyvenin kendi uçucu kokusu|Donmadan 0–4 °C’de saklayın, çok çabuk kaybolur.
+fruit_puree|Meyve püresi konsantresi (aynı meyve, ≈30 °Bx)|—|water|2.5-5|95|5-80|food|Lifli meyvenin tadı ve gövdesi|Çekirdek parçası, küf ve mikrobiyoloji.
+pepper_conc|Kırmızı biber konsantresi (salça kıvamında)|—|water|3.8-5.5|95|5-80|food|Biber tadı, kırmızı renk ve gövde|Küf sayımı, aflatoksin ve pestisit.
+pepper_pulp|Kırmızı biber posası (öğütülmüş)|—|water|3.8-6|95|5-80|food|Lif, hacim ve kıvam|Oleoresin alınmış posada çözücü kalıntısı analizi isteyin.
 fruit_conc|Meyve suyu konsantresi (aynı meyve, ≈65 °Bx)|—|water|2.5-5|90|5-80|food|Meyvenin tadı, ekşiliği ve gövdesi|Şeker beyanı ve mikrobiyoloji.
 vanilla_bean|Vanilya çubuğu (kesilmiş veya öğütülmüş)|—|dispersion|—|60|1-20|food|Gerçek vanilya kokusu ve benek|Vanilin oranı hasada göre değişir. Nem ve küf analizi.
 herb_dry|Kurutulmuş aromatik bitki (kesilmiş)|—|dispersion|—|60|5-30|food|Kokunun ve tadın doğal kaynağı|Pestisit, ağır metal ve küf analizi. Türünü botanik adıyla isteyin.
@@ -312,7 +318,7 @@ activated_carbon|Aktif karbon|—|dispersion|2-10|100|0.1-2|check|Koku ve istenm
  }
  const get=id=>byId.get(id)||null;
  const allergens={skim_milk:'süt',lactose:'süt',whey_protein:'süt',caseinate:'süt',cheese:'süt',whey:'süt',sour_cream:'süt',
-  soy_protein:'soya',lecithin_soy:'soya',hvp:'soya / buğday (kaynağa bağlı)',soy_powder:'soya ve buğday',mustard:'hardal',celery:'kereviz',malt_extract:'gluten',grape_skin:'sülfit (kaynağa bağlı)',garlic:'sülfit (lota bağlı)',yeast_extract:'gluten (kaynağa bağlı)'};
+  soy_protein:'soya',lecithin_soy:'soya',hvp:'soya / buğday (kaynağa bağlı)',soy_powder:'soya ve buğday',mustard:'hardal',peanut:'yer fıstığı',celery:'kereviz',malt_extract:'gluten',grape_skin:'sülfit (kaynağa bağlı)',garlic:'sülfit (lota bağlı)',yeast_extract:'gluten (kaynağa bağlı)'};
  const animal=new Set(['carmine','beeswax','shellac','gelatin','skim_milk','lactose','whey_protein','caseinate','cheese','whey','sour_cream','honey_powder']);
  const flammable=new Set(['ethanol','ipa']);
  const api={GROUPS,EU,items,get,search,allergens,animal,flammable,fold,stem};
