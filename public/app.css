@@ -132,7 +132,7 @@ html.dark .team [data-s=done] em{color:#7ce0b8}html.dark .team :is([data-s=bad],
 .deskSteps li:before{content:counter(s);position:absolute;left:0;top:11px;width:28px;height:28px;border-radius:50%;background:var(--rd-keybg);color:var(--rd-key);display:grid;place-items:center;font-weight:750;font-size:14px}
 .deskSteps p{font-size:15px}.deskSteps small{display:block;color:var(--rd-muted);font-size:13.5px;line-height:1.45;margin-top:3px}
 .deskAlts{display:grid;gap:9px}
-body.rd-modern .desk .deskAlts button{display:grid;gap:4px;justify-items:start;text-align:left;width:100%;padding:13px 15px;min-height:54px;border-radius:13px;font-weight:600;font-size:15px;white-space:normal;margin:0;line-height:1.35}
+body.rd-modern .desk .deskAlts button{display:grid;gap:4px;justify-items:start;justify-content:start;align-content:center;text-align:left;width:100%;padding:13px 15px;min-height:54px;border-radius:13px;font-weight:600;font-size:15px;white-space:normal;margin:0;line-height:1.35}
 .deskAlts button small{font-weight:450;color:var(--rd-muted);font-size:13.5px}
 body.rd-modern .desk .btn{min-height:46px;margin:0;font-size:15px;white-space:normal;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .deskRow{display:flex;flex-wrap:wrap;gap:9px}
