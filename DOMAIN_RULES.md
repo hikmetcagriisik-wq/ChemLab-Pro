@@ -324,3 +324,11 @@ Yerel hesap, OpenAI API ve ChatGPT planı ayrı tutulur. Masaüstü API çağrı
 ## Renklendirici talebi
 
 Renk talebinde yazılan gıda, müşterinin kullanım yeridir. Faz, pH, ısı ve dozu belirler. Uygulama yalnız renklendirici formülünü, alternatiflerini ve üretim prosesini verir, gıdanın reçetesini vermez. Proses ayarları ve kabul değerleri genel başlangıç noktasıdır, ilk üç partide doğrulanır.
+
+## Renk gücü ve lot eşitleme
+
+Renk gücü E1% 1 cm’dir: 1 g ürünün 100 mL’deki absorbansı. Ticarette CU diye yazılır, E10% bunun on katıdır. Ürün gücü, ham maddenin gücü ile payının çarpımıdır. Teorik toz gücü, besleme gücünün besleme kuru maddesine bölünüp tozun kuru maddesiyle çarpılmasıdır. Kahve indeksi A420/A520, mavi indeks A580/A520, pancarda ton oranı A480/A535’tir. İndeks oran olduğu için seyreltmeden etkilenmez: indeks değiştiyse ton değişmiştir, taşıyıcı onu düzeltmez. Karışımda absorbanslar toplanır, indeksler toplanmaz. Mavi ve kahve indeks için genel bir standart yoktur, referans lot esastır.
+
+## Aroma verici
+
+Tat adı geçen istekte aroma verici hazırlanır, müşterinin gıdasının reçetesi verilmez. Renk istenen aromalı ürün renklendirici isteğidir. Biçimi ürün belirler: çikolata, hamur ve sakızda yağ bazlı, berrak içecekte suda çözünen. Polisorbat aroma vericide en çok %1, propilen glikol içecekte 1 g/L, diğer gıdada 3 g/kg sayılır ve bütün kaynakları kapsar. Diasetil önerilmez. Duman aroması AB’de süreli izinli olduğu için önce füme baharat ve füme tuz verilir. Bilinmeyen tatta başka tat yerine belgeli konsantre yolu gösterilir. Oranlar ve dozlar deneme başlangıcıdır.

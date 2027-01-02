@@ -3,13 +3,13 @@
 // quality plans and export checks. Pure functions, no network. Every limit names its source.
 (function(root){
  const node=typeof module!=='undefined'&&module.exports;
- const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,G=node?require('./engineering.js'):root.ChemEngineering;
+ const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,A=node?require('./aroma.js'):root.CLAroma,G=node?require('./engineering.js'):root.ChemEngineering,K=node?require('./colour-lab.js'):root.CLColourLab;
  const f=(v,d=2)=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:d});
  const ok=v=>typeof v==='number'&&Number.isFinite(v),pos=v=>ok(v)&&v>0;
  const need=(v,text)=>{if(!v)throw Error(text)};
  const SRC={eu:['AB 231/2012 katkı şartnamesi','https://eur-lex.europa.eu/eli/reg/2012/231/2026-11-08/eng'],jecfa:['JECFA karamel monografı (2011)','https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/monograph11/additive-102-m11.pdf'],
   efsa:['EFSA karamel görüşü (2011)','https://efsa.europa.eu/en/efsajournal/pub/2004'],prop65:['OEHHA 4-MEI bilgi sayfası','https://oehha.ca.gov/proposition-65/4-methylimidazole-4-mei-fact-sheet'],fda:['FDA renk katkıları listesi','https://hfpappexternal.fda.gov/scripts/fdcc/?order=ASC&set=ColorAdditives&search=Use-current%C2%A4VARCHAR%C2%A4foods&cat=&showAll=true&sort=Sort_Unique_ID&startRow=1&type=column'],
-  paprika:['JECFA paprika ekstraktı monografı','https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/monograph16/additive-510-m16.pdf'],spirulina:['FAO/JECFA spirulina ekstraktı monografı','https://www.fao.org/3/cd0124en/cd0124en.pdf'],pc:['Bennett ve Bogorad formülü, açık erişimli çalışma','https://pmc.ncbi.nlm.nih.gov/articles/PMC8022431'],
+  paprika:['JECFA paprika ekstraktı monografı','https://www.fao.org/fileadmin/user_upload/jecfa_additives/docs/monograph16/additive-510-m16.pdf'],spirulina:['FAO/JECFA spirulina ekstraktı monografı','https://www.fao.org/3/cd0124en/cd0124en.pdf'],chl:['AB 231/2012, E141(ii) şartnamesi','https://legislation.gov.uk/eur/2012/231/annex/division/21'],pc:['Bennett ve Bogorad formülü, açık erişimli çalışma','https://pmc.ncbi.nlm.nih.gov/articles/PMC8022431'],
   ebc:['J. Food Composition and Analysis 127 (2024) 105932','https://www.jsitri.cn/web/uploads/file/20240614/d3PVmG7L4210It417Gz8oU3b3854JBdj.pdf'],hue:['Linner ton indeksi','https://en.wikipedia.org/wiki/Linner_hue_index'],
   p4:['US 11,058,127 · düşük 4-MEI sınıf IV karamel','https://patents.justia.com/patent/11058127'],p3:['US 4,784,696 · basınç altında amonyak karameli','https://patents.justia.com/patent/4784696'],p3b:['US 4,614,662 · sürekli amonyak karameli','https://patents.google.com/patent/US4614662A/en']};
 
@@ -17,14 +17,14 @@
  // pure = E1%1cm of the pure pigment, only where an official text gave it. Without it the percentage is not calculated.
  const PIGMENTS={
   anthocyanin:{name:'Antosiyanin (siyah havuç, turp, mor patates…)',nm:520,pure:300,as:'antosiyanin',medium:'pH 3,0 tampon',src:'eu',red:true,extra:[420,580,700]},
-  betanin:{name:'Pancar kırmızısı (betanin)',nm:535,pure:1120,as:'betanin',medium:'pH 5,0 tampon',src:'eu',red:true,extra:[420,580,700]},
+  betanin:{name:'Pancar kırmızısı (betanin)',nm:535,pure:1120,as:'betanin',medium:'pH 5,0 tampon',src:'eu',red:true,extra:[480,420,580,700]},
   carmine:{name:'Karmin (karminik asit)',nm:494,pure:139,as:'karminik asit',medium:'seyreltik HCl',src:'eu',extra:[700]},
   curcumin:{name:'Kurkumin (zerdeçal)',nm:426,pure:1607,as:'kurkuminoid',medium:'etanol',src:'eu',extra:[700]},
   carotene:{name:'Beta-karoten',nm:455,pure:2500,as:'karoten',medium:'siklohekzan',src:'eu',extra:[]},
   paprika:{name:'Paprika (kapsantin)',nm:462,pure:2100,as:'karotenoid (kapsantin)',medium:'aseton',src:'paprika',extra:[460]},
   norbixin:{name:'Annatto norbiksin',nm:482,pure:2870,as:'norbiksin',medium:'seyreltik KOH',src:'eu',extra:[]},
   phycocyanin:{name:'Spirulina mavisi (fikosiyanin)',nm:618,pure:null,medium:'pH 6,0 tampon',src:'spirulina',extra:[620,652,280]},
-  chlorophyllin:{name:'Bakır klorofilin',nm:405,pure:null,medium:'pH 7,5 tampon',extra:[630]},
+  chlorophyllin:{name:'Bakır klorofilin',nm:405,pure:565,as:'bakır klorofilin',medium:'pH 7,5 fosfat tamponu',src:'chl',extra:[630]},
   safflower:{name:'Aspir sarısı',nm:403,pure:null,medium:'pH 5 tampon',extra:[]},
   lutein:{name:'Lutein',nm:445,pure:null,medium:'yönteminizdeki çözücü',extra:[]}
  };
@@ -52,13 +52,13 @@
  }
  function indices(s,pig){
   const out={},a=s.a,r=s.r,p=PIGMENTS[pig];
-  if(p.red){if(r(420)!==null)out.brown=r(420)/a;if(r(580)!==null)out.blue=r(580)/a;if(r(580)!==null&&r(420)>0)out.blueBrown=r(580)/r(420)}
+  if(p.red){if(r(420)!==null)out.brown=r(420)/a;if(r(580)!==null)out.blue=r(580)/a;if(r(580)!==null&&r(420)>0)out.blueBrown=r(580)/r(420);if(pig==='betanin'&&r(480)!==null)out.tone=r(480)/a}
   if(p.extra.includes(700)&&r(700)!==null)out.haze=r(700)/a;
   if(pig==='phycocyanin'){if(r(620)!==null&&r(280)>0)out.purity=r(620)/r(280);if(r(620)!==null&&r(652)!==null)out.pc=(r(620)-.474*r(652))/5.34}
   if(pig==='chlorophyllin'&&r(630)>0)out.soret=a/r(630);
   return out;
  }
- const INDEX={brown:['Kahve indeksi','A420 ÷ A520. Yükselirse renk esmerleşmiş demektir.'],blue:['Mavi indeks','A580 ÷ A520. Yükselirse ton mora ve maviye kayar.'],blueBrown:['Mavi/Kahve oranı','A580 ÷ A420. Düşerse mor parlaklığını kaybeder.'],haze:['Bulanıklık payı','A700 ÷ tepe. Berrak numunede sıfıra yakındır.'],purity:['Saflık (A620/A280)','Gıda sınıfı için genelde 0,7 ve üstü istenir.'],pc:['Küvetteki fikosiyanin, mg/mL','(A620 − 0,474 × A652) ÷ 5,34'],soret:['A405/A630 oranı','Aynı lotun zamanla değişimini izler.']};
+ const INDEX={brown:['Kahve indeksi','A420 ÷ A520. Yükselirse renk esmerleşmiş demektir.'],blue:['Mavi indeks','A580 ÷ A520. Yükselirse ton mora ve maviye kayar.'],tone:['Ton oranı','A480 ÷ A535. Yükselirse pancar sarıya, düşerse mora kayar.'],blueBrown:['Mavi/Kahve oranı','A580 ÷ A420. Düşerse mor parlaklığını kaybeder.'],haze:['Bulanıklık payı','A700 ÷ tepe. Berrak numunede sıfıra yakındır.'],purity:['Saflık (A620/A280)','Gıda sınıfı için genelde 0,7 ve üstü istenir.'],pc:['Küvetteki fikosiyanin, mg/mL','(A620 − 0,474 × A652) ÷ 5,34'],soret:['A405/A630 oranı','Aynı lotun zamanla değişimini izler.']};
  function measure(input){
   const p=Object.hasOwn(PIGMENTS,input?.pigment||'')?PIGMENTS[input.pigment]:null;need(p,'Pigmenti seçin.');
   const s=sample(input.sample||{},p,'Numune'),warnings=[],km=input.solids;if(km!=null)need(pos(km)&&km<=100,'Kuru madde 0–100 arasında olmalı.');
@@ -86,26 +86,15 @@
   return {space,d:{L,a,b,C:dC,H:dH},hue:[h(s),h(r)],chroma:[c(s),c(r)],dE,e00,value,limit,pass:value<=limit,tone:dH>Math.max(Math.abs(L),Math.abs(dC)),words,say:words.length?'Numune referanstan '+words.join(', ')+'.':'Numune ile referans arasında gözle seçilen bir yön yok.'};
  }
  // Spectro says how strong, Hunter says which way it moved. Together they give one decision.
- function colourDecision({measured=null,hunter:h=null,tolerance=5}){
+ function colourDecision({measured=null,hunter:h=null,tolerance=5,toneTolerance=5}){
   need(measured||h,'Spektrofotometre veya Hunter ölçümlerinden en az birini girin.');need(pos(tolerance)&&tolerance<=50,'Renk gücü payı 0–50 arasında olmalı.');
-  const why=[],todo=[],S=measured?.strength??null,ref=measured?.reference?.index||{},now=measured?.index||{};
-  if(measured?.warnings.some(w=>w.level==='stop'))return {level:'stop',title:'Önce ölçümü düzeltin',why:measured.warnings.map(w=>w.text),todo:['Aynı numuneden iki yeni tartım yapın, sonuçların farkı %2’yi geçmesin.']};
-  if(measured?.warnings.length){why.push(...measured.warnings.map(w=>w.text))}
-  const browned=ok(ref.brown)&&ok(now.brown)&&now.brown>ref.brown*1.1,bluer=ok(ref.blue)&&ok(now.blue)?now.blue/ref.blue-1:0;
-  if(browned){why.push('Kahve indeksi referanstan %'+f((now.brown/ref.brown-1)*100,0)+' yüksek. Pigmentin bir kısmı esmerleşmiş.');todo.push('Dozu artırarak düzeltmeyin, esmerlik de artar. Isı süresini, kurutucu çıkış sıcaklığını ve depo sıcaklığını denetleyin.','Bu lotu kahverengimsi tonu kaldıran ürünlere ayırın veya taze lotla küçük oranda paçallayıp yeniden ölçün.')}
-  if(Math.abs(bluer)>.1){why.push('Mavi indeks referanstan %'+f(Math.abs(bluer)*100,0)+(bluer>0?' yüksek, ton mora kaymış.':' düşük, ton kırmızıya kaymış.'));todo.push('Ölçüm ve ürün pH’ını denetleyin. Antosiyaninde pH yükselince renk mora döner.')}
-  let level='ok',title='Kabul';
-  if(S!==null&&Math.abs(S-100)>tolerance){level='warn';title=S<100?'Renk gücü düşük':'Renk gücü yüksek';why.push('Renk gücü referansın %'+f(S,1)+' kadarı.');
-   if(!browned)todo.push(S<100?'Aynı rengi almak için dozu '+f(100/S,3)+' ile çarpın. 100 g yerine '+f(10000/S,1)+' g.':'Dozu '+f(100/S,3)+' ile çarpın veya tozu taşıyıcıyla standart güce indirin.')}
-  else if(S!==null)why.push('Renk gücü referansın %'+f(S,1)+' kadarı, ±%'+f(tolerance,1)+' payın içinde.');
-  if(h){why.push(h.say+' Renk farkı '+f(h.value,2)+', kabul sınırınız '+f(h.limit,2)+'.');
-   if(!h.pass){level='warn';if(S===null||Math.abs(S-100)<=tolerance){title='Ton veya görünüm farklı';todo.push(h.tone?'Fark ton yönünde. Doz değiştirmek çözmez: paçaldaki pigment oranını değiştirin ve tek değişkenle yeniden ölçün.':Math.abs(h.d.L)>=Math.abs(h.d.C)?'Fark açıklık ve koyulukta. Güç aynıysa tane boyutu, nem veya numune kalınlığı farklı olabilir. Aynı elek ve aynı kapla yeniden ölçün.':'Fark canlılıkta. Dozu %5 adımla deneyin.')}
-    else if(h.tone&&!browned)todo.push('Ton da kaymış. Önce dozu düzeltip yeniden ölçün, ton farkı kalıyorsa paçalı değiştirin.')}}
-  if(browned){level='stop';title='Esmerleşme var, dozla düzeltmeyin'}
+  if(measured?.warnings.some(w=>w.level==='stop'))return {level:'stop',title:'Önce ölçümü düzeltin',why:measured.warnings.map(w=>w.text),todo:['Aynı numuneden iki yeni tartım yapın, sonuçların farkı %2’yi geçmesin.'],diff:null};
+  const diff=K.diagnose({measured,hunter:h,tolerance,toneTolerance}),ref=measured?.reference?.index||{},now=measured?.index||{},why=[...(measured?.warnings||[]).map(w=>w.text),...diff.why];let todo=diff.todo.slice();
+  const browned=ok(ref.brown)&&ok(now.brown)&&now.brown>ref.brown*1.1;
+  let [level,title]={none:['ok','Kabul'],strength:['warn',diff.strength==='weak'?'Renk gücü düşük':'Renk gücü yüksek'],tone:['warn','Ton farklı'],both:['warn','Hem güç hem ton farklı'],look:['warn','Görünüm farklı'],unknown:measured&&!measured.reference?['warn','Ölçüm tamam, karar için referans gerekli']:['warn','Farkın nedeni için ölçüm eksik']}[diff.where];
+  if(browned){level='stop';title='Esmerleşme var, dozla düzeltmeyin';todo=['Dozu artırarak düzeltmeyin, esmerlik de artar. Isı süresini, kurutucu çıkış sıcaklığını ve depo sıcaklığını denetleyin.','Bu lotu kahverengimsi tonu kaldıran ürünlere ayırın veya taze lotla paçallayıp yeniden ölçün.',...todo.filter(x=>!/çarpın|standart güce indirin|kat koyup|Doz değiştirmek çözmez|^Taze, az ısı/.test(x))]}
   if(level==='ok'&&measured?.warnings.length){level='warn';title='Sonuç uygun görünüyor, ölçümü tekrarlayın'}
-  if(level==='ok')todo.push('Şahit numune ayırın, sonucu lot numarasıyla kaydedin.');
-  if(S===null&&measured)todo.push('Renk gücü yüzdesi için aynı koşulda ölçülmüş referans lotu girin.');
-  return {level,title,why,todo};
+  return {level,title,why,todo,diff};
  }
  // Bringing a powder lot to the strength on the label.
  function standardise({kg,e1,target,strongE1}){
@@ -242,6 +231,8 @@
   ['Sprey kurutucuda toz yapışıyor','Şekeri çok besleme, sıcakta yumuşar ve duvara yapışır. Taşıyıcı bu yumuşama sıcaklığını yükseltir.','İlk neyi değiştirirsiniz?',['Giriş sıcaklığını çok artırırım','Maltodekstrin oranını artırır, besleme hızını düşürürüm','Kurutucuyu durdurup temizlerim, aynı ayarla sürerim'],1,'Tek tek deneyin: önce taşıyıcı, sonra besleme hızı.'],
   ['Kolonda ne zaman dururum?','Kolon dolunca renk çıkıştan kaçar. Çıkışın absorbansı girişinkinin %10’una gelince kolon değişir.','Giriş 2,0, çıkış 0,2. Ne yaparsınız?',['Devam ederim','İkinci kolona geçerim','Akışı artırırım'],1,'0,2 ÷ 2,0 = %10. Kırılma noktasına geldiniz.'],
   ['Hangi ürüne hangi form?','Sulu ürüne suda çözünen, yağlı ürüne yağda çözünen veya yağda öğütülmüş renk verilir. Yağda çözünen rengi suya sokmanın yolu O/W emülsiyon, suda çözünen rengi yağa sokmanın yolu W/O emülsiyondur.','Müşteri çikolata yapıyor. Hangisini verirsiniz?',['Su bazlı sıvı','Yağda öğütülmüş veya yağda çözünen renk','O/W emülsiyon'],1,'Çikolata su kabul etmez. Az su bile çikolatayı kalınlaştırır.'],
+  ['Fark güçte mi, tonda mı?','Renk gücü ne kadar renk olduğunu, indeksler nasıl bir renk olduğunu söyler. İndeks bir orandır, seyreltince değişmez. Güç düşük ama indeksler aynıysa doz yeter. İndeks değiştiyse başka bir lotla karıştırmak gerekir.','Güç %90, kahve ve mavi indeks referansla aynı. Ne yaparsınız?',['Başka lotla paçallarım','Dozu 1,11 ile çarparım','Lotu reddederim'],1,'100 ÷ 90 = 1,11. Ton aynı olduğu için doz farkı kapatır.'],
+  ['Teorik toz rengi','Kurutucuda yalnız su uçar, renk kuru maddede kalır. Teorik toz gücü = beslemenin gücü ÷ kuru madde oranı × (1 − toz nemi). Ölçülen değer bundan düşükse renk ısıda kaybolmuştur.','Besleme E1% 4, kuru madde %32, toz nemi %4. Toz kaç olmalı?',['4','12','32'],1,'4 ÷ 0,32 × 0,96 = 12. Toz 11,2 çıktıysa rengin %93’ü korunmuştur.'],
   ['O/W mi, W/O mu?','İlk harf damlayı, ikinci harf çevreyi söyler. O/W suda yağ damlasıdır, W/O yağda su damlasıdır. Gam arabik O/W, PGPR W/O kurar.','Paprika rengini içeceğe koyacaksınız. Hangisi?',['W/O emülsiyon','O/W emülsiyon','Yağda çözelti'],1,'Paprika yağda çözünür. İçeceğe ancak suda dağılan küçük yağ damlası olarak girer.'],
   ['Renk ve pH','Antosiyaninler asitte kırmızı, nötrde mor ve mavidir. Düz spirulina pH 4,5 altında çöker. Klorofil asitte zeytin rengine döner. Karmin ve norbiksin asitte çöker.','Kırmızı lahana rengi pH 3 içecekte nasıl görünür?',['Mavi','Eflatun-pembe','Yeşil'],1,'pH düştükçe antosiyanin kırmızıya kayar. Gerçek mor için aside dayanıklı mavi eklenir.'],
   ['Beslemeden kaç kilo toz çıkar?','Kuru madde kaybolmaz, yalnız su uçar. Toz = besleme × kuru madde ÷ (1 − toz nemi). Sonra kurutucunun toplama oranıyla çarpın.','100 kg besleme %30 kuru madde, toz nemi %4, toplama %85. Kaç kg toz?',['30 kg','26,6 kg','85 kg'],1,'30 ÷ 0,96 = 31,25 kg. Bunun %85’i 26,6 kg’dır.'],
@@ -257,7 +248,7 @@
   if(raw?.kind==='measure'){
    const m=raw.measure?measure(raw.measure):null,h=raw.hunter?hunter(raw.hunter):null,d=colourDecision({measured:m,hunter:h,tolerance:raw.tolerance??5});
    return {konu:'renk ölçümü yorumu',pigment:m?m.name:null,tepeNm:m?.nm??null,E1:r3(m?.e1),pigmentYüzde:r3(m?.active),renkGücüYüzde:r3(m?.strength),indeksler:m?Object.fromEntries(Object.entries(m.index).map(([k,v])=>[INDEX[k][0],r3(v)])):null,referansİndeksler:m?.reference?Object.fromEntries(Object.entries(m.reference.index).map(([k,v])=>[INDEX[k][0],r3(v)])):null,
-    fark:h?{ölçek:h.space,dL:r3(h.d.L),da:r3(h.d.a),db:r3(h.d.b),dC:r3(h.d.C),dH:r3(h.d.H),dE:r3(h.value),kabul:h.limit}:null,uygulamaKararı:d.title,uygulamaGerekçesi:d.why};
+    fark:h?{ölçek:h.space,dL:r3(h.d.L),da:r3(h.d.a),db:r3(h.d.b),dC:r3(h.d.C),dH:r3(h.d.H),dE:r3(h.value),kabul:h.limit}:null,farkınYeri:d.diff?.title??null,dozÇarpanı:r3(d.diff?.factor),uygulamaKararı:d.title,uygulamaGerekçesi:d.why};
   }
   if(raw?.kind==='caramel'){
    const k=cls(raw.type),c=CARAMEL[k],chk=raw.solids?caramelCheck({type:k,solids:raw.solids,values:raw.values||{}}):null,re=raw.reactor?reactor(raw.reactor):null;
@@ -285,15 +276,19 @@
   }
   if(/rehber/.test(t))return {tool:'guide',pre:{}};
   if(/ogret|egitim|\bders(ler)?\b|nasil (olcul|okun)/.test(t))return {tool:'learn',pre:{}};
+  // “Karamel aroması üret” is a flavouring, not a caramel colour reactor.
+  if(A.wants(t))return null;
   if(/musteri/.test(t)&&!/musteri bul/.test(t)&&/oner|ne sat|hangi|numune|teklif|istiyor|icin/.test(t)||/ne onere(yim|bilir)/.test(t))return {tool:'customer',pre:{app,colour,market,clean:/e ?-?kod ?suz|temiz etiket|sade etiket/.test(t),vegan:/vegan/.test(t),halal:/helal/.test(t)}};
   if(problem)return null;
   if(app&&/karamel reng|karamel renk/.test(t))return {tool:'customer',pre:{app,colour:'brown',market}};
   if(/kalite (plan|kontrol|guvence)|kontrol plan|haccp|\bkkn\b|analiz sertifika|\bcoa\b|sartname/.test(t))return {tool:'quality',pre:{family:type||/karamel/.test(t)?'caramel':/cesni|baharat/.test(t)?'seasoning':/parlat/.test(t)?'glaze':/kolon|ekstra/.test(t)?'extract':/emulsiyon|sivi/.test(t)?'liquid':'powder'}};
   if(type||/karamel.{0,30}(uret|reaktor|pisir|kontrol|analiz|parti|\blot|standart)|4 ?-? ?mei\b|\bebc\b/.test(t))return {tool:'caramel',pre:{type}};
+  const job=/teorik toz|toz reng\w* (hesap|guc|olc)|kurutma(da)? kay|besleme.{0,20}(guc|renk)/.test(t)?'dry':/esitle|lot.{0,12}(karistir|pacal|fark)|fark.{0,20}(esit|kapat|gider)/.test(t)?'even':/hunter|\blab\b|l ?a ?b /.test(t)?'look':null;
+  if(job&&!/recete|tasarla|hazirla/.test(t))return {tool:'measure',pre:{job,pigment:pick(PIG_RE,t)}};
   if(/spektro|absorbans|\be ?1 ?%|hunter|renk guc\w* (olc|hesap)|(mavi|kahve|blue|brown)\w*[ /]+(\w+ )?ind|pigment (yuzde|miktar)|yuzde pigment|\ba ?(420|520|580|610|618)\b/.test(t))return {tool:'measure',pre:{pigment:pick(PIG_RE,t)}};
   if(/ihrac|yurt ?disi/.test(t)||market&&/\bsat|gonder|izin|uygun mu/.test(t)&&!/recete|tasarla/.test(t))return {tool:'export',pre:{market}};
   return null;
  }
- const api={guess,SRC,PIGMENTS,INDEX,spectrum,at,peak,measure,hunter,colourDecision,standardise,CARAMEL,CARAMEL_APPS,caramelColour,caramelCheck,mei,reactor,dilute,SAFE,PROCESS,PROCESS_SRC,CUSTOMERS,MARKETS,STATUS,exportStatus,offer,QUALITY,HACCP_NOTE,LESSONS,facts,format:f};
+ const api={guess,SRC,PIGMENTS,INDEX,spectrum,at,peak,measure,hunter,colourDecision,standardise,LAB:K,CARAMEL,CARAMEL_APPS,caramelColour,caramelCheck,mei,reactor,dilute,SAFE,PROCESS,PROCESS_SRC,CUSTOMERS,MARKETS,STATUS,exportStatus,offer,QUALITY,HACCP_NOTE,LESSONS,facts,format:f};
  if(node)module.exports=api;else root.CLFactory=api;
 })(globalThis);

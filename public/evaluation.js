@@ -15,12 +15,13 @@
  const TARGET={red:15,orange:50,yellow:90,green:140,blue:245,purple:310,pink:350};
  const HUE={black_carrot:355,black_carrot_juice:355,purple_potato:350,purple_potato_juice:350,red_cabbage:338,red_cabbage_juice:338,grape_skin:355,elderberry:345,hibiscus:5,red_radish:15,radish_juice:15,beet:350,beet_juice:350,beet_powder:350,carmine:355,monascus:5,
   spirulina:235,spirulina_acid:235,jagua:250,gardenia_blue:250,butterfly_pea:265,brilliant_blue:220,indigotine:255,safflower:95,gardenia_yellow:92,curcumin:95,turmeric_root:90,lutein:80,riboflavin:95,tartrazine:95,
-  beta_carotene:65,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
+  beta_carotene:65,beta_carotene_cwd:65,lycopene_cwd:30,carrot_juice:65,red_palm:65,paprika:45,pepper_ground:42,annatto_bixin:60,annatto_norbixin:60,lycopene:30,tomato_col:30,astax_none:35,sunset_yellow:55,allura_red:15,ponceau:18,carmoisine:0,chlorophyll:125,spinach:130,cu_chlorophyll:145,cu_chlorophyllin:150};
  // Colour strength:
- // Grams of the commercial colour form per kg of a clear drink for a medium shade. Order-of-magnitude
- // starting points for a typical standardised form, to be replaced by the supplier's colour strength.
- const NEED={black_carrot:1,black_carrot_juice:3,red_radish:1.2,radish_juice:3.5,purple_potato:1.3,purple_potato_juice:3.5,red_cabbage:1.3,red_cabbage_juice:3.5,grape_skin:2,hibiscus:3,elderberry:1.5,beet:3,beet_juice:5,beet_powder:10,carmine:.1,spirulina:1.5,spirulina_acid:1.5,safflower:1.5,
-  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.05,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
+ // Grams of the commercial colour form per kg of a clear drink for a medium shade. Red, purple and blue: the amount that
+ // gives an absorbance of 0.5 in 1 cm at the strength in grades.js (5 ÷ E1%). Yellow looks weak at that absorbance, so it
+ // counts about six times more. Starting points, to be replaced by the strength of the lot.
+ const NEED={black_carrot:.125,black_carrot_juice:.5,red_radish:.125,radish_juice:.714,purple_potato:.25,purple_potato_juice:.833,red_cabbage:.2,red_cabbage_juice:.833,grape_skin:.5,hibiscus:1,elderberry:.2,beet:.638,beet_juice:1.49,beet_powder:.558,carmine:.1,spirulina:.278,spirulina_acid:.5,safflower:.3,
+  curcumin:.03,lutein:.08,beta_carotene:.05,paprika:.25,annatto_bixin:.06,annatto_norbixin:.1,lycopene:.1,lycopene_cwd:.1,beta_carotene_cwd:.15,chlorophyll:.5,cu_chlorophyll:.1,cu_chlorophyllin:.08,caramel_a:10,caramel_c:2.5,caramel_d:1.5,burnt_sugar:12,malt_extract:20,vegetable_carbon:.3,calcium_carbonate:4,rice_starch:15,spinach:6,tomato_col:20,carrot_juice:8,turmeric_root:1,pepper_ground:5,red_palm:5,cocoa:12};
  // Hue arc a component may come from. Outside it, the pigment dirties the target (red in green gives brown).
  const ARC={red:[315,75],orange:[335,105],yellow:[35,130],green:[62,265],blue:[195,305],purple:[215,40],pink:[295,75]};
  const inside=(a,[from,to])=>from<=to?a>=from&&a<=to:a>=from||a<=to;
@@ -64,7 +65,7 @@
  }
 
  /* ---------- formulation and stability ---------- */
- const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,beta_carotene:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
+ const LIGHT={curcumin:2,turmeric_root:2,beet:2,beet_juice:2,beet_powder:2,spirulina:2,spirulina_acid:2,chlorophyll:2,spinach:2,riboflavin:2,lycopene:1,lycopene_cwd:1,beta_carotene:1,beta_carotene_cwd:1,lutein:1,paprika:1,pepper_ground:1,carrot_juice:1,red_palm:1,black_carrot:1,red_radish:1,purple_potato:1,red_cabbage:1,red_cabbage_juice:1,safflower:1,annatto_bixin:1,annatto_norbixin:1,cu_chlorophyll:1,cu_chlorophyllin:1};
  const WET=new Set(['water','ow','wo','solubil','glaze-water','glaze-emulsion','']);
  const ACIDS=['citric','malic','lactic','tartaric','acetic','phosphoric','fumaric','gdl','na_diacetate','vinegar_powder','lemon_powder','lemon_juice'];
  const EMUL=['gum_arabic','osa_starch','caseinate','whey_protein','pea_protein','soy_protein','skim_milk'];
@@ -75,7 +76,7 @@
  function findings(route,b,audit){
   const rows=route.rows,out=[],add=(crit,level,text,x={})=>out.push({crit,level,text,...x}),id=x=>rows.some(r=>r.id===x);
   const product={...b,ph:b.family==='extraction'?null:b.ph??null,temp:b.family==='colour'?b.temp??null:null};
-  if(rows.length)for(const x of audit(rows,{kind:route.kind,ph:product.ph,temp:product.temp,vegan:b.vegan,app:b.app||null})){
+  if(rows.length)for(const x of audit(rows,{kind:route.kind,ph:product.ph,temp:product.temp,vegan:b.vegan,app:b.app||null,heated:/pastöri/i.test((route.steps||[]).map(x=>x.title+x.how).join(' '))})){
    if(x.level==='ok')continue;
    const flame=x.agent==='machine'&&/yanıcı/.test(x.text);
    add(/soğuduktan|asitte çöker|Sorbat|Benzoat/.test(x.text)?'stab':AGENT[x.agent]||'form',flame?'gate':x.level,x.text,{code:x.agent==='quality'&&rows.some(r=>get(r.id)?.eu==='check'&&x.text.startsWith(get(r.id).name))?'permit':undefined,fix:FIX.find(y=>y[0].test(x.text))?.[1]});
@@ -84,6 +85,8 @@
    for(const x of hue(rows,product))add('form',x.level,x.text,x);
    if(!rows.some(r=>get(r.id)?.group==='colour'))add('form','stop','Reçetede renk veren madde yok.',{code:'nocolour'});
   }
+  // Flavourings: polysorbates at most 10 g/kg of the flavouring (1333/2008, Annex III).
+  if(b.family==='aroma'&&rows.filter(r=>/^ps\d/.test(r.id)).reduce((t,r)=>t+r.pct,0)>1.0001)add('law','stop','Polisorbat aroma vericide en çok %1 olabilir (AB 1333/2008, Ek III).',{code:'psmax'});
   if(b.halal)for(const r of rows)if(['carmine','shellac','gelatin','ethanol','ipa'].includes(r.id))add('law','stop',get(r.id).name+' helal talebine uymaz veya ayrıca karar ister.',{code:'halal',ids:[r.id]});
   if(id('calcium_carbonate')&&WET.has(route.kind)&&ACIDS.some(id))add('form','stop','Kalsiyum karbonat asitle çözünür ve gaz çıkarır.',{code:'chalk'});
   if(id('calcium_carbonate')&&product.ph!==null&&product.ph<5)add('stab','stop','Ürün asitli. Kalsiyum karbonat çözünür, beyazlık kaybolur.',{code:'ph',ids:['calcium_carbonate']});
@@ -95,8 +98,8 @@
    if(product.ph!==null&&['pea_protein','soy_protein','caseinate'].includes(m.id)&&product.ph<m.ph[0]&&route.kind==='ow')add('stab',m.id==='caseinate'||product.ph<5.5?'stop':'warn',m.name+' asitli üründe çöker, emülsiyon kesilir.',{code:'proteinph',ids:[m.id],fix:'Nötr üründe kullanın.'});
    if(m.group==='colour'&&m.ph&&product.ph!==null&&product.ph>=m.ph[0]&&product.ph<=m.ph[1]&&Math.min(product.ph-m.ph[0],m.ph[1]-product.ph)<.25)add('stab','warn',m.name+' pH sınırına çok yakın ('+f(product.ph)+').',{fix:'Ürün pH’ını 0,2 birim yukarı ve aşağı kaydırıp renk farkına bakın.'});
   }
-  const emul=pct(rows,r=>get(r.id)?.group==='emulsifier'||EMUL.includes(r.id)),oil=pct(rows,r=>get(r.id)?.phase==='oil'&&['liquid','colour','glaze'].includes(get(r.id).group)),water=pct(rows,r=>r.id==='water'||get(r.id)?.group==='colour'&&get(r.id).phase==='water'||['glycerin','glucose_syrup','invert_syrup'].includes(r.id));
-  if(route.kind==='ow'&&oil>0&&emul/oil<.15)add('form','warn','Emülgatör/yağ oranı '+f(emul/oil)+'. O/W için düşük.',{fix:'Emülgatörü artırın veya yağ fazını azaltın, damlacık boyunu ölçün.'});
+  const emul=pct(rows,r=>get(r.id)?.group==='emulsifier'||EMUL.includes(r.id)),oil=pct(rows,r=>get(r.id)?.phase==='oil'&&['liquid','colour','glaze','aroma'].includes(get(r.id).group)),water=pct(rows,r=>r.id==='water'||get(r.id)?.group==='colour'&&get(r.id).phase==='water'||['glycerin','glucose_syrup','invert_syrup'].includes(r.id));
+  if(route.kind==='ow'&&oil>0&&emul/oil<(id('sucrose_ester')||id('ps80')?.03:.15))add('form','warn','Emülgatör/yağ oranı '+f(emul/oil)+'. O/W için düşük.',{fix:'Emülgatörü artırın veya yağ fazını azaltın, damlacık boyunu ölçün.'});
   if(route.kind==='wo'&&water>0&&id('pgpr')&&pct(rows,r=>r.id==='pgpr')/water<.08)add('form','warn','PGPR/su oranı '+f(pct(rows,r=>r.id==='pgpr')/water)+'. W/O için düşük.',{fix:'Sulu fazı azaltın ya da PGPR’yi izinli sınır içinde artırın.'});
   const lead=rows.filter(r=>get(r.id)?.group==='colour');
   if(['oil','ow','susp','glaze-oil'].includes(route.kind)&&lead.some(r=>get(r.id).phase==='oil')&&!rows.some(r=>get(r.id)?.group==='antioxidant')&&!id('red_palm'))add('stab','warn','Yağ fazında antioksidan yok.',{fix:'Azotla doldurun, ışıksız ambalaj kullanın, peroksit sayısını izleyin.'});
@@ -123,7 +126,7 @@
  /* ---------- score card ---------- */
  const EFFORT={water:5,dry:6,oil:12,susp:16,ow:22,wo:22,solubil:16,spray:26,extraction:28,'glaze-oil':14,'glaze-water':8,'glaze-emulsion':22,'glaze-alcohol':20,'glaze-dry':6};
  const codes=rows=>rows.filter(r=>get(r.id)?.code).map(r=>({id:r.id,name:get(r.id).name,code:get(r.id).code,colour:get(r.id).group==='colour'}));
- const clean=rows=>rows.length>0&&rows.every(r=>get(r.id)&&!get(r.id).code&&get(r.id).eu==='food');
+ const clean=rows=>rows.length>0&&rows.every(r=>get(r.id)&&!get(r.id).code&&['food','aroma'].includes(get(r.id).eu));
  const tier=(score,list)=>list.some(x=>x.level==='stop')?'stop':score>=75&&!list.some(x=>x.level==='gate'||['tone','permit'].includes(x.code))?'ok':'warn';
  function card(route,b,list){
   const e=codes(route.rows),base={form:0,stab:0,law:Math.min(45,e.filter(x=>!x.colour).length*7+e.filter(x=>x.colour).length*5),proc:EFFORT[route.kind]??10};
@@ -201,17 +204,17 @@
  const FORM={water:'Su bazlı sıvı',susp:'Yağda toz süspansiyonu',oil:'Yağ bazlı',ow:'O/W emülsiyon',wo:'W/O emülsiyon',solubil:'Berrak çözündürülmüş',dry:'Kuru karışım',spray:'Sprey kurutma','glaze-oil':'Yağ-mum','glaze-water':'Sulu','glaze-emulsion':'Sulu emülsiyon','glaze-alcohol':'Alkollü','glaze-dry':'Toz parlatıcı',extraction:'Ekstraksiyon hattı'};
  function explain(route,b,c,list){
   const ids=route.rows.map(r=>r.id),why=[];
-  if(route.rows.length)why.push('Toplam %'+Number(route.rows.reduce((a,r)=>a+r.pct,0)).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+'. '+FORM[route.kind]+' için faz ve çözünürlük kuralları uyumlu.');
+  if(route.rows.length)why.push('Toplam %'+Number(route.rows.reduce((a,r)=>a+r.pct,0)).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+'. '+(route.label||FORM[route.kind])+' için faz ve çözünürlük kuralları uyumlu.');
   const lead=ids.filter(id=>get(id)?.group==='colour').map(get);
   if(lead.length&&b.ph!==null&&b.ph!==undefined)why.push(lead.map(m=>m.name+(m.ph?' pH '+f(m.ph[0])+'–'+f(m.ph[1]):'')).join(', ')+' aralığı ürün pH '+f(b.ph)+' ile '+(lead.every(m=>!m.ph||b.ph>=m.ph[0]&&b.ph<=m.ph[1])?'uyumlu.':b.app==='cheese'&&lead.some(m=>m.id==='annatto_norbixin')?'dışında, ama renk pH 6,6’daki süte verilir.':'uyumsuz.'));
   if(route.line)why.push('Sıvı oranı '+f(route.line.ratio)+' L/kg, '+route.line.profile.stages+' kademe, '+route.line.profile.temp+' °C. Besleme %'+f(route.line.feed.feedSolids)+' kuru madde. Hepsi tarama sınırları içinde.');
   if(c.clean)why.push('Bütün bileşenler gıda sınıfında, katalogda E kodu yok.');
-  const guards=ids.filter(id=>GUARD[id]).slice(0,6).map(id=>get(id).name+': '+GUARD[id]+'.');
-  return {why,guards,better:route.line&&route.good?.[0]||BETTER[route.kind]||'',solutions:list.filter(x=>x.level!=='ok').map(x=>({level:x.level,risk:x.text,fix:x.fix||(x.level==='gate'?'Uygun ekipman ve yetkili onay olmadan başlamayın.':'Küçük denemeyle doğrulayın, sonucu günlüğe yazın.')}))};
+  const guards=route.guards||ids.filter(id=>GUARD[id]).slice(0,6).map(id=>get(id).name+': '+GUARD[id]+'.');
+  return {why,guards,better:route.line&&route.good?.[0]||route.better||BETTER[route.kind]||'',solutions:list.filter(x=>x.level!=='ok').map(x=>({level:x.level,risk:x.text,fix:x.fix||(x.level==='gate'?'Uygun ekipman ve yetkili onay olmadan başlamayın.':'Küçük denemeyle doğrulayın, sonucu günlüğe yazın.')}))};
  }
  function dialogue(route,b,c,log,list){
   const risks=list.filter(x=>x.crit==='proc'),lead=route.rows.filter(r=>get(r.id)?.group==='colour').map(r=>get(r.id).name+' %'+f(r.pct)),tests=list.filter(x=>x.level==='warn').length;
-  const draft=route.line?route.line.profile.name+' için '+route.line.profile.solvent+', '+route.line.profile.temp+' °C, '+route.line.profile.stages+' kademe önerdim.':'Taslak: '+FORM[route.kind]+(lead.length?', '+lead.join(' + '):'')+'. '+(c.clean?'E kodu yok.':'E kodlu madde sayısı '+c.codes.length+'.');
+  const draft=route.line?route.line.profile.name+' için '+route.line.profile.solvent+', '+route.line.profile.temp+' °C, '+route.line.profile.stages+' kademe önerdim.':'Taslak: '+(route.label||FORM[route.kind])+(lead.length?', '+lead.join(' + '):'')+'. '+(c.clean?'E kodu yok.':'E kodlu madde sayısı '+c.codes.length+'.');
   const check=log.length?'Revizyon istedim: '+log.join(' '):risks.length?'Revizyon gerekmedi. Üretimde dikkat: '+risks[0].text:'Revizyon gerekmedi. Proses sınırları uygun.';
   return [{engine:'claude',step:'Taslak',text:draft},{engine:'gpt',step:'Proses ve risk denetimi',text:check},{engine:'both',step:'Ortak onay',text:(c.level==='ok'?'İki motor uyarısız onayladı.':'İki motor koşullu onayladı. '+(tests?tests+' risk notu':'Ekipman şartı')+' aşağıda.')+' Genel puan '+c.total+'.'}];
  }
@@ -225,7 +228,7 @@
    if(pass.some(p=>same(p,x.route))){if(x.log.length)rejected.push({title:r.title,why:x.log});continue}
    const c=card(x.route,b,x.list),route=x.route;
    if(x.log.length){route.corrected=x.log;route.was=r.title}
-   route.clean=c.clean;route.form=FORM[route.kind]||route.kind;
+   route.clean=c.clean;route.form=route.label||FORM[route.kind]||route.kind;
    route.evaluation={...c,...explain(route,b,c,x.list),dialogue:dialogue(route,b,c,x.log,x.list),log:x.log};
    pass.push(route);
   }

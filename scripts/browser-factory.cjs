@@ -42,7 +42,7 @@ async function run(width){
   for(const k of 'abc'){await fld('Karamel sınıfı').selectOption(k);await fits('caramel '+k)}
   // Export and lessons
   await tile('export').click();await fld('Hangi renk?').selectOption('vegetable_carbon');assert.match(await f.locator('li',{hasText:'ABD'}).first().innerText(),/Uygun değil/);await fits('export');await shot('ihracat');
-  await tile('learn').click();await f.locator('summary').first().click();await f.getByRole('button',{name:'Numuneyi yaklaşık 4 kat',exact:false}).click();await f.getByText('1 / 16 ders').waitFor();await fits('learn');await shot('ogren');
+  await tile('learn').click();await f.locator('summary').first().click();await f.getByRole('button',{name:'Numuneyi yaklaşık 4 kat',exact:false}).click();await f.getByText('1 / 18 ders').waitFor();await fits('learn');await shot('ogren');
   // Guide: a colour explains every form, a button opens exactly that recipe, and a question from the front desk lands here
   await tile('guide').click();await f.locator('select').first().selectOption('beet');assert.match(await f.innerText(),/Neden olmaz|Uygun değil|yağ/i);await fits('guide');await shot('rehber',true);
   // Contrast of everything on this screen

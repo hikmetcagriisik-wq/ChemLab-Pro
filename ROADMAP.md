@@ -11,6 +11,10 @@
 9. Harcama yetkisi ve geçerli anahtar doğrulandığında gerçek Responses denemesi ile tam uzman işini ayrı sınama. Çoklu sunucuda ortak kota, erişim duruşu ve tek kullanımlık izinleri aynı kalıcı işlemde koordine etme.
 
 
+## v189 · Güç, aroma ve renk laboratuvarı
+
+Tamamlandı: renk gücüne göre reçete, üç güç seçeneği, kendi ham maddeyle hesap, çeşni ve parlatıcı şartnamesi, aroma verici ailesi, lot eşitleme, teorik toz rengi, Hunter yorumu, yeni bitki adları. Açık: ham madde güçleri tipik değerdir, tedarikçi analiziyle değiştirilmelidir. Aroma dozları duyusal panelle, lot eşitleme gerçek karışımla doğrulanmalıdır.
+
 ## v188 · Tam tarama ve rehber
 
 Tamamlandı: pigment × form × ürün taraması, 21 çeşni, 10 parlatıcı, bitkiye göre ekstraksiyon, rehber, isteğe cevap, 16 ders. Açık: tarama kuralları tutarlılığı kanıtlar, doğruluğu değil. Her pigment için en az bir gerçek parti ölçümü gerekir.

@@ -5,8 +5,8 @@
 (function(root){
  const GROUPS={colour:'Renklendirici',carrier:'Taşıyıcı / dolgu',liquid:'Sıvı taşıyıcı / çözücü',acid:'Asitlik düzenleyici',
   emulsifier:'Emülgatör',thickener:'Kıvam / stabilizör',antioxidant:'Antioksidan',preservative:'Koruyucu',
-  glaze:'Parlatıcı / kaplama',seasoning:'Çeşni bileşeni',aid:'Akış ve proses yardımcısı'};
- // eu: ok = AB listesinde katkı; food = gıda bileşeni; no = AB'de gıda katkısı olarak izinli değil; check = kimlik/kategori teyidi
+  glaze:'Parlatıcı / kaplama',seasoning:'Çeşni bileşeni',aroma:'Aroma maddesi',aid:'Akış ve proses yardımcısı'};
+ // eu: ok = AB listesinde katkı; food = gıda bileşeni; aroma = aroma verici preparat; substance = tek aroma maddesi veya bileşim; no = AB'de gıda katkısı olarak izinli değil; check = kimlik/kategori teyidi
  // id|name|code|phase|pH|max °C|pilot % (min-max)|eu|what it does|what to watch
  const RAW={
  colour:`
@@ -18,7 +18,7 @@ grape_skin|Üzüm kabuğu ekstraktı|E163|water|2-4.5|85|5-60|ok|Bordo-mor ton|S
 hibiscus|Hibiskus ekstraktı|E163|water|2-4|80|5-60|ok|Canlı kırmızı ve ekşi tat|Tat etkisi ve ısı kaybı yüksektir.
 elderberry|Mürver antosiyanini|E163|water|2-4.5|80|5-60|ok|Koyu kırmızı-mor|Isı ve askorbik asitle solma.
 beet|Kırmızı pancar / betanin|E162|water|3-7|70|5-70|ok|Pembe-kırmızı, en dayanıklı olduğu yer pH 5 çevresi|Isı, ışık ve metal iyonu hızla soldurur. Isıl işlemden sonra ekleyin.
-carmine|Karmin / karminik asit|E120|water|4-8|120|1-10|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Karmin pH 4 altında çökebilir, karminik asit asitte turuncuya döner. Asitli ürün için aside dayanıklı form isteyin. Hayvansaldır, alerji beyanını doğrulayın.
+carmine|Karmin / karminik asit|E120|water|4-8|120|1-20|ok|Pembe-kırmızı, ısı ve ışığa çok dayanıklı|Karmin pH 4 altında çökebilir, karminik asit asitte turuncuya döner. Asitli ürün için aside dayanıklı form isteyin. Hayvansaldır, alerji beyanını doğrulayın.
 spirulina|Spirulina / fikosiyanin|—|water|4.5-7.5|45|2-40|food|Doğal mavi|45 °C üstünde ve pH 4,5 altında çöker veya solar. En son ve soğuk ekleyin.
 jagua|Jagua mavisi (genipin-glisin)|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi|EFSA 2025 görüşü olumlu, ancak AB yetki kararı bulunamadı. Karar yayımlanmadan kullanmayın.
 gardenia_blue|Gardenya mavisi|—|water|3-8|100|1-10|no|Isıya dayanıklı mavi, bazı Asya pazarlarında ve ABD'de|AB'de izinli katkı değildir. Türkiye için de resmî listeyi denetleyin.
@@ -26,15 +26,17 @@ gardenia_yellow|Gardenya sarısı (krosin)|—|water|3-8|90|1-10|no|Parlak sarı
 butterfly_pea|Kelebek sarmaşığı ekstraktı|—|water|3-8|80|1-20|no|pH'a göre mavi-mor|AB'de yeni gıda ve katkı durumunu doğrulamadan kullanmayın.
 safflower|Aspir ekstraktı|—|water|3-8|95|2-40|food|Limon sarısı, suda berrak|Gıda bileşeni mi seçici ekstrakt mı olduğunu tedarikçiden isteyin.
 curcumin|Kurkumin / zerdeçal|E100|oil|2.5-7|120|1-10|ok|Floresan parlak sarı|Işıkta hızla solar, alkalide kızarır. Suda çözünmez, taşıyıcı sistem ister.
-lutein|Lutein|E161b|oil|2-8|90|1-20|ok|Sıcak altın sarısı|Oksijen ve ışık. Antioksidan ve kapalı ambalaj kullanın.
-beta_carotene|Beta-karoten|E160a|oil|2-9|100|1-30|ok|Sarıdan turuncuya|Oksidasyon ve kristallenme. Emülsiyonda damlacık boyutu tonu değiştirir.
-paprika|Paprika ekstraktı (kapsantin)|E160c|oil|2-9|110|1-40|ok|Turuncu-kırmızı|Işık ve oksijen. Baharat notasını denetleyin.
-annatto_bixin|Annatto biksin|E160b(i)|oil|2-9|110|1-20|ok|Yağda turuncu-sarı|Biksin ve norbiksin ayrı katkılardır, sınırları ayrıdır.
+lutein|Lutein|E161b|oil|2-8|90|1-40|ok|Sıcak altın sarısı|Oksijen ve ışık. Antioksidan ve kapalı ambalaj kullanın.
+beta_carotene|Beta-karoten|E160a|oil|2-9|100|1-40|ok|Sarıdan turuncuya|Oksidasyon ve kristallenme. Emülsiyonda damlacık boyutu tonu değiştirir.
+beta_carotene_cwd|Beta-karoten, suda dağılan form (CWD)|E160a|water|2.5-8|90|5-40|ok|Suya hafif bulutlu sarı-turuncu verir|Tozun taşıyıcısını (nişasta, gam, şeker) ve alerjenini belgeden okuyun. Klorlu su soldurur.
+lycopene_cwd|Likopen, suda dağılan form (CWD)|E160d|water|2.5-8|90|5-40|ok|Suya bulutlu kırmızı verir|Yüksek basınç ve ısı tonu turuncuya kaydırır. Emülgatörünü belgeden okuyun.
+paprika|Paprika ekstraktı (kapsantin)|E160c|oil|2-9|110|1-85|ok|Turuncu-kırmızı|Işık ve oksijen. Baharat notasını denetleyin.
+annatto_bixin|Annatto biksin|E160b(i)|oil|2-9|110|1-60|ok|Yağda turuncu-sarı|Biksin ve norbiksin ayrı katkılardır, sınırları ayrıdır.
 annatto_norbixin|Annatto norbiksin|E160b(ii)|water|6-10|110|1-20|ok|Peynir ve kaplamada turuncu|Asitte çöker. pH 5 altında özel form gerekir.
-lycopene|Likopen|E160d|oil|2-8|100|1-10|ok|Domates kırmızısı|Kristal yapısı tonu belirler.
+lycopene|Likopen|E160d|oil|2-8|100|1-30|ok|Domates kırmızısı|Kristal yapısı tonu belirler.
 astax_none|Kantaksantin|E161g|oil|2-8|100|0-1|check|Kırmızı-turuncu|AB'de gıdada çok dar kapsamda izinlidir. Yeni üründe seçmeyin.
-chlorophyll|Klorofil|E140|oil|5-8|70|1-20|ok|Zeytin yeşili|Asit ve ısıda kahverengileşir.
-cu_chlorophyll|Bakır klorofil|E141(i)|oil|3-9|110|1-20|ok|Dayanıklı yeşil, yağ fazı|Bakır kompleksini ve serbest bakırı CoA ile doğrulayın.
+chlorophyll|Klorofil|E140|oil|5-8|70|1-60|ok|Zeytin yeşili|Asit ve ısıda kahverengileşir.
+cu_chlorophyll|Bakır klorofil|E141(i)|oil|3-9|110|1-60|ok|Dayanıklı yeşil, yağ fazı|Bakır kompleksini ve serbest bakırı CoA ile doğrulayın.
 cu_chlorophyllin|Bakır klorofilin|E141(ii)|water|5-9|110|1-20|ok|Parlak mavimsi yeşil, su fazı|pH 5 altında çöker. Asitte dayanıklı özel form gerekir.
 caramel_a|Sade karamel|E150a|water|2-9|150|10-100|ok|Açık kahverengi|Renk gücü düşüktür, doz yükselir.
 caramel_c|Amonyak karamel|E150c|water|2-8|150|10-100|ok|Kırmızımsı kahve, bira ve sos|4-MEI ve THI şartnamesini denetleyin. Yük tipini ürünle eşleştirin.
@@ -71,7 +73,7 @@ red_palm|Kırmızı palm yağı|—|oil|2-9|120|5-95|food|Doğal karotenli turun
 cocoa|Alkalize kakao tozu|—|dispersion|5-8|150|5-60|food|Kahverengi ve kakao tadı|Çökme ve kadmiyum analizi.
 spirulina_acid|Aside dayanıklı spirulina formu|—|water|2.8-7.5|60|2-40|check|Asitli üründe doğal mavi|Yalnız tedarikçinin belgelediği korumalı form (çoğunlukla karragenan kompleksi). Düz spirulina pH 4,6 civarında çöker. İçindeki katkıyı beyan edin. Karragenanlı asitli kullanım patentlidir, lisanslı ticari form alın.`,
  carrier:`
-md10|Maltodekstrin DE 10–12|—|dry|3-8|180|5-80|food|Sprey kurutmada ana duvar maddesi, yapışmayı azaltır|Emülgatör değildir. Yağı tek başına tutmaz.
+md10|Maltodekstrin DE 10–12|—|dry|3-8|180|5-98|food|Sprey kurutmada ana duvar maddesi, yapışmayı azaltır|Emülgatör değildir. Yağı tek başına tutmaz.
 md18|Maltodekstrin DE 17–19|—|dry|3-8|170|5-80|food|Hızlı çözünür, düşük viskoziteli besleme|DE yükseldikçe nem çekme ve yapışma artar.
 glucose_powder|Glukoz şurubu tozu DE 28–40|—|dry|3-8|160|5-60|food|Çözünürlük ve ağız hissi|Kurutucuda yapışkandır.
 gum_arabic|Gam arabik|E414|water|3-8|120|5-35|ok|Hem taşıyıcı hem doğal emülgatör, renk ve aromayı korur|Yavaş hidrate olur, köpük yapar.
@@ -87,16 +89,16 @@ pea_protein|Bezelye proteini|—|water|6.5-9|90|1-15|food|Vegan kapsülleme ve p
 soy_protein|Soya proteini izolatı|—|water|6.5-9|90|1-15|food|Emülsiyon ve gövde|Soya alerjeni.
 beta_cd|Beta-siklodekstrin|E459|dry|3-9|180|1-20|ok|Aroma ve acılık tutma|Kategori sınırı düşüktür.
 dextrose|Dekstroz|—|dry|3-8|140|5-80|food|Tatlılık ve dolgu|Esmerleşme ve topaklanma.
-sucrose|Şeker / pudra şekeri|—|dry|3-9|160|5-90|food|Dolgu ve tat|Nem ve şeker beyanı.
+sucrose|Şeker / pudra şekeri|—|dry|3-9|160|5-96|food|Dolgu ve tat|Nem ve şeker beyanı.
 isomalt|İzomalt|E953|dry|3-9|160|10-90|ok|Şekersiz, az nem çeker|Laksatif uyarı.
 tapioca_dextrin|Tapyoka dekstrini|—|water|3-8|150|5-40|food|Film ve parlaklık|Viskoziteyi tedarikçi tablosuyla kurun.
-rice_flour|Pirinç unu|—|dry|3-9|180|5-60|food|Çeşnide dolgu, glutensiz|Ağızda kumluluk.
+rice_flour|Pirinç unu|—|dry|3-9|180|1-60|food|Çeşnide dolgu, glutensiz|Ağızda kumluluk.
 corn_starch|Mısır nişastası|—|dry|3-9|95|1-60|food|Dolgu ve akış|Nem ve kıvam.
 polydextrose|Polidekstroz|E1200|dry|2.5-7|160|5-60|ok|Az kalorili gövde|Laksatif etki ve beyan.`,
  liquid:`
 water|Arıtılmış su|—|water|—|100|0-95|food|Ana çözücü|Mikrobiyoloji ve sertlik.
-glycerin|Gliserin|E422|water|3-9|180|5-60|ok|Suyu bağlar, akışkanlık ve donma direnci|Tatlılık ve etiket.
-mpg|Propilen glikol|E1520|water|3-9|150|5-60|ok|Zor çözünen aroma ve renk için çözücü|Nihai gıdada düşük üst sınır. Taşınan miktarı hesaplayın.
+glycerin|Gliserin|E422|water|3-9|180|5-85|ok|Suyu bağlar, akışkanlık ve donma direnci|Tatlılık ve etiket.
+mpg|Propilen glikol|E1520|water|3-9|150|2-98|ok|Zor çözünen aroma ve renk için çözücü|Nihai gıdada düşük üst sınır. Taşınan miktarı hesaplayın.
 sorbitol|Sorbitol şurubu %70|E420|water|3-9|150|5-70|ok|Nem tutucu, kristallenmeyi azaltır|Laksatif uyarı.
 glucose_syrup|Glukoz şurubu|—|water|3-7|140|5-80|food|Kuru madde ve gövde|Viskozite.
 invert_syrup|İnvert şurup|—|water|3-7|110|5-70|food|Su aktivitesini düşürür|Esmerleşme.
@@ -104,12 +106,12 @@ ethanol|Gıda sınıfı etanol|—|water|—|78|0-90|food|Çözücü ve hızlı 
 ipa|İzopropil alkol|—|water|—|82|0-90|check|Parlatıcıda hızlı kuruma, bazı ekstraksiyonlar|Yanıcıdır. Kullanım ve kalıntı koşulunu mevzuattan doğrulayın.
 sunflower|Ayçiçek yağı|—|oil|—|180|5-98|food|Yağ fazı taşıyıcısı|Oksidasyona yatkın.
 ho_sunflower|Yüksek oleik ayçiçek yağı|—|oil|—|190|5-98|food|Oksidasyona daha dayanıklı yağ|Maliyet.
-mct|MCT yağı|—|oil|—|180|5-98|food|Nötr, akışkan, okside olmaz|Kaynak ve etiket.
+mct|MCT yağı|—|oil|—|180|3-98|food|Nötr, akışkan, okside olmaz|Kaynak ve etiket.
 rapeseed|Kanola yağı|—|oil|—|180|5-98|food|Düşük bulanma noktalı taşıyıcı|Koku kararlılığı.
 palm_olein|Palm olein|—|oil|—|190|5-98|food|Isıya dayanıklı yağ|Soğukta bulanır, sürdürülebilirlik belgesi.
 cocoa_butter|Kakao yağı|—|oil|—|120|5-95|food|Çikolata ve kaplamada taşıyıcı yağ|28–32 °C’de temperlenmezse beyazlar.
 coconut|Hindistan cevizi yağı|—|oil|—|180|5-95|food|Parlatma ve hızlı donma|25 °C civarında katılaşır.
-triacetin|Triasetin|E1518|oil|—|150|1-50|ok|Aroma çözücüsü, film plastikleştirici|Kategori sınırı.`,
+triacetin|Triasetin|E1518|oil|—|150|1-98|ok|Aroma çözücüsü, film plastikleştirici|Kategori sınırı.`,
  acid:`
 citric|Sitrik asit|E330|water|2-6|150|0.1-10|ok|pH düşürür, metal bağlar|Fazlası ekşi tat ve pigment tonunu değiştirir.
 na_citrate|Trisodyum sitrat|E331|water|3-8|150|0.1-5|ok|pH'ı sabit tutan tampon|Sodyum katkısı.
@@ -135,7 +137,7 @@ lemon_juice|Konsantre limon suyu|—|water|2-5|100|0.2-10|food|E kodu olmadan pH
  emulsifier:`
 lecithin_sf|Ayçiçek lesitini (HLB ≈4–8)|E322|oil|3-9|120|0.2-3|ok|Temiz etiketli yardımcı emülgatör, toz ıslatma|Tek başına su-yağ tutmaya çoğu kez yetmez.
 lecithin_soy|Soya lesitini (HLB ≈4–8)|E322|oil|3-9|120|0.2-3|ok|Çikolata ve yağda akış|Soya alerjeni.
-ps80|Polisorbat 80 (HLB ≈15)|E433|water|3-9|110|0.5-40|ok|Yağda çözünen rengi suda berrak dağıtır|Kategori sınırı. Taşınan miktarı hesaplayın.
+ps80|Polisorbat 80 (HLB ≈15)|E433|water|3-9|110|0.5-95|ok|Yağda çözünen rengi suda berrak dağıtır|Kategori sınırı. Taşınan miktarı hesaplayın.
 ps60|Polisorbat 60 (HLB ≈15)|E435|water|3-9|110|0.5-20|ok|Krema ve unlu mamul emülsiyonu|Kategori sınırı.
 ps20|Polisorbat 20 (HLB ≈17)|E432|water|3-9|110|0.5-20|ok|Aroma çözündürme|Kategori sınırı ve tat.
 sucrose_ester|Sukroz yağ asidi esterleri (HLB 1–16)|E473|water|4-9|120|0.5-10|ok|Polisorbatsız O/W emülsiyon, ince kristal|HLB sınıfını seçin. pH 4 altında zayıflar.
@@ -187,11 +189,11 @@ acetylated_mg|Asetillenmiş monogliserit|E472a|oil|—|120|5-90|ok|Şeffaf esnek
 hard_fat|Tam hidrojene bitkisel yağ|—|oil|—|120|0.5-10|food|Kristal yapıyı sıkılaştırır|Bulutlanma ve etiket.
 gum_solution|Gam arabik çözeltisi %40–50|E414|water|3-7|80|50-100|ok|Drajede ilk astar, yağ geçişini keser|Mikrobiyolojik koruma.`,
  seasoning:`
-salt|Tuz|—|dry|—|200|1-60|food|Tat taşıyıcısı|Son üründe tuz beyanı.
+salt|Tuz|—|dry|—|200|1-98|food|Tat taşıyıcısı|Son üründe tuz beyanı.
 kcl|Potasyum klorür|E508|dry|—|200|1-20|ok|Sodyum azaltma|Metalik acılık, maskeleme.
 msg|Monosodyum glutamat|E621|dry|4-8|150|1-25|ok|Umami|Toplam glutamat sınırı ve müşteri talebi.
 ig|Disodyum 5'-ribonükleotit (I+G)|E635|dry|4-8|120|0.05-1.5|ok|MSG ile güçlü sinerji|Düşük doz, iyi dağıtım.
-yeast_extract|Maya ekstraktı|—|dry|4-7|140|1-20|food|Temiz etiketli umami|Gluten ve tuz içeriği.
+yeast_extract|Maya ekstraktı|—|dry|4-7|140|1-30|food|Temiz etiketli umami|Gluten ve tuz içeriği.
 hvp|Hidrolize bitkisel protein|—|dry|4-7|140|1-20|food|Et suyu gövdesi|Soya/buğday alerjeni, 3-MCPD.
 garlic|Sarımsak tozu|—|dry|—|120|1-20|food|Temel aroma|Sülfit ve mikrobiyal yük.
 onion|Soğan tozu|—|dry|—|120|1-25|food|Tatlı-kavruk gövde|Topaklanma.
@@ -223,7 +225,55 @@ honey_powder|Bal tozu|—|dry|—|100|1-15|food|Tatlı yuvarlaklık|Taşıyıcı
 smoke|Duman aroması|—|dry|—|120|0.05-3|check|Izgara notası|AB'de birçok birincil duman ürünü yetkisini yitirdi. Kaynağın güncel iznini isteyin.
 flavour|Aroma verici (belgeli)|—|dry|—|120|0.1-5|check|Hedef profili tamamlar|Aroma bildirimi, alerjen ve taşıyıcı.
 capsicum_or|Kapsikum oleoresini|—|oil|—|120|0.02-2|food|Standart acılık|Tahriş edici. Taşıyıcıyla ön karışım.
-pepper_or|Karabiber oleoresini|—|oil|—|120|0.02-2|food|Mikrobiyal yükü düşük baharat|Taşıyıcıya yedirin.`,
+pepper_or|Karabiber oleoresini|—|oil|—|120|0.02-2|food|Mikrobiyal yükü düşük baharat|Taşıyıcıya yedirin.
+paprika_smoked|Füme toz biber|—|dry|—|110|1-60|food|Tütsü tadı ve kırmızı renk|Polisiklik aromatik hidrokarbon (PAH) ve okratoksin analizi.
+salt_smoked|Füme tuz|—|dry|—|200|1-60|food|Tütsü tadı ve tuz|Gerçek dumanla tütsülendiğini ve PAH analizini belgeyle isteyin.`,
+ aroma:`
+vanillin|Vanilin|—|dry|3-8|120|0.1-15|substance|Vanilyanın ana koku maddesi|Demirle morarır. Sentetik olanı “doğal” yazılamaz.
+ethyl_vanillin|Etil vanilin|—|dry|3-8|120|0.1-12|substance|Vanilinden daha güçlü vanilya notası|Doğada bulunmaz, “doğal” yazılamaz.
+ethyl_maltol|Etil maltol|—|dry|3-8|120|0.1-5|substance|Pamuk şekeri ve karamel tatlılığı|Demirle kırmızıya döner.
+furaneol|Furaneol (DMHF)|—|dry|3-7|60|0.05-4|substance|Pişmiş çilek ve karamel notası|Oksijen ve demirle kararır. Soğukta, azot altında saklayın.
+raspberry_ketone|Ahududu ketonu|—|dry|3-8|100|0.1-4|substance|Ahududunun ana koku maddesi|Soğukta kristalleşebilir.
+methyl_cinnamate|Metil sinamat|—|dry|3-8|100|0.02-1|substance|Olgun çilek ve hafif tarçın notası|Az miktarı yeter, fazlası parfüm gibi kokar.
+acetoin|Asetoin|—|dry|3-8|60|0.1-6|substance|Tereyağı ve krema notası|Beklerken katılaşır, 40 °C’de erir. Buharını solumayın.
+ethyl_butyrate|Etil bütirat|—|oil|3-7|40|0.05-4|substance|Sulu, olgun meyve notası|Çok uçucu ve yanıcıdır. Kabı hemen kapatın.
+ethyl_hexanoate|Etil hekzanoat|—|oil|3-7|45|0.05-3|substance|Çilek, ananas ve elma notası|Uçucudur, sıcakta kaybolur.
+isoamyl_acetate|İzoamil asetat|—|oil|3-7|40|0.1-10|substance|Muzun ana koku maddesi|Yanıcıdır. Kabı hemen kapatın.
+ethyl_2mb|Etil 2-metilbütirat|—|oil|3-7|40|0.05-3|substance|Taze yeşil elma notası|Uçucudur, sıcakta kaybolur.
+hexyl_acetate|Hekzil asetat|—|oil|3-7|45|0.05-4|substance|Elma ve armut kabuğu notası|Uçucudur, sıcakta kaybolur.
+allyl_hexanoate|Allil hekzanoat|—|oil|3-7|45|0.05-3|substance|Ananasın ana koku maddesi|Serbest allil alkol sınırı için analiz isteyin.
+cis3_hexenol|cis-3-Hekzenol|—|oil|3-8|50|0.02-2|substance|Yeni kesilmiş çim, tazelik|Fazlası yeşil ve ham tat verir.
+g_decalactone|gama-Dekalakton|—|oil|3-7|90|0.02-3|substance|Şeftali ve krema notası|Ağızda uzun kalır, fazlası sabunsudur.
+g_undecalactone|gama-Undekalakton|—|oil|3-7|90|0.02-2|substance|Şeftali kabuğu notası|Ağızda uzun kalır, fazlası sabunsudur.
+g_nonalactone|gama-Nonalakton|—|oil|3-7|90|0.02-4|substance|Hindistan cevizi notası|Ağızda uzun kalır, fazlası sabunsudur.
+d_decalactone|delta-Dekalakton|—|oil|3-7|90|0.02-2|substance|Süt kreması ve tereyağı notası|Ağızda uzun kalır.
+linalool|Linalol|—|oil|4-8|60|0.02-2|substance|Çiçeksi, bergamot notası|Havayla bozulur, peroksit analizi isteyin.
+eugenol|Öjenol|—|oil|3-8|90|0.01-1|substance|Karanfil ve baharat sıcaklığı|Çok güçlüdür, ağzı uyuşturur.
+benzaldehyde|Benzaldehit|—|oil|3-8|60|0.02-8|substance|Acı badem ve vişne notası|Havayla benzoik aside döner. Cildi ve gözü tahriş eder.
+b_ionone|beta-İyonon|—|oil|3-8|70|0.005-0.5|substance|Ahududu ve menekşe notası|Çok güçlüdür, fazlası sabun gibi kokar.
+methyl_anthranilate|Metil antranilat|—|oil|3-8|70|0.05-3|substance|Mor üzüm notası|Vanilin ve aldehitlerle birleşip renk verir.
+orange_oil|Portakal uçucu yağı (soğuk sıkım)|—|oil|3-7|40|0.1-75|aroma|Taze portakal kabuğu kokusu|Havayla çabuk acır, yanıcıdır. Azotla saklayın.
+orange_tf|Terpensiz portakal yağı|—|oil|3-7|60|0.05-5|aroma|Berrak içecek için yoğun portakal kokusu|Kat sayısı lota göre değişir, dozu analize göre verin.
+mandarin_oil|Mandalina uçucu yağı (soğuk sıkım)|—|oil|3-7|40|0.1-75|aroma|Tatlı, taze mandalina kabuğu kokusu|Havayla çabuk acır, yanıcıdır. Azotla saklayın.
+mandarin_tf|Terpensiz mandalina yağı|—|oil|3-7|60|0.05-5|aroma|Berrak içecek için yoğun mandalina kokusu|Kat sayısı lota göre değişir, dozu analize göre verin.
+lemon_oil|Limon uçucu yağı (soğuk sıkım)|—|oil|3-7|40|0.1-75|aroma|Taze limon kabuğu kokusu|Sitral asitte bozulur. Azotla saklayın.
+lemon_tf|Terpensiz limon yağı|—|oil|3-7|60|0.05-5|aroma|Berrak içecek için yoğun limon kokusu|Kat sayısı lota göre değişir, dozu analize göre verin.
+bergamot_oil|Bergamot uçucu yağı|—|oil|3-7|40|0.1-75|aroma|Çay ve tatlıda çiçeksi narenciye|Furokumarinsiz (bergaptensiz) tip isteyin.
+mint_oil|Nane uçucu yağı|—|oil|3-8|50|0.1-75|aroma|Serin nane kokusu|Pulegon ve mentofuran analizi isteyin.
+cinnamon_oil|Tarçın kabuğu uçucu yağı|—|oil|3-8|60|0.05-75|aroma|Sıcak, tatlı tarçın kokusu|Cildi yakar. Kumarin analizi isteyin.
+clove_oil|Karanfil uçucu yağı|—|oil|3-8|70|0.02-75|aroma|Yoğun karanfil sıcaklığı|Çok güçlüdür, ağzı uyuşturur.
+oregano_oil|Kekik uçucu yağı|—|oil|3-8|60|0.05-75|aroma|Keskin Akdeniz kekiği kokusu|Cildi tahriş eder, lotlar çok değişir.
+garlic_oil|Sarımsak uçucu yağı|—|oil|3-8|60|0.02-75|aroma|Pişmiş sarımsak kokusu|Kokusu hatta kalır. Ayrı hat planlayın.
+onion_oil|Soğan uçucu yağı|—|oil|3-8|60|0.02-75|aroma|Kavrulmuş soğan kokusu|Kokusu hatta kalır. Ayrı hat planlayın.
+anise_oil|Anason uçucu yağı|—|oil|3-8|60|0.05-75|aroma|Tatlı anason kokusu|20 °C altında katılaşabilir. Estragol analizi isteyin.
+aroma_ws|Aroma konsantresi (suda çözünen, belgeli)|—|water|3-8|50|1-60|substance|İstenen tadın hazır, yoğun bileşimi|Taşıyıcısını, alerjenini ve önerilen dozunu belgeyle alın.
+aroma_os|Aroma konsantresi (yağda çözünen, belgeli)|—|oil|3-8|60|0.5-60|substance|İstenen tadın hazır, yoğun bileşimi|Taşıyıcısını, alerjenini ve önerilen dozunu belgeyle alın.
+aroma_nat|Doğal aroma preparatı (aynı kaynaktan, yağda)|—|oil|3-8|60|0.5-60|aroma|Adı geçen bitkiden elde edilmiş doğal koku|Kaynak ve %95 kuralı için belge isteyin.
+fruit_essence|Meyve suyu aroması (buhardan kazanılmış)|—|water|2.5-5|30|1-70|aroma|Meyvenin kendi uçucu kokusu|Donmadan 0–4 °C’de saklayın, çok çabuk kaybolur.
+fruit_conc|Meyve suyu konsantresi (aynı meyve, ≈65 °Bx)|—|water|2.5-5|90|5-80|food|Meyvenin tadı, ekşiliği ve gövdesi|Şeker beyanı ve mikrobiyoloji.
+vanilla_bean|Vanilya çubuğu (kesilmiş veya öğütülmüş)|—|dispersion|—|60|1-20|food|Gerçek vanilya kokusu ve benek|Vanilin oranı hasada göre değişir. Nem ve küf analizi.
+herb_dry|Kurutulmuş aromatik bitki (kesilmiş)|—|dispersion|—|60|5-30|food|Kokunun ve tadın doğal kaynağı|Pestisit, ağır metal ve küf analizi. Türünü botanik adıyla isteyin.
+process_flavour|Isıl işlem aroması (et, tavuk, kavrulmuş)|—|dry|4-8|140|2-50|aroma|Pişmiş et ve kavrulma karakteri|Ham madde kaynağı helal, vegan ve alerjen beyanını belirler.`,
  aid:`
 silica|Silisyum dioksit|E551|dry|3-9|200|0.2-3|ok|Topaklanmayı önler, sıvıyı emer|Kategori sınırı ve tozuma.
 tcp|Trikalsiyum fosfat|E341|dry|5-9|200|0.2-3|ok|Akış yardımcısı|Kategori sınırı.
@@ -245,7 +295,8 @@ activated_carbon|Aktif karbon|—|dispersion|2-10|100|0.1-2|check|Koku ve istenm
  }
  Object.freeze(items);
  const EU={ok:'AB katkı listesinde · kategori ve sınırı doğrulayın',food:'Gıda bileşeni · beyan ve alerjeni doğrulayın',
-  no:'AB’de izinli gıda katkısı değil · Türkiye için resmî eki doğrulayın',check:'Kimlik ve izin durumu ayrıca doğrulanmalı'};
+  no:'AB’de izinli gıda katkısı değil · Türkiye için resmî eki doğrulayın',check:'Kimlik ve izin durumu ayrıca doğrulanmalı',
+  aroma:'Aroma verici preparat · AB 1334/2008 ve ürün sınırlarını doğrulayın',substance:'Aroma maddesi · AB birlik listesindeki (872/2012) saflık ve kullanım koşulunu doğrulayın'};
  const fold=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
  // Turkish softens a final consonant before a suffix: fıstık → fıstığı, yoğurt → yoğurdu. Word patterns look for the stem.
  const SOFT=[[/fistig/g,'fistik'],[/yogurd/g,'yogurt'],[/sucug/g,'sucuk'],[/tavug/g,'tavuk'],[/ekmeg/g,'ekmek'],[/cileg/g,'cilek'],[/ketcab/g,'ketcap'],[/bulanig/g,'bulanik'],[/\bsut(?:u|un|um|ume|umu|umun|e)\b/g,'sut'],

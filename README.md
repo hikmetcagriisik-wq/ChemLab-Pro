@@ -1,8 +1,10 @@
 # ChemLab PRO 10.1 — Gıda Ar-Ge ve Teknik Ürün Tasarım Platformu
 
-## ChemLab Pro v188 · Tam tarama ve rehber
+## ChemLab Pro v189 · Güç hedefli reçeteler, aroma ve renk laboratuvarı
 
-[Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v188-kabul.md)
+[Stüdyo](docs/studyo-v185.md) · [Mimari](docs/mimari-v180.md) · [Kabul kaydı](docs/v189-kabul.md)
+
+Reçeteler istenen renk gücüne göre kurulur: kendi ham maddenizin gücünü yazın, tartım, doz ve kontrol tarifi değişsin. Renk laboratuvarı farkın tonda mı güçte mi olduğunu bulur, hangi lottan kaç kilo koyacağınızı hesaplar. Aroma verici tasarımı da eklendi.
 
 Renk ve hammadde rehberi: her pigment hangi formda ve üründe çalışır, neden çalışmaz, yerine ne konur. Reçetenin başında isteğinizin cevabı yazar.
 

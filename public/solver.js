@@ -4,7 +4,7 @@
 // Recipes and limits are generic trial starting points; they are not validated or legal values.
 (function(root){
  const node=typeof module!=='undefined'&&module.exports;
- const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,L=node?require('./column-line.js'):root.CLColumn,F=node?require('./factory.js'):root.CLFactory;
+ const C=node?require('./ingredient-catalog.js'):root.CLCatalog,M=node?require('./mentor.js'):root.CLMentor,L=node?require('./column-line.js'):root.CLColumn,F=node?require('./factory.js'):root.CLFactory,A=node?require('./aroma.js'):root.CLAroma;
  const fold=C.fold,f=(v,d=2)=>Number(v).toLocaleString('tr-TR',{maximumFractionDigits:d});
 
  /* ---------- production problems: cause, how to tell it apart, what to do today, how to prevent it ---------- */
@@ -201,6 +201,7 @@
  }
  function product(t){
   if(/renklendir|\brenk|\brengi|cesni|baharat|parlat|boya|(icin|ye|ya|e|a) .{0,20}(kirmizi|pembe|mor|yesil|mavi|sari|turuncu|siyah|beyaz|kahverengi)|(kirmizi|pembe|mor|yesil|mavi|sari|turuncu|siyah|beyaz|kahverengi)(si|i)?\b.{0,24}icin/.test(t))return null;
+  if(A?.wants(t)&&A.profile(t))return null;
   const x=Object.entries(PRODUCTS).find(([,p])=>p.re.test(t));return x?{id:x[0],...x[1]}:null;
  }
  /* ---------- lab numbers in plain words ---------- */
@@ -241,8 +242,8 @@
   const bad=trouble(t);if(bad)return {...base,intent:'trouble',trouble:bad,ph:n(t,LAB[0][1]),system:/\bo ?\/? ?w\b/.test(t)?'ow':/\bw ?\/? ?o\b/.test(t)?'wo':null,app:M.parse(text).app||null};
   const p=product(t);if(p)return {...base,intent:'product',product:p,batchKg:opts.batchKg||batch(t)||1};
   if(goals.length&&/\b(bu|recete|formul|urun)|dusur|azalt|artir|uzat/.test(t)&&!/icin|tasarla|uret/.test(t))return {...base,intent:'improve'};
-  const colour=/renk|boya|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|klorofil|antosiyanin|kurkumin|lutein|likopen/;
-  if(!colour.test(t)&&!opts.family)return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
+  const colour=/renk|boya|pigment|mor|kirmizi|pembe|yesil|mavi|sari\b|turuncu|siyah|beyaz|kahve|cesni|baharat|parlat|aroma|esans|lezzet verici|ekstrak|ekstre|ozut|kolon|sprey|spray|toz\b|emulsiyon|karmin|pancar|havuc|spirulina|zerdecal|aspir|paprika|annatto|klorofil|antosiyanin|kurkumin|lutein|likopen/;
+  if(!colour.test(t)&&!opts.family)return {...base,intent:'unclear',say:'Hangi ürün veya sorun olduğunu anlayamadım.',choices:['Renklendirici','Çeşni','Aroma verici','Parlatıcı','Ekstraksiyon','Hazır ürün (sos, içecek, dondurma…)','Üretim sorunu']};
   return {...base,intent:'design'};
  }
  function batch(t){const m=/(\d+(?:[.,]\d+)?) ?(ton|kg|kilo|litre|lt|gram|gr|g)\b/.exec(t);if(!m)return null;const v=Number(m[1].replace(',','.'));return m[2]==='ton'?v*1000:/^g/.test(m[2])?v/1000:v}
