@@ -1,3 +1,7 @@
+# Stüdyo v195 · Fabrika rolleriyle ürün taraması
+
+610 talep ve yedi kullanıcı rolüyle denendi. Düzeltilenler: kolon hattında “%NaN toplama”, boş aroma adı, W/O’da PGPR yerine gam arabik konması, tartımda olmayan su/MCT’nin adımlarda geçmesi, adımlarda hiç anılmayan madde, parti kilosunda yanlış deneme sütunu. Eklenenler: renk veya ürün yazılmayınca seçim düğmeleri, et ürününde satış uyarısı, şekerleme yapışması sorunu. Birim testi test/steps.test.js. Sucukta renk izni resmî metinden doğrulanamadı (mevzuat siteleri oturumdan erişilemedi). Geri dönüş: ana dal 2ad2bef.
+
 # Stüdyo v194 · Yardımcı madde karşılıkları ve yağda toz için emülgatör
 
 Her reçetenin altında “Elinizde yoksa” listesi: emülgatör, asit, taşıyıcı, stabilizör, koruyucu, antioksidan, çözücü ve parlatıcı karşılıkları (public/ingredient-notes.js ALT). Bire bir olanlarda değişmiş tartım gösterilir. Yağda toz süspansiyonunda emülgatör durumu açıkça yazılır, E-kodsuz halde %1 ayçiçek lesitinli ikinci formül verilir. Oran ve karşılıklar genel teknik bilgidir, laboratuvarda sınanmadı. Geri dönüş: ana dal 10e27ce.

@@ -46,6 +46,11 @@ async function run(width){
   await tell('Emülsiyon ayrışıyor, neden?');await main.locator('.causes li').nth(2).waitFor();
   await tell('Mayonez küflendi');await main.getByText('Önce partiyi ayırın').waitFor();
   await tell('Ketçap reçetesi 20 kg');await main.getByText('20 kg',{exact:true}).waitFor();assert.ok(Math.abs(await total()-100)<.1);
+  // A batch size gives two weigh columns, the 1 kg trial and that batch, each adding up to its own weight.
+  await p.locator('#deskKg').fill('250');await tell('Jelibon için doğal kırmızı');const sheet=main.locator('.deskRecipe').first();await sheet.getByText('250 kg').first().waitFor();
+  assert.deepEqual(await sheet.locator('thead th').allInnerTexts().then(x=>x.slice(2).map(v=>v.toLocaleLowerCase('tr'))),['1 kg','250 kg']);assert.deepEqual(await sheet.locator('tfoot td').allInnerTexts().then(x=>x.slice(2)),['1 kg','250 kg']);await p.locator('#deskKg').fill('');
+  // A sentence without a colour or a use asks with buttons instead of silently guessing.
+  await tell('boya lazım');await main.locator('.deskMissing').waitFor();await main.locator('.deskMissing button',{hasText:/^mor$/}).click();await main.locator('.deskMissing button',{hasText:/^gazoz$/}).click();await main.locator('.deskMissing').waitFor({state:'detached'});assert.equal(await ask.inputValue(),'boya lazım mor gazoz için');await fits('missing');
   await tell('merhaba');await team.locator('li[data-s=ask]').waitFor();
   await tell('pH 4,5 çıktı yorumla');await main.getByText('Ölçüm yorumu').waitFor();await fits('answers');
   // The key goes in once on the connections page; the team then runs with honest states.

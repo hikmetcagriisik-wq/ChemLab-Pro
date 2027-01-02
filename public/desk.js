@@ -36,9 +36,11 @@
  const EQUIPMENT=[['homogenizer','Homojenizatör',/homojenizat|homojeniz|\/50 bar|rotor-stator/i,'Rotor-stator ile 3 kat uzun karıştırın, damla daha iri kalır ve raf ömrü kısalır.'],['spray','Sprey kurutucu',/sprey kurut|püskürtmeli kurut/i,'Dış fason kurutma isteyin veya sıvı formu kullanın.'],['mill','Bilyalı değirmen',/bilyal|öğüt/i,'Hazır mikronize toz alın veya çözünen renge geçin.'],['pasteur','Pastörizatör',/pastör|sıcak dolum/i,'Kapalı kapta su banyosu kullanın, merkez sıcaklığını ölçün.'],['column','Ekstraksiyon kolonu',/kolon/i,'Karıştırmalı tankta üç kademe ekstraksiyon yapın.'],['evap','Vakum evaporatör',/evaporat|vakum/i,'Hazır konsantre alın. Açık kazanda koyulaştırmak rengi bozar.']];
  function missingKit(r){const p=load(PROFILE,{});if(!Array.isArray(p.kit))return [];const text=[r.equipment,...(r.steps||[]).map(s=>s.how)].join(' ');return EQUIPMENT.filter(([id,,re])=>re.test(text)&&!p.kit.includes(id)).map(([, name,,way])=>name+' listenizde yok. '+way)}
  function recipeTable(rows,kg,total=true,big=0){
+  // With two columns each is worked out from the percentage. A row's own weight belongs to the batch it was made for.
+  const first=r=>big?kg*r.pct/100:r.kg??kg*r.pct/100;
   const t=make('table',null,'deskRecipe'),h=make('tr'),b=make('tbody');for(const [x,c] of [['Madde ve görevi'],['%','num'],[big?M.kg(kg):'Tartım','num'],...big?[[M.kg(big),'num']]:[]])h.append(make('th',x,c));const head=make('thead');head.append(h);
-  for(const r of rows){const tr=make('tr'),n=make('td',r.name);if(r.why||r.role)n.append(make('small',r.why||r.role));tr.append(n,make('td',f(r.pct,r.pct<1?3:2),'num'),make('td',M.kg(r.kg??kg*r.pct/100),'num'),...big?[make('td',M.kg(big*r.pct/100),'num')]:[]);b.append(tr)}
-  t.append(head,b);if(total){const ft=make('tfoot'),tr=make('tr');tr.append(make('td','Toplam'),make('td',f(rows.reduce((a,r)=>a+r.pct,0)),'num'),make('td',M.kg(rows.reduce((a,r)=>a+(r.kg??kg*r.pct/100),0)),'num'),...big?[make('td',M.kg(big*rows.reduce((a,r)=>a+r.pct,0)/100),'num')]:[]);ft.append(tr);t.append(ft)}
+  for(const r of rows){const tr=make('tr'),n=make('td',r.name);if(r.why||r.role)n.append(make('small',r.why||r.role));tr.append(n,make('td',f(r.pct,r.pct<1?3:2),'num'),make('td',M.kg(first(r)),'num'),...big?[make('td',M.kg(big*r.pct/100),'num')]:[]);b.append(tr)}
+  t.append(head,b);if(total){const ft=make('tfoot'),tr=make('tr');tr.append(make('td','Toplam'),make('td',f(rows.reduce((a,r)=>a+r.pct,0)),'num'),make('td',M.kg(rows.reduce((a,r)=>a+first(r),0)),'num'),...big?[make('td',M.kg(big*rows.reduce((a,r)=>a+r.pct,0)/100),'num')]:[]);ft.append(tr);t.append(ft)}
   return t;
  }
  function line(rows){const t=make('table',null,'deskRecipe deskLine'),b=make('tbody'),h=make('tr'),head=make('thead');for(const x of ['Aşama ve ayar','Kabul değeri'])h.append(make('th',x));head.append(h);rows.forEach(([name,how,ok],i)=>{const tr=make('tr'),n=make('td');n.append(make('strong',(i+1)+'. '+name),make('small',how));tr.append(n,make('td',ok));b.append(tr)});t.append(head,b);return t}
@@ -108,7 +110,7 @@
  }
  // A powder in oil has no emulsifier unless one is added; what can replace each helping material stays in sight.
  function standInView(host,d,index){
-  const r=d.routes[index],kg=d.brief.batchKg||1,table=rows=>recipeTable(rows,kg,true,kg===100?0:100),x=M.dispersant(r);
+  const r=d.routes[index],table=rows=>recipeTable(rows,1,true,batchOf(d)),x=M.dispersant(r);
   if(x){host.append(verdict(x.title,x.lines,x.rows?'warn':''));if(x.rows)fold(host,'Lesitinli formül · %1 ayçiçek lesitini',b=>b.append(table(x.rows)))}
   const all=M.standIns(d,index);if(!all.length)return;
   const box=make('section',null,'deskSwap');box.append(make('h4','Elinizde yoksa'),make('p','Yardımcı maddelerin karşılıkları. Ayrıntı için satıra dokunun. Tek maddeyi değiştirip 1 kg deneyin, etiket ve alerjen bilgisi de değişir.','deskNote'));
@@ -126,6 +128,17 @@
   }
   host.append(box);
  }
+ const batchOf=d=>d.brief.batchKg&&d.brief.batchKg!==1?d.brief.batchKg:100;
+ // The two things that change a colour recipe most. If the sentence left one out, one tap adds it.
+ const PICK=[['Renk yazılmadı','Hangi renk?',['kırmızı','pembe','turuncu','sarı','yeşil','mavi','mor','kahverengi','siyah','beyaz'],x=>x],
+  ['Kullanılacağı ürün yazılmadı','Müşteriniz nerede kullanacak?',['gazoz','jelibon','yoğurt','dondurma','çikolata','sert şeker','sos','sucuk'],x=>x+' için']];
+ function missing(host,d){
+  if(d.brief.family!=='colour')return;const open=PICK.filter(([key])=>d.assumed.some(x=>x.startsWith(key)));if(!open.length)return;
+  const box=make('section',null,'deskMissing');box.append(make('h4','Daha doğru olsun diye'));
+  for(const [,question,choices,add] of open){const row=make('div',null,'deskAlts');row.setAttribute('role','group');row.setAttribute('aria-label',question);
+   for(const x of choices)row.append(button(x,()=>api.run(document.getElementById('deskAsk').value.trim()+' '+add(x))));box.append(make('p',question),row)}
+  host.append(box);
+ }
  // What this form is, for someone who meets it for the first time.
  function formLesson(host,d,r){const x=window.CLGuide?.lesson(r.kind,d.brief.fruit?'fruit':d.brief.family);if(!x)return;fold(host,'Bu form nedir, ne zaman seçilir?',b=>b.append(make('p',x.name+': '+x.what),list(['Ne zaman? '+x.when,'İyisi nasıl olur? '+x.good,'En sık hata: '+x.mistake])))}
  function recommended(host,d,index,{crew,papers,said:notice}={}){
@@ -134,9 +147,9 @@
   if(crew)host.append(crew);
   const stop=r.evaluation.level==='stop';
   host.append(verdict(stop?'Bu reçeteyi uygulamayın':'Neden bu? · Kural puanı '+r.evaluation.total+'/100',[...new Set([...(r.good||[]).slice(0,2),(r.better||r.evaluation.better||'')+(r.clean?' E kodlu madde içermez.':''),...(r.evaluation.solutions||[]).slice(0,2).map(x=>x.risk+' Çözüm: '+x.fix)])],stop?'stop':r.evaluation.level==='warn'?'warn':''));
-  if(index===0)answers(host,d);
+  if(index===0){answers(host,d);missing(host,d)}
   const colour=d.brief.family==='colour'&&r.use;
-  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),kg,true,kg===100?0:100));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));if(!colour&&r.spec?.length)host.append(make('h4','Hedef değerler'),list(r.spec.map(([k,v])=>k+': '+v)))}
+  if(r.rows.length){if(colour)host.append(make('h4','Renklendirici formülü'));host.append(recipeTable(r.rows.map(x=>({...x,why:why.get(x.name)||x.role})),1,true,batchOf(d)));if(!colour&&r.dose)host.append(make('h4','Üründe ne kadar kullanacaksınız?'),make('p',r.dose));if(!colour&&r.spec?.length)host.append(make('h4','Hedef değerler'),list(r.spec.map(([k,v])=>k+': '+v)))}
   else if(r.spec)host.append(make('h4','Hat değerleri'),list(r.spec.map(([k,v])=>k+': '+v)));
   if(r.own){const o=r.own;host.append(make('h4','Bu konsantreden satılacak ürün'),make('p',o.title+', '+o.strength+'. '+(o.makes?'Hattan çıkan konsantre yaklaşık '+f(o.makes,1)+' kg standart ürün yapar.':'')),recipeTable(o.rows,1,true,100),make('p',o.note,'deskNote'));if(o.steps.length)fold(host,'Standart ürünün yapılışı',b=>b.append(list(o.steps,'ol')))}
   if(notice){const n=make('p',notice,'deskDone');n.setAttribute('role','status');host.append(n)}
